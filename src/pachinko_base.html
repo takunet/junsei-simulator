@@ -1559,8 +1559,8 @@
 
     // Right highway nails (strictly isolated right lane -> Denchu -> Attacker -> Right OUT)
     const rightPts = [
-      [374, 198], [358, 242], [398, 250], [360, 294], [398, 304],
-      [336, 356], [396, 358], [326, 416], [320, 504], [398, 518]
+      [388, 198], [372, 242], [406, 250], [376, 294], [406, 304],
+      [356, 356], [404, 358], [348, 416], [340, 504], [406, 518]
     ];
     rightPts.forEach(([x, y]) => add(x, y, 4.2));
   }
@@ -1568,20 +1568,27 @@
 
   const pinwheels = [
     { x: 94, y: 398, r: 16, angle: 0, vel: 1.6 },
-    { x: 362, y: 388, r: 16, angle: 0.4, vel: 1.2 }
+    { x: 225, y: 356, r: 13, angle: 0.9, vel: -1.4 },
+    { x: 376, y: 388, r: 15, angle: 0.4, vel: 1.2 }
   ];
+  // Motorised tulip pockets (+3): wings open/close on independent cycles.
+  const tulips = [
+    { x: 84, y: 614, phase: 0.0, label: '+3' },
+    { x: 268, y: 614, phase: 2.4, label: '+3' }
+  ];
+  const tulipOpen = (tp) => 0.5 + 0.5 * Math.sin(game.time * 1.7 + tp.phase);
 
   const wallSegments = [
     { x1: 48, y1: 682, x2: 48, y2: 178 },
     // Left-bottom out slope
     { x1: 48, y1: 590, x2: 168, y2: 678 },
     // Physical center-right separator wall: 100% blocks Right Shoot balls from reaching HESO!
-    { x1: 294, y1: 332, x2: 274, y2: 678 },
+    { x1: 320, y1: 332, x2: 302, y2: 678 },
     // Right outer deflector guiding right-highway balls over Denchu & Attacker
     { x1: 429, y1: 424, x2: 404, y2: 452 },
     // Right-side dedicated OUT funnel
     { x1: 429, y1: 604, x2: 374, y2: 678 },
-    { x1: 274, y1: 626, x2: 326, y2: 678 }
+    { x1: 302, y1: 626, x2: 340, y2: 678 }
   ];
 
   const balls = [], particles = [], shockwaves = [], floatTexts = [], hordeSprites = [];
@@ -1592,6 +1599,7 @@
     power: 0.50,
     isHoldingShoot: false,
     autoShoot: false,
+    autoPausedNoBalls: false,
     shootCooldown: 0,
     stageIdx: 0,
     stageSpinCounter: 0,
@@ -1914,6 +1922,7 @@
 
   function stopAllAuto() {
     game.autoShoot = false;
+    game.autoPausedNoBalls = false;
     game.turboRemainingBalls = 0;
     els.autoBtn.classList.remove('on');
     els.autoStateText.textContent = 'OFF';
@@ -2375,7 +2384,8 @@
     recordSlumpPoint();
     sfx.ballCascade();
     vibrate([20, 20, 20, 20]);
-    spawnFloatText(105, 86, '🎱 玉貸 +125玉 (-¥500)', '#ffd24c', 14);
+    spawnFloatText(105, 86, game.autoShoot ? '🎱 玉貸 +125玉 🔒固定のまま再開!' : '🎱 玉貸 +125玉 (-¥500)', '#ffd24c', 14);
+    if (game.autoShoot) { game.autoPausedNoBalls = false; game.shootCooldown = 0; els.autoStateText.textContent = '固定 🔒'; }
     persistSave(true);
     syncAllUI();
   }
@@ -2626,11 +2636,18 @@
 
   function tryShootBall() {
     if (saveData.balls < 1) {
-      if (game.autoShoot) {
-        stopAllAuto();
-        spawnFloatText(BW * 0.5, 420, '上皿が空！🎱玉貸 または 🕶️金融へ', '#ffd24c', 13.5);
+      // Keep the handle lock engaged: pause firing while the tray is empty
+      // and resume automatically as soon as balls are lent again.
+      if (game.autoShoot && !game.autoPausedNoBalls) {
+        game.autoPausedNoBalls = true;
+        els.autoStateText.textContent = '固定 🔒 玉待ち';
+        spawnFloatText(BW * 0.5, 420, '上皿が空！🎱玉貸で固定のまま再開', '#ffd24c', 13.5);
       }
       return;
+    }
+    if (game.autoPausedNoBalls) {
+      game.autoPausedNoBalls = false;
+      els.autoStateText.textContent = '固定 🔒';
     }
     sfx.init();
     saveData.balls -= 1;
@@ -2797,13 +2814,13 @@
         }
 
         // HESO subtle funnel ONLY on the left/center side (never pulls balls from right lane!)
-        if (!b.inLane && b.x < 270 && b.y > 465 && b.y < 566 && nailMag > 0) {
+        if (!b.inLane && b.x < 296 && b.y > 465 && b.y < 566 && nailMag > 0) {
           const dx = HESO.x - b.x, dy = HESO.y - b.y, dist = Math.hypot(dx, dy);
           if (dist < 58 && dist > 6) b.vx += (dx / dist) * nailMag * (1 - dist / 58) * sdt;
         }
 
         // Right-lane funnel ONLY active when Denchu or Attacker is open during RUSH/BONUS
-        if (!b.inLane && b.x > 292 && b.y > 380 && (game.denchuOpen > 0.5 || game.attackerOpen > 0.5)) {
+        if (!b.inLane && b.x > 316 && b.y > 380 && (game.denchuOpen > 0.5 || game.attackerOpen > 0.5)) {
           const target = game.attackerOpen > 0.5 ? ATTACKER : DENCHU;
           const dx = target.x - b.x, dy = target.y - b.y, dist = Math.hypot(dx, dy);
           if (dist < 110 && dist > 6) b.vx += (dx / dist) * 260 * sdt;
@@ -2870,6 +2887,20 @@
         }
 
         if (!b.inLane) {
+          // Oscillating guide flap under the LCD (moving yakumono)
+          const flapA = Math.sin(game.time * 1.35) * 0.55;
+          collideSegment(b, 225, 420, 225 + Math.cos(flapA) * 46, 420 + Math.sin(flapA) * 46, 0.62);
+          collideSegment(b, 225, 420, 225 - Math.cos(flapA) * 46, 420 - Math.sin(flapA) * 46, 0.62);
+          // Motorised tulips: capture only while wings are open
+          for (const tp of tulips) {
+            if (tulipOpen(tp) > 0.42 && Math.abs(b.x - tp.x) < 17 && Math.abs(b.y - tp.y) < 13) {
+              awardBalls(3, tp.x, tp.y - 18, true);
+              spawnShockwave(tp.x, tp.y, '#4ade80', 40, 2.5);
+              if (sfx.nailClink) sfx.nailClink();
+              removed = true; break;
+            }
+          }
+          if (removed) break;
           // 1. HESO (Modern P-Machine: 1玉返し!! Physically reachable ONLY via Left Shoot!)
           if (Math.abs(b.x - HESO.x) < HESO.w * 0.52 && Math.abs(b.y - HESO.y) < HESO.h * 0.7) {
             onEnterHeso(); removed = true; break;
@@ -2883,7 +2914,7 @@
             onEnterAttacker(); removed = true; break;
           }
           // Right-lane sensor during normal play -> IMMEDIATE piercing real-machine warning alarm!
-          if (b.x > 294 && b.y > 395 && !game.inRush && game.reelState !== 'bonus_rounds' && game.rightWarnCooldown <= 0) {
+          if (b.x > 320 && b.y > 395 && !game.inRush && game.reelState !== 'bonus_rounds' && game.rightWarnCooldown <= 0) {
             game.rightWarnCooldown = 1.45;
             if (sfx.rightShootAlarm) sfx.rightShootAlarm();
             triggerFlash('#ff1e42', 0.42, 220);
@@ -2894,7 +2925,7 @@
         }
         // Bottom OUT holes (left out & right out)
         if (b.y > 678 || b.age > 16) {
-          if (b.x > 274 && !game.inRush && game.reelState !== 'bonus_rounds' && game.rightWarnCooldown <= 0) {
+          if (b.x > 302 && !game.inRush && game.reelState !== 'bonus_rounds' && game.rightWarnCooldown <= 0) {
             game.rightWarnCooldown = 1.45;
             if (sfx.rightShootAlarm) sfx.rightShootAlarm();
             triggerFlash('#ff1e42', 0.42, 220);
@@ -3716,6 +3747,36 @@
       ctx.restore();
     }
 
+    // Oscillating guide flap (drawn to match physics)
+    {
+      const flapA = Math.sin(t * 1.35) * 0.55;
+      ctx.save(); ctx.lineCap = 'round';
+      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(225 - Math.cos(flapA) * 46, 420 - Math.sin(flapA) * 46);
+      ctx.lineTo(225 + Math.cos(flapA) * 46, 420 + Math.sin(flapA) * 46);
+      ctx.stroke();
+      ctx.beginPath(); ctx.arc(225, 420, 8, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffd24c'; ctx.fill(); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.restore();
+    }
+    // Motorised tulip pockets with animated wings
+    for (const tp of tulips) {
+      const open = tulipOpen(tp);
+      ctx.save(); ctx.translate(tp.x, tp.y);
+      for (const dir of [-1, 1]) {
+        ctx.save(); ctx.rotate(dir * (0.25 + open * 0.85));
+        ctx.fillStyle = open > 0.42 ? '#22c55e' : '#475569';
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dir * 20, -13); ctx.lineTo(dir * 20, 3); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.beginPath(); ctx.arc(0, 2, 11, 0, Math.PI * 2);
+      ctx.fillStyle = '#14532d'; ctx.fill(); ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(tp.label, 0, 2);
+      ctx.restore();
+    }
+    ctx.textBaseline = 'alphabetic';
     drawPocket(HESO.x, HESO.y, HESO.w, HESO.h, '#c1121f', '#ffd24c', 'START');
     if (game.magnetTimer > 0) {
       const mp = 0.55 + 0.45 * Math.sin(t * 20);
@@ -4310,6 +4371,8 @@
   els.autoBtn.addEventListener('click', () => {
     sfx.init();
     game.autoShoot = !game.autoShoot;
+    game.autoPausedNoBalls = false;
+    game.shootCooldown = 0;
     els.autoBtn.classList.toggle('on', game.autoShoot);
     els.autoStateText.textContent = game.autoShoot ? '固定 🔒' : 'OFF';
     sfx.nailClink();

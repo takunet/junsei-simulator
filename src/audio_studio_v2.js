@@ -449,6 +449,30 @@
         setTimeout(() => { if (sfx.ballCascade) sfx.ballCascade(); }, Math.round((0.18 + feedDur) * 1000));
       }
     };
+    // ===== HALOWS SUPERMARKET SFX =====
+    sfx.halowsScan = function (perfect = false) {
+      if (!sfx.canPlay() || !ensureV2()) return;
+      const ctx = sfx.ctx, t = ctx.currentTime;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'square';
+      o.frequency.setValueAtTime(perfect ? 2093 : 1568, t);
+      g.gain.setValueAtTime(0.10, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
+      o.connect(g); g.connect(fxBus); o.start(t); o.stop(t + 0.10);
+      if (perfect) playEPiano(t + 0.05, [88, 93], 0.18, 0.16);
+    };
+    sfx.halowsSeal = function (half = false) {
+      if (!sfx.canPlay() || !ensureV2()) return;
+      const t = sfx.ctx.currentTime;
+      if (sfx.noise) sfx.noise(0.07, 0.16, 2600, 'bandpass', 0, 0.16, true);
+      playEPiano(t + 0.03, half ? [79, 84, 88] : [76, 81], 0.20, 0.18);
+    };
+    sfx.halowsRegister = function () {
+      if (!sfx.canPlay() || !ensureV2()) return;
+      const t = sfx.ctx.currentTime;
+      [72, 76, 79, 84].forEach((m, i) => playEPiano(t + i * 0.07, [m], 0.24, 0.18));
+      if (sfx.cashCount) setTimeout(() => sfx.cashCount(), 280);
+    };
     sfx.raceSkill = function () {
       if (!sfx.canPlay() || !ensureV2()) return;
       const t = sfx.ctx.currentTime;

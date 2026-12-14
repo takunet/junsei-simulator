@@ -2626,3 +2626,25 @@ input, select, textarea { font-size: 16px; } /* stops iOS focus zoom */
 @media (prefers-reduced-motion: reduce) {
   .slot-btn-pulse, .lever-ready, [class*="Pulse"], [class*="Blink"] { animation-duration: 2.4s !important; }
 }
+
+
+/* Real-machine cabinet framing */
+.stage-wrap {
+  background:
+    linear-gradient(90deg, #2a2438, #171327 6%, #05040a 12%, #05040a 88%, #171327 94%, #2a2438);
+  box-shadow: inset 0 0 0 2px rgba(255,210,76,0.22), inset 0 18px 28px rgba(0,0,0,0.65);
+}
+.control-deck {
+  background: linear-gradient(180deg, #3a3350, #1b1729 18%, #0b0915);
+  border-top: 3px solid rgba(255,210,76,0.55);
+  box-shadow: 0 -8px 24px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.28);
+}
+input[type="range"]#powerSlider { height: 14px; }
+input[type="range"]#powerSlider::-webkit-slider-thumb {
+  width: 34px; height: 34px; border: 3px solid #fff;
+  background: radial-gradient(circle at 35% 28%, #fff, #cbd5e1 42%, #64748b 78%, #1e293b);
+  box-shadow: 0 4px 12px rgba(0,0,0,0.65), inset 0 -4px 8px rgba(0,0,0,0.35);
+}
+input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
+.ctrl-btn { min-height: 48px; }
+.sand-bar { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 16px rgba(0,0,0,0.45); }

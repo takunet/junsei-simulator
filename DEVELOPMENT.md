@@ -73,3 +73,22 @@ new content.
 7. Browser-back closes subviews, empty-yaji feedback, save sanitising,
    reduced-motion flash default, pinch-zoom allowed, diary escaping,
    `scripts/verify.js` post-build checks.
+
+## AAA direction & multi-file plan (owner, 2026-12-15)
+
+GitHub Pages can serve many files, so quality can rise via split JS/CSS,
+image/audio assets, and lazy loading. Keep the single-file build as the
+offline fallback while migrating: source is already modular under `src/`;
+next steps are (1) external asset folder for BGM/SE/art, (2) per-scene
+lazy modules, (3) a design system pass to shed the "AI game" look
+(typography, spacing, iconography, motion), (4) richer 3D town/race
+scenes, (5) dedicated SE/BGM per scene. Target: AAA feel within a
+browser game budget — polish, feedback, and consistency over raw size.
+
+Pachinko board (2026-12-15): slimmer right lane, motorised tulip pockets
+(+3), oscillating guide flap, third pinwheel, cabinet framing, and the
+handle lock now survives an empty tray and resumes after a ball loan.
+Halows (2026-12-15): 35s shifts, FEVER at 8 combo (score x2), wider
+scan window, canvas tap for every mode, hi-dpi canvas, pay breakdown
+(base ¥5,200 + score/combo/rank, night x1.35, floor ¥4,500), dedicated
+scan/seal/register SE over the existing supermarket BGM.

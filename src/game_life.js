@@ -895,7 +895,9 @@
 
     let mode = 'seal';
     let active = false;
-    let timeLeft = 25.0;
+    let timeLeft = 35.0;
+    let fever = false;
+    let actionCd = 0;
     let score = 0;
     let combo = 0;
     let maxCombo = 0;
@@ -963,14 +965,19 @@
 
       const addHit = (pts, txt, x, y, col = '#fde047') => {
         combo += 1; if (combo > maxCombo) maxCombo = combo;
-        score += pts + (combo >= 5 ? 1 : 0);
+        if (combo >= 8 && !fever) {
+          fever = true;
+          stamps.push({ x: 180, y: 58, txt: '🔥 FEVER!! スコア2倍!!', col: '#ff9500', life: 1.4 });
+          if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
+        }
+        score += (pts + (combo >= 5 ? 1 : 0)) * (fever ? 2 : 1);
         playComboScale(core.sfx, combo);
         spawnBurst(x, y, col, 14);
         stamps.push({ x, y, txt, col, life: 0.85 });
       };
 
       const addMistake = (txt, x, y) => {
-        miss += 1; combo = 0; shake = 7;
+        miss += 1; combo = 0; fever = false; shake = 7;
         core.sfx.puchun();
         spawnBurst(x, y, '#ef4444', 10);
         stamps.push({ x, y, txt, col: '#ff4d6d', life: 0.9 });
@@ -1001,9 +1008,11 @@
 
       const finishShift = () => {
         active = false;
-        const basePay = 4200 + score * 260 + maxCombo * 130 + (r.halowsRank - 1) * 600 - miss * 150;
-        const pay = Math.max(3500, Math.round(basePay * (isNight ? 1.3 : 1.0)));
-        const grade = score >= 18 ? 'S' : score >= 12 ? 'A' : score >= 7 ? 'B' : 'C';
+        const scorePay = score * 180, comboPay = maxCombo * 90;
+        const rankPay = (r.halowsRank - 1) * 500, missCut = miss * 100;
+        const basePay = 5200 + scorePay + comboPay + rankPay - missCut;
+        const pay = Math.max(4500, Math.round(basePay * (isNight ? 1.35 : 1.0)));
+        const grade = score >= 26 ? 'S' : score >= 17 ? 'A' : score >= 10 ? 'B' : 'C';
 
         const cur = core.getSave();
         cur.walletYen += pay;
@@ -1024,12 +1033,12 @@
           bentoNote = ' ＋ 🍱半額余り弁当GET(明日食費¥0)!';
         }
         core.shiftPsyche(grade === 'S' ? 10 : 2, -6);
-        core.sfx.jackpotFanfare();
+        if (core.sfx.halowsRegister) core.sfx.halowsRegister(); else core.sfx.jackpotFanfare();
         core.persist(true);
 
         const modeName = (MODES.find(m => m.id === mode) || MODES[0]).name;
         const logEl = document.getElementById('hLog');
-        if (logEl) logEl.textContent = `💵 評価【${grade}】給料 +¥${pay.toLocaleString()}!! (スコア${score} / MAX${maxCombo}連 / コミュ+${commuGain})${bentoNote}`;
+        if (logEl) logEl.textContent = `💵 評価【${grade}】給料 +¥${pay.toLocaleString()} (基本¥5,200+スコア¥${scorePay.toLocaleString()}+コンボ¥${comboPay.toLocaleString()}${rankPay ? `+ランク¥${rankPay.toLocaleString()}` : ''}${missCut ? `-ミス¥${missCut.toLocaleString()}` : ''}${isNight ? ' ×夜勤1.35' : ''} / コミュ+${commuGain})${bentoNote}`;
         rpg.addDiary(`ハローズ『${modeName}』(評価${grade} / +¥${pay.toLocaleString()} / コミュ+${commuGain})`);
         rpg.showToast(`🛒 評価【${grade}】+¥${pay.toLocaleString()}!!${bentoNote}`);
         rpg.advanceTimeSlot(1);
@@ -1052,12 +1061,12 @@
           <div class="mg-card" style="border-color:rgba(251,146,60,0.45);padding:6px 10px;">
             <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900;">
               <span style="color:#fdba74;">🏷️ ${rankName} (Lv.${r.halowsRank})</span>
-              <span id="hTimer" style="color:#fde68a;">${active ? '⏱ 25.0s' : '⏱ 開始前（25秒）'}</span>
+              <span id="hTimer" style="color:#fde68a;">${active ? '⏱ 35.0s' : '⏱ 開始前（35秒）'}</span>
               <span id="hCombo" style="color:#7dd3fc;">SCORE 0 / 0連</span>
             </div>
           </div>
 
-          <canvas id="halowsCanvas" class="race-canvas" width="360" height="196" style="height:196px;background:#1a1528;border-color:#fb923c;${active ? '' : 'opacity:0.45;filter:saturate(0.6);'}"></canvas>
+          <canvas id="halowsCanvas" class="race-canvas" width="720" height="392" style="height:196px;background:#1a1528;border-color:#fb923c;${active ? '' : 'opacity:0.45;filter:saturate(0.6);'}"></canvas>
 
           <div class="race-log font-flyer" id="hLog" style="text-align:center;font-size:11px;">🛒 好きなバイト部門を選んで「タイムカード打刻」でスタート!!</div>
 
@@ -1076,9 +1085,15 @@
           if (!active) return;
           const rect = cvs.getBoundingClientRect();
           const x = ((e.clientX - rect.left) / rect.width) * 360;
+          const y = ((e.clientY - rect.top) / rect.height) * 196;
           if (mode === 'seal') {
-            const idx = x < 120 ? 0 : x < 240 ? 1 : 2;
-            triggerSealStick(idx);
+            triggerSealStick(x < 120 ? 0 : x < 240 ? 1 : 2);
+            renderControls();
+          } else if (mode === 'regi') {
+            const b = document.getElementById('hScanBtn'); if (b) b.click();
+          } else if (mode === 'shelf') {
+            const idx = Math.min(2, Math.floor(x / 120)) + (y > 104 ? 3 : 0);
+            const b = body.querySelector(`.hShelfBtn[data-i="${idx}"]`); if (b) b.click();
           }
         });
 
@@ -1086,7 +1101,8 @@
       };
 
       const triggerSealStick = (trayIdx) => {
-        if (!active || mode !== 'seal') return;
+        if (!active || mode !== 'seal' || actionCd > 0) return;
+        actionCd = 0.30;
         const t = sealTrays[trayIdx];
         if (!t) return;
         if (oba.state === 'stare') {
@@ -1096,6 +1112,7 @@
           return;
         }
         const clutch = oba.state === 'peek';
+        if (core.sfx.halowsSeal) core.sfx.halowsSeal(t.stage >= 1);
         t.stage += 1;
         const lbl = t.stage === 1 ? '20%OFF!' : '🔥半額50%!!';
         addHit(clutch ? 3 : 2, clutch ? `⚡スレスレ ${lbl}` : `🏷️ ${lbl}`, t.x, t.y - 10, clutch ? '#fde047' : '#fb923c');
@@ -1114,7 +1131,7 @@
         if (!box) return;
         if (!active) {
           const curM = MODES.find(m => m.id === mode) || MODES[0];
-          box.innerHTML = `<button class="mg-btn gold font-flyer" id="hStartBtn">🔥 タイムカード打刻 → 『${curM.name}』開始!!<br><small style="opacity:0.88;">25秒 / 終了時に⏰約4時間・HP-18 / 給料はスコア連動</small></button>`;
+          box.innerHTML = `<button class="mg-btn gold font-flyer" id="hStartBtn">🔥 タイムカード打刻 → 『${curM.name}』開始!!<br><small style="opacity:0.88;">35秒 / 終了時に⏰約4時間・HP-18 / 基本給¥5,200+スコア連動（8連でFEVER2倍）</small></button>`;
           box.querySelector('#hStartBtn').addEventListener('click', startShift);
           return;
         }
@@ -1165,8 +1182,9 @@
             box.querySelector('#hScanBtn').addEventListener('click', () => {
               if (!active || !regiItem) return;
               const dist = Math.abs(regiX - 180);
-              if (dist < 78) {
-                const perf = dist < 36;
+              if (dist < 94) {
+                const perf = dist < 46;
+                if (core.sfx.halowsScan) core.sfx.halowsScan(perf);
                 addHit(perf ? 2 : 1, perf ? '✨ ピッ! 神速!!' : '📟 ピッ! OK!', regiX, 112, perf ? '#fde047' : '#38bdf8');
                 document.getElementById('hLog').textContent = `📟 ピッ!! ${regiItem.name} ¥${regiItem.price} (${combo}連続スキャン!!)`;
                 regiItem = null;
@@ -1252,7 +1270,7 @@
       const startShift = () => {
         if (r.hp < 15) { rpg.showToast('🚑 体力限界！アパートで寝て回復しよう…'); return; }
         core.sfx.init();
-        active = true; score = 0; combo = 0; maxCombo = 0; miss = 0; timeLeft = 25.0;
+        active = true; score = 0; combo = 0; maxCombo = 0; miss = 0; timeLeft = 35.0; fever = false; actionCd = 0;
         particles = []; stamps = []; regiItem = null; regiPrompt = null;
         if (mode === 'seal') {
           refillSealTrays();
@@ -1280,6 +1298,7 @@
 
         if (active) {
           timeLeft = Math.max(0, timeLeft - dt);
+          if (actionCd > 0) actionCd = Math.max(0, actionCd - dt);
           if (mode === 'seal') {
             oba.timer -= dt;
             if (oba.anger > 0) oba.anger = Math.max(0, oba.anger - dt);
@@ -1318,7 +1337,7 @@
           const tEl = document.getElementById('hTimer');
           const cEl = document.getElementById('hCombo');
           if (tEl) tEl.textContent = `⏱ ${timeLeft.toFixed(1)}s`;
-          if (cEl) cEl.textContent = `SCORE ${score} / ${combo}連`;
+          if (cEl) cEl.textContent = `${fever ? '🔥FEVER ' : ''}SCORE ${score} / ${combo}連`;
           if (timeLeft <= 0) finishShift();
         }
 
@@ -1330,6 +1349,7 @@
         const cvs = document.getElementById('halowsCanvas');
         if (cvs) {
           const c = cvs.getContext('2d');
+          c.setTransform(2, 0, 0, 2, 0, 0);
           c.save();
           if (shake > 0.2) { c.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.84; }
           c.clearRect(-12, -12, 384, 220);
