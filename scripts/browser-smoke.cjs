@@ -1,4 +1,5 @@
-// Browser-level smoke test. Run after: npm install --no-save playwright
+// Browser smoke and save-integrity regression tests.
+// Run after: npm install --no-save --no-package-lock playwright
 const assert = require('node:assert/strict');
 const http = require('node:http');
 const fs = require('node:fs');
@@ -38,10 +39,54 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#town3dCanvas').count(), 1, 'town 3D canvas should exist');
     assert.equal(await page.locator('#hamburgerOpenBtn').count(), 1, 'main menu entry should exist');
 
-    // Allow deferred startup code and first animation frames to execute.
-    await page.waitForTimeout(1200);
-    assert.deepEqual(pageErrors, [], 'startup must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: title, entry controls, canvases, and startup');
+    const primaryKey = 'junchan_gamble_rpg_v7';
+    const backupKey = primaryKey + '::backup';
+    const legacyKey = 'dopamine_pachinko_debt_hell_v4';
+
+    // The periodic save should create a valid, versioned record.
+    await page.waitForFunction((key) => {
+      try {
+        const raw = localStorage.getItem(key);
+        const saved = raw && JSON.parse(raw);
+        return saved && saved.version === 5;
+      } catch (_) { return false; }
+    }, primaryKey, { timeout: 10000 });
+    const firstSave = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), primaryKey);
+    assert.equal(firstSave.version, 5, 'new saves should use schema v5');
+
+    // A corrupt primary record must fall back to the last known-good backup.
+    const recoveryData = { ...firstSave, walletYen: 123456, lastSavedAt: Date.now() + 60000 };
+    await page.evaluate(({ primaryKey, backupKey, recoveryData }) => {
+      localStorage.setItem(backupKey, JSON.stringify(recoveryData));
+      localStorage.setItem(primaryKey, '{corrupt-json');
+    }, { primaryKey, backupKey, recoveryData });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(({ primaryKey }) => {
+      try {
+        const raw = localStorage.getItem(primaryKey);
+        const saved = raw && JSON.parse(raw);
+        return saved && saved.walletYen === 123456 && saved.version === 5;
+      } catch (_) { return false; }
+    }, { primaryKey }, { timeout: 10000 });
+
+    // A valid v4 save on the old key should migrate to v5 without losing progress.
+    const legacyData = { ...recoveryData, version: 4, walletYen: 654321, lastSavedAt: Date.now() + 120000 };
+    await page.evaluate(({ primaryKey, backupKey, legacyKey, legacyData }) => {
+      localStorage.removeItem(primaryKey);
+      localStorage.removeItem(backupKey);
+      localStorage.setItem(legacyKey, JSON.stringify(legacyData));
+    }, { primaryKey, backupKey, legacyKey, legacyData });
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(({ primaryKey }) => {
+      try {
+        const raw = localStorage.getItem(primaryKey);
+        const saved = raw && JSON.parse(raw);
+        return saved && saved.walletYen === 654321 && saved.version === 5;
+      } catch (_) { return false; }
+    }, { primaryKey }, { timeout: 10000 });
+
+    assert.deepEqual(pageErrors, [], 'startup and recovery must not throw uncaught page errors');
+    console.log('BROWSER_SMOKE_OK: startup, v5 persistence, corrupt-save recovery, and v4 migration');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;
