@@ -22,6 +22,10 @@ check('save backup rotation', a.includes("const SAVE_BACKUP_SUFFIX = '::backup';
 check('legacy save compatibility', a.includes('dopamine_pachinko_debt_hell_v4') && a.includes('junchan_gamble_rpg_v7'));
 check('save normalization', a.includes('function normalizeSaveData(parsed)'));
 check('future save protection', a.includes('新しい形式のセーブを保護中'));
+check('manual save slots', a.includes('SAVE_SLOTS_KEY') && a.includes('function saveToSlot(slotId)') && a.includes('function loadFromSlot(slotId)'));
+check('local diagnostics', a.includes("addEventListener('unhandledrejection'") && a.includes('function getDiagnostics()'));
+check('manual save UI', a.includes('手動セーブスロット（3枠）'));
+
 check('no duplicate END 1 label', !/END 1[^0-9]/.test(a.split('EXTRA_ENDINGS')[1] || ''));
 console.log(fail ? `VERIFY_FAIL (${fail})` : 'VERIFY_OK');
 process.exit(fail ? 1 : 0);
