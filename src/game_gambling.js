@@ -3762,12 +3762,17 @@
             <span>⭐ 連勝: <strong style="color:#facc15;">${'★'.repeat(Math.min(5, pkStreak)) || '0'}</strong></span>
           </div>
           ${inChoose ? `
-            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
-              ${pkPlayerCards.map((c, i) => `
-                <button class="mg-btn ${c.selected ? 'gold' : 'dark'} pkCardChip" data-idx="${i}" style="padding:5px 2px;font-size:10px;">
-                  ${PK_SYMS[c.sym].icon}<br><small>${c.selected ? '🔄交換' : '🔒残す'}</small>
-                </button>
-              `).join('')}
+            <div class="ds-card-row" role="group" aria-label="交換するカードをタップ">
+              ${pkPlayerCards.map((c, i) => { const sy = PK_SYMS[c.sym]; return `
+                <button class="ds-card-btn ${c.selected ? 'selected' : ''} pkCardChip" data-idx="${i}"
+                  style="--sym-col:${sy.col};--sym-bg:${sy.bg};--sym-rim:${sy.rim};"
+                  aria-pressed="${c.selected}" aria-label="${sy.name} ${c.selected ? '交換する' : '残す'}">
+                  <span class="ds-card-corner tl">${sy.icon}</span>
+                  <span class="ds-card-pic">${sy.icon}</span>
+                  <span class="ds-card-name">${sy.name}</span>
+                  <span class="ds-card-state">${c.selected ? '🔄 交換' : 'タップで交換'}</span>
+                  <span class="ds-card-corner br">${sy.icon}</span>
+                </button>`; }).join('')}
             </div>
             <div style="font-size:10.5px;color:#bae6fd;text-align:center;line-height:1.5;">💡 ${(() => {
               const ev = evalPkHand(pkPlayerCards);
@@ -3883,17 +3888,22 @@
           const glCvs = body.querySelector('#poker3dCanvas');
           const ovCvs = body.querySelector('#pokerFaceCanvas');
           poker3d = (glCvs && window.__JUN_3D && window.__JUN_3D.createPoker3DRenderer) ? window.__JUN_3D.createPoker3DRenderer(glCvs) : null;
-          ovCvs.addEventListener('click', (e) => {
+          const tapCard = (e) => {
             if (pkPhase !== 'choose') return;
             const rect = ovCvs.getBoundingClientRect();
             const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            let best = null, bestD = 1e9;
             for (const p of lastProjectedPlayer) {
-              if (Math.abs(mx - p.x) <= p.halfW * 1.15 && Math.abs(my - p.y) <= p.halfH * 1.2) {
-                togglePkCard(p.idx);
-                break;
-              }
+              const d = Math.hypot(mx - p.x, my - p.y);
+              if (d < bestD) { bestD = d; best = p; }
             }
-          });
+            if (best && Math.abs(mx - best.x) <= Math.max(34, best.halfW * 1.35)
+              && Math.abs(my - best.y) <= Math.max(44, best.halfH * 1.45)) {
+              togglePkCard(best.idx);
+            }
+          };
+          ovCvs.style.touchAction = 'manipulation';
+          ovCvs.addEventListener('pointerdown', tapCard);
           updatePokerUi();
           startPkLoop();
           return;

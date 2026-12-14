@@ -2743,3 +2743,38 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   z-index: 1; pointer-events: none; font-size: 92px; opacity: 0.13;
   filter: grayscale(0.3) brightness(1.6);
 }
+
+
+/* Big tappable picture cards (DS-style exchange row) */
+.ds-card-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ds-card-btn {
+  position: relative; overflow: hidden; cursor: pointer;
+  min-height: 96px; border-radius: 10px; padding: 6px 2px 5px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  color: #1e293b; font-weight: 900; touch-action: manipulation;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(255,255,255,0.85), transparent 62%),
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--sym-col) 16%, transparent) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, color-mix(in srgb, var(--sym-col) 16%, transparent) 0 2px, transparent 2px 9px),
+    linear-gradient(165deg, #ffffff, var(--sym-bg) 65%);
+  border: 2.5px solid var(--sym-rim);
+  box-shadow: 0 5px 12px rgba(0,0,0,0.45), inset 0 0 0 3px #fff, inset 0 0 0 4.5px color-mix(in srgb, var(--sym-rim) 65%, transparent);
+  transition: transform 0.16s ease, box-shadow 0.16s ease, filter 0.16s ease;
+}
+.ds-card-btn:active { transform: scale(0.96); }
+.ds-card-btn.selected {
+  transform: translateY(-8px) rotate(-1.5deg);
+  border-color: #facc15; filter: saturate(1.25);
+  box-shadow: 0 12px 20px rgba(0,0,0,0.55), 0 0 0 3px rgba(250,204,21,0.75), 0 0 18px rgba(250,204,21,0.65);
+}
+.ds-card-pic { font-size: 34px; line-height: 1.1; filter: drop-shadow(0 3px 4px rgba(0,0,0,0.3)); }
+.ds-card-name { font-size: 10.5px; color: var(--sym-col); }
+.ds-card-state {
+  font-size: 9px; border-radius: 99px; padding: 1px 7px;
+  background: rgba(15,23,42,0.08); color: #475569; white-space: nowrap;
+}
+.ds-card-btn.selected .ds-card-state { background: #facc15; color: #713f12; }
+.ds-card-corner { position: absolute; font-size: 11px; opacity: 0.85; }
+.ds-card-corner.tl { top: 3px; left: 5px; }
+.ds-card-corner.br { bottom: 3px; right: 5px; transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) { .ds-card-btn { transition: none; } }
