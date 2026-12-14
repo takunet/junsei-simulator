@@ -24,6 +24,23 @@
     /* ---------- medal pusher state ---------- */
     const coins = [];
     let pusherT = 0, dropX = 180, dropCd = 0, medalWon = 0, ballBonus = 0;
+    // reference-grade systems: checker slot, orbs/tower, JP balls, fever
+    let orbCount = 0, jpCount = 0, jpPool = 120, feverUntil = 0, dropTotal = 0;
+    let slotQueue = 0, slotSpinUntil = 0, slotReels = ['🍒', '⭐', '🪙'], slotResult = '';
+    let banner = '', bannerUntil = 0, autoDrop = false, holdTimer = null, autoTimer = null;
+    const floaters = []; // {x,y,text,t0,col}
+    const sparkles = [];
+    const showBanner = (text) => { banner = text; bannerUntil = performance.now() + 2600; };
+    const showerCoins = (n, kind = 'medal') => {
+      for (let i = 0; i < n; i++) {
+        coins.push({ x: rand(70, 290), y: rand(64, 96), vx: rand(-30, 30), vy: rand(20, 90),
+          r: kind === 'medal' ? rand(11, 12.5) : 15, kind, spin: rand(0, 6.28) });
+      }
+    };
+    const spawnSpecial = (kind) => {
+      coins.push({ x: rand(90, 270), y: 72, vx: rand(-16, 16), vy: 40, r: 15, kind, spin: 0 });
+      sparkles.push({ x: 180, y: 90, t0: performance.now() });
+    };
     const seedPile = () => {
       coins.length = 0;
       // settled grid pile: overlapping spawns would explode outward and
@@ -138,18 +155,78 @@
           coins.splice(i, 1);
           const side = c.x < 52 || c.x > 308;
           if (!side) {
-            if (c.kind === 'ball') {
+            const fx = (text, col) => floaters.push({ x: c.x, y: 282, text, col: col || '#fde047', t0: performance.now() });
+            if (c.kind === 'orb') {
+              orbCount += 1; fx(`オーブ ${orbCount}/3`, '#67e8f9');
+              msg = `🔵 オーブ獲得！ ${orbCount}/3`;
+              if (orbCount >= 3) {
+                orbCount = 0; showBanner('🗼 タワーチャンス！');
+                msg = '🗼 オーブ3個！メダルタワーが盤面に登場！崩して落とせ！';
+                for (let row = 0; row < 5; row++) for (let col = 0; col < 5 - (row > 2 ? 1 : 0); col++) {
+                  coins.push({ x: 132 + col * 24 + row * 5, y: 196 + row * 17, vx: 0, vy: 0,
+                    r: 12.5, kind: row % 2 ? 'red10' : 'medal', spin: 0 });
+                }
+                if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
+              }
+            } else if (c.kind === 'jp') {
+              jpCount += 1; fx(`JP ${jpCount}/7`, '#fca5a5');
+              msg = `🔴 JPボール獲得！ ${jpCount}/7（プール${jpPool}枚）`;
+              if (jpCount >= 7) {
+                jpCount = 0; showBanner(`🏆 JACKPOT ${jpPool}枚！`);
+                msg = `🏆 ジャックポット！${jpPool}枚が盤面に降り注ぐ！`;
+                showerCoins(Math.min(70, Math.ceil(jpPool / 3)));
+                gainMedals(Math.floor(jpPool / 3));
+                jpPool = 120;
+                if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
+              }
+            } else if (c.kind === 'fever') {
+              feverUntil = performance.now() + 20000;
+              showBanner('🟣 FEVER TIME!');
+              msg = '🟣 フィーバー！20秒間、投入が速く金メダル払い出し2倍！';
+            } else if (c.kind === 'chain') {
+              showBanner('🟡 連鎖ボール！');
+              msg = '🟡 連鎖ボール！次のボールとメダルシャワー！';
+              showerCoins(14); spawnSpecial(['orb', 'jp', 'fever', 'ball'][Math.floor(Math.random() * 4)]);
+            } else if (c.kind === 'ball') {
               const bonus = [15, 25, 40, 60, 100][Math.floor(Math.random() * 5)];
-              ballBonus += bonus; gainMedals(bonus);
+              ballBonus += bonus; gainMedals(bonus); fx(`+${bonus}`);
               msg = `🎱 ボール落下！ルーレットで +${bonus}メダル！`;
               if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
-              coins.push({ x: rand(80, 280), y: 70, vx: 0, vy: 30, r: 16, kind: 'ball', spin: 0 });
             } else {
-              medalWon += 1; gainMedals(1);
+              const val = c.kind === 'red10' ? 10 : (performance.now() < feverUntil ? 2 : 1);
+              medalWon += val; gainMedals(val);
+              if (val > 1) fx(`+${val}`, c.kind === 'red10' ? '#fca5a5' : '#fde047');
               if (core.sfx.cashCount && Math.random() < 0.3) core.sfx.cashCount();
             }
           }
         }
+      }
+      // checker gate: dropped coins passing the center gate spin the slot
+      for (const c of coins) {
+        if (c.kind === 'medal' && !c.checked && c.y > 112 && c.y < 132 && Math.abs(c.x - 180) < 26) {
+          c.checked = true; slotQueue += 1;
+        }
+      }
+      const nowMs = performance.now();
+      if (slotQueue > 0 && nowMs > slotSpinUntil) {
+        slotQueue -= 1; slotSpinUntil = nowMs + 1400;
+        const syms = ['🍒', '⭐', '🪙', '🔔', '💎'];
+        const roll = Math.random();
+        if (roll < 0.34) { slotReels = ['🍒', '🍒', '🍒']; slotResult = 'shower'; }
+        else if (roll < 0.50) { slotReels = ['⭐', '⭐', '⭐']; slotResult = 'orb'; }
+        else if (roll < 0.60) { slotReels = ['💎', '💎', '💎']; slotResult = 'jp'; }
+        else if (roll < 0.68) { slotReels = ['🔔', '🔔', '🔔']; slotResult = 'fever'; }
+        else if (roll < 0.74) { slotReels = ['🪙', '🪙', '🪙']; slotResult = 'chain'; }
+        else { slotReels = [syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))]]; slotResult = 'miss'; }
+        if (core.sfx.pokerFlip) core.sfx.pokerFlip();
+      }
+      if (slotResult && nowMs > slotSpinUntil) {
+        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; showBanner('🎰 メダルシャワー！'); }
+        else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 オーブ出現！手前に落として集めよう'; }
+        else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めるとジャックポット'; }
+        else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
+        else if (slotResult === 'chain') { spawnSpecial('chain'); msg = '🎰 連鎖ボール出現！'; }
+        slotResult = '';
       }
       if (coins.length < 52) { // attendant tops up the back rows
         for (let i = 0; i < 12; i++) coins.push({ x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 });
@@ -194,7 +271,7 @@
         if (!n.hit && t - n.t > 0.22) { n.hit = -1; rhCombo = 0; rhJudge = 'MISS'; rhJudgeT = now; }
       }
       if (t > RH_LEN) {
-        rhPlaying = false;
+        rhPlaying = false; autoDrop = false; clearInterval(holdTimer); clearInterval(autoTimer);
         const prize = Math.floor(rhScore / 350);
         gainMedals(prize, `🎵 演奏終了！ SCORE ${rhScore.toLocaleString()} / MAX ${rhMaxCombo}コンボ → +${prize}メダル`);
         rpg.addDiary(`音ゲー SCORE ${rhScore} (+${prize}メダル)`);
@@ -298,59 +375,162 @@
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     };
     const drawMedal = (ctx) => {
-      bgGrad(ctx, '#1b1035', '#07040f');
-      // cabinet arch + lights
-      ctx.fillStyle = '#2a1650'; ctx.fillRect(14, 8, 332, 284);
-      for (let i = 0; i < 12; i++) {
-        ctx.beginPath(); ctx.arc(30 + i * 27, 20, 5, 0, 6.29);
-        ctx.fillStyle = (Math.floor(pusherT * 3) + i) % 2 ? '#fde047' : '#f472b6'; ctx.fill();
-      }
-      ctx.fillStyle = '#fff7cc'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🪙 MEDAL PUSHER', 180, 44);
-      // field with perspective sheen
-      const fg = ctx.createLinearGradient(0, 60, 0, 292);
-      fg.addColorStop(0, '#134e4a'); fg.addColorStop(1, '#042f2e');
-      ctx.fillStyle = fg; ctx.fillRect(24, 58, 312, 234);
-      ctx.strokeStyle = 'rgba(253,224,71,0.5)'; ctx.lineWidth = 2; ctx.strokeRect(24, 58, 312, 234);
-      // drop slot
-      ctx.fillStyle = '#0f172a'; ctx.fillRect(dropX - 17, 50, 34, 10);
-      ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.moveTo(dropX - 6, 62); ctx.lineTo(dropX + 6, 62); ctx.lineTo(dropX, 72); ctx.fill();
-      // pusher plate
-      const plateY = 104 + Math.sin(pusherT * 2.4) * 17;
-      const pg = ctx.createLinearGradient(0, plateY - 34, 0, plateY);
-      pg.addColorStop(0, '#94a3b8'); pg.addColorStop(0.5, '#e2e8f0'); pg.addColorStop(1, '#64748b');
-      ctx.fillStyle = pg; ctx.fillRect(30, plateY - 34, 300, 34);
-      ctx.fillStyle = 'rgba(15,23,42,0.55)'; ctx.font = '900 10px sans-serif';
-      ctx.fillText('P U S H E R', 180, plateY - 13);
-      // coins sorted by y for fake depth
-      const sorted = [...coins].sort((a, b) => a.y - b.y);
-      for (const c of sorted) {
-        const sc = 0.82 + (c.y / H) * 0.34;
-        ctx.save(); ctx.translate(c.x, c.y); ctx.scale(sc, sc * 0.92);
-        ctx.beginPath(); ctx.ellipse(2, 3, c.r, c.r * 0.9, 0, 0, 6.29);
-        ctx.fillStyle = 'rgba(0,0,0,0.4)'; ctx.fill();
-        if (c.kind === 'ball') {
-          const bg = ctx.createRadialGradient(-5, -6, 2, 0, 0, c.r);
-          bg.addColorStop(0, '#fff'); bg.addColorStop(0.4, '#f472b6'); bg.addColorStop(1, '#9d174d');
-          ctx.fillStyle = bg;
-        } else {
-          const cg = ctx.createRadialGradient(-4, -5, 1, 0, 0, c.r);
-          cg.addColorStop(0, '#fffbe6'); cg.addColorStop(0.45, '#fde047'); cg.addColorStop(1, '#b45309');
-          ctx.fillStyle = cg;
-        }
-        ctx.beginPath(); ctx.arc(0, 0, c.r, 0, 6.29); ctx.fill();
-        ctx.strokeStyle = c.kind === 'ball' ? '#fbcfe8' : '#92400e'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.fillStyle = c.kind === 'ball' ? '#fff' : '#92400e';
-        ctx.font = `900 ${c.kind === 'ball' ? 13 : 11}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(c.kind === 'ball' ? '🎱' : '源', 0, 1);
-        ctx.restore();
+      const now = performance.now();
+      // dark casino backdrop with warm glow
+      bgGrad(ctx, '#241016', '#07040f');
+      const glow = ctx.createRadialGradient(180, 120, 20, 180, 150, 230);
+      glow.addColorStop(0, 'rgba(251,191,36,0.20)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+      // perspective projection: physics (x,y) -> trapezoid screen space
+      const proj = (x, y) => {
+        const tt = clamp((y - 56) / 238, 0, 1);
+        const sx = 180 + (x - 180) * (0.70 + 0.42 * tt);
+        const sy = 86 + Math.pow(tt, 1.10) * 202;
+        return { x: sx, y: sy, t: tt, sc: 0.58 + 0.62 * tt };
+      };
+      const quad = (pts, fill) => {
+        ctx.beginPath();
+        pts.forEach(([x, y], i) => { const q = proj(x, y); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
+        ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      };
+      // back wall: slot reels + JP pill (kept clear of each other)
+      ctx.fillStyle = 'rgba(10,6,18,0.88)';
+      ctx.beginPath(); ctx.roundRect(58, 6, 244, 52, 10); ctx.fill();
+      ctx.strokeStyle = 'rgba(250,204,21,0.65)'; ctx.lineWidth = 1.6; ctx.stroke();
+      const spinning = now < slotSpinUntil;
+      const reelSyms = ['🍒', '⭐', '🪙', '🔔', '💎'];
+      for (let i = 0; i < 3; i++) {
+        const rx = 128 + i * 38;
+        ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.roundRect(rx, 12, 32, 34, 6); ctx.fill();
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.4; ctx.stroke();
+        ctx.font = '19px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(spinning ? reelSyms[Math.floor(now / 90 + i * 2) % 5] : slotReels[i], rx + 16, 30);
       }
       ctx.textBaseline = 'alphabetic';
-      // payout edge + side gutters
-      ctx.fillStyle = '#facc15'; ctx.fillRect(52, 288, 256, 5);
-      ctx.fillStyle = '#7f1d1d'; ctx.fillRect(24, 288, 28, 5); ctx.fillRect(308, 288, 28, 5);
+      ctx.fillStyle = '#fde047'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText(`JP ${jpPool}枚`, 66, 24);
+      for (let i = 0; i < 7; i++) {
+        ctx.beginPath(); ctx.arc(70 + i * 9, 38, 3.6, 0, 6.29);
+        ctx.fillStyle = i < jpCount ? '#ef4444' : 'rgba(255,255,255,0.22)'; ctx.fill();
+      }
+      ctx.textAlign = 'right'; ctx.fillStyle = '#67e8f9';
+      ctx.fillText(`オーブ ${orbCount}/3`, 294, 24);
+      for (let i = 0; i < 3; i++) {
+        ctx.beginPath(); ctx.arc(294 - i * 11, 38, 4.2, 0, 6.29);
+        ctx.fillStyle = i < orbCount ? '#22d3ee' : 'rgba(255,255,255,0.22)'; ctx.fill();
+      }
+      if (now < feverUntil) {
+        ctx.fillStyle = '#e9d5ff'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`🟣 FEVER ${Math.ceil((feverUntil - now) / 1000)}秒`, 180, 72);
+      }
+      // two-tier field: white pusher shelf (back) + black main field (front)
+      quad([[24, 58], [336, 58], [336, 128], [24, 128]], '#e8e4da');
+      const fg = ctx.createLinearGradient(0, 130, 0, 292);
+      fg.addColorStop(0, '#1c1917'); fg.addColorStop(1, '#000000');
+      quad([[24, 128], [336, 128], [336, 294], [24, 294]], fg);
+      // metallic side rails
+      for (const side of [24, 336]) {
+        const a = proj(side, 56), b = proj(side, 294);
+        const rg = ctx.createLinearGradient(a.x - 7, 0, a.x + 7, 0);
+        rg.addColorStop(0, '#57534e'); rg.addColorStop(0.5, '#e7e5e4'); rg.addColorStop(1, '#44403c');
+        ctx.strokeStyle = rg; ctx.lineWidth = 7; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+      // checker gate (cyan) at center of the shelf edge
+      const cg1 = proj(152, 112), cg2 = proj(208, 132);
+      ctx.fillStyle = 'rgba(34,211,238,0.30)';
+      ctx.beginPath(); ctx.roundRect(cg1.x, cg1.y, cg2.x - cg1.x, cg2.y - cg1.y, 5); ctx.fill();
+      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#a5f3fc'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('CHECKER', 180, cg1.y - 3);
+      // pusher plate with brushed-metal sheen
+      const plateY = 104 + Math.sin(pusherT * 2.4) * 17;
+      const pp1 = proj(28, plateY - 36), pp2 = proj(332, plateY);
+      const pg = ctx.createLinearGradient(0, pp1.y, 0, pp2.y);
+      pg.addColorStop(0, '#fafaf9'); pg.addColorStop(0.55, '#d6d3d1'); pg.addColorStop(1, '#78716c');
+      ctx.fillStyle = pg;
+      ctx.beginPath();
+      ctx.moveTo(pp1.x, pp1.y); ctx.lineTo(pp2.x, pp1.y); ctx.lineTo(pp2.x, pp2.y); ctx.lineTo(pp1.x, pp2.y);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = 'rgba(250,204,21,0.85)'; ctx.fillRect(pp1.x, pp2.y - 3, pp2.x - pp1.x, 3);
+      // drop chute marker
+      const dp = proj(dropX, 60);
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(dp.x - 15, 60, 30, 9, 3); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.moveTo(dp.x - 6, 71); ctx.lineTo(dp.x + 6, 71); ctx.lineTo(dp.x, 80); ctx.fill();
+      // coins & balls, depth-sorted, elliptical with thickness + shadow
+      const sorted = [...coins].sort((a, b) => a.y - b.y);
+      const ballCols = {
+        ball: ['#fff', '#f472b6', '#9d174d'], orb: ['#fff', '#22d3ee', '#155e75'],
+        jp: ['#fff', '#ef4444', '#7f1d1d'], fever: ['#fff', '#a855f7', '#581c87'],
+        chain: ['#fff', '#facc15', '#a16207']
+      };
+      for (const c of sorted) {
+        const q = proj(c.x, c.y);
+        const r = c.r * q.sc;
+        ctx.save(); ctx.translate(q.x, q.y);
+        ctx.beginPath(); ctx.ellipse(1.5, r * 0.34, r * 0.98, r * 0.42, 0, 0, 6.29);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
+        if (ballCols[c.kind]) {
+          // light pillar for special balls
+          if (c.kind !== 'ball') {
+            const lg = ctx.createLinearGradient(0, -120, 0, 0);
+            lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,0.28)');
+            ctx.fillStyle = lg; ctx.fillRect(-r * 0.55, -120, r * 1.1, 120);
+          }
+          const [hi, mid, lo] = ballCols[c.kind];
+          const bg = ctx.createRadialGradient(-r * 0.35, -r * 0.4, 1, 0, 0, r);
+          bg.addColorStop(0, hi); bg.addColorStop(0.45, mid); bg.addColorStop(1, lo);
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.arc(0, -r * 0.25, r * 0.92, 0, 6.29); ctx.fill();
+          if (c.kind === 'jp') { ctx.fillStyle = '#fde047'; ctx.fillRect(-r * 0.92, -r * 0.38, r * 1.84, r * 0.24); }
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.beginPath(); ctx.arc(-r * 0.34, -r * 0.62, r * 0.18, 0, 6.29); ctx.fill();
+        } else {
+          const red = c.kind === 'red10';
+          // thickness edge
+          ctx.beginPath(); ctx.ellipse(0, r * 0.16, r, r * 0.60, 0, 0, Math.PI); ctx.fillStyle = red ? '#7f1d1d' : '#92400e'; ctx.fill();
+          const cg = ctx.createRadialGradient(-r * 0.35, -r * 0.3, 1, 0, 0, r);
+          if (red) { cg.addColorStop(0, '#fecaca'); cg.addColorStop(0.5, '#ef4444'); cg.addColorStop(1, '#991b1b'); }
+          else { cg.addColorStop(0, '#fffbe6'); cg.addColorStop(0.45, '#fde047'); cg.addColorStop(1, '#b45309'); }
+          ctx.fillStyle = cg;
+          ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.62, 0, 0, 6.29); ctx.fill();
+          ctx.strokeStyle = red ? '#fecaca' : '#92400e'; ctx.lineWidth = 1.1; ctx.stroke();
+          ctx.beginPath(); ctx.ellipse(0, 0, r * 0.72, r * 0.44, 0, 0, 6.29);
+          ctx.strokeStyle = red ? 'rgba(255,255,255,0.55)' : 'rgba(146,64,14,0.55)'; ctx.stroke();
+          ctx.fillStyle = red ? '#fff' : '#92400e';
+          ctx.font = `900 ${Math.max(7, r * 0.72)}px sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(red ? '10' : '源', 0, 0.5);
+          ctx.textBaseline = 'alphabetic';
+        }
+        ctx.restore();
+      }
+      // payout edge
+      const e1 = proj(52, 294), e2 = proj(308, 294);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(e1.x, e1.y - 2, e2.x - e1.x, 4);
       ctx.fillStyle = '#fff7cc'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('▼ PAYOUT ▼', 180, 286);
+      ctx.fillText('▼ PAYOUT ▼', 180, 298);
+      // floating payout numbers
+      for (let i = floaters.length - 1; i >= 0; i--) {
+        const f = floaters[i], age = (now - f.t0) / 1000;
+        if (age > 1.4) { floaters.splice(i, 1); continue; }
+        const q = proj(f.x, f.y);
+        ctx.globalAlpha = 1 - age / 1.4;
+        ctx.fillStyle = f.col; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(f.text, q.x, q.y - age * 34);
+        ctx.globalAlpha = 1;
+      }
+      // event banner (top, does not cover the field center)
+      if (banner && now < bannerUntil) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(30,16,2,0.92)';
+        ctx.beginPath(); ctx.roundRect(58, 60, 244, 30, 9); ctx.fill();
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#fde047'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(banner, 180, 80);
+        ctx.restore();
+      }
     };
 
     const drawSmart = (ctx) => {
@@ -482,12 +662,14 @@
       if (!bodyEl) return;
       const controls = {
         medal: `
-          <div class="mg-row3">
-            <button class="mg-btn cyan" id="gcDropL">◀ 投入口</button>
-            <button class="mg-btn gold" id="gcDrop">🪙 メダル投入 (-1)</button>
-            <button class="mg-btn cyan" id="gcDropR">投入口 ▶</button>
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
+            <span>◀ 狙い</span><input type="range" id="gcAim" min="60" max="300" value="${Math.round(dropX)}" style="flex:1;"><span>▶</span>
           </div>
-          <button class="mg-btn dark" id="gcDrop10">🪙×10 まとめて投入 (-10)</button>`,
+          <div class="mg-row2">
+            <button class="mg-btn gold" id="gcDrop" style="padding:14px 4px;font-size:14px;">🪙 長押しで投入</button>
+            <button class="mg-btn ${autoDrop ? 'green' : 'dark'}" id="gcAuto">🤖 オート ${autoDrop ? 'ON' : 'OFF'}</button>
+          </div>
+          <div style="font-size:10px;color:#cbd5e1;text-align:center;">盤面ドラッグでも狙える / 中央チェッカーでスロット抽選</div>`,
         smart: `
           <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
             <span>強さ</span><input type="range" id="gcPower" min="30" max="100" value="${Math.round(sbPower * 100)}" style="flex:1;">
@@ -547,18 +729,37 @@
         core.persist(true); if (refreshFn) refreshFn(); render();
       });
       // medal
-      on('#gcDropL', () => { dropX = clamp(dropX - 34, 60, 300); });
-      on('#gcDropR', () => { dropX = clamp(dropX + 34, 60, 300); });
+
       const dropCoin = () => {
         if (closed || tab !== 'medal' || dropCd > 0 || !spendMedals(1)) return;
-        dropCd = 0.22;
+        dropCd = performance.now() < feverUntil ? 0.11 : 0.22;
+        dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 5;
         coins.push({ x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0 });
         if (core.sfx.cashCount) core.sfx.cashCount();
         const m = bodyEl.querySelector('#gcMsg'); if (m) m.textContent = msg;
         renderMedalCount();
       };
-      on('#gcDrop', dropCoin);
-      on('#gcDrop10', () => { for (let i = 0; i < 10; i++) setTimeout(dropCoin, i * 245); });
+      const aim = bodyEl.querySelector('#gcAim');
+      if (aim) aim.addEventListener('input', () => { dropX = Number(aim.value); });
+      const dropBtn = bodyEl.querySelector('#gcDrop');
+      if (dropBtn) {
+        const startHold = (e) => {
+          e.preventDefault(); dropCoin();
+          clearInterval(holdTimer);
+          holdTimer = setInterval(dropCoin, 240);
+        };
+        const stopHold = () => clearInterval(holdTimer);
+        dropBtn.addEventListener('pointerdown', startHold);
+        dropBtn.addEventListener('pointerup', stopHold);
+        dropBtn.addEventListener('pointerleave', stopHold);
+        dropBtn.addEventListener('pointercancel', stopHold);
+      }
+      on('#gcAuto', () => {
+        autoDrop = !autoDrop;
+        clearInterval(autoTimer);
+        if (autoDrop) autoTimer = setInterval(() => { if (!closed && tab === 'medal') dropCoin(); }, 300);
+        render();
+      });
       // smart ball
       const power = bodyEl.querySelector('#gcPower');
       if (power) power.addEventListener('input', () => {
@@ -612,12 +813,19 @@
         };
         cvs.addEventListener('pointerdown', (e) => {
           const p = toLocal(e);
-          if (tab === 'medal') { dropX = clamp(p.x, 60, 300); dropCoin(); }
+          if (tab === 'medal') { dropX = clamp(180 + (p.x - 180) / 0.85, 60, 300); const a = bodyEl.querySelector('#gcAim'); if (a) a.value = Math.round(dropX); }
           else if (tab === 'rhythm') hitLane(clamp(Math.floor((p.x - 56) / 62), 0, 3));
           else if (tab === 'air' && ah) { ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272); }
         });
         cvs.addEventListener('pointermove', (e) => {
-          if (tab !== 'air' || !ah || e.buttons === 0) return;
+          if (e.buttons === 0) return;
+          if (tab === 'medal') {
+            const p = toLocal(e);
+            dropX = clamp(180 + (p.x - 180) / 0.85, 60, 300);
+            const a = bodyEl.querySelector('#gcAim'); if (a) a.value = Math.round(dropX);
+            return;
+          }
+          if (tab !== 'air' || !ah) return;
           const p = toLocal(e);
           ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272);
         });
