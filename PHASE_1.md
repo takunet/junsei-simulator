@@ -56,3 +56,25 @@ CI build and static verification passed on the first run. That run exposed
 a recovery-promotion timing issue in the browser regression test; the loader
 was updated to persist recovered records immediately, and the corrected
 browser test is being re-run.
+
+## Manual saves and local diagnostics
+
+The save-management panel now has three independent manual snapshot slots.
+Saving into an occupied slot, restoring, or deleting requires a second tap to
+reduce accidental changes. Restoring a slot normalizes the snapshot through
+the same schema validator and then refreshes the runtime machine and HUD.
+
+A local diagnostics panel records uncaught JavaScript errors and unhandled
+Promise rejections, keeps the latest 20 entries, and supports copying or
+clearing them. Diagnostic entries stay in the browser's local storage; no
+telemetry is sent to a server.
+
+The browser smoke test exercises slot save/restore/delete and verifies that
+the global error listener records a local diagnostic. It also continues to
+test autosave creation, backup recovery, and v4-to-v5 migration.
+
+## CI runtime
+
+GitHub Actions now uses the current Node 24-compatible major releases of
+checkout and setup-node. npm's automatic package-manager cache is disabled
+because this repository intentionally has no package manifest or lockfile.
