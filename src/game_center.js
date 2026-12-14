@@ -16,6 +16,7 @@
     if (typeof r.medals !== 'number') r.medals = 100;
     let tab = 'medal';
     let played = false;
+    let closed = false;
     let raf = null;
     let lastT = performance.now();
     let msg = '🕹️ ようこそ！メダルを買って筐体を選んでね（遊んで退店すると約4時間）';
@@ -25,14 +26,20 @@
     let pusherT = 0, dropX = 180, dropCd = 0, medalWon = 0, ballBonus = 0;
     const seedPile = () => {
       coins.length = 0;
-      for (let i = 0; i < 105; i++) {
-        coins.push({
-          x: rand(38, 322), y: rand(128, 272), vx: 0, vy: 0,
-          r: rand(11, 13.5), kind: 'medal', spin: rand(0, 6.28)
-        });
+      // settled grid pile: overlapping spawns would explode outward and
+      // pay out for free, so seed coins already at rest, barely touching
+      for (let row = 0; row < 7; row++) {
+        for (let col = 0; col < 12; col++) {
+          if (row === 0 && col % 3 === 0) continue; // gaps near the pusher
+          coins.push({
+            x: 48 + col * 24.5 + (row % 2 ? 11 : 0) + rand(-2.5, 2.5),
+            y: 146 + row * 20.5 + rand(-2, 2), vx: 0, vy: 0,
+            r: rand(11, 12.5), kind: 'medal', spin: rand(0, 6.28)
+          });
+        }
       }
-      for (let i = 0; i < 4; i++) {
-        coins.push({ x: rand(70, 290), y: rand(150, 240), vx: 0, vy: 0, r: 16, kind: 'ball', spin: 0 });
+      for (let i = 0; i < 2; i++) {
+        coins.push({ x: 120 + i * 120 + rand(-8, 8), y: 196 + (i % 2) * 42, vx: 0, vy: 0, r: 16, kind: 'ball', spin: 0 });
       }
     };
     seedPile();
@@ -66,7 +73,7 @@
     const plush = Array.from({ length: 7 }, (_, i) => ({
       x: 52 + i * 43, y: 252 + (i % 2) * 18, ico: ['🧸', '🐰', '🐱', '🐼', '🦊', '🐸', '🐧'][i], got: false
     }));
-    let ah = null;
+    let ah = null, ahActive = false;
     const resetAirHockey = () => {
       ah = { puck: { x: 180, y: 150, vx: rand(-90, 90), vy: 150 }, me: { x: 180, y: 262 }, cpu: { x: 180, y: 38 }, my: 0, cpuScore: 0, over: false };
     };
@@ -87,15 +94,19 @@
       pusherT += dt;
       dropCd = Math.max(0, dropCd - dt);
       const plateY = 104 + Math.sin(pusherT * 2.4) * 17; // pusher front edge
+      const plateVel = Math.cos(pusherT * 2.4) * 40.8; // d(plateY)/dt
+      const damp = Math.exp(-4.2 * dt); // frame-rate independent friction
       for (const c of coins) {
-        c.vy += (c.y < 118 ? 620 : 130) * dt;
+        // gravity only while a dropped coin is still falling onto the field;
+        // coins lying flat on the field stay put until pushed
+        if (c.y < 122) c.vy += 620 * dt;
         // pusher plate shoves coins toward the front edge
         if (c.y - c.r < plateY && c.y > 62) {
           c.y = plateY + c.r;
-          c.vy = Math.max(c.vy, Math.cos(pusherT * 2.4) * 46);
+          if (plateVel > 0) c.vy = Math.max(c.vy, plateVel);
         }
         c.x += c.vx * dt; c.y += c.vy * dt;
-        c.vx *= 0.90; c.vy *= 0.92;
+        c.vx *= damp; c.vy *= (c.y < 122 ? 0.995 : damp);
         c.spin += c.vx * dt * 0.05;
         if (c.x < 26 + c.r) { c.x = 26 + c.r; c.vx = Math.abs(c.vx) * 0.4; }
         if (c.x > 334 - c.r) { c.x = 334 - c.r; c.vx = -Math.abs(c.vx) * 0.4; }
@@ -128,7 +139,7 @@
           const side = c.x < 52 || c.x > 308;
           if (!side) {
             if (c.kind === 'ball') {
-              const bonus = [30, 50, 80, 120, 200][Math.floor(Math.random() * 5)];
+              const bonus = [15, 25, 40, 60, 100][Math.floor(Math.random() * 5)];
               ballBonus += bonus; gainMedals(bonus);
               msg = `🎱 ボール落下！ルーレットで +${bonus}メダル！`;
               if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
@@ -140,8 +151,8 @@
           }
         }
       }
-      if (coins.length < 70) { // attendant refills the field
-        for (let i = 0; i < 24; i++) coins.push({ x: rand(45, 315), y: rand(120, 190), vx: 0, vy: 0, r: rand(11, 13.5), kind: 'medal', spin: 0 });
+      if (coins.length < 52) { // attendant tops up the back rows
+        for (let i = 0; i < 12; i++) coins.push({ x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 });
       }
     };
 
@@ -168,7 +179,7 @@
           sbBalls.splice(i, 1);
           if (sbLeft <= 0 && sbBalls.length === 0 && sbActive) {
             sbActive = false;
-            const prize = Math.floor(sbScore / 2);
+            const prize = Math.floor(sbScore / 12);
             gainMedals(prize, `🏁 スマートボール終了 ${sbScore}点 → +${prize}メダル！`);
             rpg.addDiary(`スマートボール ${sbScore}点 (+${prize}メダル)`);
           }
@@ -184,7 +195,7 @@
       }
       if (t > RH_LEN) {
         rhPlaying = false;
-        const prize = Math.floor(rhScore / 120);
+        const prize = Math.floor(rhScore / 350);
         gainMedals(prize, `🎵 演奏終了！ SCORE ${rhScore.toLocaleString()} / MAX ${rhMaxCombo}コンボ → +${prize}メダル`);
         rpg.addDiary(`音ゲー SCORE ${rhScore} (+${prize}メダル)`);
         render();
@@ -219,7 +230,7 @@
         if (craneY >= 238) {
           craneState = 'lift';
           const near = plush.filter(p => !p.got).sort((a, b) => Math.abs(a.x - craneX) - Math.abs(b.x - craneX))[0];
-          if (near && Math.abs(near.x - craneX) < 26 && Math.random() < 0.82) {
+          if (near && Math.abs(near.x - craneX) < 26 && Math.random() < 0.7) {
             cranePrize = near; craneMsg = '🎉 つかんだ！そのまま運べ…';
           } else craneMsg = '💨 空振り…位置を合わせて再挑戦';
         }
@@ -229,7 +240,7 @@
         if (craneY <= 46) {
           if (cranePrize) {
             cranePrize.got = true;
-            gainMedals(60, `🧸 ${cranePrize.ico} GET！景品交換 +60メダル`);
+            gainMedals(25, `🧸 ${cranePrize.ico} GET！景品交換 +25メダル`);
             cranePrize = null;
           }
           craneState = 'move';
@@ -239,7 +250,7 @@
     };
 
     const stepAir = (dt) => {
-      if (!ah || ah.over || tab !== 'air') return;
+      if (!ah || !ahActive || ah.over || tab !== 'air') return;
       const p = ah.puck;
       p.x += p.vx * dt; p.y += p.vy * dt;
       if (p.x < 34) { p.x = 34; p.vx = Math.abs(p.vx); }
@@ -264,8 +275,8 @@
         p.x = 180; p.y = 150; p.vx = rand(-80, 80); p.vy = -160;
       }
       if (ah.my >= 5 || ah.cpuScore >= 5) {
-        ah.over = true;
-        const prize = ah.my >= 5 ? 80 : 15;
+        ah.over = true; ahActive = false;
+        const prize = ah.my >= 5 ? 45 : 10;
         gainMedals(prize, ah.my >= 5 ? `🏆 エアホッケー勝利！ +${prize}メダル` : `🏒 敗北…参加賞 +${prize}メダル`);
         render();
       }
@@ -539,7 +550,7 @@
       on('#gcDropL', () => { dropX = clamp(dropX - 34, 60, 300); });
       on('#gcDropR', () => { dropX = clamp(dropX + 34, 60, 300); });
       const dropCoin = () => {
-        if (dropCd > 0 || !spendMedals(1)) return;
+        if (closed || tab !== 'medal' || dropCd > 0 || !spendMedals(1)) return;
         dropCd = 0.22;
         coins.push({ x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0 });
         if (core.sfx.cashCount) core.sfx.cashCount();
@@ -547,7 +558,7 @@
         renderMedalCount();
       };
       on('#gcDrop', dropCoin);
-      on('#gcDrop10', () => { for (let i = 0; i < 10; i++) setTimeout(dropCoin, i * 130); });
+      on('#gcDrop10', () => { for (let i = 0; i < 10; i++) setTimeout(dropCoin, i * 245); });
       // smart ball
       const power = bodyEl.querySelector('#gcPower');
       if (power) power.addEventListener('input', () => {
@@ -579,13 +590,18 @@
       on('#gcCraneL', () => { if (craneState === 'move') craneX = clamp(craneX - 26, 48, 312); });
       on('#gcCraneR', () => { if (craneState === 'move') craneX = clamp(craneX + 26, 48, 312); });
       on('#gcCraneDrop', () => {
-        if (craneState !== 'move' || !spendMedals(15)) return;
+        if (craneState !== 'move') return;
+        if (plush.every(p => p.got)) {
+          plush.forEach((p, i) => { p.got = false; p.x = 52 + i * 43; p.y = 252 + (i % 2) * 18; });
+          craneMsg = '🧸 景品を補充したよ！'; msg = craneMsg; render(); return;
+        }
+        if (!spendMedals(15)) return;
         craneState = 'drop'; craneMsg = '🧸 アーム降下中…'; render();
       });
       // air hockey
       on('#gcAirStart', () => {
         if (!spendMedals(20)) return;
-        resetAirHockey(); msg = '🏒 対戦開始！ドラッグで守って攻めろ'; render();
+        resetAirHockey(); ahActive = true; msg = '🏒 対戦開始！ドラッグで守って攻めろ'; render();
       });
       // canvas pointer: medal drop position / rhythm lanes / air hockey paddle
       const cvs = bodyEl.querySelector('#centerCanvas');
@@ -641,11 +657,13 @@
           else drawAir(sc.ctx);
           const m = body.querySelector('#gcMsg');
           if (m && m.textContent !== msg) m.textContent = msg;
+          if (tab === 'medal') renderMedalCount();
         }
         raf = requestAnimationFrame(loop);
       };
       raf = requestAnimationFrame(loop);
     }, () => {
+      closed = true;
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('keydown', keyHandler);
       rhPlaying = false;
