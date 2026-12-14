@@ -17875,17 +17875,22 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
                 // Patterned face: clipped motif field + inner frame + corner pips
                 ctx.save();
                 ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.clip();
-                ctx.globalAlpha = 0.16; ctx.fillStyle = sym.col;
-                const pat = card.sym % 3;
-                for (let py = -h * 0.5 + 5; py < h * 0.5; py += 11) {
-                  for (let px = -w * 0.5 + 5; px < w * 0.5; px += 11) {
-                    const ox = ((Math.round(py / 11) % 2) ? 5.5 : 0);
-                    if (pat === 0) { ctx.beginPath(); ctx.arc(px + ox, py, 1.7, 0, Math.PI * 2); ctx.fill(); }
-                    else if (pat === 1) { ctx.save(); ctx.translate(px + ox, py); ctx.rotate(Math.PI / 4); ctx.fillRect(-1.8, -1.8, 3.6, 3.6); ctx.restore(); }
-                    else { ctx.fillRect(px + ox - 3, py - 0.8, 6, 1.6); }
+                // Bold ground pattern (地紋): repeating mini-emblems + lattice,
+                // clearly visible behind the main symbol on every card.
+                ctx.strokeStyle = sym.col; ctx.globalAlpha = 0.20; ctx.lineWidth = 1;
+                for (let d = -h; d < h; d += 10) {
+                  ctx.beginPath(); ctx.moveTo(-w * 0.5, d); ctx.lineTo(w * 0.5, d + w); ctx.stroke();
+                  ctx.beginPath(); ctx.moveTo(-w * 0.5, d + w); ctx.lineTo(w * 0.5, d); ctx.stroke();
+                }
+                ctx.globalAlpha = 0.34; ctx.fillStyle = sym.col;
+                ctx.font = '10px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                let row = 0;
+                for (let py = -h * 0.5 + 8; py < h * 0.5; py += 15, row++) {
+                  for (let px = -w * 0.5 + 8 + (row % 2 ? 7.5 : 0); px < w * 0.5; px += 15) {
+                    ctx.fillText(sym.icon, px, py);
                   }
                 }
-                ctx.globalAlpha = 0.10;
+                ctx.globalAlpha = 0.14;
                 ctx.font = `${Math.round(h * 0.72)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
                 ctx.fillText(sym.icon, 0, 2);
                 ctx.restore();
