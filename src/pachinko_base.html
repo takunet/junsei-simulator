@@ -1270,6 +1270,147 @@
   setInterval(() => persistSave(false), 2500);
   window.addEventListener('beforeunload', () => persistSave(false));
 
+  // Three independent manual snapshots; these never replace the live autosave.
+  const SAVE_SLOTS_KEY = 'junsei_manual_save_slots_v1';
+  const SAVE_SLOTS_BACKUP_KEY = SAVE_SLOTS_KEY + '::backup';
+  const SAVE_SLOTS_MAX_BYTES = 1500000;
+  const DIAGNOSTICS_KEY = 'junsei_local_diagnostics_v1';
+  const DIAGNOSTICS_LIMIT = 20;
+
+  function parseSaveSlots(raw) {
+    if (typeof raw !== 'string' || !raw || raw.length > SAVE_SLOTS_MAX_BYTES) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!isPlainSaveObject(parsed) || parsed.version !== 1 || !Array.isArray(parsed.slots)) return null;
+      const slots = [1, 2, 3].map((id) => {
+        const entry = parsed.slots[id - 1];
+        if (!isPlainSaveObject(entry)) return null;
+        const data = normalizeSaveData(entry.data);
+        if (!data) return null;
+        return {
+          savedAt: clampSaveNumber(entry.savedAt, data.lastSavedAt || 0, 0, Number.MAX_SAFE_INTEGER, true),
+          data
+        };
+      });
+      return { version: 1, slots };
+    } catch (_) { return null; }
+  }
+
+  function readSaveSlots() {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_SLOTS_KEY); } catch (_) {}
+    let parsed = parseSaveSlots(raw);
+    if (parsed) return parsed;
+    try { raw = localStorage.getItem(SAVE_SLOTS_BACKUP_KEY); } catch (_) { raw = null; }
+    parsed = parseSaveSlots(raw);
+    return parsed || { version: 1, slots: [null, null, null] };
+  }
+
+  function writeSaveSlots(container) {
+    try {
+      const raw = JSON.stringify(container);
+      if (raw.length > SAVE_SLOTS_MAX_BYTES) return false;
+      try {
+        const previous = localStorage.getItem(SAVE_SLOTS_KEY);
+        if (parseSaveSlots(previous)) localStorage.setItem(SAVE_SLOTS_BACKUP_KEY, previous);
+      } catch (_) {}
+      localStorage.setItem(SAVE_SLOTS_KEY, raw);
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function getManualSaveSlots() {
+    return readSaveSlots().slots.map((entry, index) => entry ? ({
+      id: index + 1,
+      savedAt: entry.savedAt,
+      day: entry.data.day,
+      walletYen: entry.data.walletYen,
+      debt: getTotalDebt(entry.data)
+    }) : null);
+  }
+
+  function saveToSlot(slotId) {
+    const index = Number(slotId) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= 3 || futureSaveBlocked) return false;
+    if (!persistSave(false)) return false;
+    let snapshot;
+    try { snapshot = JSON.parse(JSON.stringify(saveData)); } catch (_) { return false; }
+    const container = readSaveSlots();
+    container.slots[index] = { savedAt: Date.now(), data: snapshot };
+    return writeSaveSlots(container);
+  }
+
+  function loadFromSlot(slotId) {
+    const index = Number(slotId) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
+    const entry = readSaveSlots().slots[index];
+    if (!entry || !mergeSaveData(entry.data)) return false;
+    resetRuntimeMachine();
+    persistSave(true);
+    syncAllUI();
+    return true;
+  }
+
+  function deleteSaveSlot(slotId) {
+    const index = Number(slotId) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
+    const container = readSaveSlots();
+    if (!container.slots[index]) return false;
+    container.slots[index] = null;
+    return writeSaveSlots(container);
+  }
+
+  function readDiagnostics() {
+    try {
+      const raw = localStorage.getItem(DIAGNOSTICS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter(isPlainSaveObject).slice(-DIAGNOSTICS_LIMIT) : [];
+    } catch (_) { return []; }
+  }
+
+  function recordDiagnostic(kind, message, details = {}) {
+    try {
+      const text = String(message == null ? 'Unknown error' : message).slice(0, 500);
+      const items = readDiagnostics();
+      const now = Date.now();
+      const last = items[items.length - 1];
+      if (last && last.kind === kind && last.message === text && now - last.at < 1500) return;
+      items.push({
+        at: now,
+        kind: String(kind).slice(0, 32),
+        message: text,
+        file: String(details.file || '').split('?')[0].slice(-180),
+        line: clampSaveNumber(details.line, 0, 0, 10000000, true),
+        column: clampSaveNumber(details.column, 0, 0, 10000000, true)
+      });
+      while (items.length > DIAGNOSTICS_LIMIT) items.shift();
+      try { localStorage.setItem(DIAGNOSTICS_KEY, JSON.stringify(items)); } catch (_) {}
+    } catch (_) {}
+  }
+
+  function getDiagnostics() {
+    return readDiagnostics();
+  }
+
+  function clearDiagnostics() {
+    try { localStorage.removeItem(DIAGNOSTICS_KEY); } catch (_) {}
+    return true;
+  }
+
+  window.addEventListener('error', (event) => {
+    recordDiagnostic('javascript', event.message || 'Script error', {
+      file: event.filename,
+      line: event.lineno,
+      column: event.colno
+    });
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason;
+    const message = reason && typeof reason === 'object' && reason.message
+      ? reason.message : String(reason == null ? 'Unhandled promise rejection' : reason);
+    recordDiagnostic('promise', message);
+  });
+
   function recordSlumpPoint() {
     saveData.slumpHistory.push(Math.round(saveData.netBallDelta));
     if (saveData.slumpHistory.length > 120) saveData.slumpHistory.shift();
@@ -5022,6 +5163,111 @@
         r.readAsText(f);
       });
       body.appendChild(saveCard);
+
+      // Independent manual save snapshots: overwriting/restoring requires a second tap.
+      const slotsCard = document.createElement('div');
+      slotsCard.className = 'card';
+      slotsCard.innerHTML = '<div style="font-size:12.5px;font-weight:900;color:var(--cyan);margin-bottom:5px;">🗂 手動セーブスロット（3枠）</div><div style="font-size:10px;color:var(--text-dim);margin-bottom:6px;">オートセーブとは独立したバックアップです。上書き・復元・削除は確認のため2回タップします。</div><div id="manualSaveSlots"></div>';
+      const slotsHost = slotsCard.querySelector('#manualSaveSlots');
+      const renderManualSlots = () => {
+        slotsHost.innerHTML = '';
+        const slots = getManualSaveSlots();
+        slots.forEach((slot, index) => {
+          const id = index + 1;
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 0;border-top:1px solid rgba(255,255,255,0.09);';
+          const label = document.createElement('div');
+          label.style.cssText = 'flex:1;min-width:110px;font-size:10.5px;font-weight:800;';
+          label.textContent = slot
+            ? 'SLOT ' + id + '  DAY ' + slot.day + ' ／ ¥' + Math.round(slot.walletYen).toLocaleString() + ' ／ ' + new Date(slot.savedAt).toLocaleString('ja-JP')
+            : 'SLOT ' + id + '  — 空きスロット —';
+          const saveBtn = document.createElement('button');
+          saveBtn.className = 'action-pill primary';
+          saveBtn.textContent = slot ? '上書き保存' : '保存';
+          const loadBtn = document.createElement('button');
+          loadBtn.className = 'action-pill';
+          loadBtn.textContent = '復元';
+          loadBtn.disabled = !slot;
+          const deleteBtn = document.createElement('button');
+          deleteBtn.className = 'action-pill danger';
+          deleteBtn.textContent = '削除';
+          deleteBtn.disabled = !slot;
+          let saveArmed = false, loadArmed = false, deleteArmed = false;
+          saveBtn.addEventListener('click', () => {
+            if (slot && !saveArmed) {
+              saveArmed = true;
+              saveBtn.textContent = '再タップで上書き';
+              return;
+            }
+            saveMsg.textContent = saveToSlot(id) ? '✅ SLOT ' + id + ' に保存しました' : '❌ スロットに保存できませんでした';
+            renderManualSlots();
+          });
+          loadBtn.addEventListener('click', () => {
+            if (!loadArmed) {
+              loadArmed = true;
+              loadBtn.textContent = '再タップで復元';
+              return;
+            }
+            saveMsg.textContent = loadFromSlot(id) ? '✅ SLOT ' + id + ' を復元しました' : '❌ 復元できませんでした';
+            renderDrawerTab('codex');
+          });
+          deleteBtn.addEventListener('click', () => {
+            if (!deleteArmed) {
+              deleteArmed = true;
+              deleteBtn.textContent = '再タップで削除';
+              return;
+            }
+            saveMsg.textContent = deleteSaveSlot(id) ? 'SLOT ' + id + ' を削除しました' : '❌ 削除できませんでした';
+            renderManualSlots();
+          });
+          row.append(label, saveBtn, loadBtn, deleteBtn);
+          slotsHost.appendChild(row);
+        });
+      };
+      renderManualSlots();
+      body.appendChild(slotsCard);
+
+      // Local-only diagnostics; nothing is uploaded or transmitted.
+      const diagnosticsCard = document.createElement('div');
+      diagnosticsCard.className = 'card';
+      diagnosticsCard.innerHTML = '<div style="font-size:12.5px;font-weight:900;color:var(--gold);margin-bottom:4px;">🧰 ローカル診断ログ</div><div style="font-size:10px;color:var(--text-dim);margin-bottom:6px;">JavaScript例外と未処理Promiseエラーをこの端末内に最大20件記録します。外部送信はしません。</div><div id="diagnosticsSummary" style="font-size:10.5px;line-height:1.5;margin-bottom:6px;"></div><div class="save-btn-row"><button class="action-pill" id="copyDiagnosticsBtn">📋 ログをコピー</button><button class="action-pill danger" id="clearDiagnosticsBtn">ログを消去</button></div>';
+      const diagnosticsSummary = diagnosticsCard.querySelector('#diagnosticsSummary');
+      const renderDiagnostics = () => {
+        const entries = getDiagnostics();
+        diagnosticsSummary.textContent = entries.length
+          ? '記録 ' + entries.length + ' 件 ／ 最新: ' + new Date(entries[entries.length - 1].at).toLocaleString('ja-JP') + ' — ' + entries[entries.length - 1].message
+          : '✅ 現在、記録されたエラーはありません。';
+      };
+      diagnosticsCard.querySelector('#copyDiagnosticsBtn').addEventListener('click', async () => {
+        const text = JSON.stringify(getDiagnostics(), null, 2);
+        try {
+          await navigator.clipboard.writeText(text);
+          saveMsg.textContent = '✅ 診断ログをコピーしました';
+        } catch (_) {
+          const blob = new Blob([text], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'junsei-diagnostics.json'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          saveMsg.textContent = '診断ログを書き出しました';
+        }
+      });
+      let clearDiagnosticsArmed = false;
+      const clearDiagnosticsBtn = diagnosticsCard.querySelector('#clearDiagnosticsBtn');
+      clearDiagnosticsBtn.addEventListener('click', () => {
+        if (!clearDiagnosticsArmed) {
+          clearDiagnosticsArmed = true;
+          clearDiagnosticsBtn.textContent = '再タップで消去';
+          return;
+        }
+        clearDiagnostics();
+        clearDiagnosticsArmed = false;
+        saveMsg.textContent = '診断ログを消去しました';
+        renderDiagnostics();
+        clearDiagnosticsBtn.textContent = 'ログを消去';
+      });
+      renderDiagnostics();
+      body.appendChild(diagnosticsCard);
 
       // Effect Codex
       const seenCount = EFFECT_CODEX.filter(e => (saveData.seenEffects[e.id] || 0) > 0).length;
