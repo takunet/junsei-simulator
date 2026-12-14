@@ -4,7 +4,7 @@ This phase adds repeatable checks before gameplay and visual changes begin.
 
 ## Local checks
 
-Requirements: Node.js 20 or newer.
+Requirements: Node.js 20 or newer for local builds; CI is pinned to Node.js 24.
 
 ```bash
 node src/build.js
@@ -14,9 +14,11 @@ npx playwright install chromium
 node scripts/browser-smoke.cjs
 ```
 
-The browser smoke test serves the generated page locally and checks that the
-title screen, new-game control, 3D canvases, and main-menu control are present.
-It also fails on uncaught JavaScript errors during startup.
+The browser smoke test serves the generated page locally and checks the title
+screen, key controls, and 3D canvases. It also tests v5 autosave, three-slot
+save persistence across reloads, slot restore/delete, local diagnostics,
+backup recovery after primary corruption, v4 migration, and protection of
+future save schemas from being overwritten. Uncaught page errors fail the test.
 
 ## CI
 
@@ -27,10 +29,10 @@ targeting `main`, and manual dispatches.
 ## Scope and known limits
 
 - The build remains the existing single-file/offline build.
-- This does not yet test a complete playthrough, save/load recovery, mobile
-  touch flows, WebGL visual output, or performance budgets.
-- Browser smoke coverage is intentionally a startup baseline; expand it only
-  after stable selectors and deterministic game-state fixtures are available.
+- This does not yet test a complete playthrough, mobile touch flows, WebGL
+  visual output, or performance budgets.
+- Browser smoke coverage exercises startup and core save-integrity paths; it
+  is not a substitute for a full gameplay regression suite.
 - Do not commit generated HTML unless the source change intentionally changes
   the game output.
 
@@ -52,10 +54,11 @@ The Chromium smoke test additionally covers:
 - recovery when the primary localStorage record is corrupted; and
 - migration of a v4 record stored under the legacy key.
 
-CI build and static verification passed on the first run. That run exposed
-a recovery-promotion timing issue in the browser regression test; the loader
-was updated to persist recovered records immediately, and the corrected
-browser test is being re-run.
+The first browser regression attempt exposed two test/recovery sequencing
+issues. Both were corrected. The Chromium run on 2026-12-15 passed the
+startup, v5 persistence, backup recovery, and v4 migration checks; later runs
+also passed manual slot/diagnostics coverage and the expanded reload/future
+schema protection checks.
 
 ## Manual saves and local diagnostics
 
