@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'));
+const origin = 'http://127.0.0.1:4173';
 const server = http.createServer((req, res) => {
   if (req.url === '/' || req.url === '/index.html') {
     res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' });
@@ -20,6 +21,7 @@ const server = http.createServer((req, res) => {
 
 (async () => {
   let browser;
+  let recoveryContext;
   const pageErrors = [];
   try {
     await new Promise((resolve, reject) => {
@@ -30,7 +32,7 @@ const server = http.createServer((req, res) => {
     const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
     page.on('pageerror', error => pageErrors.push(error.message));
 
-    const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'domcontentloaded' });
+    const response = await page.goto(origin + '/', { waitUntil: 'domcontentloaded' });
     assert.equal(response.status(), 200, 'game document should load');
     await page.waitForSelector('#titleScreen', { state: 'attached', timeout: 15000 });
     assert.match(await page.title(), /Junsei Simulator/, 'document title should be present');
@@ -43,7 +45,7 @@ const server = http.createServer((req, res) => {
     const backupKey = primaryKey + '::backup';
     const legacyKey = 'dopamine_pachinko_debt_hell_v4';
 
-    // The periodic save should create a valid, versioned record.
+    // The periodic save creates a valid v5 primary and rotates a prior copy to backup.
     await page.waitForFunction((key) => {
       try {
         const raw = localStorage.getItem(key);
@@ -54,14 +56,33 @@ const server = http.createServer((req, res) => {
     const firstSave = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), primaryKey);
     assert.equal(firstSave.version, 5, 'new saves should use schema v5');
 
-    // A corrupt primary record must fall back to the last known-good backup.
+    await page.waitForFunction((key) => {
+      try {
+        const raw = localStorage.getItem(key);
+        const saved = raw && JSON.parse(raw);
+        return saved && saved.version === 5;
+      } catch (_) { return false; }
+    }, backupKey, { timeout: 10000 });
+
+    // Use an isolated browser context to simulate an abrupt close without
+    // firing beforeunload/pagehide handlers from the original page.
     const recoveryData = { ...firstSave, walletYen: 123456, lastSavedAt: Date.now() + 60000 };
-    await page.evaluate(({ primaryKey, backupKey, recoveryData }) => {
-      localStorage.setItem(backupKey, JSON.stringify(recoveryData));
-      localStorage.setItem(primaryKey, '{corrupt-json');
-    }, { primaryKey, backupKey, recoveryData });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(({ primaryKey }) => {
+    recoveryContext = await browser.newContext({
+      storageState: {
+        cookies: [],
+        origins: [{
+          origin,
+          localStorage: [
+            { name: primaryKey, value: '{corrupt-json' },
+            { name: backupKey, value: JSON.stringify(recoveryData) }
+          ]
+        }]
+      }
+    });
+    const recoveryPage = await recoveryContext.newPage({ viewport: { width: 1365, height: 900 } });
+    recoveryPage.on('pageerror', error => pageErrors.push(error.message));
+    await recoveryPage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await recoveryPage.waitForFunction(({ primaryKey }) => {
       try {
         const raw = localStorage.getItem(primaryKey);
         const saved = raw && JSON.parse(raw);
@@ -71,13 +92,13 @@ const server = http.createServer((req, res) => {
 
     // A valid v4 save on the old key should migrate to v5 without losing progress.
     const legacyData = { ...recoveryData, version: 4, walletYen: 654321, lastSavedAt: Date.now() + 120000 };
-    await page.evaluate(({ primaryKey, backupKey, legacyKey, legacyData }) => {
+    await recoveryPage.evaluate(({ primaryKey, backupKey, legacyKey, legacyData }) => {
       localStorage.removeItem(primaryKey);
       localStorage.removeItem(backupKey);
       localStorage.setItem(legacyKey, JSON.stringify(legacyData));
     }, { primaryKey, backupKey, legacyKey, legacyData });
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.waitForFunction(({ primaryKey }) => {
+    await recoveryPage.reload({ waitUntil: 'domcontentloaded' });
+    await recoveryPage.waitForFunction(({ primaryKey }) => {
       try {
         const raw = localStorage.getItem(primaryKey);
         const saved = raw && JSON.parse(raw);
@@ -85,12 +106,13 @@ const server = http.createServer((req, res) => {
       } catch (_) { return false; }
     }, { primaryKey }, { timeout: 10000 });
 
-    assert.deepEqual(pageErrors, [], 'startup and recovery must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: startup, v5 persistence, corrupt-save recovery, and v4 migration');
+    assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
+    console.log('BROWSER_SMOKE_OK: startup, v5 persistence, backup recovery, and v4 migration');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;
   } finally {
+    if (recoveryContext) await recoveryContext.close();
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
   }
