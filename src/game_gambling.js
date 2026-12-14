@@ -554,10 +554,16 @@
     let slotLineText = '';
     let slotLineTimer = 0;
     let betInserted = 0; // 0 or 3 (MAX BET LEDs!)
+    let sessionInvestYen = 0;
+    let lastPayout = 0;
+    let displayMedals = 0;
+    let sandAnimTimer = null;
+    let leverPullTimer = null;
+    const safeSfx = (fn) => { try { if (typeof fn === 'function') fn(); } catch (_) {} };
 
     activeSlotConfiscateHook = () => {
       const m = medals + betInserted;
-      medals = 0; betInserted = 0;
+      medals = 0; betInserted = 0; displayMedals = 0;
       confiscatedFlag = true;
       return m;
     };
@@ -575,6 +581,7 @@
     };
 
     rpg.openSubView(`🍒 NIKKO十日市店 ${mach.no}番台 S大工の順源${isEv7 ? ' 🔥7の日' : ''}`, (body, refreshMeta) => {
+      const initWallet = core.getSave().walletYen || 0;
       body.innerHTML = `
         <div class="pc-split-layout">
           <div class="pc-split-main">
@@ -613,65 +620,109 @@
               <!-- 3D円筒ドラムリール -->
               <canvas id="slot3dCanvas" width="330" height="126" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
 
-              <!-- BET LED & 操作ガイドバー -->
+              <!-- 7セグメントLED & BETランプバー -->
               <div class="slot-bet-led-bar">
-                <div class="slot-bet-leds">
-                  <span style="font-size:9px;font-weight:900;color:#fde047;margin-right:2px;">BET</span>
-                  <span class="slot-bet-led" id="slotBetLed0"></span>
-                  <span class="slot-bet-led" id="slotBetLed1"></span>
-                  <span class="slot-bet-led" id="slotBetLed2"></span>
+                <div class="slot-seg-group">
+                  <div class="slot-bet-leds">
+                    <span style="font-size:8px;font-weight:900;color:#fde047;">BET</span>
+                    <span class="slot-bet-led" id="slotBetLed0"></span>
+                    <span class="slot-bet-led" id="slotBetLed1"></span>
+                    <span class="slot-bet-led" id="slotBetLed2"></span>
+                  </div>
+                  <div class="slot-seg-box">
+                    <span class="slot-seg-lbl">CREDIT</span>
+                    <span class="slot-seg-val" id="slotCreditSeg">000</span>
+                  </div>
+                  <div class="slot-seg-box">
+                    <span class="slot-seg-lbl">PAYOUT</span>
+                    <span class="slot-seg-val pay" id="slotPaySeg">00</span>
+                  </div>
                 </div>
-                <div id="slotMsg" style="font-size:10.5px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① メダル貸出 → ② MAX BET → ③ レバーON!!</div>
+                <div id="slotMsg" style="font-size:10px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① サンドにお札投入 → ② レバーON!!</div>
               </div>
 
-              <!-- AAA 3連ストップボタン -->
-              <div class="slot-stop-deck">
-                <button class="slot-stop-btn" id="sStop0" disabled>⏹ 左</button>
-                <button class="slot-stop-btn" id="sStop1" disabled>⏹ 中</button>
-                <button class="slot-stop-btn" id="sStop2" disabled>⏹ 右</button>
+              <!-- 実機パチスロ筐体操作盤: 左=MAX BET / 中左=赤玉レバー / 右=丸型凹み3連ストップボタン -->
+              <div class="slot-hw-deck" id="slotHwDeck">
+                <div class="slot-hw-controls">
+                  <button class="slot-real-maxbet" id="sMaxBetBtn" type="button" title="MAX BET (3枚投入 / Bキー)">
+                    <span class="slot-real-maxbet-cap">
+                      <span id="sMaxBetLbl">MAX BET</span>
+                      <span style="font-size:8px;opacity:0.9;">3枚投入</span>
+                    </span>
+                  </button>
+                  <button class="slot-real-lever" id="sLeverBtn" type="button" title="スタートレバー (Space / Wキー)">
+                    <span class="slot-lever-socket">
+                      <span class="slot-lever-stem"></span>
+                      <span class="slot-lever-ball"></span>
+                    </span>
+                    <span class="slot-lever-tag" id="sLeverLbl">レバーON</span>
+                  </button>
+                  <div class="slot-stop-deck">
+                    <button class="slot-stop-btn" id="sStop0" type="button" disabled><span>左</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop1" type="button" disabled><span>中</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop2" type="button" disabled><span>右</span><small>STOP</small></button>
+                  </div>
+                </div>
+                <div class="slot-hw-subbar">
+                  <button class="slot-auto-btn" id="sFast10Btn" type="button">⚡ 高速10G</button>
+                  <button class="mg-btn dark" id="sFloorMoveBtn" type="button" style="padding:6px 4px;font-size:10px;">💺 台移動</button>
+                  <button class="mg-btn dark" id="sCashoutBtn" type="button" style="padding:6px 4px;font-size:10px;">🧾 精算退店</button>
+                </div>
               </div>
             </div>
           </div>
 
           <div class="pc-split-side">
-            <!-- AAA メイン操作デッキ: 左=MAX BET(3枚) / 中央=大型レバーON / 右=高速10G -->
-            <div class="mg-card" style="gap:8px;padding:10px;background:linear-gradient(180deg,rgba(43,15,42,0.85),rgba(18,6,24,0.92));border-color:rgba(255,210,76,0.45);">
-              <div class="slot-thumb-deck">
-                <button class="slot-maxbet-btn" id="sMaxBetBtn">
-                  <span style="font-size:15px;line-height:1;">🪙</span>
-                  <span id="sMaxBetLbl">MAX BET</span>
-                  <span style="font-size:9px;opacity:0.9;">3枚投入</span>
-                </button>
-                <button class="slot-lever-btn" id="sLeverBtn">
-                  <span style="font-size:18px;line-height:1;">🔴</span>
-                  <span id="sLeverLbl">レバーON</span>
-                  <span style="font-size:9px;opacity:0.9;">リール回転!!</span>
-                </button>
-                <button class="slot-auto-btn" id="sFast10Btn">
-                  <span style="font-size:15px;">⚡</span>
-                  <span>高速10G</span>
-                </button>
+            <!-- NIKKO十日市店 紙幣識別サンドユニット (お札吸引演出!) -->
+            <div class="slot-sand-unit need-cash" id="slotSandUnit">
+              <div class="sand-head-row">
+                <span class="sand-brand-tag"><span class="sand-led-dot"></span>NIKKO 紙幣識別サンド (46枚貸)</span>
+                <span style="font-size:9px;font-weight:900;color:#64748b;">5.6枚交換</span>
               </div>
-              <div class="pc-hotkey-bar">
+              <div class="sand-meters">
+                <div class="sand-meter-box">
+                  <span class="sand-meter-lbl">財布残高</span>
+                  <span class="sand-meter-val" id="sandWalletVal">¥${initWallet.toLocaleString()}</span>
+                </div>
+                <div class="sand-meter-box">
+                  <span class="sand-meter-lbl">本日投資</span>
+                  <span class="sand-meter-val invest" id="sandInvestVal">¥0</span>
+                </div>
+              </div>
+              <div class="sand-mouth-stage">
+                <div class="sand-slot-bezel">
+                  <div class="sand-slot-slit"></div>
+                </div>
+                <div class="sand-intake-arrows" id="sandArrowTxt">▲ ▲ ▲ 紙幣挿入口 ▲ ▲ ▲</div>
+                <div class="sand-status-note" id="sandStatusTxt">¥1,000 / ¥5,000 / ¥10,000 対応</div>
+                <div class="sand-bill-chute">
+                  <div class="sand-bill-paper yen1k" id="sandBillPaper">
+                    <div class="sand-bill-top"><span>日本銀行券</span><span id="sandBillKanji">壱千円</span></div>
+                    <div class="sand-bill-main"><span id="sandBillNum">1000</span><span class="sand-bill-serial">JS 777462 A</span></div>
+                  </div>
+                </div>
+                <div class="sand-drain-pop" id="sandDrainPop">-¥1,000</div>
+              </div>
+              <div class="sand-bill-btns">
+                <button class="sand-insert-btn b1k" id="sBuy50Btn" type="button">💴 ¥1,000<small>+46枚貸出</small></button>
+                <button class="sand-insert-btn b5k" id="sBuy5kBtn" type="button">💵 ¥5,000<small>+230枚一括</small></button>
+                <button class="sand-insert-btn b10k" id="sBuy10kBtn" type="button">💰 ¥10,000<small>+460枚諭吉</small></button>
+              </div>
+            </div>
+
+            <!-- 操作ガイド & 台パン・ゴト -->
+            <div class="mg-card" style="gap:7px;padding:9px;">
+              <div class="pc-hotkey-bar" style="margin-top:0;">
                 <span><kbd>B</kbd> MAX BET</span>
                 <span><kbd>Space</kbd>/<kbd>W</kbd> レバーON</span>
                 <span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 左中右停止</span>
               </div>
-            </div>
-
-            <!-- 貸出・台移動・精算 & ゴト/台パン -->
-            <div class="mg-card" style="gap:6px;padding:8px;">
-              <div class="mg-row3">
-                <button class="mg-btn green" id="sBuy50Btn" style="padding:8px 3px;font-size:10.5px;">💴 貸出+46枚<br><small>¥1,000</small></button>
-                <button class="mg-btn dark" id="sFloorMoveBtn" style="padding:8px 3px;font-size:10.5px;">💺 台移動<br><small>フロアへ</small></button>
-                <button class="mg-btn dark" id="sCashoutBtn" style="padding:8px 3px;font-size:10.5px;">🧾 精算退店<br><small>5.6枚換金</small></button>
-              </div>
               <div class="mg-row2">
-                <button class="mg-btn red" id="sDaipanBtn" style="padding:5px 4px;font-size:10px;">👊 台パン (警戒度UP)</button>
-                <button class="mg-btn" id="sTaikankiBtn" style="padding:5px 4px;font-size:10px;background:linear-gradient(180deg,#7e22ce,#4c1d95);border-color:#e879f9;color:#fff;">⏱️ 体感器ゴト (高リスク)</button>
+                <button class="mg-btn red" id="sDaipanBtn" type="button" style="padding:6px 4px;font-size:10px;">👊 台パン (警戒度UP)</button>
+                <button class="mg-btn" id="sTaikankiBtn" type="button" style="padding:6px 4px;font-size:10px;background:linear-gradient(180deg,#7e22ce,#4c1d95);border-color:#e879f9;color:#fff;">⏱️ 体感器ゴト (高リスク)</button>
               </div>
               <div style="font-size:9px;color:#94a3b8;line-height:1.4;text-align:center;">
-                NIKKO十日市店 ${mach.no}番台・46枚貸/5.6枚交換｜天井777G(超源RUSH)｜リール画面クリック・キーボード操作対応！
+                NIKKO十日市店 ${mach.no}番台・46枚貸/5.6枚交換｜レバーON一発で自動3枚BET＆回転！リール面タップ停止対応
               </div>
             </div>
           </div>
@@ -755,8 +806,15 @@
           dEl.style.color = netMedals >= 0 ? '#5ef29d' : '#fda4af';
         }
         renderSlotTopData();
+        const shownM = Math.round(displayMedals);
         const mEl = document.getElementById('slotMedalTxt');
-        if (mEl) mEl.textContent = `メダル ${medals}枚`;
+        if (mEl) mEl.textContent = `メダル ${shownM}枚`;
+        const credEl = document.getElementById('slotCreditSeg');
+        if (credEl) credEl.textContent = String(Math.min(999, Math.max(0, shownM))).padStart(3, '0');
+        const payEl = document.getElementById('slotPaySeg');
+        if (payEl) payEl.textContent = String(Math.min(999, Math.max(0, lastPayout))).padStart(2, '0');
+        const hwDeck = document.getElementById('slotHwDeck');
+        if (hwDeck) hwDeck.classList.toggle('at-hot', atLeft > 0 || gogoLit);
         const stageLabel = atLeft > 0
           ? `🔥 超源RUSH 残${atLeft}G (+${atTotal}枚)`
           : czLeft > 0
@@ -789,7 +847,7 @@
           mb.classList.toggle('bet-lit', betInserted >= 3);
           mb.classList.toggle('ready-pulse', !isSpinning && betInserted < 3 && medals >= 3);
         }
-        if (mbLbl) mbLbl.textContent = betInserted >= 3 ? 'BET OK!' : 'MAX BET';
+        if (mbLbl) mbLbl.textContent = betInserted >= 3 ? 'BET OK' : 'MAX BET';
         const lb = document.getElementById('sLeverBtn');
         const lbLbl = document.getElementById('sLeverLbl');
         const fb = document.getElementById('sFast10Btn');
@@ -797,8 +855,19 @@
           lb.disabled = isSpinning;
           lb.classList.toggle('armed', !isSpinning && (betInserted >= 3 || medals >= 3));
         }
-        if (lbLbl) lbLbl.textContent = betInserted >= 3 ? 'レバーON!!' : 'BET&回転';
+        if (lbLbl) lbLbl.textContent = isSpinning ? '回転中…' : (betInserted >= 3 ? 'レバーON!!' : (medals >= 3 ? 'BET&レバー' : 'お札投入'));
         if (fb) fb.disabled = isSpinning;
+        // Update Sand Bill-Acceptor meters
+        const curSave = core.getSave();
+        const swEl = document.getElementById('sandWalletVal');
+        const siEl = document.getElementById('sandInvestVal');
+        const sandEl = document.getElementById('slotSandUnit');
+        if (swEl) swEl.textContent = `¥${(curSave.walletYen || 0).toLocaleString()}`;
+        if (siEl) {
+          siEl.textContent = sessionInvestYen > 0 ? `-¥${sessionInvestYen.toLocaleString()}` : '¥0';
+          siEl.classList.toggle('heavy', sessionInvestYen >= 5000);
+        }
+        if (sandEl) sandEl.classList.toggle('need-cash', !isSpinning && betInserted < 3 && medals < 3);
         refreshMeta();
       };
 
@@ -1062,48 +1131,50 @@
         if (o.atAdd > 0) atLeft += o.atAdd;
 
         if (!silentFast) {
-          if (o.gogoMode === 'after' || o.gogoMode === 'rainbow') {
-            gogoLit = true; gogoRainbow = o.gogoMode === 'rainbow';
-            if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
-          }
-          const msgEl = document.getElementById('slotMsg');
-          if (msgEl) msgEl.textContent = o.msg;
-          if (o.type === 'GOD') {
-            winFlash = 1.0; freezeTimer = 2.0; shakeTimer = 0.75; hammerSwing = 1;
-            if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.jackpotFanfare();
-            if (core.sfx.gensanEnbu) setTimeout(() => core.sfx.gensanEnbu(), 550);
-            triggerSlotCharCutin('genzo', '👑 極源炎舞フリーズ 1/8192 👑', '師匠・源蔵「黄金の一撃、今ここに!!」+120枚＆+100G', 'cutin-rainbow', 2400, 'rainbow', '極源');
-            slotSay('genzo', 'freeze', '', 3.0);
-            core.shiftPsyche(18, 18); spawnSparks(165, '#ffd24c', 45);
-          } else if (o.type === 'BIG' || o.type === 'AT_WIN') {
-            winFlash = 1.0; shakeTimer = 0.45; hammerSwing = 1;
-            core.sfx.jackpotFanfare();
-            if (core.sfx.gensanHammer) core.sfx.gensanHammer(true);
-            core.shiftPsyche(10, 12);
-            const ch = o.cutinChar || 'jungen';
-            triggerSlotCharCutin(ch, o.cTitle || '🔨 極源BIG BONUS!!', o.cSub || '超源RUSH突入!!', o.atAdd > 0 ? 'cutin-rainbow' : 'cutin-gold', 1900, o.atAdd > 0 ? 'rainbow' : 'gold', o.atAdd > 0 ? '超源AT' : 'BIG');
-            slotSay(ch, ch === 'kanna' ? 'revive' : 'win', '', 2.4);
-            spawnSparks(165, '#ffd24c', 34);
-          } else if (o.type === 'REG') {
-            winFlash = 0.75; core.sfx.kyuin(); core.shiftPsyche(4, 6); hammerSwing = 0.8;
-            triggerSlotCharCutin(o.cutinChar || 'dan', o.cTitle || '🔨 棟梁REG BONUS', o.cSub || '+68枚獲得', o.atAdd > 0 ? 'cutin-gold' : 'cutin-steel', 1500, o.atAdd > 0 ? 'gold' : 'normal', 'REG');
-            spawnSparks(165, '#ff4d94', 22);
-          } else if (o.type === 'AT_RARE' && o.atAdd > 0) {
-            winFlash = 0.85; shakeTimer = 0.35; hammerSwing = 1;
-            if (core.sfx.gensanHammer) core.sfx.gensanHammer(o.atAdd >= 20);
-            if (core.sfx.slotPeka) core.sfx.slotPeka(o.atAdd >= 20);
-            triggerSlotCharCutin(o.cutinChar || 'jungen', `🔨 極源上乗せ +${o.atAdd}G!!`, o.cSub || '超源RUSH加速!!', o.atAdd >= 20 ? 'cutin-rainbow' : 'cutin-gold', 1550, o.atAdd >= 20 ? 'rainbow' : 'fire', `+${o.atAdd}G`);
-            spawnSparks(165, '#5ef29d', 28);
-          } else if (o.type === 'CZ_FAKE_LOSE') {
-            triggerSlotCharCutin('kanna', '🌸「順源さん!! まだ諦めないで!!」', '次レバーで奇跡が起きる…!?', 'cutin-sakibare', 1500, 'fire', '復活!?');
-            slotSay('kanna', 'revive', '', 2.4);
-          } else if (o.type === 'CZ_STEP' && o.cutin >= 3) {
-            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
-            triggerSlotCharCutin('kanna', '🌸 カンナ応援カットイン!!', '「順源さんのハンマーよ、届いて!!」', 'cutin-gold', 1200, 'gold', '激アツ');
-            slotSay('kanna', 'fire', '', 2.0);
-          } else if (o.pay > 0) {
-            winFlash = 0.32; core.sfx.chucker();
-          }
+          try {
+            if (o.gogoMode === 'after' || o.gogoMode === 'rainbow') {
+              gogoLit = true; gogoRainbow = o.gogoMode === 'rainbow';
+              if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
+            }
+            const msgEl = document.getElementById('slotMsg');
+            if (msgEl) msgEl.textContent = o.msg;
+            if (o.type === 'GOD') {
+              winFlash = 1.0; freezeTimer = 2.0; shakeTimer = 0.75; hammerSwing = 1;
+              if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.jackpotFanfare();
+              if (core.sfx.gensanEnbu) setTimeout(() => safeSfx(() => core.sfx.gensanEnbu()), 550);
+              triggerSlotCharCutin('genzo', '👑 極源炎舞フリーズ 1/8192 👑', '師匠・源蔵「黄金の一撃、今ここに!!」+120枚＆+100G', 'cutin-rainbow', 2400, 'rainbow', '極源');
+              slotSay('genzo', 'freeze', '', 3.0);
+              core.shiftPsyche(18, 18); spawnSparks(165, '#ffd24c', 45);
+            } else if (o.type === 'BIG' || o.type === 'AT_WIN') {
+              winFlash = 1.0; shakeTimer = 0.45; hammerSwing = 1;
+              core.sfx.jackpotFanfare();
+              if (core.sfx.gensanHammer) core.sfx.gensanHammer(true);
+              core.shiftPsyche(10, 12);
+              const ch = o.cutinChar || 'jungen';
+              triggerSlotCharCutin(ch, o.cTitle || '🔨 極源BIG BONUS!!', o.cSub || '超源RUSH突入!!', o.atAdd > 0 ? 'cutin-rainbow' : 'cutin-gold', 1900, o.atAdd > 0 ? 'rainbow' : 'gold', o.atAdd > 0 ? '超源AT' : 'BIG');
+              slotSay(ch, ch === 'kanna' ? 'revive' : 'win', '', 2.4);
+              spawnSparks(165, '#ffd24c', 34);
+            } else if (o.type === 'REG') {
+              winFlash = 0.75; core.sfx.kyuin(); core.shiftPsyche(4, 6); hammerSwing = 0.8;
+              triggerSlotCharCutin(o.cutinChar || 'dan', o.cTitle || '🔨 棟梁REG BONUS', o.cSub || '+68枚獲得', o.atAdd > 0 ? 'cutin-gold' : 'cutin-steel', 1500, o.atAdd > 0 ? 'gold' : 'normal', 'REG');
+              spawnSparks(165, '#ff4d94', 22);
+            } else if (o.type === 'AT_RARE' && o.atAdd > 0) {
+              winFlash = 0.85; shakeTimer = 0.35; hammerSwing = 1;
+              if (core.sfx.gensanHammer) core.sfx.gensanHammer(o.atAdd >= 20);
+              if (core.sfx.slotPeka) core.sfx.slotPeka(o.atAdd >= 20);
+              triggerSlotCharCutin(o.cutinChar || 'jungen', `🔨 極源上乗せ +${o.atAdd}G!!`, o.cSub || '超源RUSH加速!!', o.atAdd >= 20 ? 'cutin-rainbow' : 'cutin-gold', 1550, o.atAdd >= 20 ? 'rainbow' : 'fire', `+${o.atAdd}G`);
+              spawnSparks(165, '#5ef29d', 28);
+            } else if (o.type === 'CZ_FAKE_LOSE') {
+              triggerSlotCharCutin('kanna', '🌸「順源さん!! まだ諦めないで!!」', '次レバーで奇跡が起きる…!?', 'cutin-sakibare', 1500, 'fire', '復活!?');
+              slotSay('kanna', 'revive', '', 2.4);
+            } else if (o.type === 'CZ_STEP' && o.cutin >= 3) {
+              if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+              triggerSlotCharCutin('kanna', '🌸 カンナ応援カットイン!!', '「順源さんのハンマーよ、届いて!!」', 'cutin-gold', 1200, 'gold', '激アツ');
+              slotSay('kanna', 'fire', '', 2.0);
+            } else if (o.pay > 0) {
+              winFlash = 0.32; core.sfx.chucker();
+            }
+          } catch (_) {}
         }
         sessionSpins += 1; r.slotSpins += 1;
         syncMachineData();
@@ -1113,37 +1184,68 @@
       const finishSpin = () => {
         if (!pendingOutcome) return;
         const o = pendingOutcome; pendingOutcome = null;
+        lastPayout = o.pay || 0;
         applyOutcomeState(o, false);
+        // Authentic Japanese pachislot REPLAY: automatically lights 3 BET LEDs for a free next spin!
+        if (o.type === 'REPLAY' && medals >= 3) {
+          medals -= 3;
+          betInserted = 3;
+          safeSfx(() => core.sfx.slotBet ? core.sfx.slotBet() : core.sfx.chucker());
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = '🍇 リプレイ!! 自動3BET済 → 🔴レバーON!!';
+        }
         updateSlotButtons();
       };
 
       const doMaxBet = () => {
-        core.sfx.init();
+        safeSfx(() => core.sfx.init());
         if (spinning.some(Boolean)) return;
         if (betInserted >= 3) {
-          document.getElementById('slotMsg').textContent = '✅ 3枚投入済！🔴レバーONでリール回転!!';
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = '✅ 3枚投入済！🔴レバーONでリール回転!!';
           return;
         }
         if (medals < 3) {
-          document.getElementById('slotMsg').textContent = '⚠️ メダル不足！下の💴貸出(+46枚)を押そう';
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = '💴 メダル不足！右のサンドにお札を投入しよう';
+          const sandEl = document.getElementById('slotSandUnit');
+          if (sandEl) sandEl.classList.add('need-cash');
           return;
         }
         medals -= 3;
+        displayMedals = Math.min(displayMedals, medals);
         betInserted = 3;
-        if (core.sfx.slotBet) core.sfx.slotBet(); else core.sfx.chucker();
-        document.getElementById('slotMsg').textContent = '🪙 MAX BET(3枚)投入!! 🔴レバーONで回転!!';
+        lastPayout = 0;
+        safeSfx(() => core.sfx.slotBet ? core.sfx.slotBet() : core.sfx.chucker());
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) msgEl.textContent = '🪙 MAX BET(3枚)投入!! 🔴レバーONで回転!!';
         updateSlotButtons();
       };
 
       const startSpin = () => {
-        core.sfx.init();
+        safeSfx(() => core.sfx.init());
         if (spinning.some(Boolean)) return;
         if (betInserted < 3) {
-          if (medals < 3) { document.getElementById('slotMsg').textContent = '⚠️ メダル不足！💴貸出ボタンで借りよう'; return; }
+          if (medals < 3) {
+            const msgEl = document.getElementById('slotMsg');
+            if (msgEl) msgEl.textContent = '💴 メダル不足！サンドにお札を投入してください';
+            const sandEl = document.getElementById('slotSandUnit');
+            if (sandEl) sandEl.classList.add('need-cash');
+            return;
+          }
           medals -= 3;
-          if (core.sfx.slotBet) core.sfx.slotBet();
+          displayMedals = Math.min(displayMedals, medals);
+          safeSfx(() => { if (core.sfx.slotBet) core.sfx.slotBet(); });
+        }
+        // Tactile physical lever pull tilt animation!
+        const lbEl = document.getElementById('sLeverBtn');
+        if (lbEl) {
+          lbEl.classList.add('lever-pulled');
+          clearTimeout(leverPullTimer);
+          leverPullTimer = setTimeout(() => { if (lbEl) lbEl.classList.remove('lever-pulled'); }, 180);
         }
         betInserted = 0;
+        lastPayout = 0;
         blackoutStep = 0; stoppedCount = 0; naviText = '';
         pendingOutcome = rollOutcome();
         gogoLit = pendingOutcome.gogoMode === 'pre' || pendingOutcome.gogoMode === 'rainbow';
@@ -1153,45 +1255,50 @@
         cutinSub = pendingOutcome.cSub || '';
         if (pendingOutcome.navi) naviText = pendingOutcome.navi;
 
-        if (pendingOutcome.tell === 'freeze') {
-          freezeTimer = 1.8; shakeTimer = 0.65; hammerSwing = 1;
-          if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.puchun();
-          triggerBanner('⚡ 極源炎舞フリーズ!!', '#fde047', 2.4);
-        } else if (pendingOutcome.tell === 'silent') {
-          triggerBanner('🔇 ……無音スタート!?', '#c084fc', 1.8);
-        } else if (pendingOutcome.tell === 'delay') {
-          if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
-          else if (core.sfx.slotLever) core.sfx.slotLever(true);
-          triggerBanner('🪵 拍子木遅れ発生!! 激アツ!!', '#fb923c', 1.5);
-        } else if (pendingOutcome.tell === 'vibe') {
-          shakeTimer = 0.35; hammerSwing = 0.9;
-          if (core.sfx.slotNotice) core.sfx.slotNotice(3); else core.sfx.sakibare();
-          if (pendingOutcome.cutinChar) {
-            triggerSlotCharCutin(pendingOutcome.cutinChar, pendingOutcome.cTitle || '🔥 極源予告!!', pendingOutcome.cSub || '', 'cutin-gold', 1100, 'fire', '予告');
+        safeSfx(() => {
+          if (pendingOutcome.tell === 'freeze') {
+            freezeTimer = 1.8; shakeTimer = 0.65; hammerSwing = 1;
+            if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.puchun();
+            triggerBanner('⚡ 極源炎舞フリーズ!!', '#fde047', 2.4);
+          } else if (pendingOutcome.tell === 'silent') {
+            triggerBanner('🔇 ……無音スタート!?', '#c084fc', 1.8);
+          } else if (pendingOutcome.tell === 'delay') {
+            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+            else if (core.sfx.slotLever) core.sfx.slotLever(true);
+            triggerBanner('🪵 拍子木遅れ発生!! 激アツ!!', '#fb923c', 1.5);
+          } else if (pendingOutcome.tell === 'vibe') {
+            shakeTimer = 0.35; hammerSwing = 0.9;
+            if (core.sfx.slotNotice) core.sfx.slotNotice(3); else core.sfx.sakibare();
+            if (pendingOutcome.cutinChar) {
+              triggerSlotCharCutin(pendingOutcome.cutinChar, pendingOutcome.cTitle || '🔥 極源予告!!', pendingOutcome.cSub || '', 'cutin-gold', 1100, 'fire', '予告');
+            }
+          } else if (pendingOutcome.tell === 'notice') {
+            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+            else if (core.sfx.slotNotice) core.sfx.slotNotice(1);
+          } else {
+            if (core.sfx.slotLever) core.sfx.slotLever(false); else core.sfx.nailClink();
           }
-        } else if (pendingOutcome.tell === 'notice') {
-          if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
-          else if (core.sfx.slotNotice) core.sfx.slotNotice(1);
-        } else {
-          if (core.sfx.slotLever) core.sfx.slotLever(false); else core.sfx.nailClink();
-        }
-        if (gogoLit && pendingOutcome.tell !== 'freeze') {
-          if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
-        }
+          if (gogoLit && pendingOutcome.tell !== 'freeze') {
+            if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
+          }
+        });
 
         reelTarget = [...pendingOutcome.syms];
         spinning = [true, true, true];
-        document.getElementById('slotMsg').textContent = pendingOutcome.tell === 'silent'
-          ? '🔇 無音!! まさかのプレミア確定!? 慎重に止めろ!!'
-          : gogoLit
-            ? '🔨 ペカッ!! 先告知・極源ランプ点灯!! 7を揃えろ!!'
-            : naviText
-              ? `🔥 押し順ナビ発生!! [ ${naviText} ]`
-              : '回転中… 左・中・右でビタ押しストップ！';
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) {
+          msgEl.textContent = pendingOutcome.tell === 'silent'
+            ? '🔇 無音!! まさかのプレミア確定!? 慎重に止めろ!!'
+            : gogoLit
+              ? '🔨 ペカッ!! 先告知・極源ランプ点灯!! 7を揃えろ!!'
+              : naviText
+                ? `🔥 押し順ナビ発生!! [ ${naviText} ]`
+                : '回転中… 左・中・右の丸ボタンでストップ！';
+        }
         updateSlotButtons();
       };
 
-      // Render 60fps Upper Gen-san LCD + 3D Cylindrical Drum Reels!
+      // Render 60fps Upper Gen-san LCD + 3D Cylindrical Drum Reels + Rolling Credit Counter!
       let lastNow = performance.now();
       const loop = (now) => {
         const dt = Math.min(0.05, (now - lastNow) / 1000);
@@ -1204,6 +1311,18 @@
         if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
         if (slotLineTimer > 0) slotLineTimer = Math.max(0, slotLineTimer - dt);
         hammerSwing = Math.max(0, hammerSwing - dt * 2.5);
+
+        // Smoothly roll credit/medal display during sand hopper cascade or bonus payout!
+        if (Math.abs(displayMedals - medals) > 0.1) {
+          const diff = medals - displayMedals;
+          const step = Math.sign(diff) * Math.max(Math.abs(diff) * Math.min(1, dt * 8.5), dt * 70);
+          displayMedals = Math.abs(step) >= Math.abs(diff) ? medals : displayMedals + step;
+          const shownM = Math.round(displayMedals);
+          const mEl = document.getElementById('slotMedalTxt');
+          if (mEl) mEl.textContent = `メダル ${shownM}枚`;
+          const credEl = document.getElementById('slotCreditSeg');
+          if (credEl) credEl.textContent = String(Math.min(999, Math.max(0, shownM))).padStart(3, '0');
+        }
 
         const cabEl = document.getElementById('slotCabEl');
         if (cabEl) {
@@ -1435,7 +1554,8 @@
           blackoutStep = stoppedCount;
         }
         spawnSparks(61 + i * 104, blackoutStep > 0 ? '#facc15' : '#7dd3fc', 10);
-        core.sfx.reelStop ? core.sfx.reelStop() : core.sfx.nailClink();
+        // Pass reel index `i` AND guard audio so reel stop can NEVER abort spin completion!
+        safeSfx(() => core.sfx.reelStop ? core.sfx.reelStop(i) : core.sfx.nailClink());
         updateSlotButtons();
         if (!spinning.some(Boolean)) finishSpin();
       };
@@ -1452,13 +1572,15 @@
       if (mbBtn) mbBtn.addEventListener('click', doMaxBet);
       body.querySelector('#sLeverBtn').addEventListener('click', startSpin);
       body.querySelector('#sFast10Btn').addEventListener('click', () => {
-        core.sfx.init();
+        safeSfx(() => core.sfx.init());
+        if (spinning.some(Boolean)) return;
         if (betInserted > 0) { medals += betInserted; betInserted = 0; }
         let ran = 0, lastMsg = '';
         for (let k = 0; k < 10; k++) {
           if (medals < 3) break;
           medals -= 3; ran++;
           const o = rollOutcome();
+          lastPayout = o.pay || 0;
           reelPos = [...o.syms]; reelBounce = [0.22, 0.22, 0.22];
           blackoutStep = 0;
           const isBigMoment = o.type === 'GOD' || o.type === 'BIG' || o.type === 'REG' || o.type === 'AT_WIN' || (o.type === 'AT_RARE' && o.atAdd >= 20);
@@ -1466,7 +1588,9 @@
           lastMsg = o.msg;
           if (isBigMoment || czLeft === 1) break;
         }
-        document.getElementById('slotMsg').textContent = ran === 0 ? '⚠️ メダルを借りてください！' : `⚡ ${ran}G消化: ${lastMsg}`;
+        displayMedals = medals;
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) msgEl.textContent = ran === 0 ? '💴 サンドにお札を投入してください！' : `⚡ ${ran}G消化: ${lastMsg}`;
         core.shiftPsyche(-2, 3); updateSlotButtons();
       });
 
@@ -1474,8 +1598,8 @@
         const cur = core.getSave();
         const totalM = medals + betInserted;
         const payout = Math.round(totalM * 17.85);
-        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; core.sfx.cashCount(); }
-        medals = 0; betInserted = 0;
+        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; safeSfx(() => core.sfx.cashCount()); }
+        medals = 0; betInserted = 0; displayMedals = 0;
         syncMachineData();
         core.persist(false);
         openParlorHall('slot');
@@ -1487,7 +1611,7 @@
           reelBounce = [0.65, -0.55, 0.6];
           spawnSparks(165, '#ff1e42', 26);
           triggerBanner('👊 ドゴォン!! 台パン炸裂!!', '#ff4d6d', 1.6);
-          if (core.sfx.gimmickDrop) core.sfx.gimmickDrop();
+          safeSfx(() => { if (core.sfx.gimmickDrop) core.sfx.gimmickDrop(); });
         });
       });
 
@@ -1501,30 +1625,96 @@
         });
       });
 
-      body.querySelector('#sBuy50Btn').addEventListener('click', () => {
+      // Visceral Japanese Banknote Sand-Suction Handler (¥1,000 / ¥5,000 / ¥10,000)!
+      const insertSandBill = (yen, addMedals) => {
+        safeSfx(() => core.sfx.init());
         const cur = core.getSave();
-        if (cur.walletYen < 1000) { rpg.showToast('💸 ¥1,000足りない！'); return; }
-        cur.walletYen -= 1000; medals += 46; sessionDeltaYen -= 1000;
-        core.sfx.billFeed();
-        document.getElementById('slotMsg').textContent = '💴 +46枚貸出完了！🪙MAX BET → 🔴レバーON!!';
-        core.persist(false); updateSlotButtons();
-      });
+        if (cur.walletYen < yen) {
+          rpg.showToast(`💸 財布に¥${yen.toLocaleString()}足りない！`);
+          return;
+        }
+        cur.walletYen -= yen;
+        medals += addMedals;
+        sessionDeltaYen -= yen;
+        sessionInvestYen += yen;
+        if (typeof cur.totalInvestedYen === 'number') cur.totalInvestedYen += yen;
+
+        // Trigger stepped mechanical banknote suction animation!
+        const sandEl = document.getElementById('slotSandUnit');
+        const billEl = document.getElementById('sandBillPaper');
+        const kanjiEl = document.getElementById('sandBillKanji');
+        const numEl = document.getElementById('sandBillNum');
+        const drainEl = document.getElementById('sandDrainPop');
+        const statusEl = document.getElementById('sandStatusTxt');
+        const arrowEl = document.getElementById('sandArrowTxt');
+
+        if (billEl) {
+          billEl.classList.remove('yen1k', 'yen5k', 'yen10k', 'sucking');
+          billEl.classList.add(yen >= 10000 ? 'yen10k' : yen >= 5000 ? 'yen5k' : 'yen1k');
+          if (kanjiEl) kanjiEl.textContent = yen >= 10000 ? '壱万円' : yen >= 5000 ? '伍千円' : '壱千円';
+          if (numEl) numEl.textContent = yen.toLocaleString();
+          void billEl.offsetWidth;
+          billEl.classList.add('sucking');
+        }
+        if (drainEl) {
+          drainEl.textContent = `💸 -¥${yen.toLocaleString()} サンド吸引!!`;
+          drainEl.classList.remove('show');
+          void drainEl.offsetWidth;
+          drainEl.classList.add('show');
+        }
+        if (sandEl) {
+          sandEl.classList.remove('need-cash');
+          sandEl.classList.add('sucking');
+        }
+        if (arrowEl) arrowEl.textContent = '▲ 紙幣吸引中…ウィィィン!! ▲';
+        if (statusEl) statusEl.textContent = `ローラー搬送中… +${addMedals}枚払出!!`;
+        shakeTimer = Math.max(shakeTimer, yen >= 10000 ? 0.28 : 0.14);
+        if (navigator.vibrate) try { navigator.vibrate(yen >= 10000 ? [35, 35, 55, 35, 70] : [20, 28, 45]); } catch (_) {}
+
+        safeSfx(() => core.sfx.sandBillIntake ? core.sfx.sandBillIntake(yen, 'slot') : core.sfx.billFeed());
+
+        clearTimeout(sandAnimTimer);
+        sandAnimTimer = setTimeout(() => {
+          if (sandEl) sandEl.classList.remove('sucking');
+          if (arrowEl) arrowEl.textContent = '▲ ▲ ▲ 紙幣挿入口 ▲ ▲ ▲';
+          if (statusEl) {
+            statusEl.textContent = sessionInvestYen >= 10000
+              ? `💸 諭吉消滅中… (累計投資 ¥${sessionInvestYen.toLocaleString()})`
+              : sessionInvestYen >= 5000
+                ? `⚠️ 投資 ¥${sessionInvestYen.toLocaleString()}突破…`
+                : '¥1,000 / ¥5,000 / ¥10,000 対応';
+          }
+        }, 950);
+
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) msgEl.textContent = `💴 -¥${yen.toLocaleString()}吸引 → ジャラジャラ +${addMedals}枚!! 🔴レバーON!!`;
+        core.persist(false);
+        updateSlotButtons();
+      };
+
+      body.querySelector('#sBuy50Btn').addEventListener('click', () => insertSandBill(1000, 46));
+      const b5k = body.querySelector('#sBuy5kBtn');
+      if (b5k) b5k.addEventListener('click', () => insertSandBill(5000, 230));
+      const b10k = body.querySelector('#sBuy10kBtn');
+      if (b10k) b10k.addEventListener('click', () => insertSandBill(10000, 460));
 
       body.querySelector('#sCashoutBtn').addEventListener('click', () => {
         const cur = core.getSave();
         const totalM = medals + betInserted;
         const payout = Math.round(totalM * 17.85);
-        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; core.sfx.cashCount(); }
+        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; safeSfx(() => core.sfx.cashCount()); }
         r.slotProfit += sessionDeltaYen; r.hp = rpg.clampHp(r.hp - 12);
         syncMachineData();
         rpg.addDiary(`NIKKO十日市店 S大工の順源 ${mach.no}番台(${sessionSpins}G / ${sessionDeltaYen >= 0 ? '+' : ''}¥${sessionDeltaYen.toLocaleString()})`);
         rpg.showToast(`🧾 メダル${totalM}枚→¥${payout.toLocaleString()}換金！(5.6枚交換)`);
-        medals = 0; betInserted = 0; rpg.closeSubView(); rpg.advanceTimeSlot(1);
+        medals = 0; betInserted = 0; displayMedals = 0; rpg.closeSubView(); rpg.advanceTimeSlot(1);
       });
 
       updateSlotButtons();
     }, () => {
       activeSlotConfiscateHook = null;
+      clearTimeout(sandAnimTimer);
+      clearTimeout(leverPullTimer);
       if (spinRaf) cancelAnimationFrame(spinRaf);
       syncMachineData();
       const totalM = medals + betInserted;
@@ -1532,7 +1722,7 @@
         const cur = core.getSave();
         const payout = Math.round(totalM * 17.85);
         cur.walletYen += payout; sessionDeltaYen += payout; r.slotProfit += sessionDeltaYen;
-        medals = 0; betInserted = 0; core.persist(true);
+        medals = 0; betInserted = 0; displayMedals = 0; core.persist(true);
       }
     });
   }

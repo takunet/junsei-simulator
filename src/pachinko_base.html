@@ -199,14 +199,14 @@
   .sand-btn.loan-shark-btn.urgent { animation: debtBlink 0.55s ease-in-out infinite alternate; }
 
   #billAnim {
-    position: absolute; top: 2px; left: 50%; transform: translateX(-50%) translateY(44px);
-    z-index: 30; width: 118px; height: 44px; border-radius: 5px;
-    background: linear-gradient(135deg, #2a6f97 0%, #61a5c2 48%, #a9d6e5 52%, #2c7da0 100%);
-    border: 2px solid #e0f4ff; color: #041d2e; font-weight: 900; font-size: 13px;
-    display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8); pointer-events: none; opacity: 0;
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%) translateY(48px);
+    z-index: 30; width: 136px; height: 50px; border-radius: 5px;
+    background: linear-gradient(135deg, #1d4e89 0%, #3b82b8 38%, #bfe3f5 52%, #2a6f97 100%);
+    border: 2px solid #e0f4ff; color: #051c2e; font-weight: 900; font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 9px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.88), inset 0 0 0 2px rgba(255,255,255,0.28); pointer-events: none; opacity: 0;
   }
-  #billAnim.feeding { animation: feedBill 0.62s cubic-bezier(0.35, 0, 0.25, 1) forwards; }
+  #billAnim.feeding { animation: feedBill 0.82s linear forwards; }
 
   /* ===== 3. STAGE / CANVAS & PSYCHOLOGICAL OVERLAYS ===== */
   .stage-wrap {
@@ -562,10 +562,13 @@
   @keyframes sandPulse { 0% { box-shadow: 0 0 4px #ffd24c; transform: scale(1); } 100% { box-shadow: 0 0 16px #ffd24c; transform: scale(1.05); } }
   @keyframes debtBlink { 0% { box-shadow: 0 0 4px #ff1e42; } 100% { box-shadow: 0 0 16px #ff1e42; } }
   @keyframes feedBill {
-    0% { opacity: 0; transform: translateX(-50%) translateY(42px) scale(1.05); }
-    20% { opacity: 1; transform: translateX(-50%) translateY(10px) scale(1); }
-    75% { opacity: 1; transform: translateX(-50%) translateY(-16px) scale(0.95); }
-    100% { opacity: 0; transform: translateX(-50%) translateY(-48px) scale(0.85); }
+    0%   { opacity: 0; transform: translateX(-50%) translateY(52px) scale(1.06) rotate(-1.5deg); clip-path: inset(0 0 0 0); }
+    12%  { opacity: 1; transform: translateX(-50%) translateY(34px) scale(1.01) rotate(0deg); clip-path: inset(0 0 0 0); }
+    24%  { opacity: 1; transform: translateX(-50%) translateY(28px) scale(1); clip-path: inset(8% 0 0 0); }
+    42%  { opacity: 1; transform: translateX(-50%) translateY(10px) scale(0.98); clip-path: inset(34% 0 0 0); }
+    64%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(0.96); clip-path: inset(66% 0 0 0); }
+    86%  { opacity: 0.9; transform: translateX(-50%) translateY(-22px) scale(0.94); clip-path: inset(94% 0 0 0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(0.9); clip-path: inset(100% 0 0 0); }
   }
   @keyframes heartBeatAnim {
     0% { transform: scale(0.92); opacity: 0.7; }
@@ -1257,16 +1260,18 @@
     }
 
     tone(freq, dur, type = 'sine', vol = 0.28, slideTo = null, delay = 0, wet = 0.2, ignoreBlackout = false) {
-      if (!this.canPlay(ignoreBlackout)) return;
-      const t = this.ctx.currentTime + delay;
+      if (!this.canPlay(ignoreBlackout) || !Number.isFinite(freq) || freq <= 0) return;
+      const t = this.ctx.currentTime + (Number.isFinite(delay) ? Math.max(0, delay) : 0);
+      const safeDur = Number.isFinite(dur) && dur > 0 ? dur : 0.05;
+      const safeVol = Number.isFinite(vol) && vol > 0 ? vol : 0.05;
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, t);
-      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+      if (Number.isFinite(slideTo) && slideTo > 0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + safeDur);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      g.gain.linearRampToValueAtTime(safeVol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + safeDur);
       osc.connect(g);
       g.connect(this.compressor);
       if (wet > 0) {
@@ -1274,7 +1279,7 @@
         g.connect(wg); wg.connect(this.reverbSend);
       }
       osc.start(t);
-      osc.stop(t + dur + 0.03);
+      osc.stop(t + safeDur + 0.03);
     }
 
     supersaw(freq, dur, vol = 0.16, delay = 0, wet = 0.35, ignoreBlackout = false) {
@@ -1411,7 +1416,14 @@
       this.kick(0.38, 0);
     }
     pushTap(progress) { const f = 310 + progress * 920; this.supersaw(f, 0.09, 0.22, 0, 0.3, true); this.kick(0.32, 0); }
-    reelStop(idx) { const freqs = [493.9, 587.3, 659.3]; this.tone(freqs[idx % 3], 0.065, 'square', 0.13, freqs[idx % 3] * 1.06, 0, 0.15); }
+    reelStop(idx = 0) {
+      const safeIdx = Number.isFinite(idx) ? ((Math.floor(idx) % 3) + 3) % 3 : 0;
+      const freqs = [493.9, 587.3, 659.3];
+      const f = freqs[safeIdx];
+      this.tone(f, 0.068, 'square', 0.14, f * 1.07, 0, 0.16);
+      this.tone(175 + safeIdx * 24, 0.036, 'triangle', 0.19, 86, 0, 0.06);
+      this.noise(0.022, 0.12, 2200, 'bandpass', 0, 0.04);
+    }
     reachTick() { this.tone(740, 0.045, 'triangle', 0.15, 880, 0, 0.18); }
     timerBeep(isZero = false) { this.tone(isZero ? 1760 : 1180, isZero ? 0.35 : 0.07, 'square', isZero ? 0.34 : 0.16, null, 0, 0.35, true); }
     jackpotFanfare(is3000 = false) {
@@ -2317,10 +2329,10 @@
     saveData.totalInvestedYen += 1000;
 
     const bill = document.getElementById('billAnim');
-    bill.classList.remove('feeding'); void bill.offsetWidth; bill.classList.add('feeding');
-    sfx.billFeed();
-    vibrate([25, 30, 45]);
-    spawnFloatText(BW * 0.5, 96, '💴 ¥1,000 サンド投入!!', '#4cff88', 15);
+    if (bill) { bill.classList.remove('feeding'); void bill.offsetWidth; bill.classList.add('feeding'); }
+    if (sfx.sandBillIntake) sfx.sandBillIntake(1000, 'pachinko'); else sfx.billFeed();
+    vibrate([25, 30, 55, 25, 45]);
+    spawnFloatText(BW * 0.5, 92, '💸 -¥1,000 サンド吸引!!', '#ff4d6d', 15);
     persistSave(true);
     syncAllUI();
   }

@@ -383,6 +383,72 @@
         o.start(t + off); o.stop(t + off + 0.055);
       });
     };
+    sfx.sandBillIntake = function (yen = 1000, mode = 'slot') {
+      if (!sfx.canPlay() || !ensureV2()) return;
+      const ctx = sfx.ctx, t = ctx.currentTime;
+      const isBig = yen >= 10000;
+      const isMid = yen >= 5000;
+      // Stage 1: Paper sensor micro-switch engage ("Kachi!")
+      const sw = ctx.createOscillator(), swG = ctx.createGain();
+      sw.type = 'square'; sw.frequency.setValueAtTime(1950, t); sw.frequency.exponentialRampToValueAtTime(720, t + 0.035);
+      swG.gain.setValueAtTime(0.16, t); swG.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+      sw.connect(swG); swG.connect(fxBus); sw.start(t); sw.stop(t + 0.046);
+
+      // Stage 2: Stepped electric bill-acceptor motor whir ("Wiiiin-shurururu!!")
+      const feedDur = isBig ? 0.68 : 0.56;
+      const motor = ctx.createOscillator(), mMod = ctx.createOscillator(), mModG = ctx.createGain(), mG = ctx.createGain();
+      motor.type = 'sawtooth';
+      motor.frequency.setValueAtTime(106, t + 0.05);
+      motor.frequency.linearRampToValueAtTime(146, t + 0.22);
+      motor.frequency.linearRampToValueAtTime(132, t + 0.42);
+      motor.frequency.linearRampToValueAtTime(164, t + 0.05 + feedDur);
+      mMod.type = 'sine'; mMod.frequency.setValueAtTime(24, t + 0.05);
+      mModG.gain.setValueAtTime(14, t + 0.05);
+      mMod.connect(mModG); mModG.connect(motor.frequency);
+      const mFilt = ctx.createBiquadFilter(); mFilt.type = 'bandpass'; mFilt.frequency.setValueAtTime(480, t + 0.05); mFilt.Q.value = 2.2;
+      mG.gain.setValueAtTime(0.001, t + 0.05);
+      mG.gain.linearRampToValueAtTime(0.24, t + 0.11);
+      mG.gain.setValueAtTime(0.21, t + 0.05 + feedDur - 0.08);
+      mG.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + feedDur + 0.04);
+      motor.connect(mFilt); mFilt.connect(mG); mG.connect(fxBus);
+      motor.start(t + 0.05); motor.stop(t + 0.05 + feedDur + 0.05);
+      mMod.start(t + 0.05); mMod.stop(t + 0.05 + feedDur + 0.05);
+
+      // Paper-friction roller steps (3 mechanical tugs pulling the bill inside!)
+      [0.08, 0.25, 0.42].forEach((off) => {
+        sfx.noise(0.13, 0.14, 1850, 'bandpass', off, 0.05, true);
+      });
+
+      // Stage 3: Bill stacker clamp thud + optical verifier double-beep ("Gasha... Pi-Pi!")
+      const doneT = t + 0.08 + feedDur;
+      playKick(doneT - 0.04, 0.48);
+      const beep1 = isBig ? 1760 : 1480;
+      const beep2 = isBig ? 2349 : 1976;
+      sfx.tone(beep1, 0.075, 'sine', 0.24, null, 0.08 + feedDur, 0.16, true);
+      sfx.tone(beep2, 0.14, 'sine', 0.28, null, 0.16 + feedDur, 0.22, true);
+      if (isBig) sfx.tone(2637, 0.18, 'triangle', 0.22, null, 0.25 + feedDur, 0.24, true);
+
+      // Stage 4: Medal hopper dispenser cascade ("JARA-JARA-JARA!!") for slot!
+      if (mode === 'slot') {
+        const coins = isBig ? 18 : isMid ? 13 : 9;
+        const startOff = 0.22 + feedDur;
+        for (let i = 0; i < coins; i++) {
+          const d = startOff + i * 0.032 + Math.random() * 0.012;
+          const f = 2200 + Math.random() * 1450;
+          const co = ctx.createOscillator(), cg = ctx.createGain();
+          co.type = 'triangle';
+          co.frequency.setValueAtTime(f, t + d);
+          co.frequency.exponentialRampToValueAtTime(f * 0.78, t + d + 0.055);
+          cg.gain.setValueAtTime(0.14, t + d);
+          cg.gain.exponentialRampToValueAtTime(0.001, t + d + 0.062);
+          co.connect(cg); cg.connect(fxBus);
+          co.start(t + d); co.stop(t + d + 0.065);
+        }
+        sfx.noise(0.32, 0.11, 3800, 'highpass', startOff + 0.02, 0.15, true);
+      } else {
+        setTimeout(() => { if (sfx.ballCascade) sfx.ballCascade(); }, Math.round((0.18 + feedDur) * 1000));
+      }
+    };
     sfx.raceSkill = function () {
       if (!sfx.canPlay() || !ensureV2()) return;
       const t = sfx.ctx.currentTime;

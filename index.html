@@ -199,14 +199,14 @@
   .sand-btn.loan-shark-btn.urgent { animation: debtBlink 0.55s ease-in-out infinite alternate; }
 
   #billAnim {
-    position: absolute; top: 2px; left: 50%; transform: translateX(-50%) translateY(44px);
-    z-index: 30; width: 118px; height: 44px; border-radius: 5px;
-    background: linear-gradient(135deg, #2a6f97 0%, #61a5c2 48%, #a9d6e5 52%, #2c7da0 100%);
-    border: 2px solid #e0f4ff; color: #041d2e; font-weight: 900; font-size: 13px;
-    display: flex; align-items: center; justify-content: space-between; padding: 0 8px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.8); pointer-events: none; opacity: 0;
+    position: absolute; top: 4px; left: 50%; transform: translateX(-50%) translateY(48px);
+    z-index: 30; width: 136px; height: 50px; border-radius: 5px;
+    background: linear-gradient(135deg, #1d4e89 0%, #3b82b8 38%, #bfe3f5 52%, #2a6f97 100%);
+    border: 2px solid #e0f4ff; color: #051c2e; font-weight: 900; font-size: 12px;
+    display: flex; align-items: center; justify-content: space-between; padding: 0 9px;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.88), inset 0 0 0 2px rgba(255,255,255,0.28); pointer-events: none; opacity: 0;
   }
-  #billAnim.feeding { animation: feedBill 0.62s cubic-bezier(0.35, 0, 0.25, 1) forwards; }
+  #billAnim.feeding { animation: feedBill 0.82s linear forwards; }
 
   /* ===== 3. STAGE / CANVAS & PSYCHOLOGICAL OVERLAYS ===== */
   .stage-wrap {
@@ -562,10 +562,13 @@
   @keyframes sandPulse { 0% { box-shadow: 0 0 4px #ffd24c; transform: scale(1); } 100% { box-shadow: 0 0 16px #ffd24c; transform: scale(1.05); } }
   @keyframes debtBlink { 0% { box-shadow: 0 0 4px #ff1e42; } 100% { box-shadow: 0 0 16px #ff1e42; } }
   @keyframes feedBill {
-    0% { opacity: 0; transform: translateX(-50%) translateY(42px) scale(1.05); }
-    20% { opacity: 1; transform: translateX(-50%) translateY(10px) scale(1); }
-    75% { opacity: 1; transform: translateX(-50%) translateY(-16px) scale(0.95); }
-    100% { opacity: 0; transform: translateX(-50%) translateY(-48px) scale(0.85); }
+    0%   { opacity: 0; transform: translateX(-50%) translateY(52px) scale(1.06) rotate(-1.5deg); clip-path: inset(0 0 0 0); }
+    12%  { opacity: 1; transform: translateX(-50%) translateY(34px) scale(1.01) rotate(0deg); clip-path: inset(0 0 0 0); }
+    24%  { opacity: 1; transform: translateX(-50%) translateY(28px) scale(1); clip-path: inset(8% 0 0 0); }
+    42%  { opacity: 1; transform: translateX(-50%) translateY(10px) scale(0.98); clip-path: inset(34% 0 0 0); }
+    64%  { opacity: 1; transform: translateX(-50%) translateY(-6px) scale(0.96); clip-path: inset(66% 0 0 0); }
+    86%  { opacity: 0.9; transform: translateX(-50%) translateY(-22px) scale(0.94); clip-path: inset(94% 0 0 0); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(-30px) scale(0.9); clip-path: inset(100% 0 0 0); }
   }
   @keyframes heartBeatAnim {
     0% { transform: scale(0.92); opacity: 0.7; }
@@ -1822,154 +1825,732 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(180deg, #0d0818, #07040e);
-  border: 1px solid rgba(255, 210, 76, 0.36);
-  border-radius: 9px;
-  padding: 4px 8px;
-  gap: 6px;
+  background: linear-gradient(180deg, #090b12 0%, #03050a 100%);
+  border: 1.5px solid #475569;
+  border-radius: 8px;
+  padding: 5px 8px;
+  gap: 8px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.9), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.slot-seg-group {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.slot-seg-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #020307;
+  border: 1px solid #334155;
+  border-radius: 5px;
+  padding: 2px 6px;
+  min-width: 44px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+.slot-seg-lbl {
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #94a3b8;
+  line-height: 1;
+}
+.slot-seg-val {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.15;
+  color: #ff3b5c;
+  text-shadow: 0 0 8px rgba(255, 59, 92, 0.95);
+}
+.slot-seg-val.pay {
+  color: #fde047;
+  text-shadow: 0 0 8px rgba(250, 204, 21, 0.95);
 }
 .slot-bet-leds {
   display: flex;
   align-items: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 .slot-bet-led {
-  width: 14px;
-  height: 14px;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  background: #1e293b;
+  background: radial-gradient(circle at 35% 35%, #334155, #0f172a);
   border: 1.5px solid #475569;
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.9);
   transition: all 0.14s;
 }
 .slot-bet-led.on {
-  background: radial-gradient(circle at 35% 35%, #fff7b2, #f59e0b 60%, #b45309);
+  background: radial-gradient(circle at 35% 35%, #fff7b2, #f59e0b 55%, #b45309);
   border-color: #fef08a;
-  box-shadow: 0 0 10px rgba(250, 204, 21, 0.95), inset 0 0 4px #fff;
+  box-shadow: 0 0 11px rgba(250, 204, 21, 0.98), inset 0 0 4px #fff;
 }
+
+/* ===== AUTHENTIC REAL-MACHINE PACHISLOT HARDWARE DECK ===== */
+.slot-hw-deck {
+  background: linear-gradient(180deg, #3f4756 0%, #242933 14%, #141820 55%, #0c0e14 100%);
+  border: 2px solid #64748b;
+  border-top-color: #cbd5e1;
+  border-bottom-color: #1e293b;
+  border-radius: 14px;
+  padding: 9px 8px 10px;
+  box-shadow:
+    inset 0 2px 3px rgba(255, 255, 255, 0.25),
+    inset 0 -4px 10px rgba(0, 0, 0, 0.75),
+    0 6px 18px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.slot-hw-controls {
+  display: grid;
+  grid-template-columns: 76px 76px 1fr;
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+}
+
+/* 1. Authentic Sloped Illuminated MAX BET Arcade Key */
+.slot-real-maxbet {
+  position: relative;
+  height: 60px;
+  border-radius: 10px 10px 12px 12px;
+  border: 2px solid #94a3b8;
+  background: linear-gradient(180deg, #1f2937 0%, #0f172a 100%);
+  padding: 4px;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.9), 0 3px 0 #090d16;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+}
+.slot-real-maxbet-cap {
+  flex: 1;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 46%, #92400e 100%);
+  border: 1.5px solid #fef08a;
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.55),
+    inset 0 -3px 6px rgba(120, 53, 15, 0.7),
+    0 3px 0 #451a03;
+  color: #fff;
+  font-weight: 900;
+  font-size: 10.5px;
+  line-height: 1.1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  transition: transform 0.06s, box-shadow 0.06s, filter 0.12s;
+}
+.slot-real-maxbet.ready-pulse .slot-real-maxbet-cap {
+  box-shadow:
+    inset 0 2px 6px rgba(255, 255, 255, 0.72),
+    0 3px 0 #451a03,
+    0 0 16px rgba(251, 191, 36, 0.92);
+  animation: slotBtnPulse 1.0s ease-in-out infinite;
+}
+.slot-real-maxbet.bet-lit .slot-real-maxbet-cap {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 52%, #14532d 100%);
+  border-color: #dcfce7;
+  box-shadow:
+    inset 0 2px 5px rgba(255, 255, 255, 0.65),
+    0 1px 0 #052e16,
+    0 0 16px rgba(74, 222, 128, 0.85);
+  transform: translateY(2px);
+}
+.slot-real-maxbet:not(:disabled):active .slot-real-maxbet-cap {
+  transform: translateY(3px);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.5), 0 0 0 #451a03;
+}
+.slot-real-maxbet:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* 2. Authentic 3D Red Ball-Top Pachislot Start Lever */
+.slot-real-lever {
+  position: relative;
+  height: 68px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.slot-lever-socket {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 42%, #07090f 0%, #1e293b 54%, #94a3b8 70%, #334155 86%, #0f172a 100%);
+  border: 2px solid #cbd5e1;
+  box-shadow:
+    inset 0 6px 12px rgba(0, 0, 0, 0.95),
+    0 4px 10px rgba(0, 0, 0, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: box-shadow 0.14s, border-color 0.14s;
+}
+.slot-real-lever.armed .slot-lever-socket {
+  border-color: #fde047;
+  box-shadow:
+    inset 0 6px 12px rgba(0, 0, 0, 0.9),
+    0 0 20px rgba(250, 204, 21, 0.85),
+    0 4px 10px rgba(0, 0, 0, 0.75);
+}
+.slot-lever-stem {
+  position: absolute;
+  bottom: 12px;
+  width: 11px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #475569 0%, #f1f5f9 42%, #64748b 78%, #1e293b 100%);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+  transform-origin: bottom center;
+  transition: transform 0.09s cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+.slot-lever-ball {
+  position: relative;
+  z-index: 2;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transform: translateY(-6px);
+  background:
+    radial-gradient(circle at 30% 26%, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.18) 20%, transparent 38%),
+    radial-gradient(circle at 46% 42%, #ff4d6d 0%, #dc2626 42%, #7f1d1d 76%, #2b060c 100%);
+  border: 1.5px solid rgba(254, 202, 202, 0.75);
+  box-shadow:
+    0 7px 12px rgba(0, 0, 0, 0.82),
+    inset 0 -5px 9px rgba(0, 0, 0, 0.65),
+    0 0 12px rgba(239, 68, 68, 0.55);
+  transition: transform 0.08s cubic-bezier(0.2, 0.9, 0.3, 1), box-shadow 0.08s;
+}
+.slot-real-lever.armed .slot-lever-ball {
+  animation: leverReadyGlow 0.95s ease-in-out infinite;
+}
+.slot-real-lever:not(:disabled):active .slot-lever-ball,
+.slot-real-lever.lever-pulled .slot-lever-ball {
+  transform: translateY(7px) scale(0.95) !important;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.9), inset 0 2px 8px rgba(0, 0, 0, 0.65);
+}
+.slot-real-lever:not(:disabled):active .slot-lever-stem,
+.slot-real-lever.lever-pulled .slot-lever-stem {
+  transform: scaleY(0.62) translateY(5px);
+}
+.slot-lever-tag {
+  margin-top: 2px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fde047;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.95);
+  white-space: nowrap;
+}
+.slot-real-lever:disabled {
+  cursor: default;
+}
+.slot-real-lever:disabled .slot-lever-ball {
+  filter: grayscale(0.55) brightness(0.62);
+  animation: none;
+}
+.slot-real-lever:disabled .slot-lever-tag {
+  color: #64748b;
+}
+
+/* 3. Authentic 3x Circular Recessed Concave Pachislot Stop Buttons */
 .slot-stop-deck {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  padding: 2px 2px 0;
+  align-items: center;
+  justify-items: center;
+  min-width: 0;
+  background: linear-gradient(180deg, #0d1118 0%, #1c222d 100%);
+  border: 1.5px solid #475569;
+  border-radius: 36px;
+  padding: 6px 8px;
+  box-shadow: inset 0 3px 10px rgba(0, 0, 0, 0.92), 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 .slot-stop-btn {
-  height: 46px;
-  border-radius: 12px;
-  border: 2px solid #475569;
-  background: linear-gradient(180deg, #334155 0%, #1e293b 55%, #0f172a 100%);
-  color: #64748b;
-  font-size: 13.5px;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: 3px solid #64748b;
+  background:
+    radial-gradient(circle at 50% 62%, #1e293b 0%, #0f172a 62%, #020617 100%);
+  color: #475569;
+  font-size: 13px;
   font-weight: 900;
-  letter-spacing: 0.04em;
-  box-shadow: 0 4px 0 #090d16, inset 0 1px 1px rgba(255, 255, 255, 0.15);
-  cursor: pointer;
+  letter-spacing: 0.02em;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  box-shadow:
+    inset 0 4px 8px rgba(0, 0, 0, 0.92),
+    0 2px 0 #05070c;
+  transform: translateY(2px);
+  cursor: default;
   touch-action: manipulation;
-  transition: transform 0.06s, box-shadow 0.06s, filter 0.1s;
+  transition: transform 0.06s, box-shadow 0.08s, background 0.1s, border-color 0.1s;
+}
+.slot-stop-btn small {
+  font-size: 7.5px;
+  opacity: 0.7;
+  margin-top: 2px;
 }
 .slot-stop-btn:not(:disabled) {
-  border-color: #7dd3fc;
-  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 52%, #0369a1 100%);
-  color: #fff;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-  box-shadow: 0 4px 0 #082f49, 0 0 14px rgba(56, 189, 248, 0.55), inset 0 2px 3px rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+  transform: translateY(0);
+  border-color: #e0f2fe;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.85) 0%, rgba(186, 230, 253, 0.35) 24%, transparent 48%),
+    radial-gradient(circle at 50% 58%, #0ea5e9 0%, #0284c7 48%, #075985 82%, #082f49 100%);
+  color: #ffffff;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.85);
+  box-shadow:
+    0 4px 0 #082f49,
+    0 0 18px rgba(56, 189, 248, 0.85),
+    inset 0 -3px 8px rgba(3, 105, 161, 0.8),
+    inset 0 3px 6px rgba(255, 255, 255, 0.5);
+}
+.slot-hw-deck.at-hot .slot-stop-btn:not(:disabled) {
+  border-color: #fef08a;
+  background:
+    radial-gradient(circle at 35% 28%, rgba(255, 255, 255, 0.88) 0%, rgba(254, 215, 170, 0.35) 24%, transparent 48%),
+    radial-gradient(circle at 50% 58%, #ef4444 0%, #dc2626 48%, #991b1b 82%, #450a0a 100%);
+  box-shadow:
+    0 4px 0 #450a0a,
+    0 0 20px rgba(248, 113, 113, 0.92),
+    inset 0 -3px 8px rgba(153, 27, 27, 0.8),
+    inset 0 3px 6px rgba(255, 255, 255, 0.55);
 }
 .slot-stop-btn:not(:disabled):active {
-  transform: translateY(3px);
-  box-shadow: 0 1px 0 #082f49;
+  transform: translateY(3px) scale(0.95);
+  box-shadow: 0 1px 0 #082f49, inset 0 4px 9px rgba(0, 0, 0, 0.6);
 }
-.slot-thumb-deck {
+@media (max-width: 560px) {
+  .slot-bet-led-bar {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    padding: 5px 7px;
+  }
+  .slot-bet-led-bar #slotMsg {
+    flex: 1 0 100% !important;
+    text-align: center !important;
+    font-size: 9.5px !important;
+    border-top: 1px dashed rgba(148, 163, 184, 0.25);
+    padding-top: 3px;
+  }
+  .slot-hw-deck {
+    padding: 8px 6px;
+  }
+  .slot-hw-controls {
+    grid-template-columns: 58px 56px 1fr;
+    gap: 6px;
+  }
+  .slot-real-maxbet {
+    height: 52px;
+    padding: 3px;
+  }
+  .slot-real-maxbet-cap {
+    font-size: 9.5px;
+  }
+  .slot-real-lever {
+    height: 60px;
+  }
+  .slot-lever-socket {
+    width: 46px;
+    height: 46px;
+  }
+  .slot-lever-stem {
+    bottom: 9px;
+    width: 9px;
+    height: 18px;
+  }
+  .slot-lever-ball {
+    width: 33px;
+    height: 33px;
+    transform: translateY(-5px);
+  }
+  .slot-lever-tag {
+    font-size: 8.5px;
+  }
+  .slot-stop-deck {
+    gap: 5px;
+    padding: 5px 6px;
+  }
+  .slot-stop-btn {
+    width: 44px;
+    height: 44px;
+    font-size: 12px;
+    border-width: 2.5px;
+  }
+  .slot-stop-btn small {
+    font-size: 6.8px;
+  }
+}
+@media (max-width: 360px) {
+  .slot-hw-controls {
+    grid-template-columns: 50px 50px 1fr;
+    gap: 4px;
+  }
+  .slot-stop-btn {
+    width: 38px;
+    height: 38px;
+    font-size: 11px;
+  }
+}
+
+.slot-hw-subbar {
   display: grid;
-  grid-template-columns: 1.05fr 1.35fr 0.78fr;
-  gap: 8px;
-  align-items: stretch;
-  background: linear-gradient(180deg, #1b1128, #0e0717);
-  border: 1.5px solid rgba(255, 210, 76, 0.32);
-  border-radius: 14px;
-  padding: 7px;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 6px;
 }
-.slot-maxbet-btn {
-  min-height: 58px;
-  border-radius: 14px;
-  border: 2.5px solid #fde047;
-  background: linear-gradient(180deg, #f59e0b 0%, #b45309 65%, #78350f 100%);
-  color: #fff;
-  font-weight: 900;
-  font-size: 12px;
-  line-height: 1.18;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  box-shadow: 0 5px 0 #451a03, inset 0 2px 4px rgba(255, 255, 255, 0.45);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 0.06s, box-shadow 0.06s;
-}
-.slot-maxbet-btn.ready-pulse {
-  animation: slotBtnPulse 1.05s ease-in-out infinite;
-}
-.slot-maxbet-btn.bet-lit {
-  background: linear-gradient(180deg, #22c55e, #15803d);
-  border-color: #bbf7d0;
-  box-shadow: 0 3px 0 #052e16, 0 0 14px rgba(74, 222, 128, 0.6);
-}
-.slot-maxbet-btn:active { transform: translateY(3px); box-shadow: 0 2px 0 #451a03; }
-.slot-lever-btn {
-  min-height: 58px;
-  border-radius: 999px;
-  border: 3px solid #fecaca;
-  background: radial-gradient(circle at 35% 28%, #ff6b81 0%, #dc2626 52%, #7f1d1d 100%);
-  color: #fff;
-  font-weight: 900;
-  font-size: 13.5px;
-  line-height: 1.12;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  text-shadow: 0 2px 5px rgba(0, 0, 0, 0.75);
-  box-shadow: 0 6px 0 #450a0a, 0 0 18px rgba(239, 68, 68, 0.55), inset 0 3px 6px rgba(255, 255, 255, 0.45);
-  cursor: pointer;
-  touch-action: manipulation;
-  transition: transform 0.06s, box-shadow 0.06s;
-}
-.slot-lever-btn.armed {
-  border-color: #fef08a;
-  box-shadow: 0 6px 0 #450a0a, 0 0 26px rgba(250, 204, 21, 0.92), inset 0 3px 6px rgba(255, 255, 255, 0.6);
-  animation: slotBtnPulse 0.85s ease-in-out infinite;
-}
-.slot-lever-btn:disabled {
-  opacity: 0.42;
-  animation: none;
-  filter: grayscale(0.5);
-}
-.slot-lever-btn:not(:disabled):active { transform: translateY(4px); box-shadow: 0 2px 0 #450a0a; }
 .slot-auto-btn {
-  min-height: 58px;
-  border-radius: 12px;
-  border: 2px solid #a855f7;
+  min-height: 36px;
+  border-radius: 9px;
+  border: 1.5px solid #a855f7;
   background: linear-gradient(180deg, #7e22ce, #3b0764);
   color: #f3e8ff;
   font-size: 10.5px;
   font-weight: 900;
-  line-height: 1.2;
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 0 #2e1065;
+  gap: 4px;
+  box-shadow: 0 3px 0 #2e1065;
   cursor: pointer;
   touch-action: manipulation;
 }
 .slot-auto-btn:disabled { opacity: 0.45; }
-.slot-auto-btn:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #2e1065; }
+.slot-auto-btn:not(:disabled):active { transform: translateY(2px); box-shadow: 0 1px 0 #2e1065; }
+
+/* ===== VISCERAL PARLOR SAND BILL-ACCEPTOR UNIT (紙幣識別サンド) ===== */
+.slot-sand-unit {
+  position: relative;
+  background: linear-gradient(180deg, #1d2432 0%, #10151f 48%, #090c12 100%);
+  border: 2px solid #475569;
+  border-top-color: #94a3b8;
+  border-radius: 14px;
+  padding: 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow:
+    inset 0 1px 2px rgba(255, 255, 255, 0.2),
+    0 6px 18px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.slot-sand-unit.need-cash {
+  border-color: #4ade80;
+  box-shadow: 0 0 20px rgba(74, 222, 128, 0.55), inset 0 1px 2px rgba(255, 255, 255, 0.25);
+}
+.slot-sand-unit.sucking {
+  border-color: #facc15;
+  box-shadow: 0 0 24px rgba(250, 204, 21, 0.72), inset 0 0 14px rgba(250, 204, 21, 0.16);
+}
+.sand-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sand-brand-tag {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #cbd5e1;
+  letter-spacing: 0.05em;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.sand-led-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 8px #22c55e;
+  animation: sandLedBlink 1.1s ease-in-out infinite;
+}
+.slot-sand-unit.sucking .sand-led-dot {
+  background: #facc15;
+  box-shadow: 0 0 12px #facc15;
+  animation-duration: 0.16s;
+}
+.sand-meters {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.sand-meter-box {
+  background: #030509;
+  border: 1px solid #334155;
+  border-radius: 7px;
+  padding: 4px 7px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.95);
+}
+.sand-meter-lbl {
+  font-size: 8.5px;
+  font-weight: 900;
+  color: #94a3b8;
+}
+.sand-meter-val {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  font-size: 12.5px;
+  font-weight: 900;
+  color: #4ade80;
+  text-shadow: 0 0 7px rgba(74, 222, 128, 0.7);
+}
+.sand-meter-val.invest {
+  color: #ff4d6d;
+  text-shadow: 0 0 8px rgba(255, 77, 109, 0.85);
+}
+.sand-meter-val.invest.heavy {
+  animation: sandInvestPulse 0.7s ease-in-out infinite;
+}
+
+/* Physical Bill-Acceptor Chute & Illuminated Mouth */
+.sand-mouth-stage {
+  position: relative;
+  height: 76px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, #070a10 0%, #111827 56%, #090d16 100%);
+  border: 1.5px solid #334155;
+  box-shadow: inset 0 6px 14px rgba(0, 0, 0, 0.95);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  padding-top: 8px;
+}
+.sand-slot-bezel {
+  position: relative;
+  z-index: 6;
+  width: 82%;
+  height: 15px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #334155 0%, #020408 42%, #000000 72%, #1e293b 100%);
+  border: 1.5px solid #22c55e;
+  box-shadow:
+    0 0 12px rgba(34, 197, 94, 0.65),
+    inset 0 4px 6px rgba(0, 0, 0, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.sand-slot-slit {
+  width: 88%;
+  height: 5px;
+  border-radius: 3px;
+  background: #000;
+  box-shadow: 0 0 6px rgba(74, 222, 128, 0.75);
+}
+.slot-sand-unit.sucking .sand-slot-bezel {
+  border-color: #fde047;
+  box-shadow: 0 0 22px rgba(250, 204, 21, 0.95), inset 0 4px 6px rgba(0, 0, 0, 1);
+}
+.sand-intake-arrows {
+  position: relative;
+  z-index: 2;
+  margin-top: 4px;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: #4ade80;
+  text-shadow: 0 0 8px rgba(74, 222, 128, 0.85);
+  animation: sandArrowUp 1.05s ease-in-out infinite;
+}
+.sand-status-note {
+  position: relative;
+  z-index: 2;
+  margin-top: 3px;
+  font-size: 9px;
+  font-weight: 800;
+  color: #94a3b8;
+}
+
+/* Clipping Chute directly beneath the slot slit so the bill literally vanishes inside the metal mouth! */
+.sand-bill-chute {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  overflow: hidden;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+.sand-bill-paper {
+  position: relative;
+  width: 148px;
+  height: 60px;
+  border-radius: 5px;
+  border: 2px solid rgba(255, 255, 255, 0.82);
+  padding: 5px 9px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.9), inset 0 0 0 2px rgba(255, 255, 255, 0.22);
+  transform: translateY(72px);
+  opacity: 0;
+}
+.sand-bill-paper.yen1k {
+  background: linear-gradient(135deg, #1d4e89 0%, #3b82b8 38%, #c7e6f5 52%, #2a6f97 100%);
+  color: #062134;
+}
+.sand-bill-paper.yen5k {
+  background: linear-gradient(135deg, #581c87 0%, #9333ea 38%, #e9d5ff 52%, #6b21a8 100%);
+  color: #27073c;
+}
+.sand-bill-paper.yen10k {
+  background: linear-gradient(135deg, #78350f 0%, #b45309 38%, #fef08a 52%, #92400e 100%);
+  color: #2b1203;
+}
+.sand-bill-paper.sucking {
+  animation: slotBillSuck 0.86s linear forwards;
+}
+.sand-bill-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.sand-bill-main {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 16px;
+  font-weight: 900;
+  font-family: Georgia, serif;
+}
+.sand-bill-serial {
+  font-size: 7.5px;
+  font-family: ui-monospace, monospace;
+  opacity: 0.82;
+  letter-spacing: 0.12em;
+}
+.sand-drain-pop {
+  position: absolute;
+  top: 22px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  font-size: 15px;
+  font-weight: 900;
+  color: #ff3b5c;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.98), 0 0 12px rgba(255, 59, 92, 0.9);
+  pointer-events: none;
+  opacity: 0;
+  white-space: nowrap;
+}
+.sand-drain-pop.show {
+  animation: sandDrainFloat 1.15s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.sand-bill-btns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.sand-insert-btn {
+  border-radius: 10px;
+  padding: 7px 4px;
+  border: 1.5px solid rgba(255, 255, 255, 0.32);
+  color: #fff;
+  font-weight: 900;
+  font-size: 11px;
+  line-height: 1.18;
+  cursor: pointer;
+  touch-action: manipulation;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform 0.06s, filter 0.1s;
+}
+.sand-insert-btn small {
+  font-size: 8.5px;
+  opacity: 0.9;
+}
+.sand-insert-btn.b1k {
+  background: linear-gradient(180deg, #2563eb 0%, #1e40af 65%, #172554 100%);
+  border-color: #7dd3fc;
+  box-shadow: 0 3px 0 #0c1938;
+}
+.sand-insert-btn.b5k {
+  background: linear-gradient(180deg, #9333ea 0%, #6b21a8 65%, #3b0764 100%);
+  border-color: #d8b4fe;
+  box-shadow: 0 3px 0 #24043d;
+}
+.sand-insert-btn.b10k {
+  background: linear-gradient(180deg, #d97706 0%, #92400e 65%, #451a03 100%);
+  border-color: #fde047;
+  box-shadow: 0 3px 0 #290e01;
+}
+.sand-insert-btn:active {
+  transform: translateY(2px);
+}
 
 @keyframes slotBtnPulse {
   0%, 100% { filter: brightness(1); transform: scale(1); }
-  50% { filter: brightness(1.18); transform: scale(1.03); }
+  50% { filter: brightness(1.16); transform: scale(1.02); }
+}
+@keyframes leverReadyGlow {
+  0%, 100% { box-shadow: 0 7px 12px rgba(0, 0, 0, 0.82), inset 0 -5px 9px rgba(0, 0, 0, 0.65), 0 0 12px rgba(239, 68, 68, 0.65); }
+  50% { box-shadow: 0 7px 12px rgba(0, 0, 0, 0.82), inset 0 -5px 9px rgba(0, 0, 0, 0.65), 0 0 24px rgba(250, 204, 21, 0.95); }
+}
+@keyframes sandLedBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+@keyframes sandArrowUp {
+  0%, 100% { transform: translateY(2px); opacity: 0.65; }
+  50% { transform: translateY(-3px); opacity: 1; }
+}
+@keyframes sandInvestPulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.38); }
+}
+@keyframes slotBillSuck {
+  0%   { opacity: 0; transform: translateY(62px) scale(1.04) rotate(-1.2deg); }
+  10%  { opacity: 1; transform: translateY(44px) scale(1.01) rotate(0deg); }
+  20%  { opacity: 1; transform: translateY(39px) scale(1); }
+  36%  { opacity: 1; transform: translateY(22px) scale(0.99); }
+  46%  { opacity: 1; transform: translateY(20px) scale(0.99); }
+  68%  { opacity: 1; transform: translateY(-6px) scale(0.97); }
+  76%  { opacity: 1; transform: translateY(-9px) scale(0.97); }
+  95%  { opacity: 0.95; transform: translateY(-58px) scale(0.94); }
+  100% { opacity: 0; transform: translateY(-68px) scale(0.92); }
+}
+@keyframes sandDrainFloat {
+  0%   { opacity: 0; transform: translate(-50%, 14px) scale(0.85); }
+  18%  { opacity: 1; transform: translate(-50%, 0px) scale(1.1); }
+  72%  { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -26px) scale(0.92); }
 }
 
 /* =========================================================
@@ -3424,16 +4005,18 @@ input, textarea {
     }
 
     tone(freq, dur, type = 'sine', vol = 0.28, slideTo = null, delay = 0, wet = 0.2, ignoreBlackout = false) {
-      if (!this.canPlay(ignoreBlackout)) return;
-      const t = this.ctx.currentTime + delay;
+      if (!this.canPlay(ignoreBlackout) || !Number.isFinite(freq) || freq <= 0) return;
+      const t = this.ctx.currentTime + (Number.isFinite(delay) ? Math.max(0, delay) : 0);
+      const safeDur = Number.isFinite(dur) && dur > 0 ? dur : 0.05;
+      const safeVol = Number.isFinite(vol) && vol > 0 ? vol : 0.05;
       const osc = this.ctx.createOscillator();
       const g = this.ctx.createGain();
       osc.type = type;
       osc.frequency.setValueAtTime(freq, t);
-      if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+      if (Number.isFinite(slideTo) && slideTo > 0) osc.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + safeDur);
       g.gain.setValueAtTime(0.0001, t);
-      g.gain.linearRampToValueAtTime(vol, t + 0.006);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      g.gain.linearRampToValueAtTime(safeVol, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + safeDur);
       osc.connect(g);
       g.connect(this.compressor);
       if (wet > 0) {
@@ -3441,7 +4024,7 @@ input, textarea {
         g.connect(wg); wg.connect(this.reverbSend);
       }
       osc.start(t);
-      osc.stop(t + dur + 0.03);
+      osc.stop(t + safeDur + 0.03);
     }
 
     supersaw(freq, dur, vol = 0.16, delay = 0, wet = 0.35, ignoreBlackout = false) {
@@ -3578,7 +4161,14 @@ input, textarea {
       this.kick(0.38, 0);
     }
     pushTap(progress) { const f = 310 + progress * 920; this.supersaw(f, 0.09, 0.22, 0, 0.3, true); this.kick(0.32, 0); }
-    reelStop(idx) { const freqs = [493.9, 587.3, 659.3]; this.tone(freqs[idx % 3], 0.065, 'square', 0.13, freqs[idx % 3] * 1.06, 0, 0.15); }
+    reelStop(idx = 0) {
+      const safeIdx = Number.isFinite(idx) ? ((Math.floor(idx) % 3) + 3) % 3 : 0;
+      const freqs = [493.9, 587.3, 659.3];
+      const f = freqs[safeIdx];
+      this.tone(f, 0.068, 'square', 0.14, f * 1.07, 0, 0.16);
+      this.tone(175 + safeIdx * 24, 0.036, 'triangle', 0.19, 86, 0, 0.06);
+      this.noise(0.022, 0.12, 2200, 'bandpass', 0, 0.04);
+    }
     reachTick() { this.tone(740, 0.045, 'triangle', 0.15, 880, 0, 0.18); }
     timerBeep(isZero = false) { this.tone(isZero ? 1760 : 1180, isZero ? 0.35 : 0.07, 'square', isZero ? 0.34 : 0.16, null, 0, 0.35, true); }
     jackpotFanfare(is3000 = false) {
@@ -4485,10 +5075,10 @@ input, textarea {
     saveData.totalInvestedYen += 1000;
 
     const bill = document.getElementById('billAnim');
-    bill.classList.remove('feeding'); void bill.offsetWidth; bill.classList.add('feeding');
-    sfx.billFeed();
-    vibrate([25, 30, 45]);
-    spawnFloatText(BW * 0.5, 96, '💴 ¥1,000 サンド投入!!', '#4cff88', 15);
+    if (bill) { bill.classList.remove('feeding'); void bill.offsetWidth; bill.classList.add('feeding'); }
+    if (sfx.sandBillIntake) sfx.sandBillIntake(1000, 'pachinko'); else sfx.billFeed();
+    vibrate([25, 30, 55, 25, 45]);
+    spawnFloatText(BW * 0.5, 92, '💸 -¥1,000 サンド吸引!!', '#ff4d6d', 15);
     persistSave(true);
     syncAllUI();
   }
@@ -8218,6 +8808,72 @@ input, textarea {
         o.connect(g); g.connect(fxBus);
         o.start(t + off); o.stop(t + off + 0.055);
       });
+    };
+    sfx.sandBillIntake = function (yen = 1000, mode = 'slot') {
+      if (!sfx.canPlay() || !ensureV2()) return;
+      const ctx = sfx.ctx, t = ctx.currentTime;
+      const isBig = yen >= 10000;
+      const isMid = yen >= 5000;
+      // Stage 1: Paper sensor micro-switch engage ("Kachi!")
+      const sw = ctx.createOscillator(), swG = ctx.createGain();
+      sw.type = 'square'; sw.frequency.setValueAtTime(1950, t); sw.frequency.exponentialRampToValueAtTime(720, t + 0.035);
+      swG.gain.setValueAtTime(0.16, t); swG.gain.exponentialRampToValueAtTime(0.001, t + 0.042);
+      sw.connect(swG); swG.connect(fxBus); sw.start(t); sw.stop(t + 0.046);
+
+      // Stage 2: Stepped electric bill-acceptor motor whir ("Wiiiin-shurururu!!")
+      const feedDur = isBig ? 0.68 : 0.56;
+      const motor = ctx.createOscillator(), mMod = ctx.createOscillator(), mModG = ctx.createGain(), mG = ctx.createGain();
+      motor.type = 'sawtooth';
+      motor.frequency.setValueAtTime(106, t + 0.05);
+      motor.frequency.linearRampToValueAtTime(146, t + 0.22);
+      motor.frequency.linearRampToValueAtTime(132, t + 0.42);
+      motor.frequency.linearRampToValueAtTime(164, t + 0.05 + feedDur);
+      mMod.type = 'sine'; mMod.frequency.setValueAtTime(24, t + 0.05);
+      mModG.gain.setValueAtTime(14, t + 0.05);
+      mMod.connect(mModG); mModG.connect(motor.frequency);
+      const mFilt = ctx.createBiquadFilter(); mFilt.type = 'bandpass'; mFilt.frequency.setValueAtTime(480, t + 0.05); mFilt.Q.value = 2.2;
+      mG.gain.setValueAtTime(0.001, t + 0.05);
+      mG.gain.linearRampToValueAtTime(0.24, t + 0.11);
+      mG.gain.setValueAtTime(0.21, t + 0.05 + feedDur - 0.08);
+      mG.gain.exponentialRampToValueAtTime(0.001, t + 0.05 + feedDur + 0.04);
+      motor.connect(mFilt); mFilt.connect(mG); mG.connect(fxBus);
+      motor.start(t + 0.05); motor.stop(t + 0.05 + feedDur + 0.05);
+      mMod.start(t + 0.05); mMod.stop(t + 0.05 + feedDur + 0.05);
+
+      // Paper-friction roller steps (3 mechanical tugs pulling the bill inside!)
+      [0.08, 0.25, 0.42].forEach((off) => {
+        sfx.noise(0.13, 0.14, 1850, 'bandpass', off, 0.05, true);
+      });
+
+      // Stage 3: Bill stacker clamp thud + optical verifier double-beep ("Gasha... Pi-Pi!")
+      const doneT = t + 0.08 + feedDur;
+      playKick(doneT - 0.04, 0.48);
+      const beep1 = isBig ? 1760 : 1480;
+      const beep2 = isBig ? 2349 : 1976;
+      sfx.tone(beep1, 0.075, 'sine', 0.24, null, 0.08 + feedDur, 0.16, true);
+      sfx.tone(beep2, 0.14, 'sine', 0.28, null, 0.16 + feedDur, 0.22, true);
+      if (isBig) sfx.tone(2637, 0.18, 'triangle', 0.22, null, 0.25 + feedDur, 0.24, true);
+
+      // Stage 4: Medal hopper dispenser cascade ("JARA-JARA-JARA!!") for slot!
+      if (mode === 'slot') {
+        const coins = isBig ? 18 : isMid ? 13 : 9;
+        const startOff = 0.22 + feedDur;
+        for (let i = 0; i < coins; i++) {
+          const d = startOff + i * 0.032 + Math.random() * 0.012;
+          const f = 2200 + Math.random() * 1450;
+          const co = ctx.createOscillator(), cg = ctx.createGain();
+          co.type = 'triangle';
+          co.frequency.setValueAtTime(f, t + d);
+          co.frequency.exponentialRampToValueAtTime(f * 0.78, t + d + 0.055);
+          cg.gain.setValueAtTime(0.14, t + d);
+          cg.gain.exponentialRampToValueAtTime(0.001, t + d + 0.062);
+          co.connect(cg); cg.connect(fxBus);
+          co.start(t + d); co.stop(t + d + 0.065);
+        }
+        sfx.noise(0.32, 0.11, 3800, 'highpass', startOff + 0.02, 0.15, true);
+      } else {
+        setTimeout(() => { if (sfx.ballCascade) sfx.ballCascade(); }, Math.round((0.18 + feedDur) * 1000));
+      }
     };
     sfx.raceSkill = function () {
       if (!sfx.canPlay() || !ensureV2()) return;
@@ -13749,10 +14405,16 @@ input, textarea {
     let slotLineText = '';
     let slotLineTimer = 0;
     let betInserted = 0; // 0 or 3 (MAX BET LEDs!)
+    let sessionInvestYen = 0;
+    let lastPayout = 0;
+    let displayMedals = 0;
+    let sandAnimTimer = null;
+    let leverPullTimer = null;
+    const safeSfx = (fn) => { try { if (typeof fn === 'function') fn(); } catch (_) {} };
 
     activeSlotConfiscateHook = () => {
       const m = medals + betInserted;
-      medals = 0; betInserted = 0;
+      medals = 0; betInserted = 0; displayMedals = 0;
       confiscatedFlag = true;
       return m;
     };
@@ -13770,6 +14432,7 @@ input, textarea {
     };
 
     rpg.openSubView(`🍒 NIKKO十日市店 ${mach.no}番台 S大工の順源${isEv7 ? ' 🔥7の日' : ''}`, (body, refreshMeta) => {
+      const initWallet = core.getSave().walletYen || 0;
       body.innerHTML = `
         <div class="pc-split-layout">
           <div class="pc-split-main">
@@ -13808,65 +14471,109 @@ input, textarea {
               <!-- 3D円筒ドラムリール -->
               <canvas id="slot3dCanvas" width="330" height="126" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
 
-              <!-- BET LED & 操作ガイドバー -->
+              <!-- 7セグメントLED & BETランプバー -->
               <div class="slot-bet-led-bar">
-                <div class="slot-bet-leds">
-                  <span style="font-size:9px;font-weight:900;color:#fde047;margin-right:2px;">BET</span>
-                  <span class="slot-bet-led" id="slotBetLed0"></span>
-                  <span class="slot-bet-led" id="slotBetLed1"></span>
-                  <span class="slot-bet-led" id="slotBetLed2"></span>
+                <div class="slot-seg-group">
+                  <div class="slot-bet-leds">
+                    <span style="font-size:8px;font-weight:900;color:#fde047;">BET</span>
+                    <span class="slot-bet-led" id="slotBetLed0"></span>
+                    <span class="slot-bet-led" id="slotBetLed1"></span>
+                    <span class="slot-bet-led" id="slotBetLed2"></span>
+                  </div>
+                  <div class="slot-seg-box">
+                    <span class="slot-seg-lbl">CREDIT</span>
+                    <span class="slot-seg-val" id="slotCreditSeg">000</span>
+                  </div>
+                  <div class="slot-seg-box">
+                    <span class="slot-seg-lbl">PAYOUT</span>
+                    <span class="slot-seg-val pay" id="slotPaySeg">00</span>
+                  </div>
                 </div>
-                <div id="slotMsg" style="font-size:10.5px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① メダル貸出 → ② MAX BET → ③ レバーON!!</div>
+                <div id="slotMsg" style="font-size:10px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① サンドにお札投入 → ② レバーON!!</div>
               </div>
 
-              <!-- AAA 3連ストップボタン -->
-              <div class="slot-stop-deck">
-                <button class="slot-stop-btn" id="sStop0" disabled>⏹ 左</button>
-                <button class="slot-stop-btn" id="sStop1" disabled>⏹ 中</button>
-                <button class="slot-stop-btn" id="sStop2" disabled>⏹ 右</button>
+              <!-- 実機パチスロ筐体操作盤: 左=MAX BET / 中左=赤玉レバー / 右=丸型凹み3連ストップボタン -->
+              <div class="slot-hw-deck" id="slotHwDeck">
+                <div class="slot-hw-controls">
+                  <button class="slot-real-maxbet" id="sMaxBetBtn" type="button" title="MAX BET (3枚投入 / Bキー)">
+                    <span class="slot-real-maxbet-cap">
+                      <span id="sMaxBetLbl">MAX BET</span>
+                      <span style="font-size:8px;opacity:0.9;">3枚投入</span>
+                    </span>
+                  </button>
+                  <button class="slot-real-lever" id="sLeverBtn" type="button" title="スタートレバー (Space / Wキー)">
+                    <span class="slot-lever-socket">
+                      <span class="slot-lever-stem"></span>
+                      <span class="slot-lever-ball"></span>
+                    </span>
+                    <span class="slot-lever-tag" id="sLeverLbl">レバーON</span>
+                  </button>
+                  <div class="slot-stop-deck">
+                    <button class="slot-stop-btn" id="sStop0" type="button" disabled><span>左</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop1" type="button" disabled><span>中</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop2" type="button" disabled><span>右</span><small>STOP</small></button>
+                  </div>
+                </div>
+                <div class="slot-hw-subbar">
+                  <button class="slot-auto-btn" id="sFast10Btn" type="button">⚡ 高速10G</button>
+                  <button class="mg-btn dark" id="sFloorMoveBtn" type="button" style="padding:6px 4px;font-size:10px;">💺 台移動</button>
+                  <button class="mg-btn dark" id="sCashoutBtn" type="button" style="padding:6px 4px;font-size:10px;">🧾 精算退店</button>
+                </div>
               </div>
             </div>
           </div>
 
           <div class="pc-split-side">
-            <!-- AAA メイン操作デッキ: 左=MAX BET(3枚) / 中央=大型レバーON / 右=高速10G -->
-            <div class="mg-card" style="gap:8px;padding:10px;background:linear-gradient(180deg,rgba(43,15,42,0.85),rgba(18,6,24,0.92));border-color:rgba(255,210,76,0.45);">
-              <div class="slot-thumb-deck">
-                <button class="slot-maxbet-btn" id="sMaxBetBtn">
-                  <span style="font-size:15px;line-height:1;">🪙</span>
-                  <span id="sMaxBetLbl">MAX BET</span>
-                  <span style="font-size:9px;opacity:0.9;">3枚投入</span>
-                </button>
-                <button class="slot-lever-btn" id="sLeverBtn">
-                  <span style="font-size:18px;line-height:1;">🔴</span>
-                  <span id="sLeverLbl">レバーON</span>
-                  <span style="font-size:9px;opacity:0.9;">リール回転!!</span>
-                </button>
-                <button class="slot-auto-btn" id="sFast10Btn">
-                  <span style="font-size:15px;">⚡</span>
-                  <span>高速10G</span>
-                </button>
+            <!-- NIKKO十日市店 紙幣識別サンドユニット (お札吸引演出!) -->
+            <div class="slot-sand-unit need-cash" id="slotSandUnit">
+              <div class="sand-head-row">
+                <span class="sand-brand-tag"><span class="sand-led-dot"></span>NIKKO 紙幣識別サンド (46枚貸)</span>
+                <span style="font-size:9px;font-weight:900;color:#64748b;">5.6枚交換</span>
               </div>
-              <div class="pc-hotkey-bar">
+              <div class="sand-meters">
+                <div class="sand-meter-box">
+                  <span class="sand-meter-lbl">財布残高</span>
+                  <span class="sand-meter-val" id="sandWalletVal">¥${initWallet.toLocaleString()}</span>
+                </div>
+                <div class="sand-meter-box">
+                  <span class="sand-meter-lbl">本日投資</span>
+                  <span class="sand-meter-val invest" id="sandInvestVal">¥0</span>
+                </div>
+              </div>
+              <div class="sand-mouth-stage">
+                <div class="sand-slot-bezel">
+                  <div class="sand-slot-slit"></div>
+                </div>
+                <div class="sand-intake-arrows" id="sandArrowTxt">▲ ▲ ▲ 紙幣挿入口 ▲ ▲ ▲</div>
+                <div class="sand-status-note" id="sandStatusTxt">¥1,000 / ¥5,000 / ¥10,000 対応</div>
+                <div class="sand-bill-chute">
+                  <div class="sand-bill-paper yen1k" id="sandBillPaper">
+                    <div class="sand-bill-top"><span>日本銀行券</span><span id="sandBillKanji">壱千円</span></div>
+                    <div class="sand-bill-main"><span id="sandBillNum">1000</span><span class="sand-bill-serial">JS 777462 A</span></div>
+                  </div>
+                </div>
+                <div class="sand-drain-pop" id="sandDrainPop">-¥1,000</div>
+              </div>
+              <div class="sand-bill-btns">
+                <button class="sand-insert-btn b1k" id="sBuy50Btn" type="button">💴 ¥1,000<small>+46枚貸出</small></button>
+                <button class="sand-insert-btn b5k" id="sBuy5kBtn" type="button">💵 ¥5,000<small>+230枚一括</small></button>
+                <button class="sand-insert-btn b10k" id="sBuy10kBtn" type="button">💰 ¥10,000<small>+460枚諭吉</small></button>
+              </div>
+            </div>
+
+            <!-- 操作ガイド & 台パン・ゴト -->
+            <div class="mg-card" style="gap:7px;padding:9px;">
+              <div class="pc-hotkey-bar" style="margin-top:0;">
                 <span><kbd>B</kbd> MAX BET</span>
                 <span><kbd>Space</kbd>/<kbd>W</kbd> レバーON</span>
                 <span><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> 左中右停止</span>
               </div>
-            </div>
-
-            <!-- 貸出・台移動・精算 & ゴト/台パン -->
-            <div class="mg-card" style="gap:6px;padding:8px;">
-              <div class="mg-row3">
-                <button class="mg-btn green" id="sBuy50Btn" style="padding:8px 3px;font-size:10.5px;">💴 貸出+46枚<br><small>¥1,000</small></button>
-                <button class="mg-btn dark" id="sFloorMoveBtn" style="padding:8px 3px;font-size:10.5px;">💺 台移動<br><small>フロアへ</small></button>
-                <button class="mg-btn dark" id="sCashoutBtn" style="padding:8px 3px;font-size:10.5px;">🧾 精算退店<br><small>5.6枚換金</small></button>
-              </div>
               <div class="mg-row2">
-                <button class="mg-btn red" id="sDaipanBtn" style="padding:5px 4px;font-size:10px;">👊 台パン (警戒度UP)</button>
-                <button class="mg-btn" id="sTaikankiBtn" style="padding:5px 4px;font-size:10px;background:linear-gradient(180deg,#7e22ce,#4c1d95);border-color:#e879f9;color:#fff;">⏱️ 体感器ゴト (高リスク)</button>
+                <button class="mg-btn red" id="sDaipanBtn" type="button" style="padding:6px 4px;font-size:10px;">👊 台パン (警戒度UP)</button>
+                <button class="mg-btn" id="sTaikankiBtn" type="button" style="padding:6px 4px;font-size:10px;background:linear-gradient(180deg,#7e22ce,#4c1d95);border-color:#e879f9;color:#fff;">⏱️ 体感器ゴト (高リスク)</button>
               </div>
               <div style="font-size:9px;color:#94a3b8;line-height:1.4;text-align:center;">
-                NIKKO十日市店 ${mach.no}番台・46枚貸/5.6枚交換｜天井777G(超源RUSH)｜リール画面クリック・キーボード操作対応！
+                NIKKO十日市店 ${mach.no}番台・46枚貸/5.6枚交換｜レバーON一発で自動3枚BET＆回転！リール面タップ停止対応
               </div>
             </div>
           </div>
@@ -13950,8 +14657,15 @@ input, textarea {
           dEl.style.color = netMedals >= 0 ? '#5ef29d' : '#fda4af';
         }
         renderSlotTopData();
+        const shownM = Math.round(displayMedals);
         const mEl = document.getElementById('slotMedalTxt');
-        if (mEl) mEl.textContent = `メダル ${medals}枚`;
+        if (mEl) mEl.textContent = `メダル ${shownM}枚`;
+        const credEl = document.getElementById('slotCreditSeg');
+        if (credEl) credEl.textContent = String(Math.min(999, Math.max(0, shownM))).padStart(3, '0');
+        const payEl = document.getElementById('slotPaySeg');
+        if (payEl) payEl.textContent = String(Math.min(999, Math.max(0, lastPayout))).padStart(2, '0');
+        const hwDeck = document.getElementById('slotHwDeck');
+        if (hwDeck) hwDeck.classList.toggle('at-hot', atLeft > 0 || gogoLit);
         const stageLabel = atLeft > 0
           ? `🔥 超源RUSH 残${atLeft}G (+${atTotal}枚)`
           : czLeft > 0
@@ -13984,7 +14698,7 @@ input, textarea {
           mb.classList.toggle('bet-lit', betInserted >= 3);
           mb.classList.toggle('ready-pulse', !isSpinning && betInserted < 3 && medals >= 3);
         }
-        if (mbLbl) mbLbl.textContent = betInserted >= 3 ? 'BET OK!' : 'MAX BET';
+        if (mbLbl) mbLbl.textContent = betInserted >= 3 ? 'BET OK' : 'MAX BET';
         const lb = document.getElementById('sLeverBtn');
         const lbLbl = document.getElementById('sLeverLbl');
         const fb = document.getElementById('sFast10Btn');
@@ -13992,8 +14706,19 @@ input, textarea {
           lb.disabled = isSpinning;
           lb.classList.toggle('armed', !isSpinning && (betInserted >= 3 || medals >= 3));
         }
-        if (lbLbl) lbLbl.textContent = betInserted >= 3 ? 'レバーON!!' : 'BET&回転';
+        if (lbLbl) lbLbl.textContent = isSpinning ? '回転中…' : (betInserted >= 3 ? 'レバーON!!' : (medals >= 3 ? 'BET&レバー' : 'お札投入'));
         if (fb) fb.disabled = isSpinning;
+        // Update Sand Bill-Acceptor meters
+        const curSave = core.getSave();
+        const swEl = document.getElementById('sandWalletVal');
+        const siEl = document.getElementById('sandInvestVal');
+        const sandEl = document.getElementById('slotSandUnit');
+        if (swEl) swEl.textContent = `¥${(curSave.walletYen || 0).toLocaleString()}`;
+        if (siEl) {
+          siEl.textContent = sessionInvestYen > 0 ? `-¥${sessionInvestYen.toLocaleString()}` : '¥0';
+          siEl.classList.toggle('heavy', sessionInvestYen >= 5000);
+        }
+        if (sandEl) sandEl.classList.toggle('need-cash', !isSpinning && betInserted < 3 && medals < 3);
         refreshMeta();
       };
 
@@ -14257,48 +14982,50 @@ input, textarea {
         if (o.atAdd > 0) atLeft += o.atAdd;
 
         if (!silentFast) {
-          if (o.gogoMode === 'after' || o.gogoMode === 'rainbow') {
-            gogoLit = true; gogoRainbow = o.gogoMode === 'rainbow';
-            if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
-          }
-          const msgEl = document.getElementById('slotMsg');
-          if (msgEl) msgEl.textContent = o.msg;
-          if (o.type === 'GOD') {
-            winFlash = 1.0; freezeTimer = 2.0; shakeTimer = 0.75; hammerSwing = 1;
-            if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.jackpotFanfare();
-            if (core.sfx.gensanEnbu) setTimeout(() => core.sfx.gensanEnbu(), 550);
-            triggerSlotCharCutin('genzo', '👑 極源炎舞フリーズ 1/8192 👑', '師匠・源蔵「黄金の一撃、今ここに!!」+120枚＆+100G', 'cutin-rainbow', 2400, 'rainbow', '極源');
-            slotSay('genzo', 'freeze', '', 3.0);
-            core.shiftPsyche(18, 18); spawnSparks(165, '#ffd24c', 45);
-          } else if (o.type === 'BIG' || o.type === 'AT_WIN') {
-            winFlash = 1.0; shakeTimer = 0.45; hammerSwing = 1;
-            core.sfx.jackpotFanfare();
-            if (core.sfx.gensanHammer) core.sfx.gensanHammer(true);
-            core.shiftPsyche(10, 12);
-            const ch = o.cutinChar || 'jungen';
-            triggerSlotCharCutin(ch, o.cTitle || '🔨 極源BIG BONUS!!', o.cSub || '超源RUSH突入!!', o.atAdd > 0 ? 'cutin-rainbow' : 'cutin-gold', 1900, o.atAdd > 0 ? 'rainbow' : 'gold', o.atAdd > 0 ? '超源AT' : 'BIG');
-            slotSay(ch, ch === 'kanna' ? 'revive' : 'win', '', 2.4);
-            spawnSparks(165, '#ffd24c', 34);
-          } else if (o.type === 'REG') {
-            winFlash = 0.75; core.sfx.kyuin(); core.shiftPsyche(4, 6); hammerSwing = 0.8;
-            triggerSlotCharCutin(o.cutinChar || 'dan', o.cTitle || '🔨 棟梁REG BONUS', o.cSub || '+68枚獲得', o.atAdd > 0 ? 'cutin-gold' : 'cutin-steel', 1500, o.atAdd > 0 ? 'gold' : 'normal', 'REG');
-            spawnSparks(165, '#ff4d94', 22);
-          } else if (o.type === 'AT_RARE' && o.atAdd > 0) {
-            winFlash = 0.85; shakeTimer = 0.35; hammerSwing = 1;
-            if (core.sfx.gensanHammer) core.sfx.gensanHammer(o.atAdd >= 20);
-            if (core.sfx.slotPeka) core.sfx.slotPeka(o.atAdd >= 20);
-            triggerSlotCharCutin(o.cutinChar || 'jungen', `🔨 極源上乗せ +${o.atAdd}G!!`, o.cSub || '超源RUSH加速!!', o.atAdd >= 20 ? 'cutin-rainbow' : 'cutin-gold', 1550, o.atAdd >= 20 ? 'rainbow' : 'fire', `+${o.atAdd}G`);
-            spawnSparks(165, '#5ef29d', 28);
-          } else if (o.type === 'CZ_FAKE_LOSE') {
-            triggerSlotCharCutin('kanna', '🌸「順源さん!! まだ諦めないで!!」', '次レバーで奇跡が起きる…!?', 'cutin-sakibare', 1500, 'fire', '復活!?');
-            slotSay('kanna', 'revive', '', 2.4);
-          } else if (o.type === 'CZ_STEP' && o.cutin >= 3) {
-            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
-            triggerSlotCharCutin('kanna', '🌸 カンナ応援カットイン!!', '「順源さんのハンマーよ、届いて!!」', 'cutin-gold', 1200, 'gold', '激アツ');
-            slotSay('kanna', 'fire', '', 2.0);
-          } else if (o.pay > 0) {
-            winFlash = 0.32; core.sfx.chucker();
-          }
+          try {
+            if (o.gogoMode === 'after' || o.gogoMode === 'rainbow') {
+              gogoLit = true; gogoRainbow = o.gogoMode === 'rainbow';
+              if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
+            }
+            const msgEl = document.getElementById('slotMsg');
+            if (msgEl) msgEl.textContent = o.msg;
+            if (o.type === 'GOD') {
+              winFlash = 1.0; freezeTimer = 2.0; shakeTimer = 0.75; hammerSwing = 1;
+              if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.jackpotFanfare();
+              if (core.sfx.gensanEnbu) setTimeout(() => safeSfx(() => core.sfx.gensanEnbu()), 550);
+              triggerSlotCharCutin('genzo', '👑 極源炎舞フリーズ 1/8192 👑', '師匠・源蔵「黄金の一撃、今ここに!!」+120枚＆+100G', 'cutin-rainbow', 2400, 'rainbow', '極源');
+              slotSay('genzo', 'freeze', '', 3.0);
+              core.shiftPsyche(18, 18); spawnSparks(165, '#ffd24c', 45);
+            } else if (o.type === 'BIG' || o.type === 'AT_WIN') {
+              winFlash = 1.0; shakeTimer = 0.45; hammerSwing = 1;
+              core.sfx.jackpotFanfare();
+              if (core.sfx.gensanHammer) core.sfx.gensanHammer(true);
+              core.shiftPsyche(10, 12);
+              const ch = o.cutinChar || 'jungen';
+              triggerSlotCharCutin(ch, o.cTitle || '🔨 極源BIG BONUS!!', o.cSub || '超源RUSH突入!!', o.atAdd > 0 ? 'cutin-rainbow' : 'cutin-gold', 1900, o.atAdd > 0 ? 'rainbow' : 'gold', o.atAdd > 0 ? '超源AT' : 'BIG');
+              slotSay(ch, ch === 'kanna' ? 'revive' : 'win', '', 2.4);
+              spawnSparks(165, '#ffd24c', 34);
+            } else if (o.type === 'REG') {
+              winFlash = 0.75; core.sfx.kyuin(); core.shiftPsyche(4, 6); hammerSwing = 0.8;
+              triggerSlotCharCutin(o.cutinChar || 'dan', o.cTitle || '🔨 棟梁REG BONUS', o.cSub || '+68枚獲得', o.atAdd > 0 ? 'cutin-gold' : 'cutin-steel', 1500, o.atAdd > 0 ? 'gold' : 'normal', 'REG');
+              spawnSparks(165, '#ff4d94', 22);
+            } else if (o.type === 'AT_RARE' && o.atAdd > 0) {
+              winFlash = 0.85; shakeTimer = 0.35; hammerSwing = 1;
+              if (core.sfx.gensanHammer) core.sfx.gensanHammer(o.atAdd >= 20);
+              if (core.sfx.slotPeka) core.sfx.slotPeka(o.atAdd >= 20);
+              triggerSlotCharCutin(o.cutinChar || 'jungen', `🔨 極源上乗せ +${o.atAdd}G!!`, o.cSub || '超源RUSH加速!!', o.atAdd >= 20 ? 'cutin-rainbow' : 'cutin-gold', 1550, o.atAdd >= 20 ? 'rainbow' : 'fire', `+${o.atAdd}G`);
+              spawnSparks(165, '#5ef29d', 28);
+            } else if (o.type === 'CZ_FAKE_LOSE') {
+              triggerSlotCharCutin('kanna', '🌸「順源さん!! まだ諦めないで!!」', '次レバーで奇跡が起きる…!?', 'cutin-sakibare', 1500, 'fire', '復活!?');
+              slotSay('kanna', 'revive', '', 2.4);
+            } else if (o.type === 'CZ_STEP' && o.cutin >= 3) {
+              if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+              triggerSlotCharCutin('kanna', '🌸 カンナ応援カットイン!!', '「順源さんのハンマーよ、届いて!!」', 'cutin-gold', 1200, 'gold', '激アツ');
+              slotSay('kanna', 'fire', '', 2.0);
+            } else if (o.pay > 0) {
+              winFlash = 0.32; core.sfx.chucker();
+            }
+          } catch (_) {}
         }
         sessionSpins += 1; r.slotSpins += 1;
         syncMachineData();
@@ -14308,37 +15035,68 @@ input, textarea {
       const finishSpin = () => {
         if (!pendingOutcome) return;
         const o = pendingOutcome; pendingOutcome = null;
+        lastPayout = o.pay || 0;
         applyOutcomeState(o, false);
+        // Authentic Japanese pachislot REPLAY: automatically lights 3 BET LEDs for a free next spin!
+        if (o.type === 'REPLAY' && medals >= 3) {
+          medals -= 3;
+          betInserted = 3;
+          safeSfx(() => core.sfx.slotBet ? core.sfx.slotBet() : core.sfx.chucker());
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = '🍇 リプレイ!! 自動3BET済 → 🔴レバーON!!';
+        }
         updateSlotButtons();
       };
 
       const doMaxBet = () => {
-        core.sfx.init();
+        safeSfx(() => core.sfx.init());
         if (spinning.some(Boolean)) return;
         if (betInserted >= 3) {
-          document.getElementById('slotMsg').textContent = '✅ 3枚投入済！🔴レバーONでリール回転!!';
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = '✅ 3枚投入済！🔴レバーONでリール回転!!';
           return;
         }
         if (medals < 3) {
-          document.getElementById('slotMsg').textContent = '⚠️ メダル不足！下の💴貸出(+46枚)を押そう';
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = '💴 メダル不足！右のサンドにお札を投入しよう';
+          const sandEl = document.getElementById('slotSandUnit');
+          if (sandEl) sandEl.classList.add('need-cash');
           return;
         }
         medals -= 3;
+        displayMedals = Math.min(displayMedals, medals);
         betInserted = 3;
-        if (core.sfx.slotBet) core.sfx.slotBet(); else core.sfx.chucker();
-        document.getElementById('slotMsg').textContent = '🪙 MAX BET(3枚)投入!! 🔴レバーONで回転!!';
+        lastPayout = 0;
+        safeSfx(() => core.sfx.slotBet ? core.sfx.slotBet() : core.sfx.chucker());
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) msgEl.textContent = '🪙 MAX BET(3枚)投入!! 🔴レバーONで回転!!';
         updateSlotButtons();
       };
 
       const startSpin = () => {
-        core.sfx.init();
+        safeSfx(() => core.sfx.init());
         if (spinning.some(Boolean)) return;
         if (betInserted < 3) {
-          if (medals < 3) { document.getElementById('slotMsg').textContent = '⚠️ メダル不足！💴貸出ボタンで借りよう'; return; }
+          if (medals < 3) {
+            const msgEl = document.getElementById('slotMsg');
+            if (msgEl) msgEl.textContent = '💴 メダル不足！サンドにお札を投入してください';
+            const sandEl = document.getElementById('slotSandUnit');
+            if (sandEl) sandEl.classList.add('need-cash');
+            return;
+          }
           medals -= 3;
-          if (core.sfx.slotBet) core.sfx.slotBet();
+          displayMedals = Math.min(displayMedals, medals);
+          safeSfx(() => { if (core.sfx.slotBet) core.sfx.slotBet(); });
+        }
+        // Tactile physical lever pull tilt animation!
+        const lbEl = document.getElementById('sLeverBtn');
+        if (lbEl) {
+          lbEl.classList.add('lever-pulled');
+          clearTimeout(leverPullTimer);
+          leverPullTimer = setTimeout(() => { if (lbEl) lbEl.classList.remove('lever-pulled'); }, 180);
         }
         betInserted = 0;
+        lastPayout = 0;
         blackoutStep = 0; stoppedCount = 0; naviText = '';
         pendingOutcome = rollOutcome();
         gogoLit = pendingOutcome.gogoMode === 'pre' || pendingOutcome.gogoMode === 'rainbow';
@@ -14348,45 +15106,50 @@ input, textarea {
         cutinSub = pendingOutcome.cSub || '';
         if (pendingOutcome.navi) naviText = pendingOutcome.navi;
 
-        if (pendingOutcome.tell === 'freeze') {
-          freezeTimer = 1.8; shakeTimer = 0.65; hammerSwing = 1;
-          if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.puchun();
-          triggerBanner('⚡ 極源炎舞フリーズ!!', '#fde047', 2.4);
-        } else if (pendingOutcome.tell === 'silent') {
-          triggerBanner('🔇 ……無音スタート!?', '#c084fc', 1.8);
-        } else if (pendingOutcome.tell === 'delay') {
-          if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
-          else if (core.sfx.slotLever) core.sfx.slotLever(true);
-          triggerBanner('🪵 拍子木遅れ発生!! 激アツ!!', '#fb923c', 1.5);
-        } else if (pendingOutcome.tell === 'vibe') {
-          shakeTimer = 0.35; hammerSwing = 0.9;
-          if (core.sfx.slotNotice) core.sfx.slotNotice(3); else core.sfx.sakibare();
-          if (pendingOutcome.cutinChar) {
-            triggerSlotCharCutin(pendingOutcome.cutinChar, pendingOutcome.cTitle || '🔥 極源予告!!', pendingOutcome.cSub || '', 'cutin-gold', 1100, 'fire', '予告');
+        safeSfx(() => {
+          if (pendingOutcome.tell === 'freeze') {
+            freezeTimer = 1.8; shakeTimer = 0.65; hammerSwing = 1;
+            if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.puchun();
+            triggerBanner('⚡ 極源炎舞フリーズ!!', '#fde047', 2.4);
+          } else if (pendingOutcome.tell === 'silent') {
+            triggerBanner('🔇 ……無音スタート!?', '#c084fc', 1.8);
+          } else if (pendingOutcome.tell === 'delay') {
+            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+            else if (core.sfx.slotLever) core.sfx.slotLever(true);
+            triggerBanner('🪵 拍子木遅れ発生!! 激アツ!!', '#fb923c', 1.5);
+          } else if (pendingOutcome.tell === 'vibe') {
+            shakeTimer = 0.35; hammerSwing = 0.9;
+            if (core.sfx.slotNotice) core.sfx.slotNotice(3); else core.sfx.sakibare();
+            if (pendingOutcome.cutinChar) {
+              triggerSlotCharCutin(pendingOutcome.cutinChar, pendingOutcome.cTitle || '🔥 極源予告!!', pendingOutcome.cSub || '', 'cutin-gold', 1100, 'fire', '予告');
+            }
+          } else if (pendingOutcome.tell === 'notice') {
+            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+            else if (core.sfx.slotNotice) core.sfx.slotNotice(1);
+          } else {
+            if (core.sfx.slotLever) core.sfx.slotLever(false); else core.sfx.nailClink();
           }
-        } else if (pendingOutcome.tell === 'notice') {
-          if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
-          else if (core.sfx.slotNotice) core.sfx.slotNotice(1);
-        } else {
-          if (core.sfx.slotLever) core.sfx.slotLever(false); else core.sfx.nailClink();
-        }
-        if (gogoLit && pendingOutcome.tell !== 'freeze') {
-          if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
-        }
+          if (gogoLit && pendingOutcome.tell !== 'freeze') {
+            if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
+          }
+        });
 
         reelTarget = [...pendingOutcome.syms];
         spinning = [true, true, true];
-        document.getElementById('slotMsg').textContent = pendingOutcome.tell === 'silent'
-          ? '🔇 無音!! まさかのプレミア確定!? 慎重に止めろ!!'
-          : gogoLit
-            ? '🔨 ペカッ!! 先告知・極源ランプ点灯!! 7を揃えろ!!'
-            : naviText
-              ? `🔥 押し順ナビ発生!! [ ${naviText} ]`
-              : '回転中… 左・中・右でビタ押しストップ！';
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) {
+          msgEl.textContent = pendingOutcome.tell === 'silent'
+            ? '🔇 無音!! まさかのプレミア確定!? 慎重に止めろ!!'
+            : gogoLit
+              ? '🔨 ペカッ!! 先告知・極源ランプ点灯!! 7を揃えろ!!'
+              : naviText
+                ? `🔥 押し順ナビ発生!! [ ${naviText} ]`
+                : '回転中… 左・中・右の丸ボタンでストップ！';
+        }
         updateSlotButtons();
       };
 
-      // Render 60fps Upper Gen-san LCD + 3D Cylindrical Drum Reels!
+      // Render 60fps Upper Gen-san LCD + 3D Cylindrical Drum Reels + Rolling Credit Counter!
       let lastNow = performance.now();
       const loop = (now) => {
         const dt = Math.min(0.05, (now - lastNow) / 1000);
@@ -14399,6 +15162,18 @@ input, textarea {
         if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
         if (slotLineTimer > 0) slotLineTimer = Math.max(0, slotLineTimer - dt);
         hammerSwing = Math.max(0, hammerSwing - dt * 2.5);
+
+        // Smoothly roll credit/medal display during sand hopper cascade or bonus payout!
+        if (Math.abs(displayMedals - medals) > 0.1) {
+          const diff = medals - displayMedals;
+          const step = Math.sign(diff) * Math.max(Math.abs(diff) * Math.min(1, dt * 8.5), dt * 70);
+          displayMedals = Math.abs(step) >= Math.abs(diff) ? medals : displayMedals + step;
+          const shownM = Math.round(displayMedals);
+          const mEl = document.getElementById('slotMedalTxt');
+          if (mEl) mEl.textContent = `メダル ${shownM}枚`;
+          const credEl = document.getElementById('slotCreditSeg');
+          if (credEl) credEl.textContent = String(Math.min(999, Math.max(0, shownM))).padStart(3, '0');
+        }
 
         const cabEl = document.getElementById('slotCabEl');
         if (cabEl) {
@@ -14630,7 +15405,8 @@ input, textarea {
           blackoutStep = stoppedCount;
         }
         spawnSparks(61 + i * 104, blackoutStep > 0 ? '#facc15' : '#7dd3fc', 10);
-        core.sfx.reelStop ? core.sfx.reelStop() : core.sfx.nailClink();
+        // Pass reel index `i` AND guard audio so reel stop can NEVER abort spin completion!
+        safeSfx(() => core.sfx.reelStop ? core.sfx.reelStop(i) : core.sfx.nailClink());
         updateSlotButtons();
         if (!spinning.some(Boolean)) finishSpin();
       };
@@ -14647,13 +15423,15 @@ input, textarea {
       if (mbBtn) mbBtn.addEventListener('click', doMaxBet);
       body.querySelector('#sLeverBtn').addEventListener('click', startSpin);
       body.querySelector('#sFast10Btn').addEventListener('click', () => {
-        core.sfx.init();
+        safeSfx(() => core.sfx.init());
+        if (spinning.some(Boolean)) return;
         if (betInserted > 0) { medals += betInserted; betInserted = 0; }
         let ran = 0, lastMsg = '';
         for (let k = 0; k < 10; k++) {
           if (medals < 3) break;
           medals -= 3; ran++;
           const o = rollOutcome();
+          lastPayout = o.pay || 0;
           reelPos = [...o.syms]; reelBounce = [0.22, 0.22, 0.22];
           blackoutStep = 0;
           const isBigMoment = o.type === 'GOD' || o.type === 'BIG' || o.type === 'REG' || o.type === 'AT_WIN' || (o.type === 'AT_RARE' && o.atAdd >= 20);
@@ -14661,7 +15439,9 @@ input, textarea {
           lastMsg = o.msg;
           if (isBigMoment || czLeft === 1) break;
         }
-        document.getElementById('slotMsg').textContent = ran === 0 ? '⚠️ メダルを借りてください！' : `⚡ ${ran}G消化: ${lastMsg}`;
+        displayMedals = medals;
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) msgEl.textContent = ran === 0 ? '💴 サンドにお札を投入してください！' : `⚡ ${ran}G消化: ${lastMsg}`;
         core.shiftPsyche(-2, 3); updateSlotButtons();
       });
 
@@ -14669,8 +15449,8 @@ input, textarea {
         const cur = core.getSave();
         const totalM = medals + betInserted;
         const payout = Math.round(totalM * 17.85);
-        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; core.sfx.cashCount(); }
-        medals = 0; betInserted = 0;
+        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; safeSfx(() => core.sfx.cashCount()); }
+        medals = 0; betInserted = 0; displayMedals = 0;
         syncMachineData();
         core.persist(false);
         openParlorHall('slot');
@@ -14682,7 +15462,7 @@ input, textarea {
           reelBounce = [0.65, -0.55, 0.6];
           spawnSparks(165, '#ff1e42', 26);
           triggerBanner('👊 ドゴォン!! 台パン炸裂!!', '#ff4d6d', 1.6);
-          if (core.sfx.gimmickDrop) core.sfx.gimmickDrop();
+          safeSfx(() => { if (core.sfx.gimmickDrop) core.sfx.gimmickDrop(); });
         });
       });
 
@@ -14696,30 +15476,96 @@ input, textarea {
         });
       });
 
-      body.querySelector('#sBuy50Btn').addEventListener('click', () => {
+      // Visceral Japanese Banknote Sand-Suction Handler (¥1,000 / ¥5,000 / ¥10,000)!
+      const insertSandBill = (yen, addMedals) => {
+        safeSfx(() => core.sfx.init());
         const cur = core.getSave();
-        if (cur.walletYen < 1000) { rpg.showToast('💸 ¥1,000足りない！'); return; }
-        cur.walletYen -= 1000; medals += 46; sessionDeltaYen -= 1000;
-        core.sfx.billFeed();
-        document.getElementById('slotMsg').textContent = '💴 +46枚貸出完了！🪙MAX BET → 🔴レバーON!!';
-        core.persist(false); updateSlotButtons();
-      });
+        if (cur.walletYen < yen) {
+          rpg.showToast(`💸 財布に¥${yen.toLocaleString()}足りない！`);
+          return;
+        }
+        cur.walletYen -= yen;
+        medals += addMedals;
+        sessionDeltaYen -= yen;
+        sessionInvestYen += yen;
+        if (typeof cur.totalInvestedYen === 'number') cur.totalInvestedYen += yen;
+
+        // Trigger stepped mechanical banknote suction animation!
+        const sandEl = document.getElementById('slotSandUnit');
+        const billEl = document.getElementById('sandBillPaper');
+        const kanjiEl = document.getElementById('sandBillKanji');
+        const numEl = document.getElementById('sandBillNum');
+        const drainEl = document.getElementById('sandDrainPop');
+        const statusEl = document.getElementById('sandStatusTxt');
+        const arrowEl = document.getElementById('sandArrowTxt');
+
+        if (billEl) {
+          billEl.classList.remove('yen1k', 'yen5k', 'yen10k', 'sucking');
+          billEl.classList.add(yen >= 10000 ? 'yen10k' : yen >= 5000 ? 'yen5k' : 'yen1k');
+          if (kanjiEl) kanjiEl.textContent = yen >= 10000 ? '壱万円' : yen >= 5000 ? '伍千円' : '壱千円';
+          if (numEl) numEl.textContent = yen.toLocaleString();
+          void billEl.offsetWidth;
+          billEl.classList.add('sucking');
+        }
+        if (drainEl) {
+          drainEl.textContent = `💸 -¥${yen.toLocaleString()} サンド吸引!!`;
+          drainEl.classList.remove('show');
+          void drainEl.offsetWidth;
+          drainEl.classList.add('show');
+        }
+        if (sandEl) {
+          sandEl.classList.remove('need-cash');
+          sandEl.classList.add('sucking');
+        }
+        if (arrowEl) arrowEl.textContent = '▲ 紙幣吸引中…ウィィィン!! ▲';
+        if (statusEl) statusEl.textContent = `ローラー搬送中… +${addMedals}枚払出!!`;
+        shakeTimer = Math.max(shakeTimer, yen >= 10000 ? 0.28 : 0.14);
+        if (navigator.vibrate) try { navigator.vibrate(yen >= 10000 ? [35, 35, 55, 35, 70] : [20, 28, 45]); } catch (_) {}
+
+        safeSfx(() => core.sfx.sandBillIntake ? core.sfx.sandBillIntake(yen, 'slot') : core.sfx.billFeed());
+
+        clearTimeout(sandAnimTimer);
+        sandAnimTimer = setTimeout(() => {
+          if (sandEl) sandEl.classList.remove('sucking');
+          if (arrowEl) arrowEl.textContent = '▲ ▲ ▲ 紙幣挿入口 ▲ ▲ ▲';
+          if (statusEl) {
+            statusEl.textContent = sessionInvestYen >= 10000
+              ? `💸 諭吉消滅中… (累計投資 ¥${sessionInvestYen.toLocaleString()})`
+              : sessionInvestYen >= 5000
+                ? `⚠️ 投資 ¥${sessionInvestYen.toLocaleString()}突破…`
+                : '¥1,000 / ¥5,000 / ¥10,000 対応';
+          }
+        }, 950);
+
+        const msgEl = document.getElementById('slotMsg');
+        if (msgEl) msgEl.textContent = `💴 -¥${yen.toLocaleString()}吸引 → ジャラジャラ +${addMedals}枚!! 🔴レバーON!!`;
+        core.persist(false);
+        updateSlotButtons();
+      };
+
+      body.querySelector('#sBuy50Btn').addEventListener('click', () => insertSandBill(1000, 46));
+      const b5k = body.querySelector('#sBuy5kBtn');
+      if (b5k) b5k.addEventListener('click', () => insertSandBill(5000, 230));
+      const b10k = body.querySelector('#sBuy10kBtn');
+      if (b10k) b10k.addEventListener('click', () => insertSandBill(10000, 460));
 
       body.querySelector('#sCashoutBtn').addEventListener('click', () => {
         const cur = core.getSave();
         const totalM = medals + betInserted;
         const payout = Math.round(totalM * 17.85);
-        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; core.sfx.cashCount(); }
+        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; safeSfx(() => core.sfx.cashCount()); }
         r.slotProfit += sessionDeltaYen; r.hp = rpg.clampHp(r.hp - 12);
         syncMachineData();
         rpg.addDiary(`NIKKO十日市店 S大工の順源 ${mach.no}番台(${sessionSpins}G / ${sessionDeltaYen >= 0 ? '+' : ''}¥${sessionDeltaYen.toLocaleString()})`);
         rpg.showToast(`🧾 メダル${totalM}枚→¥${payout.toLocaleString()}換金！(5.6枚交換)`);
-        medals = 0; betInserted = 0; rpg.closeSubView(); rpg.advanceTimeSlot(1);
+        medals = 0; betInserted = 0; displayMedals = 0; rpg.closeSubView(); rpg.advanceTimeSlot(1);
       });
 
       updateSlotButtons();
     }, () => {
       activeSlotConfiscateHook = null;
+      clearTimeout(sandAnimTimer);
+      clearTimeout(leverPullTimer);
       if (spinRaf) cancelAnimationFrame(spinRaf);
       syncMachineData();
       const totalM = medals + betInserted;
@@ -14727,7 +15573,7 @@ input, textarea {
         const cur = core.getSave();
         const payout = Math.round(totalM * 17.85);
         cur.walletYen += payout; sessionDeltaYen += payout; r.slotProfit += sessionDeltaYen;
-        medals = 0; betInserted = 0; core.persist(true);
+        medals = 0; betInserted = 0; displayMedals = 0; core.persist(true);
       }
     });
   }
