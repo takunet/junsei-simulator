@@ -983,6 +983,9 @@
 
   function normalizeSaveData(parsed) {
     if (!isPlainSaveObject(parsed)) return null;
+    const hasCoreState = Object.prototype.hasOwnProperty.call(parsed, 'day') &&
+      ['walletYen', 'balls', 'totalSpins'].some(key => Object.prototype.hasOwnProperty.call(parsed, key));
+    if (!hasCoreState) return null;
     const incomingVersion = Number.isFinite(Number(parsed.version)) ? Number(parsed.version) : 1;
     if (incomingVersion > SAVE_SCHEMA_VERSION) return null;
 
@@ -1050,7 +1053,15 @@
       : [0];
     if (!normalized.slumpHistory.length) normalized.slumpHistory = [0];
     normalized.hitHistory = Array.isArray(parsed.hitHistory)
-      ? parsed.hitHistory.filter(v => isPlainSaveObject(v)).slice(0, 30)
+      ? parsed.hitHistory.filter(v => isPlainSaveObject(v)).slice(0, 30).map(hit => ({
+          spin: clampSaveNumber(hit.spin, 1, 1, 1000000000, true),
+          balls: clampSaveNumber(hit.balls, 0, 0, 1000000000, true),
+          streak: clampSaveNumber(hit.streak, 1, 1, 1000000, true),
+          isRush: hit.isRush === true,
+          isLT: hit.isLT === true,
+          is3000: hit.is3000 === true,
+          time: (typeof hit.time === 'string' && /^\\d{2}:\\d{2}$/.test(hit.time)) ? hit.time : '00:00'
+        }))
       : [];
     normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
     if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
@@ -1182,6 +1193,9 @@
   }
 
   function mergeSaveData(parsed) {
+    try {
+      if (JSON.stringify(parsed).length > SAVE_MAX_BYTES) return false;
+    } catch (_) { return false; }
     const normalized = normalizeSaveData(parsed);
     if (!normalized) return false;
     saveData = normalized;
