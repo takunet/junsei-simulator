@@ -174,7 +174,7 @@ const server = http.createServer((req, res) => {
     assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
 
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: startup, v5 persistence, backup recovery, and v4 migration');
+    console.log('BROWSER_SMOKE_OK: startup, save slots across reload, diagnostics, backup recovery, v4 migration, and future-schema protection');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;
