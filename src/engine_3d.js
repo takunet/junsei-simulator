@@ -216,7 +216,8 @@
     const cw = rect.width || canvas.clientWidth;
     const ch = rect.height || canvas.clientHeight;
     if (cw < 16 || ch < 16) return null;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const maxDpr = cw >= 700 ? 2.5 : 2.0;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     const w = Math.max(1, Math.round(cw * dpr));
     const h = Math.max(1, Math.round(ch * dpr));
     if (canvas.width !== w || canvas.height !== h) {
@@ -434,6 +435,11 @@
       targetZ: 4.0,
       joyX: 0,
       joyY: 0,
+      keyX: 0,
+      keyY: 0,
+      sprinting: false,
+      camZoom: 1.0,
+      camYaw: 0,
       walkPhase: 0,
       walking: false,
       onArrive: null,
@@ -562,18 +568,25 @@
         if (n.pos < -13.5) n.pos = 13.5;
       }
 
-      // Priority 1: Virtual Joystick 360° Free Movement (Animal Crossing style!)
-      const jMag = Math.hypot(state.joyX, state.joyY);
+      // Priority 1: WASD / Arrow Keys + Virtual Joystick 360° Free Movement (camera-yaw relative!)
+      const inX = Math.abs(state.keyX) > 0.05 ? state.keyX : state.joyX;
+      const inY = Math.abs(state.keyY) > 0.05 ? state.keyY : state.joyY;
+      const jMag = Math.hypot(inX, inY);
       if (jMag > 0.1) {
+        const nx = inX / Math.max(1, jMag), ny = inY / Math.max(1, jMag);
+        const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+        const wx = nx * cy - ny * sy;
+        const wz = nx * sy + ny * cy;
         state.onArrive = null;
         state.walking = true;
-        state.walkPhase += dt;
-        const spd = 7.4 * dt;
-        state.junX = Math.max(-11.5, Math.min(11.5, state.junX + state.joyX * spd));
-        state.junZ = Math.max(-10.5, Math.min(11.5, state.junZ + state.joyY * spd));
+        const sprintMult = state.sprinting ? 1.52 : 1.0;
+        state.walkPhase += dt * sprintMult;
+        const spd = 7.6 * sprintMult * dt;
+        state.junX = Math.max(-11.5, Math.min(11.5, state.junX + wx * spd));
+        state.junZ = Math.max(-10.5, Math.min(11.5, state.junZ + wz * spd));
         state.targetX = state.junX; state.targetZ = state.junZ;
       } else {
-        // Priority 2: Tap-to-walk / Auto-dash to target building
+        // Priority 2: Click/Tap-to-walk / Auto-dash to target building
         const dx = state.targetX - state.junX, dz = state.targetZ - state.junZ;
         const dist = Math.hypot(dx, dz);
         if (dist > 0.2) {
@@ -633,7 +646,8 @@
       if (enterBtn) {
         if (state.nearestBldg) {
           enterBtn.classList.add('show');
-          enterBtn.textContent = `🚪 ${state.nearestBldg.icon}${state.nearestBldg.label} に入る!`;
+          const pcTag = window.innerWidth >= 900 ? '[E] ' : '';
+          enterBtn.textContent = `${pcTag}🚪 ${state.nearestBldg.icon}${state.nearestBldg.label} に入る!`;
           enterBtn.dataset.locId = state.nearestBldg.id;
         } else {
           enterBtn.classList.remove('show');
@@ -644,22 +658,32 @@
     const ctx2d = !gl ? canvas.getContext('2d') : null;
     function render(dt) {
       step(dt);
+      const sz = syncCanvasSize(canvas);
+      if (!sz) return;
+      const { w, h, aspect } = sz;
       const rect = canvas.getBoundingClientRect();
-      if (rect.width < 10 || rect.height < 10) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const w = Math.floor(rect.width * dpr), h = Math.floor(rect.height * dpr);
-      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+      const isWide = aspect > 1.25;
 
       const theme = SKY_THEMES[mode === 'title' ? 2 : (state.timeSlot % SKY_THEMES.length)];
-      const proj = mat4Persp(0.76, w / Math.max(1, h), 0.5, 95);
+      const fov = isWide ? 0.66 : 0.76;
+      const proj = mat4Persp(fov, aspect, 0.5, 130);
       let view;
       if (mode === 'title') {
         const ang = state.time * 0.20;
-        view = mat4LookAt([Math.cos(ang) * 14.5, 8.8 + Math.sin(state.time * 0.6) * 1.0, Math.sin(ang) * 14.5], [0, 1.5, 0], [0, 1, 0]);
+        const rad = isWide ? 16.5 : 14.5;
+        view = mat4LookAt([Math.cos(ang) * rad, (isWide ? 9.4 : 8.8) + Math.sin(state.time * 0.6) * 1.0, Math.sin(ang) * rad], [0, 1.5, 0], [0, 1, 0]);
       } else {
-        // Cozy Animal-Crossing follow camera behind & above Junchan!
-        const eye = [state.junX * 0.72, 10.6, state.junZ * 0.72 + 10.2];
-        const ctr = [state.junX * 0.85, 0.8, state.junZ * 0.85 - 0.5];
+        // Orbitable & Zoomable Cozy Follow Camera (Mouse Wheel + Right-Drag on PC!)
+        const zMult = state.camZoom * (isWide ? 1.08 : 1.0);
+        const dist = 10.6 * zMult;
+        const camH = 10.6 * zMult;
+        const cx = state.junX * 0.85, cz = state.junZ * 0.85;
+        const eye = [
+          cx - Math.sin(state.camYaw) * dist,
+          camH,
+          cz + Math.cos(state.camYaw) * dist
+        ];
+        const ctr = [cx, 0.9, cz - Math.cos(state.camYaw) * 0.5];
         view = mat4LookAt(eye, ctr, [0, 1, 0]);
       }
       const mvp = mat4Mul(proj, view);
@@ -676,8 +700,8 @@
         gl.uniform3fv(L.uFogCol, theme.fog);
         gl.uniform1f(L.uAmbient, theme.amb);
         gl.uniform1f(L.uNeonBoost, theme.neon);
-        gl.uniform1f(L.uFogStart, 18.0);
-        gl.uniform1f(L.uFogSpan, 30.0);
+        gl.uniform1f(L.uFogStart, isWide ? 28.0 : 18.0);
+        gl.uniform1f(L.uFogSpan, isWide ? 54.0 : 30.0);
 
         bindVbo(gl, L, staticVbo);
         gl.drawArrays(gl.TRIANGLES, 0, staticMesh.length / 10);
@@ -704,11 +728,17 @@
         state.targetX = b.x; state.targetZ = doorZ; state.onArrive = cb || null;
       },
       walkToNormalized(nx, nz) {
-        state.targetX = Math.max(-11, Math.min(11, state.junX + (nx - 0.5) * 14));
-        state.targetZ = Math.max(-10, Math.min(11, state.junZ + (nz - 0.5) * 14));
+        const sx = (nx - 0.5) * 16 * state.camZoom;
+        const sz = (nz - 0.5) * 16 * state.camZoom;
+        const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+        state.targetX = Math.max(-11.2, Math.min(11.2, state.junX + sx * cy - sz * sy));
+        state.targetZ = Math.max(-10.2, Math.min(11.2, state.junZ + sx * sy + sz * cy));
         state.onArrive = null;
       },
-      setJoystick(dx, dy) { state.joyX = dx; state.joyY = dy; }
+      setJoystick(dx, dy) { state.joyX = dx; state.joyY = dy; },
+      setKeys(kx, ky, sprint) { state.keyX = kx; state.keyY = ky; state.sprinting = !!sprint; },
+      adjustZoom(delta) { state.camZoom = Math.max(0.62, Math.min(1.55, state.camZoom + delta)); },
+      adjustYaw(delta) { state.camYaw += delta; }
     };
   }
 
@@ -1767,17 +1797,87 @@
     base.addEventListener('pointercancel', resetJoy);
   }
 
+  let pcTownInputBound = false;
+  function bindPcTownControls(wCvs) {
+    if (pcTownInputBound) return;
+    pcTownInputBound = true;
+    const held = new Set();
+    const isTyping = (el) => el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable);
+    const inTownNow = () => {
+      const ts = document.getElementById('titleScreen');
+      const shell = document.getElementById('rpgShell');
+      const sub = document.getElementById('rpgSubView');
+      const ham = document.getElementById('hamburgerBackdrop');
+      const wake = document.getElementById('wakeupOverlay');
+      if (ts && !ts.classList.contains('hidden')) return false;
+      if (!shell || shell.classList.contains('hidden')) return false;
+      if (sub && sub.classList.contains('open')) return false;
+      if (ham && ham.classList.contains('open')) return false;
+      if (wake && wake.classList.contains('open')) return false;
+      return true;
+    };
+    const syncKeys = () => {
+      if (!townRenderer) return;
+      if (!inTownNow()) { townRenderer.setKeys(0, 0, false); return; }
+      const kx = (held.has('KeyD') || held.has('ArrowRight') ? 1 : 0) - (held.has('KeyA') || held.has('ArrowLeft') ? 1 : 0);
+      const ky = (held.has('KeyS') || held.has('ArrowDown') ? 1 : 0) - (held.has('KeyW') || held.has('ArrowUp') ? 1 : 0);
+      const sprint = held.has('ShiftLeft') || held.has('ShiftRight');
+      townRenderer.setKeys(kx, ky, sprint);
+    };
+    window.addEventListener('keydown', (e) => {
+      if (isTyping(document.activeElement)) return;
+      if (['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight'].includes(e.code)) {
+        held.add(e.code);
+        if (inTownNow() && e.code.startsWith('Arrow')) e.preventDefault();
+        syncKeys();
+      } else if ((e.code === 'KeyE' || e.code === 'Enter' || e.code === 'Space') && inTownNow()) {
+        const enterBtn = document.getElementById('townEnterDoorBtn');
+        if (enterBtn && enterBtn.classList.contains('show')) {
+          e.preventDefault();
+          enterBtn.click();
+        }
+      }
+    });
+    window.addEventListener('keyup', (e) => { held.delete(e.code); syncKeys(); });
+    window.addEventListener('blur', () => { held.clear(); syncKeys(); });
+
+    if (wCvs) {
+      let orbiting = false, lastX = 0;
+      wCvs.addEventListener('contextmenu', (e) => e.preventDefault());
+      wCvs.addEventListener('wheel', (e) => {
+        if (!townRenderer || !inTownNow()) return;
+        e.preventDefault();
+        townRenderer.adjustZoom(e.deltaY > 0 ? 0.08 : -0.08);
+      }, { passive: false });
+      wCvs.addEventListener('pointerdown', (e) => {
+        if (e.button === 2 || e.button === 1) {
+          orbiting = true; lastX = e.clientX;
+          try { wCvs.setPointerCapture(e.pointerId); } catch (_) {}
+          return;
+        }
+        const rect = wCvs.getBoundingClientRect();
+        townRenderer.walkToNormalized((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
+      });
+      wCvs.addEventListener('pointermove', (e) => {
+        if (!orbiting || !townRenderer) return;
+        const dx = e.clientX - lastX;
+        lastX = e.clientX;
+        townRenderer.adjustYaw(dx * 0.009);
+      });
+      const stopOrbit = () => { orbiting = false; };
+      wCvs.addEventListener('pointerup', stopOrbit);
+      wCvs.addEventListener('pointercancel', stopOrbit);
+    }
+  }
+
   function boot3D() {
     const tCvs = document.getElementById('title3dCanvas');
     const wCvs = document.getElementById('town3dCanvas');
     if (tCvs && !titleRenderer) titleRenderer = createTownRenderer(tCvs, 'title');
     if (wCvs && !townRenderer) {
       townRenderer = createTownRenderer(wCvs, 'town');
-      wCvs.addEventListener('pointerdown', (e) => {
-        const rect = wCvs.getBoundingClientRect();
-        townRenderer.walkToNormalized((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
-      });
     }
+    bindPcTownControls(wCvs);
     bindJoystick();
 
     if (!rafId) {

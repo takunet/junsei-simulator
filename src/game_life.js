@@ -256,34 +256,42 @@
           </div>
 
           <!-- バトルビュー -->
-          <div id="drBattlePanel" style="display:${activeTab === 'battle' ? 'flex' : 'none'};flex-direction:column;gap:6px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;background:#0a1020;border:1px solid #334155;border-radius:8px;padding:4px 10px;font-size:11.5px;font-weight:900;">
-              <span style="color:#93c5fd;">デッキ${r.activeDeckIdx + 1} (平均💧${avgElixir(r.dopaDecks[r.activeDeckIdx])})</span>
-              <span id="royaleTimer" class="font-arcade" style="color:#7dd3fc;">⏱ 01:30</span>
-              <span id="royaleCrown" style="color:#fde047;">👑 0 - 0</span>
+          <div id="drBattlePanel" class="pc-split-layout" style="${activeTab === 'battle' ? '' : 'display:none;'}">
+            <div class="pc-split-main">
+              <!-- フル3D WebGLコロシアム＋投影2D HUDオーバーレイ -->
+              <div id="drArenaWrap" style="position:relative;flex:0 0 auto;flex-shrink:0;width:100%;height:300px;min-height:280px;border-radius:12px;overflow:hidden;border:2px solid #fbbf24;background:#0b1322;touch-action:none;">
+                <canvas id="royaleCanvas" width="350" height="310" style="width:100%;height:100%;display:block;cursor:crosshair;"></canvas>
+                <canvas id="drHudCanvas" width="350" height="310" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+                <div id="drDragChip" style="display:none;position:fixed;z-index:9999;pointer-events:none;background:rgba(15,23,42,0.92);border:2px solid #38bdf8;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:900;color:#fff;transform:translate(-50%,-125%);box-shadow:0 8px 20px rgba(0,0,0,0.6);"></div>
+              </div>
+              <div class="pc-hotkey-bar">
+                <span><kbd>1</kbd>-<kbd>4</kbd> 手札選択</span>
+                <span><b>左クリック / ドラッグ</b> アリーナ出撃</span>
+              </div>
             </div>
 
-            <!-- フル3D WebGLコロシアム＋投影2D HUDオーバーレイ -->
-            <div id="drArenaWrap" style="position:relative;flex:0 0 auto;flex-shrink:0;width:100%;height:300px;min-height:280px;border-radius:12px;overflow:hidden;border:2px solid #fbbf24;background:#0b1322;touch-action:none;">
-              <canvas id="royaleCanvas" width="350" height="310" style="width:100%;height:100%;display:block;"></canvas>
-              <canvas id="drHudCanvas" width="350" height="310" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
-              <div id="drDragChip" style="display:none;position:fixed;z-index:9999;pointer-events:none;background:rgba(15,23,42,0.92);border:2px solid #38bdf8;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:900;color:#fff;transform:translate(-50%,-125%);box-shadow:0 8px 20px rgba(0,0,0,0.6);"></div>
-            </div>
+            <div class="pc-split-side">
+              <div style="display:flex;justify-content:space-between;align-items:center;background:#0a1020;border:1px solid #334155;border-radius:8px;padding:6px 10px;font-size:11.5px;font-weight:900;">
+                <span style="color:#93c5fd;">デッキ${r.activeDeckIdx + 1} (平均💧${avgElixir(r.dopaDecks[r.activeDeckIdx])})</span>
+                <span id="royaleTimer" class="font-arcade" style="color:#7dd3fc;">⏱ 01:30</span>
+                <span id="royaleCrown" style="color:#fde047;">👑 0 - 0</span>
+              </div>
 
-            <!-- エリクサーバー -->
-            <div class="elixir-bar">
-              <div class="elixir-fill" id="elixirFill" style="width:55%;"></div>
-              <div class="elixir-txt" id="elixirTxt">💧 エリクサー 5.5 / 10</div>
-            </div>
+              <!-- エリクサーバー -->
+              <div class="elixir-bar">
+                <div class="elixir-fill" id="elixirFill" style="width:55%;"></div>
+                <div class="elixir-txt" id="elixirTxt">💧 エリクサー 5.5 / 10</div>
+              </div>
 
-            <!-- 手札4枚＋NEXTプレビュー（スワイプ＆タップ両対応！） -->
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 50px;gap:5px;align-items:stretch;touch-action:none;" id="royaleHandRow"></div>
+              <!-- 手札4枚＋NEXTプレビュー（スワイプ＆クリック＆1-4キー対応！） -->
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 50px;gap:5px;align-items:stretch;touch-action:none;" id="royaleHandRow"></div>
 
-            <div class="race-log" id="royaleMsg" style="font-size:10.5px;">👆 手札を3Dアリーナへスワイプ（またはタップ配置）で出撃!!</div>
+              <div class="race-log" id="royaleMsg" style="font-size:10.5px;">👆 手札を3Dアリーナへスワイプ（または1〜4キー＋クリック配置）で出撃!!</div>
 
-            <div class="mg-row2">
-              <button class="mg-btn gold" id="royaleStartBtn" ${running ? 'disabled' : ''}>⚔️ 3D対戦スタート!!</button>
-              <button class="mg-btn red" id="royaleGachaBtn">💎 課金ガチャ LvUP (-¥3,000)</button>
+              <div class="mg-row2">
+                <button class="mg-btn gold" id="royaleStartBtn" ${running ? 'disabled' : ''}>⚔️ 3D対戦スタート!!</button>
+                <button class="mg-btn red" id="royaleGachaBtn">💎 課金ガチャ LvUP (-¥3,000)</button>
+              </div>
             </div>
           </div>
 

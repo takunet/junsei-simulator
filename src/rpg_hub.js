@@ -1834,6 +1834,125 @@
     renderHub();
     showTitleScreen();
     if (window.__JUN_3D && window.__JUN_3D.boot3D) window.__JUN_3D.boot3D();
+
+    // Centralized PC Keyboard Shortcut Router (never fires while typing in <input>/<textarea>)
+    if (!window.__JUN_PC_KEYS_BOUND) {
+      window.__JUN_PC_KEYS_BOUND = true;
+      window.addEventListener('keydown', (e) => {
+        const ae = document.activeElement;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+        const clickIf = (sel) => {
+          const el = document.querySelector(sel);
+          if (!el || el.disabled) return false;
+          const r = el.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) { el.click(); return true; }
+          return false;
+        };
+        const ts = document.getElementById('titleScreen');
+        const shell = document.getElementById('rpgShell');
+        const sub = document.getElementById('rpgSubView');
+        const ham = document.getElementById('hamburgerBackdrop');
+
+        // 1. Escape closes hamburger drawer -> subview -> returns from Pachinko to Town
+        if (e.code === 'Escape') {
+          if (ham && ham.classList.contains('open')) { e.preventDefault(); clickIf('#hamburgerCloseBtn'); return; }
+          if (sub && sub.classList.contains('open')) { e.preventDefault(); clickIf('#subViewBackBtn'); return; }
+          if (shell && shell.classList.contains('hidden')) { e.preventDefault(); clickIf('#returnTownBtn'); return; }
+          return;
+        }
+
+        // 2. Title screen Enter / Space
+        if (ts && !ts.classList.contains('hidden')) {
+          if (e.code === 'Enter' || e.code === 'Space') {
+            e.preventDefault();
+            if (!clickIf('#titleContinueBtn')) clickIf('#titleNewGameBtn');
+          }
+          return;
+        }
+
+        // 3. Town M key toggles Quick-Warp Drawer
+        if (shell && !shell.classList.contains('hidden') && (!sub || !sub.classList.contains('open'))) {
+          if (e.code === 'KeyM') {
+            e.preventDefault();
+            if (ham && ham.classList.contains('open')) clickIf('#hamburgerCloseBtn');
+            else clickIf('#hamburgerOpenBtn');
+          }
+          return;
+        }
+
+        // 4. Open Subview Controls (Slot / Horse / Boat / 3D Poker / DopaRoyale)
+        if (sub && sub.classList.contains('open')) {
+          // 4a. Slot『S大工の順源』
+          if (document.getElementById('sLeverBtn')) {
+            if (e.code === 'KeyB' || e.code === 'ArrowUp') { e.preventDefault(); clickIf('#sMaxBetBtn'); }
+            else if (e.code === 'Space' || e.code === 'KeyW') { e.preventDefault(); clickIf('#sLeverBtn'); }
+            else if (e.code === 'KeyA' || e.code === 'ArrowLeft' || e.code === 'Digit1') { e.preventDefault(); clickIf('#sStop0'); }
+            else if (e.code === 'KeyS' || e.code === 'ArrowDown' || e.code === 'Digit2') { e.preventDefault(); clickIf('#sStop1'); }
+            else if (e.code === 'KeyD' || e.code === 'ArrowRight' || e.code === 'Digit3') { e.preventDefault(); clickIf('#sStop2'); }
+            return;
+          }
+          // 4b. 3D Horse Racing
+          if (document.getElementById('horseCanvas')) {
+            if (e.code === 'KeyV') { e.preventDefault(); clickIf('#hVoiceBtn'); }
+            else if (e.code === 'KeyC') { e.preventDefault(); clickIf('#hCamBtn'); }
+            else if (e.code === 'Space') { e.preventDefault(); clickIf('#hSpdBtn'); }
+            else if (/^Digit[1-6]$/.test(e.code)) {
+              const idx = Number(e.code.slice(5)) - 1;
+              if (clickIf(`[data-hyaji="${idx}"]`)) e.preventDefault();
+            }
+            return;
+          }
+          // 4c. 3D Boat Racing
+          if (document.getElementById('boatCanvas')) {
+            if (e.code === 'KeyV') { e.preventDefault(); clickIf('#bVoiceBtn'); }
+            else if (e.code === 'KeyC') { e.preventDefault(); clickIf('#bCamBtn'); }
+            else if (e.code === 'Space') { e.preventDefault(); clickIf('#bSpdBtn'); }
+            else if (/^Digit[1-6]$/.test(e.code)) {
+              const idx = Number(e.code.slice(5)) - 1;
+              if (clickIf(`[data-byaji="${idx}"]`)) e.preventDefault();
+            }
+            return;
+          }
+          // 4d. 3D Picture Poker
+          if (document.getElementById('poker3dCanvas')) {
+            if (/^Digit[1-5]$/.test(e.code)) {
+              const idx = Number(e.code.slice(5)) - 1;
+              if (clickIf(`.pkCardChip[data-idx="${idx}"]`)) e.preventDefault();
+            } else if (e.code === 'KeyR') {
+              if (clickIf('#pkRaiseBtn')) e.preventDefault();
+            } else if (e.code === 'Space' || e.code === 'Enter') {
+              if (clickIf('#pkDrawBtn') || clickIf('#pkDealBtn')) e.preventDefault();
+            }
+            return;
+          }
+          // 4e. DopaRoyale 3D
+          if (document.getElementById('royaleCanvas')) {
+            if (/^Digit[1-4]$/.test(e.code)) {
+              const idx = Number(e.code.slice(5)) - 1;
+              const cards = document.querySelectorAll('#royaleHandRow .royale-card');
+              if (cards[idx]) { e.preventDefault(); cards[idx].click(); }
+            }
+            return;
+          }
+          return;
+        }
+
+        // 5. Pachinko Cabinet (#app visible when #rpgShell is hidden)
+        if (shell && shell.classList.contains('hidden')) {
+          if (e.code === 'Space') { e.preventDefault(); clickIf('#autoBtn'); }
+          else if (e.code === 'Enter') { e.preventDefault(); clickIf('#pushBtn'); }
+          else if (e.code === 'KeyA' || e.code === 'ArrowLeft' || e.code === 'KeyD' || e.code === 'ArrowRight') {
+            const sl = document.getElementById('powerSlider');
+            if (sl) {
+              e.preventDefault();
+              const delta = (e.code === 'KeyD' || e.code === 'ArrowRight') ? 5 : -5;
+              sl.value = String(Math.max(Number(sl.min || 35), Math.min(Number(sl.max || 100), Number(sl.value) + delta)));
+              sl.dispatchEvent(new Event('input', { bubbles: true }));
+            }
+          }
+        }
+      });
+    }
   }
 
   window.__JUN_RPG = {

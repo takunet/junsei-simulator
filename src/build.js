@@ -121,10 +121,13 @@ const rpgMarkup = `
       </div>
     </div>
 
-    <!-- Virtual 360° Joystick (Animal Crossing style!) -->
+    <!-- Virtual 360° Joystick (Mobile & Touch Tablet!) -->
     <div class="joy-base" id="joyBase" aria-label="移動ジョイスティック">
       <div class="joy-knob" id="joyKnob"></div>
     </div>
+
+    <!-- PC Keyboard & Mouse Controls Guide Pill (auto-shown on PC/wide screens) -->
+    <div id="pcTownControlsHint" class="pc-ctrl-hint">⌨️ <b>WASD / 矢印</b>:移動 ｜ <b>Shift</b>:ダッシュ ｜ <b>E / Enter</b>:入る ｜ <b>右ドラッグ / ホイール</b>:カメラ ｜ <b>M</b>:ワープ</div>
 
     <!-- Dynamic Proximity "🚪 Enter [Building]!" Action Button -->
     <button id="townEnterDoorBtn" class="font-pop">🚪 施設に入る!</button>
