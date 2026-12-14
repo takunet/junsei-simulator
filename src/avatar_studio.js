@@ -1,0 +1,408 @@
+/* =========================================================
+   JUNCHAN FULL-BODY AVATAR CUSTOMIZATION STUDIO
+   10 customizable categories from hairstyle down to sock colors!
+   (Over 50,000,000 unique combinations — synced to Title, Town 3D,
+    Home, HUD portrait, and saved locally!)
+========================================================= */
+(() => {
+  'use strict';
+
+  const CATALOG = {
+    hairStyle: [
+      { id: 'messy',  name: 'ボサボサ大学生' },
+      { id: 'mash',   name: 'マッシュ' },
+      { id: 'center', name: 'センターパート' },
+      { id: 'spiky',  name: 'ツンツン短髪' },
+      { id: 'long',   name: '引きこもりロン毛' },
+      { id: 'buzz',   name: '反省坊主' }
+    ],
+    hairColor: [
+      { id: '#1b1828', name: '黒髪' },
+      { id: '#5c3a21', name: '焦げ茶' },
+      { id: '#eab308', name: '金髪ヤンチャ' },
+      { id: '#cbd5e1', name: '銀髪' },
+      { id: '#9f1239', name: 'ワイン赤' },
+      { id: '#2563eb', name: 'アッシュ青' },
+      { id: '#ec4899', name: 'ドパピンク' }
+    ],
+    skinColor: [
+      { id: '#fde2c4', name: '標準' },
+      { id: '#ffedd5', name: '色白(引きこもり)' },
+      { id: '#f1c29b', name: '健康肌' },
+      { id: '#d89b6a', name: '日焼け' },
+      { id: '#b07448', name: '小麦肌' }
+    ],
+    faceAcc: [
+      { id: 'none',   name: 'なし' },
+      { id: 'glass',  name: '黒縁メガネ' },
+      { id: 'shades', name: '黒サングラス' },
+      { id: 'band',   name: '鼻絆創膏' },
+      { id: 'bags',   name: '徹夜クマ' },
+      { id: 'blush',  name: 'あつ森チーク' }
+    ],
+    hat: [
+      { id: 'none',    name: 'なし' },
+      { id: 'halows',  name: 'ハローズ帽' },
+      { id: 'beanie',  name: 'ニット帽' },
+      { id: 'cap',     name: 'ストリートCAP' },
+      { id: 'hachi',   name: '必勝ハチマキ' },
+      { id: 'crown',   name: '成金王冠' }
+    ],
+    topStyle: [
+      { id: 'hoodie',  name: 'ヨレヨレパーカー' },
+      { id: 'tee',     name: 'プリントTシャツ' },
+      { id: 'apron',   name: 'ハローズ制服エプロン' },
+      { id: 'suit',    name: '就活スーツ&ネクタイ' },
+      { id: 'sukajan', name: '派手スカジャン' },
+      { id: 'knit',    name: 'ゆるニット' }
+    ],
+    topColor: [
+      { id: '#334155', name: 'くすみグレー' },
+      { id: '#ef4444', name: '勝負レッド' },
+      { id: '#2563eb', name: 'ロイヤルブルー' },
+      { id: '#16a34a', name: 'あつ森グリーン' },
+      { id: '#f97316', name: 'ハローズオレンジ' },
+      { id: '#7c3aed', name: 'ネオンパープル' },
+      { id: '#f8fafc', name: 'クリーン白' }
+    ],
+    bottomColor: [
+      { id: '#1e293b', name: '濃紺デニム' },
+      { id: '#475569', name: 'スウェット灰' },
+      { id: '#0f172a', name: '黒スキニー' },
+      { id: '#a16207', name: 'チノベージュ' },
+      { id: '#3f6212', name: 'カーゴ緑' },
+      { id: '#7f1d1d', name: 'ボルドー' },
+      { id: '#38bdf8', name: '淡色デニム' }
+    ],
+    sockColor: [
+      { id: '#ffffff', name: '白リブ靴下' },
+      { id: '#111827', name: '黒ソックス' },
+      { id: '#ef4444', name: '赤ライン靴下' },
+      { id: '#fde047', name: 'ネオン黄靴下' },
+      { id: '#34d399', name: 'ミント靴下' },
+      { id: '#c084fc', name: '紫ソックス' },
+      { id: 'mismatch', name: '左右ちぐはぐ!' }
+    ],
+    shoeStyle: [
+      { id: 'sneaker', name: 'スニーカー' },
+      { id: 'sandal',  name: 'ドンキ便所サンダル' },
+      { id: 'loafer',  name: '革靴/ローファー' },
+      { id: 'boots',   name: 'ワークブーツ' },
+      { id: 'high',    name: 'ハイカット' }
+    ],
+    shoeColor: [
+      { id: '#e11d48', name: 'レッド' },
+      { id: '#0f172a', name: 'ブラック' },
+      { id: '#f8fafc', name: 'ホワイト' },
+      { id: '#eab308', name: 'ゴールド' },
+      { id: '#0284c7', name: 'ブルー' },
+      { id: '#92400e', name: 'ブラウン' },
+      { id: '#22c55e', name: 'ネオン緑' }
+    ]
+  };
+
+  const DEFAULT_AVATAR = {
+    hairStyle: 'messy',
+    hairColor: '#1b1828',
+    skinColor: '#fde2c4',
+    faceAcc: 'bags',
+    hat: 'none',
+    topStyle: 'hoodie',
+    topColor: '#334155',
+    bottomColor: '#1e293b',
+    sockColor: '#ffffff',
+    shoeStyle: 'sneaker',
+    shoeColor: '#e11d48'
+  };
+
+  const PRESETS = [
+    { name: '🏠 休学デフォ', data: { ...DEFAULT_AVATAR } },
+    { name: '🛒 ハローズ夜勤', data: { hairStyle: 'mash', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'bags', hat: 'halows', topStyle: 'apron', topColor: '#f97316', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'sneaker', shoeColor: '#0f172a' } },
+    { name: '👔 正社員スーツ', data: { hairStyle: 'center', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'glass', hat: 'none', topStyle: 'suit', topColor: '#1e293b', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'loafer', shoeColor: '#0f172a' } },
+    { name: '🎰 成金パチプロ', data: { hairStyle: 'spiky', hairColor: '#eab308', skinColor: '#f1c29b', faceAcc: 'shades', hat: 'crown', topStyle: 'sukajan', topColor: '#ef4444', bottomColor: '#0f172a', sockColor: '#fde047', shoeStyle: 'high', shoeColor: '#eab308' } },
+    { name: '🍃 あつ森ゆる散歩', data: { hairStyle: 'mash', hairColor: '#5c3a21', skinColor: '#ffedd5', faceAcc: 'blush', hat: 'beanie', topStyle: 'knit', topColor: '#16a34a', bottomColor: '#a16207', sockColor: '#34d399', shoeStyle: 'boots', shoeColor: '#92400e' } }
+  ];
+
+  function hexToRgb01(hex) {
+    if (!hex || hex === 'mismatch' || !hex.startsWith('#')) return [0.95, 0.35, 0.55];
+    const h = hex.replace('#', '');
+    return [
+      parseInt(h.slice(0, 2), 16) / 255,
+      parseInt(h.slice(2, 4), 16) / 255,
+      parseInt(h.slice(4, 6), 16) / 255
+    ];
+  }
+
+  function getAvatar(s) {
+    if (!s) return { ...DEFAULT_AVATAR };
+    if (!s.avatar) s.avatar = { ...DEFAULT_AVATAR };
+    return Object.assign({ ...DEFAULT_AVATAR }, s.avatar);
+  }
+
+  // Full-body cute Animal-Crossing-proportioned SVG renderer (Head + Outfit + Legs + Socks + Shoes!)
+  function renderFullBodySVG(av, mood = 'normal', width = 120, height = 160) {
+    const a = Object.assign({ ...DEFAULT_AVATAR }, av || {});
+    const sockL = a.sockColor === 'mismatch' ? '#ef4444' : a.sockColor;
+    const sockR = a.sockColor === 'mismatch' ? '#38bdf8' : a.sockColor;
+
+    // Hair back layer (for long hair)
+    const hairBack = a.hairStyle === 'long'
+      ? `<path d="M36 42 C32 62 34 86 42 92 L78 92 C86 86 88 62 84 42 Z" fill="${a.hairColor}"/>`
+      : '';
+
+    // Hair front layer
+    let hairFront = '';
+    if (a.hairStyle === 'messy') {
+      hairFront = `<path d="M34 50 C34 24 46 18 60 18 C74 18 86 25 86 50 C81 38 74 36 67 41 C60 33 49 35 42 44 Z" fill="${a.hairColor}"/>
+        <path d="M44 21 L49 32 M60 18 L63 30 M75 22 L71 32" stroke="#ffffff22" stroke-width="2" stroke-linecap="round"/>`;
+    } else if (a.hairStyle === 'mash') {
+      hairFront = `<path d="M33 52 C33 22 45 17 60 17 C75 17 87 22 87 52 C80 43 72 41 60 41 C48 41 40 43 33 52 Z" fill="${a.hairColor}"/>`;
+    } else if (a.hairStyle === 'center') {
+      hairFront = `<path d="M34 52 C34 22 46 17 60 17 C74 17 86 22 86 52 C80 44 72 34 60 28 C48 34 40 44 34 52 Z" fill="${a.hairColor}"/>`;
+    } else if (a.hairStyle === 'spiky') {
+      hairFront = `<path d="M35 46 L30 28 L44 30 L48 14 L58 26 L68 12 L74 28 L88 24 L84 46 C76 37 44 37 35 46 Z" fill="${a.hairColor}"/>`;
+    } else if (a.hairStyle === 'long') {
+      hairFront = `<path d="M34 54 C34 22 46 17 60 17 C74 17 86 22 86 54 C80 40 70 36 60 39 C50 36 40 40 34 54 Z" fill="${a.hairColor}"/>`;
+    } else { // buzz
+      hairFront = `<path d="M36 44 C38 24 47 20 60 20 C73 20 82 24 84 44 C76 34 44 34 36 44 Z" fill="${a.hairColor}" opacity="0.82"/>`;
+    }
+
+    // Hat layer
+    let hatSvg = '';
+    if (a.hat === 'halows') {
+      hatSvg = `<path d="M35 34 C37 16 83 16 85 34 Z" fill="#f97316" stroke="#fff" stroke-width="1.5"/>
+        <rect x="33" y="30" width="58" height="6" rx="3" fill="#ea580c"/>
+        <text x="60" y="27" text-anchor="middle" font-size="8" font-weight="900" fill="#fff">HALOWS</text>`;
+    } else if (a.hat === 'beanie') {
+      hatSvg = `<path d="M34 36 C36 14 84 14 86 36 Z" fill="#6366f1"/>
+        <rect x="33" y="30" width="54" height="8" rx="4" fill="#4f46e5"/>
+        <circle cx="60" cy="14" r="5" fill="#c7d2fe"/>`;
+    } else if (a.hat === 'cap') {
+      hatSvg = `<path d="M35 34 C37 16 83 16 85 34 Z" fill="#111827"/>
+        <path d="M33 32 L92 32 L88 37 L33 36 Z" fill="#ef4444"/>`;
+    } else if (a.hat === 'hachi') {
+      hatSvg = `<rect x="34" y="31" width="52" height="7" rx="3" fill="#fff" stroke="#ef4444" stroke-width="1.2"/>
+        <text x="60" y="37" text-anchor="middle" font-size="6.5" font-weight="900" fill="#dc2626">必勝</text>`;
+    } else if (a.hat === 'crown') {
+      hatSvg = `<path d="M42 26 L46 11 L54 19 L60 8 L66 19 L74 11 L78 26 Z" fill="#facc15" stroke="#b45309" stroke-width="1.8"/>`;
+    }
+
+    // Eyes & expression
+    let eyes = `<circle cx="49" cy="52" r="3.4" fill="#1e293b"/><circle cx="48" cy="50.8" r="1.1" fill="#fff"/>
+                <circle cx="71" cy="52" r="3.4" fill="#1e293b"/><circle cx="70" cy="50.8" r="1.1" fill="#fff"/>`;
+    let mouth = `<path d="M54 64 Q60 69 66 64" stroke="#7c2d12" stroke-width="2.3" fill="none" stroke-linecap="round"/>`;
+    if (mood === 'dopa') {
+      eyes = `<circle cx="49" cy="52" r="5" fill="#fff"/><circle cx="49" cy="52" r="2.6" fill="#ff1e42"/>
+              <circle cx="71" cy="52" r="5" fill="#fff"/><circle cx="71" cy="52" r="2.6" fill="#ff1e42"/>`;
+      mouth = `<path d="M52 63 Q60 72 68 63" stroke="#991b1b" stroke-width="2.6" fill="#fff" stroke-linecap="round"/>`;
+    } else if (mood === 'tired') {
+      mouth = `<path d="M54 66 Q60 62 66 66" stroke="#7c2d12" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+    }
+
+    // Face accessories
+    let accSvg = '';
+    if (a.faceAcc === 'glass') {
+      accSvg = `<rect x="41" y="46" width="16" height="12" rx="3" fill="rgba(255,255,255,0.18)" stroke="#0f172a" stroke-width="2.2"/>
+        <rect x="63" y="46" width="16" height="12" rx="3" fill="rgba(255,255,255,0.18)" stroke="#0f172a" stroke-width="2.2"/>
+        <line x1="57" y1="51" x2="63" y2="51" stroke="#0f172a" stroke-width="2.2"/>`;
+    } else if (a.faceAcc === 'shades') {
+      accSvg = `<rect x="40" y="46" width="18" height="11" rx="3" fill="#09090b" stroke="#facc15" stroke-width="1.5"/>
+        <rect x="62" y="46" width="18" height="11" rx="3" fill="#09090b" stroke="#facc15" stroke-width="1.5"/>
+        <line x1="58" y1="50" x2="62" y2="50" stroke="#facc15" stroke-width="1.8"/>`;
+    } else if (a.faceAcc === 'band') {
+      accSvg = `<rect x="54" y="55" width="12" height="4.5" rx="1.5" fill="#fef3c7" stroke="#d97706" stroke-width="0.9"/>`;
+    } else if (a.faceAcc === 'bags') {
+      accSvg = `<path d="M44 58 Q49 61 54 58" stroke="#64748b" stroke-width="1.5" fill="none"/>
+        <path d="M66 58 Q71 61 76 58" stroke="#64748b" stroke-width="1.5" fill="none"/>`;
+    } else if (a.faceAcc === 'blush') {
+      accSvg = `<ellipse cx="42" cy="59" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.55"/>
+        <ellipse cx="78" cy="59" rx="4.5" ry="2.6" fill="#fb7185" opacity="0.55"/>`;
+    }
+
+    // Tops detail
+    let topDetail = '';
+    if (a.topStyle === 'hoodie') {
+      topDetail = `<path d="M51 77 L53 92 M69 77 L67 92" stroke="#e2e8f0" stroke-width="2" stroke-linecap="round"/>
+        <rect x="47" y="98" width="26" height="11" rx="4" fill="rgba(0,0,0,0.18)"/>`;
+    } else if (a.topStyle === 'apron') {
+      topDetail = `<rect x="45" y="81" width="30" height="33" rx="3" fill="#ea580c" stroke="#fed7aa" stroke-width="1.4"/>
+        <text x="60" y="96" text-anchor="middle" font-size="7" font-weight="900" fill="#fff">HALOWS</text>`;
+    } else if (a.topStyle === 'suit') {
+      topDetail = `<polygon points="52,76 60,96 68,76" fill="#ffffff"/>
+        <polygon points="58,79 62,79 61,96 60,99 59,96" fill="#dc2626"/>`;
+    } else if (a.topStyle === 'sukajan') {
+      topDetail = `<line x1="60" y1="76" x2="60" y2="112" stroke="#fde047" stroke-width="2"/>
+        <path d="M42 84 L48 92 M78 84 L72 92" stroke="#fde047" stroke-width="2.2" stroke-linecap="round"/>`;
+    } else if (a.topStyle === 'tee') {
+      topDetail = `<text x="60" y="96" text-anchor="middle" font-size="9" font-weight="900" fill="#fde047">DOPA</text>`;
+    } else {
+      topDetail = `<path d="M44 90 Q60 96 76 90 M44 100 Q60 106 76 100" stroke="rgba(255,255,255,0.28)" stroke-width="2" fill="none"/>`;
+    }
+
+    // Shoes detail
+    const shoeDetail = a.shoeStyle === 'sandal'
+      ? `<rect x="41" y="143" width="16" height="7" rx="3" fill="${a.shoeColor}"/><rect x="63" y="143" width="16" height="7" rx="3" fill="${a.shoeColor}"/>`
+      : a.shoeStyle === 'high' || a.shoeStyle === 'boots'
+      ? `<rect x="40" y="136" width="17" height="14" rx="4" fill="${a.shoeColor}" stroke="#fff" stroke-width="1.2"/><rect x="63" y="136" width="17" height="14" rx="4" fill="${a.shoeColor}" stroke="#fff" stroke-width="1.2"/>`
+      : `<ellipse cx="48" cy="146" rx="10" ry="5.5" fill="${a.shoeColor}" stroke="#fff" stroke-width="1.2"/><ellipse cx="72" cy="146" rx="10" ry="5.5" fill="${a.shoeColor}" stroke="#fff" stroke-width="1.2"/>`;
+
+    return `
+      <svg viewBox="0 0 120 160" width="${width}" height="${height}" aria-hidden="true">
+        <ellipse cx="60" cy="152" rx="28" ry="6" fill="rgba(0,0,0,0.38)"/>
+        ${hairBack}
+        <!-- Arms -->
+        <rect x="26" y="80" width="13" height="30" rx="6" fill="${a.topColor}"/>
+        <circle cx="32.5" cy="111" r="5.5" fill="${a.skinColor}"/>
+        <rect x="81" y="80" width="13" height="30" rx="6" fill="${a.topColor}"/>
+        <circle cx="87.5" cy="111" r="5.5" fill="${a.skinColor}"/>
+        <!-- Legs / Bottoms -->
+        <rect x="42" y="109" width="14" height="22" rx="4" fill="${a.bottomColor}"/>
+        <rect x="64" y="109" width="14" height="22" rx="4" fill="${a.bottomColor}"/>
+        <!-- Socks! (Clearly visible between pants & shoes!) -->
+        <rect x="43" y="129" width="12" height="15" rx="2" fill="${sockL}" stroke="rgba(0,0,0,0.22)" stroke-width="1"/>
+        <rect x="65" y="129" width="12" height="15" rx="2" fill="${sockR}" stroke="rgba(0,0,0,0.22)" stroke-width="1"/>
+        <line x1="43" y1="133" x2="55" y2="133" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>
+        <line x1="65" y1="133" x2="77" y2="133" stroke="rgba(0,0,0,0.2)" stroke-width="1.5"/>
+        <!-- Shoes -->
+        ${shoeDetail}
+        <!-- Torso -->
+        <rect x="38" y="75" width="44" height="38" rx="12" fill="${a.topColor}" stroke="rgba(255,255,255,0.18)" stroke-width="1.4"/>
+        ${topDetail}
+        <!-- Head -->
+        <circle cx="60" cy="50" r="25" fill="${a.skinColor}" stroke="rgba(0,0,0,0.15)" stroke-width="1.2"/>
+        ${eyes}
+        ${mouth}
+        ${accSvg}
+        ${hairFront}
+        ${hatSvg}
+      </svg>
+    `;
+  }
+
+  // Open Full-Screen Avatar Wardrobe Studio!
+  function openAvatarStudio(onCloseExtra = null) {
+    const core = window.__JUN_CORE;
+    const rpg = window.__JUN_RPG;
+    if (!core || !rpg) return;
+    const s = core.getSave();
+    const av = getAvatar(s);
+    s.avatar = av;
+
+    const TABS = [
+      { key: 'hair', label: '💇 髪・顔' },
+      { key: 'hat',  label: '🧢 帽子・上着' },
+      { key: 'low',  label: '🧦 下・靴下・靴' },
+      { key: 'pre',  label: '✨ コーデ一括' }
+    ];
+    let curTab = 'hair';
+
+    rpg.openSubView('👗 順ちゃん着せ替えスタジオ', (body) => {
+      const render = () => {
+        const curAv = s.avatar;
+        const swatchRow = (prop, list) => `
+          <div style="display:flex;flex-wrap:wrap;gap:5px;">
+            ${list.map(it => {
+              const sel = curAv[prop] === it.id;
+              const isCol = it.id.startsWith('#') || it.id === 'mismatch';
+              const bg = it.id === 'mismatch' ? 'linear-gradient(90deg,#ef4444 50%,#38bdf8 50%)' : (isCol ? it.id : 'rgba(255,255,255,0.08)');
+              return `<button class="av-opt ${sel ? 'sel' : ''}" data-prop="${prop}" data-val="${it.id}" style="${isCol ? `background:${bg};color:${['#ffffff','#f8fafc','#fde047','#ffedd5','#fde2c4','#cbd5e1'].includes(it.id) ? '#111' : '#fff'};` : ''}">${it.name}</button>`;
+            }).join('')}
+          </div>`;
+
+        let tabHtml = '';
+        if (curTab === 'hair') {
+          tabHtml = `
+            <div class="av-lbl">💇 髪型 (${CATALOG.hairStyle.length}種)</div>${swatchRow('hairStyle', CATALOG.hairStyle)}
+            <div class="av-lbl">🎨 髪色 (${CATALOG.hairColor.length}色)</div>${swatchRow('hairColor', CATALOG.hairColor)}
+            <div class="av-lbl">🧑 肌の色 (${CATALOG.skinColor.length}色)</div>${swatchRow('skinColor', CATALOG.skinColor)}
+            <div class="av-lbl">👓 顔アクセ (${CATALOG.faceAcc.length}種)</div>${swatchRow('faceAcc', CATALOG.faceAcc)}
+          `;
+        } else if (curTab === 'hat') {
+          tabHtml = `
+            <div class="av-lbl">🧢 帽子・かぶりもの (${CATALOG.hat.length}種)</div>${swatchRow('hat', CATALOG.hat)}
+            <div class="av-lbl">👕 トップス (${CATALOG.topStyle.length}種)</div>${swatchRow('topStyle', CATALOG.topStyle)}
+            <div class="av-lbl">🎨 トップス色 (${CATALOG.topColor.length}色)</div>${swatchRow('topColor', CATALOG.topColor)}
+          `;
+        } else if (curTab === 'low') {
+          tabHtml = `
+            <div class="av-lbl">👖 ボトムス色 (${CATALOG.bottomColor.length}色)</div>${swatchRow('bottomColor', CATALOG.bottomColor)}
+            <div class="av-lbl">🧦 靴下の色 (${CATALOG.sockColor.length}色!!)</div>${swatchRow('sockColor', CATALOG.sockColor)}
+            <div class="av-lbl">👟 靴のタイプ (${CATALOG.shoeStyle.length}種)</div>${swatchRow('shoeStyle', CATALOG.shoeStyle)}
+            <div class="av-lbl">🎨 靴の色 (${CATALOG.shoeColor.length}色)</div>${swatchRow('shoeColor', CATALOG.shoeColor)}
+          `;
+        } else {
+          tabHtml = `
+            <div class="av-lbl">✨ ワンタップ・全身プリセット</div>
+            <div class="mg-row2">
+              ${PRESETS.map((p, i) => `<button class="mg-btn dark av-preset" data-i="${i}">${p.name}</button>`).join('')}
+            </div>
+            <button class="mg-btn gold" id="avRandomBtn" style="margin-top:6px;">🎲 全パーツ完全ランダム着せ替え!! (5,000万通り+)</button>
+          `;
+        }
+
+        body.innerHTML = `
+          <div class="av-stage">
+            <div class="av-preview-bob">${renderFullBodySVG(curAv, 'normal', 112, 148)}</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:5px;">
+              <div class="font-pop" style="font-size:14px;color:#ffe285;">順ちゃん コーデ確認</div>
+              <div style="font-size:10.5px;color:#cbd5e1;line-height:1.5;">
+                髪型〜靴下の色まで全11パーツを自由に着せ替え！<br>
+                3D街区の順ちゃんにも<strong>即リアルタイム反映</strong>されます！
+              </div>
+              <button class="mg-btn green" id="avSaveCloseBtn">✅ このコーデで決定！</button>
+            </div>
+          </div>
+
+          <div class="mg-row4">
+            ${TABS.map(t => `<button class="mg-btn ${curTab === t.key ? 'gold' : 'dark'} av-tab" data-k="${t.key}" style="padding:7px 2px;font-size:10.5px;">${t.label}</button>`).join('')}
+          </div>
+
+          <div class="mg-card" style="gap:8px;">${tabHtml}</div>
+        `;
+
+        body.querySelectorAll('.av-tab').forEach(b => b.addEventListener('click', () => { curTab = b.dataset.k; render(); }));
+        body.querySelectorAll('.av-opt').forEach(b => b.addEventListener('click', () => {
+          s.avatar[b.dataset.prop] = b.dataset.val;
+          core.sfx.init(); core.sfx.chucker();
+          core.persist(false);
+          if (window.__JUN_RPG) window.__JUN_RPG.renderHub();
+          render();
+        }));
+        body.querySelectorAll('.av-preset').forEach(b => b.addEventListener('click', () => {
+          s.avatar = { ...PRESETS[Number(b.dataset.i)].data };
+          core.sfx.init(); core.sfx.jackpotFanfare();
+          core.persist(true);
+          render();
+        }));
+        const rnd = body.querySelector('#avRandomBtn');
+        if (rnd) rnd.addEventListener('click', () => {
+          for (const k of Object.keys(CATALOG)) {
+            const arr = CATALOG[k];
+            s.avatar[k] = arr[Math.floor(Math.random() * arr.length)].id;
+          }
+          core.sfx.init(); core.sfx.chucker();
+          core.persist(true);
+          render();
+        });
+        body.querySelector('#avSaveCloseBtn').addEventListener('click', () => {
+          core.persist(true);
+          rpg.showToast('👗 コーデを保存しました！3D街区にも反映！');
+          rpg.closeSubView();
+          if (onCloseExtra) onCloseExtra();
+        });
+      };
+      render();
+    }, () => {
+      if (onCloseExtra) onCloseExtra();
+    });
+  }
+
+  window.__JUN_AVATAR = {
+    CATALOG,
+    DEFAULT_AVATAR,
+    getAvatar,
+    hexToRgb01,
+    renderFullBodySVG,
+    openAvatarStudio
+  };
+})();

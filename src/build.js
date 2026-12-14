@@ -1,0 +1,361 @@
+const fs = require('fs');
+const path = require('path');
+
+const SRC = __dirname;
+const ROOT = path.resolve(SRC, '..');
+
+let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
+const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
+const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
+const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
+const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
+const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
+const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
+const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
+const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
+
+// 1. Page title (unified to Junsei Simulator)
+html = html.replace(
+  /<title>[\s\S]*?<\/title>/,
+  '<title>Junsei Simulator</title>'
+);
+
+// 2. Inject RPG styles + modal z-index layering
+const extraZCss = `
+.drawer-backdrop { z-index: 132 !important; }
+.story-modal { z-index: 136 !important; }
+#blackoutOverlay { z-index: 138 !important; }
+`;
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n</style>`);
+
+// 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
+const rpgMarkup = `
+<!-- =========================================================
+     CINEMATIC 3D TITLE SCREEN (LIVE 3D TOWN + FULL-BODY AVATAR!)
+========================================================= -->
+<div id="titleScreen">
+  <canvas id="title3dCanvas"></canvas>
+
+  <div class="title-badge-row">
+    <span class="title-chip font-pop">🍃 3Dタウン自由探索</span>
+    <span class="title-chip font-arcade">🔨 P/S大工の順源</span>
+    <span class="title-chip font-pop">🎰 NIKKO十日市店</span>
+  </div>
+
+  <div class="title-hero" style="gap:6px;margin:auto 0;">
+    <div class="font-arcade" style="font-size:10.5px;color:#fde047;">★ 3D LIFE &amp; NIKKO十日市店 PARLOR RPG ★</div>
+    <div class="title-logo-pop font-pop">Junsei<br>Simulator</div>
+    <div style="font-size:11px;font-weight:900;color:#ffe285;text-shadow:0 2px 8px rgba(0,0,0,0.85);">〜借金100万円完済ライフ＆大工の順源・極源炎舞〜</div>
+    <div class="title-char-showcase">
+      <div class="title-speech-bubble font-pop">「貯金¥0・借金100万…今日もNIKKO十日市店で打つぜ!!」</div>
+      <div id="titleAvatarStage" style="filter:drop-shadow(0 8px 16px rgba(0,0,0,0.65));"></div>
+    </div>
+  </div>
+
+  <div class="title-btn-stack">
+    <button class="title-btn cont font-pop" id="titleContinueBtn" style="display:none;">📂 つづきから</button>
+    <button class="title-btn start font-pop" id="titleNewGameBtn">▶ はじめから（朝、布団から起きる）</button>
+    <div class="mg-row2">
+      <button class="title-btn font-pop" id="titleWardrobeBtn" style="padding:10px 8px;font-size:12.5px;background:rgba(56,189,248,0.24);border-color:#7dd3fc;">👗 キャラメイク</button>
+      <button class="title-btn font-pop" id="titleEndingsBtn" style="padding:10px 8px;font-size:12.5px;">🎬 ED図鑑</button>
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================
+     ANIMAL-CROSSING FULL-SCREEN 3D TOWN + JOYSTICK + HAMBURGER
+========================================================= -->
+<div id="rpgShell">
+  <header class="rpg-topbar">
+    <div class="rpg-top-row1">
+      <div class="rpg-day-badge font-pop" id="rpgDayBadge">🌅 DAY1/60 朝 09:00</div>
+      <div class="rpg-money-box">
+        <span class="rpg-cash" id="rpgCashVal">¥3,500</span>
+        <span class="rpg-debt" id="rpgDebtVal">借¥1,000k</span>
+        <button id="rpgSoundBtn" aria-label="サウンド切替" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.24);border-radius:7px;color:#fff;font-size:11px;padding:3px 6px;cursor:pointer;">🔊</button>
+        <button id="hamburgerOpenBtn" aria-label="メニュー・ワープ" style="background:linear-gradient(180deg,#f59e0b,#b45309);border:1px solid #fef08a;border-radius:7px;color:#111;font-size:13px;font-weight:900;padding:2px 8px;cursor:pointer;">☰</button>
+      </div>
+    </div>
+    <div class="rpg-bars-row">
+      <div class="rpg-stat-chip">
+        <div class="rpg-stat-head"><span>⚡体力</span><span id="rpgHpTxt">82</span></div>
+        <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgHpBar" style="width:82%;background:#4ade80;"></div></div>
+      </div>
+      <div class="rpg-stat-chip">
+        <div class="rpg-stat-head"><span>🧠正気</span><span id="rpgSanityTxt">100%</span></div>
+        <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgSanityBar" style="width:100%;background:#38bdf8;"></div></div>
+      </div>
+      <div class="rpg-stat-chip">
+        <div class="rpg-stat-head"><span>🔥依存</span><span id="rpgAddictTxt">10%</span></div>
+        <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgAddictBar" style="width:10%;background:#ff2a85;"></div></div>
+      </div>
+      <div class="rpg-stat-chip">
+        <div class="rpg-stat-head"><span>💬コミュ</span><span id="rpgCommuTxt">12</span></div>
+        <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgCommuBar" style="width:12%;background:#fbbf24;"></div></div>
+      </div>
+      <div class="rpg-stat-chip">
+        <div class="rpg-stat-head"><span>👔適応</span><span id="rpgSocialTxt">15</span></div>
+        <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgSocialBar" style="width:15%;background:#60a5fa;"></div></div>
+      </div>
+      <div class="rpg-stat-chip">
+        <div class="rpg-stat-head"><span id="rpgCreditLbl">🎓単位</span><span id="rpgCreditTxt">38/50</span></div>
+        <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgCreditBar" style="width:76%;background:#a78bfa;"></div></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- FULL-SCREEN INTERACTIVE ANIMAL-CROSSING 3D TOWN -->
+  <main class="town-full-stage">
+    <canvas id="town3dCanvas"></canvas>
+    <div id="town3dLabels"></div>
+
+    <!-- Cute Floating Speech & Status Strip -->
+    <div class="town-float-speech">
+      <div class="town-float-av" id="junAvatarBox"></div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex;justify-content:space-between;font-size:10px;font-weight:900;color:#b45309;">
+          <span id="junNameTxt" class="font-pop" style="text-shadow:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">順ちゃん｜🎓 ほぼ休学大学生</span>
+          <span id="junSubBadges" style="white-space:nowrap;color:#0284c7;">月収10万 ⏳残59日</span>
+        </div>
+        <div id="junSpeechText" style="font-size:10px;line-height:1.3;color:#1e293b;font-weight:800;">読み込み中…</div>
+      </div>
+    </div>
+
+    <!-- Virtual 360° Joystick (Animal Crossing style!) -->
+    <div class="joy-base" id="joyBase" aria-label="移動ジョイスティック">
+      <div class="joy-knob" id="joyKnob"></div>
+    </div>
+
+    <!-- Dynamic Proximity "🚪 Enter [Building]!" Action Button -->
+    <button id="townEnterDoorBtn" class="font-pop">🚪 施設に入る!</button>
+  </main>
+
+  <nav class="rpg-bottom-nav">
+    <button class="rpg-nav-btn repay font-pop" id="navWarpBtn"><span class="ico">🗺️</span><span>ワンタッチ移動</span></button>
+    <button class="rpg-nav-btn font-pop" id="navWardrobeBtn"><span class="ico">👗</span><span>着せ替え</span></button>
+    <button class="rpg-nav-btn font-pop" id="navFinanceBtn"><span class="ico">🏦</span><span>返済/金融</span></button>
+    <button class="rpg-nav-btn font-pop" id="navDiaryBtn"><span class="ico">📋</span><span>日記/ED</span></button>
+  </nav>
+</div>
+
+<!-- HAMBURGER SLIDE-IN QUICK-WARP & FULL TOWN DIRECTORY -->
+<div id="hamburgerBackdrop" role="dialog" aria-modal="true">
+  <div class="ham-panel">
+    <div class="ham-head">
+      <div class="font-pop" style="font-size:13.5px;font-weight:900;color:#ffe285;">☰ ワンタッチ移動＆メニュー</div>
+      <button class="sub-back-btn" id="hamburgerCloseBtn">✕ 閉じる</button>
+    </div>
+    <div class="ham-body">
+      <section class="debt-goal-card">
+        <div class="debt-goal-row">
+          <span style="color:#ffe285;">🎯 借金100万円完済目標</span>
+          <span id="debtGoalPct" style="color:#ff8fa3;">残 ¥1,000,000 (0%)</span>
+        </div>
+        <div class="rpg-bar-track" style="height:6px;">
+          <div class="rpg-bar-fill" id="debtGoalFill" style="width:0%;background:linear-gradient(90deg,#ff2a85,#ffd24c,#4ade80);"></div>
+        </div>
+        <div style="font-size:9.5px;color:#94a3b8;" id="debtGoalSub">🚨取り立てあと9日 ｜ 給料日あと15日 ｜ 家賃あと7日</div>
+      </section>
+
+      <div class="mg-row3">
+        <button class="mg-btn cyan" id="hamWardrobeBtn" style="padding:7px 3px;font-size:10.5px;">👗 着せ替え</button>
+        <button class="mg-btn dark" id="navSkipBtn" style="padding:7px 3px;font-size:10.5px;">⏰ 時間経過</button>
+        <button class="mg-btn dark" id="navSaveBtn" style="padding:7px 3px;font-size:10.5px;">💾 保存/音源</button>
+      </div>
+
+      <div class="town-section-title"><span>🎰 ギャンブル・ゲーセン3D</span></div>
+      <section class="town-grid">
+        <button class="loc-card loc-pachi" id="locPachinko" style="grid-column:1/-1;">
+          <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">P6台/S6台 営業中</span></div>
+          <div class="loc-title">NIKKO十日市店</div>
+          <div class="loc-desc">P/S大工の順源(計12台)・台上部データ・台パン/ゴト</div>
+        </button>
+        <button class="loc-card loc-horse" id="locHorse">
+          <div class="loc-head"><span class="loc-ico">🏇</span><span class="loc-tag open">G1発走中</span></div>
+          <div class="loc-title">3D競馬 WINS</div>
+          <div class="loc-desc">ゲーセン3D観戦</div>
+        </button>
+        <button class="loc-card loc-boat" id="locBoat">
+          <div class="loc-head"><span class="loc-ico">🚤</span><span class="loc-tag open">開催中</span></div>
+          <div class="loc-title">3D競艇</div>
+          <div class="loc-desc">3D水上万舟券</div>
+        </button>
+        <button class="loc-card loc-casino" id="locCasino">
+          <div class="loc-head"><span class="loc-ico">🃏</span><span class="loc-tag open">🍄3Dポーカー</span></div>
+          <div class="loc-title">裏カジノ『黒薔薇』</div>
+          <div class="loc-desc">3D絵合わせポーカー/BJ</div>
+        </button>
+        <button class="loc-card" id="locKoban" style="border-color:rgba(248,113,113,0.45);">
+          <div class="loc-head"><span class="loc-ico">🚔</span><span class="loc-tag open">24時間警戒</span></div>
+          <div class="loc-title">ドパ交番</div>
+          <div class="loc-desc">前科・出禁確認</div>
+        </button>
+      </section>
+
+      <div class="town-section-title"><span>🏡 日常・バイト・社会復帰</span></div>
+      <section class="town-grid">
+        <button class="loc-card loc-halows" id="locHalows">
+          <div class="loc-head"><span class="loc-ico">🛒</span><span class="loc-tag open">4種シフト</span></div>
+          <div class="loc-title">スーパー ハローズ</div>
+          <div class="loc-desc">半額シール攻防ほか</div>
+        </button>
+        <button class="loc-card loc-parents" id="locParents">
+          <div class="loc-head"><span class="loc-ico">🏡</span><span class="loc-tag hot">お小遣い/借入</span></div>
+          <div class="loc-title">実家(親の家)</div>
+          <div class="loc-desc">手料理/親借入</div>
+        </button>
+        <button class="loc-card loc-career" id="locCareer">
+          <div class="loc-head"><span class="loc-ico">👔</span><span class="loc-tag open">面接/中退</span></div>
+          <div class="loc-title">面接センター</div>
+          <div class="loc-desc">正社員＆中退</div>
+        </button>
+        <button class="loc-card loc-univ" id="locUniv">
+          <div class="loc-head"><span class="loc-ico">🏫</span><span class="loc-tag open">単位38/50</span></div>
+          <div class="loc-title">大学キャンパス</div>
+          <div class="loc-desc">講義/ケンジ</div>
+        </button>
+        <button class="loc-card loc-home" id="locHome" style="grid-column:1/-1;">
+          <div class="loc-head"><span class="loc-ico">🏠</span><span class="loc-tag open">👗着替 🧻×4</span></div>
+          <div class="loc-title">ボロアパート (自宅)</div>
+          <div class="loc-desc">ドパロワ3D・着せ替え・賢者タイム・爆睡</div>
+        </button>
+      </section>
+    </div>
+  </div>
+</div>
+
+<!-- FULL-SCREEN SUB-ACTIVITY VIEW -->
+<div class="rpg-subview" id="rpgSubView" role="dialog" aria-modal="true">
+  <header class="sub-header">
+    <div class="sub-title font-pop" id="subViewTitle">施設</div>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <span class="sub-meta" id="subViewMeta">¥3,500</span>
+      <button class="sub-back-btn" id="subViewBackBtn">🗺️ 街へ戻る</button>
+    </div>
+  </header>
+  <div class="sub-body" id="subViewBody"></div>
+</div>
+
+<div id="rpgEventModal" role="dialog" aria-modal="true">
+  <div class="rpg-ev-box" id="rpgEventBox"></div>
+</div>
+
+<div id="travelOverlay">
+  <div class="travel-ico">🚶</div>
+  <div class="travel-txt font-pop">移動中…</div>
+</div>
+
+<div id="rpgToast"></div>
+`;
+
+html = html.replace('<div id="app">', `${rpgMarkup}\n<div id="app">`);
+
+// 4. Add Return to Town button in top HUD + dedicated compact Parlor Floor / Daipan / Magnet Goto strip below sand-bar (zero HUD collision at 390px!)
+html = html.replace(
+  '<button class="icon-btn" id="retreatBtn" title="退店・1日を終える" aria-label="退店・1日を終える">🚪</button>',
+  '<button id="returnTownBtn" title="街マップへ戻る">🗺️街</button>\n      <button class="icon-btn" id="retreatBtn" title="退店・1日を終える" aria-label="退店・1日を終える">🚪</button>'
+);
+html = html.replace(
+  '  <!-- 3. MAIN PACHINKO STAGE -->',
+  '  <div class="pachi-crime-bar" style="display:grid;grid-template-columns:1.15fr 1fr 1fr;gap:4px;padding:3px 6px;background:rgba(10,14,28,0.92);border-bottom:1px solid rgba(255,210,76,0.22);flex-shrink:0;">\n    <button id="pachiFloorBtn" title="台選び・スロ移動" style="background:linear-gradient(180deg,#0284c7,#0369a1);border:1px solid #7dd3fc;color:#fff;border-radius:7px;font-size:10.5px;font-weight:900;padding:4px 4px;cursor:pointer;">💺 台移動 / スロ</button>\n    <button id="pachiDaipanBtn" title="台パン(危険!)" style="background:linear-gradient(180deg,#dc2626,#7f1d1d);border:1px solid #fca5a5;color:#fff;border-radius:7px;font-size:10.5px;font-weight:900;padding:4px 4px;cursor:pointer;">👊 台パン</button>\n    <button id="pachiMagnetBtn" title="磁石ゴト(違法!)" style="background:linear-gradient(180deg,#7e22ce,#4c1d95);border:1px solid #e879f9;color:#fff;border-radius:7px;font-size:10.5px;font-weight:900;padding:4px 4px;cursor:pointer;">🧲 磁石ゴト</button>\n  </div>\n\n  <!-- 3. MAIN PACHINKO STAGE -->'
+);
+
+// 5. Economy & save hooks
+html = html.replace("const SAVE_KEY = 'dopamine_pachinko_debt_hell_v4';", "const SAVE_KEY = 'junchan_gamble_rpg_v7';");
+html = html.replace(
+  "walletYen: 19000,\n      sandCreditYen: 1000,\n      balls: 250,",
+  "walletYen: 3500,\n      sandCreditYen: 0,\n      balls: 0,\n      junDebt: 1000000,"
+);
+html = html.replace(
+  "return Math.round((s.consumer1Debt || 0) + (s.consumer2Debt || 0) + (s.yamikinDebt || 0) + (s.settledDebt || 0) + (s.rentArrears || 0));",
+  "return Math.round((s.junDebt || 0) + (s.consumer1Debt || 0) + (s.consumer2Debt || 0) + (s.yamikinDebt || 0) + (s.settledDebt || 0) + (s.rentArrears || 0));"
+);
+html = html.replace(
+  "saveData.consumer1Debt = 0; saveData.consumer2Debt = 0; saveData.yamikinDebt = 0;",
+  "saveData.junDebt = 0; saveData.consumer1Debt = 0; saveData.consumer2Debt = 0; saveData.yamikinDebt = 0;"
+);
+html = html.replace(
+  "const edDef = ENDINGS.find(e => e.id === endId);",
+  "const allEds = ENDINGS.concat((window.__JUN_RPG && window.__JUN_RPG.EXTRA_ENDINGS) || []);\n    const edDef = allEds.find(e => e.id === endId);"
+);
+html = html.replace("ENDING UNLOCKED (${unlockedCnt}/${ENDINGS.length})", "ENDING UNLOCKED (${unlockedCnt}/${allEds.length})");
+html = html.replace(
+  "function syncAllUI() {",
+  "function syncAllUI() {\n    if (window.__JUN_RPG && window.__JUN_RPG.renderHub) { try { window.__JUN_RPG.renderHub(); } catch(_){} }"
+);
+
+// 6. Core bridge + bundle all 6 modules into ONE self-contained offline HTML!
+const bridgeSnippet = `
+  window.__JUN_CORE = {
+    getSave: () => saveData,
+    setSave: (s) => { saveData = s; },
+    persist: (showToastFlag = false) => persistSave(showToastFlag),
+    syncAll: () => syncAllUI(),
+    getTotalDebt: () => getTotalDebt(),
+    shiftPsyche: (sanD, addD) => shiftPsyche(sanD, addD),
+    openDrawer: (tab) => openDrawer(tab),
+    closeDrawer: () => closeDrawer(),
+    openNuma: () => openNumaMiniGame(),
+    doBankruptcy: () => doBankruptcy(),
+    resetKeepMeta: () => {
+      const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
+      const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
+      saveData = createDefaultSave(meta);
+      if (keptAv) saveData.avatar = keptAv;
+      resetRuntimeMachine();
+      persistSave(false);
+      syncAllUI();
+    },
+    unlockEnding: (id, head, text, cls, cont) => unlockEnding(id, head, text, cls, cont),
+    getBaseEndings: () => ENDINGS,
+    resizeCanvas: () => resizeCanvas(),
+    stopAllAuto: () => stopAllAuto(),
+    activateMagnet: (sec = 8) => {
+      game.magnetTimer = sec;
+      spawnShockwave(HESO.x, HESO.y, '#38bdf8', 140, 6);
+      sfx.sakibare();
+    },
+    triggerDaipan: () => {
+      game.shake = Math.max(game.shake || 0, 22);
+      for (const b of balls) {
+        if (!b.inLane) {
+          b.vy -= 260 + Math.random() * 140;
+          b.vx += (HESO.x - b.x) * 1.45 + (Math.random() - 0.5) * 140;
+        }
+      }
+      spawnShockwave(225, 420, '#ff1e42', 220, 8);
+      spawnParticles(225, 420, 22, '#ff4d6d', 90, 260, 2, 5, 160);
+      sfx.gimmickDrop();
+    },
+    setCurrentSpinCount: (n) => {
+      saveData.currentSpinCount = Math.max(0, Math.round(n || 0));
+      syncAllUI();
+    },
+    confiscateAllAssets: () => {
+      stopAllAuto();
+      game.magnetTimer = 0;
+      saveData.walletYen = 0;
+      saveData.sandCreditYen = 0;
+      saveData.balls = 0;
+      saveData.heldPrizes = { gold5000: 0, silver1000: 0, bronze200: 0 };
+      persistSave(false);
+      syncAllUI();
+    },
+    sfx
+  };
+`;
+
+html = html.replace(
+  "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
+  `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${lifeJs}\n\nwindow.__JUN_RPG.initHub();`
+);
+
+const outPath = path.join(ROOT, 'index.html');
+const namedOutPath = path.join(ROOT, 'junsei-simulator.html');
+fs.writeFileSync(outPath, html, 'utf8');
+fs.writeFileSync(namedOutPath, html, 'utf8');
+
+const m = html.match(/<script>([\s\S]*?)<\/script>/);
+if (!m) { console.error('No <script> block'); process.exit(1); }
+new Function(m[1]);
+console.log('BUILD_OK! Single offline HTML:', outPath, 'and', namedOutPath, 'size:', html.length, 'bytes, lines:', html.split('\n').length);

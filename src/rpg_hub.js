@@ -1,0 +1,1862 @@
+/* =========================================================
+   JUNCHAN GAMBLE-CASU UNIVERSITY LIFE SIMULATOR — RPG HUB v3
+   - Title Screen (New Game / Continue / Endings Gallery)
+   - Morning Wake-up Prologue -> Starts in Apartment -> Travel to Town
+   - 60-Day Debt Deadline (¥1,000,000) + Every-10-Days Collector Threats
+   - Parents' Home: Pocket Money + Formal Parent Loan (Succeed / Refused!)
+   - Social Misfit & Commu Stats + Dropout Freeter / Regular Employee Interview
+========================================================= */
+(() => {
+  'use strict';
+
+  const INITIAL_DEBT = 1000000;
+  const DEADLINE_DAY = 60;
+
+  const TIME_SLOTS = [
+    { id: 0, label: '朝 09:00', icon: '🌅' },
+    { id: 1, label: '昼 13:00', icon: '☀️' },
+    { id: 2, label: '夕 17:00', icon: '🌇' },
+    { id: 3, label: '夜 21:00', icon: '🌙' },
+    { id: 4, label: '深夜 01:00', icon: '🌃' }
+  ];
+
+  const HALOWS_RANKS = [
+    '見習い夜勤バイト',
+    '深夜品出し職人',
+    '半額シールの魔術師',
+    '深夜フロアリーダー',
+    'ハローズ副店長候補'
+  ];
+
+  const CAREERS = {
+    student:    { label: '🎓 ほぼ休学大学生', monthly: 100000, desc: 'ハローズ夜勤で月収10万円。単位と借金100万に追われる日々。' },
+    freeter:    { label: '🧢 大学中退フリーター', monthly: 120000, desc: '大学を中退しフルタイムシフトへ。月収12万円、正社員を目指す！' },
+    regular:    { label: '👔 中小企業・正社員', monthly: 220000, desc: 'コミュ障と社会不適合を克服し念願の正社員！月収22万円!!' },
+    halows_mgr: { label: '🛒 ハローズ正社員副店長', monthly: 240000, desc: '深夜スーパーの守護神として正社員登用！月収24万円!!' }
+  };
+
+  const ROOM_TREASURES = [
+    { id: 'card', name: '✨ 初期ホロ仕様の激レアトレカ', yen: 14000, sanity: 6, msg: '押し入れの缶から初期レアカード発掘！カドショで¥14,000で売れた!!' },
+    { id: 'otoshidama', name: '🧧 高校時代のお年玉ポチ袋', yen: 8000, sanity: 5, msg: '学習机の奥から未開封のポチ袋を発見！お婆ちゃんありがとう…+¥8,000！' },
+    { id: 'retro', name: '🎮 レトロ携帯ゲーム機＆名作ソフト', yen: 6500, sanity: 4, msg: 'クローゼットから懐かしのゲーム機を発掘！ハードオフで¥6,500になった！' },
+    { id: 'poem', name: '📓 黒歴史ノート＆500円玉貯金', yen: 3500, sanity: -5, msg: 'ベッド下から中二病ポエムノートと500円玉7枚発見…恥ずかしさで正気-5%、+¥3,500！' }
+  ];
+
+  const EXTRA_ENDINGS = [
+    { id: 'end_debt_free', name: '👑 END 1: 借金100万円完済!! 人生逆転の第一歩（TRUE END）', desc: '60日以内に貯金ゼロ・借金100万円の地獄から完全生還！' },
+    { id: 'end_social_reborn', name: '👔 END 6: コミュ障克服!! 正社員＆社会復帰END', desc: 'コミュ力＆社会適応を鍛え上げ、圧迫面接を突破して正社員へ成り上がった！' },
+    { id: 'end_pro_gambler', name: '🃏 END 7: 裏カジノ＆万舟の帝王（ギャンブル王END）', desc: '借金100万完済の上で資産¥2,000,000超＆依存度90%以上の伝説へ…' },
+    { id: 'end_halows_boss', name: '🛒 END 8: ハローズ深夜の守護神（正社員副店長END）', desc: 'ハローズ夜勤で圧倒的実績を上げ正社員副店長へ昇格！' },
+    { id: 'end_expelled', name: '🎓 END 9: 単位不足で大学除籍（中退バッドEND）', desc: '大学生のままDAY 30までに50単位へ届かず除籍通知が届いた…' },
+    { id: 'end_parents_bailout', name: '🏡 END 10: 両親の愛・肩代わり＆実家軟禁（ビターEND）', desc: '期限DAY 60に返済できず、両親が涙ながらに残債を肩代わりしてくれた…一生頭が上がらない。' },
+    { id: 'end_prison_goto', name: '⛓️ END 11: 鉄格子の向こう側（ゴト師・器物損壊の末路）', desc: 'NIKKO十日市店での台パン・ゴト行為を繰り返して再逮捕され、実刑判決で留置場へ…' }
+  ];
+
+  let core = null;
+  let activeSubCleanup = null;
+  let toastTimer = null;
+
+  function ensureRpgState(s) {
+    if (!s.rpg) {
+      s.rpg = {
+        prologueSeen: false,
+        timeSlot: 0,
+        hp: 82,
+        commu: 12,
+        social: 15,
+        career: 'student',
+        credits: 38,
+        gpa: 1.15,
+        univAttended: 0,
+        halowsShifts: 0,
+        halowsScoreSum: 0,
+        halowsRank: 1,
+        workDays: 0,
+        interviewsFailed: 0,
+        momTrust: 75,
+        pocketCooldown: 0,
+        parentsBanDays: 0,
+        parentLoansTaken: 0,
+        parentLoanCooldown: 0,
+        momFoodDays: 0,
+        roomLootFound: {},
+        collectorVisits: 0,
+        royaleTrophies: 1200,
+        royaleWins: 0,
+        royaleLosses: 0,
+        royaleDeckLevel: 1,
+        tissues: 4,
+        selfReliefCount: 0,
+        slotSpins: 0,
+        slotProfit: 0,
+        horseRaces: 0,
+        horseProfit: 0,
+        boatRaces: 0,
+        boatProfit: 0,
+        casinoHands: 0,
+        casinoProfit: 0,
+        kenjiTip: '',
+        parlorHeat: 0,
+        parlorBanUntilDay: 0,
+        arrestCount: 0,
+        expelledByCrime: false,
+        kobanPrayDay: 0,
+        parlorFloor: null,
+        diary: [
+          'DAY 1: 貯金¥0・財布¥3,500・借金¥1,000,000（返済期限60日）。月収10万円のハローズ夜勤とほぼ休学状態の大学生活が始まった。'
+        ]
+      };
+    }
+    if (typeof s.rpg.prologueSeen !== 'boolean') s.rpg.prologueSeen = false;
+    if (typeof s.rpg.commu !== 'number') s.rpg.commu = 12;
+    if (typeof s.rpg.social !== 'number') s.rpg.social = 15;
+    if (!s.rpg.career) s.rpg.career = 'student';
+    if (typeof s.rpg.momTrust !== 'number') s.rpg.momTrust = 75;
+    if (typeof s.rpg.pocketCooldown !== 'number') s.rpg.pocketCooldown = 0;
+    if (typeof s.rpg.parentsBanDays !== 'number') s.rpg.parentsBanDays = 0;
+    if (typeof s.rpg.parentLoansTaken !== 'number') s.rpg.parentLoansTaken = 0;
+    if (typeof s.rpg.parentLoanCooldown !== 'number') s.rpg.parentLoanCooldown = 0;
+    if (typeof s.rpg.momFoodDays !== 'number') s.rpg.momFoodDays = 0;
+    if (!s.rpg.roomLootFound) s.rpg.roomLootFound = {};
+    if (typeof s.rpg.collectorVisits !== 'number') s.rpg.collectorVisits = 0;
+    if (typeof s.rpg.workDays !== 'number') s.rpg.workDays = 0;
+    if (typeof s.rpg.interviewsFailed !== 'number') s.rpg.interviewsFailed = 0;
+    if (typeof s.rpg.parlorHeat !== 'number') s.rpg.parlorHeat = 0;
+    if (typeof s.rpg.parlorBanUntilDay !== 'number') s.rpg.parlorBanUntilDay = 0;
+    if (typeof s.rpg.arrestCount !== 'number') s.rpg.arrestCount = 0;
+    if (typeof s.rpg.expelledByCrime !== 'boolean') s.rpg.expelledByCrime = false;
+    if (typeof s.rpg.kobanPrayDay !== 'number') s.rpg.kobanPrayDay = 0;
+    if (typeof s.junDebt !== 'number') s.junDebt = INITIAL_DEBT;
+    return s.rpg;
+  }
+
+  function showToast(msg) {
+    const el = document.getElementById('rpgToast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2900);
+  }
+
+  function addDiary(text) {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const slot = TIME_SLOTS[rpg.timeSlot] || TIME_SLOTS[0];
+    rpg.diary.unshift(`DAY${s.day} ${slot.icon} ${text}`);
+    if (rpg.diary.length > 42) rpg.diary.pop();
+  }
+
+  function clamp100(val) { return Math.max(0, Math.min(100, Math.round(val))); }
+  function clampHp(val) { return clamp100(val); }
+
+  function shiftSocialStats(commuDelta, socialDelta) {
+    const rpg = ensureRpgState(core.getSave());
+    rpg.commu = clamp100(rpg.commu + commuDelta);
+    rpg.social = clamp100(rpg.social + socialDelta);
+    core.persist(false);
+  }
+
+  function changeMoney(delta, reason = '') {
+    const s = core.getSave();
+    s.walletYen = Math.max(0, Math.round(s.walletYen + delta));
+    if (reason) addDiary(`${reason} (${delta >= 0 ? '+' : '-'}¥${Math.abs(delta).toLocaleString()})`);
+    core.persist(false);
+    renderHub();
+  }
+
+  function getMonthlyIncome(rpg) {
+    return (CAREERS[rpg.career] || CAREERS.student).monthly;
+  }
+
+  // Smooth RPG town movement: 3D Junchan actually runs to the target building!
+  function travelTo(icon, destName, callback, locId = null) {
+    const runWithOverlay = () => {
+      const ov = document.getElementById('travelOverlay');
+      if (!ov) { callback(); return; }
+      ov.querySelector('.travel-ico').textContent = icon;
+      ov.querySelector('.travel-txt').textContent = `🚶 ${destName} へ移動中…`;
+      ov.classList.add('show');
+      setTimeout(() => {
+        ov.classList.remove('show');
+        callback();
+      }, 240);
+    };
+    if (locId && window.__JUN_3D && window.__JUN_3D.walkAndEnter) {
+      window.__JUN_3D.walkAndEnter(locId, runWithOverlay);
+    } else {
+      runWithOverlay();
+    }
+  }
+
+  // Generic Event Modal helper (Wake-up / Prologue / Collector Threats / DAY 60 Judgment)
+  function openEventModal(modeClass, htmlContent, bindFn) {
+    const modal = document.getElementById('rpgEventModal');
+    const box = document.getElementById('rpgEventBox');
+    box.className = `rpg-ev-box ${modeClass || ''}`;
+    box.innerHTML = htmlContent;
+    modal.classList.add('open');
+    if (bindFn) bindFn(box, () => modal.classList.remove('open'));
+  }
+
+  function closeEventModal() {
+    const modal = document.getElementById('rpgEventModal');
+    if (modal) modal.classList.remove('open');
+  }
+
+  function hasExistingAutoSave(s, rpg) {
+    return !!(
+      rpg.prologueSeen || s.day > 1 || rpg.timeSlot > 0 || s.totalSpins > 0 ||
+      rpg.halowsShifts > 0 || rpg.royaleWins > 0 || rpg.royaleLosses > 0 ||
+      rpg.slotSpins > 0 || rpg.horseRaces > 0 || rpg.boatRaces > 0 ||
+      s.walletYen !== 3500
+    );
+  }
+
+  // =========================================================
+  // TITLE SCREEN & INTERACTIVE 2.5D MORNING WAKE-UP PROLOGUE
+  // =========================================================
+  function renderTitleScreen() {
+    const ts = document.getElementById('titleScreen');
+    if (!ts) return;
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const hasProgress = hasExistingAutoSave(s, rpg);
+    const totalDebt = core.getTotalDebt();
+    const allEds = [...core.getBaseEndings(), ...EXTRA_ENDINGS];
+    const edCnt = allEds.filter(e => s.unlockedEndings && s.unlockedEndings[e.id]).length;
+
+    const avBox = document.getElementById('titleAvatarStage');
+    if (avBox) {
+      const mood = s.addiction >= 75 ? 'dopa' : s.sanity <= 35 ? 'tired' : 'normal';
+      avBox.innerHTML = (window.__JUN_AVATAR)
+        ? window.__JUN_AVATAR.renderFullBodySVG(window.__JUN_AVATAR.getAvatar(s), mood, 128, 168)
+        : getJunAvatarSVG(s, rpg, 96);
+    }
+
+    const contBtn = document.getElementById('titleContinueBtn');
+    const newBtn = document.getElementById('titleNewGameBtn');
+    if (contBtn && newBtn) {
+      if (hasProgress) {
+        contBtn.style.display = 'block';
+        contBtn.textContent = `▶ オートセーブから再開 (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
+        newBtn.className = 'title-btn font-pop';
+        newBtn.style.padding = '8px 10px';
+        newBtn.style.fontSize = '11px';
+        newBtn.style.opacity = '0.82';
+        newBtn.textContent = '🔄 データを初期化してDAY1からやり直す';
+      } else {
+        contBtn.style.display = 'none';
+        newBtn.className = 'title-btn start font-pop';
+        newBtn.style.padding = '';
+        newBtn.style.fontSize = '';
+        newBtn.style.opacity = '1';
+        newBtn.textContent = '▶ はじめから（オートセーブ自動ON）';
+      }
+    }
+    const edBtn = document.getElementById('titleEndingsBtn');
+    if (edBtn) edBtn.textContent = `🎬 ED図鑑 (${edCnt}/${allEds.length})`;
+  }
+
+  function showTitleScreen() {
+    renderTitleScreen();
+    const ts = document.getElementById('titleScreen');
+    if (ts) ts.classList.remove('hidden');
+  }
+
+  function hideTitleScreen() {
+    const ts = document.getElementById('titleScreen');
+    if (ts) ts.classList.add('hidden');
+  }
+
+  function showOpeningPrologue() {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    rpg.prologueSeen = true;
+    core.persist(true);
+    renderHub();
+
+    let alarmStopped = false;
+    let roomRaf = null;
+
+    openEventModal('morning', `
+      <div class="rpg-ev-kicker">DAY 1 — 午前 09:00 ／ ボロアパート 6畳1K</div>
+      <div class="rpg-ev-title">⏰ ジリリリリ…!! 朝、万年床で目が覚めた</div>
+      <canvas id="wakeupRoomCanvas" width="320" height="132"></canvas>
+      <div class="rpg-ev-body">
+        俺の名前は<strong>順ちゃん</strong>。ほぼ休学状態の大学生・重度のコミュ障・ハローズ夜勤（月収10万円）。<br>
+        スマホ画面には絶望的な通知が並んでいる——。
+        <div class="phone-notif">📩 <strong>【至急督促】</strong>借金 <strong>¥1,000,000</strong> — 期限 <strong>DAY 60</strong>（10日ごとに鬼頭の取り立てあり）</div>
+        <div class="phone-notif gold">🛒 <strong>【ハローズ店長】</strong>今夜も夜勤シフトよろしくね！</div>
+        <div class="phone-notif cyan">🎓 <strong>【教務課】</strong>取得単位38。DAY 30までに50単位未達で除籍対象。</div>
+      </div>
+      <button class="mg-btn gold" id="wakeUpStartBtn">⏰ 目覚ましを止めて布団から起き上がる！</button>
+    `, (box, close) => {
+      const rCvs = box.querySelector('#wakeupRoomCanvas');
+      const rc = rCvs.getContext('2d');
+      const motes = Array.from({ length: 24 }, () => ({ x: Math.random() * 320, y: Math.random() * 132, sp: 4 + Math.random() * 10, r: 1 + Math.random() * 1.8 }));
+
+      const drawRoom = (now) => {
+        const t = now * 0.001;
+        // Cozy 2.5D messy apartment morning wall + wooden floor
+        const wg = rc.createLinearGradient(0, 0, 0, 96);
+        wg.addColorStop(0, '#334155'); wg.addColorStop(1, '#1e293b');
+        rc.fillStyle = wg; rc.fillRect(0, 0, 320, 96);
+        rc.fillStyle = '#5c4033'; rc.fillRect(0, 96, 320, 36);
+        // Window with warm golden morning sky & sunbeams!
+        rc.fillStyle = '#fde68a'; rc.fillRect(28, 14, 90, 58);
+        rc.fillStyle = '#38bdf8'; rc.fillRect(32, 18, 82, 34);
+        rc.strokeStyle = '#94a3b8'; rc.lineWidth = 3; rc.strokeRect(28, 14, 90, 58);
+        // Diagonal morning sunbeam cone
+        const rayG = rc.createLinearGradient(30, 18, 220, 132);
+        rayG.addColorStop(0, 'rgba(255, 238, 170, 0.34)'); rayG.addColorStop(1, 'rgba(255, 238, 170, 0)');
+        rc.fillStyle = rayG;
+        rc.beginPath(); rc.moveTo(28, 72); rc.lineTo(118, 14); rc.lineTo(265, 132); rc.lineTo(90, 132); rc.closePath(); rc.fill();
+        // Futon & sleepy Junchan silhouette
+        rc.fillStyle = '#1d4ed8'; rc.beginPath(); rc.roundRect(74, 86, 128, 34, 12); rc.fill();
+        rc.fillStyle = '#f8fafc'; rc.beginPath(); rc.roundRect(66, 88, 32, 16, 6); rc.fill();
+        rc.fillStyle = '#fde2c4'; rc.beginPath(); rc.arc(86, 88, 11, 0, Math.PI * 2); rc.fill();
+        rc.fillStyle = '#1e1b2e'; rc.beginPath(); rc.arc(84, 84, 11, Math.PI, Math.PI * 2); rc.fill();
+        // Vibrating Alarm Clock (tap to stop!)
+        const vib = alarmStopped ? 0 : Math.sin(t * 55) * 3.5;
+        rc.save(); rc.translate(248 + vib, 90);
+        rc.fillStyle = alarmStopped ? '#64748b' : '#ef4444';
+        rc.beginPath(); rc.arc(0, 0, 16, 0, Math.PI * 2); rc.fill();
+        rc.fillStyle = '#fff'; rc.beginPath(); rc.arc(0, 0, 12, 0, Math.PI * 2); rc.fill();
+        rc.strokeStyle = '#111'; rc.lineWidth = 2;
+        rc.beginPath(); rc.moveTo(0, 0); rc.lineTo(0, -8); rc.moveTo(0, 0); rc.lineTo(6, 2); rc.stroke();
+        rc.restore();
+        rc.fillStyle = alarmStopped ? '#6ee7b7' : '#fde047';
+        rc.font = '900 10px sans-serif'; rc.textAlign = 'center';
+        rc.fillText(alarmStopped ? '✔ 09:00 起床!' : '🔔 ジリリ!! タップ!', 248, 66);
+        // Floating sunlit dust motes
+        rc.fillStyle = 'rgba(255,250,210,0.65)';
+        for (const m of motes) {
+          m.y -= m.sp * 0.016; if (m.y < 0) m.y = 132;
+          rc.beginPath(); rc.arc(m.x + Math.sin(t + m.x) * 3, m.y, m.r, 0, Math.PI * 2); rc.fill();
+        }
+        roomRaf = requestAnimationFrame(drawRoom);
+      };
+      roomRaf = requestAnimationFrame(drawRoom);
+
+      rCvs.addEventListener('click', () => {
+        if (!alarmStopped) {
+          alarmStopped = true;
+          core.sfx.init(); core.sfx.chucker();
+          box.querySelector('#wakeUpStartBtn').textContent = '🌅 布団から起き上がる（自宅からスタート）';
+        }
+      });
+
+      box.querySelector('#wakeUpStartBtn').addEventListener('click', () => {
+        if (roomRaf) cancelAnimationFrame(roomRaf);
+        core.sfx.init(); core.sfx.chucker();
+        close();
+        openHomeView(true);
+      });
+    });
+  }
+
+  function showMorningWakeup(notes, onDone) {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const totalDebt = core.getTotalDebt();
+    const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
+    const isEv7 = s.day % 10 === 7;
+    const isCollectorDay = totalDebt > 0 && s.day < DEADLINE_DAY && s.day % 10 === 0;
+
+    openEventModal('morning', `
+      <div class="rpg-ev-kicker">🌅 MORNING WAKE-UP ／ 午前 09:00</div>
+      <div class="rpg-ev-title">DAY ${s.day} の朝、布団から目を覚ました</div>
+      <div class="rpg-ev-body">
+        <div style="display:flex;justify-content:space-between;font-weight:900;margin-bottom:6px;">
+          <span style="color:#5ef29d;">👛 財布 ¥${s.walletYen.toLocaleString()}</span>
+          <span style="color:${daysLeft <= 10 ? '#ff4d6d' : '#ffe285'};">⏳ 期限あと${daysLeft}日</span>
+        </div>
+        ${notes.map(n => `<div class="phone-notif ${n.includes('給料') || n.includes('7のつく日') ? 'gold' : n.includes('食費無料') ? 'cyan' : ''}">${n}</div>`).join('')}
+        ${isEv7 ? '<div class="phone-notif gold">🔥 <strong>【速報】本日は7のつく日!!</strong> NIKKO十日市店『大工の順源』が激アツ特定日!!</div>' : ''}
+        ${isCollectorDay ? '<div class="phone-notif">⚠️ <strong>玄関の外から重い足音とノックの音が聞こえる…!!</strong></div>' : ''}
+      </div>
+      <button class="mg-btn gold" id="morningRiseBtn">${isCollectorDay ? '🚪 震えながら玄関を開ける…' : '🌅 布団から起き上がる'}</button>
+    `, (box, close) => {
+      box.querySelector('#morningRiseBtn').addEventListener('click', () => {
+        close();
+        if (onDone) onDone();
+      });
+    });
+  }
+
+  // =========================================================
+  // 🚪 EVERY-10-DAYS DEBT COLLECTOR THREAT EVENT (鬼頭襲来!)
+  // =========================================================
+  function openCollectorThreatModal() {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const totalDebt = core.getTotalDebt();
+    if (totalDebt <= 0) return;
+
+    rpg.collectorVisits += 1;
+    const demand = Math.min(totalDebt, s.day >= 30 ? 40000 : 25000);
+    core.sfx.init();
+    core.sfx.doorKnock();
+    if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('threat');
+
+    openEventModal('threat', `
+      <div class="rpg-ev-kicker">⚠️ 定期取り立て襲来 — DAY ${s.day} (返済期限あと${Math.max(0, DEADLINE_DAY - s.day)}日)</div>
+      <div class="rpg-ev-title">🚪 ドン！ドン！ドン!!「おい順ちゃん、居るんだろ開けろコラ!!」</div>
+      <div class="rpg-ev-body">
+        黒スーツの取り立て屋・<strong>鬼頭（きとう）</strong>がドアチェーン越しに顔を覗かせた。<br><br>
+        「10日ごとの最低返済日だぞ。今すぐ <strong>¥${demand.toLocaleString()}</strong> 出せや。<br>
+        払えねぇなら、お前が夜勤してるスーパー<strong>『ハローズ』</strong>にも、大学にも、<strong>実家の両親</strong>にも全部電話してやろうか？」<br><br>
+        👛 現在の財布: <strong>¥${s.walletYen.toLocaleString()}</strong> ／ 残債: <strong style="color:#ff6b81;">¥${totalDebt.toLocaleString()}</strong>
+      </div>
+      <button class="mg-btn green" id="colPayBtn" ${s.walletYen < demand ? 'disabled' : ''}>💴 ¥${demand.toLocaleString()} を払って追い返す（残債減少）</button>
+      <button class="mg-btn gold" id="colAskParentBtn">📞 親に泣きついて ¥${demand.toLocaleString()} を借りて払う（信用度 ${rpg.momTrust}%）</button>
+      <button class="mg-btn dark" id="colDogezaBtn">🙇 土下座して先延ばしを頼む（正気-18% / 遅延利息+¥30,000）</button>
+      <button class="mg-btn red" id="colBankruptBtn">⚖️ もう無理だ…自己破産を申し立てる</button>
+    `, (box, close) => {
+      box.querySelector('#colPayBtn').addEventListener('click', () => {
+        s.walletYen -= demand;
+        let rem = demand;
+        for (const key of ['yamikinDebt', 'rentArrears', 'consumer1Debt', 'consumer2Debt', 'junDebt', 'settledDebt']) {
+          if (rem <= 0) break;
+          const d = Math.min(s[key] || 0, rem);
+          s[key] = (s[key] || 0) - d;
+          rem -= d;
+        }
+        core.sfx.cashCount();
+        addDiary(`借金取り・鬼頭に ¥${demand.toLocaleString()} を支払い追い返した`);
+        showToast(`💴 鬼頭「チッ…次は遅れるなよ」(残債 -¥${demand.toLocaleString()})`);
+        core.persist(true);
+        renderHub();
+        close();
+        checkSpecialEndings();
+      });
+
+      box.querySelector('#colAskParentBtn').addEventListener('click', () => {
+        const okChance = (rpg.momTrust / 100) * 0.85 - rpg.parentLoansTaken * 0.18 + (rpg.commu / 300);
+        if (rpg.parentsBanDays <= 0 && Math.random() < okChance) {
+          rpg.momTrust = clamp100(rpg.momTrust - 25);
+          rpg.parentLoansTaken += 1;
+          let rem = demand;
+          for (const key of ['yamikinDebt', 'rentArrears', 'consumer1Debt', 'consumer2Debt', 'junDebt', 'settledDebt']) {
+            if (rem <= 0) break;
+            const d = Math.min(s[key] || 0, rem);
+            s[key] = (s[key] || 0) - d;
+            rem -= d;
+          }
+          core.sfx.cashCount();
+          core.shiftPsyche(-6, -4);
+          addDiary(`鬼頭の取り立てで親に泣きつき、¥${demand.toLocaleString()}を借りて凌いだ…(親の信用-25)`);
+          showToast(`📞 母「これで最後よ順ちゃん…」 ¥${demand.toLocaleString()}送金で危機回避！`);
+          core.persist(true);
+          renderHub();
+          close();
+          checkSpecialEndings();
+        } else {
+          rpg.momTrust = clamp100(rpg.momTrust - 12);
+          rpg.parentsBanDays = Math.max(rpg.parentsBanDays, 5);
+          s.junDebt += 30000;
+          core.shiftPsyche(-22, 6);
+          core.sfx.puchun();
+          addDiary('📞 取り立て時に親へ電話したが「もう1円も貸せない！」と断られた…遅延利息+¥30,000');
+          showToast('💢 父「自業自得だ！一円も貸さん！」→ 鬼頭に胸ぐらを掴まれ遅延利息+¥30,000!!');
+          core.persist(true);
+          renderHub();
+          close();
+        }
+      });
+
+      box.querySelector('#colDogezaBtn').addEventListener('click', () => {
+        s.junDebt += 30000;
+        core.shiftPsyche(-18, 5);
+        shiftSocialStats(0, -4);
+        core.sfx.puchun();
+        addDiary('借金取りに玄関で土下座…遅延利息 +¥30,000＆正気-18%');
+        showToast('🙇 鬼頭「次払えねぇとハローズに乗り込むぞ！」(遅延利息 +¥30,000)');
+        core.persist(true);
+        renderHub();
+        close();
+      });
+
+      box.querySelector('#colBankruptBtn').addEventListener('click', () => {
+        close();
+        closeSubView();
+        core.doBankruptcy();
+      });
+    });
+  }
+
+  // =========================================================
+  // ⚖️ DAY 60 FINAL DEADLINE JUDGMENT!
+  // =========================================================
+  function openDeadlineJudgmentModal() {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const totalDebt = core.getTotalDebt();
+    if (totalDebt <= 0) return;
+
+    const canParentBailout = rpg.momTrust >= 70 && totalDebt <= 500000 && rpg.parentsBanDays <= 0;
+    core.sfx.init();
+    core.sfx.doorKnock();
+
+    openEventModal('threat', `
+      <div class="rpg-ev-kicker">🚨 DAY ${DEADLINE_DAY} — 最終返済期限タイムアップ!!</div>
+      <div class="rpg-ev-title">⚖️ 60日経過…借金を返し終えられなかった</div>
+      <div class="rpg-ev-body">
+        約束の60日目が訪れた。だが順ちゃんの借金はまだ <strong style="color:#ff4d6d;">¥${totalDebt.toLocaleString()}</strong> 残っている。<br><br>
+        玄関の前には取り立て屋・鬼頭と、黒いワンボックスカーが停まっている。<br>
+        「時間切れだ順ちゃん。さぁ、どうやってケジメをつけるんだ？」
+      </div>
+      <button class="mg-btn gold" id="dlParentBtn">📞 最後の頼み…両親に頭を下げて肩代わりを頼む<br><small style="opacity:0.85;">${canParentBailout ? '親の信用OK＆残債50万以下！助けてもらえるかも…' : '信用不足or残債過多…断られる可能性大!!'}</small></button>
+      <button class="mg-btn cyan" id="dlBankruptBtn">⚖️ 観念して「自己破産」を申し立てる<br><small style="opacity:0.85;">全借金免責 → 30日後の運命の帰り道へ</small></button>
+      <button class="mg-btn red" id="dlNumaBtn">🕳️ 黒服に連行され裏パチンコ『沼』で一発逆転に賭ける<br><small style="opacity:0.85;">300万円制覇で生還 ／ 玉切れで地下強制労働END</small></button>
+    `, (box, close) => {
+      box.querySelector('#dlParentBtn').addEventListener('click', () => {
+        if (canParentBailout) {
+          s.junDebt = 0; s.consumer1Debt = 0; s.consumer2Debt = 0; s.yamikinDebt = 0; s.settledDebt = 0; s.rentArrears = 0;
+          close();
+          core.unlockEnding(
+            'end_parents_bailout',
+            '🏡 両親の愛・肩代わり＆実家軟禁（ビターEND）',
+            `期限のDAY 60、泣きついた順ちゃんの前で父は無言で通帳を差し出し、母は涙を流した。<br>残債 <strong>¥${totalDebt.toLocaleString()}</strong> は両親が肩代わりして完済してくれた。スマホは解約され、実家の部屋で一生頭が上がらない生活が始まるが……もう一度やり直すチャンスをもらえたのだ。`,
+            'bitter-box',
+            true
+          );
+        } else {
+          core.sfx.puchun();
+          box.querySelector('#dlParentBtn').disabled = true;
+          box.querySelector('#dlParentBtn').innerHTML = '❌ 父「ふざけるな!! もうお前には1円も貸せん!! 自分で責任を取れ!!」';
+          showToast('💔 両親に完全に突き放された…自己破産か『沼』しかない!!');
+        }
+      });
+
+      box.querySelector('#dlBankruptBtn').addEventListener('click', () => {
+        close();
+        closeSubView();
+        core.doBankruptcy();
+      });
+
+      box.querySelector('#dlNumaBtn').addEventListener('click', () => {
+        close();
+        closeSubView();
+        if (s.walletYen < 2500) s.walletYen = 2500;
+        core.openNuma();
+      });
+    });
+  }
+
+  // Playful random street happenings!
+  function maybeTriggerRandomHappening() {
+    if (Math.random() > 0.22) return;
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const r = Math.random();
+    if (r < 0.16) {
+      s.walletYen += 100;
+      addDiary('🪙 自販機の下で100円玉を拾った!! (+¥100)');
+      showToast('🪙 自販機の下で¥100拾った！「うまい棒が買える…」');
+    } else if (r < 0.32) {
+      if (rpg.commu >= 45) {
+        core.shiftPsyche(8, -2);
+        shiftSocialStats(2, 2);
+        addDiary('👋 大手内定の元同級生と遭遇！堂々と挨拶できて自信がついた！(コミュ+2)');
+        showToast('👋 リア充同級生と遭遇したが普通に挨拶できた！自信UP！');
+      } else {
+        core.shiftPsyche(-9, 3);
+        addDiary('😰 リア充の同級生とすれ違い、目を逸らして早歩きで逃げた…(正気-9%)');
+        showToast('😰 陽キャ同級生とすれ違い目を逸らして逃亡…(正気-9%)');
+      }
+    } else if (r < 0.48) {
+      const umbrella = Math.min(s.walletYen, 500);
+      s.walletYen -= umbrella;
+      addDiary(`☔ 突然のゲリラ豪雨！ビニール傘代 (-¥${umbrella})`);
+      showToast(`☔ 突然の雨！ビニール傘代 -¥${umbrella}…`);
+    } else if (r < 0.64) {
+      s.heldPrizes.bronze200 = (s.heldPrizes.bronze200 || 0) + 1;
+      addDiary('✨ パーカーのポケットから換金し忘れた特殊景品(銅¥200)を発見！');
+      showToast('✨ ポケットから忘れた銅景品(¥200)が出てきた！');
+    } else if (r < 0.80) {
+      rpg.hp = clampHp(rpg.hp + 10);
+      addDiary('🍱 スーパーの半額弁当タイムに奇跡の勝利！(HP+10)');
+      showToast('🍱 半額シール弁当争奪戦に勝利！HP+10！');
+    } else {
+      core.shiftPsyche(-4, 6);
+      addDiary('📱 SNSで他人の「1kでLT5万発出たw」を見て脳が焼かれた(依存+6%)');
+      showToast('📱 SNSで他人の5万発報告を見てしまい脳が焼かれた…(依存+6%)');
+    }
+  }
+
+  function checkSpecialEndings() {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const totalDebt = core.getTotalDebt();
+
+    if (totalDebt <= 0 && s.walletYen >= 2000000 && s.addiction >= 90 && !s.unlockedEndings.end_pro_gambler) {
+      core.unlockEnding(
+        'end_pro_gambler',
+        '🃏 裏カジノ＆万舟の帝王',
+        '借金100万円を完済してもなお、順ちゃんのギャンブルは止まらなかった。<br>パチンコ・スロット・万舟・裏カジノで資産¥2,000,000を突破。社会不適合のまま裏社会で「伝説のドパ王」として君臨した。',
+        'gold-box',
+        true
+      );
+      return true;
+    }
+
+    if (totalDebt <= 0 && !s.unlockedEndings.end_debt_free) {
+      const careerLabel = (CAREERS[rpg.career] || CAREERS.student).label;
+      core.unlockEnding(
+        'end_debt_free',
+        '👑 借金100万円 完済達成!!',
+        `60日間の期限内に、貯金ゼロ・借金100万円・コミュ障のどん底から完全生還した!!<br>到達日数: <strong>DAY ${s.day}</strong> ／ 現在の身分: <strong>${careerLabel}</strong>（コミュ力 ${rpg.commu} / 社会適応 ${rpg.social}）。<br>……もっとも、完済祝いに「1kだけパチ屋行くか」と呟いたのはご愛嬌だ。`,
+        'gold-box',
+        true
+      );
+      return true;
+    }
+
+    if (rpg.career === 'regular' && !s.unlockedEndings.end_social_reborn) {
+      core.unlockEnding(
+        'end_social_reborn',
+        '👔 コミュ障克服!! 念願の正社員昇格!!',
+        '重度のコミュ障・社会不適合者だった順ちゃんが、鏡の前での練習とハローズ夜勤を乗り越え、ついに正社員面接を突破した!!<br>月収は<strong>¥220,000</strong>へ大幅アップ！このまま借金100万円完済を目指せ！（※続行プレイ可能）',
+        'gold-box',
+        true
+      );
+      return true;
+    }
+
+    if (rpg.career === 'halows_mgr' && !s.unlockedEndings.end_halows_boss) {
+      core.unlockEnding(
+        'end_halows_boss',
+        '🛒 ハローズ深夜の守護神（正社員副店長）',
+        '大学ではなく深夜スーパーの現場で才能を開花させた順ちゃん！<br>ハローズ正社員副店長へ昇格し月収¥240,000に！安定した収入で借金100万円完済が現実味を帯びてきた！（※続行プレイ可能）',
+        'bitter-box',
+        true
+      );
+      return true;
+    }
+
+    if (rpg.career === 'student' && s.day >= 30 && rpg.credits < 50 && !s.unlockedEndings.end_expelled) {
+      rpg.career = 'freeter';
+      core.unlockEnding(
+        'end_expelled',
+        '🎓 単位不足・大学除籍（フリーター転落）',
+        `DAY 30の単位審査で取得単位が ${rpg.credits}単位（必要50単位）に届かず除籍処分に…<br>だが人生は終わらない！今後は「大学中退フリーター（月収12万円）」として、コミュ障を克服し正社員や借金100万完済を目指せる！`,
+        'blood-box',
+        true
+      );
+      return true;
+    }
+    return false;
+  }
+
+  function advanceTimeSlot(steps = 1, options = {}) {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const { skipHospitalCheck = false, skipHappening = false } = options;
+    let dayRolled = false;
+    let morningNotes = [];
+
+    for (let i = 0; i < steps; i++) {
+      rpg.timeSlot += 1;
+      if (rpg.timeSlot >= TIME_SLOTS.length) {
+        rpg.timeSlot = 0;
+        s.day += 1;
+        s.clockMin = 600;
+        s.todayBallsDelta = 0;
+        dayRolled = true;
+        if (s.blacklistDaysLeft > 0) s.blacklistDaysLeft -= 1;
+        if (rpg.pocketCooldown > 0) rpg.pocketCooldown -= 1;
+        if (rpg.parentLoanCooldown > 0) rpg.parentLoanCooldown -= 1;
+        if (rpg.parentsBanDays > 0) rpg.parentsBanDays -= 1;
+        if (rpg.parlorHeat > 0) rpg.parlorHeat = Math.max(0, rpg.parlorHeat - 6);
+
+        morningNotes = [];
+        if (rpg.momFoodDays > 0) {
+          rpg.momFoodDays -= 1;
+          rpg.hp = clampHp(rpg.hp + 8);
+          morningNotes.push(`🍱 実家のタッパーおかずで食費¥0! (残${rpg.momFoodDays}日)`);
+        } else {
+          const living = 1000;
+          if (s.walletYen >= living) {
+            s.walletYen -= living;
+            morningNotes.push(`🍜 食費・雑費 -¥${living.toLocaleString()}`);
+          } else {
+            s.sanity = Math.max(0, s.sanity - 8);
+            rpg.hp = clampHp(rpg.hp - 12);
+            morningNotes.push('⚠️ 食費不足で空腹…(HP-12 / 正気-8%)');
+          }
+        }
+
+        if (s.day > 1 && (s.day - 1) % 15 === 0) {
+          const halfPay = Math.round(getMonthlyIncome(rpg) / 2);
+          s.walletYen += halfPay;
+          core.sfx.cashCount();
+          morningNotes.push(`💵 給料日(半月分) +¥${halfPay.toLocaleString()} 振込!!`);
+        }
+
+        if (s.day > 1 && (s.day - 1) % 7 === 0) {
+          const rent = 38000;
+          if (s.walletYen >= rent) {
+            s.walletYen -= rent;
+            morningNotes.push(`🏠 ボロアパート家賃支払い -¥${rent.toLocaleString()}`);
+          } else {
+            const lack = rent - s.walletYen;
+            s.walletYen = 0;
+            s.rentArrears += lack;
+            s.sanity = Math.max(0, s.sanity - 14);
+            morningNotes.push(`⚠️ 家賃滞納 +¥${lack.toLocaleString()}!! 大家から督促`);
+          }
+          if (s.junDebt > 0) {
+            const intr = Math.round(s.junDebt * 0.012);
+            s.junDebt += intr;
+            morningNotes.push(`💳 借金週利(1.2%) +¥${intr.toLocaleString()}`);
+          }
+        }
+
+        if (s.yamikinDebt > 0 && s.day % 3 === 0) {
+          const yInt = Math.round(s.yamikinDebt * 0.10);
+          s.yamikinDebt += yInt;
+          s.sanity = Math.max(0, s.sanity - 12);
+          morningNotes.push(`👹 ヤミ金トイチ利息 +¥${yInt.toLocaleString()}!!`);
+        }
+
+        rpg.hp = clampHp(rpg.hp + 14);
+        addDiary(`DAY${s.day} 朝起床 (${morningNotes.join(' / ')})`);
+      }
+    }
+
+    if (!dayRolled && !skipHappening) maybeTriggerRandomHappening();
+
+    if (!skipHospitalCheck && rpg.hp <= 0) {
+      rpg.hp = 45;
+      const med = Math.min(s.walletYen, 6000);
+      s.walletYen -= med;
+      s.sanity = Math.max(0, s.sanity - 10);
+      addDiary(`過労で倒れた！診療代 -¥${med.toLocaleString()}`);
+      showToast(`🚑 体力0で倒れた！病院代 -¥${med.toLocaleString()}…`);
+    }
+
+    core.persist(true);
+    core.syncAll();
+    renderHub();
+
+    if (checkSpecialEndings()) return;
+
+    if (dayRolled) {
+      const totalDebt = core.getTotalDebt();
+      if (s.day >= DEADLINE_DAY && totalDebt > 0) {
+        closeSubView();
+        openDeadlineJudgmentModal();
+      } else {
+        showMorningWakeup(morningNotes, () => {
+          if (totalDebt > 0 && s.day % 10 === 0 && s.day < DEADLINE_DAY) {
+            openCollectorThreatModal();
+          }
+        });
+      }
+    }
+  }
+
+  function getJunAvatarSVG(s, rpg, size = 52) {
+    let eyeMode = 'normal';
+    let mouth = 'M 22 38 Q 27 40 32 38';
+    let sweat = false;
+    let glow = '#60a5fa';
+    const isSuit = rpg.career === 'regular' || rpg.career === 'halows_mgr';
+
+    if (s.addiction >= 75) {
+      eyeMode = 'dopa';
+      mouth = 'M 21 37 Q 27 44 33 37';
+      glow = '#ff2a85';
+    } else if (s.sanity <= 35 || rpg.hp <= 25 || rpg.commu < 20) {
+      eyeMode = 'tired';
+      mouth = 'M 22 40 Q 27 36 32 40';
+      sweat = true;
+      glow = '#f97316';
+    } else if (core.getTotalDebt() <= 0 || isSuit) {
+      eyeMode = 'happy';
+      mouth = 'M 21 36 Q 27 43 33 36';
+      glow = '#ffd24c';
+    }
+
+    const eyes = eyeMode === 'dopa'
+      ? `<circle cx="20" cy="27" r="4" fill="#fff"/><circle cx="20" cy="27" r="2.1" fill="#ff1e42"/><circle cx="34" cy="27" r="4" fill="#fff"/><circle cx="34" cy="27" r="2.1" fill="#ff1e42"/>`
+      : eyeMode === 'tired'
+      ? `<circle cx="19" cy="28" r="2" fill="#1e293b"/><circle cx="33" cy="28" r="2" fill="#1e293b"/><path d="M16 32 Q20 34 23 32" stroke="#64748b" stroke-width="1.2" fill="none"/><path d="M30 32 Q34 34 37 32" stroke="#64748b" stroke-width="1.2" fill="none"/>`
+      : eyeMode === 'happy'
+      ? `<path d="M16 28 Q20 23 24 28" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/><path d="M30 28 Q34 23 38 28" stroke="#1e293b" stroke-width="2.2" fill="none" stroke-linecap="round"/>`
+      : `<circle cx="20" cy="27" r="2.4" fill="#1e293b"/><circle cx="34" cy="27" r="2.4" fill="#1e293b"/>`;
+
+    const outfit = isSuit
+      ? `<path d="M9 54 C11 43 18 40 27 40 C36 40 43 43 45 54 Z" fill="#1e293b"/><path d="M23 41 L27 52 L31 41 Z" fill="#fff"/><path d="M26 43 L28 43 L27.5 52 L26.5 52 Z" fill="#ef4444"/>`
+      : `<path d="M9 54 C11 43 18 40 27 40 C36 40 43 43 45 54 Z" fill="#334155"/><path d="M21 41 L27 48 L33 41" fill="none" stroke="#94a3b8" stroke-width="1.6"/>`;
+
+    return `
+      <svg viewBox="0 0 54 54" width="${size}" height="${size}" aria-hidden="true">
+        <defs><radialGradient id="jg${size}" cx="50%" cy="35%" r="65%"><stop offset="0%" stop-color="${glow}" stop-opacity="0.38"/><stop offset="100%" stop-color="#0d0a1a" stop-opacity="0"/></radialGradient></defs>
+        <rect width="54" height="54" fill="url(#jg${size})"/>
+        ${outfit}
+        <circle cx="27" cy="28" r="13.5" fill="#fde2c4"/>
+        <path d="M12 27 C12 13 20 9 28 9 C37 9 42 15 42 27 C39 20 35 18 31 20 C27 16 21 17 17 22 Z" fill="#1e1b2e"/>
+        ${eyes}
+        <path d="${mouth}" stroke="#7c2d12" stroke-width="2" fill="none" stroke-linecap="round"/>
+        ${sweat ? '<path d="M40 19 Q43 24 40 26 Q37 24 40 19 Z" fill="#38bdf8"/>' : ''}
+      </svg>`;
+  }
+
+  function getJunSpeech(s, rpg) {
+    const debt = core.getTotalDebt();
+    const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
+    if (debt <= 0) return '「借金100万円完済した!! 60日間の地獄をよく生き延びた俺…！」';
+    if (daysLeft <= 10) return `「ヤバい…最終返済期限まであと${daysLeft}日しかない!! 親に借りるか、大勝負に出るか、破産か…」`;
+    if (s.walletYen < 1000) return '「貯金ゼロ、財布もスッカラカン…実家で親に頼るか、ハローズ夜勤に入るしかねぇ…」';
+    if (rpg.commu < 20 && rpg.social < 25) return '「月収10万・借金100万・期限60日。コミュ障を克服して正社員を目指すか、ギャンブルで一発返すか…」';
+    if (rpg.career === 'regular' || rpg.career === 'halows_mgr') return `「正社員で月収¥${(getMonthlyIncome(rpg) / 1000).toFixed(0)}万!! だが給料が入るとパチ屋のネオンが眩しく見える…」`;
+    if (s.day % 10 === 7) return '「今日7のつく日だぞ!! 期限まであと' + daysLeft + '日、NIKKO十日市店で極源LT引いて一発逆転するか!?」';
+    return `「返済期限あと${daysLeft}日（10日ごとに鬼頭の取り立てあり）。まずは街のどこへ移動しようか…」`;
+  }
+
+  function renderHub() {
+    if (!core) return;
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    const slot = TIME_SLOTS[rpg.timeSlot] || TIME_SLOTS[0];
+    const totalDebt = core.getTotalDebt();
+    const isEv7 = s.day % 10 === 7;
+    const careerObj = CAREERS[rpg.career] || CAREERS.student;
+    const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
+    const nextCollector = 10 - (s.day % 10);
+
+    const dayBadge = document.getElementById('rpgDayBadge');
+    dayBadge.textContent = `${slot.icon} DAY${s.day}/${DEADLINE_DAY} ${slot.label}${isEv7 ? ' 🔥7の日' : ''}`;
+    dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
+
+    document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
+    const debtEl = document.getElementById('rpgDebtVal');
+    debtEl.textContent = totalDebt <= 0 ? '完済🎉' : `借¥${(totalDebt / 1000).toFixed(0)}k`;
+    debtEl.className = 'rpg-debt' + (totalDebt <= 0 ? ' zero' : '');
+
+    document.getElementById('rpgHpTxt').textContent = `${rpg.hp}`;
+    document.getElementById('rpgHpBar').style.width = `${rpg.hp}%`;
+    document.getElementById('rpgSanityTxt').textContent = `${s.sanity}%`;
+    document.getElementById('rpgSanityBar').style.width = `${s.sanity}%`;
+    document.getElementById('rpgAddictTxt').textContent = `${s.addiction}%`;
+    document.getElementById('rpgAddictBar').style.width = `${s.addiction}%`;
+    document.getElementById('rpgCommuTxt').textContent = `${rpg.commu}`;
+    document.getElementById('rpgCommuBar').style.width = `${rpg.commu}%`;
+    document.getElementById('rpgSocialTxt').textContent = `${rpg.social}`;
+    document.getElementById('rpgSocialBar').style.width = `${rpg.social}%`;
+
+    const credHead = document.getElementById('rpgCreditLbl');
+    if (rpg.career === 'student') {
+      credHead.textContent = '🎓単位';
+      document.getElementById('rpgCreditTxt').textContent = `${rpg.credits}/50`;
+      document.getElementById('rpgCreditBar').style.width = `${Math.min(100, (rpg.credits / 50) * 100)}%`;
+    } else {
+      credHead.textContent = '💴月収';
+      document.getElementById('rpgCreditTxt').textContent = `¥${Math.round(careerObj.monthly / 10000)}万`;
+      document.getElementById('rpgCreditBar').style.width = `${Math.min(100, (careerObj.monthly / 250000) * 100)}%`;
+    }
+
+    const avEl = document.getElementById('junAvatarBox');
+    if (avEl) {
+      const mood = s.addiction >= 75 ? 'dopa' : (s.sanity <= 35 || rpg.hp <= 25) ? 'tired' : 'normal';
+      avEl.innerHTML = window.__JUN_AVATAR
+        ? window.__JUN_AVATAR.renderFullBodySVG(window.__JUN_AVATAR.getAvatar(s), mood, 36, 44)
+        : getJunAvatarSVG(s, rpg, 40);
+    }
+    document.getElementById('junNameTxt').textContent = `順ちゃん｜${careerObj.label}`;
+    document.getElementById('junSubBadges').textContent = `月収${Math.round(careerObj.monthly / 10000)}万 ⏳残${daysLeft}日`;
+    document.getElementById('junSpeechText').textContent = getJunSpeech(s, rpg);
+
+    const paidRatio = Math.max(0, Math.min(100, Math.round(((INITIAL_DEBT - totalDebt) / INITIAL_DEBT) * 100)));
+    const dgPct = document.getElementById('debtGoalPct');
+    if (dgPct) dgPct.textContent = totalDebt <= 0 ? '100% 完済!!' : `残 ¥${totalDebt.toLocaleString()} (${paidRatio}%)`;
+    const dgFill = document.getElementById('debtGoalFill');
+    if (dgFill) dgFill.style.width = `${paidRatio}%`;
+    const daysRent = 7 - ((s.day - 1) % 7);
+    const daysPay = 15 - ((s.day - 1) % 15);
+    const dgSub = document.getElementById('debtGoalSub');
+    if (dgSub) dgSub.textContent = `🚨取り立てあと${nextCollector}日 ｜ 給料日あと${daysPay}日 ｜ 家賃あと${daysRent}日${rpg.momFoodDays > 0 ? ` ｜ 🍱食費無料${rpg.momFoodDays}日` : ''}`;
+
+    const pachiOpen = rpg.timeSlot <= 3;
+    const univOpen = rpg.timeSlot <= 2 && rpg.career === 'student';
+    const horseOpen = rpg.timeSlot <= 2;
+    const boatOpen = rpg.timeSlot <= 3;
+    const casinoOpen = rpg.timeSlot >= 3;
+    const halowsNight = rpg.timeSlot >= 3;
+    const parentsOpen = rpg.timeSlot <= 3 && rpg.parentsBanDays <= 0;
+    const careerOpen = rpg.timeSlot <= 2;
+
+    const bannedDays = Math.max(0, (rpg.parlorBanUntilDay || 0) - s.day);
+    const pachiTag = bannedDays > 0
+      ? `🚫 出禁(残${bannedDays}日)`
+      : pachiOpen
+        ? (isEv7 ? '🔥7の日 12台激アツ' : '営業中(12台)')
+        : '閉店中(深夜)';
+    const pachiCls = bannedDays > 0 ? 'off' : (pachiOpen ? (isEv7 ? 'hot' : 'open') : 'off');
+    setLocCard('locPachinko', pachiOpen && bannedDays === 0, pachiTag, pachiCls);
+    setLocCard('locKoban', true, rpg.arrestCount > 0 ? `🚔 前科${rpg.arrestCount}犯/警戒${rpg.parlorHeat}%` : (rpg.parlorHeat >= 40 ? `⚠️ 警戒度${rpg.parlorHeat}%` : '24h 地域パトロール'), rpg.parlorHeat >= 50 || rpg.arrestCount > 0 ? 'hot' : 'open');
+    setLocCard('locHorse', horseOpen, horseOpen ? 'G1発走中' : 'レース終了', horseOpen ? 'open' : 'off');
+    setLocCard('locBoat', boatOpen, boatOpen ? (rpg.timeSlot === 3 ? 'ナイター開催' : '開催中') : 'ナイター終了', boatOpen ? 'open' : 'off');
+    setLocCard('locCasino', true, casinoOpen ? '🔥裏営業中' : '🍄3Dポーカー営業', casinoOpen ? 'hot' : 'open');
+    setLocCard('locHalows', true, halowsNight ? '🔥夜勤1.3倍!' : '早出シフト', halowsNight ? 'hot' : 'open');
+    setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? (rpg.pocketCooldown <= 0 ? '💴お小遣い/借入' : '親借入/発掘') : '就寝中'), parentsOpen ? (rpg.pocketCooldown <= 0 ? 'hot' : 'open') : 'off');
+    setLocCard('locCareer', careerOpen, careerOpen ? (rpg.career === 'regular' || rpg.career === 'halows_mgr' ? '🏢本業出勤' : '👔面接/中退') : '受付終了(夜)', careerOpen ? 'open' : 'off');
+    setLocCard('locUniv', univOpen, rpg.expelledByCrime ? '🚨懲戒除籍済' : (rpg.career !== 'student' ? '中退済' : (univOpen ? `単位${rpg.credits}/50` : '閉門(夜)')), univOpen ? 'open' : 'off');
+    setLocCard('locHome', true, `👗着替 🧻×${rpg.tissues}`, 'open');
+  }
+
+  function setLocCard(id, enabled, tagText, tagClass) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('closed', !enabled);
+    const tag = el.querySelector('.loc-tag');
+    if (tag) { tag.textContent = tagText; tag.className = `loc-tag ${tagClass}`; }
+  }
+
+  function openSubView(title, renderFn, cleanupFn = null) {
+    closeSubView();
+    const view = document.getElementById('rpgSubView');
+    const titleEl = document.getElementById('subViewTitle');
+    const metaEl = document.getElementById('subViewMeta');
+    const bodyEl = document.getElementById('subViewBody');
+    const s = core.getSave();
+
+    // Auto-select custom game typography per scene!
+    let fontCls = 'font-pop';
+    if (/スロット|競馬|競艇|ドパロワ|3D|パチスロ|NIKKO|大工の順源/.test(title)) fontCls = 'font-arcade';
+    else if (/ハローズ/.test(title)) fontCls = 'font-flyer';
+    else if (/黒薔薇|カジノ/.test(title)) fontCls = 'font-luxury';
+    else if (/返済|金融|日記|交番/.test(title)) fontCls = 'font-drama';
+
+    titleEl.className = `sub-title ${fontCls}`;
+    titleEl.textContent = title;
+    metaEl.textContent = `¥${s.walletYen.toLocaleString()}`;
+    bodyEl.innerHTML = '';
+    activeSubCleanup = cleanupFn;
+    view.classList.add('open');
+    renderFn(bodyEl, () => {
+      metaEl.textContent = `¥${core.getSave().walletYen.toLocaleString()}`;
+      renderHub();
+    });
+  }
+
+  function syncTownBgm() {
+    if (!core || !core.sfx || !core.sfx.playSceneBgm) return;
+    const slot = ensureRpgState(core.getSave()).timeSlot || 0;
+    core.sfx.playSceneBgm(slot >= 2 ? 'town_night' : 'town_day');
+  }
+
+  function closeSubView() {
+    if (typeof activeSubCleanup === 'function') {
+      try { activeSubCleanup(); } catch (_) {}
+      activeSubCleanup = null;
+    }
+    const view = document.getElementById('rpgSubView');
+    if (view) view.classList.remove('open');
+    renderHub();
+    syncTownBgm();
+  }
+
+  function enterPachinkoCabinet(machine) {
+    const rpg = ensureRpgState(core.getSave());
+    if (rpg.timeSlot > 3) { showToast('🌙 NIKKO十日市店は22:45で閉店中！'); return; }
+    window.__JUN_PACHI_MACHINE = machine || null;
+    if (machine && core.setCurrentSpinCount) core.setCurrentSpinCount(machine.curSpin || 0);
+    closeSubView();
+    core.sfx.init();
+    if (core.sfx.stopSceneBgm) core.sfx.stopSceneBgm();
+    document.getElementById('rpgShell').classList.add('hidden');
+    core.resizeCanvas();
+    core.syncAll();
+    const label = machine ? `${machine.no}番台(${machine.name})` : 'パチンコ台';
+    addDiary(`NIKKO十日市店 ${label} に着席！`);
+    showToast(`💺 ${label} に着席！`);
+  }
+
+  function returnFromPachinkoHall() {
+    core.stopAllAuto();
+    core.sfx.setBgm('none');
+    travelTo('🗺️', '街マップ', () => {
+      document.getElementById('rpgShell').classList.remove('hidden');
+      advanceTimeSlot(1);
+      syncTownBgm();
+      showToast('🚪 NIKKO十日市店を退店し、街へ戻った');
+    });
+  }
+
+  // =========================================================
+  // 🚔 ドパ交番 (防犯警戒度・前科・更生相談)
+  // =========================================================
+  function openKobanView() {
+    openSubView('🚔 ドパ交番 (防犯・生活安全課)', (body, refreshMeta) => {
+      const render = () => {
+        const s = core.getSave();
+        const r = ensureRpgState(s);
+        const banLeft = Math.max(0, (r.parlorBanUntilDay || 0) - s.day);
+        const prayedToday = r.kobanPrayDay === s.day;
+        body.innerHTML = `
+          <div class="mg-card" style="border-color:rgba(96,165,250,0.55);background:linear-gradient(180deg,#0f172a,#1e293b);">
+            <div style="font-size:13px;font-weight:900;color:#93c5fd;">👮 巡査「おい順ちゃん、パチ屋で変なマネしてないだろうな？」</div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px;">
+              <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:#94a3b8;">👁️ パチ屋 防犯警戒度</div>
+                <div style="font-size:18px;font-weight:900;color:${r.parlorHeat >= 60 ? '#ff6b81' : r.parlorHeat >= 30 ? '#fbbf24' : '#5ef29d'};">${r.parlorHeat}%</div>
+              </div>
+              <div style="background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;padding:8px;text-align:center;">
+                <div style="font-size:10px;color:#94a3b8;">🚨 逮捕歴 (2犯で実刑ED!)</div>
+                <div style="font-size:18px;font-weight:900;color:${r.arrestCount > 0 ? '#ff6b81' : '#5ef29d'};">${r.arrestCount}犯</div>
+              </div>
+            </div>
+            <div style="font-size:11px;color:#cbd5e1;line-height:1.55;margin-top:4px;">
+              ・NIKKO十日市店 出禁状況：<strong>${banLeft > 0 ? `🚫 出禁中（あと${banLeft}日）` : '✅ 入店可能'}</strong><br>
+              ・大学懲戒処分歴：<strong>${r.expelledByCrime ? '🚨 ゴト/器物損壊で懲戒除籍済' : 'なし'}</strong><br>
+              <span style="color:#fda4af;font-size:10.5px;">※台パン・磁石ゴト・体感器ゴトが発覚すると、所持金・玉・メダル・景品全没収＋損害賠償¥30万＋大学即時除籍＋10日間出禁となります！</span>
+            </div>
+          </div>
+
+          <div class="mg-card">
+            <button class="mg-btn cyan" id="kobanRehabBtn" ${prayedToday ? 'disabled' : ''}>
+              🙇 お巡りさんに更生を誓い、街のゴミ拾いをする<br>
+              <small style="opacity:0.88;">${prayedToday ? '本日は実施済み（また明日！）' : '防犯警戒度 -25% / 社会適応 +3 / 体力 -10'}</small>
+            </button>
+          </div>
+        `;
+        const btn = body.querySelector('#kobanRehabBtn');
+        if (btn && !prayedToday) {
+          btn.addEventListener('click', () => {
+            core.sfx.init();
+            core.sfx.chucker();
+            r.kobanPrayDay = s.day;
+            r.parlorHeat = Math.max(0, r.parlorHeat - 25);
+            r.hp = clampHp(r.hp - 10);
+            shiftSocialStats(1, 3);
+            addDiary('🚔 ドパ交番でゴミ拾い奉仕！防犯警戒度が低下した (-25%)');
+            showToast('👮 巡査「よし、真面目に生きろよ！」警戒度 -25%！');
+            core.persist(false);
+            refreshMeta();
+            render();
+          });
+        }
+      };
+      render();
+    });
+  }
+
+  // =========================================================
+  // 🏡 PARENTS' HOME (お小遣い + 親にお金を借りる/借りられない!)
+  // =========================================================
+  function openParentsView() {
+    const s = core.getSave();
+    const rpg = ensureRpgState(s);
+    if (rpg.parentsBanDays > 0) { showToast(`💢 お父さんに怒られて実家出禁中！（あと${rpg.parentsBanDays}日）`); return; }
+    if (rpg.timeSlot > 3) { showToast('🌙 深夜の実家は両親が寝ている！朝〜夜に帰ろう。'); return; }
+
+    openSubView('🏡 実家 (懐かしい親の家)', (body, refreshMeta) => {
+      let arrived = false;
+      const render = () => {
+        const cur = core.getSave();
+        const r = ensureRpgState(cur);
+        const remainingLoots = ROOM_TREASURES.filter(t => !r.roomLootFound[t.id]);
+
+        if (!arrived) {
+          body.innerHTML = `
+            <div class="mg-card" style="border-color:rgba(253,186,116,0.5);">
+              <div style="font-size:13px;font-weight:900;color:#fdba74;">🚃 実家への帰り方を選ぼう</div>
+              <div style="font-size:11px;color:#cbd5e1;line-height:1.55;">
+                親の信用度: <strong style="color:#ffe285;">${r.momTrust}%</strong> ／ 親からの借入歴: <strong>${r.parentLoansTaken}回</strong><br>
+                信用度が高ければまとまった返済資金を借りられるが、信用を失うと門前払いされる！
+              </div>
+              <button class="mg-btn gold" id="goParentsTrain" ${cur.walletYen < 800 ? 'disabled' : ''}>🚃 電車で普通に帰省 (-¥800)</button>
+              <button class="mg-btn dark" id="goParentsWalk">🚶 金がないので徒歩3時間で帰省 (無料 / HP-26)</button>
+            </div>
+          `;
+          body.querySelector('#goParentsTrain').addEventListener('click', () => {
+            cur.walletYen -= 800; arrived = true; core.sfx.init(); core.sfx.nailClink(); refreshMeta(); render();
+          });
+          body.querySelector('#goParentsWalk').addEventListener('click', () => {
+            r.hp = clampHp(r.hp - 26); arrived = true; showToast('🚶 汗だくで3時間歩いて実家へ到着…'); refreshMeta(); render();
+          });
+          return;
+        }
+
+        const loan50Prob = Math.max(5, Math.min(95, Math.round(r.momTrust * 0.95 - r.parentLoansTaken * 22 + r.commu * 0.25 - cur.addiction * 0.2)));
+        const loan150Prob = Math.max(5, Math.min(85, Math.round(r.momTrust * 0.80 - r.parentLoansTaken * 28 + r.social * 0.30 - cur.addiction * 0.35 - 15)));
+
+        body.innerHTML = `
+          <div class="mg-card" style="border-color:rgba(253,186,116,0.5);">
+            <div style="font-size:12.5px;font-weight:900;color:#fdba74;">🏡 居間 — お母さん「あら順ちゃん！ちゃんと食べてるの？」</div>
+            <div style="font-size:11px;color:#cbd5e1;">
+              親の信用度: <strong style="color:${r.momTrust >= 45 ? '#5ef29d' : '#ff6b81'};">${r.momTrust}%</strong> ／ 親借入歴: <strong>${r.parentLoansTaken}回</strong>
+            </div>
+          </div>
+
+          <div class="mg-card" style="border-color:rgba(255,210,76,0.45);">
+            <div style="font-size:12px;font-weight:900;color:#ffe285;">🙏 両親にお金を借りる（借りられるか／断られるか！）</div>
+            <div class="mg-row2">
+              <button class="mg-btn gold" id="borrowParent50" ${r.parentLoanCooldown > 0 ? 'disabled' : ''}>🙏 ¥50,000借りる<br><small style="opacity:0.85;">成功率 約${loan50Prob}%</small></button>
+              <button class="mg-btn red" id="borrowParent150" ${r.parentLoanCooldown > 0 ? 'disabled' : ''}>🙇 ¥150,000借りる<br><small style="opacity:0.85;">成功率 約${loan150Prob}%</small></button>
+            </div>
+            <div style="font-size:10px;color:#94a3b8;">
+              ${r.parentLoanCooldown > 0 ? `※次の借入相談はあと ${r.parentLoanCooldown}日後` : '※断られると父が激怒し5日間実家出禁＋正気ダウン！成功しても信用が大きく低下します。'}
+            </div>
+          </div>
+
+          <div class="mg-card">
+            <button class="mg-btn green" id="momDinnerBtn">🍛 お母さんの手料理を食う＆タッパーをもらう<br><small style="opacity:0.85;">HP+55 / 正気+22% / 3日間食費無料!! / 親の信用+8</small></button>
+            <button class="mg-btn gold" id="askPocketBtn" ${r.pocketCooldown > 0 ? 'disabled' : ''}>💴 「教科書代が…」とお小遣いをねだる (+¥5k〜20k)</button>
+            <button class="mg-btn cyan" id="talkParentsBtn">💬 親と目を見てちゃんと近況を話す (コミュ+5 / 適応+5 / 信用+15)</button>
+            <button class="mg-btn dark" id="searchOldRoomBtn" ${remainingLoots.length === 0 ? 'disabled' : ''}>🔍 昔の自分の部屋を漁る (残お宝 ${remainingLoots.length}/${ROOM_TREASURES.length})</button>
+          </div>
+        `;
+
+        const tryParentLoan = (amount, probPct) => {
+          core.sfx.init();
+          if (Math.random() * 100 < probPct) {
+            cur.walletYen += amount;
+            r.parentLoansTaken += 1;
+            r.parentLoanCooldown = 7;
+            r.momTrust = clamp100(r.momTrust - (amount >= 150000 ? 35 : 22));
+            core.sfx.cashCount();
+            core.shiftPsyche(-5, -4);
+            addDiary(`🙏 両親に頭を下げて ¥${amount.toLocaleString()} を無利子で借りた…(親の信用低下)`);
+            showToast(`🙏 父「これが最後だぞ…必ず立て直せ」 +¥${amount.toLocaleString()}借りた！`);
+          } else {
+            r.parentsBanDays = 5;
+            r.momTrust = clamp100(r.momTrust - 18);
+            core.shiftPsyche(-16, 4);
+            core.sfx.puchun();
+            addDiary(`💔 両親に ¥${amount.toLocaleString()} の借入を頼んだが激怒され門前払い(5日出禁)`);
+            showToast('💢 父「お前の目を見ればわかる！どうせギャンブルだろ！一円も貸さん!!」(5日間出禁)');
+          }
+          advanceTimeSlot(1);
+          closeSubView();
+        };
+
+        body.querySelector('#borrowParent50').addEventListener('click', () => tryParentLoan(50000, loan50Prob));
+        body.querySelector('#borrowParent150').addEventListener('click', () => tryParentLoan(150000, loan150Prob));
+
+        body.querySelector('#momDinnerBtn').addEventListener('click', () => {
+          r.hp = clampHp(r.hp + 55); r.momFoodDays = Math.max(r.momFoodDays, 3); r.momTrust = clamp100(r.momTrust + 8);
+          core.shiftPsyche(22, -6); core.sfx.chucker();
+          addDiary('実家でお母さんの手料理を爆食い！タッパーおかず3日分ゲット');
+          showToast('🍛 お母さんの手料理うますぎる…！(HP+55 / 3日食費無料)');
+          advanceTimeSlot(1); closeSubView();
+        });
+
+        body.querySelector('#askPocketBtn').addEventListener('click', () => {
+          core.sfx.init();
+          if (r.momTrust < 38 && Math.random() < 0.72) {
+            r.parentsBanDays = 5; r.momTrust = clamp100(r.momTrust - 15);
+            core.shiftPsyche(-15, 4); core.sfx.puchun();
+            addDiary('💢 実家でお小遣いをねだりお父さんにバレて5日間出禁!!');
+            showToast('💢 父「またパチンコ行っただろ!! 帰れ!!」(5日間出禁)');
+            advanceTimeSlot(1); closeSubView(); return;
+          }
+          const amt = r.momTrust >= 75 ? 15000 + Math.floor(Math.random() * 6) * 1000 : r.momTrust >= 50 ? 8000 + Math.floor(Math.random() * 5) * 1000 : 5000;
+          cur.walletYen += amt; r.momTrust = clamp100(r.momTrust - 20); r.pocketCooldown = 5;
+          core.sfx.cashCount(); core.shiftPsyche(-4, 5);
+          addDiary(`実家でお母さんから「内緒よ」とお小遣い +¥${amt.toLocaleString()} をもらった…`);
+          showToast(`💴 お母さん「お父さんには内緒よ…」 +¥${amt.toLocaleString()}!!`);
+          advanceTimeSlot(1); closeSubView();
+        });
+
+        body.querySelector('#talkParentsBtn').addEventListener('click', () => {
+          shiftSocialStats(5, 5); r.momTrust = clamp100(r.momTrust + 15);
+          core.shiftPsyche(10, -4); core.sfx.chucker();
+          addDiary('実家で両親とちゃんと会話した（コミュ力+5 / 社会適応+5 / 信用+15）');
+          showToast('💬 ぎこちないが親と目を見て話せた！コミュ+5 / 適応+5 / 信用+15！');
+          advanceTimeSlot(1); closeSubView();
+        });
+
+        body.querySelector('#searchOldRoomBtn').addEventListener('click', () => {
+          const pick = remainingLoots[0]; if (!pick) return;
+          r.roomLootFound[pick.id] = true; cur.walletYen += pick.yen;
+          core.shiftPsyche(pick.sanity, 0); core.sfx.jackpotFanfare();
+          addDiary(`実家の部屋発掘: ${pick.name} (+¥${pick.yen.toLocaleString()})`);
+          showToast(`🔍 ${pick.msg}`);
+          advanceTimeSlot(1); closeSubView();
+        });
+      };
+      render();
+    });
+  }
+
+  // =========================================================
+  // 👔 CAREER & INTERVIEW BATTLE
+  // =========================================================
+  function openCareerView() {
+    const rpg = ensureRpgState(core.getSave());
+    if (rpg.timeSlot > 2) { showToast('🏢 ハローワーク＆面接センターは夕方で終了！朝〜夕に来よう。'); return; }
+
+    openSubView('👔 キャリア・面接センター', (body, refreshMeta) => {
+      let interview = null;
+      const QUESTIONS = [
+        {
+          q: '面接官「履歴書を見ると大学がほぼ休学・空白期間ですね。何をされていましたか？」',
+          opts: [
+            { text: '「えっ、あ、その…家でドパロワとか…パチンコを少し…」', reqCommu: 0, reqSocial: 0, pts: 0, fb: '面接官の目が凍りついた…' },
+            { text: '「生活費を稼ぐため深夜スーパーでシフトに入っていました」', reqCommu: 22, reqSocial: 20, pts: 2, fb: '面接官「なるほど、生活力はありそうですね」' },
+            { text: '「経済的事情でハローズ夜勤を軸に現場業務を学び、再起の計画を立てていました！」', reqCommu: 45, reqSocial: 40, pts: 4, fb: '面接官「おお、しっかりした受け答えですね!!」' }
+          ]
+        },
+        {
+          q: '面接官「スーパー『ハローズ』の夜勤で身についた強みはありますか？」',
+          opts: [
+            { text: '「ボソボソ…半額シールを貼るのが早いです…（目を逸らす）」', reqCommu: 0, reqSocial: 0, pts: 0, fb: '面接官「もう少し大きい声でお願いできますか…」' },
+            { text: '「深夜帯の品出しと時間管理、基本的な接客対応ができます」', reqCommu: 28, reqSocial: 28, pts: 2, fb: '面接官「地道な継続力は評価できますね」' },
+            { text: '「限られた人員で売場改善と深夜クレーマー対応まで回せるストレス耐性です！」', reqCommu: 52, reqSocial: 48, pts: 4, fb: '面接官「素晴らしい!! 即戦力になりそうです！」' }
+          ]
+        },
+        {
+          q: '面接官（圧迫）「正直、君は社会経験が浅いよね。本当にうちで続けられるの？」',
+          opts: [
+            { text: '「す、すみません…やっぱり無理かもです…」', reqCommu: 0, reqSocial: 0, pts: 0, fb: '面接官「自信がない方はちょっと…」' },
+            { text: '「未熟ですが、まずは遅刻せず毎日出社して仕事を覚えます」', reqCommu: 32, reqSocial: 34, pts: 2, fb: '面接官「誠実さは伝わりました」' },
+            { text: '「はい！背水の陣で借金返済と自立を目指しており、誰より粘り強く食らいつきます!!」', reqCommu: 55, reqSocial: 55, pts: 4, fb: '面接官「その覚悟、買いました!!」' }
+          ]
+        }
+      ];
+
+      const render = () => {
+        const cur = core.getSave();
+        const r = ensureRpgState(cur);
+        const car = CAREERS[r.career] || CAREERS.student;
+
+        if (interview) {
+          const qObj = QUESTIONS[interview.step];
+          body.innerHTML = `
+            <div class="mg-card" style="border-color:#60a5fa;">
+              <div style="font-size:11px;font-weight:900;color:#93c5fd;">👔 ${interview.target === 'halows_mgr' ? 'ハローズ正社員登用面接' : '中小企業・正社員採用面接'} (${interview.step + 1} / 3問目)</div>
+              <div style="font-size:12.5px;font-weight:900;line-height:1.5;color:#fff;">${qObj.q}</div>
+              <div style="font-size:10.5px;color:#fde68a;">💬コミュ力 ${r.commu} ／ 👔社会適応 ${r.social} ／ 獲得点 ${interview.score}</div>
+            </div>
+            <div class="mg-card" id="ivOpts"></div>
+          `;
+          const optBox = body.querySelector('#ivOpts');
+          qObj.opts.forEach((op, idx) => {
+            const locked = r.commu < op.reqCommu || r.social < op.reqSocial;
+            const btn = document.createElement('button');
+            btn.className = 'mg-btn ' + (idx === 2 ? 'gold' : idx === 1 ? 'cyan' : 'dark');
+            btn.disabled = locked; btn.style.textAlign = 'left';
+            btn.innerHTML = `${locked ? `🔒 [要 コミュ${op.reqCommu}/適応${op.reqSocial}] ` : ''}${op.text}`;
+            btn.addEventListener('click', () => {
+              interview.score += op.pts;
+              showToast(op.fb); core.sfx.init(); core.sfx.nailClink();
+              interview.step += 1;
+              if (interview.step >= QUESTIONS.length) {
+                const needScore = interview.target === 'halows_mgr' ? 7 : 8;
+                if (interview.score >= needScore) {
+                  r.career = interview.target;
+                  shiftSocialStats(8, 10); core.shiftPsyche(20, -10); core.sfx.jackpotFanfare();
+                  addDiary(`🎉 面接合格!! ${CAREERS[r.career].label} (月収¥${(CAREERS[r.career].monthly / 10000)}万) へ昇格!!`);
+                  showToast(`🎉 採用内定!! 月収¥${CAREERS[r.career].monthly.toLocaleString()}へ昇格!!`);
+                } else {
+                  r.interviewsFailed += 1;
+                  shiftSocialStats(4, 5); core.shiftPsyche(-10, 2); core.sfx.puchun();
+                  addDiary(`📩 お祈りメール…だが場数でコミュ+4/適応+5 (${interview.score}/${needScore})`);
+                  showToast(`📩 お祈りメール…(${interview.score}/${needScore}) 場数でコミュ+4/適応+5！`);
+                }
+                r.hp = clampHp(r.hp - 18); interview = null;
+                advanceTimeSlot(1); closeSubView();
+              } else render();
+            });
+            optBox.appendChild(btn);
+          });
+          return;
+        }
+
+        const isRegular = r.career === 'regular' || r.career === 'halows_mgr';
+        body.innerHTML = `
+          <div class="mg-card" style="border-color:rgba(96,165,250,0.45);">
+            <div style="font-size:12.5px;font-weight:900;color:#93c5fd;">👔 現在の身分: ${car.label}</div>
+            <div style="font-size:11px;line-height:1.55;color:#cbd5e1;">
+              ${car.desc}<br>
+              💬 コミュ力: <strong>${r.commu}/100</strong> ／ 👔 社会適応: <strong>${r.social}/100</strong>
+            </div>
+          </div>
+
+          ${isRegular ? `
+          <div class="mg-card" style="border-color:#4ade80;">
+            <div style="font-size:12px;font-weight:900;color:#6ee7b7;">🏢 正社員・本業出勤</div>
+            <button class="mg-btn green" id="regularWorkBtn">💼 本業へ出勤してバリバリ働く<br><small style="opacity:0.85;">残業手当 +¥5,500〜¥8,000 / コミュ+3 / 適応+4 / HP-24</small></button>
+          </div>` : `
+          <div class="mg-card">
+            <div style="font-size:12px;font-weight:900;color:#ffe285;">🎯 キャリアチェンジ＆面接チャレンジ</div>
+            <button class="mg-btn gold" id="tryRegularIv">👔 中小企業の正社員面接を受ける (月収22万円!!)</button>
+            <button class="mg-btn cyan" id="tryHalowsIv" ${r.halowsShifts < 3 ? 'disabled' : ''}>🛒 ハローズ正社員副店長試験 (月収24万円!! / 要夜勤${r.halowsShifts}/3回)</button>
+            ${r.career === 'student' ? `<button class="mg-btn red" id="dropoutBtn">📝 大学を自主中退してフリーターになる (月収10万→12万)</button>` : ''}
+          </div>`}
+
+          <div class="mg-card">
+            <button class="mg-btn dark" id="helloWorkSeminar">📖 ハローワーク模擬面接＆マナー講座 (無料 / コミュ+6・適応+7)</button>
+          </div>
+        `;
+
+        const rw = body.querySelector('#regularWorkBtn');
+        if (rw) rw.addEventListener('click', () => {
+          const bonus = 5500 + Math.floor(Math.random() * 26) * 100;
+          cur.walletYen += bonus; r.workDays += 1; r.hp = clampHp(r.hp - 24);
+          shiftSocialStats(3, 4); core.shiftPsyche(-5, 3); core.sfx.cashCount();
+          addDiary(`正社員の本業出勤！残業手当 +¥${bonus.toLocaleString()}`);
+          showToast(`💼 お疲れ様！残業手当 +¥${bonus.toLocaleString()}!!`);
+          advanceTimeSlot(1); closeSubView();
+        });
+        const iv1 = body.querySelector('#tryRegularIv');
+        if (iv1) iv1.addEventListener('click', () => { interview = { target: 'regular', step: 0, score: 0 }; render(); });
+        const iv2 = body.querySelector('#tryHalowsIv');
+        if (iv2) iv2.addEventListener('click', () => { interview = { target: 'halows_mgr', step: 0, score: 0 }; render(); });
+        const drop = body.querySelector('#dropoutBtn');
+        if (drop) drop.addEventListener('click', () => {
+          r.career = 'freeter'; core.shiftPsyche(-12, 4); shiftSocialStats(0, 6); core.sfx.gavelSlam();
+          addDiary('📝 大学へ退学届を提出！『大学中退フリーター(月収12万)』へ転身した！');
+          showToast('🧢 大学を中退してフリーターに！月収12万円へUP！');
+          core.persist(true); refreshMeta(); render();
+        });
+        body.querySelector('#helloWorkSeminar').addEventListener('click', () => {
+          r.hp = clampHp(r.hp - 15); shiftSocialStats(6, 7); core.shiftPsyche(4, -5); core.sfx.chucker();
+          addDiary('ハローワーク模擬面接＆マナー講座に参加（コミュ+6 / 適応+7）');
+          showToast('📖 挨拶とお辞儀が上達した！コミュ力+6 / 社会適応+7!!');
+          advanceTimeSlot(1); closeSubView();
+        });
+      };
+      render();
+    });
+  }
+
+  // =========================================================
+  // 🏠 HOME (ボロアパート — 起床後の出発拠点!)
+  // =========================================================
+  function openHomeView(fromPrologue = false) {
+    openSubView('🏠 順ちゃんのボロアパート (6畳1K)', (body, refreshMeta) => {
+      const render = () => {
+        const s = core.getSave();
+        const rpg = ensureRpgState(s);
+        const slot = TIME_SLOTS[rpg.timeSlot];
+        body.innerHTML = `
+          <div class="mg-card">
+            <div style="font-size:12px;font-weight:900;color:#c4b5fd;">${slot.icon} 湿気た6畳1K・万年床</div>
+            <div style="font-size:11px;color:#cbd5e1;line-height:1.55;">
+              ${fromPrologue ? '<strong style="color:#ffe285;">まずは部屋で準備するか、「🚪 玄関から街へ出る」で行動開始しよう！</strong><br>' : ''}
+              ティッシュ残 <strong>${rpg.tissues}箱</strong> ／ HP <strong>${rpg.hp}</strong> ／ 正気 <strong>${s.sanity}%</strong> ／ コミュ力 <strong>${rpg.commu}</strong>
+            </div>
+            <div class="mg-row2">
+              <button class="mg-btn gold" id="leaveRoomToTownBtn">🚪 玄関から街へ出る</button>
+              <button class="mg-btn cyan" id="homeWardrobeBtn">👗 髪〜靴下を着替える</button>
+            </div>
+          </div>
+
+          <div class="mg-card" style="border-color:rgba(167,139,250,0.45);">
+            <div style="font-size:12px;font-weight:900;color:#ffd24c;">⚔️ 戦略ゲーム『ドパロワ』(クラロワ風)</div>
+            <div style="font-size:11px;color:#cbd5e1;">🏆 ${rpg.royaleTrophies} (${rpg.royaleWins}勝${rpg.royaleLosses}敗 / デッキLv.${rpg.royaleDeckLevel})</div>
+            <button class="mg-btn gold" id="launchRoyaleBtn">⚔️ 『ドパロワ』ランクマッチ開始</button>
+          </div>
+
+          <div class="mg-card" style="border-color:rgba(96,165,250,0.45);">
+            <div style="font-size:12px;font-weight:900;color:#93c5fd;">🪞 コミュ障克服・自宅こっそり特訓 (無料)</div>
+            <button class="mg-btn cyan" id="mirrorTrainBtn">🪞 鏡の前で笑顔＆発声トレーニング (コミュ+4 / 適応+3 / HP-8)</button>
+          </div>
+
+          <div class="mg-card" style="border-color:rgba(244,114,182,0.42);">
+            <div style="font-size:12px;font-weight:900;color:#f9a8d4;">🧻 深夜の自己発散・賢者タイム (累計 ${rpg.selfReliefCount}回)</div>
+            <div class="mg-row2">
+              <button class="mg-btn" id="selfReliefBtn" ${rpg.tissues <= 0 ? 'disabled' : ''}>🧻 ひとりで発散<br><small style="opacity:0.85;">正気+20% / HP-12</small></button>
+              <button class="mg-btn dark" id="buyTissueBtn">🛒 ティッシュ5箱<br><small style="opacity:0.85;">-¥400</small></button>
+            </div>
+          </div>
+
+          <div class="mg-card">
+            <div style="font-size:12px;font-weight:900;color:#6ee7b7;">🍜 生活＆休養</div>
+            <div class="mg-row2">
+              <button class="mg-btn green" id="ramenSleepBtn">🍜 カップ麺＆爆睡<br><small style="opacity:0.85;">HP+45 / -¥300</small></button>
+              <button class="mg-btn dark" id="stayBrokeSleepBtn">🛌 水飲んで寝る<br><small style="opacity:0.85;">HP+28 / 無料</small></button>
+            </div>
+            <button class="mg-btn cyan" id="sleepNextDayBtn">🌙 朝まで一気に寝て翌日へ (HP+65)</button>
+          </div>
+        `;
+
+        body.querySelector('#leaveRoomToTownBtn').addEventListener('click', () => {
+          travelTo('🗺️', '順ちゃんの3Dタウン', () => closeSubView());
+        });
+        body.querySelector('#homeWardrobeBtn').addEventListener('click', () => {
+          if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio();
+        });
+        body.querySelector('#launchRoyaleBtn').addEventListener('click', () => {
+          closeSubView();
+          if (window.__JUN_LIFE) window.__JUN_LIFE.openDopaRoyale();
+        });
+        body.querySelector('#mirrorTrainBtn').addEventListener('click', () => {
+          rpg.hp = clampHp(rpg.hp - 8); shiftSocialStats(4, 3); core.sfx.chucker();
+          addDiary('鏡の前で「いらっしゃいませ！」「御社が第一志望です！」と発声練習（コミュ+4/適応+3）');
+          showToast('🪞 発声練習！コミュ力+4 / 社会適応+3！');
+          advanceTimeSlot(1); refreshMeta(); render();
+        });
+        body.querySelector('#selfReliefBtn').addEventListener('click', () => {
+          if (rpg.tissues <= 0) return;
+          core.sfx.init(); rpg.tissues -= 1; rpg.selfReliefCount += 1;
+          rpg.hp = clampHp(rpg.hp - 12); core.shiftPsyche(20, -5);
+          const lines = [
+            '「……ふぅ。賢者タイム入った。借金100万あるのに俺は何やってんだ…」',
+            '「……天井のシミが鬼頭（取り立て屋）に見えてきた。明日はちゃんと生きよう…」',
+            '「……頭が澄み渡った。面接の自己PR思いついたかもしれん」'
+          ];
+          addDiary('ボロアパートで自己発散→賢者タイム（正気+20% / HP-12）');
+          showToast(`🧻 賢者タイム… ${lines[Math.floor(Math.random() * lines.length)]}`);
+          advanceTimeSlot(1); refreshMeta(); render();
+        });
+        body.querySelector('#buyTissueBtn').addEventListener('click', () => {
+          if (s.walletYen < 400) { showToast('💸 ¥400すら足りない！'); return; }
+          s.walletYen -= 400; rpg.tissues += 5; core.sfx.cashCount();
+          showToast('🧻 ティッシュ5箱補充！'); core.persist(true); refreshMeta(); render();
+        });
+        body.querySelector('#ramenSleepBtn').addEventListener('click', () => {
+          if (s.walletYen < 300) { showToast('💸 ¥300がない！'); return; }
+          s.walletYen -= 300; rpg.hp = clampHp(rpg.hp + 45); core.shiftPsyche(8, -2);
+          addDiary('カップ麺を食べて爆睡（HP+45）'); showToast('🍜 カップ麺＆爆睡で体力回復！');
+          advanceTimeSlot(1); refreshMeta(); render();
+        });
+        body.querySelector('#stayBrokeSleepBtn').addEventListener('click', () => {
+          rpg.hp = clampHp(rpg.hp + 28); addDiary('水道水を飲んで仮眠（HP+28）');
+          showToast('🛌 空腹をごまかして仮眠…'); advanceTimeSlot(1); refreshMeta(); render();
+        });
+        body.querySelector('#sleepNextDayBtn').addEventListener('click', () => {
+          const left = TIME_SLOTS.length - rpg.timeSlot;
+          rpg.hp = clampHp(rpg.hp + 65); core.shiftPsyche(10, -4);
+          addDiary('布団にこもって翌朝まで熟睡');
+          closeSubView();
+          advanceTimeSlot(left);
+        });
+      };
+      render();
+    });
+  }
+
+  // =========================================================
+  // 🏫 UNIVERSITY CAMPUS
+  // =========================================================
+  function openUnivView() {
+    const rpg = ensureRpgState(core.getSave());
+    if (rpg.career !== 'student') { showToast('🎓 大学はすでに中退済み！'); return; }
+    if (rpg.timeSlot > 2) { showToast('🏫 夜の大学は閉門中！朝〜夕方に登校しよう。'); return; }
+
+    openSubView('🏫 大学キャンパス (ほぼ休学状態)', (body, refreshMeta) => {
+      const render = () => {
+        const cur = core.getSave();
+        const r = ensureRpgState(cur);
+        const need = Math.max(0, 50 - r.credits);
+        body.innerHTML = `
+          <div class="mg-card" style="border-color:rgba(129,140,248,0.45);">
+            <div style="font-size:12.5px;font-weight:900;color:#a5b4fc;">🎓 履修状況 (除籍までDAY30)</div>
+            <div style="font-size:11.5px;line-height:1.6;">
+              取得単位: <strong>${r.credits}単位</strong> ／ 必要: <strong>50単位</strong>（あと <strong style="color:${need > 0 ? '#ff6b81' : '#5ef29d'};">${need === 0 ? 'クリア済🎉' : need + '単位'}</strong>）<br>
+              💬 コミュ力: <strong>${r.commu}</strong> ／ GPA: <strong>${r.gpa.toFixed(2)}</strong>
+              ${r.kenjiTip ? `<div style="margin-top:4px;padding:5px;border-radius:7px;background:rgba(255,210,76,0.12);color:#fde68a;">💬 ケンジ: ${r.kenjiTip}</div>` : ''}
+            </div>
+          </div>
+
+          <div class="mg-card">
+            <button class="mg-btn cyan" id="attendClassBtn">📖 久しぶりに講義に出席 (単位+2〜4 / 適応+3 / HP-18)</button>
+            <button class="mg-btn green" id="chatClassmateBtn">💬 勇気を出して隣の席の学生に話しかける (コミュ障克服!)</button>
+            <button class="mg-btn gold" id="talkKenjiBtn">🗣️ 悪友・ケンジと学食へ (-¥500 / コミュ+3)</button>
+            <button class="mg-btn dark" id="profOfficeBtn">🧑‍🏫 ゼミ教授に頭を下げて追試課題をもらう (単位+4〜5)</button>
+          </div>
+        `;
+
+        body.querySelector('#attendClassBtn').addEventListener('click', () => {
+          const gain = Math.random() < 0.35 ? 4 : Math.random() < 0.7 ? 3 : 2;
+          r.credits += gain; r.univAttended += 1; r.gpa = Math.min(4.0, +(r.gpa + 0.08).toFixed(2));
+          r.hp = clampHp(r.hp - 18); shiftSocialStats(1, 3); core.shiftPsyche(5, -6);
+          addDiary(`大学講義に出席（単位+${gain} / 適応+3）`); showToast(`🎓 単位+${gain}獲得！`);
+          advanceTimeSlot(1); if (r.timeSlot > 2) closeSubView(); else { refreshMeta(); render(); }
+        });
+        body.querySelector('#chatClassmateBtn').addEventListener('click', () => {
+          const ok = Math.random() < (0.35 + r.commu / 130);
+          r.hp = clampHp(r.hp - 10);
+          if (ok) {
+            shiftSocialStats(7, 4); r.credits += 2; core.shiftPsyche(10, -4); core.sfx.chucker();
+            addDiary('隣の学生に話しかけ大成功！（コミュ+7/単位+2）');
+            showToast('💬 「レジュメ見ます？」会話成功!! コミュ+7 / 単位+2!!');
+          } else {
+            shiftSocialStats(3, 1); core.shiftPsyche(-8, 2); core.sfx.puchun();
+            addDiary('隣の学生に噛みまくって撃沈。でも勇気でコミュ+3');
+            showToast('😰 声が裏返って撃沈…(正気-8%) でも勇気でコミュ+3！');
+          }
+          advanceTimeSlot(1); if (r.timeSlot > 2) closeSubView(); else { refreshMeta(); render(); }
+        });
+        body.querySelector('#talkKenjiBtn').addEventListener('click', () => {
+          if (cur.walletYen < 500) { showToast('💸 学食代¥500がない…'); return; }
+          cur.walletYen -= 500; r.hp = clampHp(r.hp + 12); shiftSocialStats(3, 1);
+          const roll = Math.random();
+          if (roll < 0.35) { r.credits += 3; r.kenjiTip = '「過去問送ったぞ！」'; showToast('📄 過去問ゲット！単位+3!!'); }
+          else if (roll < 0.70) { r.kenjiTip = '「7のつく日のパチ屋と競艇1号艇A1は鉄板！」'; core.shiftPsyche(4, 8); showToast('🗣️ ギャンブル談義！（コミュ+3/依存+8%）'); }
+          else { cur.walletYen += 2500; r.kenjiTip = '「借りてた¥2,500返すわ！」'; core.sfx.cashCount(); showToast('💵 ケンジが¥2,500返してくれた！'); }
+          advanceTimeSlot(1); if (r.timeSlot > 2) closeSubView(); else { refreshMeta(); render(); }
+        });
+        body.querySelector('#profOfficeBtn').addEventListener('click', () => {
+          const gain = Math.random() < 0.4 ? 5 : 4;
+          r.credits += gain; r.hp = clampHp(r.hp - 22); shiftSocialStats(2, 4); core.shiftPsyche(-12, -8);
+          addDiary(`ゼミ教授から追試レポート獲得（単位+${gain}）`); showToast(`🧑‍🏫 説教されたが単位+${gain}確保!!`);
+          advanceTimeSlot(1); if (r.timeSlot > 2) closeSubView(); else { refreshMeta(); render(); }
+        });
+      };
+      render();
+    });
+  }
+
+  // =========================================================
+  // 🏦 UNIFIED DEBT REPAYMENT / FINANCE HUB
+  // =========================================================
+  function openFinanceHub() {
+    openSubView('🏦 借金100万返済・金融・質屋', (body, refreshMeta) => {
+      const render = () => {
+        const s = core.getSave();
+        const totalDebt = core.getTotalDebt();
+        const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
+        body.innerHTML = `
+          <div class="mg-card" style="border-color:rgba(255,210,76,0.45);">
+            <div style="font-size:12.5px;font-weight:900;color:#ffe285;">💳 返済状況 (最終期限 DAY${DEADLINE_DAY} まであと${daysLeft}日)</div>
+            <div style="font-size:11.5px;line-height:1.65;">
+              👛 財布現金(貯金¥0): <strong style="color:#5ef29d;">¥${s.walletYen.toLocaleString()}</strong><br>
+              🏛️ 元借金(100万スタート): <strong style="color:#ff8fa3;">¥${(s.junDebt || 0).toLocaleString()}</strong><br>
+              🏪 消費者金融(2社計): <strong>¥${((s.consumer1Debt || 0) + (s.consumer2Debt || 0)).toLocaleString()}</strong><br>
+              👹 ヤミ金(トイチ): <strong style="color:#ff4d6d;">¥${(s.yamikinDebt || 0).toLocaleString()}</strong><br>
+              🏠 家賃滞納 / 任意整理: <strong>¥${((s.rentArrears || 0) + (s.settledDebt || 0)).toLocaleString()}</strong><br>
+              <div style="margin-top:4px;font-size:13px;font-weight:900;color:${totalDebt <= 0 ? '#5ef29d' : '#ff4d6d'};">
+                合計残債: ¥${totalDebt.toLocaleString()}
+              </div>
+            </div>
+            <div class="mg-row2">
+              <button class="mg-btn green" id="repay10kBtn" ${s.walletYen < 10000 || totalDebt <= 0 ? 'disabled' : ''}>💸 ¥10,000返済</button>
+              <button class="mg-btn gold" id="repay50kBtn" ${s.walletYen < 50000 || totalDebt <= 0 ? 'disabled' : ''}>💰 ¥50,000返済</button>
+            </div>
+            <button class="mg-btn gold" id="repayAllBtn" ${s.walletYen <= 0 || totalDebt <= 0 ? 'disabled' : ''}>👑 払えるだけ全額返済する！</button>
+          </div>
+
+          <div class="mg-card">
+            <div style="font-size:12px;font-weight:900;color:#fca5a5;">🕶️ 金策・アングラ・自己破産</div>
+            <div class="mg-row2">
+              <button class="mg-btn red" id="openDeepFinanceBtn">🕶️ 金融/ヤミ金/質屋/破産</button>
+              <button class="mg-btn dark" id="openNumaFromHubBtn">🕳️ 裏パチンコ『沼』へ</button>
+            </div>
+          </div>
+        `;
+
+        const payAmount = (want) => {
+          let pay = Math.min(want, s.walletYen, core.getTotalDebt());
+          if (pay <= 0) return;
+          s.walletYen -= pay;
+          let rem = pay;
+          for (const key of ['yamikinDebt', 'rentArrears', 'consumer1Debt', 'consumer2Debt', 'junDebt', 'settledDebt']) {
+            if (rem <= 0) break;
+            const d = Math.min(s[key] || 0, rem);
+            s[key] = (s[key] || 0) - d; rem -= d;
+          }
+          core.sfx.init(); core.sfx.cashCount(); core.shiftPsyche(6, -3);
+          addDiary(`借金を ¥${pay.toLocaleString()} 返済！（残債 ¥${core.getTotalDebt().toLocaleString()}）`);
+          showToast(`💸 ¥${pay.toLocaleString()} 返済完了！`);
+          core.persist(true); refreshMeta(); render(); checkSpecialEndings();
+        };
+
+        body.querySelector('#repay10kBtn').addEventListener('click', () => payAmount(10000));
+        body.querySelector('#repay50kBtn').addEventListener('click', () => payAmount(50000));
+        body.querySelector('#repayAllBtn').addEventListener('click', () => payAmount(s.walletYen));
+        body.querySelector('#openDeepFinanceBtn').addEventListener('click', () => { closeSubView(); core.openDrawer('finance'); });
+        body.querySelector('#openNumaFromHubBtn').addEventListener('click', () => {
+          if (s.walletYen < 1000 && s.yamikinDebt < 50000) { showToast('🕳️ 『沼』は軍資金¥1,000以上、またはヤミ金ルートで利用可能！'); return; }
+          closeSubView(); core.openNuma();
+        });
+      };
+      render();
+    });
+  }
+
+  // =========================================================
+  // 📋 DIARY, STATS & ALL 10 ENDINGS GALLERY
+  // =========================================================
+  function openDiaryEndingsView() {
+    openSubView('📋 順ちゃんの日記・成績・全10種ED', (body) => {
+      const s = core.getSave();
+      const rpg = ensureRpgState(s);
+      const car = CAREERS[rpg.career] || CAREERS.student;
+      const allEndings = [...core.getBaseEndings(), ...EXTRA_ENDINGS];
+      const unlockedCnt = allEndings.filter(e => s.unlockedEndings && s.unlockedEndings[e.id]).length;
+
+      body.innerHTML = `
+        <div class="mg-card">
+          <div style="font-size:12px;font-weight:900;color:#ffe285;">👤 順ちゃんのプロフィール＆収支</div>
+          <div style="font-size:11px;line-height:1.7;display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+            <div>👔 身分: <strong>${car.label}</strong></div>
+            <div>💴 月収: <strong>¥${car.monthly.toLocaleString()}</strong></div>
+            <div>💬 コミュ力: <strong>${rpg.commu}/100</strong></div>
+            <div>🧠 社会適応: <strong>${rpg.social}/100</strong></div>
+            <div>🎰 パチ回転: <strong>${s.totalSpins}回</strong></div>
+            <div>🍒 スロ収支: <strong style="color:${rpg.slotProfit >= 0 ? '#5ef29d' : '#ff6b81'};">${rpg.slotProfit >= 0 ? '+' : ''}¥${rpg.slotProfit.toLocaleString()}</strong></div>
+            <div>🏇 競馬収支: <strong style="color:${rpg.horseProfit >= 0 ? '#5ef29d' : '#ff6b81'};">${rpg.horseProfit >= 0 ? '+' : ''}¥${rpg.horseProfit.toLocaleString()}</strong></div>
+            <div>🚤 競艇収支: <strong style="color:${rpg.boatProfit >= 0 ? '#5ef29d' : '#ff6b81'};">${rpg.boatProfit >= 0 ? '+' : ''}¥${rpg.boatProfit.toLocaleString()}</strong></div>
+            <div>🃏 カジノ収支: <strong style="color:${rpg.casinoProfit >= 0 ? '#5ef29d' : '#ff6b81'};">${rpg.casinoProfit >= 0 ? '+' : ''}¥${rpg.casinoProfit.toLocaleString()}</strong></div>
+            <div>🛒 ハローズ: <strong>${rpg.halowsShifts}回</strong></div>
+            <div>🏡 親の信用: <strong>${rpg.momTrust}% (借${rpg.parentLoansTaken}回)</strong></div>
+            <div>🚪 鬼頭襲来: <strong>${rpg.collectorVisits}回</strong></div>
+          </div>
+          <button class="mg-btn dark" id="backToTitleBtn" style="margin-top:4px;">🏠 タイトル画面へ戻る</button>
+        </div>
+
+        <div class="mg-card">
+          <div style="font-size:12px;font-weight:900;color:#ffd24c;">🎬 マルチエンディング図鑑 (${unlockedCnt} / ${allEndings.length})</div>
+          ${allEndings.map(e => {
+            const ok = s.unlockedEndings && s.unlockedEndings[e.id];
+            return `<div style="padding:5px 7px;border-radius:8px;background:${ok ? 'rgba(255,210,76,0.12)' : 'rgba(255,255,255,0.03)'};border:1px solid ${ok ? 'rgba(255,210,76,0.45)' : 'rgba(255,255,255,0.08)'};font-size:10.5px;">
+              <div style="font-weight:900;color:${ok ? '#ffe285' : '#94a3b8'};">${ok ? '✅ ' : '🔒 '}${e.name}</div>
+              <div style="color:#cbd5e1;font-size:10px;">${e.desc}</div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <div class="mg-card">
+          <div style="font-size:12px;font-weight:900;color:#93c5fd;">📖 順ちゃんの生活ログ</div>
+          <div style="font-size:10.5px;line-height:1.55;color:#cbd5e1;max-height:180px;overflow-y:auto;">
+            ${rpg.diary.map(line => `<div style="padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.06);">${line}</div>`).join('')}
+          </div>
+        </div>
+      `;
+
+      body.querySelector('#backToTitleBtn').addEventListener('click', () => {
+        closeSubView();
+        showTitleScreen();
+      });
+    });
+  }
+
+  function initHub() {
+    core = window.__JUN_CORE;
+    if (!core) return;
+    ensureRpgState(core.getSave());
+
+    // Title Screen buttons
+    const tCont = document.getElementById('titleContinueBtn');
+    const tNew = document.getElementById('titleNewGameBtn');
+    const tWard = document.getElementById('titleWardrobeBtn');
+    const tEd = document.getElementById('titleEndingsBtn');
+    if (tCont) tCont.addEventListener('click', () => {
+      core.sfx.init(); core.sfx.chucker();
+      hideTitleScreen(); renderHub(); syncTownBgm();
+    });
+    if (tNew) tNew.addEventListener('click', () => {
+      core.sfx.init(); core.sfx.chucker();
+      const s = core.getSave();
+      const rpg = ensureRpgState(s);
+      const startFresh = () => {
+        core.resetKeepMeta();
+        ensureRpgState(core.getSave());
+        core.persist(false);
+        hideTitleScreen();
+        showOpeningPrologue();
+      };
+      if (hasExistingAutoSave(s, rpg)) {
+        openEventModal('threat', `
+          <div class="rpg-ev-kicker">⚠️ オートセーブ保護確認</div>
+          <div class="rpg-ev-title">本当にDAY 1からやり直しますか？</div>
+          <div class="rpg-ev-body">
+            現在のオートセーブ（<strong>DAY ${s.day} / 所持金 ¥${s.walletYen.toLocaleString()}</strong>）が初期化されます。<br>
+            ※解放済みのED図鑑・図鑑実績は引き継がれます。
+          </div>
+          <div class="mg-row2">
+            <button class="mg-btn dark" id="cancelResetBtn">キャンセル（そのまま遊ぶ）</button>
+            <button class="mg-btn red" id="confirmResetBtn">🔄 初期化してDAY1へ</button>
+          </div>
+        `, (box, close) => {
+          box.querySelector('#cancelResetBtn').addEventListener('click', close);
+          box.querySelector('#confirmResetBtn').addEventListener('click', () => { close(); startFresh(); });
+        });
+      } else {
+        startFresh();
+      }
+    });
+    if (tWard) tWard.addEventListener('click', () => {
+      core.sfx.init(); core.sfx.chucker();
+      hideTitleScreen();
+      if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio(() => showTitleScreen());
+    });
+    if (tEd) tEd.addEventListener('click', () => {
+      hideTitleScreen();
+      openDiaryEndingsView();
+    });
+
+    // Hamburger One-Touch Quick-Warp Menu controls
+    const hamBack = document.getElementById('hamburgerBackdrop');
+    const openHam = () => { if (hamBack) { renderHub(); hamBack.classList.add('open'); } };
+    const closeHam = () => { if (hamBack) hamBack.classList.remove('open'); };
+    const hamBtn = document.getElementById('hamburgerOpenBtn');
+    const hamClose = document.getElementById('hamburgerCloseBtn');
+    const navWarp = document.getElementById('navWarpBtn');
+    const hamWard = document.getElementById('hamWardrobeBtn');
+    if (hamBtn) hamBtn.addEventListener('click', openHam);
+    if (navWarp) navWarp.addEventListener('click', openHam);
+    if (hamClose) hamClose.addEventListener('click', closeHam);
+    if (hamBack) hamBack.addEventListener('click', (e) => { if (e.target === hamBack) closeHam(); });
+    if (hamWard) hamWard.addEventListener('click', () => {
+      closeHam();
+      if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio();
+    });
+
+    // 3D World Proximity "🚪 Enter Building!" Button
+    const doorBtn = document.getElementById('townEnterDoorBtn');
+    if (doorBtn) doorBtn.addEventListener('click', () => {
+      const targetId = doorBtn.dataset.locId;
+      if (targetId) {
+        const el = document.getElementById(targetId);
+        if (el) el.click();
+      }
+    });
+
+    // Town Map locations (used both by Hamburger One-Touch Warp & 3D Floating Pins & Door Enter!)
+    document.getElementById('locPachinko').addEventListener('click', () => {
+      closeHam();
+      const s = core.getSave();
+      const r = ensureRpgState(s);
+      if (r.timeSlot > 3) { showToast('🌙 NIKKO十日市店は22:45で閉店中！'); return; }
+      core.sfx.init();
+      travelTo('🎰', 'NIKKO十日市店', () => {
+        if (window.__JUN_GAMBLE && window.__JUN_GAMBLE.openParlorHall) {
+          window.__JUN_GAMBLE.openParlorHall('pachi');
+        }
+      }, 'locPachinko');
+    });
+    const locKoban = document.getElementById('locKoban');
+    if (locKoban) locKoban.addEventListener('click', () => {
+      closeHam();
+      travelTo('🚔', 'ドパ交番', openKobanView, 'locKoban');
+    });
+    document.getElementById('locHorse').addEventListener('click', () => {
+      closeHam();
+      if (ensureRpgState(core.getSave()).timeSlot > 2) { showToast('🏇 本日の競馬は終了！朝〜夕に来よう。'); return; }
+      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('race');
+      travelTo('🏇', 'STAR DOPA 3D 競馬', () => { if (window.__JUN_GAMBLE) window.__JUN_GAMBLE.openHorse(); }, 'locHorse');
+    });
+    document.getElementById('locBoat').addEventListener('click', () => {
+      closeHam();
+      if (ensureRpgState(core.getSave()).timeSlot > 3) { showToast('🚤 ナイター競艇も終了！'); return; }
+      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('race');
+      travelTo('🚤', 'HYDRO DOPA 3D 競艇', () => { if (window.__JUN_GAMBLE) window.__JUN_GAMBLE.openBoat(); }, 'locBoat');
+    });
+    document.getElementById('locCasino').addEventListener('click', () => {
+      closeHam();
+      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('casino_poker');
+      travelTo('🃏', '裏カジノ『黒薔薇』', () => { if (window.__JUN_GAMBLE) window.__JUN_GAMBLE.openCasino(); }, 'locCasino');
+    });
+    document.getElementById('locHalows').addEventListener('click', () => {
+      closeHam();
+      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('halows');
+      travelTo('🛒', 'スーパー『ハローズ』', () => { if (window.__JUN_LIFE) window.__JUN_LIFE.openHalowsShift(); }, 'locHalows');
+    });
+    document.getElementById('locParents').addEventListener('click', () => {
+      closeHam();
+      const r = ensureRpgState(core.getSave());
+      if (r.parentsBanDays > 0 || r.timeSlot > 3) { openParentsView(); return; }
+      travelTo('🏡', '実家 (親の家)', openParentsView, 'locParents');
+    });
+    document.getElementById('locCareer').addEventListener('click', () => {
+      closeHam();
+      if (ensureRpgState(core.getSave()).timeSlot > 2) { openCareerView(); return; }
+      travelTo('👔', 'キャリア・面接センター', openCareerView, 'locCareer');
+    });
+    document.getElementById('locUniv').addEventListener('click', () => {
+      closeHam();
+      const r = ensureRpgState(core.getSave());
+      if (r.career !== 'student' || r.timeSlot > 2) { openUnivView(); return; }
+      travelTo('🏫', '大学キャンパス', openUnivView, 'locUniv');
+    });
+    document.getElementById('locHome').addEventListener('click', () => {
+      closeHam();
+      travelTo('🏠', 'ボロアパート (自宅)', () => openHomeView(false), 'locHome');
+    });
+
+    document.getElementById('navFinanceBtn').addEventListener('click', () => { closeHam(); openFinanceHub(); });
+    document.getElementById('navDiaryBtn').addEventListener('click', () => { closeHam(); openDiaryEndingsView(); });
+    document.getElementById('navWardrobeBtn').addEventListener('click', () => {
+      closeHam();
+      if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio();
+    });
+    const navSkip = document.getElementById('navSkipBtn');
+    if (navSkip) navSkip.addEventListener('click', () => {
+      closeHam(); addDiary('街をブラついて時間を潰した…'); showToast('⏰ 時間を1スロット進めた'); advanceTimeSlot(1);
+    });
+    const navSave = document.getElementById('navSaveBtn');
+    if (navSave) navSave.addEventListener('click', () => { closeHam(); core.openDrawer('custom'); });
+
+    const rpgSoundBtn = document.getElementById('rpgSoundBtn');
+    if (rpgSoundBtn) {
+      const syncBtn = () => { rpgSoundBtn.textContent = core.getSave().settings.sound ? '🔊' : '🔇'; };
+      syncBtn();
+      rpgSoundBtn.addEventListener('click', () => {
+        const s = core.getSave();
+        s.settings.sound = !s.settings.sound;
+        if (!s.settings.sound && core.sfx.stopSceneBgm) core.sfx.stopSceneBgm();
+        else syncTownBgm();
+        core.persist(false);
+        core.syncAll();
+        syncBtn();
+      });
+    }
+
+    document.getElementById('subViewBackBtn').addEventListener('click', closeSubView);
+    const retBtn = document.getElementById('returnTownBtn');
+    if (retBtn) retBtn.addEventListener('click', returnFromPachinkoHall);
+
+    // Pachinko Cabinet Floor Switcher & Illegal Actions (台選 / 台パン / 磁石ゴト)
+    const pFloorBtn = document.getElementById('pachiFloorBtn');
+    if (pFloorBtn) pFloorBtn.addEventListener('click', () => {
+      core.stopAllAuto();
+      core.sfx.setBgm('none');
+      document.getElementById('rpgShell').classList.remove('hidden');
+      if (window.__JUN_GAMBLE && window.__JUN_GAMBLE.openParlorHall) {
+        window.__JUN_GAMBLE.openParlorHall('pachi');
+      }
+    });
+    const pDaipanBtn = document.getElementById('pachiDaipanBtn');
+    if (pDaipanBtn) pDaipanBtn.addEventListener('click', () => {
+      if (window.__JUN_GAMBLE && window.__JUN_GAMBLE.triggerParlorCrime) {
+        window.__JUN_GAMBLE.triggerParlorCrime('daipan', 'pachi');
+      }
+    });
+    const pMagnetBtn = document.getElementById('pachiMagnetBtn');
+    if (pMagnetBtn) pMagnetBtn.addEventListener('click', () => {
+      if (window.__JUN_GAMBLE && window.__JUN_GAMBLE.triggerParlorCrime) {
+        window.__JUN_GAMBLE.triggerParlorCrime('magnet', 'pachi');
+      }
+    });
+
+    if (window.__JUN_AUDIO_V2 && window.__JUN_AUDIO_V2.upgradeStudioAudio) {
+      window.__JUN_AUDIO_V2.upgradeStudioAudio();
+    }
+    renderHub();
+    showTitleScreen();
+    if (window.__JUN_3D && window.__JUN_3D.boot3D) window.__JUN_3D.boot3D();
+  }
+
+  window.__JUN_RPG = {
+    initHub,
+    ensureRpgState,
+    renderHub,
+    renderTitleScreen,
+    showTitleScreen,
+    openSubView,
+    closeSubView,
+    openEventModal,
+    closeEventModal,
+    enterPachinkoCabinet,
+    showToast,
+    addDiary,
+    clampHp,
+    shiftSocialStats,
+    changeMoney,
+    advanceTimeSlot,
+    checkSpecialEndings,
+    TIME_SLOTS,
+    HALOWS_RANKS,
+    CAREERS,
+    EXTRA_ENDINGS
+  };
+})();

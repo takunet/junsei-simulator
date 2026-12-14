@@ -1,0 +1,26 @@
+{
+  "name": "Junsei Simulator",
+  "short_name": "Junsei Sim",
+  "description": "NIKKO十日市店『P/S大工の順源』、3D十日市の街、2周音声実況付き3D競馬＆競艇、裏カジノ3D絵合わせポーカー、ドパロワ3D搭載モバイルRPG",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#07060f",
+  "theme_color": "#07060f",
+  "lang": "ja",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

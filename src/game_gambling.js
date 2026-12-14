@@ -1,0 +1,3690 @@
+/* =========================================================
+   JUNCHAN AAA GAMBLING MODULES — 3D CYLINDER REELS & DYNAMIC 2.5D RACES
+   1. 🍒 Slot『S大工の順源』(NIKKO十日市店 60fps 3D Cylindrical Canvas Drum Reels + Gen-san LCD!)
+   2. 🏇 Horse Racing WINS (Animated Galloping Horses + Dust Particles + Final Sprint Speedlines!)
+   3. 🚤 Boat Race (Dynamic Wake Trails + Water Spray Particles + Turn-Mark Banking!)
+   4. 🃏 Underground Casino『黒薔薇』(Blackjack & Baccarat)
+========================================================= */
+(() => {
+  'use strict';
+
+  function getCtx() {
+    return { core: window.__JUN_CORE, rpg: window.__JUN_RPG };
+  }
+
+  // =========================================================
+  // 0. 🎰🍒 UNIFIED MEGA-PARLOR 『NIKKO十日市店』
+  //    - 6 Pachinko Machines (101〜106番台) + 6 Slot Machines (201〜206番台)
+  //    - Real-style Data Lamp & Slump Graph Comparison (当日/昨日/一昨日)
+  //    - Illegal Actions: 👊台パン / 🧲磁石ゴト / ⏱️体感器ゴト & Strict Arrest Penalties!
+  // =========================================================
+  let activeSlotConfiscateHook = null;
+
+  function makeSlumpSeries(endVal, stepScale, points = 16) {
+    const arr = [0];
+    let cur = 0;
+    for (let i = 1; i < points - 1; i++) {
+      const target = (endVal * i) / (points - 1);
+      const jitter = (Math.random() - 0.5) * stepScale;
+      cur = Math.round(cur * 0.45 + (target + jitter) * 0.55);
+      arr.push(cur);
+    }
+    arr.push(Math.round(endVal));
+    return arr;
+  }
+
+  function ensureParlorFloor(s, r) {
+    if (r.parlorFloor && r.parlorFloor.day === s.day && Array.isArray(r.parlorFloor.pachi) && Array.isArray(r.parlorFloor.slot)) {
+      return r.parlorFloor;
+    }
+    const isEv7 = s.day % 10 === 7;
+    const pachiModels = [
+      'P大工の順源 極源炎舞', 'P大工の順源 極源炎舞', 'P大工の順源 極源炎舞',
+      'P大工の順源 超源LT', 'P大工の順源 超源LT', 'e大工の順源 韋駄天319'
+    ];
+    // Varied nail configs: 1~2 generous, 2~3 average, 2 tight (better on 7-day!)
+    const nailPool = isEv7
+      ? [0.36, 0.28, 0.16, 0.08, -0.05, -0.14]
+      : [0.28, 0.12, 0.02, -0.06, -0.15, -0.22];
+    nailPool.sort(() => Math.random() - 0.5);
+
+    const pachi = nailPool.map((nailBonus, i) => {
+      const no = 101 + i;
+      const rpmEst = +(16.2 + nailBonus * 14 + (Math.random() - 0.5) * 1.1).toFixed(1);
+      const hitsToday = Math.max(0, Math.floor((Math.random() * 14 + (nailBonus > 0.1 ? 5 : 0)) * (Math.random() < 0.25 ? 1.5 : 0.85)));
+      const maxRen = hitsToday === 0 ? 0 : Math.min(hitsToday, 1 + Math.floor(Math.random() * Math.min(12, hitsToday + 1)));
+      const curSpin = i === 2 ? (380 + Math.floor(Math.random() * 240)) : (25 + Math.floor(Math.random() * 340));
+      const totalSpins = curSpin + hitsToday * (75 + Math.floor(Math.random() * 95));
+      const diffBalls = Math.round(hitsToday * 1050 - totalSpins * (250 / Math.max(11, rpmEst)) + (Math.random() - 0.5) * 1800);
+      const prevHits = [Math.floor(Math.random() * 22), Math.floor(Math.random() * 19)];
+      const memo = nailBonus >= 0.22
+        ? '💎 ヘソ釘広め!? 回転率かなり優秀'
+        : curSpin >= 380
+          ? '💀 激ハマり中…そろそろ爆発か!?'
+          : diffBalls >= 6000
+            ? '🔥 本日絶好調！連チャン履歴アリ'
+            : nailBonus <= -0.14
+              ? '⚠️ 釘ガチガチ…回らない危険台'
+              : '📊 平均的な挙動・データ次第';
+      return {
+        no, name: pachiModels[i], nailBonus, rpmEst, hitsToday, maxRen, curSpin, totalSpins,
+        diffBalls, prevHits, slump: makeSlumpSeries(diffBalls, 2600), memo
+      };
+    });
+
+    // Slot settings 1..6: strictly realistic distribution!
+    const settingPool = isEv7
+      ? [6, 5, 4, 3, 2, 1]
+      : [5, 4, 2, 1, 1, 1];
+    settingPool.sort(() => Math.random() - 0.5);
+
+    const slot = settingPool.map((setting, i) => {
+      const no = 201 + i;
+      const totalG = 480 + Math.floor(Math.random() * 2200);
+      const scale = [1.0, 1.04, 1.09, 1.16, 1.24, 1.33][setting - 1];
+      const bigCnt = Math.max(0, Math.round((totalG / (345 / scale)) * (0.7 + Math.random() * 0.6)));
+      const regCnt = Math.max(0, Math.round((totalG / (420 / scale)) * (0.7 + Math.random() * 0.6)));
+      const atCnt = Math.max(0, Math.round(((bigCnt + regCnt) * 0.45 + totalG / (620 / scale)) * (0.65 + Math.random() * 0.65)));
+      // Guarantee at least one ceiling-hyena target (470〜645G)!
+      const gSinceHit = i === 4 ? (475 + Math.floor(Math.random() * 170)) : (22 + Math.floor(Math.random() * 395));
+      const expectedRtp = [0.965, 0.985, 1.005, 1.04, 1.07, 1.11][setting - 1];
+      const netMedals = Math.round(totalG * 3 * (expectedRtp - 1) + (Math.random() - 0.5) * 1450);
+      const prevDiff = [Math.round((Math.random() - 0.52) * 3200), Math.round((Math.random() - 0.52) * 3200)];
+      const combDenom = (bigCnt + regCnt + atCnt) > 0 ? Math.round(totalG / (bigCnt + regCnt + atCnt)) : totalG;
+      const memo = gSinceHit >= 470
+        ? `🔥 現在${gSinceHit}Gハマり!! 天井777Gハイエナ狙い目!!`
+        : combDenom <= 145 && netMedals > 500
+          ? '✨ 合算抜群＆右肩上がり!! 高設定(5・6)濃厚!?'
+          : netMedals >= 1500
+            ? '📈 綺麗な出玉グラフ・挙動良好'
+            : combDenom >= 260 && netMedals < -800
+              ? '💀 合算重すぎ…設定1の回収台か!?'
+              : '📊 中間挙動・見極めが必要な台';
+      return {
+        no, name: 'S大工の順源', setting, totalG, gSinceHit, bigCnt, regCnt, atCnt,
+        netMedals, prevDiff, slump: makeSlumpSeries(netMedals, 650), memo
+      };
+    });
+
+    r.parlorFloor = { day: s.day, pachi, slot };
+    coreSaveSafe();
+    return r.parlorFloor;
+  }
+
+  function coreSaveSafe() {
+    const { core } = getCtx();
+    if (core && core.persist) core.persist(false);
+  }
+
+  function drawSlumpSparkline(canvas, pts, bigMode = false) {
+    if (!canvas || !Array.isArray(pts) || pts.length < 2) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = '#060b16';
+    ctx.fillRect(0, 0, w, h);
+
+    const padX = bigMode ? 10 : 5;
+    const padY = bigMode ? 10 : 6;
+    const maxAbs = Math.max(500, ...pts.map(v => Math.abs(v))) * 1.15;
+    const yOf = (v) => padY + ((maxAbs - v) / (maxAbs * 2)) * (h - padY * 2);
+    const xOf = (idx) => padX + (idx / (pts.length - 1)) * (w - padX * 2);
+    const zeroY = yOf(0);
+
+    // Subtle grid + zero baseline
+    ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(padX, padY); ctx.lineTo(w - padX, padY);
+    ctx.moveTo(padX, h - padY); ctx.lineTo(w - padX, h - padY);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = 'rgba(250,204,21,0.52)';
+    ctx.beginPath(); ctx.moveTo(padX, zeroY); ctx.lineTo(w - padX, zeroY); ctx.stroke();
+    ctx.restore();
+
+    const finalVal = pts[pts.length - 1];
+    const lineCol = finalVal >= 0 ? '#4ade80' : '#fb7185';
+    const fillCol = finalVal >= 0 ? 'rgba(74,222,128,0.18)' : 'rgba(251,113,133,0.18)';
+
+    // Area fill to zero line
+    ctx.beginPath();
+    ctx.moveTo(xOf(0), zeroY);
+    pts.forEach((v, idx) => ctx.lineTo(xOf(idx), yOf(v)));
+    ctx.lineTo(xOf(pts.length - 1), zeroY);
+    ctx.closePath();
+    ctx.fillStyle = fillCol;
+    ctx.fill();
+
+    // Glowing slump curve
+    ctx.beginPath();
+    pts.forEach((v, idx) => {
+      if (idx === 0) ctx.moveTo(xOf(idx), yOf(v));
+      else ctx.lineTo(xOf(idx), yOf(v));
+    });
+    ctx.strokeStyle = lineCol;
+    ctx.lineWidth = bigMode ? 2.4 : 1.8;
+    ctx.stroke();
+
+    // Latest point dot
+    const lx = xOf(pts.length - 1), ly = yOf(finalVal);
+    ctx.fillStyle = '#fff';
+    ctx.beginPath(); ctx.arc(lx, ly, bigMode ? 3.2 : 2.3, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = lineCol; ctx.lineWidth = 1.5; ctx.stroke();
+
+    if (bigMode) {
+      ctx.fillStyle = 'rgba(226,232,240,0.65)';
+      ctx.font = '800 9px sans-serif';
+      ctx.textAlign = 'left';
+      ctx.fillText(`+${Math.round(maxAbs)}`, 4, 11);
+      ctx.fillText(`-${Math.round(maxAbs)}`, 4, h - 4);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = lineCol;
+      ctx.fillText(`${finalVal >= 0 ? '+' : ''}${Math.round(finalVal)}`, w - 5, ly < 16 ? 14 : ly - 5);
+    }
+  }
+
+  function handleParlorArrest(crimeKind, sourceMode) {
+    const { core, rpg } = getCtx();
+    const s = core.getSave();
+    const r = rpg.ensureRpgState(s);
+
+    const crimeLabel = crimeKind === 'magnet'
+      ? '磁石ゴト（窃盗罪・建造物侵入）'
+      : crimeKind === 'taikanki'
+        ? '体感器ゴト（窃盗罪・不正電磁機器使用）'
+        : '台パン破壊（器物損壊罪・威力業務妨害）';
+
+    let confiscatedMedals = 0;
+    if (typeof activeSlotConfiscateHook === 'function') {
+      try { confiscatedMedals = activeSlotConfiscateHook() || 0; } catch (_) {}
+      activeSlotConfiscateHook = null;
+    }
+
+    const lostYen = (s.walletYen || 0) + (s.sandCreditYen || 0);
+    const lostBalls = s.balls || 0;
+    const p = s.heldPrizes || { gold5000: 0, silver1000: 0, bronze200: 0 };
+    const lostPrizes = (p.gold5000 || 0) + (p.silver1000 || 0) + (p.bronze200 || 0);
+
+    core.sfx.init();
+    if (core.sfx.stopSceneBgm) core.sfx.stopSceneBgm();
+    core.sfx.setBgm('none');
+    if (core.sfx.rightShootAlarm) core.sfx.rightShootAlarm();
+    core.sfx.puchun();
+
+    // 1. Confiscate ALL cash, balls, medals, prizes!
+    core.confiscateAllAssets();
+
+    // 2. Damages / settlement +¥300,000 added to debt
+    s.junDebt = (s.junDebt || 0) + 300000;
+
+    // 3. University immediate disciplinary expulsion if still student!
+    let expelledNow = false;
+    if (r.career === 'student') {
+      r.career = 'freeter';
+      r.credits = 0;
+      r.expelledByCrime = true;
+      expelledNow = true;
+      rpg.shiftSocialStats(-25, -30);
+    } else {
+      rpg.shiftSocialStats(-15, -20);
+    }
+
+    // 4. Demote Halows rank, +5 days detention, then 10-day parlor ban after release, record +1
+    r.halowsRank = 1;
+    s.day += 5;
+    r.parlorBanUntilDay = s.day + 10;
+    r.timeSlot = 0;
+    r.hp = 25;
+    r.parlorHeat = 35;
+    r.arrestCount = (r.arrestCount || 0) + 1;
+    core.shiftPsyche(-30, -10);
+
+    rpg.addDiary(`🚨 現行犯逮捕!!【${crimeLabel}】所持金/玉/メダル全没収・示談金+¥30万${expelledNow ? '・大学即時除籍' : ''}・留置5日・10日間出禁！`);
+    core.persist(true);
+
+    // Return visually to town shell behind modal
+    const shell = document.getElementById('rpgShell');
+    if (shell) shell.classList.remove('hidden');
+    rpg.closeSubView();
+    rpg.renderHub();
+
+    const isRepeat = r.arrestCount >= 2;
+    rpg.openEventModal('blood-box', `
+      <div style="text-align:center;font-size:28px;line-height:1.1;">🚨🚔⛓️</div>
+      <div class="rpg-ev-title" style="color:#ff6b81;text-align:center;">現行犯逮捕!! NIKKO十日市店から警察へ通報</div>
+      <div class="rpg-ev-body" style="font-size:11.5px;line-height:1.6;">
+        <div style="background:rgba(220,38,38,0.22);border:1px solid #ef4444;border-radius:8px;padding:7px;margin-bottom:8px;color:#fecaca;font-weight:900;">
+          容疑：${crimeLabel}<br>
+          防犯カメラ＆ホルコン異常検知で黒服店員に取り押さえられ、パトカーで連行された!!
+        </div>
+        <div style="font-size:11px;color:#f8fafc;display:flex;flex-direction:column;gap:3px;">
+          <div>💸 <strong>全財産・出玉没収</strong>：現金¥${lostYen.toLocaleString()} / ${lostBalls.toLocaleString()}玉 / ${confiscatedMedals}枚 / 景品${lostPrizes}個 → <strong>すべて¥0没収！</strong></div>
+          <div>⚖️ <strong>損害賠償・示談金</strong>：借金に <strong>+¥300,000</strong> 追加！</div>
+          ${expelledNow ? '<div style="color:#fda4af;">🎓 <strong>大学・懲戒除籍処分!!</strong> 逮捕歴が大学に通知され即時除籍・取得単位0・フリーター転落!!</div>' : ''}
+          <div>🛒 <strong>ハローズ降格</strong>：バイトランクが「見習い(Lv1)」へ降格…</div>
+          <div>🚫 <strong>顔認証ブラックリスト</strong>：NIKKO十日市店 <strong>10日間出入禁止</strong>（留置場5日経過）</div>
+          <div>🚔 <strong>前科カウント</strong>：現在 <strong>${r.arrestCount}犯</strong> ${isRepeat ? '（再犯により実刑判決確定!!）' : '（次捕まると実刑バッドEND!!）'}</div>
+        </div>
+      </div>
+      <button class="mg-btn red" id="arrestAckBtn">${isRepeat ? '⛓️ 留置場から拘置所へ送られる…' : '🙇 頭を下げて釈放される（所持金¥0から再起）'}</button>
+    `, (box, close) => {
+      box.querySelector('#arrestAckBtn').addEventListener('click', () => {
+        close();
+        if (isRepeat) {
+          core.unlockEnding(
+            'end_prison_goto',
+            '⛓️ 鉄格子の向こう側（ゴト師・器物損壊の末路）',
+            `一度目の逮捕でも懲りず、NIKKO十日市店で再び${crimeLabel}に手を染めた順ちゃん。<br>再犯として起訴され、実刑判決が下された…借金100万円の返済も、自由も、すべて鉄格子の外に消えた。`,
+            'blood-box',
+            true
+          );
+        } else {
+          rpg.showToast('🚨 釈放された…所持金¥0・10日間出禁から立て直せ！');
+        }
+      });
+    });
+  }
+
+  function triggerParlorCrime(crimeKind, sourceMode, onSuccess = null, onVisual = null) {
+    const { core, rpg } = getCtx();
+    const s = core.getSave();
+    const r = rpg.ensureRpgState(s);
+    core.sfx.init();
+
+    if (crimeKind === 'daipan') {
+      if (sourceMode === 'pachi' && core.triggerDaipan) core.triggerDaipan();
+      if (typeof onVisual === 'function') onVisual();
+      core.shiftPsyche(8, 4);
+      r.parlorHeat = Math.min(100, (r.parlorHeat || 0) + 28);
+      core.persist(false);
+
+      const caught = r.parlorHeat >= 75 || (r.parlorHeat >= 45 && Math.random() < 0.40) || Math.random() < 0.16;
+      if (caught) {
+        handleParlorArrest('daipan', sourceMode);
+        return;
+      }
+
+      rpg.addDiary(`👊 NIKKO十日市店で台パン!! ストレス発散(+8%)したが店員に睨まれた(警戒度${r.parlorHeat}%)`);
+      rpg.openEventModal('', `
+        <div style="text-align:center;font-size:26px;">👊💢👁️</div>
+        <div class="rpg-ev-title" style="color:#fbbf24;text-align:center;">ドゴォン!! 台パン炸裂!!（店員が飛んできた!）</div>
+        <div class="rpg-ev-body" style="font-size:11.5px;">
+          黒服店員「お客様!! 台を叩く行為は<strong>器物損壊</strong>にあたります！次やったら即警察に通報しますよ!!」<br><br>
+          ・正気度 <strong>+8%</strong>（少しスッキリした）<br>
+          ・防犯カメラ＆店員警戒度：<strong style="color:#ff6b81;">${r.parlorHeat}%</strong>（75%以上またはガラス破損で即逮捕＆全財産没収!!）
+        </div>
+        <button class="mg-btn gold" id="daipanWarnOk">💦 「す、すみません…」と謝って続ける</button>
+      `, (box, close) => {
+        box.querySelector('#daipanWarnOk').addEventListener('click', close);
+      });
+      return;
+    }
+
+    if (crimeKind === 'magnet' || crimeKind === 'taikanki') {
+      r.parlorHeat = Math.min(100, (r.parlorHeat || 0) + 38);
+      core.persist(false);
+      const catchProb = Math.min(0.92, 0.28 + (r.parlorHeat / 100) * 0.50);
+      if (Math.random() < catchProb) {
+        handleParlorArrest(crimeKind, sourceMode);
+        return;
+      }
+
+      if (crimeKind === 'magnet') {
+        if (core.activateMagnet) core.activateMagnet(8);
+        rpg.addDiary(`🧲 磁石ゴト発動(8秒)!! 玉がヘソへ吸い込まれた…(警戒度${r.parlorHeat}%)`);
+        rpg.showToast(`🧲 磁石ゴト発動(8秒)!! 警戒度${r.parlorHeat}%・次やると極めて危険!!`);
+      } else {
+        if (core.sfx.sakibare) core.sfx.sakibare();
+        if (typeof onSuccess === 'function') onSuccess();
+        rpg.addDiary(`⏱️ スロット体感器ゴト発動!! 次G大当り確率急上昇…(警戒度${r.parlorHeat}%)`);
+        rpg.showToast(`⏱️ 体感器同期成功!! 警戒度${r.parlorHeat}%・店員の視線が痛い!!`);
+      }
+    }
+  }
+
+  function openParlorHall(initialTab = 'pachi') {
+    const { core, rpg } = getCtx();
+    const s = core.getSave();
+    const r = rpg.ensureRpgState(s);
+    const banLeft = Math.max(0, (r.parlorBanUntilDay || 0) - s.day);
+    const isEv7 = s.day % 10 === 7;
+
+    if (banLeft > 0) {
+      rpg.openSubView('🚫 NIKKO十日市店【出入禁止中】', (body) => {
+        body.innerHTML = `
+          <div class="mg-card" style="border-color:#ef4444;background:linear-gradient(180deg,#2a080f,#120408);text-align:center;">
+            <div style="font-size:36px;">🚫👮‍♂️📸</div>
+            <div style="font-size:15px;font-weight:900;color:#fca5a5;">顔認証システムで入店拒否!!</div>
+            <div style="font-size:11.5px;color:#e2e8f0;line-height:1.6;">
+              店長「ゴト師・台パン常習犯は二度と敷居をまたぐな!!」<br>
+              出入禁止解除まで：残り <strong style="color:#fde047;font-size:15px;">${banLeft}日</strong>（DAY ${r.parlorBanUntilDay}〜）<br>
+              現在の前科：<strong>${r.arrestCount}犯</strong> ／ 防犯警戒度：<strong>${r.parlorHeat}%</strong>
+            </div>
+            <button class="mg-btn dark" id="banLeaveBtn">🚶 仕方なく退散する（街へ戻る）</button>
+          </div>
+        `;
+        body.querySelector('#banLeaveBtn').addEventListener('click', () => rpg.closeSubView());
+      });
+      return;
+    }
+
+    const floor = ensureParlorFloor(s, r);
+    let activeTab = initialTab === 'slot' ? 'slot' : 'pachi';
+    let selectedNo = activeTab === 'pachi' ? floor.pachi[0].no : floor.slot[0].no;
+
+    rpg.openSubView(isEv7 ? '🎰🍒 NIKKO十日市店 🔥7の日特日(12台)' : '🎰🍒 NIKKO十日市店 (12台)', (body) => {
+      const render = () => {
+        const curS = core.getSave();
+        const curR = rpg.ensureRpgState(curS);
+        const list = activeTab === 'pachi' ? floor.pachi : floor.slot;
+        let sel = list.find(m => m.no === selectedNo) || list[0];
+        selectedNo = sel.no;
+        const heatCol = curR.parlorHeat >= 65 ? '#ef4444' : curR.parlorHeat >= 35 ? '#f59e0b' : '#22c55e';
+
+        body.innerHTML = `
+          <div class="mg-card" style="padding:7px 9px;gap:5px;border-color:rgba(255,210,76,0.45);background:linear-gradient(180deg,#12172b,#0b0f1d);">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:900;">
+              <span style="color:#fde68a;">👁️ 店員＆防犯カメラ警戒度: <strong style="color:${heatCol};">${curR.parlorHeat}%</strong></span>
+              <span style="color:${curR.arrestCount > 0 ? '#fda4af' : '#94a3b8'};">🚔 前科 ${curR.arrestCount}犯</span>
+            </div>
+            <div style="height:5px;background:#1e293b;border-radius:99px;overflow:hidden;">
+              <div style="height:100%;width:${curR.parlorHeat}%;background:${heatCol};transition:width 0.25s;"></div>
+            </div>
+            <div class="mg-row2" style="margin-top:2px;">
+              <button class="mg-btn ${activeTab === 'pachi' ? 'gold' : 'dark'}" id="tabPachiFloor" style="padding:7px 4px;font-size:11.5px;">🎰 パチンコ島 (6台)</button>
+              <button class="mg-btn ${activeTab === 'slot' ? 'gold' : 'dark'}" id="tabSlotFloor" style="padding:7px 4px;font-size:11.5px;">🍒 スロット島 (6台)</button>
+            </div>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;" id="parlorGrid">
+            ${list.map(m => {
+              const isSel = m.no === sel.no;
+              const val = activeTab === 'pachi' ? m.diffBalls : m.netMedals;
+              const valStr = `${val >= 0 ? '+' : ''}${val.toLocaleString()}${activeTab === 'pachi' ? '玉' : '枚'}`;
+              const comb = activeTab === 'slot'
+                ? ((m.bigCnt + m.regCnt + m.atCnt) > 0 ? `1/${Math.round(m.totalG / (m.bigCnt + m.regCnt + m.atCnt))}` : '---')
+                : `${m.rpmEst}回/k`;
+              const badge = activeTab === 'slot' && m.gSinceHit >= 470
+                ? '<span style="background:#dc2626;color:#fff;padding:1px 4px;border-radius:4px;font-size:8.5px;">天井狙い</span>'
+                : val >= (activeTab === 'pachi' ? 5000 : 1200)
+                  ? '<span style="background:#16a34a;color:#fff;padding:1px 4px;border-radius:4px;font-size:8.5px;">好調</span>'
+                  : (activeTab === 'pachi' && m.curSpin >= 380)
+                    ? '<span style="background:#7e22ce;color:#fff;padding:1px 4px;border-radius:4px;font-size:8.5px;">大ハマり</span>'
+                    : '';
+              return `
+                <div class="parlor-mach-card" data-no="${m.no}" style="background:${isSel ? 'linear-gradient(180deg,#1e293b,#172554)' : '#0d1322'};border:2px solid ${isSel ? '#ffd24c' : 'rgba(148,163,184,0.28)'};border-radius:10px;padding:6px;cursor:pointer;display:flex;flex-direction:column;gap:3px;">
+                  <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:900;color:#ffe285;">
+                    <span>${m.no}番台</span>
+                    ${badge}
+                  </div>
+                  <div style="font-size:9px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
+                  <canvas class="mini-slump-cvs" data-no="${m.no}" width="150" height="40" style="width:100%;height:40px;border-radius:5px;border:1px solid #334155;display:block;"></canvas>
+                  <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:900;">
+                    <span style="color:#93c5fd;">${activeTab === 'pachi' ? `当${m.hitsToday} / ${m.curSpin}回` : `B${m.bigCnt} R${m.regCnt} / ${m.gSinceHit}G`}</span>
+                    <span style="color:${val >= 0 ? '#4ade80' : '#fb7185'};">${valStr}</span>
+                  </div>
+                  <div style="font-size:8.5px;color:#94a3b8;display:flex;justify-content:space-between;">
+                    <span>${activeTab === 'pachi' ? `最大${m.maxRen}連` : `総${m.totalG}G`}</span>
+                    <span style="color:#fde68a;">${activeTab === 'pachi' ? `釘目安 ${comb}` : `合算 ${comb}`}</span>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <div class="mg-card" style="border-color:#ffd24c;background:linear-gradient(180deg,#111827,#090d18);padding:9px;gap:6px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <div style="font-size:12.5px;font-weight:900;color:#fde047;">📊 ${sel.no}番台 データランプ詳細 (${sel.name})</div>
+              <div style="font-size:10px;font-weight:900;color:#7dd3fc;">${activeTab === 'pachi' ? `現在 ${sel.curSpin}回転` : `現在 ${sel.gSinceHit}G`}</div>
+            </div>
+            <canvas id="bigSlumpCvs" width="320" height="68" style="width:100%;height:68px;border-radius:7px;border:1px solid #475569;display:block;"></canvas>
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;font-size:9.5px;text-align:center;background:rgba(255,255,255,0.04);padding:5px;border-radius:7px;">
+              <div><div style="color:#94a3b8;">本日</div><strong style="color:#fde68a;">${activeTab === 'pachi' ? `大当り ${sel.hitsToday}回` : `B:${sel.bigCnt} R:${sel.regCnt} AT:${sel.atCnt}`}</strong></div>
+              <div><div style="color:#94a3b8;">昨日</div><strong>${activeTab === 'pachi' ? `大当り ${sel.prevHits[0]}回` : `${sel.prevDiff[0] >= 0 ? '+' : ''}${sel.prevDiff[0]}枚`}</strong></div>
+              <div><div style="color:#94a3b8;">一昨日</div><strong>${activeTab === 'pachi' ? `大当り ${sel.prevHits[1]}回` : `${sel.prevDiff[1] >= 0 ? '+' : ''}${sel.prevDiff[1]}枚`}</strong></div>
+            </div>
+            <div style="font-size:10.5px;color:#e2e8f0;background:rgba(56,189,248,0.1);border-left:3px solid #38bdf8;padding:5px 7px;border-radius:4px;">
+              ${sel.memo}
+            </div>
+            <button class="mg-btn gold" id="sitMachineBtn" style="font-size:13px;padding:10px;">
+              💺 ${sel.no}番台に座って打つ!! (${activeTab === 'pachi' ? 'パチンコ実機へ' : 'スロット実機へ'})
+            </button>
+            <div style="font-size:9px;color:#94a3b8;text-align:center;">
+              ※着席後は台移動も自由！台パン・磁石ゴト・体感器ゴトは発覚時に全財産没収＆逮捕されます。
+            </div>
+          </div>
+        `;
+
+        // Draw mini slump sparklines & detailed slump chart
+        body.querySelectorAll('.mini-slump-cvs').forEach(cvs => {
+          const m = list.find(x => x.no === Number(cvs.dataset.no));
+          if (m) drawSlumpSparkline(cvs, m.slump, false);
+        });
+        drawSlumpSparkline(body.querySelector('#bigSlumpCvs'), sel.slump, true);
+
+        body.querySelector('#tabPachiFloor').addEventListener('click', () => {
+          activeTab = 'pachi'; selectedNo = floor.pachi[0].no; render();
+        });
+        body.querySelector('#tabSlotFloor').addEventListener('click', () => {
+          activeTab = 'slot'; selectedNo = floor.slot[0].no; render();
+        });
+        body.querySelectorAll('.parlor-mach-card').forEach(card => {
+          card.addEventListener('click', () => {
+            selectedNo = Number(card.dataset.no);
+            render();
+          });
+        });
+        body.querySelector('#sitMachineBtn').addEventListener('click', () => {
+          if (activeTab === 'pachi') {
+            rpg.enterPachinkoCabinet(sel);
+          } else {
+            if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('slot');
+            openSlot(sel);
+          }
+        });
+      };
+      render();
+    });
+  }
+
+  // =========================================================
+  // 1. 🍒 REAL-SPEC PACHISLOT 『S大工の順源 〜極源BONUS〜』(NIKKO十日市店)
+  //    Verified ~96.5% Medal RTP (Setting 1) up to ~111% (Setting 6!)
+  //    46枚貸出 / 5.6枚交換 (¥17.85/枚) + 台上部データランプ + 60fps大工の順源LCD + キャラカットイン!
+  // =========================================================
+  function openSlot(machine = null) {
+    const { core, rpg } = getCtx();
+    const s = core.getSave();
+    const r = rpg.ensureRpgState(s);
+    const floor = ensureParlorFloor(s, r);
+    const mach = machine || floor.slot[0];
+    const isEv7 = s.day % 10 === 7;
+    const setting = Math.max(1, Math.min(6, mach.setting || (isEv7 ? 4 : 1)));
+    const settingScale = [1.0, 1.03, 1.07, 1.13, 1.19, 1.27][setting - 1];
+    const SYMS = ['7️⃣', '🔔', '🍉', '🍒', '🍇', '👑', '🔨'];
+    const NAVIS = ['①左→②中→③右', '①中→②左→③右', '①右→②中→③左'];
+
+    let medals = 0;
+    let atLeft = 0;
+    let atTotal = 0;
+    let gSinceHit = mach.gSinceHit || 0;
+    let highLeft = 0;
+    let czLeft = 0;       // 3G continuous Gen-san battle countdown
+    let czWin = false;
+    let czBoss = '黒龍組・鬼瓦';
+    let czScenario = null;
+    let reviveNext = false; // カンナ祈願・BET復活フラグ！
+    let taikankiArmed = false; // ⏱️ 体感器ゴト強制当選フラグ!
+    let confiscatedFlag = false;
+    let bigCnt = mach.bigCnt || 0, regCnt = mach.regCnt || 0, atCnt = mach.atCnt || 0;
+    let netMedals = mach.netMedals || 0;
+
+    let gogoLit = false;
+    let gogoRainbow = false;
+    let spinning = [false, false, false];
+    let stoppedCount = 0;
+    let reelPos = [0, 0, 0];
+    let reelTarget = [0, 0, 0];
+    let reelBounce = [0, 0, 0];
+    let sparks = [];
+    let pendingOutcome = null;
+    let spinRaf = null;
+    let sessionSpins = 0;
+    let sessionDeltaYen = 0;
+
+    // Rich visual FX states for 60fps Upper LCD, Character Cut-ins & 3D Drum
+    let winFlash = 0;
+    let freezeTimer = 0;
+    let shakeTimer = 0;
+    let hammerSwing = 0;
+    let blackoutStep = 0; // 0..3 (1消灯→2消灯→全消灯!)
+    let bannerText = '';
+    let bannerCol = '#fde047';
+    let bannerTimer = 0;
+    let naviText = '';
+    let lcdTick = 0;
+    let cutinTier = 0;    // 0:none 1:blue 2:green 3:red 4:gold 5:rainbow
+    let cutinTitle = '';
+    let cutinSub = '';
+    let slotTopDataOpen = false;
+    let slotLineActor = 'jungen';
+    let slotLineText = '';
+    let slotLineTimer = 0;
+    let betInserted = 0; // 0 or 3 (MAX BET LEDs!)
+
+    activeSlotConfiscateHook = () => {
+      const m = medals + betInserted;
+      medals = 0; betInserted = 0;
+      confiscatedFlag = true;
+      return m;
+    };
+
+    const syncMachineData = () => {
+      mach.gSinceHit = gSinceHit;
+      mach.bigCnt = bigCnt;
+      mach.regCnt = regCnt;
+      mach.atCnt = atCnt;
+      mach.netMedals = netMedals;
+      if (Array.isArray(mach.slump) && sessionSpins > 0 && sessionSpins % 5 === 0) {
+        mach.slump.push(netMedals);
+        if (mach.slump.length > 24) mach.slump.shift();
+      }
+    };
+
+    rpg.openSubView(`🍒 NIKKO十日市店 ${mach.no}番台 S大工の順源${isEv7 ? ' 🔥7の日' : ''}`, (body, refreshMeta) => {
+      body.innerHTML = `
+        <div class="slot-cabinet" id="slotCabEl" style="gap:6px;padding:8px;position:relative;overflow:hidden;">
+          <!-- 台上部オーバーヘッドデータカウンター (タップで詳細スランプ・履歴展開) -->
+          <div id="slotTopDataBar" role="button" tabindex="0" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #ffd24c;border-radius:9px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;">
+              <span style="font-size:9.5px;font-weight:900;color:#fde047;">📊 NIKKO十日市店 ${mach.no}番台｜S大工の順源</span>
+              <span id="slotTopDataCaret" style="font-size:9px;font-weight:900;color:#7dd3fc;">データ詳細 ▼</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1.1fr 1.15fr 1fr auto;gap:4px;align-items:center;font-size:9.5px;font-weight:900;text-align:center;">
+              <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:#38bdf8;" id="slotDataG">${gSinceHit}G / 天井777</div>
+              <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:#fda4af;" id="slotDataHit">B:${bigCnt} R:${regCnt} AT:${atCnt}</div>
+              <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:${netMedals >= 0 ? '#5ef29d' : '#fda4af'};" id="slotDataDiff">${netMedals >= 0 ? '+' : ''}${netMedals}枚</div>
+              <canvas id="slotMiniSlump" width="54" height="18" style="border-radius:4px;border:1px solid #334155;background:#040712;display:block;"></canvas>
+            </div>
+            <div id="slotTopDataDetail" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.35);">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:5px;font-size:9.5px;text-align:center;" id="slotTopDataStats"></div>
+              <canvas id="slotTopSlumpCvs" width="310" height="66" style="width:100%;height:66px;border-radius:6px;border:1px solid #475569;background:#040712;display:block;"></canvas>
+            </div>
+          </div>
+
+          <!-- 筐体上部ランプバー -->
+          <div class="slot-lamp-bar">
+            <div class="slot-gogo-lamp" id="slotGogo">🔨 極源!!</div>
+            <div style="font-size:10.5px;font-weight:900;color:#ffe285;" id="slotModeTxt">🏮 十日市神社・昼 (46枚貸)</div>
+            <div style="font-size:11.5px;font-weight:900;color:#5ef29d;" id="slotMedalTxt">メダル 0枚</div>
+          </div>
+
+          <!-- 上部演出LCDモニター (60fps 大工の順源キャラ/祭りステージ/鬼瓦バトル/超源RUSH/極源フリーズ) -->
+          <div style="position:relative;">
+            <canvas id="slotLcdCanvas" width="330" height="98" style="width:100%;height:98px;border-radius:10px;background:#050816;border:2px solid #f59e0b;display:block;"></canvas>
+            <div id="slotCutinHost" style="position:absolute;inset:0;pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;"></div>
+          </div>
+
+          <!-- 3D円筒ドラムリール (リール画面タップでも左→中→右ストップ!) -->
+          <canvas id="slot3dCanvas" width="330" height="126" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
+
+          <!-- BET LED & 操作ガイドバー -->
+          <div class="slot-bet-led-bar">
+            <div class="slot-bet-leds">
+              <span style="font-size:9px;font-weight:900;color:#fde047;margin-right:2px;">BET</span>
+              <span class="slot-bet-led" id="slotBetLed0"></span>
+              <span class="slot-bet-led" id="slotBetLed1"></span>
+              <span class="slot-bet-led" id="slotBetLed2"></span>
+            </div>
+            <div id="slotMsg" style="font-size:10.5px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① メダル貸出 → ② MAX BET → ③ レバーON!!</div>
+          </div>
+
+          <!-- AAA 3連ストップボタン (スマホ親指特化) -->
+          <div class="slot-stop-deck">
+            <button class="slot-stop-btn" id="sStop0" disabled>⏹ 左</button>
+            <button class="slot-stop-btn" id="sStop1" disabled>⏹ 中</button>
+            <button class="slot-stop-btn" id="sStop2" disabled>⏹ 右</button>
+          </div>
+
+          <!-- AAA メイン親指デッキ: 左=MAX BET(3枚) / 中央=大型レバーON / 右=高速10G -->
+          <div class="slot-thumb-deck">
+            <button class="slot-maxbet-btn" id="sMaxBetBtn">
+              <span style="font-size:15px;line-height:1;">🪙</span>
+              <span id="sMaxBetLbl">MAX BET</span>
+              <span style="font-size:9px;opacity:0.9;">3枚投入</span>
+            </button>
+            <button class="slot-lever-btn" id="sLeverBtn">
+              <span style="font-size:18px;line-height:1;">🔴</span>
+              <span id="sLeverLbl">レバーON</span>
+              <span style="font-size:9px;opacity:0.9;">リール回転!!</span>
+            </button>
+            <button class="slot-auto-btn" id="sFast10Btn">
+              <span style="font-size:15px;">⚡</span>
+              <span>高速10G</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 貸出・台移動・精算 & ゴト/台パン -->
+        <div class="mg-card" style="gap:6px;padding:8px;">
+          <div class="mg-row3">
+            <button class="mg-btn green" id="sBuy50Btn" style="padding:8px 3px;font-size:10.5px;">💴 貸出+46枚<br><small>¥1,000</small></button>
+            <button class="mg-btn dark" id="sFloorMoveBtn" style="padding:8px 3px;font-size:10.5px;">💺 台移動<br><small>フロアへ</small></button>
+            <button class="mg-btn dark" id="sCashoutBtn" style="padding:8px 3px;font-size:10.5px;">🧾 精算退店<br><small>5.6枚換金</small></button>
+          </div>
+          <div class="mg-row2">
+            <button class="mg-btn red" id="sDaipanBtn" style="padding:5px 4px;font-size:10px;">👊 台パン (警戒度UP)</button>
+            <button class="mg-btn" id="sTaikankiBtn" style="padding:5px 4px;font-size:10px;background:linear-gradient(180deg,#7e22ce,#4c1d95);border-color:#e879f9;color:#fff;">⏱️ 体感器ゴト (高リスク)</button>
+          </div>
+          <div style="font-size:9px;color:#94a3b8;line-height:1.4;text-align:center;">
+            NIKKO十日市店 ${mach.no}番台・46枚貸/5.6枚交換｜天井777G(超源RUSH)｜リール画面タップでも順次ストップ可能！
+          </div>
+        </div>
+      `;
+
+      const lcdCvs = body.querySelector('#slotLcdCanvas');
+      const lc = lcdCvs.getContext('2d');
+      const cvs = body.querySelector('#slot3dCanvas');
+      const c = cvs.getContext('2d');
+      const cutinHost = body.querySelector('#slotCutinHost');
+
+      const triggerBanner = (txt, col = '#fde047', dur = 1.6) => {
+        bannerText = txt; bannerCol = col; bannerTimer = dur;
+      };
+
+      const slotSay = (charId, lineKey, fallback = '', dur = 2.0) => {
+        const GS = window.__JUN_GENSAN;
+        const ch = GS && GS.CHARS[charId];
+        slotLineActor = charId;
+        slotLineText = (ch && ch.lines[lineKey]) || fallback;
+        slotLineTimer = dur;
+      };
+
+      let _slotCutinTimer = null;
+      const triggerSlotCharCutin = (charId, mainText, subText = '', styleClass = 'cutin-gold', durMs = 1550, mood = 'fire', badge = '') => {
+        const GS = window.__JUN_GENSAN;
+        if (!cutinHost || !GS) return;
+        clearTimeout(_slotCutinTimer);
+        cutinHost.innerHTML = '';
+        const el = document.createElement('div');
+        el.className = `cutin-banner ${styleClass}`;
+        el.style.padding = '5px 8px';
+        el.style.width = '100%';
+        el.style.animationDuration = `${Math.max(1.1, durMs / 1000)}s`;
+        el.innerHTML = GS.buildCutinHTML({ charId, mainText, subText, mood, badge });
+        cutinHost.appendChild(el);
+        _slotCutinTimer = setTimeout(() => { if (cutinHost) cutinHost.innerHTML = ''; }, durMs + 150);
+      };
+
+      const renderSlotTopData = () => {
+        const mini = document.getElementById('slotMiniSlump');
+        if (mini && Array.isArray(mach.slump)) drawSlumpSparkline(mini, mach.slump, false);
+        const detail = document.getElementById('slotTopDataDetail');
+        const caret = document.getElementById('slotTopDataCaret');
+        if (detail) detail.style.display = slotTopDataOpen ? 'block' : 'none';
+        if (caret) caret.textContent = slotTopDataOpen ? '閉じる ▲' : 'データ詳細 ▼';
+        if (!slotTopDataOpen) return;
+        const statsEl = document.getElementById('slotTopDataStats');
+        const totalG = mach.totalG || 0;
+        const totalHits = bigCnt + regCnt + atCnt;
+        const comb = totalHits > 0 ? `1/${Math.round(totalG / totalHits)}` : '---';
+        const prev0 = Array.isArray(mach.prevDiff) ? mach.prevDiff[0] : 0;
+        const prev1 = Array.isArray(mach.prevDiff) ? mach.prevDiff[1] : 0;
+        if (statsEl) {
+          statsEl.innerHTML = `
+            <div style="background:rgba(255,255,255,0.06);border-radius:6px;padding:3px;"><div style="color:#94a3b8;font-size:8px;">総ゲーム数</div><div style="color:#fff;font-weight:900;">${totalG}G</div></div>
+            <div style="background:rgba(255,255,255,0.06);border-radius:6px;padding:3px;"><div style="color:#94a3b8;font-size:8px;">合算確率</div><div style="color:#fde047;font-weight:900;">${comb}</div></div>
+            <div style="background:rgba(255,255,255,0.06);border-radius:6px;padding:3px;"><div style="color:#94a3b8;font-size:8px;">昨日 / 一昨日</div><div style="color:#cbd5e1;font-weight:900;font-size:8.5px;">${prev0 >= 0 ? '+' : ''}${prev0} / ${prev1 >= 0 ? '+' : ''}${prev1}</div></div>
+          `;
+        }
+        const bigCvs = document.getElementById('slotTopSlumpCvs');
+        if (bigCvs && Array.isArray(mach.slump)) drawSlumpSparkline(bigCvs, mach.slump, true);
+      };
+
+      const topBarEl = body.querySelector('#slotTopDataBar');
+      if (topBarEl) {
+        const toggleSlotTop = () => { slotTopDataOpen = !slotTopDataOpen; renderSlotTopData(); };
+        topBarEl.addEventListener('click', toggleSlotTop);
+        topBarEl.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSlotTop(); } });
+      }
+
+      const updateSlotButtons = () => {
+        const gEl = document.getElementById('slotDataG');
+        const hEl = document.getElementById('slotDataHit');
+        const dEl = document.getElementById('slotDataDiff');
+        if (gEl) gEl.textContent = atLeft > 0 ? `超源AT 残${atLeft}G` : `${gSinceHit}G / 天井777`;
+        if (hEl) hEl.textContent = `B:${bigCnt} R:${regCnt} AT:${atCnt}`;
+        if (dEl) {
+          dEl.textContent = `${netMedals >= 0 ? '+' : ''}${netMedals}枚`;
+          dEl.style.color = netMedals >= 0 ? '#5ef29d' : '#fda4af';
+        }
+        renderSlotTopData();
+        const mEl = document.getElementById('slotMedalTxt');
+        if (mEl) mEl.textContent = `メダル ${medals}枚`;
+        const stageLabel = atLeft > 0
+          ? `🔥 超源RUSH 残${atLeft}G (+${atTotal}枚)`
+          : czLeft > 0
+            ? `⚔️ ${czScenario ? czScenario.act : '鬼瓦決戦'} 残${czLeft}G`
+            : highLeft > 0
+              ? `🏮 十日市祭り・高確`
+              : taikankiArmed
+                ? `⏱️ 体感器同期中!!`
+                : `🏮 十日市神社・昼 (46枚貸)`;
+        const modeEl = document.getElementById('slotModeTxt');
+        if (modeEl) modeEl.textContent = stageLabel;
+        const gogoEl = document.getElementById('slotGogo');
+        if (gogoEl) {
+          gogoEl.classList.toggle('lit', gogoLit);
+          gogoEl.style.background = gogoLit && gogoRainbow
+            ? 'linear-gradient(90deg,#ef4444,#facc15,#22c55e,#38bdf8,#a855f7)'
+            : '';
+        }
+        const isSpinning = spinning.some(Boolean);
+        for (let i = 0; i < 3; i++) {
+          const btn = document.getElementById(`sStop${i}`);
+          if (btn) btn.disabled = !spinning[i];
+          const led = document.getElementById(`slotBetLed${i}`);
+          if (led) led.classList.toggle('on', betInserted > i || isSpinning);
+        }
+        const mb = document.getElementById('sMaxBetBtn');
+        const mbLbl = document.getElementById('sMaxBetLbl');
+        if (mb) {
+          mb.disabled = isSpinning;
+          mb.classList.toggle('bet-lit', betInserted >= 3);
+          mb.classList.toggle('ready-pulse', !isSpinning && betInserted < 3 && medals >= 3);
+        }
+        if (mbLbl) mbLbl.textContent = betInserted >= 3 ? 'BET OK!' : 'MAX BET';
+        const lb = document.getElementById('sLeverBtn');
+        const lbLbl = document.getElementById('sLeverLbl');
+        const fb = document.getElementById('sFast10Btn');
+        if (lb) {
+          lb.disabled = isSpinning;
+          lb.classList.toggle('armed', !isSpinning && (betInserted >= 3 || medals >= 3));
+        }
+        if (lbLbl) lbLbl.textContent = betInserted >= 3 ? 'レバーON!!' : 'BET&回転';
+        if (fb) fb.disabled = isSpinning;
+        refreshMeta();
+      };
+
+      const spawnSparks = (rx, col, cnt = 14) => {
+        for (let k = 0; k < cnt; k++) {
+          const a = Math.random() * Math.PI * 2, sp = 45 + Math.random() * 145;
+          sparks.push({ x: rx, y: 63, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, life: 0.45 });
+        }
+      };
+
+      // Strictly calibrated 96.5% Setting-1 up to ~111% Setting-6 outcome table!
+      const rollOutcome = () => {
+        const roll = Math.random();
+        // ⏱️ 体感器ゴト強制当選!!
+        if (taikankiArmed) {
+          taikankiArmed = false;
+          if (Math.random() < 0.55) {
+            return {
+              type: 'BIG', syms: [0, 0, 0], pay: 195, atAdd: 45, gogoMode: 'rainbow',
+              tell: 'vibe', blackout: 3, cutin: 5, cutinChar: 'jungen',
+              cTitle: '⏱️ 体感器ゴト直撃!! 極源BIG+AT!!',
+              cSub: '乱数ピンポイント抜き成功!! +195枚 & 超源RUSH 45G!!',
+              msg: '⏱️🌈 体感器ゴト直撃!! 777 極源BIG + 超源RUSH 45G強制当選!!'
+            };
+          }
+        }
+
+        // AT『超源RUSH』中 (純増約2.5枚/G)
+        if (atLeft > 0) {
+          const atBellP = 0.505;
+          const atRepP = 0.137;
+          const atRareP = 0.027;
+          const atBigP = (1 / 320) * settingScale;
+          const atGodP = 1 / 8192;
+          if (roll < atGodP) {
+            return {
+              type: 'GOD', syms: [5, 5, 5], pay: 120, atAdd: 100, gogoMode: 'rainbow',
+              tell: 'freeze', blackout: 3, cutin: 5, cutinChar: 'genzo',
+              cTitle: '👑 極源炎舞フリーズ 1/8192 👑', cSub: '師匠・源蔵降臨!! +120枚 & 超源RUSH +100G!!',
+              msg: '⚡👑 AT中 師匠・源蔵『極源炎舞フリーズ』!! +120枚＆+100G!!'
+            };
+          }
+          if (roll < atGodP + atBigP) {
+            return {
+              type: 'BIG', syms: [0, 0, 0], pay: 180, atAdd: 18, gogoMode: 'pre',
+              tell: 'vibe', blackout: 2, cutin: 4, cutinChar: 'jungen',
+              cTitle: '🎉 AT中 極源BIG BONUS!!', cSub: '+180枚 & 超源RUSH +18G上乗せ!!',
+              msg: '🎉 AT中 777 極源BIG!! +180枚＆超源RUSH +18G!!'
+            };
+          }
+          if (roll < atGodP + atBigP + atBellP) {
+            const nav = NAVIS[Math.floor(Math.random() * NAVIS.length)];
+            return {
+              type: 'AT_BELL', syms: [1, 1, 1], pay: 10, atAdd: 0, gogoMode: 'none',
+              tell: 'navi', navi: nav, blackout: 0, cutin: 0,
+              msg: `🔔 押し順ナビ [${nav}] ベル揃い +10枚!!`
+            };
+          }
+          if (roll < atGodP + atBigP + atBellP + atRepP) {
+            return {
+              type: 'REPLAY', syms: [4, 4, 4], pay: 3, atAdd: 0, gogoMode: 'none',
+              tell: 'normal', blackout: 0, cutin: 0, msg: '🍇 ATリプレイ (+3枚)'
+            };
+          }
+          if (roll < atGodP + atBigP + atBellP + atRepP + atRareP) {
+            const up = Math.random();
+            const addG = up < 0.035 ? 50 : up < 0.15 ? 20 : up < 0.44 ? 10 : 0;
+            return {
+              type: 'AT_RARE', syms: [3, 2, 4], pay: 2, atAdd: addG, gogoMode: 'none',
+              tell: addG >= 20 ? 'vibe' : 'notice', blackout: addG > 0 ? 2 : 1,
+              cutin: addG >= 50 ? 5 : addG >= 20 ? 4 : addG > 0 ? 3 : 2,
+              cutinChar: addG >= 50 ? 'genzo' : addG >= 20 ? 'jungen' : 'kanna',
+              cTitle: addG > 0 ? `🔨 極源ハンマー上乗せ +${addG}G!!` : '🍒 レア役!!',
+              cSub: addG >= 50 ? '師匠・源蔵「極源炎舞の真髄を見よ!!」' : addG > 0 ? '棟梁・順源「まだまだ叩き込むぜ!!」' : '上乗せ抽選中…',
+              msg: addG > 0 ? `🔨 極源ハンマー上乗せ!! 超源RUSH +${addG}G!!` : '🍒 AT中レア役 (+2枚)'
+            };
+          }
+          const a = 2, b = 4, ci = 6;
+          return {
+            type: 'MISS', syms: [a, b, ci], pay: 0, atAdd: 0, gogoMode: 'none',
+            tell: 'normal', blackout: 0, cutin: 0, msg: `🔥 超源RUSH消化中… (残${Math.max(0, atLeft - 1)}G)`
+          };
+        }
+
+        // 通常時 (gSinceHitカウント＆天井777G＆鬼瓦決戦シナリオ解決!)
+        const nextG = gSinceHit + 1;
+        if (reviveNext) {
+          reviveNext = false;
+          return {
+            type: 'AT_WIN', syms: [0, 0, 0], pay: 3, atAdd: 45, gogoMode: 'rainbow',
+            tell: 'vibe', blackout: 3, cutin: 5, cutinChar: 'kanna',
+            cTitle: '🌸 カンナの祈り・復活逆転!!', cSub: '「まだ終わってないよ順源さん!!」超源RUSH 45G確定!!',
+            msg: '🌸💥 BET復活逆転!! カンナの祈り → AT『超源RUSH』45G突入!!'
+          };
+        }
+        if (nextG >= 777) {
+          return {
+            type: 'AT_WIN', syms: [0, 0, 0], pay: 3, atAdd: 45, gogoMode: 'rainbow',
+            tell: 'vibe', blackout: 3, cutin: 4, cutinChar: 'genzo',
+            cTitle: '⛓️ 天井777G到達・極源解放!!', cSub: '救済AT『超源RUSH』45G確定!!',
+            msg: '⛓️ 天井777G到達!! AT『超源RUSH』45G突入!!'
+          };
+        }
+        if (czLeft > 0) {
+          const isFinal = czLeft === 1;
+          const scTitle = czScenario ? `${czScenario.act}「${czScenario.title}」` : `VS ${czBoss}`;
+          if (isFinal) {
+            if (czWin) {
+              if (Math.random() < 0.25) {
+                reviveNext = true;
+                return {
+                  type: 'CZ_FAKE_LOSE', syms: [6, 3, 6], pay: 0, atAdd: 0, gogoMode: 'none',
+                  tell: 'notice', blackout: 1, cutin: 3, cutinChar: 'onigawara',
+                  cTitle: `💥 ${czBoss}の鉄球直撃…!?`, cSub: '次レバーを叩け…カンナの声が聞こえる…',
+                  msg: `💥 ${czBoss}の鉄球が振り下ろされた… もうダメか…？`
+                };
+              }
+              return {
+                type: 'AT_WIN', syms: [0, 0, 0], pay: 3, atAdd: 45, gogoMode: 'after',
+                tell: 'vibe', blackout: 3, cutin: 4, cutinChar: 'jungen',
+                cTitle: `🔨 ${czBoss} 完全粉砕!!`, cSub: `${scTitle} 勝利 → 超源RUSH 45G突入!!`,
+                msg: `🔨 連続演出勝利!! ${czBoss}を撃破 → 超源RUSH 45G突入!!`
+              };
+            }
+            return {
+              type: 'CZ_LOSE', syms: [6, 4, 6], pay: 0, atAdd: 0, gogoMode: 'none',
+              tell: 'normal', blackout: 0, cutin: 1, cutinChar: 'onigawara',
+              cTitle: `💨 ${czBoss}に阻まれた…`, cSub: '十日市神社ステージへ戻る…',
+              msg: `💨 決戦失敗… 鬼瓦「ちっぽけな木槌で俺の重機が止められるかよ!!」`
+            };
+          }
+          const tier = czWin ? (Math.random() < 0.65 ? 3 : 2) : (Math.random() < 0.25 ? 3 : 1);
+          return {
+            type: 'CZ_STEP', syms: [2, 6, 4], pay: 0, atAdd: 0, gogoMode: 'none',
+            tell: tier >= 3 ? 'notice' : 'normal', blackout: tier >= 3 ? 2 : 0,
+            cutin: tier, cutinChar: tier >= 3 ? 'kanna' : 'dan',
+            cTitle: `⚔️ ${scTitle} (残${czLeft - 1}G)`,
+            cSub: tier >= 3 ? '🌸 カンナ応援赤カットイン!! 期待度急上昇!!' : '弟弟子・弾「棟梁、俺も加勢するぜ!!」',
+            msg: tier >= 3 ? `🌸 カンナ赤カットイン発生!! 勝利期待度急上昇!!` : `⚔️ ${scTitle} 激闘中… (残${czLeft - 1}G)`
+          };
+        }
+
+        const godP = (1 / 8192) * (setting >= 5 ? 1.15 : 1.0);
+        const bigP = (1 / 365) * settingScale;
+        const regP = (1 / 445) * settingScale;
+        const bellP = 1 / 7.85;
+        const repP = 1 / 7.3;
+        const wCherP = 1 / 83;
+        const suikaP = 1 / 96;
+        const sRareP = 1 / 255;
+
+        if (roll < godP) {
+          return {
+            type: 'GOD', syms: [5, 5, 5], pay: 120, atAdd: 100, gogoMode: 'rainbow',
+            tell: 'freeze', blackout: 3, cutin: 5, cutinChar: 'genzo',
+            cTitle: '👑 極源炎舞フリーズ 1/8192 👑', cSub: '師匠・源蔵降臨!! +120枚 & 超源RUSH 100G!!',
+            msg: '⚡👑 師匠・源蔵『極源炎舞フリーズ』(1/8192)!! +120枚＆超源RUSH 100G!!'
+          };
+        }
+        if (roll < godP + bigP) {
+          const hitAt = Math.random() < (0.35 + (setting - 1) * 0.025);
+          const tellPick = Math.random();
+          const tell = tellPick < 0.22 ? 'silent' : tellPick < 0.50 ? 'delay' : tellPick < 0.78 ? 'vibe' : 'normal';
+          const gogoMode = tellPick < 0.35 ? 'pre' : 'after';
+          return {
+            type: 'BIG', syms: [0, 0, 0], pay: 195, atAdd: hitAt ? 42 : 0, gogoMode,
+            tell, blackout: 3, cutin: hitAt ? 5 : 4, cutinChar: hitAt ? 'jungen' : 'kanna',
+            cTitle: hitAt ? '🌈 777 極源BIG + 超源RUSH!!' : '🔨 777 極源BIG BONUS!!',
+            cSub: hitAt ? '棟梁・順源「これぞ大工の意地だぜ!!」+195枚 & AT42G' : '+195枚獲得!!',
+            msg: hitAt ? '🌈 777 極源BIG!! +195枚＆AT『超源RUSH』42G!!' : '🔨 777 極源BIG BONUS!! +195枚獲得!!'
+          };
+        }
+        if (roll < godP + bigP + regP) {
+          const hitAt = Math.random() < (0.10 + (setting - 1) * 0.02);
+          const gogoMode = Math.random() < 0.4 ? 'pre' : 'after';
+          return {
+            type: 'REG', syms: [0, 0, 6], pay: 68, atAdd: hitAt ? 32 : 0, gogoMode,
+            tell: Math.random() < 0.3 ? 'delay' : 'normal', blackout: 2, cutin: hitAt ? 4 : 3, cutinChar: hitAt ? 'jungen' : 'dan',
+            cTitle: hitAt ? '⚡ 棟梁BONUS昇格!! 超源RUSH!!' : '🔨 棟梁REG BONUS',
+            cSub: hitAt ? '+68枚 & 奇跡の超源RUSH 32G昇格!!' : '+68枚獲得',
+            msg: hitAt ? '⚡ 棟梁REGから奇跡の超源RUSH昇格!! +68枚＆AT32G!!' : '🔨 棟梁REG BONUS +68枚'
+          };
+        }
+        if (roll < godP + bigP + regP + bellP) {
+          return { type: 'BELL', syms: [1, 1, 1], pay: 8, atAdd: 0, gogoMode: 'none', tell: 'normal', blackout: 0, cutin: 0, msg: '🔔 ベル揃い +8枚' };
+        }
+        if (roll < godP + bigP + regP + bellP + repP) {
+          return { type: 'REPLAY', syms: [4, 4, 4], pay: 3, atAdd: 0, gogoMode: 'none', tell: 'normal', blackout: 0, cutin: 0, msg: '🍇 リプレイ (+3枚)' };
+        }
+        if (roll < godP + bigP + regP + bellP + repP + wCherP) {
+          const goHigh = Math.random() < 0.37;
+          const startCz = Math.random() < (highLeft > 0 ? 0.17 : 0.055);
+          return {
+            type: 'CHERRY', syms: [3, 2, 4], pay: 2, atAdd: 0, gogoMode: 'none',
+            tell: startCz ? 'delay' : 'notice', blackout: 1, cutin: startCz ? 3 : 2, cutinChar: startCz ? 'onigawara' : 'dan',
+            cTitle: '🍒 弱チェリー!!', cSub: startCz ? '⚔️ 黒龍組・鬼瓦 襲来!! 決戦へ!!' : goHigh ? '🏮 祭り高確ステージ移行チャンス!' : '+2枚',
+            goHigh: goHigh ? 20 : 0, startCz, czWin: startCz && Math.random() < (0.39 + (setting - 1) * 0.03),
+            msg: startCz ? '🍒 チェリーから黒龍組・鬼瓦 決戦バトル発展!!' : '🍒 弱チェリー (+2枚)'
+          };
+        }
+        if (roll < godP + bigP + regP + bellP + repP + wCherP + suikaP) {
+          const startCz = Math.random() < 0.095;
+          return {
+            type: 'SUIKA', syms: [2, 2, 2], pay: 4, atAdd: 0, gogoMode: 'none',
+            tell: 'notice', blackout: 2, cutin: 2, cutinChar: 'kanna',
+            cTitle: '🍉 スイカ揃い!!', cSub: '🏮 十日市・祭り高確ステージ移行!!',
+            goHigh: 25, startCz, czWin: startCz && Math.random() < (0.32 + (setting - 1) * 0.03),
+            msg: startCz ? '🍉 スイカから黒龍組・鬼瓦 決戦発展!!' : '🍉 スイカ揃い +4枚 → 祭り高確へ!'
+          };
+        }
+        if (roll < godP + bigP + regP + bellP + repP + wCherP + suikaP + sRareP) {
+          const win = Math.random() < (highLeft > 0 ? (0.52 + (setting - 1) * 0.025) : (0.31 + (setting - 1) * 0.025));
+          return {
+            type: 'STRONG_RARE', syms: [3, 3, 5], pay: 2, atAdd: 0, gogoMode: 'none',
+            tell: 'vibe', blackout: 3, cutin: 3, cutinChar: 'jungen',
+            cTitle: '🔥 強チェリー／極源チャンス目!!', cSub: '⚔️ 激アツ鬼瓦決戦シナリオへ突入!!',
+            goHigh: 25, startCz: true, czWin: win,
+            msg: '🔥 激アツ強レア役!! 棟梁・順源 VS 黒龍組・鬼瓦 決戦突入!!'
+          };
+        }
+        const a = Math.floor(Math.random() * 5) + 1;
+        const b = (a + 1 + Math.floor(Math.random() * 3)) % SYMS.length;
+        const cIdx = (b + 1 + Math.floor(Math.random() * 3)) % SYMS.length;
+        const fakeBlackout = Math.random() < 0.08 ? 1 : 0;
+        return {
+          type: 'MISS', syms: [a, b, cIdx], pay: 0, atAdd: 0, gogoMode: 'none',
+          tell: 'normal', blackout: fakeBlackout, cutin: 0,
+          msg: highLeft > 0 ? '🏮 十日市祭り・高確滞在… (レア役で鬼瓦決戦!!)' : 'ハズレ…'
+        };
+      };
+
+      const applyOutcomeState = (o, silentFast = false) => {
+        const GS = window.__JUN_GENSAN;
+        medals += o.pay;
+        netMedals += o.pay - 3;
+        mach.totalG = (mach.totalG || 0) + 1;
+        if (atLeft > 0) {
+          atTotal += o.pay;
+          atLeft = Math.max(0, atLeft - 1);
+        } else {
+          gSinceHit += 1;
+          if (highLeft > 0) highLeft -= 1;
+          if (czLeft > 0) czLeft -= 1;
+        }
+
+        if (o.goHigh) highLeft = Math.max(highLeft, o.goHigh);
+        if (o.startCz && atLeft === 0 && czLeft === 0) {
+          czLeft = 3; czWin = !!o.czWin;
+          czScenario = GS ? GS.pickScenario(o.type === 'STRONG_RARE') : { act: '第壱幕', title: '十日市神社・祭り防衛戦' };
+          czBoss = Math.random() < 0.55 ? '黒龍組・鬼瓦' : '黒龍組・鉄球クレーン';
+          if (!silentFast) {
+            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+            triggerSlotCharCutin('onigawara', `⚔️ ${czScenario.act}「${czScenario.title}」`, '鬼瓦「十日市の祭りも商店街も更地にしてやるぜ!!」', 'cutin-sakibare', 1500, 'normal', czScenario.act);
+            slotSay('onigawara', 'ready', '', 2.4);
+          }
+        }
+        if (o.type === 'GOD') { gSinceHit = 0; bigCnt++; atCnt++; atTotal = 0; czLeft = 0; }
+        else if (o.type === 'BIG') { gSinceHit = 0; bigCnt++; czLeft = 0; if (o.atAdd > 0) { atCnt++; if (atLeft === 0) atTotal = 0; } }
+        else if (o.type === 'REG') { gSinceHit = 0; regCnt++; czLeft = 0; if (o.atAdd > 0) { atCnt++; if (atLeft === 0) atTotal = 0; } }
+        else if (o.type === 'AT_WIN') { gSinceHit = 0; atCnt++; atTotal = 0; czLeft = 0; }
+        if (o.atAdd > 0) atLeft += o.atAdd;
+
+        if (!silentFast) {
+          if (o.gogoMode === 'after' || o.gogoMode === 'rainbow') {
+            gogoLit = true; gogoRainbow = o.gogoMode === 'rainbow';
+            if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
+          }
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = o.msg;
+          if (o.type === 'GOD') {
+            winFlash = 1.0; freezeTimer = 2.0; shakeTimer = 0.75; hammerSwing = 1;
+            if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.jackpotFanfare();
+            if (core.sfx.gensanEnbu) setTimeout(() => core.sfx.gensanEnbu(), 550);
+            triggerSlotCharCutin('genzo', '👑 極源炎舞フリーズ 1/8192 👑', '師匠・源蔵「黄金の一撃、今ここに!!」+120枚＆+100G', 'cutin-rainbow', 2400, 'rainbow', '極源');
+            slotSay('genzo', 'freeze', '', 3.0);
+            core.shiftPsyche(18, 18); spawnSparks(165, '#ffd24c', 45);
+          } else if (o.type === 'BIG' || o.type === 'AT_WIN') {
+            winFlash = 1.0; shakeTimer = 0.45; hammerSwing = 1;
+            core.sfx.jackpotFanfare();
+            if (core.sfx.gensanHammer) core.sfx.gensanHammer(true);
+            core.shiftPsyche(10, 12);
+            const ch = o.cutinChar || 'jungen';
+            triggerSlotCharCutin(ch, o.cTitle || '🔨 極源BIG BONUS!!', o.cSub || '超源RUSH突入!!', o.atAdd > 0 ? 'cutin-rainbow' : 'cutin-gold', 1900, o.atAdd > 0 ? 'rainbow' : 'gold', o.atAdd > 0 ? '超源AT' : 'BIG');
+            slotSay(ch, ch === 'kanna' ? 'revive' : 'win', '', 2.4);
+            spawnSparks(165, '#ffd24c', 34);
+          } else if (o.type === 'REG') {
+            winFlash = 0.75; core.sfx.kyuin(); core.shiftPsyche(4, 6); hammerSwing = 0.8;
+            triggerSlotCharCutin(o.cutinChar || 'dan', o.cTitle || '🔨 棟梁REG BONUS', o.cSub || '+68枚獲得', o.atAdd > 0 ? 'cutin-gold' : 'cutin-steel', 1500, o.atAdd > 0 ? 'gold' : 'normal', 'REG');
+            spawnSparks(165, '#ff4d94', 22);
+          } else if (o.type === 'AT_RARE' && o.atAdd > 0) {
+            winFlash = 0.85; shakeTimer = 0.35; hammerSwing = 1;
+            if (core.sfx.gensanHammer) core.sfx.gensanHammer(o.atAdd >= 20);
+            if (core.sfx.slotPeka) core.sfx.slotPeka(o.atAdd >= 20);
+            triggerSlotCharCutin(o.cutinChar || 'jungen', `🔨 極源上乗せ +${o.atAdd}G!!`, o.cSub || '超源RUSH加速!!', o.atAdd >= 20 ? 'cutin-rainbow' : 'cutin-gold', 1550, o.atAdd >= 20 ? 'rainbow' : 'fire', `+${o.atAdd}G`);
+            spawnSparks(165, '#5ef29d', 28);
+          } else if (o.type === 'CZ_FAKE_LOSE') {
+            triggerSlotCharCutin('kanna', '🌸「順源さん!! まだ諦めないで!!」', '次レバーで奇跡が起きる…!?', 'cutin-sakibare', 1500, 'fire', '復活!?');
+            slotSay('kanna', 'revive', '', 2.4);
+          } else if (o.type === 'CZ_STEP' && o.cutin >= 3) {
+            if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+            triggerSlotCharCutin('kanna', '🌸 カンナ応援カットイン!!', '「順源さんのハンマーよ、届いて!!」', 'cutin-gold', 1200, 'gold', '激アツ');
+            slotSay('kanna', 'fire', '', 2.0);
+          } else if (o.pay > 0) {
+            winFlash = 0.32; core.sfx.chucker();
+          }
+        }
+        sessionSpins += 1; r.slotSpins += 1;
+        syncMachineData();
+        if (sessionSpins % 15 === 0) core.shiftPsyche(-2, 2);
+      };
+
+      const finishSpin = () => {
+        if (!pendingOutcome) return;
+        const o = pendingOutcome; pendingOutcome = null;
+        applyOutcomeState(o, false);
+        updateSlotButtons();
+      };
+
+      const doMaxBet = () => {
+        core.sfx.init();
+        if (spinning.some(Boolean)) return;
+        if (betInserted >= 3) {
+          document.getElementById('slotMsg').textContent = '✅ 3枚投入済！🔴レバーONでリール回転!!';
+          return;
+        }
+        if (medals < 3) {
+          document.getElementById('slotMsg').textContent = '⚠️ メダル不足！下の💴貸出(+46枚)を押そう';
+          return;
+        }
+        medals -= 3;
+        betInserted = 3;
+        if (core.sfx.slotBet) core.sfx.slotBet(); else core.sfx.chucker();
+        document.getElementById('slotMsg').textContent = '🪙 MAX BET(3枚)投入!! 🔴レバーONで回転!!';
+        updateSlotButtons();
+      };
+
+      const startSpin = () => {
+        core.sfx.init();
+        if (spinning.some(Boolean)) return;
+        if (betInserted < 3) {
+          if (medals < 3) { document.getElementById('slotMsg').textContent = '⚠️ メダル不足！💴貸出ボタンで借りよう'; return; }
+          medals -= 3;
+          if (core.sfx.slotBet) core.sfx.slotBet();
+        }
+        betInserted = 0;
+        blackoutStep = 0; stoppedCount = 0; naviText = '';
+        pendingOutcome = rollOutcome();
+        gogoLit = pendingOutcome.gogoMode === 'pre' || pendingOutcome.gogoMode === 'rainbow';
+        gogoRainbow = pendingOutcome.gogoMode === 'rainbow';
+        cutinTier = pendingOutcome.cutin || 0;
+        cutinTitle = pendingOutcome.cTitle || '';
+        cutinSub = pendingOutcome.cSub || '';
+        if (pendingOutcome.navi) naviText = pendingOutcome.navi;
+
+        if (pendingOutcome.tell === 'freeze') {
+          freezeTimer = 1.8; shakeTimer = 0.65; hammerSwing = 1;
+          if (core.sfx.slotFreeze) core.sfx.slotFreeze(); else core.sfx.puchun();
+          triggerBanner('⚡ 極源炎舞フリーズ!!', '#fde047', 2.4);
+        } else if (pendingOutcome.tell === 'silent') {
+          triggerBanner('🔇 ……無音スタート!?', '#c084fc', 1.8);
+        } else if (pendingOutcome.tell === 'delay') {
+          if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+          else if (core.sfx.slotLever) core.sfx.slotLever(true);
+          triggerBanner('🪵 拍子木遅れ発生!! 激アツ!!', '#fb923c', 1.5);
+        } else if (pendingOutcome.tell === 'vibe') {
+          shakeTimer = 0.35; hammerSwing = 0.9;
+          if (core.sfx.slotNotice) core.sfx.slotNotice(3); else core.sfx.sakibare();
+          if (pendingOutcome.cutinChar) {
+            triggerSlotCharCutin(pendingOutcome.cutinChar, pendingOutcome.cTitle || '🔥 極源予告!!', pendingOutcome.cSub || '', 'cutin-gold', 1100, 'fire', '予告');
+          }
+        } else if (pendingOutcome.tell === 'notice') {
+          if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
+          else if (core.sfx.slotNotice) core.sfx.slotNotice(1);
+        } else {
+          if (core.sfx.slotLever) core.sfx.slotLever(false); else core.sfx.nailClink();
+        }
+        if (gogoLit && pendingOutcome.tell !== 'freeze') {
+          if (core.sfx.slotPeka) core.sfx.slotPeka(gogoRainbow); else core.sfx.sakibare();
+        }
+
+        reelTarget = [...pendingOutcome.syms];
+        spinning = [true, true, true];
+        document.getElementById('slotMsg').textContent = pendingOutcome.tell === 'silent'
+          ? '🔇 無音!! まさかのプレミア確定!? 慎重に止めろ!!'
+          : gogoLit
+            ? '🔨 ペカッ!! 先告知・極源ランプ点灯!! 7を揃えろ!!'
+            : naviText
+              ? `🔥 押し順ナビ発生!! [ ${naviText} ]`
+              : '回転中… 左・中・右でビタ押しストップ！';
+        updateSlotButtons();
+      };
+
+      // Render 60fps Upper Gen-san LCD + 3D Cylindrical Drum Reels!
+      let lastNow = performance.now();
+      const loop = (now) => {
+        const dt = Math.min(0.05, (now - lastNow) / 1000);
+        lastNow = now;
+        lcdTick += dt;
+        const GS = window.__JUN_GENSAN;
+        if (winFlash > 0) winFlash = Math.max(0, winFlash - dt * 1.4);
+        if (freezeTimer > 0) freezeTimer = Math.max(0, freezeTimer - dt);
+        if (shakeTimer > 0) shakeTimer = Math.max(0, shakeTimer - dt);
+        if (bannerTimer > 0) bannerTimer = Math.max(0, bannerTimer - dt);
+        if (slotLineTimer > 0) slotLineTimer = Math.max(0, slotLineTimer - dt);
+        hammerSwing = Math.max(0, hammerSwing - dt * 2.5);
+
+        const cabEl = document.getElementById('slotCabEl');
+        if (cabEl) {
+          cabEl.style.transform = shakeTimer > 0
+            ? `translate(${((Math.random() - 0.5) * 8).toFixed(1)}px, ${((Math.random() - 0.5) * 6).toFixed(1)}px)`
+            : '';
+        }
+
+        // --- 1. UPPER 60FPS GEN-SAN CHARACTER LCD STAGE & EFFECTS ---
+        lc.clearRect(0, 0, 330, 98);
+        if (freezeTimer > 0.35) {
+          lc.fillStyle = '#07030f'; lc.fillRect(0, 0, 330, 98);
+          lc.strokeStyle = '#fde047'; lc.lineWidth = 3;
+          lc.beginPath(); lc.moveTo(0, 49);
+          for (let lx = 20; lx <= 330; lx += 25) lc.lineTo(lx, 49 + Math.sin(lx * 0.15 + lcdTick * 40) * 18);
+          lc.stroke();
+          if (GS && GS.drawCharCanvas) GS.drawCharCanvas(lc, 'genzo', 48, 56, 1.05, lcdTick, 'rainbow');
+          if (GS && GS.drawMalletCanvas) GS.drawMalletCanvas(lc, 286, 52, -0.35 + Math.sin(lcdTick * 18) * 0.2, 0.9, true, lcdTick);
+          lc.fillStyle = '#fde047'; lc.font = '900 16px sans-serif'; lc.textAlign = 'center';
+          lc.fillText('👑 極源炎舞フリーズ 1/8192 👑', 170, 54);
+        } else {
+          const bg = lc.createLinearGradient(0, 0, 0, 98);
+          if (atLeft > 0) {
+            bg.addColorStop(0, '#450a0a'); bg.addColorStop(0.55, '#dc2626'); bg.addColorStop(1, '#f59e0b');
+          } else if (czLeft > 0) {
+            bg.addColorStop(0, '#1e1b4b'); bg.addColorStop(0.6, '#581c87'); bg.addColorStop(1, '#09090b');
+          } else if (highLeft > 0) {
+            bg.addColorStop(0, '#7c2d12'); bg.addColorStop(0.55, '#ea580c'); bg.addColorStop(1, '#fde047');
+          } else {
+            bg.addColorStop(0, '#0c4a6e'); bg.addColorStop(0.6, '#0284c7'); bg.addColorStop(1, '#1e293b');
+          }
+          lc.fillStyle = bg; lc.fillRect(0, 0, 330, 98);
+
+          if (atLeft > 0) {
+            // Blazing Festival 『超源RUSH』 background beams + Jungen & Genzo!
+            for (let b = 0; b < 5; b++) {
+              const bx = ((lcdTick * 110 + b * 72) % 380) - 25;
+              lc.fillStyle = `hsla(${(lcdTick * 140 + b * 65) % 360}, 95%, 65%, 0.25)`;
+              lc.fillRect(bx, 0, 18, 98);
+            }
+            lc.fillStyle = 'rgba(0,0,0,0.44)'; lc.fillRect(6, 5, 318, 88);
+            if (GS && GS.drawCharCanvas) {
+              GS.drawCharCanvas(lc, atLeft >= 50 ? 'genzo' : 'jungen', 36, 54, 0.92, lcdTick, 'rainbow');
+              GS.drawMalletCanvas(lc, 62, 46, -0.4 + Math.sin(lcdTick * 14) * 0.25, 0.65, true, lcdTick);
+            }
+            lc.fillStyle = '#fde047'; lc.font = '900 14px sans-serif'; lc.textAlign = 'left';
+            lc.fillText('🔥 AT 超源RUSH', 84, 24);
+            lc.fillStyle = '#5ef29d'; lc.font = '900 20px sans-serif'; lc.textAlign = 'right';
+            lc.fillText(`残 ${atLeft}G`, 316, 28);
+            lc.fillStyle = '#fff'; lc.font = '900 11px sans-serif'; lc.textAlign = 'left';
+            lc.fillText(`獲得 +${atTotal}枚 (純増2.5枚/G)`, 84, 43);
+            if (naviText) {
+              lc.fillStyle = '#ffd24c'; lc.fillRect(82, 54, 234, 28);
+              lc.fillStyle = '#111827'; lc.font = '900 14px sans-serif'; lc.textAlign = 'center';
+              lc.fillText(`ナビ: ${naviText}`, 199, 73);
+            }
+          } else if (czLeft > 0) {
+            // Gen-san VS Onigawara Dramatic Battle!
+            if (Math.sin(lcdTick * 24) > 0.7) {
+              lc.strokeStyle = 'rgba(250,204,21,0.75)'; lc.lineWidth = 2;
+              lc.beginPath(); lc.moveTo(270, 0); lc.lineTo(255, 43); lc.lineTo(275, 53); lc.lineTo(250, 98); lc.stroke();
+            }
+            lc.fillStyle = 'rgba(0,0,0,0.48)'; lc.fillRect(6, 5, 318, 88);
+            lc.fillStyle = '#fde047'; lc.font = '900 11.5px sans-serif'; lc.textAlign = 'center';
+            const scTitle = czScenario ? `${czScenario.act}「${czScenario.title}」` : `VS ${czBoss}`;
+            lc.fillText(`⚔️ ${scTitle} (残${czLeft}G)`, 165, 21);
+            if (GS && GS.drawCharCanvas) {
+              GS.drawCharCanvas(lc, 'jungen', 54 + hammerSwing * 14, 58, 0.92, lcdTick, 'fire');
+              GS.drawMalletCanvas(lc, 84 + hammerSwing * 24, 48, -0.5 + hammerSwing * 1.4, 0.72, true, lcdTick);
+              GS.drawCharCanvas(lc, 'onigawara', 274, 58, 0.92, lcdTick + 1.5, 'normal');
+            }
+            lc.font = '900 16px sans-serif'; lc.fillStyle = '#ff3b30'; lc.fillText('VS', 165, 58);
+            // Boss HP bar
+            const hpPct = czLeft / 3;
+            lc.fillStyle = 'rgba(255,255,255,0.16)'; lc.fillRect(114, 26, 102, 7);
+            lc.fillStyle = hpPct <= 0.4 ? '#ef4444' : '#a855f7'; lc.fillRect(114, 26, 102 * hpPct, 7);
+            lc.fillStyle = '#fde047'; lc.font = '900 10px sans-serif';
+            lc.fillText(czLeft === 1 ? '🔥 最終G!! 極源ハンマーで叩き砕け!!' : '勝利でAT『超源RUSH』45G確定!!', 165, 86);
+          } else {
+            // Tenkaichi Shrine & Festival Chochin Lanterns + Jungen & Kanna/Dan!
+            for (let li = 0; li < 7; li++) {
+              const lx = 24 + li * 47, ly = 16 + Math.sin(lcdTick * 4 + li) * 1.5;
+              lc.fillStyle = li % 2 === 0 ? '#ef4444' : '#fde047';
+              lc.beginPath(); lc.ellipse(lx, ly, 6, 8, 0, 0, Math.PI * 2); lc.fill();
+            }
+            lc.fillStyle = highLeft > 0 ? 'rgba(67,20,7,0.52)' : 'rgba(15,23,42,0.40)';
+            for (let i = 0; i < 8; i++) {
+              const bx = ((i * 48 - (lcdTick * 16) % 48) + 384) % 384 - 48;
+              const bh = 22 + (i % 3) * 12;
+              lc.fillRect(bx, 76 - bh, 36, bh);
+            }
+            lc.fillStyle = highLeft > 0 ? '#451a03' : '#334155';
+            lc.fillRect(0, 76, 330, 22);
+            if (GS && GS.drawCharCanvas) {
+              GS.drawCharCanvas(lc, 'jungen', 136, 62, 0.86, lcdTick, highLeft > 0 ? 'fire' : 'normal');
+              GS.drawMalletCanvas(lc, 162, 52, -0.35 + Math.sin(lcdTick * 6) * 0.16, 0.62, highLeft > 0, lcdTick);
+              GS.drawCharCanvas(lc, highLeft > 0 ? 'kanna' : 'dan', 208, 65, 0.78, lcdTick + 1, 'normal');
+            }
+            if (highLeft > 0) {
+              lc.fillStyle = 'rgba(0,0,0,0.56)'; lc.fillRect(6, 5, 152, 20);
+              lc.fillStyle = '#fde047'; lc.font = '900 10.5px sans-serif'; lc.textAlign = 'left';
+              lc.fillText('🏮 十日市祭り・高確!!', 12, 19);
+            } else {
+              lc.fillStyle = 'rgba(0,0,0,0.48)'; lc.fillRect(6, 5, 156, 19);
+              lc.fillStyle = '#e2e8f0'; lc.font = '900 10px sans-serif'; lc.textAlign = 'left';
+              lc.fillText(`⛩️ 十日市神社 (${mach.no}番台)`, 12, 18);
+            }
+            const pct = Math.min(1, gSinceHit / 777);
+            lc.fillStyle = 'rgba(0,0,0,0.55)'; lc.fillRect(216, 6, 106, 15);
+            lc.fillStyle = pct > 0.75 ? '#ef4444' : '#38bdf8'; lc.fillRect(218, 8, 102 * pct, 11);
+            lc.fillStyle = '#fff'; lc.font = '900 9px sans-serif'; lc.textAlign = 'center';
+            lc.fillText(`天井まで ${Math.max(0, 777 - gSinceHit)}G`, 269, 17);
+          }
+
+          if (slotLineTimer > 0 && slotLineText && !(bannerTimer > 0 && bannerText)) {
+            const ch = GS && GS.CHARS[slotLineActor];
+            lc.fillStyle = 'rgba(6,4,14,0.85)'; lc.fillRect(6, 77, 318, 17);
+            lc.strokeStyle = (ch && ch.accent) || '#fde047'; lc.lineWidth = 1.2; lc.strokeRect(6, 77, 318, 17);
+            lc.fillStyle = '#fff'; lc.font = '800 9.5px sans-serif'; lc.textAlign = 'center';
+            lc.fillText(slotLineText.slice(0, 30), 165, 89);
+          }
+
+          if (bannerTimer > 0 && bannerText) {
+            lc.fillStyle = 'rgba(0,0,0,0.78)'; lc.fillRect(10, 28, 310, 38);
+            lc.strokeStyle = bannerCol; lc.lineWidth = 2; lc.strokeRect(10, 28, 310, 38);
+            lc.fillStyle = bannerCol; lc.font = '900 13px sans-serif'; lc.textAlign = 'center';
+            lc.fillText(bannerText, 165, 52);
+          } else if (cutinTier > 0 && cutinTitle && spinning.some(Boolean)) {
+            const cols = ['#fff', '#38bdf8', '#4ade80', '#f43f5e', '#facc15', '#e879f9'];
+            const col = cols[Math.min(5, cutinTier)];
+            lc.fillStyle = 'rgba(0,0,0,0.72)'; lc.fillRect(14, 54, 302, 38);
+            lc.strokeStyle = col; lc.lineWidth = 2; lc.strokeRect(14, 54, 302, 38);
+            lc.fillStyle = col; lc.font = '900 12px sans-serif'; lc.textAlign = 'center';
+            lc.fillText(cutinTitle, 165, 70);
+            lc.fillStyle = '#f8fafc'; lc.font = '800 9.5px sans-serif';
+            lc.fillText(cutinSub, 165, 85);
+          }
+        }
+
+        // --- 2. 3D CYLINDRICAL DRUM REELS + LED + BLACKOUT STEPS ---
+        for (let i = 0; i < 3; i++) {
+          if (spinning[i]) reelPos[i] = (reelPos[i] + (17.5 + i * 1.5) * dt) % SYMS.length;
+          else if (Math.abs(reelBounce[i]) > 0.002) reelBounce[i] *= Math.pow(0.002, dt);
+          else reelBounce[i] = 0;
+        }
+        sparks.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; });
+        sparks = sparks.filter(p => p.life > 0);
+
+        c.clearRect(0, 0, 330, 126);
+        c.fillStyle = '#090412'; c.fillRect(0, 0, 330, 126);
+
+        for (let led = 0; led < 16; led++) {
+          const lx = 10 + led * 19.8;
+          const active = atLeft > 0 || gogoLit || winFlash > 0 || ((Math.floor(lcdTick * 12) + led) % 4 === 0);
+          c.fillStyle = gogoRainbow || atLeft > 0
+            ? `hsl(${(lcdTick * 240 + led * 22) % 360}, 95%, 60%)`
+            : active ? '#ffd24c' : '#1e293b';
+          c.fillRect(lx, 2, 13, 4);
+        }
+
+        for (let rIdx = 0; rIdx < 3; rIdx++) {
+          const rx = 14 + rIdx * 104, rw = 94, ry = 10, rh = 108;
+          const drumG = c.createLinearGradient(rx, ry, rx, ry + rh);
+          drumG.addColorStop(0, '#475569'); drumG.addColorStop(0.18, '#e2e8f0');
+          drumG.addColorStop(0.5, '#ffffff'); drumG.addColorStop(0.82, '#e2e8f0'); drumG.addColorStop(1, '#334155');
+          c.save();
+          c.beginPath(); c.roundRect(rx, ry, rw, rh, 8); c.fillStyle = drumG; c.fill(); c.clip();
+
+          const base = reelPos[rIdx] + reelBounce[rIdx];
+          for (let off = -2; off <= 2; off++) {
+            const symFloat = Math.floor(base) + off;
+            const frac = symFloat - base;
+            const ang = frac * 0.64;
+            if (Math.abs(ang) > Math.PI * 0.48) continue;
+            const py = ry + rh * 0.5 + Math.sin(ang) * 49;
+            const scaleY = Math.max(0.25, Math.cos(ang));
+            const symIdx = ((symFloat % SYMS.length) + SYMS.length) % SYMS.length;
+            c.save();
+            c.translate(rx + rw * 0.5, py);
+            c.scale(1, scaleY);
+            c.globalAlpha = spinning[rIdx] ? 0.66 : (0.35 + 0.65 * scaleY);
+            c.font = '900 29px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+            c.fillText(SYMS[symIdx], 0, 0);
+            c.restore();
+          }
+
+          if (blackoutStep > 0 && rIdx < blackoutStep) {
+            c.fillStyle = 'rgba(0,0,0,0.62)';
+            c.fillRect(rx, ry, rw, rh);
+          }
+
+          const shTop = c.createLinearGradient(rx, ry, rx, ry + 28);
+          shTop.addColorStop(0, 'rgba(0,0,0,0.72)'); shTop.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = shTop; c.fillRect(rx, ry, rw, 28);
+          const shBot = c.createLinearGradient(rx, ry + rh - 28, rx, ry + rh);
+          shBot.addColorStop(0, 'rgba(0,0,0,0)'); shBot.addColorStop(1, 'rgba(0,0,0,0.75)');
+          c.fillStyle = shBot; c.fillRect(rx, ry + rh - 28, rw, 28);
+          c.fillStyle = 'rgba(255,255,255,0.20)'; c.fillRect(rx + 6, ry + 40, rw - 12, 9);
+          c.restore();
+
+          c.strokeStyle = atLeft > 0 ? '#ffd24c' : '#64748b'; c.lineWidth = 2;
+          c.beginPath(); c.roundRect(rx, ry, rw, rh, 8); c.stroke();
+        }
+
+        c.strokeStyle = gogoLit || winFlash > 0 ? '#ff2a85' : 'rgba(225,29,72,0.52)';
+        c.lineWidth = gogoLit || winFlash > 0 ? 3 : 1.5;
+        c.beginPath(); c.moveTo(8, 64); c.lineTo(322, 64); c.stroke();
+
+        if (winFlash > 0) {
+          c.fillStyle = `rgba(255,220,76,${winFlash * 0.36})`;
+          c.fillRect(0, 0, 330, 126);
+        }
+        for (const p of sparks) {
+          c.save(); c.globalAlpha = Math.max(0, p.life * 2.2);
+          c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, 3, 0, Math.PI * 2); c.fill();
+          c.restore();
+        }
+        spinRaf = requestAnimationFrame(loop);
+      };
+      spinRaf = requestAnimationFrame(loop);
+
+      const stopReel = (i) => {
+        if (!spinning[i]) return;
+        spinning[i] = false;
+        stoppedCount++;
+        reelPos[i] = reelTarget[i];
+        reelBounce[i] = 0.44;
+        if (pendingOutcome && stoppedCount <= (pendingOutcome.blackout || 0)) {
+          blackoutStep = stoppedCount;
+        }
+        spawnSparks(61 + i * 104, blackoutStep > 0 ? '#facc15' : '#7dd3fc', 10);
+        core.sfx.reelStop ? core.sfx.reelStop() : core.sfx.nailClink();
+        updateSlotButtons();
+        if (!spinning.some(Boolean)) finishSpin();
+      };
+      for (let i = 0; i < 3; i++) {
+        body.querySelector(`#sStop${i}`).addEventListener('click', () => stopReel(i));
+      }
+      // Mobile ergonomic tap directly on 3D drum reels stops left -> center -> right!
+      cvs.addEventListener('click', () => {
+        const nextIdx = spinning.findIndex(Boolean);
+        if (nextIdx >= 0) stopReel(nextIdx);
+      });
+
+      const mbBtn = body.querySelector('#sMaxBetBtn');
+      if (mbBtn) mbBtn.addEventListener('click', doMaxBet);
+      body.querySelector('#sLeverBtn').addEventListener('click', startSpin);
+      body.querySelector('#sFast10Btn').addEventListener('click', () => {
+        core.sfx.init();
+        if (betInserted > 0) { medals += betInserted; betInserted = 0; }
+        let ran = 0, lastMsg = '';
+        for (let k = 0; k < 10; k++) {
+          if (medals < 3) break;
+          medals -= 3; ran++;
+          const o = rollOutcome();
+          reelPos = [...o.syms]; reelBounce = [0.22, 0.22, 0.22];
+          blackoutStep = 0;
+          const isBigMoment = o.type === 'GOD' || o.type === 'BIG' || o.type === 'REG' || o.type === 'AT_WIN' || (o.type === 'AT_RARE' && o.atAdd >= 20);
+          applyOutcomeState(o, !isBigMoment);
+          lastMsg = o.msg;
+          if (isBigMoment || czLeft === 1) break;
+        }
+        document.getElementById('slotMsg').textContent = ran === 0 ? '⚠️ メダルを借りてください！' : `⚡ ${ran}G消化: ${lastMsg}`;
+        core.shiftPsyche(-2, 3); updateSlotButtons();
+      });
+
+      body.querySelector('#sFloorMoveBtn').addEventListener('click', () => {
+        const cur = core.getSave();
+        const totalM = medals + betInserted;
+        const payout = Math.round(totalM * 17.85);
+        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; core.sfx.cashCount(); }
+        medals = 0; betInserted = 0;
+        syncMachineData();
+        core.persist(false);
+        openParlorHall('slot');
+      });
+
+      body.querySelector('#sDaipanBtn').addEventListener('click', () => {
+        triggerParlorCrime('daipan', 'slot', null, () => {
+          shakeTimer = 0.85;
+          reelBounce = [0.65, -0.55, 0.6];
+          spawnSparks(165, '#ff1e42', 26);
+          triggerBanner('👊 ドゴォン!! 台パン炸裂!!', '#ff4d6d', 1.6);
+          if (core.sfx.gimmickDrop) core.sfx.gimmickDrop();
+        });
+      });
+
+      body.querySelector('#sTaikankiBtn').addEventListener('click', () => {
+        triggerParlorCrime('taikanki', 'slot', () => {
+          taikankiArmed = true;
+          triggerBanner('⏱️ 体感器同期完了!! 次G激アツ!!', '#38bdf8', 2.0);
+          const msgEl = document.getElementById('slotMsg');
+          if (msgEl) msgEl.textContent = '⏱️ 体感器ゴト起動中!! 次のレバーONで強制当選狙い!!';
+          updateSlotButtons();
+        });
+      });
+
+      body.querySelector('#sBuy50Btn').addEventListener('click', () => {
+        const cur = core.getSave();
+        if (cur.walletYen < 1000) { rpg.showToast('💸 ¥1,000足りない！'); return; }
+        cur.walletYen -= 1000; medals += 46; sessionDeltaYen -= 1000;
+        core.sfx.billFeed();
+        document.getElementById('slotMsg').textContent = '💴 +46枚貸出完了！🪙MAX BET → 🔴レバーON!!';
+        core.persist(false); updateSlotButtons();
+      });
+
+      body.querySelector('#sCashoutBtn').addEventListener('click', () => {
+        const cur = core.getSave();
+        const totalM = medals + betInserted;
+        const payout = Math.round(totalM * 17.85);
+        if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; core.sfx.cashCount(); }
+        r.slotProfit += sessionDeltaYen; r.hp = rpg.clampHp(r.hp - 12);
+        syncMachineData();
+        rpg.addDiary(`NIKKO十日市店 S大工の順源 ${mach.no}番台(${sessionSpins}G / ${sessionDeltaYen >= 0 ? '+' : ''}¥${sessionDeltaYen.toLocaleString()})`);
+        rpg.showToast(`🧾 メダル${totalM}枚→¥${payout.toLocaleString()}換金！(5.6枚交換)`);
+        medals = 0; betInserted = 0; rpg.closeSubView(); rpg.advanceTimeSlot(1);
+      });
+
+      updateSlotButtons();
+    }, () => {
+      activeSlotConfiscateHook = null;
+      if (spinRaf) cancelAnimationFrame(spinRaf);
+      syncMachineData();
+      const totalM = medals + betInserted;
+      if (!confiscatedFlag && totalM > 0) {
+        const cur = core.getSave();
+        const payout = Math.round(totalM * 17.85);
+        cur.walletYen += payout; sessionDeltaYen += payout; r.slotProfit += sessionDeltaYen;
+        medals = 0; betInserted = 0; core.persist(true);
+      }
+    });
+  }
+
+  // Exact Plackett-Luce finish order sampler so race outcomes strictly match displayed odds!
+  function samplePlackettLuce(items) {
+    const rem = items.map(it => ({ it, w: Math.max(0.001, it.prob) }));
+    const order = [];
+    while (rem.length > 0) {
+      const sum = rem.reduce((a, b) => a + b.w, 0);
+      let roll = Math.random() * sum;
+      let pick = rem.length - 1;
+      for (let i = 0; i < rem.length; i++) {
+        roll -= rem[i].w;
+        if (roll <= 0) { pick = i; break; }
+      }
+      order.push(rem[pick].it);
+      rem.splice(pick, 1);
+    }
+    return order;
+  }
+
+  // =========================================================
+  // 2. 🏇 REALISTIC 3D HORSE RACING (STAR DOPA 3D DERBY)
+  //    Balanced JRA-style ~78% RTP (Plackett-Luce calibrated),
+  //    Swinging Starting Gate, realistic running styles, & FULL RUN-THROUGH past Goal!
+  // =========================================================
+  // Shared helper: format race clock mm:ss and spawn floating danmaku yaji bubble
+  function fmtRaceClock(sec) {
+    const s = Math.max(0, Math.floor(sec));
+    const m = Math.floor(s / 60);
+    return `${String(m).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+  }
+  function spawnYajiBubble(layerEl, text) {
+    if (!layerEl) return;
+    const b = document.createElement('div');
+    b.className = 'yaji-danmaku';
+    b.textContent = `🗣️「${text}」`;
+    b.style.top = `${18 + Math.floor(Math.random() * 58)}%`;
+    layerEl.appendChild(b);
+    setTimeout(() => { if (b.parentNode) b.parentNode.removeChild(b); }, 3200);
+  }
+
+  function openHorse() {
+    const { core, rpg } = getCtx();
+    const s = core.getSave();
+    const r = rpg.ensureRpgState(s);
+    const HORSE_NAMES = [
+      'ドパミンインパクト', 'シャッキンキング', 'ハローズヤキン', 'タンイブソク',
+      'リボバライエクスプレス', 'ヤミキントイチ', 'ケンジャタイム', 'マンシュウミラクル',
+      'ラストイチマン', 'ガケップチボーイ', 'サンテンホウシキ', 'ラッキートリガー'
+    ];
+    const JOCKEY_NAMES = ['武ドパ', 'ルメール順', '川田ユウ', '横山タケ', '戸崎ケイ', '坂井リュウ'];
+    const RACE_TITLES = [
+      { title: 'G1 十日市ダービー', dist: '芝2400m (2周)', meters: 2400, cond: '良' },
+      { title: 'G1 ドパミン記念', dist: '芝2400m (2周)', meters: 2400, cond: '良' },
+      { title: 'G1 借金完済グランプリ', dist: '芝2500m (2周)', meters: 2500, cond: '稍重' },
+      { title: 'G1 極源ジャパンC', dist: '芝2400m (2周)', meters: 2400, cond: '重' }
+    ];
+    const SKILLS = {
+      '逃げ': '「先手必勝・逃げ切りターボ!!」',
+      '先行': '「好位抜け出し・黄金の脚!!」',
+      '差し': '「外から一閃・鬼脚スパート!!」',
+      '追込': '「大外強襲・極源の末脚!!」'
+    };
+    const HORSE_YAJI = [
+      { label: '📣 差せぇぇ!!', text: '差せぇぇ!! 外からぶち抜けぇ!!' },
+      { label: '🔥 そのまま残れ!!', text: 'そのまま残れ!! 粘り込めぇ!!' },
+      { label: '🤬 騎手なにしてんだ!!', text: 'おい騎手!! 何してんだ追えコラ!!' },
+      { label: '💸 俺の学費が!!', text: '頼む来てくれ!! 俺の学費がかかっとんじゃ!!' },
+      { label: '🐴 内を突け!!', text: 'そこだ!! インをこじ開けろぉ!!' },
+      { label: '⚡ ムチ入れろ!!', text: 'ここで仕掛けるんだ!! ムチぶち込め!!' }
+    ];
+    const STYLES = ['逃げ', '先行', '差し', '追込'];
+    const CONDS = [
+      { txt: '絶好調↑↑', col: '#4ade80', mult: 1.12 },
+      { txt: '好調↗', col: '#a3e635', mult: 1.04 },
+      { txt: '普通→', col: '#cbd5e1', mult: 1.00 },
+      { txt: '不調↘', col: '#fca5a5', mult: 0.90 }
+    ];
+    const COLORS = ['#ffffff', '#1e293b', '#ef4444', '#3b82f6', '#eab308', '#22c55e'];
+    const TEXT_COLS = ['#111', '#fff', '#fff', '#fff', '#111', '#fff'];
+    const BET_META = {
+      win:      { label: '単勝', need: 1, ordered: false, desc: '1着当て' },
+      place:    { label: '複勝', need: 1, ordered: false, desc: '3着以内' },
+      quinella: { label: '馬連', need: 2, ordered: false, desc: '1-2着順不同' },
+      exacta:   { label: '馬単', need: 2, ordered: true,  desc: '1着→2着' },
+      wide:     { label: 'ワイド', need: 2, ordered: false, desc: '3着以内2頭' },
+      trifecta: { label: '3連単', need: 3, ordered: true,  desc: '1→2→3着!' }
+    };
+
+    let horses = [];
+    let clods = [];
+    let raceInfo = RACE_TITLES[0];
+    let betType = 'win';
+    let picked = [0];
+    let betYen = 1000;
+    let racing = false;
+    let gateOpen = 0;
+    let goalFlash = 0;
+    let speedMult = 1; // 1x = ~2 min authentic 2-lap race!
+    let camMode = 'auto'; // auto | closeup | aerial
+    let rafId = null;
+    let idleRafId = null;
+    let lastYajiAt = 0;
+    let yajiCount = 0;
+
+    const calcHorseOdds = (type, picks) => {
+      if (!horses.length || !picks.length) return 0;
+      if (type === 'win' && picks.length >= 1) return horses[picks[0]].odds;
+      if (type === 'place' && picks.length >= 1) {
+        const p = horses[picks[0]].prob;
+        const pTop3 = Math.min(0.86, 1 - Math.pow(1 - p, 2.55));
+        return Math.max(1.1, Math.min(12.0, +(0.80 / Math.max(0.08, pTop3)).toFixed(1)));
+      }
+      if (type === 'quinella' && picks.length >= 2) {
+        const pi = horses[picks[0]].prob, pj = horses[picks[1]].prob;
+        const pQuin = pi * (pj / Math.max(0.01, 1 - pi)) + pj * (pi / Math.max(0.01, 1 - pj));
+        return Math.max(2.0, Math.min(180, +(0.775 / Math.max(0.002, pQuin)).toFixed(1)));
+      }
+      if (type === 'exacta' && picks.length >= 2) {
+        const pi = horses[picks[0]].prob, pj = horses[picks[1]].prob;
+        const pEx = pi * (pj / Math.max(0.01, 1 - pi));
+        return Math.max(2.8, Math.min(300, +(0.76 / Math.max(0.001, pEx)).toFixed(1)));
+      }
+      if (type === 'wide' && picks.length >= 2) {
+        const pi = horses[picks[0]].prob, pj = horses[picks[1]].prob;
+        const pWide = Math.min(0.68, (pi * pj * 5.2) / Math.max(0.05, 1 - (pi + pj) * 0.4));
+        return Math.max(1.3, Math.min(45, +(0.78 / Math.max(0.015, pWide)).toFixed(1)));
+      }
+      if (type === 'trifecta' && picks.length >= 3) {
+        const p1 = horses[picks[0]].prob, p2 = horses[picks[1]].prob, p3 = horses[picks[2]].prob;
+        const pTri = p1 * (p2 / Math.max(0.01, 1 - p1)) * (p3 / Math.max(0.01, 1 - p1 - p2));
+        return Math.max(6.0, Math.min(999, +(0.74 / Math.max(0.0004, pTri)).toFixed(1)));
+      }
+      return 0;
+    };
+
+    const generateRace = () => {
+      raceInfo = RACE_TITLES[Math.floor(Math.random() * RACE_TITLES.length)];
+      const pool = [...HORSE_NAMES].sort(() => Math.random() - 0.5).slice(0, 6);
+      const jPool = [...JOCKEY_NAMES].sort(() => Math.random() - 0.5);
+      const rawW = [1.38, 1.06, 0.86, 0.68, 0.53, 0.40]
+        .map(w => w * (0.90 + Math.random() * 0.20))
+        .sort(() => Math.random() - 0.5);
+      const condArr = pool.map(() => CONDS[Math.floor(Math.random() * CONDS.length)]);
+      const adjW = rawW.map((w, i) => w * condArr[i].mult);
+      const sumW = adjW.reduce((a, b) => a + b, 0);
+      horses = pool.map((name, i) => {
+        const prob = adjW[i] / sumW;
+        const odds = Math.max(1.5, Math.min(45, +(0.78 / prob).toFixed(1)));
+        const form = [0, 1, 2].map(() => Math.max(1, Math.min(6, Math.round(1 + (1 - prob * 2.2) * 3.8 + (Math.random() - 0.5) * 2.5)))).join('-');
+        return {
+          gate: i + 1, name, jockey: jPool[i], style: STYLES[Math.floor(Math.random() * STYLES.length)],
+          cond: condArr[i], form, mark: '',
+          prob, odds, color: COLORS[i], tCol: TEXT_COLS[i],
+          pos: 0, curSpeed: 0, laneOffset: 0, phase: Math.random() * 6,
+          finishOrder: 0, finishSec: 0, targetEndSec: 115, styleArc: 0,
+          wobblePh: 0, skillActive: false, yajiBoost: 0
+        };
+      });
+      const byRank = [...horses].sort((a, b) => b.prob - a.prob);
+      ['◎', '○', '▲', '△', '', ''].forEach((mk, idx) => { if (byRank[idx]) byRank[idx].mark = mk; });
+      clods = []; gateOpen = 0; goalFlash = 0; yajiCount = 0;
+      const need = BET_META[betType].need;
+      picked = need === 1 ? [0] : need === 2 ? [0, 1] : [0, 1, 2];
+    };
+    generateRace();
+
+    const formatHorseGap = (diffPos) => {
+      const lengths = diffPos * 3.1; // 1.0 progress ≈ 3.1 horse lengths (~12m)
+      if (lengths < 0.16) return 'ハナ';
+      if (lengths < 0.38) return 'クビ';
+      if (lengths < 0.72) return '½馬';
+      if (lengths < 1.25) return '1馬';
+      if (lengths < 5.0) return `${lengths.toFixed(1)}馬`;
+      return `${Math.round(lengths)}馬`;
+    };
+
+    let horse3d = null;
+    rpg.openSubView('🏇 STAR DOPA 3D 競馬 (WINS)', (body, refreshMeta) => {
+
+      const drawHorseMinimap = () => {
+        const mc = document.getElementById('horseMiniMap');
+        if (!mc || !horse3d || !horse3d.sampleHorseOval) return;
+        const c = mc.getContext('2d');
+        if (!c) return;
+        const w = mc.width, h = mc.height;
+        c.clearRect(0, 0, w, h);
+        // Oval track outline
+        c.strokeStyle = 'rgba(74, 222, 128, 0.75)';
+        c.lineWidth = 6;
+        c.beginPath();
+        for (let k = 0; k <= 48; k++) {
+          const pt = horse3d.sampleHorseOval((k / 48) * 100, 2.5, 0);
+          const mx = w * 0.5 + pt.x * 0.72;
+          const my = h * 0.5 + pt.z * 0.68;
+          if (k === 0) c.moveTo(mx, my); else c.lineTo(mx, my);
+        }
+        c.closePath(); c.stroke();
+        // Goal line marker
+        const gp = horse3d.sampleHorseOval(0, 2.5, 0);
+        c.strokeStyle = '#fde047'; c.lineWidth = 2;
+        c.beginPath();
+        c.moveTo(w * 0.5 + gp.x * 0.72, h * 0.5 + gp.z * 0.68 - 5);
+        c.lineTo(w * 0.5 + gp.x * 0.72, h * 0.5 + gp.z * 0.68 + 5);
+        c.stroke();
+        // 6 Horse dots
+        horses.forEach((ho, i) => {
+          const pt = horse3d.sampleHorseOval(Math.max(0, ho.pos), i, ho.laneOffset || 0);
+          const mx = w * 0.5 + pt.x * 0.72;
+          const my = h * 0.5 + pt.z * 0.68;
+          c.fillStyle = ho.color;
+          c.beginPath(); c.arc(mx, my, picked.includes(i) ? 4.2 : 3.2, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = picked.includes(i) ? '#fde047' : '#000';
+          c.lineWidth = picked.includes(i) ? 1.5 : 0.8;
+          c.stroke();
+        });
+      };
+
+      const fireHorseYaji = (txt) => {
+        const clean = String(txt || '').trim().slice(0, 32);
+        if (!clean) return;
+        const layer = document.getElementById('horseYajiLayer');
+        spawnYajiBubble(layer, clean);
+        yajiCount++;
+        core.sfx.init();
+        if (core.sfx.announcer) core.sfx.announcer.yaji(clean);
+        else if (core.sfx.yajiShout) core.sfx.yajiShout();
+        const now = Date.now();
+        if (racing && now - lastYajiAt > 4200) {
+          lastYajiAt = now;
+          // Give a tiny fiery visual adrenaline spark to picked horse(s)
+          picked.forEach(idx => {
+            if (horses[idx] && horses[idx].finishOrder === 0) horses[idx].yajiBoost = 1.8;
+          });
+          if (yajiCount % 3 === 1 && core.sfx.announcer) {
+            setTimeout(() => {
+              if (racing && core.sfx.announcer) {
+                core.sfx.announcer.say('スタンドからも激しい声援とヤジが飛んでいます！', { level: 2, priority: 'normal' });
+              }
+            }, 900);
+          }
+        }
+      };
+
+      const render = () => {
+        const meta = BET_META[betType];
+        const estMult = picked.length === meta.need ? calcHorseOdds(betType, picked) : 0;
+        const estPayout = estMult ? Math.round(betYen * estMult) : 0;
+        const sep = meta.ordered ? ' → ' : ' - ';
+        const voiceOn = !core.sfx.announcer || core.sfx.announcer.isEnabled();
+        const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
+
+        body.innerHTML = `
+          <div class="race-stage-wrap">
+            <canvas id="horseCanvas" class="race-canvas" width="360" height="226" style="height:226px;border-color:#4ade80;"></canvas>
+            <div class="race-speed-overlay" id="horseSpeedFx"></div>
+            <div class="race-yaji-layer" id="horseYajiLayer"></div>
+            <div id="horseDistHud" style="position:absolute;top:6px;left:6px;font-size:10px;font-weight:900;color:#fde047;background:rgba(4,10,22,0.78);border:1px solid rgba(253,224,71,0.35);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:6;">🏇 ${raceInfo.title} ${raceInfo.dist}</div>
+            <div class="race-ctrl-bar">
+              <button class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="hVoiceBtn">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
+              <button class="race-ctrl-pill" id="hCamBtn">${camLbl}</button>
+              <button class="race-ctrl-pill" id="hSpdBtn">⏩${speedMult}×</button>
+            </div>
+            <canvas id="horseMiniMap" class="race-minimap" width="96" height="54"></canvas>
+            <div class="race-skill-banner" id="horseSkillBanner"><span id="horseSkillTxt">⚡ 固有スキル発動!!</span><span style="font-size:10px;color:#fef08a;">SPURT!</span></div>
+          </div>
+
+          <div class="race-log" id="horseLog" style="font-size:11px;line-height:1.35;">🎙️ ${raceInfo.title}（${raceInfo.dist}・馬場:${raceInfo.cond}）本格2周レース！券種と馬を選んで発走しろ！</div>
+
+          <div class="race-telemetry-card" id="horseTelemetry" style="${racing ? '' : 'display:none;'}">
+            <div class="race-battle-bar" id="horseBattleBar">
+              <span id="horseBattleTxt">🏁 1周目 位置取り争い中…</span>
+              <span id="horseClockTxt" style="font-variant-numeric:tabular-nums;color:#fde047;">00:00</span>
+            </div>
+            <div class="race-live-ranks" id="horseLiveRanks"></div>
+          </div>
+
+          <div class="race-yaji-deck" id="horseYajiDeck" style="${racing ? '' : 'display:none;'}">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:900;color:#fdba74;">
+              <span>📣 スタンドからヤジ・声援を飛ばす！</span>
+              <span style="font-size:9px;color:#94a3b8;">押すと実況画面に弾幕＆声援!</span>
+            </div>
+            <div class="race-yaji-grid">
+              ${HORSE_YAJI.map((y, idx) => `<button class="race-yaji-btn" data-hyaji="${idx}">${y.label}</button>`).join('')}
+            </div>
+            <div class="race-yaji-input-row">
+              <input class="race-yaji-input" id="hCustomYaji" maxlength="28" placeholder="オリジナルヤジを入力（例：単勝ぶち込んだぞ!!）" />
+              <button class="mg-btn gold" id="hSendYajiBtn" style="padding:5px 10px;font-size:10.5px;">📣 叫ぶ!</button>
+            </div>
+          </div>
+
+          <div class="mg-card" id="horseBetCard" style="gap:6px;padding:8px;">
+            <div class="race-bet-tabs">
+              ${Object.entries(BET_META).map(([k, v]) => `
+                <button class="race-bet-tab ${betType === k ? 'active' : ''}" data-htype="${k}" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:8px;opacity:0.85;">${v.desc}</span></button>
+              `).join('')}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
+              <span style="color:#86efac;">買い目: <strong>${picked.length ? picked.map(x => `${x + 1}番`).join(sep) : '未選択'}</strong></span>
+              <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍 → 的中¥${estPayout.toLocaleString()}!!` : `${meta.need}頭選択`}</span>
+            </div>
+            <div id="horseList" style="display:flex;flex-direction:column;gap:4px;"></div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+              ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+              <button class="mg-btn red" id="hBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
+            </div>
+            <button class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})</button>
+          </div>
+        `;
+
+        const list = body.querySelector('#horseList');
+        horses.forEach((h, idx) => {
+          const orderPos = picked.indexOf(idx);
+          const row = document.createElement('div');
+          row.className = 'racer-row' + (orderPos >= 0 ? ' picked' : '');
+          row.style.gridTemplateColumns = '24px 18px 1fr 52px 48px';
+          row.innerHTML = `
+            <div class="gate-badge" style="background:${h.color};color:${h.tCol};">${h.gate}</div>
+            <div style="font-size:12px;font-weight:900;color:${h.mark === '◎' ? '#f43f5e' : h.mark === '○' ? '#38bdf8' : '#fde047'};text-align:center;">${h.mark || '·'}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:900;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${h.name}</div>
+              <div style="font-size:8.6px;color:#94a3b8;">騎手:${h.jockey} ｜ 近3:${h.form} ｜ <span style="color:${h.cond.col};font-weight:900;">${h.cond.txt}</span></div>
+            </div>
+            <div style="font-size:9.5px;color:#93c5fd;text-align:center;font-weight:800;">${h.style}</div>
+            <div style="font-weight:900;color:#ffe285;text-align:right;font-size:11px;">${orderPos >= 0 && meta.ordered ? `${orderPos + 1}着` : `${h.odds.toFixed(1)}倍`}</div>
+          `;
+          row.addEventListener('click', () => {
+            if (racing) return;
+            const need = BET_META[betType].need;
+            if (need === 1) picked = [idx];
+            else if (picked.includes(idx)) picked = picked.filter(x => x !== idx);
+            else if (picked.length < need) picked.push(idx);
+            else picked = [...picked.slice(1), idx];
+            render();
+          });
+          list.appendChild(row);
+        });
+
+        // Wire HUD controls (Voice toggle, Camera mode, Speed 1x/2x/4x)
+        const vBtn = body.querySelector('#hVoiceBtn');
+        if (vBtn) vBtn.addEventListener('click', () => {
+          if (!core.sfx.announcer) return;
+          const next = !core.sfx.announcer.isEnabled();
+          core.sfx.announcer.setEnabled(next);
+          vBtn.textContent = next ? '🎙️実況ON' : '🔇実況OFF';
+          vBtn.classList.toggle('on', next);
+        });
+        const cBtn = body.querySelector('#hCamBtn');
+        if (cBtn) cBtn.addEventListener('click', () => {
+          camMode = camMode === 'auto' ? 'closeup' : camMode === 'closeup' ? 'aerial' : 'auto';
+          cBtn.textContent = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
+        });
+        const sBtn = body.querySelector('#hSpdBtn');
+        if (sBtn) sBtn.addEventListener('click', () => {
+          speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
+          sBtn.textContent = `⏩${speedMult}×`;
+        });
+
+        // Wire Yaji buttons & custom yaji input
+        body.querySelectorAll('[data-hyaji]').forEach(btn => btn.addEventListener('click', () => {
+          const item = HORSE_YAJI[Number(btn.dataset.hyaji)];
+          if (item) fireHorseYaji(item.text);
+        }));
+        const sendYajiBtn = body.querySelector('#hSendYajiBtn');
+        const customYajiIn = body.querySelector('#hCustomYaji');
+        if (sendYajiBtn && customYajiIn) {
+          const doSend = () => { if (customYajiIn.value.trim()) { fireHorseYaji(customYajiIn.value); customYajiIn.value = ''; } };
+          sendYajiBtn.addEventListener('click', doSend);
+          customYajiIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSend(); });
+        }
+
+        body.querySelectorAll('[data-htype]').forEach(btn => btn.addEventListener('click', () => {
+          betType = btn.dataset.htype;
+          const need = BET_META[betType].need;
+          picked = need === 1 ? [0] : need === 2 ? [0, 1] : [0, 1, 2];
+          render();
+        }));
+        body.querySelectorAll('.hBetBtn').forEach(btn => btn.addEventListener('click', () => { betYen = Number(btn.dataset.v); render(); }));
+        const maxB = body.querySelector('#hBetMaxBtn');
+        if (maxB) maxB.addEventListener('click', () => {
+          const w = core.getSave().walletYen || 0;
+          betYen = Math.max(500, Math.min(100000, Math.floor(w / 500) * 500));
+          render();
+        });
+
+        if (horse3d && horse3d.destroy) { horse3d.destroy(); horse3d = null; }
+        const cvs = document.getElementById('horseCanvas');
+        horse3d = (cvs && window.__JUN_3D && window.__JUN_3D.createHorse3DRenderer) ? window.__JUN_3D.createHorse3DRenderer(cvs) : null;
+        if (idleRafId) { cancelAnimationFrame(idleRafId); idleRafId = null; }
+        const idleLoop = () => {
+          if (racing || !document.getElementById('horseCanvas')) { idleRafId = null; return; }
+          drawTrack();
+          idleRafId = requestAnimationFrame(idleLoop);
+        };
+        drawTrack();
+        idleRafId = requestAnimationFrame(idleLoop);
+
+        body.querySelector('#horseStartBtn').addEventListener('click', () => {
+          const cur = core.getSave();
+          const need = BET_META[betType].need;
+          if (picked.length < need) { rpg.showToast(`🐴 ${BET_META[betType].label}は${need}頭選んでください！`); return; }
+          if (cur.walletYen < betYen) { rpg.showToast('💸 馬券代が足りない！'); return; }
+          cur.walletYen -= betYen; r.horseProfit -= betYen; r.horseRaces += 1;
+          core.sfx.init(); core.sfx.billFeed();
+          if (idleRafId) { cancelAnimationFrame(idleRafId); idleRafId = null; }
+          racing = true; refreshMeta();
+          // Reveal live telemetry & yaji deck immediately on start!
+          const tel = document.getElementById('horseTelemetry');
+          const ydk = document.getElementById('horseYajiDeck');
+          const bcd = document.getElementById('horseBetCard');
+          if (tel) tel.style.display = 'flex';
+          if (ydk) ydk.style.display = 'flex';
+          if (bcd) bcd.style.opacity = '0.62';
+          body.querySelectorAll('#horseBetCard button').forEach(b => { b.disabled = true; });
+          runHorseRace(refreshMeta, render);
+        });
+      };
+
+      const drawTrack = () => {
+        if (horse3d) {
+          horse3d.render(horses, picked, racing, { gateOpen, goalFlash, clods, camMode });
+          drawHorseMinimap();
+          return;
+        }
+        const cvs = document.getElementById('horseCanvas');
+        if (!cvs) return;
+        const c = cvs.getContext('2d');
+        if (!c) return;
+        c.fillStyle = '#14532d'; c.fillRect(0, 0, cvs.width, cvs.height);
+      };
+
+      const runHorseRace = (refreshMetaFn, rerenderFn) => {
+        const planned = samplePlackettLuce(horses);
+        // Authentic ~2-minute (114s) 2-lap race at 1x speed!
+        let accSec = 114.0;
+        planned.forEach((h, rank) => {
+          if (rank > 0) accSec += 0.16 + Math.random() * 0.65;
+          h.targetEndSec = accSec;
+          h.pos = 0; h.curSpeed = 0; h.laneOffset = 0;
+          h.finishOrder = 0; h.finishSec = 0; h.skillActive = false; h.yajiBoost = 0;
+          h.styleArc = h.style === '逃げ' ? 11.5 : h.style === '先行' ? 5.2 : h.style === '差し' ? -6.2 : -11.4;
+          h.wobblePh = Math.random() * Math.PI * 2;
+        });
+
+        clods = []; gateOpen = 0; goalFlash = 0;
+        const finished = [];
+        let raceSec = 0;
+        let settled = false;
+        let runoutSec = 0;
+        let lastTs = performance.now();
+        let slowMoSec = 0;
+        let lastLeaderGate = -1;
+        let lastPeriodicCallSec = -10;
+        let skill1Fired = false, skill2Fired = false;
+        const calledMarks = {};
+
+        const logEl = document.getElementById('horseLog');
+        const distEl = document.getElementById('horseDistHud');
+        const battleBar = document.getElementById('horseBattleBar');
+        const battleTxt = document.getElementById('horseBattleTxt');
+        const clockTxt = document.getElementById('horseClockTxt');
+        const ranksEl = document.getElementById('horseLiveRanks');
+        const speedFx = document.getElementById('horseSpeedFx');
+        const skillBan = document.getElementById('horseSkillBanner');
+        const skillTxt = document.getElementById('horseSkillTxt');
+        let skillTimer = null;
+
+        const announce = (telop, speech, opts = {}) => {
+          if (logEl) logEl.textContent = telop;
+          if (core.sfx.announcer && speech) core.sfx.announcer.say(speech, opts);
+        };
+        const showSkill = (ho) => {
+          ho.skillActive = true;
+          if (core.sfx.raceSkill) core.sfx.raceSkill();
+          if (core.sfx.whipCrack) core.sfx.whipCrack();
+          if (skillTxt) skillTxt.textContent = `⚡ ${ho.gate}番 ${ho.name}（${ho.jockey}）${SKILLS[ho.style] || 'スパート!!'}`;
+          if (skillBan) {
+            skillBan.classList.add('show');
+            clearTimeout(skillTimer);
+            skillTimer = setTimeout(() => { if (skillBan) skillBan.classList.remove('show'); }, 2200);
+          }
+        };
+
+        if (core.sfx.gateOpen) core.sfx.gateOpen();
+        if (core.sfx.g1Fanfare) core.sfx.g1Fanfare();
+        if (core.sfx.crowdRoar) core.sfx.crowdRoar(0.55);
+        announce(
+          `🔔 ${raceInfo.title}（${raceInfo.dist}）ガシャン!! 各馬一斉にゲートを飛び出した!!`,
+          `さあファンファーレが鳴り響き、${raceInfo.title}、芝${raceInfo.meters}メートル、2周の戦いがスタートしました！各馬きれいなスタートを切りました！`,
+          { level: 1, priority: 'urgent' }
+        );
+
+        const step = (ts) => {
+          if (!document.getElementById('horseCanvas')) {
+            if (core.sfx.announcer) core.sfx.announcer.stop();
+            return;
+          }
+          const rawDt = Math.min(0.05, Math.max(0.004, (ts - lastTs) * 0.001));
+          lastTs = ts;
+          const timeScale = slowMoSec > 0 ? 0.35 : speedMult;
+          if (slowMoSec > 0) slowMoSec = Math.max(0, slowMoSec - rawDt);
+          const dt = rawDt * timeScale;
+          raceSec += dt;
+          if (gateOpen < 1) gateOpen = Math.min(1, gateOpen + dt * 3.5);
+          if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - rawDt * 2.2);
+
+          let maxPos = 0;
+          for (let i = 0; i < horses.length; i++) {
+            const h = horses[i];
+            if (h.yajiBoost > 0) h.yajiBoost = Math.max(0, h.yajiBoost - rawDt);
+            if (h.finishOrder > 0) {
+              h.curSpeed = Math.max(0.45, h.curSpeed * Math.pow(0.65, dt));
+              h.pos += h.curSpeed * dt;
+              h.phase += h.curSpeed * 7.4 * dt;
+            } else {
+              const u = Math.min(1.03, raceSec / h.targetEndSec);
+              // Rich 2-lap pacing curve: front-runners lead Lap 1 & early Lap 2; closers surge from 3rd corner of Lap 2!
+              const lap1Style = Math.sin(u * Math.PI) * (1 - u * 0.42) * h.styleArc;
+              const lap2Surge = Math.sin(u * Math.PI * 5 + h.wobblePh) * Math.sin(u * Math.PI) * 2.1;
+              const yajiMicro = h.yajiBoost > 0 ? 0.28 : 0;
+              const ease = u < 0.03 ? (u * u) / 0.03 : u;
+              const targetPos = ease * 200.0 + lap1Style + lap2Surge + yajiMicro;
+              const prevPos = h.pos;
+              const followK = Math.min(0.95, 1 - Math.exp(-3.4 * dt));
+              h.pos = Math.max(prevPos + 0.9 * dt, prevPos + (targetPos - prevPos) * followK);
+              h.curSpeed = Math.max(0.8, (h.pos - prevPos) / Math.max(0.005, dt));
+              // Realistic thoroughbred stride frequency (~2.2–2.6 strides/sec -> phase ~15 rad/sec!)
+              h.phase += (12.5 + h.curSpeed * 2.2) * dt;
+
+              // Outer swing on Lap 2 corners 3-4 for 差し & 追込
+              const targetLane = ((h.style === '差し' || h.style === '追込') && h.pos > 152) ? 1.45 : (h.style === '逃げ' && h.pos > 10 ? -0.55 : 0);
+              h.laneOffset += (targetLane - h.laneOffset) * Math.min(1, dt * 1.4);
+
+              if (h.pos >= 200) {
+                finished.push(h);
+                h.finishOrder = finished.length;
+                h.finishSec = raceSec;
+                if (finished.length === 1) {
+                  goalFlash = 1.0;
+                  slowMoSec = 0.55;
+                  if (core.sfx.boatHorn) core.sfx.boatHorn();
+                  if (core.sfx.crowdRoar) core.sfx.crowdRoar(1.0);
+                }
+              }
+            }
+            if (h.pos > maxPos) maxPos = h.pos;
+            // Spawn 3D turf clods along the oval behind galloping hooves!
+            if (horse3d && horse3d.sampleHorseOval && Math.random() < (h.skillActive ? 0.48 : 0.24)) {
+              const hp = horse3d.sampleHorseOval(Math.max(0, h.pos - 0.3), i, h.laneOffset || 0);
+              clods.push({
+                x: hp.x + (Math.random() - 0.5) * 0.4, y: 0.22 + Math.random() * 0.18, z: hp.z + (Math.random() - 0.5) * 0.4,
+                vx: -Math.cos(hp.yaw) * 0.08 + (Math.random() - 0.5) * 0.04,
+                vy: 0.07 + Math.random() * 0.06,
+                vz: Math.sin(hp.yaw) * 0.08 + (Math.random() - 0.5) * 0.04,
+                col: Math.random() < 0.55 ? [0.18, 0.48, 0.20] : [0.46, 0.34, 0.20],
+                life: 0.50
+              });
+            }
+          }
+
+          clods.forEach(cl => { cl.x += cl.vx; cl.y += cl.vy; cl.z += cl.vz; cl.vy -= 0.007; cl.life -= 0.025; });
+          clods = clods.filter(cl => cl.life > 0 && cl.y > 0.02);
+          drawTrack();
+
+          // Live sorted order & battle intensity telemetry
+          const sorted = [...horses].sort((a, b) => (a.finishOrder || 99) - (b.finishOrder || 99) || b.pos - a.pos);
+          const leadH = sorted[0], secH = sorted[1], thirdH = sorted[2];
+          const gap12 = Math.max(0, leadH.pos - secH.pos);
+          const leadPt = horse3d && horse3d.sampleHorseOval ? horse3d.sampleHorseOval(Math.max(0, leadH.pos), leadH.gate - 1, leadH.laneOffset || 0) : { lapNum: leadH.pos >= 100 ? 2 : 1, section: '直線' };
+          const remM = Math.max(0, Math.round(((200 - Math.min(200, maxPos)) / 200) * raceInfo.meters));
+
+          if (speedFx) speedFx.classList.toggle('active', maxPos >= 170 && finished.length === 0);
+          if (distEl) {
+            distEl.textContent = finished.length > 0
+              ? `🏁 GOAL!! 写真判定＆ウイニングラン`
+              : `${leadPt.lapNum === 2 ? '🔥2周目' : '1周目'} ${leadPt.section} ｜ 残り ${remM}m`;
+          }
+          if (clockTxt) clockTxt.textContent = fmtRaceClock(raceSec);
+          if (battleTxt && battleBar) {
+            const hot = gap12 < 0.45 || maxPos >= 170;
+            battleBar.classList.toggle('hot', hot);
+            battleTxt.textContent = finished.length > 0
+              ? `🏁 1着 ${finished[0].gate}番 ${finished[0].name} ゴール通過!!`
+              : gap12 < 0.14 ? `🔥 ハナ差の壮絶な叩き合い!! (${leadH.gate}番 vs ${secH.gate}番)`
+                : gap12 < 0.35 ? `🔥 クビ差の大接戦!! (${leadH.gate}番・${secH.gate}番)`
+                  : gap12 < 0.85 ? `⚡ ${secH.gate}番が急接近!! 差は${formatHorseGap(gap12)}`
+                    : `💨 ${leadH.gate}番 ${leadH.name} が${formatHorseGap(gap12)}リード`;
+          }
+          if (ranksEl) {
+            ranksEl.innerHTML = sorted.map((ho, idx) => {
+              const mine = picked.includes(ho.gate - 1);
+              const gStr = idx === 0 ? '先頭' : formatHorseGap(Math.max(0, leadH.pos - ho.pos));
+              return `
+                <div class="race-rank-chip ${mine ? 'mine' : ''}">
+                  <span style="color:#94a3b8;font-size:9px;">${idx + 1}</span>
+                  <span style="background:${ho.color};color:${ho.tCol};font-size:9px;font-weight:900;padding:0 4px;border-radius:3px;">${ho.gate}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${ho.name.slice(0, 5)}</span>
+                  <span class="r-gap">${gStr}</span>
+                </div>
+              `;
+            }).join('');
+          }
+
+          // Skill Cut-ins in Lap 2 4th Corner & Final 350m!
+          if (!skill1Fired && maxPos >= 166) {
+            skill1Fired = true;
+            showSkill(leadH);
+          }
+          if (!skill2Fired && maxPos >= 182) {
+            skill2Fired = true;
+            showSkill(secH || leadH);
+          }
+
+          // ===== AUTHENTIC 2-LAP JAPANESE SPORTS ANNOUNCER SCRIPT =====
+          const gapSpoken = formatHorseGap(gap12).replace('½馬', '半馬身').replace('馬', '馬身');
+          if (finished.length === 0) {
+            if (!calledMarks.c1 && maxPos >= 10) {
+              calledMarks.c1 = true;
+              announce(
+                `🎙️ 1周目第1コーナーへ！先頭は${leadH.gate}番 ${leadH.name}、2番手${secH.gate}番 ${secH.name}！`,
+                `1周目の第1コーナーへと向かいます。先手を奪ったのは${leadH.gate}番${leadH.name}、騎手は${leadH.jockey}。${gapSpoken}差で${secH.gate}番${secH.name}が続いています。`,
+                { level: 1, priority: 'normal' }
+              );
+            } else if (!calledMarks.back1 && maxPos >= 38) {
+              calledMarks.back1 = true;
+              announce(
+                `🎙️ 1周目・向正面！先頭${leadH.gate}番 ${leadH.name}、差は${formatHorseGap(gap12)}！後続も脚を溜める！`,
+                `各馬、1周目の向正面に入りました。先頭は依然${leadH.gate}番${leadH.name}。2番手に${secH.gate}番${secH.name}、3番手に${thirdH.gate}番${thirdH.name}がつけています。`,
+                { level: 1, priority: 'normal' }
+              );
+            } else if (!calledMarks.c31 && maxPos >= 66) {
+              calledMarks.c31 = true;
+              announce(
+                `🎙️ 1周目第3〜4コーナー！正面スタンド前へ！先頭${leadH.gate}番！`,
+                `1周目の第3コーナーから第4コーナーをカーブして、各馬まもなく正面スタンド前へと向かいます。`,
+                { level: 1, priority: 'normal' }
+              );
+            } else if (!calledMarks.lap2 && maxPos >= 98) {
+              calledMarks.lap2 = true;
+              if (core.sfx.crowdRoar) core.sfx.crowdRoar(0.6);
+              announce(
+                `🔥 正面スタンド前通過!! ここからファイナルラップ（残り1周・1200m）!! 先頭${leadH.gate}番 ${leadH.name}!!`,
+                `正面スタンド前を通過して、ここからファイナルラップ！残り1周に入ります！先頭は${leadH.gate}番${leadH.name}、${gapSpoken}差で${secH.gate}番${secH.name}！`,
+                { level: 2, priority: 'urgent' }
+              );
+            } else if (!calledMarks.back2 && maxPos >= 136) {
+              calledMarks.back2 = true;
+              announce(
+                `⚡ 2周目・向正面!! 徐々にペースアップ！先頭${leadH.gate}番、2番手${secH.gate}番が詰める！`,
+                `2周目の向正面！ここから徐々にペースが上がっていきます！先頭${leadH.gate}番${leadH.name}に、${secH.gate}番${secH.name}がじわじわと差を詰めていく！`,
+                { level: 2, priority: 'normal' }
+              );
+            } else if (!calledMarks.c34 && maxPos >= 160) {
+              calledMarks.c34 = true;
+              if (core.sfx.crowdRoar) core.sfx.crowdRoar(0.78);
+              announce(
+                `🔥 ファイナルラップ第3〜4コーナー!! 残り600m標識通過！後続が一気に仕掛ける!!`,
+                `残り600メートルを通過して第3コーナーから第4コーナー！さあ勝負どころ！外から各馬が一気に進出していきます！`,
+                { level: 2, priority: 'urgent' }
+              );
+            } else if (!calledMarks.home && maxPos >= 174) {
+              calledMarks.home = true;
+              if (core.sfx.crowdRoar) core.sfx.crowdRoar(0.95);
+              announce(
+                `🔥 第4コーナーを回って最後の直線!! 残り400m！${leadH.gate}番 ${leadH.name} vs ${secH.gate}番 ${secH.name}!!`,
+                `第4コーナーを回って最後の直線！残り400メートル！先頭は${leadH.gate}番${leadH.name}！外から${secH.gate}番${secH.name}が猛然と追い込んでくる！`,
+                { level: 3, priority: 'urgent' }
+              );
+            } else if (!calledMarks.f200 && maxPos >= 187) {
+              calledMarks.f200 = true;
+              if (core.sfx.whipCrack) core.sfx.whipCrack();
+              announce(
+                `🔥🔥 残り200m!! 並んだ並んだ!! ${leadH.gate}番 ${leadH.name} と ${secH.gate}番 ${secH.name} の壮絶な叩き合い!!`,
+                `残り200メートルを切った！並んだ並んだ！${leadH.gate}番${leadH.name}か、${secH.gate}番${secH.name}か！壮絶な叩き合いだ！`,
+                { level: 3, priority: 'urgent' }
+              );
+            } else if (raceSec - lastPeriodicCallSec >= 11 && maxPos > 14 && maxPos < 185) {
+              // Regular live position & overtake updates during the 2-minute race!
+              lastPeriodicCallSec = raceSec;
+              const leadChanged = lastLeaderGate !== -1 && lastLeaderGate !== leadH.gate;
+              if (leadChanged) {
+                announce(
+                  `⚡ 先頭交代!! ${leadH.gate}番 ${leadH.name} が前に出た!! 2番手${secH.gate}番と${formatHorseGap(gap12)}差!`,
+                  `おっとここで先頭が変わった！${leadH.gate}番${leadH.name}が先頭に立ちました！2番手${secH.gate}番${secH.name}とは${gapSpoken}の差です！`,
+                  { level: maxPos > 120 ? 2 : 1, priority: 'normal' }
+                );
+              } else {
+                const battleCall = gap12 < 0.35
+                  ? `${leadH.gate}番${leadH.name}と${secH.gate}番${secH.name}、馬体を併せての激しい競り合いです！`
+                  : `現在の順位は、1番手${leadH.gate}番${leadH.name}、2番手${secH.gate}番${secH.name}、3番手${thirdH.gate}番${thirdH.name}で進んでいます。`;
+                announce(`🎙️ ${leadPt.lapNum}周目${leadPt.section}：1位${leadH.gate}番・2位${secH.gate}番(${formatHorseGap(gap12)})・3位${thirdH.gate}番`, battleCall, { level: maxPos > 110 ? 2 : 1, priority: 'normal' });
+              }
+            }
+            lastLeaderGate = leadH.gate;
+          } else if (!calledMarks.goal1) {
+            calledMarks.goal1 = true;
+            const w1 = finished[0];
+            announce(
+              `📸 ゴォーールイン!! 1着 ${w1.gate}番 ${w1.name}（${w1.jockey}）が駆け抜けた!!`,
+              `ゴォーールイン！1着で駆け抜けたのは、${w1.gate}番${w1.name}！鞍上${w1.jockey}、見事な勝利です！`,
+              { level: 4, priority: 'urgent' }
+            );
+          }
+
+          if (finished.length === 6 && !settled) {
+            settled = true;
+            const [w1, w2, w3] = finished;
+            const top2 = [w1.gate - 1, w2.gate - 1];
+            const top3 = [w1.gate - 1, w2.gate - 1, w3.gate - 1];
+            const diffS = w2.finishSec - w1.finishSec;
+            const margin = diffS <= 0.08 ? 'ハナ差' : diffS <= 0.22 ? 'クビ差' : diffS <= 0.45 ? '1馬身差' : `${Math.min(9, Math.round(diffS * 2.8))}馬身差`;
+            let wonYen = 0;
+            const mult = calcHorseOdds(betType, picked);
+            if (betType === 'win' && picked[0] === w1.gate - 1) wonYen = Math.round(betYen * mult);
+            else if (betType === 'place' && top3.includes(picked[0])) wonYen = Math.round(betYen * mult);
+            else if (betType === 'quinella' && top2.includes(picked[0]) && top2.includes(picked[1])) wonYen = Math.round(betYen * mult);
+            else if (betType === 'exacta' && picked[0] === w1.gate - 1 && picked[1] === w2.gate - 1) wonYen = Math.round(betYen * mult);
+            else if (betType === 'wide' && top3.includes(picked[0]) && top3.includes(picked[1])) wonYen = Math.round(betYen * mult);
+            else if (betType === 'trifecta' && picked[0] === w1.gate - 1 && picked[1] === w2.gate - 1 && picked[2] === w3.gate - 1) wonYen = Math.round(betYen * mult);
+
+            const cur = core.getSave();
+            if (wonYen > 0) {
+              cur.walletYen += wonYen; r.horseProfit += wonYen;
+              core.sfx.jackpotFanfare(); core.shiftPsyche(12, 10);
+              logEl.textContent = `🎉 ${BET_META[betType].label}的中!! 確定 ${w1.gate}-${w2.gate}-${w3.gate}(${margin}) → ¥${wonYen.toLocaleString()}!!`;
+              rpg.addDiary(`競馬${BET_META[betType].label}的中!! ${w1.gate}-${w2.gate}-${w3.gate} (+¥${(wonYen - betYen).toLocaleString()})`);
+              rpg.showToast(`🏇 ${BET_META[betType].label}的中!! +¥${wonYen.toLocaleString()}!!`);
+            } else {
+              core.sfx.puchun(); core.shiftPsyche(-8, 6);
+              logEl.textContent = `💀 不的中… 確定 ${w1.gate}-${w2.gate}-${w3.gate}(${margin})。馬券は紙クズに…`;
+              rpg.addDiary(`競馬ハズレ ${w1.gate}-${w2.gate}-${w3.gate} (-¥${betYen.toLocaleString()})`);
+            }
+            r.hp = rpg.clampHp(r.hp - 8);
+            rpg.advanceTimeSlot(1); refreshMetaFn();
+          }
+
+          if (settled) runoutSec += rawDt;
+          if (!settled || runoutSec < 3.6) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            racing = false;
+            generateRace();
+            if (document.getElementById('horseCanvas')) rerenderFn();
+          }
+        };
+        rafId = requestAnimationFrame(step);
+      };
+
+      render();
+    }, () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (idleRafId) cancelAnimationFrame(idleRafId);
+      if (horse3d && horse3d.destroy) { horse3d.destroy(); horse3d = null; }
+      if (core.sfx.announcer) core.sfx.announcer.stop();
+    });
+  }
+
+  // =========================================================
+  // 3. 🚤 REALISTIC 3D 2-LAP BOAT RACING (HYDRO DOPA 3D BOAT)
+  //    - Full 2-Lap (~2-Minute at 1x speed) Oval Water Race!
+  //    - Rebalanced ~75% BOATRACE RTP, Staggered Slow vs Dash Start,
+  //    - Live Leaderboard/Gaps, Oval Minimap, Authentic Voice Announcer & Yaji!
+  // =========================================================
+  function openBoat() {
+    const { core, rpg } = getCtx();
+    const s = core.getSave();
+    const r = rpg.ensureRpgState(s);
+    const BOAT_COLS = ['#ffffff', '#111827', '#ef4444', '#2563eb', '#eab308', '#16a34a'];
+    const BOAT_TCOLS = ['#111', '#fff', '#fff', '#fff', '#111', '#fff'];
+    const PILOTS = ['峰ドパ', '桐生カズ', '毒島マコト', '松井シゲル', '白井エイジ', '瓜生マス'];
+    const WINDS = [
+      { txt: '追い風2m・イン有利', dashBoost: 0.96 },
+      { txt: '無風・実力勝負', dashBoost: 1.00 },
+      { txt: '向かい風4m・カドまくり警戒!', dashBoost: 1.08 },
+      { txt: '向かい風6m・荒れ水面(万舟注意!)', dashBoost: 1.15 }
+    ];
+    const BOAT_YAJI = [
+      { label: '🌊 まくれぇぇ!!', text: '外から全速でまくれぇぇ!!' },
+      { label: '🔥 イン逃げろ!!', text: 'インから先マイ!! 絶対逃げ切れ!!' },
+      { label: '⚡ 差し込め!!', text: 'そこが空いたぞ!! 鋭く差し込めぇ!!' },
+      { label: '🤬 握りすぎだコラ!!', text: 'おいターン膨らむな!! ちゃんと回れコラ!!' },
+      { label: '💸 万舟たのむ!!', text: '頼むそのまま決まってくれ!! 万舟券だ!!' },
+      { label: '🚤 モンキー決めろ!!', text: '全速モンキーターンぶちかませぇ!!' }
+    ];
+    const BET_META = {
+      win:      { label: '単勝', need: 1, ordered: false, desc: '1着当て' },
+      quinella: { label: '2連複', need: 2, ordered: false, desc: '1-2着順不同' },
+      exacta:   { label: '2連単', need: 2, ordered: true,  desc: '1着→2着' },
+      wide:     { label: '拡連複', need: 2, ordered: false, desc: '3着以内2艇' },
+      trifecta: { label: '3連単', need: 3, ordered: true,  desc: '万舟狙い!' }
+    };
+
+    let boats = [];
+    let sprays = [];
+    let windInfo = WINDS[0];
+    let betType = 'exacta';
+    let picked = [0, 1];
+    let betYen = 1000;
+    let racing = false;
+    let goalFlash = 0;
+    let speedMult = 1; // 1x = ~2 min authentic 2-lap boat race!
+    let camMode = 'auto';
+    let rafId = null;
+    let idleRafId = null;
+    let formationLabel = '枠なり 3対3';
+    let lastYajiAt = 0;
+    let yajiCount = 0;
+
+    const calcBoatTicketOdds = (type, picks) => {
+      if (!boats.length || !picks.length) return 0;
+      if (type === 'win' && picks.length >= 1) return boats[picks[0]].odds;
+      if (type === 'quinella' && picks.length >= 2) {
+        const p1 = boats[picks[0]].prob, p2 = boats[picks[1]].prob;
+        const pQ = p1 * (p2 / Math.max(0.01, 1 - p1)) + p2 * (p1 / Math.max(0.01, 1 - p2));
+        return Math.max(1.8, Math.min(160, +(0.75 / Math.max(0.002, pQ)).toFixed(1)));
+      }
+      if (type === 'exacta' && picks.length >= 2) {
+        const p1 = boats[picks[0]].prob, p2 = boats[picks[1]].prob;
+        const pEx = p1 * (p2 / Math.max(0.01, 1 - p1));
+        return Math.max(2.0, Math.min(250, +(0.75 / Math.max(0.001, pEx)).toFixed(1)));
+      }
+      if (type === 'wide' && picks.length >= 2) {
+        const p1 = boats[picks[0]].prob, p2 = boats[picks[1]].prob;
+        const pW = Math.min(0.68, (p1 * p2 * 5.0) / Math.max(0.05, 1 - (p1 + p2) * 0.4));
+        return Math.max(1.2, Math.min(40, +(0.76 / Math.max(0.015, pW)).toFixed(1)));
+      }
+      if (type === 'trifecta' && picks.length >= 3) {
+        const p1 = boats[picks[0]].prob, p2 = boats[picks[1]].prob, p3 = boats[picks[2]].prob;
+        const pTri = p1 * (p2 / Math.max(0.01, 1 - p1)) * (p3 / Math.max(0.01, 1 - p1 - p2));
+        return Math.max(4.0, Math.min(600, +(0.75 / Math.max(0.0004, pTri)).toFixed(1)));
+      }
+      return 0;
+    };
+
+    const genBoats = () => {
+      windInfo = WINDS[Math.floor(Math.random() * WINDS.length)];
+      const courseW = [0.35, 0.18, 0.15, 0.14, 0.10, 0.08];
+      const names = [...PILOTS].sort(() => Math.random() - 0.5);
+      const classes = ['A1', 'A1', 'A2', 'A2', 'B1', 'B1'].sort(() => Math.random() - 0.5);
+      const fRoll = Math.random();
+      const dashStartIdx = fRoll < 0.72 ? 3 : fRoll < 0.88 ? 4 : 2;
+      formationLabel = dashStartIdx === 3 ? '枠なり 3対3 (4カド)' : dashStartIdx === 4 ? '4対2 (5カド)' : '2対4 (3カド攻め!)';
+
+      const rawBoats = courseW.map((cw, i) => {
+        const motor = 30 + Math.floor(Math.random() * 26);
+        const cls = classes[i];
+        const clsMult = cls === 'A1' ? 1.24 : cls === 'A2' ? 1.0 : 0.78;
+        const motorMult = 0.84 + (motor - 30) * 0.013;
+        const isDash = i >= dashStartIdx;
+        const isKado = i === dashStartIdx;
+        const weight = cw * clsMult * motorMult * (isDash ? windInfo.dashBoost : 1.0);
+        const startProg = isDash
+          ? -(17.5 + (i - dashStartIdx) * 3.1 + Math.random() * 1.4)
+          : -(7.2 + i * 2.1 + Math.random() * 1.1);
+        const approach = isKado ? '🔥カド' : isDash ? '⚡ダッシュ' : 'スロー';
+        const exhTime = (6.84 - (motor - 30) * 0.006 - (cls === 'A1' ? 0.04 : 0) + (Math.random() - 0.5) * 0.04).toFixed(2);
+        const avgSt = (0.18 - (cls === 'A1' ? 0.04 : cls === 'A2' ? 0.02 : 0) + (Math.random() - 0.5) * 0.03).toFixed(2);
+        return {
+          lane: i + 1, name: names[i], cls, motor, exhTime, avgSt, weight, prob: 0, odds: 2.0,
+          color: BOAT_COLS[i], tCol: BOAT_TCOLS[i],
+          startProg, isDash, isKado, approach,
+          progress: startProg, curSpeed: 0, turnDrift: 0, finished: 0,
+          targetEndSec: 112, slitSec: 9.0, skillActive: false, yajiBoost: 0
+        };
+      });
+      const sumW = rawBoats.reduce((a, b) => a + b.weight, 0);
+      rawBoats.forEach(bt => {
+        bt.prob = bt.weight / sumW;
+        bt.odds = Math.max(1.4, Math.min(45, +(0.75 / bt.prob).toFixed(1)));
+      });
+      boats = rawBoats;
+      sprays = []; goalFlash = 0; yajiCount = 0;
+      const need = BET_META[betType].need;
+      picked = need === 1 ? [0] : need === 2 ? [0, 1] : [0, 1, 2];
+    };
+    genBoats();
+
+    const formatBoatGap = (diffP) => {
+      const len = diffP * 1.35;
+      if (len < 0.2) return '舳先';
+      if (len < 0.7) return '½艇';
+      return `${len.toFixed(1)}艇`;
+    };
+
+    let boat3d = null;
+    rpg.openSubView('🚤 HYDRO DOPA 3D 競艇', (body, refreshMeta) => {
+
+      const drawBoatMinimap = () => {
+        const mc = document.getElementById('boatMiniMap');
+        if (!mc || !boat3d || !boat3d.sampleOval) return;
+        const c = mc.getContext('2d');
+        if (!c) return;
+        const w = mc.width, h = mc.height;
+        c.clearRect(0, 0, w, h);
+        c.strokeStyle = 'rgba(56, 189, 248, 0.72)';
+        c.lineWidth = 5;
+        c.beginPath();
+        for (let k = 0; k <= 40; k++) {
+          const pt = boat3d.sampleOval((k / 40) * 100, 2.5, 0);
+          const mx = w * 0.5 + pt.x * 2.15;
+          const my = h * 0.5 + pt.z * 2.15;
+          if (k === 0) c.moveTo(mx, my); else c.lineTo(mx, my);
+        }
+        c.closePath(); c.stroke();
+        // Turn marks & Start/Finish line
+        c.fillStyle = '#fb923c';
+        c.beginPath(); c.arc(w * 0.5 - 12.5 * 2.15, h * 0.5, 2.8, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(w * 0.5 + 12.5 * 2.15, h * 0.5, 2.8, 0, Math.PI * 2); c.fill();
+        c.strokeStyle = '#fde047'; c.lineWidth = 2;
+        c.beginPath(); c.moveTo(w * 0.5, h * 0.5 + 8); c.lineTo(w * 0.5, h * 0.5 + 24); c.stroke();
+
+        boats.forEach((bt, i) => {
+          const pt = boat3d.sampleOval(bt.progress, i, bt.turnDrift || 0);
+          const mx = Math.max(5, Math.min(w - 5, w * 0.5 + pt.x * 2.15));
+          const my = Math.max(5, Math.min(h - 5, h * 0.5 + pt.z * 2.15));
+          c.fillStyle = bt.color;
+          c.beginPath(); c.arc(mx, my, picked.includes(i) ? 4.2 : 3.2, 0, Math.PI * 2); c.fill();
+          c.strokeStyle = picked.includes(i) ? '#fde047' : '#000';
+          c.lineWidth = picked.includes(i) ? 1.5 : 0.8;
+          c.stroke();
+        });
+      };
+
+      const fireBoatYaji = (txt) => {
+        const clean = String(txt || '').trim().slice(0, 32);
+        if (!clean) return;
+        spawnYajiBubble(document.getElementById('boatYajiLayer'), clean);
+        yajiCount++;
+        core.sfx.init();
+        if (core.sfx.announcer) core.sfx.announcer.yaji(clean);
+        else if (core.sfx.yajiShout) core.sfx.yajiShout();
+        const now = Date.now();
+        if (racing && now - lastYajiAt > 4200) {
+          lastYajiAt = now;
+          picked.forEach(idx => {
+            if (boats[idx] && boats[idx].finished === 0) boats[idx].yajiBoost = 1.8;
+          });
+          if (yajiCount % 3 === 1 && core.sfx.announcer) {
+            setTimeout(() => {
+              if (racing && core.sfx.announcer) {
+                core.sfx.announcer.say('スタンドから激しい声援とヤジが水面へ飛んでいます！', { level: 2, priority: 'normal' });
+              }
+            }, 900);
+          }
+        }
+      };
+
+      const render = () => {
+        const meta = BET_META[betType];
+        const estMult = picked.length === meta.need ? calcBoatTicketOdds(betType, picked) : 0;
+        const estPay = estMult ? Math.round(betYen * estMult) : 0;
+        const sep = meta.ordered ? ' → ' : ' - ';
+        const voiceOn = !core.sfx.announcer || core.sfx.announcer.isEnabled();
+        const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
+
+        body.innerHTML = `
+          <div class="race-stage-wrap">
+            <canvas id="boatCanvas" class="race-canvas" width="360" height="226" style="height:226px;background:#082f49;border-color:#38bdf8;"></canvas>
+            <div class="race-speed-overlay" id="boatSpeedFx"></div>
+            <div class="race-yaji-layer" id="boatYajiLayer"></div>
+            <div id="boatPhaseHud" style="position:absolute;top:6px;left:6px;font-size:10px;font-weight:900;color:#7dd3fc;background:rgba(4,10,22,0.78);border:1px solid rgba(56,189,248,0.38);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:6;">🚤 2周戦｜${formationLabel}</div>
+            <div class="race-ctrl-bar">
+              <button class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="bVoiceBtn">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
+              <button class="race-ctrl-pill" id="bCamBtn">${camLbl}</button>
+              <button class="race-ctrl-pill" id="bSpdBtn">⏩${speedMult}×</button>
+            </div>
+            <canvas id="boatMiniMap" class="race-minimap" width="96" height="54"></canvas>
+            <div class="race-skill-banner" id="boatSkillBanner" style="background:linear-gradient(90deg,rgba(8,47,73,0.94),rgba(2,132,199,0.94),rgba(250,204,21,0.95));"><span id="boatSkillTxt">🌊 モンキーターン炸裂!!</span><span style="font-size:10px;color:#fef08a;">TURN!</span></div>
+          </div>
+
+          <div class="race-log" id="boatLog" style="font-size:11px;line-height:1.35;">🎙️ 【${formationLabel}・2周レース】${windInfo.txt}！スロー逃げか、後方ダッシュのカドまくりか!?</div>
+
+          <div class="race-telemetry-card" id="boatTelemetry" style="${racing ? '' : 'display:none;'}">
+            <div class="race-battle-bar" id="boatBattleBar">
+              <span id="boatBattleTxt">⏱️ スタート展示→スリット接近中…</span>
+              <span id="boatClockTxt" style="font-variant-numeric:tabular-nums;color:#7dd3fc;">00:00</span>
+            </div>
+            <div class="race-live-ranks" id="boatLiveRanks"></div>
+          </div>
+
+          <div class="race-yaji-deck" id="boatYajiDeck" style="${racing ? '' : 'display:none;'}">
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:900;color:#7dd3fc;">
+              <span>📣 水面スタンドからヤジ・声援を飛ばす！</span>
+              <span style="font-size:9px;color:#94a3b8;">押すと弾幕＆声援発動!</span>
+            </div>
+            <div class="race-yaji-grid">
+              ${BOAT_YAJI.map((y, idx) => `<button class="race-yaji-btn" data-byaji="${idx}">${y.label}</button>`).join('')}
+            </div>
+            <div class="race-yaji-input-row">
+              <input class="race-yaji-input" id="bCustomYaji" maxlength="28" placeholder="オリジナルヤジを入力（例：4カドぶちかませ!!）" />
+              <button class="mg-btn gold" id="bSendYajiBtn" style="padding:5px 10px;font-size:10.5px;">📣 叫ぶ!</button>
+            </div>
+          </div>
+
+          <div class="mg-card" id="boatBetCard" style="gap:6px;padding:8px;">
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;">
+              ${Object.entries(BET_META).map(([k, v]) => `
+                <button class="race-bet-tab ${betType === k ? 'active' : ''}" data-btype="${k}" style="padding:5px 2px;font-size:9.8px;" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:7.5px;opacity:0.85;">${v.desc}</span></button>
+              `).join('')}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
+              <span style="color:#7dd3fc;">買い目: <strong>${picked.length ? picked.map(x => x + 1).join(sep) : '未選択'}</strong></span>
+              <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍${estMult >= 10 ? '🔥万舟' : ''} → ¥${estPay.toLocaleString()}` : `${meta.need}艇選択`}</span>
+            </div>
+            <div id="boatList" style="display:flex;flex-direction:column;gap:4px;"></div>
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+              ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} bBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+              <button class="mg-btn red" id="bBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
+            </div>
+            <button class="mg-btn cyan" id="boatStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🌊 ${meta.label} 舟券購入＆2周レース発走!! (-¥${betYen.toLocaleString()})</button>
+          </div>
+        `;
+
+        const list = body.querySelector('#boatList');
+        boats.forEach((bt, idx) => {
+          const orderPos = picked.indexOf(idx);
+          const row = document.createElement('div');
+          row.className = 'racer-row' + (orderPos >= 0 ? ' picked' : '');
+          row.style.gridTemplateColumns = '24px 1fr 76px 46px';
+          row.innerHTML = `
+            <div class="gate-badge" style="background:${bt.color};color:${bt.tCol};">${bt.lane}</div>
+            <div style="min-width:0;">
+              <div style="font-weight:900;font-size:11px;">${bt.name} <span style="font-size:9px;color:${bt.cls === 'A1' ? '#fde047' : '#93c5fd'};">(${bt.cls})</span></div>
+              <div style="font-size:8.6px;color:#94a3b8;">展示:${bt.exhTime} ｜ ST:${bt.avgSt} ｜ 機${bt.motor}%</div>
+            </div>
+            <div style="font-size:9.5px;color:${bt.isDash ? '#fca5a5' : '#cbd5e1'};text-align:center;font-weight:900;">${bt.approach}</div>
+            <div style="font-weight:900;color:#ffe285;text-align:right;font-size:11px;">${orderPos >= 0 && meta.ordered ? `${orderPos + 1}着` : `${bt.odds.toFixed(1)}倍`}</div>
+          `;
+          row.addEventListener('click', () => {
+            if (racing) return;
+            const maxP = BET_META[betType].need;
+            if (maxP === 1) picked = [idx];
+            else if (picked.includes(idx)) picked = picked.filter(x => x !== idx);
+            else if (picked.length < maxP) picked.push(idx);
+            else picked = [...picked.slice(1), idx];
+            render();
+          });
+          list.appendChild(row);
+        });
+
+        // Wire HUD controls
+        const vBtn = body.querySelector('#bVoiceBtn');
+        if (vBtn) vBtn.addEventListener('click', () => {
+          if (!core.sfx.announcer) return;
+          const next = !core.sfx.announcer.isEnabled();
+          core.sfx.announcer.setEnabled(next);
+          vBtn.textContent = next ? '🎙️実況ON' : '🔇実況OFF';
+          vBtn.classList.toggle('on', next);
+        });
+        const cBtn = body.querySelector('#bCamBtn');
+        if (cBtn) cBtn.addEventListener('click', () => {
+          camMode = camMode === 'auto' ? 'closeup' : camMode === 'closeup' ? 'aerial' : 'auto';
+          cBtn.textContent = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
+        });
+        const sBtn = body.querySelector('#bSpdBtn');
+        if (sBtn) sBtn.addEventListener('click', () => {
+          speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
+          sBtn.textContent = `⏩${speedMult}×`;
+        });
+
+        // Wire Yaji buttons & custom input
+        body.querySelectorAll('[data-byaji]').forEach(btn => btn.addEventListener('click', () => {
+          const item = BOAT_YAJI[Number(btn.dataset.byaji)];
+          if (item) fireBoatYaji(item.text);
+        }));
+        const sendBBtn = body.querySelector('#bSendYajiBtn');
+        const customBIn = body.querySelector('#bCustomYaji');
+        if (sendBBtn && customBIn) {
+          const doSend = () => { if (customBIn.value.trim()) { fireBoatYaji(customBIn.value); customBIn.value = ''; } };
+          sendBBtn.addEventListener('click', doSend);
+          customBIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSend(); });
+        }
+
+        body.querySelectorAll('[data-btype]').forEach(btn => btn.addEventListener('click', () => {
+          betType = btn.dataset.btype;
+          const need = BET_META[betType].need;
+          picked = need === 1 ? [0] : need === 2 ? [0, 1] : [0, 1, 2];
+          render();
+        }));
+        body.querySelectorAll('.bBetBtn').forEach(btn => btn.addEventListener('click', () => { betYen = Number(btn.dataset.v); render(); }));
+        const bMax = body.querySelector('#bBetMaxBtn');
+        if (bMax) bMax.addEventListener('click', () => {
+          const w = core.getSave().walletYen || 0;
+          betYen = Math.max(500, Math.min(100000, Math.floor(w / 500) * 500));
+          render();
+        });
+
+        if (boat3d && boat3d.destroy) { boat3d.destroy(); boat3d = null; }
+        const cvs = document.getElementById('boatCanvas');
+        boat3d = (cvs && window.__JUN_3D && window.__JUN_3D.createBoat3DRenderer) ? window.__JUN_3D.createBoat3DRenderer(cvs) : null;
+        if (idleRafId) { cancelAnimationFrame(idleRafId); idleRafId = null; }
+        const idleLoop = () => {
+          if (racing || !document.getElementById('boatCanvas')) { idleRafId = null; return; }
+          drawWater();
+          idleRafId = requestAnimationFrame(idleLoop);
+        };
+        drawWater();
+        idleRafId = requestAnimationFrame(idleLoop);
+
+        body.querySelector('#boatStartBtn').addEventListener('click', () => {
+          const need = BET_META[betType].need;
+          if (picked.length < need) { rpg.showToast(`🚤 ${BET_META[betType].label}は${need}艇選んでください！`); return; }
+          const cur = core.getSave();
+          if (cur.walletYen < betYen) { rpg.showToast('💸 舟券代が足りない！'); return; }
+          cur.walletYen -= betYen; r.boatProfit -= betYen; r.boatRaces += 1;
+          core.sfx.init(); core.sfx.billFeed();
+          if (core.sfx.boatHorn) core.sfx.boatHorn();
+          if (idleRafId) { cancelAnimationFrame(idleRafId); idleRafId = null; }
+          racing = true; refreshMeta();
+          const tel = document.getElementById('boatTelemetry');
+          const ydk = document.getElementById('boatYajiDeck');
+          const bcd = document.getElementById('boatBetCard');
+          if (tel) tel.style.display = 'flex';
+          if (ydk) ydk.style.display = 'flex';
+          if (bcd) bcd.style.opacity = '0.62';
+          body.querySelectorAll('#boatBetCard button').forEach(b => { b.disabled = true; });
+          runBoatRace(refreshMeta, render);
+        });
+      };
+
+      const drawWater = () => {
+        if (boat3d) {
+          boat3d.render(boats, picked, { racing, goalFlash, sprays, camMode });
+          drawBoatMinimap();
+          return;
+        }
+        const cvs = document.getElementById('boatCanvas');
+        if (!cvs) return;
+        const c = cvs.getContext('2d');
+        if (!c) return;
+        c.fillStyle = '#082f49'; c.fillRect(0, 0, 360, 226);
+      };
+
+      const runBoatRace = (refreshMetaFn, rerenderFn) => {
+        const planned = samplePlackettLuce(boats);
+        // Authentic ~2-minute (112s) 2-lap boat race at 1x speed!
+        let accEnd = 112.0;
+        planned.forEach((bt, rank) => {
+          if (rank > 0) accEnd += 0.35 + Math.random() * 1.1;
+          bt.targetEndSec = accEnd;
+          bt.slitSec = 8.8 + (rank === 0 ? -0.35 : (Math.random() - 0.5) * 0.9) + (bt.isDash ? -0.25 : 0.12);
+          bt.progress = bt.startProg;
+          bt.curSpeed = bt.isDash ? 2.4 : 1.1;
+          bt.turnDrift = 0; bt.finished = 0; bt.skillActive = false; bt.yajiBoost = 0;
+          bt.midSurge = (Math.random() - 0.5) * 6.5 + (bt.isDash && rank <= 1 ? 5.0 : 0);
+          bt.wavePh = Math.random() * Math.PI * 2;
+        });
+
+        sprays = []; goalFlash = 0;
+        const finished = [];
+        let raceSec = 0;
+        let settled = false;
+        let runoutSec = 0;
+        let lastTs = performance.now();
+        let slowMoSec = 0;
+        let lastLeaderLane = -1;
+        let lastPeriodicCallSec = -10;
+        let slitPlayed = false, t1SkillFired = false, homeSkillFired = false;
+        const called = {};
+
+        const logEl = document.getElementById('boatLog');
+        const phaseEl = document.getElementById('boatPhaseHud');
+        const battleBar = document.getElementById('boatBattleBar');
+        const battleTxt = document.getElementById('boatBattleTxt');
+        const clockTxt = document.getElementById('boatClockTxt');
+        const ranksEl = document.getElementById('boatLiveRanks');
+        const speedFx = document.getElementById('boatSpeedFx');
+        const skillBan = document.getElementById('boatSkillBanner');
+        const skillTxt = document.getElementById('boatSkillTxt');
+        let skillTimer = null;
+
+        const announce = (telop, speech, opts = {}) => {
+          if (logEl) logEl.textContent = telop;
+          if (core.sfx.announcer && speech) core.sfx.announcer.say(speech, opts);
+        };
+        const showBoatSkill = (bt, moveName) => {
+          bt.skillActive = true;
+          if (core.sfx.raceSkill) core.sfx.raceSkill();
+          if (skillTxt) skillTxt.textContent = `🌊 ${bt.lane}号艇 ${bt.name} ${moveName}`;
+          if (skillBan) {
+            skillBan.classList.add('show');
+            clearTimeout(skillTimer);
+            skillTimer = setTimeout(() => { if (skillBan) skillBan.classList.remove('show'); }, 2200);
+          }
+        };
+
+        announce(
+          `⏱️ 【${formationLabel}】大時計が回る！スロー＆後方ダッシュ、スリットへ一斉加速!!`,
+          `進入は${formationLabel.replace(/\(.*?\)/, '')}。大時計の針が回って、まもなくスタートスリットです！`,
+          { level: 0, priority: 'urgent' }
+        );
+
+        const step = (ts) => {
+          if (!document.getElementById('boatCanvas')) {
+            if (core.sfx.announcer) core.sfx.announcer.stop();
+            return;
+          }
+          const rawDt = Math.min(0.05, Math.max(0.004, (ts - lastTs) * 0.001));
+          lastTs = ts;
+          const timeScale = slowMoSec > 0 ? 0.35 : speedMult;
+          if (slowMoSec > 0) slowMoSec = Math.max(0, slowMoSec - rawDt);
+          const dt = rawDt * timeScale;
+          raceSec += dt;
+          if (goalFlash > 0) goalFlash = Math.max(0, goalFlash - rawDt * 2.2);
+
+          let maxProg = -30;
+          for (let i = 0; i < boats.length; i++) {
+            const bt = boats[i];
+            if (bt.yajiBoost > 0) bt.yajiBoost = Math.max(0, bt.yajiBoost - rawDt);
+            if (bt.finished > 0) {
+              bt.curSpeed = Math.max(0.6, bt.curSpeed * Math.pow(0.7, dt));
+              bt.progress += bt.curSpeed * dt;
+            } else {
+              let targetP;
+              if (raceSec <= bt.slitSec) {
+                const u = raceSec / Math.max(2, bt.slitSec);
+                const accelCurve = bt.isDash ? Math.pow(u, 1.42) : Math.pow(u, 1.12);
+                targetP = bt.startProg * (1 - accelCurve);
+              } else {
+                const u = Math.min(1.03, (raceSec - bt.slitSec) / Math.max(20, bt.targetEndSec - bt.slitSec));
+                const turnBattle = Math.sin(u * Math.PI) * bt.midSurge + Math.sin(u * Math.PI * 4 + bt.wavePh) * Math.sin(u * Math.PI) * 2.2;
+                const yajiMicro = bt.yajiBoost > 0 ? 0.35 : 0;
+                targetP = u * 200.0 + turnBattle + yajiMicro;
+              }
+              const prevP = bt.progress;
+              const fk = Math.min(0.95, 1 - Math.exp(-3.2 * dt));
+              bt.progress = Math.max(prevP + 0.75 * dt, prevP + (targetP - prevP) * fk);
+              bt.curSpeed = Math.max(0.75, (bt.progress - prevP) / Math.max(0.005, dt));
+
+              if (bt.progress >= 200) {
+                finished.push(bt);
+                bt.finished = finished.length;
+                if (finished.length === 1) {
+                  goalFlash = 1.0;
+                  slowMoSec = 0.55;
+                  if (core.sfx.boatHorn) core.sfx.boatHorn();
+                  if (core.sfx.crowdRoar) core.sfx.crowdRoar(1.0);
+                }
+              }
+            }
+            if (bt.progress > maxProg) maxProg = bt.progress;
+
+            const modP = ((bt.progress % 100) + 100) % 100;
+            const inTurn = bt.progress > 10 && ((modP > 14 && modP < 36) || (modP > 64 && modP < 86));
+            const targetDrift = inTurn ? (i === 0 ? 0.22 : 0.72 + i * 0.14) : 0;
+            bt.turnDrift += (targetDrift - bt.turnDrift) * Math.min(1, dt * 4.5);
+
+            if (boat3d && boat3d.sampleOval && Math.random() < (inTurn ? 0.60 : 0.18)) {
+              const spPos = boat3d.sampleOval(bt.progress - 1.2, i, bt.turnDrift);
+              sprays.push({
+                x: spPos.x + (Math.random() - 0.5) * 0.7,
+                y: 0.28 + Math.random() * 0.35,
+                z: spPos.z + (Math.random() - 0.5) * 0.7,
+                vx: (Math.random() - 0.5) * 0.14,
+                vy: 0.08 + Math.random() * 0.09,
+                vz: (Math.random() - 0.5) * 0.14,
+                life: 0.55
+              });
+            }
+          }
+
+          if (!slitPlayed && maxProg >= 0) {
+            slitPlayed = true;
+            if (core.sfx.g1Fanfare) core.sfx.g1Fanfare();
+            if (core.sfx.crowdRoar) core.sfx.crowdRoar(0.6);
+            announce(
+              `🌊 スリット通過!! 各艇全速で1周第1ターンマークへ殺到!!`,
+              `今スタートしました！各艇ほぼ横一線のきれいなスタート！1周目の第1ターンマークへと向かいます！`,
+              { level: 1, priority: 'urgent' }
+            );
+          }
+
+          sprays.forEach(sp => { sp.x += sp.vx; sp.y += sp.vy; sp.z += sp.vz; sp.vy -= 0.008; sp.life -= 0.025; });
+          sprays = sprays.filter(sp => sp.life > 0 && sp.y > 0.02);
+          drawWater();
+
+          const lead = [...boats].sort((a, b) => (a.finished || 99) - (b.finished || 99) || b.progress - a.progress);
+          const b1 = lead[0], b2 = lead[1], b3 = lead[2];
+          const gap12 = Math.max(0, b1.progress - b2.progress);
+          const lapNum = maxProg >= 100 ? 2 : 1;
+          const lapMod = ((maxProg % 100) + 100) % 100;
+          const secLabel = maxProg < 0 ? 'スリット助走'
+            : lapMod < 14 ? 'ホーム直線'
+              : lapMod < 36 ? '第1ターンマーク'
+                : lapMod < 64 ? 'バックストレッチ'
+                  : lapMod < 86 ? '第2ターンマーク' : 'ホーム直線';
+
+          if (speedFx) speedFx.classList.toggle('active', ((lapMod >= 14 && lapMod <= 34) || maxProg >= 170) && finished.length === 0);
+          if (phaseEl) {
+            phaseEl.textContent = finished.length > 0
+              ? '🏁 GOAL!! ゴール駆け抜け'
+              : maxProg < 0 ? '⏱️ 助走→スリット接近中!!'
+                : `${lapNum === 2 ? '🔥2周目' : '1周目'} ${secLabel}`;
+          }
+          if (clockTxt) clockTxt.textContent = fmtRaceClock(raceSec);
+          if (battleTxt && battleBar) {
+            const hot = gap12 < 1.2 || maxProg >= 170;
+            battleBar.classList.toggle('hot', hot);
+            battleTxt.textContent = finished.length > 0
+              ? `🏁 1着 ${finished[0].lane}号艇 ${finished[0].name} ゴール!!`
+              : gap12 < 0.45 ? `🔥 舳先が並ぶ大激戦!! (${b1.lane}号艇 vs ${b2.lane}号艇)`
+                : gap12 < 1.2 ? `⚡ ${b2.lane}号艇が急追!! 差は${formatBoatGap(gap12)}`
+                  : `💨 ${b1.lane}号艇 ${b1.name} が${formatBoatGap(gap12)}リード`;
+          }
+          if (ranksEl) {
+            ranksEl.innerHTML = lead.map((bt, idx) => {
+              const mine = picked.includes(bt.lane - 1);
+              const gStr = idx === 0 ? '先頭' : formatBoatGap(Math.max(0, b1.progress - bt.progress));
+              return `
+                <div class="race-rank-chip ${mine ? 'mine' : ''}">
+                  <span style="color:#94a3b8;font-size:9px;">${idx + 1}</span>
+                  <span style="background:${bt.color};color:${bt.tCol};font-size:9px;font-weight:900;padding:0 4px;border-radius:3px;">${bt.lane}</span>
+                  <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${bt.name.slice(0, 5)}</span>
+                  <span class="r-gap">${gStr}</span>
+                </div>
+              `;
+            }).join('');
+          }
+
+          if (!t1SkillFired && maxProg >= 18) {
+            t1SkillFired = true;
+            const mv = b1.lane === 1 ? '「渾身のイン逃げ先マイ!!」' : b1.isDash ? '「豪快・全速カドまくり!!」' : '「電光石火の差しハンドル!!」';
+            showBoatSkill(b1, mv);
+          }
+          if (!homeSkillFired && maxProg >= 172) {
+            homeSkillFired = true;
+            showBoatSkill(b2 || b1, '「最終マーク・全速モンキーターン!!」');
+          }
+
+          // ===== AUTHENTIC 2-LAP BOAT RACE ANNOUNCER SCRIPT =====
+          const bGapSpoken = formatBoatGap(gap12).replace('½艇', '半艇身').replace('艇', '艇身');
+          if (finished.length === 0) {
+            if (!called.t11 && maxProg >= 16) {
+              called.t11 = true;
+              const atk = b1.lane === 1 ? 'インから先マイ' : b1.isDash ? '豪快なカドまくり' : '鋭い差しハンドル';
+              announce(
+                `🌊 1周1マーク攻防!! ${b1.lane}号艇 ${b1.name} が${atk}!! ${b2.lane}号艇が追う!!`,
+                `1周目の第1ターンマーク！${b1.lane}号艇${b1.name}が${atk}！外から${b2.lane}号艇${b2.name}も全速で迫ります！`,
+                { level: 2, priority: 'urgent' }
+              );
+            } else if (!called.back1 && maxProg >= 42) {
+              called.back1 = true;
+              announce(
+                `🎙️ 1周バックストレッチ！先頭${b1.lane}号艇 ${b1.name}、2番手${b2.lane}号艇（${formatBoatGap(gap12)}）！`,
+                `バックストレッチへ抜けて、先頭は${b1.lane}号艇${b1.name}！${bGapSpoken}の差で${b2.lane}号艇${b2.name}、3番手に${b3.lane}号艇${b3.name}が続いています！`,
+                { level: 1, priority: 'normal' }
+              );
+            } else if (!called.t21 && maxProg >= 68) {
+              called.t21 = true;
+              announce(
+                `🌊 1周2マーク旋回!! まもなくホーム通過・最終周回へ!!`,
+                `1周目の第2ターンマークを回って、各艇ホームストレッチへ戻ってまいります！`,
+                { level: 1, priority: 'normal' }
+              );
+            } else if (!called.lap2 && maxProg >= 100) {
+              called.lap2 = true;
+              if (core.sfx.crowdRoar) core.sfx.crowdRoar(0.65);
+              announce(
+                `🔥 最終周回（ファイナルラップ）突入!! 先頭 ${b1.lane}号艇 ${b1.name}、2番手 ${b2.lane}号艇!!`,
+                `時計前を通過してレースは最終周回、ファイナルラップに入りました！先頭は${b1.lane}号艇${b1.name}！`,
+                { level: 2, priority: 'urgent' }
+              );
+            } else if (!called.t12 && maxProg >= 118) {
+              called.t12 = true;
+              announce(
+                `🌊 2周1マーク!! 豪快なモンキーターン!! ${b1.lane}号艇 vs ${b2.lane}号艇!!`,
+                `2周目の第1ターンマーク！先頭${b1.lane}号艇が先取り、${b2.lane}号艇が内を差して逆転を狙います！`,
+                { level: 2, priority: 'normal' }
+              );
+            } else if (!called.back2 && maxProg >= 145) {
+              called.back2 = true;
+              announce(
+                `⚡ 最終バックストレッチ!! 残るは最終第2ターンマークのみ!!`,
+                `最終バックストレッチ！上位隊形は${b1.lane}番、${b2.lane}番、${b3.lane}番！残るは最終第2ターンマークのみ！`,
+                { level: 2, priority: 'normal' }
+              );
+            } else if (!called.finalHome && maxProg >= 170) {
+              called.finalHome = true;
+              if (core.sfx.crowdRoar) core.sfx.crowdRoar(0.95);
+              announce(
+                `🔥🔥 最終ターンマーク通過→ホーム直線激闘!! ${b1.lane}号艇 押し切るか、${b2.lane}号艇 差し届くか!!`,
+                `最終第2ターンマークを回って最後のホームストレッチ！先頭は${b1.lane}号艇${b1.name}！外から${b2.lane}号艇${b2.name}が猛追する！まもなくゴールです！`,
+                { level: 3, priority: 'urgent' }
+              );
+            } else if (raceSec - lastPeriodicCallSec >= 11 && maxProg > 22 && maxProg < 188) {
+              lastPeriodicCallSec = raceSec;
+              const changed = lastLeaderLane !== -1 && lastLeaderLane !== b1.lane;
+              if (changed) {
+                announce(
+                  `⚡ 先頭交代!! ${b1.lane}号艇 ${b1.name} がトップ浮上!!`,
+                  `ここで先頭が入れ替わりました！${b1.lane}号艇${b1.name}がトップに躍り出ています！`,
+                  { level: maxProg > 110 ? 2 : 1, priority: 'normal' }
+                );
+              } else {
+                const msg = gap12 < 0.8
+                  ? `${b1.lane}号艇${b1.name}と${b2.lane}号艇${b2.name}、舳先が並ぶ激しいトップ争いです！`
+                  : `現在の順位は${b1.lane}号艇、${b2.lane}号艇、${b3.lane}号艇の順で航走しています。`;
+                announce(`🎙️ ${lapNum}周目${secLabel}：1位${b1.lane}号艇・2位${b2.lane}号艇(${formatBoatGap(gap12)})・3位${b3.lane}号艇`, msg, { level: maxProg > 110 ? 2 : 1, priority: 'normal' });
+              }
+            }
+            lastLeaderLane = b1.lane;
+          } else if (!called.goal1) {
+            called.goal1 = true;
+            const w1 = finished[0];
+            announce(
+              `🏁 ゴォーールイン!! 1着 ${w1.lane}号艇 ${w1.name} 駆け抜けた!!`,
+              `ゴォーールイン！1着でゴールしたのは、${w1.lane}号艇${w1.name}！見事な走りでした！`,
+              { level: 4, priority: 'urgent' }
+            );
+          }
+
+          if (finished.length === 6 && !settled) {
+            settled = true;
+            const [w1, w2, w3] = finished;
+            const top2 = [w1.lane - 1, w2.lane - 1];
+            const top3 = [w1.lane - 1, w2.lane - 1, w3.lane - 1];
+            let won = 0;
+            const mult = calcBoatTicketOdds(betType, picked);
+            if (betType === 'win' && picked[0] === w1.lane - 1) won = Math.round(betYen * mult);
+            else if (betType === 'quinella' && top2.includes(picked[0]) && top2.includes(picked[1])) won = Math.round(betYen * mult);
+            else if (betType === 'exacta' && picked[0] === w1.lane - 1 && picked[1] === w2.lane - 1) won = Math.round(betYen * mult);
+            else if (betType === 'wide' && top3.includes(picked[0]) && top3.includes(picked[1])) won = Math.round(betYen * mult);
+            else if (betType === 'trifecta' && picked[0] === w1.lane - 1 && picked[1] === w2.lane - 1 && picked[2] === w3.lane - 1) won = Math.round(betYen * mult);
+
+            const cur = core.getSave();
+            if (won > 0) {
+              cur.walletYen += won; r.boatProfit += won;
+              core.sfx.jackpotFanfare(); core.shiftPsyche(14, 12);
+              const isMan = won / betYen >= 10;
+              logEl.textContent = `${isMan ? '🔥万舟券炸裂!!' : `🎉 ${BET_META[betType].label}的中!!`} 確定 ${w1.lane}-${w2.lane}-${w3.lane} → ¥${won.toLocaleString()}!!`;
+              rpg.addDiary(`競艇${BET_META[betType].label}的中!! ${w1.lane}-${w2.lane}-${w3.lane} (+¥${(won - betYen).toLocaleString()})`);
+              rpg.showToast(`🚤 ${isMan ? '万舟券!! ' : ''}+¥${won.toLocaleString()}!!`);
+            } else {
+              core.sfx.puchun(); core.shiftPsyche(-8, 6);
+              logEl.textContent = `💀 不的中… 確定 ${w1.lane}-${w2.lane}-${w3.lane}。舟券を破り捨てた…`;
+              rpg.addDiary(`競艇ハズレ ${w1.lane}-${w2.lane}-${w3.lane} (-¥${betYen.toLocaleString()})`);
+            }
+            r.hp = rpg.clampHp(r.hp - 8);
+            rpg.advanceTimeSlot(1); refreshMetaFn();
+          }
+
+          if (settled) runoutSec += rawDt;
+          if (!settled || runoutSec < 3.6) {
+            rafId = requestAnimationFrame(step);
+          } else {
+            racing = false;
+            genBoats();
+            if (document.getElementById('boatCanvas')) rerenderFn();
+          }
+        };
+        rafId = requestAnimationFrame(step);
+      };
+
+      render();
+    }, () => {
+      if (rafId) cancelAnimationFrame(rafId);
+      if (idleRafId) cancelAnimationFrame(idleRafId);
+      if (boat3d && boat3d.destroy) { boat3d.destroy(); boat3d = null; }
+      if (core.sfx.announcer) core.sfx.announcer.stop();
+    });
+  }
+
+  // =========================================================
+  // 4. 🃏 UNDERGROUND CASINO『黒薔薇』(BLACKJACK & BACCARAT)
+  // =========================================================
+  function openCasino() {
+    const { core, rpg } = getCtx();
+    const s = core.getSave();
+    const r = rpg.ensureRpgState(s);
+    const SUITS = ['♠', '♥', '♦', '♣'];
+    const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+    // DS Picture Poker 6 Symbols (Strongest 5 -> Weakest 0)
+    const PK_SYMS = [
+      { id: 0, name: 'クラウド', icon: '☁️', col: '#60a5fa', bg: '#eff6ff', rim: '#93c5fd' },
+      { id: 1, name: 'ムーン',   icon: '🌙', col: '#0284c7', bg: '#e0f2fe', rim: '#38bdf8' },
+      { id: 2, name: 'フラワー', icon: '🌺', col: '#ea580c', bg: '#fff7ed', rim: '#fb923c' },
+      { id: 3, name: 'キノコ',   icon: '🍄', col: '#dc2626', bg: '#fef2f2', rim: '#f87171' },
+      { id: 4, name: 'スター',   icon: '⭐', col: '#ca8a04', bg: '#fefce8', rim: '#facc15' },
+      { id: 5, name: 'クラウン', icon: '👑', col: '#b45309', bg: '#fffbeb', rim: '#f59e0b' }
+    ];
+    const PK_HANDS = [
+      { rank: 0, name: 'ブタ (役なし)', mult: 0 },
+      { rank: 1, name: 'ワンペア',       mult: 2 },
+      { rank: 2, name: 'ツーペア',       mult: 3 },
+      { rank: 3, name: 'スリーカード',   mult: 4 },
+      { rank: 4, name: 'フルハウス',     mult: 6 },
+      { rank: 5, name: 'フォーカード',   mult: 8 },
+      { rank: 6, name: 'ファイブカード', mult: 16 }
+    ];
+
+    let tab = 'poker'; // Featured default: 3D Picture Poker!
+    let betYen = 1000;
+    let sessionHands = 0;
+    let bjState = 'idle';
+    let pHand = [], dHand = [];
+
+    // 3D Picture Poker State
+    let pkCoinUnit = 1000; // 1 coin value in Yen
+    let pkBetCoins = 1;    // 1..5 coins
+    let pkStreak = 0;
+    let pkPhase = 'idle';  // idle | dealing | choose | drawing | showdown
+    let pkDealerCards = [];
+    let pkPlayerCards = [];
+    let pkDealerMood = 'idle';
+    let pkWinCoins = 0;
+    let pkDeck = [];
+    let pkRaf = null;
+    let pkTimers = [];
+    let pkStatus = '🍄 緑スーツのディーラー『ジュイージ』「さぁ順ちゃん、3D絵合わせポーカーで勝負だ!!」';
+
+    const clearPkTimers = () => { pkTimers.forEach(id => clearTimeout(id)); pkTimers = []; };
+    const later = (fn, ms) => { const id = setTimeout(fn, ms); pkTimers.push(id); return id; };
+
+    const freshPkDeck = () => {
+      // Balanced 30-card Picture Poker shoe (5 of each of the 6 symbols so Five-of-a-Kind is genuinely possible!)
+      const d = [];
+      for (let sym = 0; sym < 6; sym++) for (let k = 0; k < 5; k++) d.push(sym);
+      for (let i = d.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [d[i], d[j]] = [d[j], d[i]];
+      }
+      return d;
+    };
+    const popPkSym = () => {
+      if (pkDeck.length < 4) pkDeck = freshPkDeck();
+      return pkDeck.pop();
+    };
+
+    const evalPkHand = (cards) => {
+      const cnt = [0, 0, 0, 0, 0, 0];
+      cards.forEach(c => { cnt[c.sym]++; });
+      const groups = [];
+      for (let sym = 5; sym >= 0; sym--) {
+        if (cnt[sym] > 0) groups.push({ sym, count: cnt[sym] });
+      }
+      groups.sort((a, b) => (b.count - a.count) || (b.sym - a.sym));
+      const c0 = groups[0] ? groups[0].count : 0;
+      const c1 = groups[1] ? groups[1].count : 0;
+      let rank = 0;
+      if (c0 === 5) rank = 6;
+      else if (c0 === 4) rank = 5;
+      else if (c0 === 3 && c1 === 2) rank = 4;
+      else if (c0 === 3) rank = 3;
+      else if (c0 === 2 && c1 === 2) rank = 2;
+      else if (c0 === 2) rank = 1;
+      const key = [rank, ...groups.map(g => g.sym)];
+      const pairedSyms = new Set(groups.filter(g => g.count >= 2).map(g => g.sym));
+      return { ...PK_HANDS[rank], key, groups, pairedSyms };
+    };
+
+    const comparePkHands = (a, b) => {
+      const n = Math.max(a.key.length, b.key.length);
+      for (let i = 0; i < n; i++) {
+        const va = a.key[i] != null ? a.key[i] : -1;
+        const vb = b.key[i] != null ? b.key[i] : -1;
+        if (va !== vb) return va > vb ? 1 : -1;
+      }
+      return 0;
+    };
+
+    // Crisp custom vector art for all 6 DS Picture Poker symbols on the 3D-projected face overlay!
+    const drawPkSymbolVector = (ctx, symId, r) => {
+      ctx.save();
+      if (symId === 5) {
+        // 👑 Golden Crown with Rubies
+        ctx.fillStyle = '#f59e0b'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(-r * 0.72, r * 0.45);
+        ctx.lineTo(-r * 0.82, -r * 0.35);
+        ctx.lineTo(-r * 0.32, 0.05 * r);
+        ctx.lineTo(0, -r * 0.65);
+        ctx.lineTo(r * 0.32, 0.05 * r);
+        ctx.lineTo(r * 0.82, -r * 0.35);
+        ctx.lineTo(r * 0.72, r * 0.45);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(0, r * 0.14, r * 0.16, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8';
+        ctx.beginPath(); ctx.arc(-r * 0.42, r * 0.18, r * 0.11, 0, Math.PI * 2); ctx.arc(r * 0.42, r * 0.18, r * 0.11, 0, Math.PI * 2); ctx.fill();
+      } else if (symId === 4) {
+        // ⭐ Classic Golden Star with cute eyes
+        ctx.fillStyle = '#facc15'; ctx.strokeStyle = '#a16207'; ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const ang = -Math.PI * 0.5 + (i * Math.PI) / 5;
+          const rad = i % 2 === 0 ? r * 0.82 : r * 0.38;
+          const px = Math.cos(ang) * rad, py = Math.sin(ang) * rad;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(-r * 0.19, -r * 0.12, r * 0.11, r * 0.28);
+        ctx.fillRect( r * 0.08, -r * 0.12, r * 0.11, r * 0.28);
+      } else if (symId === 3) {
+        // 🍄 Classic Red-Spotted Mushroom
+        ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.roundRect(-r * 0.38, r * 0.05, r * 0.76, r * 0.58, r * 0.22); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#dc2626';
+        ctx.beginPath(); ctx.arc(0, r * 0.06, r * 0.74, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(0, -r * 0.34, r * 0.21, 0, Math.PI * 2);
+        ctx.arc(-r * 0.44, -r * 0.14, r * 0.15, 0, Math.PI * 2);
+        ctx.arc( r * 0.44, -r * 0.14, r * 0.15, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(-r * 0.16, r * 0.20, r * 0.09, r * 0.22);
+        ctx.fillRect( r * 0.07, r * 0.20, r * 0.09, r * 0.22);
+      } else if (symId === 2) {
+        // 🌺 Blazing Fire Flower
+        ctx.fillStyle = '#16a34a';
+        ctx.fillRect(-r * 0.10, r * 0.24, r * 0.20, r * 0.45);
+        ctx.fillStyle = '#ef4444'; ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.ellipse(0, -r * 0.14, r * 0.72, r * 0.52, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.ellipse(0, -r * 0.14, r * 0.48, r * 0.32, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.ellipse(0, -r * 0.14, r * 0.24, r * 0.16, 0, 0, Math.PI * 2); ctx.fill();
+      } else if (symId === 1) {
+        // 🌙 Luminous Crescent Moon
+        ctx.fillStyle = '#38bdf8'; ctx.strokeStyle = '#0369a1'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 0.68, 0.35 * Math.PI, 1.75 * Math.PI, false);
+        ctx.arc(r * 0.28, -r * 0.12, r * 0.54, 1.55 * Math.PI, 0.55 * Math.PI, true);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        // ☁️ Fluffy Sky Cloud
+        ctx.fillStyle = '#e0f2fe'; ctx.strokeStyle = '#3b82f6'; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(-r * 0.38, r * 0.10, r * 0.32, 0, Math.PI * 2);
+        ctx.arc( r * 0.38, r * 0.10, r * 0.32, 0, Math.PI * 2);
+        ctx.arc(0, -r * 0.12, r * 0.42, 0, Math.PI * 2);
+        ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+    };
+
+    const drawCard = () => {
+      const suit = SUITS[Math.floor(Math.random() * 4)];
+      const rank = RANKS[Math.floor(Math.random() * 13)];
+      const isRed = suit === '♥' || suit === '♦';
+      const bjVal = rank === 'A' ? 11 : ['J', 'Q', 'K'].includes(rank) ? 10 : Number(rank);
+      const bacVal = rank === 'A' ? 1 : ['10', 'J', 'Q', 'K'].includes(rank) ? 0 : Number(rank);
+      return { suit, rank, isRed, bjVal, bacVal };
+    };
+    const bjTotal = (hand) => {
+      let tot = hand.reduce((a, c) => a + c.bjVal, 0);
+      let aces = hand.filter(c => c.rank === 'A').length;
+      while (tot > 21 && aces > 0) { tot -= 10; aces--; }
+      return tot;
+    };
+    const cardHtml = (c, hidden = false) => hidden
+      ? `<div class="playing-card back">🌹</div>`
+      : `<div class="playing-card ${c.isRed ? 'red' : ''}"><div>${c.rank}</div><div style="font-size:13px;">${c.suit}</div></div>`;
+
+    let poker3d = null;
+    rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
+      let statusMsg = '🌹 ようこそ順ちゃん。今夜は3D絵合わせポーカー・バカラ・BJで一攫千金だ…';
+      let lastProjectedPlayer = [];
+
+      const syncCasinoBgm = () => {
+        if (!core.sfx || !core.sfx.playSceneBgm) return;
+        core.sfx.playSceneBgm(tab === 'poker' ? 'casino_poker' : 'casino');
+      };
+      syncCasinoBgm();
+
+      const stopPkLoop = () => {
+        if (pkRaf) { cancelAnimationFrame(pkRaf); pkRaf = null; }
+      };
+
+      const startPkLoop = () => {
+        stopPkLoop();
+        let lastT = performance.now();
+        const tick = (now) => {
+          const dt = Math.min(0.05, (now - lastT) / 1000);
+          lastT = now;
+          const glCvs = document.getElementById('poker3dCanvas');
+          const ovCvs = document.getElementById('pokerFaceCanvas');
+          if (!glCvs || !ovCvs || tab !== 'poker') { pkRaf = null; return; }
+
+          // Advance 3D card flight & smooth Y-axis flip rotation!
+          const advanceCards = (arr) => {
+            for (const card of arr) {
+              if (card.fly < 1) card.fly = Math.min(1, card.fly + dt * 3.8);
+              const diff = card.flipTarget - card.flip;
+              if (Math.abs(diff) > 0.01) card.flip += diff * Math.min(1, dt * 11);
+              else card.flip = card.flipTarget;
+            }
+          };
+          advanceCards(pkDealerCards);
+          advanceCards(pkPlayerCards);
+
+          if (poker3d) {
+            poker3d.render({
+              dealerCards: pkDealerCards,
+              playerCards: pkPlayerCards,
+              dealerMood: pkDealerMood,
+              betCoins: pkBetCoins,
+              winCoins: pkWinCoins
+            });
+          }
+
+          // Project razor-sharp 2D vector card faces onto the 3D WebGL cards!
+          const rect = ovCvs.getBoundingClientRect();
+          const cssW = rect.width || 350, cssH = rect.height || 252;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          const pw = Math.floor(cssW * dpr), ph = Math.floor(cssH * dpr);
+          if (ovCvs.width !== pw || ovCvs.height !== ph) { ovCvs.width = pw; ovCvs.height = ph; }
+          const ctx = ovCvs.getContext('2d');
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, cssW, cssH);
+
+          lastProjectedPlayer = [];
+          const drawRow = (cards, isPlayer) => {
+            if (!poker3d) return;
+            cards.forEach((card, idx) => {
+              const pr = poker3d.projectCard(card, cssW, cssH);
+              if (!pr.visible) return;
+              if (isPlayer) lastProjectedPlayer.push({ idx, ...pr });
+              const cosF = Math.cos(pr.flip);
+              const absC = Math.abs(cosF);
+              if (absC < 0.06) return; // Card edge-on during 3D flip!
+              const w = pr.halfW * 1.92 * absC;
+              const h = pr.halfH * 1.88;
+              ctx.save();
+              ctx.translate(pr.x, pr.y);
+              if (cosF >= 0) {
+                // Face-up crisp vector card!
+                const sym = PK_SYMS[card.sym] || PK_SYMS[0];
+                ctx.fillStyle = sym.bg;
+                ctx.strokeStyle = card.selected ? '#facc15' : card.highlight ? '#22c55e' : sym.rim;
+                ctx.lineWidth = card.selected || card.highlight ? 2.6 : 1.5;
+                ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.fill(); ctx.stroke();
+                ctx.save();
+                ctx.scale(absC, 1);
+                drawPkSymbolVector(ctx, card.sym, Math.min(pr.halfW, pr.halfH) * 0.72);
+                ctx.restore();
+                // Corner rank stars / badge
+                if (absC > 0.55) {
+                  ctx.fillStyle = sym.col; ctx.font = '900 8px sans-serif'; ctx.textAlign = 'center';
+                  ctx.fillText(sym.name.slice(0, 4), 0, h * 0.44);
+                }
+              } else {
+                // Crimson & Gold ornate diamond card back!
+                ctx.fillStyle = '#991b1b';
+                ctx.strokeStyle = '#fde047';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.fill(); ctx.stroke();
+                ctx.strokeStyle = 'rgba(253,224,71,0.55)'; ctx.lineWidth = 1.1;
+                ctx.beginPath();
+                ctx.moveTo(0, -h * 0.34); ctx.lineTo(w * 0.34, 0);
+                ctx.lineTo(0,  h * 0.34); ctx.lineTo(-w * 0.34, 0);
+                ctx.closePath(); ctx.stroke();
+              }
+              ctx.restore();
+
+              // Floating "🔄 交換" tag above selected player card!
+              if (isPlayer && card.selected && pkPhase === 'choose') {
+                ctx.save();
+                ctx.fillStyle = '#facc15';
+                ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.5;
+                ctx.beginPath(); ctx.roundRect(pr.x - 19, pr.y - pr.halfH - 16, 38, 15, 5); ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#1c0a00'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('🔄交換', pr.x, pr.y - pr.halfH - 5.5);
+                ctx.restore();
+              }
+            });
+          };
+          drawRow(pkDealerCards, false);
+          drawRow(pkPlayerCards, true);
+
+          // Live Hand Name Badges overlaid cleanly on left edge of felt!
+          if (pkPlayerCards.length === 5 && (pkPhase === 'choose' || pkPhase === 'drawing' || pkPhase === 'showdown')) {
+            const pEv = evalPkHand(pkPlayerCards);
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.72)';
+            ctx.beginPath(); ctx.roundRect(6, cssH - 22, 134, 17, 5); ctx.fill();
+            ctx.fillStyle = pEv.rank >= 3 ? '#fde047' : pEv.rank >= 1 ? '#5ef29d' : '#cbd5e1';
+            ctx.font = '900 10px sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText(`順ちゃん: ${pEv.name}`, 11, cssH - 10);
+            ctx.restore();
+          }
+          if (pkDealerCards.length === 5 && pkPhase === 'showdown') {
+            const dEv = evalPkHand(pkDealerCards);
+            ctx.save();
+            ctx.fillStyle = 'rgba(0,0,0,0.72)';
+            ctx.beginPath(); ctx.roundRect(6, 6, 138, 17, 5); ctx.fill();
+            ctx.fillStyle = '#fda4af'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'left';
+            ctx.fillText(`ジュイージ: ${dEv.name}`, 11, 18);
+            ctx.restore();
+          }
+          pkRaf = requestAnimationFrame(tick);
+        };
+        pkRaf = requestAnimationFrame(tick);
+      };
+
+      const togglePkCard = (idx) => {
+        if (pkPhase !== 'choose' || !pkPlayerCards[idx]) return;
+        pkPlayerCards[idx].selected = !pkPlayerCards[idx].selected;
+        if (core.sfx.pokerSelect) core.sfx.pokerSelect(pkPlayerCards[idx].selected);
+        updatePokerUi();
+      };
+
+      const startPkDeal = () => {
+        core.sfx.init();
+        const cur = core.getSave();
+        if (cur.walletYen < pkCoinUnit) { rpg.showToast('💸 コイン代が足りない！レートを下げよう'); return; }
+        clearPkTimers();
+        cur.walletYen -= pkCoinUnit; r.casinoProfit -= pkCoinUnit; r.casinoHands++; sessionHands++;
+        pkBetCoins = 1; pkWinCoins = 0; pkPhase = 'dealing'; pkDealerMood = 'deal';
+        pkDeck = freshPkDeck();
+        pkDealerCards = []; pkPlayerCards = [];
+        pkStatus = '🃏 ジュイージが3Dカードを配っている…';
+        refreshMeta(); updatePokerUi();
+
+        // Staggered 3D dealing flight from card shoe!
+        for (let i = 0; i < 5; i++) {
+          later(() => {
+            pkDealerCards.push({ row: 'dealer', idx: i, sym: popPkSym(), fly: 0, flip: Math.PI, flipTarget: Math.PI, selected: false, highlight: false });
+            if (core.sfx.pokerDeal) core.sfx.pokerDeal();
+          }, i * 75);
+          later(() => {
+            const cObj = { row: 'player', idx: i, sym: popPkSym(), fly: 0, flip: Math.PI, flipTarget: Math.PI, selected: false, highlight: false };
+            pkPlayerCards.push(cObj);
+            if (core.sfx.pokerDeal) core.sfx.pokerDeal();
+            later(() => {
+              cObj.flipTarget = 0;
+              if (core.sfx.pokerFlip) core.sfx.pokerFlip();
+            }, 220);
+          }, 390 + i * 85);
+        }
+        later(() => {
+          pkPhase = 'choose'; pkDealerMood = 'think';
+          const ev = evalPkHand(pkPlayerCards);
+          pkStatus = `✨ 現在【${ev.name}】！交換したいカードをタップ（＋追加ベット最大5枚まで可能）`;
+          updatePokerUi();
+        }, 1060);
+      };
+
+      const raisePkBet = () => {
+        if (pkPhase !== 'choose' || pkBetCoins >= 5) return;
+        const cur = core.getSave();
+        if (cur.walletYen < pkCoinUnit) { rpg.showToast('💸 追加コイン代が足りない！'); return; }
+        cur.walletYen -= pkCoinUnit; r.casinoProfit -= pkCoinUnit;
+        pkBetCoins += 1;
+        if (core.sfx.slotBet) core.sfx.slotBet(); else core.sfx.chucker();
+        pkStatus = `🪙 追加ベット！現在 ${pkBetCoins}コイン (¥${(pkBetCoins * pkCoinUnit).toLocaleString()}) 賭け中!!`;
+        refreshMeta(); updatePokerUi();
+      };
+
+      const drawAndShowdownPk = () => {
+        if (pkPhase !== 'choose') return;
+        core.sfx.init();
+        clearPkTimers();
+        pkPhase = 'drawing'; pkDealerMood = 'deal';
+        const swapIdxs = pkPlayerCards.map((c, i) => c.selected ? i : -1).filter(i => i >= 0);
+        pkStatus = swapIdxs.length > 0 ? `🔄 ${swapIdxs.length}枚を交換中…！` : '✊ ノーチェンジで勝負!! ジュイージが思考中…';
+        updatePokerUi();
+
+        // 1. Replace Player Selected Cards with 3D Flight & Flip!
+        swapIdxs.forEach((idx, k) => {
+          later(() => {
+            const nc = { row: 'player', idx, sym: popPkSym(), fly: 0, flip: Math.PI, flipTarget: Math.PI, selected: false, highlight: false };
+            pkPlayerCards[idx] = nc;
+            if (core.sfx.pokerDeal) core.sfx.pokerDeal();
+            later(() => { nc.flipTarget = 0; if (core.sfx.pokerFlip) core.sfx.pokerFlip(); }, 210);
+          }, k * 110);
+        });
+
+        // 2. Smart Dealer AI swaps non-paired cards in 3D!
+        const dBaseDelay = swapIdxs.length * 110 + 360;
+        later(() => {
+          const dEv = evalPkHand(pkDealerCards);
+          const dSwaps = [];
+          pkDealerCards.forEach((c, idx) => {
+            if (!dEv.pairedSyms.has(c.sym)) {
+              // If dealer has junk, keep crown/star to chase high pair; otherwise swap
+              if (dEv.rank === 0 && c.sym >= 4 && dSwaps.length >= 3) return;
+              dSwaps.push(idx);
+            }
+          });
+          pkStatus = dSwaps.length > 0 ? `🎩 ジュイージが ${dSwaps.length}枚を交換した!! いざオープン!!` : '🎩 ジュイージ「フッ…俺はノーチェンジだ!! オープン!!」';
+          updatePokerUi();
+          dSwaps.forEach((idx, k) => {
+            later(() => {
+              pkDealerCards[idx] = { row: 'dealer', idx, sym: popPkSym(), fly: 0, flip: Math.PI, flipTarget: Math.PI, selected: false, highlight: false };
+              if (core.sfx.pokerDeal) core.sfx.pokerDeal();
+            }, k * 90);
+          });
+
+          // 3. Rhythmic 1-by-1 3D Dealer Flip Reveal & Exact Settlement!
+          const revStart = dSwaps.length * 90 + 360;
+          for (let i = 0; i < 5; i++) {
+            later(() => {
+              if (pkDealerCards[i]) {
+                pkDealerCards[i].flipTarget = 0;
+                if (core.sfx.pokerFlip) core.sfx.pokerFlip();
+              }
+            }, revStart + i * 130);
+          }
+
+          later(() => {
+            pkPhase = 'showdown';
+            const pEv = evalPkHand(pkPlayerCards);
+            const dEvF = evalPkHand(pkDealerCards);
+            const cmp = comparePkHands(pEv, dEvF);
+            pkPlayerCards.forEach(c => { c.highlight = cmp > 0 && pEv.pairedSyms.has(c.sym); });
+            pkDealerCards.forEach(c => { c.highlight = cmp < 0 && dEvF.pairedSyms.has(c.sym); });
+
+            const totalStake = pkBetCoins * pkCoinUnit;
+            const cur = core.getSave();
+            if (cmp > 0) {
+              const mult = Math.max(2, pEv.mult);
+              const won = totalStake * mult;
+              cur.walletYen += won; r.casinoProfit += won;
+              pkStreak += 1; pkWinCoins = Math.min(14, pkBetCoins * mult);
+              pkDealerMood = 'lose';
+              if (core.sfx.pokerWin) core.sfx.pokerWin(mult >= 6); else core.sfx.jackpotFanfare();
+              core.shiftPsyche(mult >= 6 ? 12 : 7, 8);
+              pkStatus = `🎉 勝利!!【${pEv.name} ×${mult}】vs ${dEvF.name} → +¥${won.toLocaleString()} (★${pkStreak}連勝!)`;
+              rpg.addDiary(`3D絵合わせポーカー勝利【${pEv.name}】(+¥${(won - totalStake).toLocaleString()})`);
+              rpg.showToast(`🍄 3Dポーカー勝利!! +¥${won.toLocaleString()}!!`);
+            } else if (cmp === 0) {
+              cur.walletYen += totalStake; r.casinoProfit += totalStake;
+              pkDealerMood = 'idle';
+              if (core.sfx.pokerFlip) core.sfx.pokerFlip();
+              pkStatus = `🤝 ドロー (引き分け)【${pEv.name}】賭け金 ¥${totalStake.toLocaleString()} 返還！`;
+            } else {
+              pkStreak = 0; pkWinCoins = 0; pkDealerMood = 'win';
+              if (core.sfx.pokerLose) core.sfx.pokerLose(); else core.sfx.puchun();
+              core.shiftPsyche(-7, 6);
+              pkStatus = `💀 ジュイージ勝利…【${dEvF.name}】vs ${pEv.name} (-¥${totalStake.toLocaleString()})`;
+              rpg.addDiary(`3D絵合わせポーカー敗北 (-¥${totalStake.toLocaleString()})`);
+            }
+            core.persist(true); refreshMeta(); updatePokerUi(); rpg.checkSpecialEndings();
+          }, revStart + 760);
+        }, dBaseDelay);
+      };
+
+      const updatePokerUi = () => {
+        const logEl = document.getElementById('casinoLog');
+        if (logEl && tab === 'poker') logEl.textContent = pkStatus;
+        const ctrl = document.getElementById('pokerCtrlBox');
+        if (!ctrl || tab !== 'poker') return;
+        const swapCnt = pkPlayerCards.filter(c => c.selected).length;
+        const busy = pkPhase === 'dealing' || pkPhase === 'drawing';
+        const inChoose = pkPhase === 'choose';
+        ctrl.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:900;color:#fde68a;">
+            <span>🪙 BET: <strong style="color:#5ef29d;">${pkBetCoins}枚</strong> (¥${(pkBetCoins * pkCoinUnit).toLocaleString()})</span>
+            <span>⭐ 連勝: <strong style="color:#facc15;">${'★'.repeat(Math.min(5, pkStreak)) || '0'}</strong></span>
+          </div>
+          ${inChoose ? `
+            <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+              ${pkPlayerCards.map((c, i) => `
+                <button class="mg-btn ${c.selected ? 'gold' : 'dark'} pkCardChip" data-idx="${i}" style="padding:5px 2px;font-size:10px;">
+                  ${PK_SYMS[c.sym].icon}<br><small>${c.selected ? '🔄交換' : '🔒残す'}</small>
+                </button>
+              `).join('')}
+            </div>
+            <div class="mg-row2">
+              <button class="mg-btn gold" id="pkRaiseBtn" ${pkBetCoins >= 5 ? 'disabled' : ''}>🪙 追加ベット (+1枚 / 残${5 - pkBetCoins})</button>
+              <button class="mg-btn green" id="pkDrawBtn">${swapCnt > 0 ? `🔄 ${swapCnt}枚交換して勝負!!` : '✊ そのまま勝負!!'}</button>
+            </div>
+          ` : `
+            <button class="mg-btn gold" id="pkDealBtn" style="padding:11px;font-size:13px;" ${busy ? 'disabled' : ''}>
+              ${busy ? '🃏 カード演出中…' : `🍄 3Dディール開始 (1枚 ¥${pkCoinUnit.toLocaleString()})`}
+            </button>
+          `}
+        `;
+        ctrl.querySelectorAll('.pkCardChip').forEach(b => b.addEventListener('click', () => togglePkCard(Number(b.dataset.idx))));
+        const dBtn = ctrl.querySelector('#pkDealBtn');
+        if (dBtn) dBtn.addEventListener('click', startPkDeal);
+        const rBtn = ctrl.querySelector('#pkRaiseBtn');
+        if (rBtn) rBtn.addEventListener('click', raisePkBet);
+        const drBtn = ctrl.querySelector('#pkDrawBtn');
+        if (drBtn) drBtn.addEventListener('click', drawAndShowdownPk);
+      };
+
+      const render = () => {
+        stopPkLoop();
+        const lockTabs = bjState === 'playing' || pkPhase === 'dealing' || pkPhase === 'choose' || pkPhase === 'drawing';
+        body.innerHTML = `
+          <div class="mg-row3">
+            <button class="mg-btn ${tab === 'poker' ? 'gold' : 'dark'}" id="casTabPoker" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>🍄 3Dポーカー</button>
+            <button class="mg-btn ${tab === 'bj' ? 'red' : 'dark'}" id="casTabBj" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>🃏 BJ</button>
+            <button class="mg-btn ${tab === 'bac' ? 'red' : 'dark'}" id="casTabBac" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>💎 バカラ</button>
+          </div>
+          ${tab === 'poker' ? `
+            <div class="mg-card" style="padding:6px 8px;gap:5px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;font-weight:900;color:#fde68a;">
+                <span>🪙 1コインのレート</span>
+                <span style="color:#86efac;">強さ: 👑＞⭐＞🍄＞🌺＞🌙＞☁️</span>
+              </div>
+              <div class="mg-row4">
+                ${[500, 1000, 5000, 10000].map(v => `<button class="mg-btn ${pkCoinUnit === v ? 'gold' : 'dark'} pkUnitBtn" data-v="${v}" style="padding:5px 2px;font-size:10px;" ${lockTabs ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+              </div>
+            </div>
+            <div class="poker3d-stage" id="pokerStageWrap">
+              <canvas id="poker3dCanvas" width="350" height="252"></canvas>
+              <canvas id="pokerFaceCanvas" width="350" height="252" style="cursor:pointer;"></canvas>
+            </div>
+            <div class="poker-paytable">
+              <span>👑5カード ×16</span><span>⭐4カード ×8</span><span>🍄フルハウス ×6</span>
+              <span>🌺3カード ×4</span><span>🌙2ペア ×3</span><span>☁️1ペア ×2</span>
+            </div>
+            <div class="casino-table" id="pokerCtrlBox" style="padding:8px;gap:6px;"></div>
+            <div class="race-log" id="casinoLog">${pkStatus}</div>
+          ` : `
+            <div class="mg-card">
+              <div style="font-size:11px;font-weight:800;color:#fda4af;">賭け金レート選択</div>
+              <div class="mg-row4">
+                ${[5000, 10000, 30000, 100000].map(v => `<button class="mg-btn ${betYen === v ? 'gold' : 'dark'} casBetBtn" data-v="${v}" ${lockTabs ? 'disabled' : ''}>¥${v / 1000}k</button>`).join('')}
+              </div>
+            </div>
+            <div class="casino-table" id="casinoTable"></div>
+            <div class="race-log" id="casinoLog">${statusMsg}</div>
+          `}
+        `;
+
+        body.querySelector('#casTabPoker').addEventListener('click', () => { tab = 'poker'; syncCasinoBgm(); render(); });
+        body.querySelector('#casTabBj').addEventListener('click', () => { tab = 'bj'; syncCasinoBgm(); render(); });
+        body.querySelector('#casTabBac').addEventListener('click', () => { tab = 'bac'; syncCasinoBgm(); render(); });
+
+        if (tab === 'poker') {
+          body.querySelectorAll('.pkUnitBtn').forEach(b => b.addEventListener('click', () => {
+            pkCoinUnit = Number(b.dataset.v); render();
+          }));
+          if (poker3d && poker3d.destroy) { poker3d.destroy(); poker3d = null; }
+          const glCvs = body.querySelector('#poker3dCanvas');
+          const ovCvs = body.querySelector('#pokerFaceCanvas');
+          poker3d = (glCvs && window.__JUN_3D && window.__JUN_3D.createPoker3DRenderer) ? window.__JUN_3D.createPoker3DRenderer(glCvs) : null;
+          ovCvs.addEventListener('click', (e) => {
+            if (pkPhase !== 'choose') return;
+            const rect = ovCvs.getBoundingClientRect();
+            const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+            for (const p of lastProjectedPlayer) {
+              if (Math.abs(mx - p.x) <= p.halfW * 1.15 && Math.abs(my - p.y) <= p.halfH * 1.2) {
+                togglePkCard(p.idx);
+                break;
+              }
+            }
+          });
+          updatePokerUi();
+          startPkLoop();
+          return;
+        }
+
+        body.querySelectorAll('.casBetBtn').forEach(b => b.addEventListener('click', () => { betYen = Number(b.dataset.v); render(); }));
+        const tbl = body.querySelector('#casinoTable');
+        if (tab === 'bj') {
+          const dScore = bjState === 'playing' && dHand.length ? `${dHand[0].bjVal} + ?` : bjTotal(dHand);
+          tbl.innerHTML = `
+            <div style="font-size:11px;font-weight:900;color:#fde68a;">ディーラー (${dHand.length ? dScore : '-'})</div>
+            <div class="card-hand">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
+            <div style="font-size:11px;font-weight:900;color:#6ee7b7;">順ちゃん (${pHand.length ? bjTotal(pHand) : '-'})</div>
+            <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
+            ${bjState === 'idle'
+              ? `<button class="mg-btn gold" id="bjDealBtn">🃏 ディール開始 (-¥${betYen.toLocaleString()})</button>`
+              : `<div class="mg-row3">
+                   <button class="mg-btn green" id="bjHitBtn">➕ ヒット</button>
+                   <button class="mg-btn red" id="bjStandBtn">✋ スタンド</button>
+                   <button class="mg-btn gold" id="bjDoubleBtn" ${pHand.length > 2 || core.getSave().walletYen < betYen ? 'disabled' : ''}>⚡ ダブル</button>
+                 </div>`
+            }
+          `;
+          if (bjState === 'idle') {
+            tbl.querySelector('#bjDealBtn').addEventListener('click', () => {
+              const cur = core.getSave();
+              if (cur.walletYen < betYen) { rpg.showToast('💸 チップ代が足りない！'); return; }
+              cur.walletYen -= betYen; r.casinoProfit -= betYen; r.casinoHands++; sessionHands++;
+              core.sfx.init(); core.sfx.billFeed();
+              pHand = [drawCard(), drawCard()]; dHand = [drawCard(), drawCard()];
+              bjState = 'playing'; statusMsg = '🃏 ヒットかスタンドか選べ！';
+              if (bjTotal(pHand) === 21) settleBJ(true); else { refreshMeta(); render(); }
+            });
+          } else {
+            tbl.querySelector('#bjHitBtn').addEventListener('click', () => {
+              pHand.push(drawCard()); core.sfx.nailClink();
+              if (bjTotal(pHand) > 21) settleBJ(false); else render();
+            });
+            tbl.querySelector('#bjStandBtn').addEventListener('click', () => settleBJ(false));
+            tbl.querySelector('#bjDoubleBtn').addEventListener('click', () => {
+              const cur = core.getSave(); if (cur.walletYen < betYen) return;
+              cur.walletYen -= betYen; r.casinoProfit -= betYen; betYen *= 2;
+              pHand.push(drawCard()); settleBJ(false); betYen = Math.round(betYen / 2);
+            });
+          }
+        } else {
+          tbl.innerHTML = `
+            <div style="font-size:11px;font-weight:900;color:#fde68a;text-align:center;">💎 バカラ (9に近い方が勝ち！)</div>
+            <div class="mg-row2">
+              <div>
+                <div style="font-size:10.5px;color:#93c5fd;font-weight:900;margin-bottom:4px;">PLAYER (${pHand.length ? pHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</div>
+                <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
+              </div>
+              <div>
+                <div style="font-size:10.5px;color:#fda4af;font-weight:900;margin-bottom:4px;">BANKER (${dHand.length ? dHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</div>
+                <div class="card-hand">${dHand.map(c => cardHtml(c)).join('')}</div>
+              </div>
+            </div>
+            <div class="mg-row3">
+              <button class="mg-btn cyan" id="bacPlayerBtn">PLAYER<br><small>2.0倍</small></button>
+              <button class="mg-btn gold" id="bacTieBtn">TIE<br><small>8.0倍</small></button>
+              <button class="mg-btn red" id="bacBankerBtn">BANKER<br><small>1.95倍</small></button>
+            </div>
+          `;
+          const playBac = (side) => {
+            const cur = core.getSave();
+            if (cur.walletYen < betYen) { rpg.showToast('💸 チップ代が足りない！'); return; }
+            cur.walletYen -= betYen; r.casinoProfit -= betYen; r.casinoHands++; sessionHands++;
+            core.sfx.init(); core.sfx.billFeed();
+            pHand = [drawCard(), drawCard()]; dHand = [drawCard(), drawCard()];
+            let pPts = (pHand[0].bacVal + pHand[1].bacVal) % 10;
+            let bPts = (dHand[0].bacVal + dHand[1].bacVal) % 10;
+            if (pPts < 8 && bPts < 8) {
+              if (pPts <= 5) { pHand.push(drawCard()); pPts = (pPts + pHand[2].bacVal) % 10; }
+              if (bPts <= 5) { dHand.push(drawCard()); bPts = (bPts + dHand[2].bacVal) % 10; }
+            }
+            const res = pPts > bPts ? 'player' : bPts > pPts ? 'banker' : 'tie';
+            if (side === res) {
+              const won = Math.round(betYen * (res === 'tie' ? 8 : res === 'banker' ? 1.95 : 2.0));
+              cur.walletYen += won; r.casinoProfit += won;
+              core.sfx.jackpotFanfare(); core.shiftPsyche(8, 9);
+              statusMsg = `🔥 ${res.toUpperCase()}勝利!! (${pPts} vs ${bPts}) +¥${won.toLocaleString()}!!`;
+              rpg.addDiary(`裏カジノ・バカラ勝利 (+¥${(won - betYen).toLocaleString()})`);
+            } else {
+              core.sfx.puchun(); core.shiftPsyche(-10, 8);
+              statusMsg = `💀 ${res.toUpperCase()}勝利 (${pPts} vs ${bPts})… ¥${betYen.toLocaleString()}没収…`;
+              rpg.addDiary(`裏カジノ・バカラ敗北 (-¥${betYen.toLocaleString()})`);
+            }
+            core.persist(true); refreshMeta(); render(); rpg.checkSpecialEndings();
+          };
+          tbl.querySelector('#bacPlayerBtn').addEventListener('click', () => playBac('player'));
+          tbl.querySelector('#bacTieBtn').addEventListener('click', () => playBac('tie'));
+          tbl.querySelector('#bacBankerBtn').addEventListener('click', () => playBac('banker'));
+        }
+      };
+
+      const settleBJ = (natural = false) => {
+        bjState = 'idle';
+        const pt = bjTotal(pHand);
+        if (pt <= 21) while (bjTotal(dHand) < 17) dHand.push(drawCard());
+        const dt = bjTotal(dHand);
+        const cur = core.getSave();
+        let won = 0;
+        if (pt > 21) { statusMsg = `💀 バースト (${pt})!! ¥${betYen.toLocaleString()}没収…`; core.sfx.puchun(); core.shiftPsyche(-9, 7); }
+        else if (natural && dt !== 21) { won = Math.round(betYen * 2.5); statusMsg = `👑 BLACKJACK!! +¥${won.toLocaleString()}!!`; core.sfx.jackpotFanfare(); core.shiftPsyche(12, 10); }
+        else if (dt > 21 || pt > dt) { won = betYen * 2; statusMsg = `🎉 勝利!! (${pt} vs ${dt}) +¥${won.toLocaleString()}!!`; core.sfx.jackpotFanfare(); core.shiftPsyche(8, 8); }
+        else if (pt === dt) { won = betYen; statusMsg = `🤝 プッシュ (${pt}) 賭け金返還`; }
+        else { statusMsg = `💀 敗北 (${pt} vs ${dt})… ¥${betYen.toLocaleString()}没収…`; core.sfx.puchun(); core.shiftPsyche(-9, 7); }
+        if (won > 0) { cur.walletYen += won; r.casinoProfit += won; }
+        core.persist(true); refreshMeta(); render(); rpg.checkSpecialEndings();
+      };
+
+      render();
+    }, () => {
+      stopPkLoop();
+      clearPkTimers();
+      if (poker3d && poker3d.destroy) { poker3d.destroy(); poker3d = null; }
+      if (sessionHands > 0) { r.hp = rpg.clampHp(r.hp - 10); rpg.advanceTimeSlot(1); }
+    });
+  }
+
+  window.__JUN_GAMBLE = { openParlorHall, triggerParlorCrime, openSlot, openHorse, openBoat, openCasino };
+})();
