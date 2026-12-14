@@ -22,6 +22,7 @@ const server = http.createServer((req, res) => {
 (async () => {
   let browser;
   let recoveryContext;
+  let futureContext;
   const pageErrors = [];
   try {
     await new Promise((resolve, reject) => {
@@ -48,19 +49,25 @@ const server = http.createServer((req, res) => {
         typeof core.getDiagnostics === 'function';
     }, null, { timeout: 10000 });
 
-    const slotResult = await page.evaluate(() => {
+    const slotSaved = await page.evaluate(() => {
       const core = window.__JUN_CORE;
       const original = JSON.parse(JSON.stringify(core.getSave()));
-      const targetWallet = 54321;
-      core.setSave({ ...original, walletYen: targetWallet });
-      const saved = core.saveToSlot(1);
+      core.setSave({ ...original, walletYen: 54321 });
+      return core.saveToSlot(1);
+    });
+    assert.equal(slotSaved, true, 'manual slot should save');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => window.__JUN_CORE && typeof window.__JUN_CORE.loadFromSlot === 'function');
+    const slotResult = await page.evaluate(() => {
+      const core = window.__JUN_CORE;
+      const slot = core.getSaveSlots()[0];
       core.setSave({ ...JSON.parse(JSON.stringify(core.getSave())), walletYen: 1 });
       const loaded = core.loadFromSlot(1);
       const wallet = core.getSave().walletYen;
       const removed = core.deleteSaveSlot(1);
-      return { saved, loaded, wallet, removed };
+      return { slot, loaded, wallet, removed };
     });
-    assert.equal(slotResult.saved, true, 'manual slot should save');
+    assert.equal(slotResult.slot.walletYen, 54321, 'manual slot should persist across reload');
     assert.equal(slotResult.loaded, true, 'manual slot should restore');
     assert.equal(slotResult.wallet, 54321, 'restored slot should preserve player cash');
     assert.equal(slotResult.removed, true, 'manual slot should delete');
@@ -143,6 +150,29 @@ const server = http.createServer((req, res) => {
       } catch (_) { return false; }
     }, { primaryKey }, { timeout: 10000 });
 
+    // A newer schema is never downgraded by this client’s autosave timer.
+    const futureData = {
+      version: 99,
+      day: 9,
+      walletYen: 777777,
+      totalSpins: 100,
+      lastSavedAt: Date.now() + 300000
+    };
+    const futureRaw = JSON.stringify(futureData);
+    futureContext = await browser.newContext({
+      storageState: {
+        cookies: [],
+        origins: [{ origin, localStorage: [{ name: primaryKey, value: futureRaw }] }]
+      }
+    });
+    const futurePage = await futureContext.newPage({ viewport: { width: 1365, height: 900 } });
+    futurePage.on('pageerror', error => pageErrors.push(error.message));
+    await futurePage.goto(origin + '/', { waitUntil: 'domcontentloaded' });
+    await futurePage.waitForFunction(() => window.__JUN_CORE && typeof window.__JUN_CORE.persist === 'function');
+    await futurePage.waitForTimeout(3200);
+    const protectedRaw = await futurePage.evaluate(key => localStorage.getItem(key), primaryKey);
+    assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
+
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
     console.log('BROWSER_SMOKE_OK: startup, v5 persistence, backup recovery, and v4 migration');
   } catch (error) {
@@ -150,6 +180,7 @@ const server = http.createServer((req, res) => {
     process.exitCode = 1;
   } finally {
     if (recoveryContext) await recoveryContext.close();
+    if (futureContext) await futureContext.close();
     if (browser) await browser.close();
     await new Promise(resolve => server.close(resolve));
   }
