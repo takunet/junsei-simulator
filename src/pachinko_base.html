@@ -832,7 +832,7 @@
 
   function createDefaultSave(keepMeta = null) {
     return {
-      version: 4,
+      version: 5,
       day: 1,
       clockMin: 600,          // 10:00 (600 min) -> 22:45 (1365 min) Closing!
       sanity: 100,            // 0..100%
@@ -942,10 +942,137 @@
     return '🎰 一般パチンカー';
   }
 
-  // 4-Layer Bulletproof Auto-Save (localStorage + IndexedDB + sessionStorage + window.name)
+  // Versioned, recoverable save system. Keeps v4/v7 data readable during migration.
+  const SAVE_SCHEMA_VERSION = 5;
+  const SAVE_BACKUP_SUFFIX = '::backup';
+  const SAVE_MAX_BYTES = 2 * 1024 * 1024;
+  const SAVE_KEYS = Array.from(new Set([
+    SAVE_KEY,
+    'junchan_gamble_rpg_v7',
+    'dopamine_pachinko_debt_hell_v4'
+  ]));
   const IDB_NAME = 'JunchanAutoSaveDB';
   const IDB_STORE = 'saves';
   let idbPromise = null;
+  let futureSaveBlocked = false;
+  let hasLoadedSave = false;
+  let saveRecoveryMessage = '';
+
+  function isPlainSaveObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function clampSaveNumber(value, fallback, min, max, integer = false) {
+    const n = (typeof value === 'number') ? value : Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    const bounded = Math.max(min, Math.min(max, n));
+    return integer ? Math.round(bounded) : bounded;
+  }
+
+  function sanitizeSaveMap(input, kind) {
+    if (!isPlainSaveObject(input)) return {};
+    const out = {};
+    for (const key of Object.keys(input).slice(0, 500)) {
+      const value = input[key];
+      if (kind === 'boolean' && typeof value === 'boolean') out[key] = value;
+      if (kind === 'count' && Number.isFinite(Number(value))) out[key] = clampSaveNumber(value, 0, 0, 1000000000, true);
+      if (kind === 'timestamp' && Number.isFinite(Number(value))) out[key] = clampSaveNumber(value, 0, 0, Number.MAX_SAFE_INTEGER, true);
+    }
+    return out;
+  }
+
+  function normalizeSaveData(parsed) {
+    if (!isPlainSaveObject(parsed)) return null;
+    const incomingVersion = Number.isFinite(Number(parsed.version)) ? Number(parsed.version) : 1;
+    if (incomingVersion > SAVE_SCHEMA_VERSION) return null;
+
+    const def = createDefaultSave();
+    const normalized = { ...def, ...parsed };
+    const negativeFields = ['todayBallsDelta', 'netBallDelta'];
+    const limits = {
+      version: [1, SAVE_SCHEMA_VERSION],
+      day: [1, 999],
+      clockMin: [0, 2880],
+      sanity: [0, 100],
+      addiction: [0, 100],
+      walletYen: [0, 1000000000000],
+      sandCreditYen: [0, 1000000000000],
+      balls: [0, 1000000000],
+      junDebt: [0, 1000000000000],
+      consumer1Debt: [0, 1000000000000],
+      consumer2Debt: [0, 1000000000000],
+      yamikinDebt: [0, 1000000000000],
+      settledDebt: [0, 1000000000000],
+      rentArrears: [0, 1000000000000],
+      lastSavedAt: [0, Number.MAX_SAFE_INTEGER]
+    };
+
+    for (const key of Object.keys(def)) {
+      if (typeof def[key] !== 'number') continue;
+      const bounds = limits[key] || (negativeFields.includes(key)
+        ? [-1000000000000, 1000000000000]
+        : [0, 1000000000000]);
+      normalized[key] = clampSaveNumber(
+        parsed[key],
+        def[key],
+        bounds[0],
+        bounds[1],
+        Number.isInteger(def[key])
+      );
+    }
+    normalized.version = SAVE_SCHEMA_VERSION;
+
+    normalized.heldPrizes = { ...def.heldPrizes };
+    if (isPlainSaveObject(parsed.heldPrizes)) {
+      for (const key of Object.keys(def.heldPrizes)) {
+        normalized.heldPrizes[key] = clampSaveNumber(parsed.heldPrizes[key], 0, 0, 1000000000, true);
+      }
+    }
+    normalized.pawnedItems = sanitizeSaveMap(parsed.pawnedItems, 'boolean');
+    normalized.settings = { ...def.settings };
+    if (isPlainSaveObject(parsed.settings)) {
+      for (const key of Object.keys(def.settings)) {
+        const fallback = def.settings[key];
+        const value = parsed.settings[key];
+        if (typeof fallback === 'boolean' && typeof value === 'boolean') normalized.settings[key] = value;
+        else if (typeof fallback === 'string' && typeof value === 'string') normalized.settings[key] = value.slice(0, 80);
+        else if (typeof fallback === 'number') normalized.settings[key] = clampSaveNumber(value, fallback, 0.1, 100, false);
+      }
+    }
+    if (!['p319', 'p199'].includes(normalized.settings.spec)) normalized.settings.spec = def.settings.spec;
+    if (!['on', 'off'].includes(normalized.settings.sakibare)) normalized.settings.sakibare = def.settings.sakibare;
+    if (!['mild', 'max'].includes(normalized.settings.flashLevel)) normalized.settings.flashLevel = def.settings.flashLevel;
+
+    normalized.seenEffects = sanitizeSaveMap(parsed.seenEffects, 'count');
+    normalized.unlockedEndings = sanitizeSaveMap(parsed.unlockedEndings, 'timestamp');
+    normalized.slumpHistory = Array.isArray(parsed.slumpHistory)
+      ? parsed.slumpHistory.filter(v => Number.isFinite(Number(v))).slice(-120).map(v => clampSaveNumber(v, 0, -1000000000, 1000000000, true))
+      : [0];
+    if (!normalized.slumpHistory.length) normalized.slumpHistory = [0];
+    normalized.hitHistory = Array.isArray(parsed.hitHistory)
+      ? parsed.hitHistory.filter(v => isPlainSaveObject(v)).slice(0, 30)
+      : [];
+    normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
+    if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
+    return normalized;
+  }
+
+  function parseStoredSave(raw) {
+    if (typeof raw !== 'string' || !raw || raw.length > SAVE_MAX_BYTES) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!isPlainSaveObject(parsed)) return null;
+      if (Number(parsed.version) > SAVE_SCHEMA_VERSION) return null;
+      return normalizeSaveData(parsed);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isValidStoredSave(raw) {
+    return !!parseStoredSave(raw);
+  }
+
   function openAutoSaveDB() {
     if (idbPromise) return idbPromise;
     idbPromise = new Promise((resolve) => {
@@ -957,8 +1084,9 @@
           if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      } catch (_) { resolve(null); }
+        req.onerror = () => { idbPromise = null; resolve(null); };
+        req.onblocked = () => { idbPromise = null; resolve(null); };
+      } catch (_) { idbPromise = null; resolve(null); }
     });
     return idbPromise;
   }
@@ -968,101 +1096,164 @@
       if (!db) return;
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(jsonStr, SAVE_KEY);
-      } catch (_) {}
-    });
-  }
-
-  function hydrateFromIDB() {
-    openAutoSaveDB().then((db) => {
-      if (!db) return;
-      try {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(SAVE_KEY);
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.get(SAVE_KEY);
         req.onsuccess = () => {
-          if (!req.result) return;
-          try {
-            const parsed = JSON.parse(req.result);
-            if (parsed && (parsed.lastSavedAt || 0) > (saveData.lastSavedAt || 0)) {
-              mergeSaveData(parsed);
-              syncAllUI();
-              if (window.__JUN_RPG && window.__JUN_RPG.renderTitleScreen) window.__JUN_RPG.renderTitleScreen();
-              if (window.__JUN_RPG && window.__JUN_RPG.renderHub) window.__JUN_RPG.renderHub();
-            }
-          } catch (_) {}
+          const previous = req.result;
+          if (isValidStoredSave(previous)) store.put(previous, SAVE_KEY + SAVE_BACKUP_SUFFIX);
+          store.put(jsonStr, SAVE_KEY);
         };
       } catch (_) {}
     });
   }
 
-  function loadLocalSave() {
-    let raw = null;
-    try { raw = localStorage.getItem(SAVE_KEY); } catch (_) { storageAvailable = false; }
-    if (!raw) {
-      try { raw = sessionStorage.getItem(SAVE_KEY); } catch (_) {}
+  function collectSaveCandidates() {
+    const candidates = [];
+    const seen = new Set();
+    const add = (raw, source, key, backup = false) => {
+      if (typeof raw !== 'string' || !raw || seen.has(raw)) return;
+      seen.add(raw);
+      candidates.push({ raw, source, key, backup });
+    };
+    for (const key of SAVE_KEYS) {
+      try { add(localStorage.getItem(key), 'localStorage', key, false); } catch (_) { storageAvailable = false; }
+      try { add(localStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'localStorage', key, true); } catch (_) { storageAvailable = false; }
+      try { add(sessionStorage.getItem(key), 'sessionStorage', key, false); } catch (_) {}
+      try { add(sessionStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'sessionStorage', key, true); } catch (_) {}
     }
-    if (!raw) {
+    try {
+      if (typeof window.name === 'string') {
+        if (window.name.startsWith('__JUN_SAVE__:')) add(window.name.slice('__JUN_SAVE__:'.length), 'window.name', SAVE_KEY, false);
+        if (window.name.startsWith('__JUN_SAVE_BACKUP__:')) add(window.name.slice('__JUN_SAVE_BACKUP__:'.length), 'window.name', SAVE_KEY, true);
+      }
+    } catch (_) {}
+    return candidates;
+  }
+
+  function hydrateFromIDB() {
+    openAutoSaveDB().then(async (db) => {
+      if (!db) return;
       try {
-        if (typeof window.name === 'string' && window.name.startsWith('__JUN_SAVE__:')) {
-          raw = window.name.slice('__JUN_SAVE__:'.length);
+        const keys = Array.from(new Set(SAVE_KEYS.concat(SAVE_KEYS.map(k => k + SAVE_BACKUP_SUFFIX))));
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const store = tx.objectStore(IDB_STORE);
+        const records = await Promise.all(keys.map(key => new Promise(resolve => {
+          const req = store.get(key);
+          req.onsuccess = () => resolve({ key, raw: req.result || null });
+          req.onerror = () => resolve({ key, raw: null });
+        })));
+        const valid = records.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
+          .filter(item => item.parsed)
+          .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
+        const futureExists = records.some(item => {
+          if (typeof item.raw !== 'string' || item.raw.length > SAVE_MAX_BYTES) return false;
+          try { return Number(JSON.parse(item.raw).version) > SAVE_SCHEMA_VERSION; } catch (_) { return false; }
+        });
+        if (valid.length && (!hasLoadedSave || (Number(valid[0].parsed.lastSavedAt) || 0) > (Number(saveData.lastSavedAt) || 0))) {
+          if (mergeSaveData(valid[0].parsed)) {
+            saveRecoveryMessage = valid[0].key.endsWith(SAVE_BACKUP_SUFFIX) ? 'バックアップから復旧しました' : '';
+            syncAllUI();
+            if (window.__JUN_RPG && window.__JUN_RPG.renderTitleScreen) window.__JUN_RPG.renderTitleScreen();
+            if (window.__JUN_RPG && window.__JUN_RPG.renderHub) window.__JUN_RPG.renderHub();
+          }
+        } else if (!hasLoadedSave && futureExists) {
+          futureSaveBlocked = true;
         }
       } catch (_) {}
-    }
-    if (raw) {
-      try { mergeSaveData(JSON.parse(raw)); } catch (_) {}
+    });
+  }
+
+  function loadLocalSave() {
+    const candidates = collectSaveCandidates();
+    const valid = candidates.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
+      .filter(item => item.parsed)
+      .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
+    const futureExists = candidates.some(item => {
+      try { return Number(JSON.parse(item.raw).version) > SAVE_SCHEMA_VERSION; } catch (_) { return false; }
+    });
+    if (valid.length) {
+      const selected = valid[0];
+      if (mergeSaveData(selected.parsed)) {
+        if (selected.backup) saveRecoveryMessage = 'バックアップから復旧しました';
+        else if (selected.key !== SAVE_KEY) saveRecoveryMessage = '旧形式のセーブを移行しました';
+      }
+    } else if (futureExists) {
+      futureSaveBlocked = true;
     }
     hydrateFromIDB();
   }
 
   function mergeSaveData(parsed) {
-    if (!parsed || typeof parsed !== 'object') return;
-    const def = createDefaultSave();
-    saveData = {
-      ...def,
-      ...parsed,
-      heldPrizes: { ...def.heldPrizes, ...(parsed.heldPrizes || {}) },
-      pawnedItems: { ...(parsed.pawnedItems || {}) },
-      settings: { ...def.settings, ...(parsed.settings || {}) },
-      seenEffects: { ...(parsed.seenEffects || {}) },
-      unlockedEndings: { ...(parsed.unlockedEndings || {}) },
-      slumpHistory: Array.isArray(parsed.slumpHistory) && parsed.slumpHistory.length ? parsed.slumpHistory.slice(-120) : [0],
-      hitHistory: Array.isArray(parsed.hitHistory) ? parsed.hitHistory.slice(0, 30) : []
-    };
-    // Sanitise numeric fields so a corrupt/edited import cannot NaN the game.
-    const num = (v, fb, min = 0, max = Number.MAX_SAFE_INTEGER) =>
-      Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fb;
-    saveData.balls = num(saveData.balls, 0);
-    saveData.walletYen = num(saveData.walletYen, def.walletYen);
-    saveData.day = Math.round(num(saveData.day, 1, 1, 999));
-    saveData.sanity = num(saveData.sanity, 100, 0, 100);
-    saveData.addiction = num(saveData.addiction, 10, 0, 100);
-    for (const k of ['junDebt','consumer1Debt','consumer2Debt','yamikinDebt','rentArrears','settledDebt']) {
-      saveData[k] = num(saveData[k], 0);
-    }
-    if (!saveData.rpg || typeof saveData.rpg !== 'object') saveData.rpg = def.rpg || {};
+    const normalized = normalizeSaveData(parsed);
+    if (!normalized) return false;
+    saveData = normalized;
+    hasLoadedSave = true;
+    futureSaveBlocked = false;
+    return true;
+  }
+
+  function rotateStorageBackup(storage, key) {
+    try {
+      const previous = storage.getItem(key);
+      if (isValidStoredSave(previous)) storage.setItem(key + SAVE_BACKUP_SUFFIX, previous);
+    } catch (_) {}
   }
 
   let toastTimer = null;
   function persistSave(showIndicator = false) {
+    if (futureSaveBlocked) {
+      if (showIndicator) {
+        const warning = document.getElementById('saveToast');
+        if (warning) {
+          warning.textContent = '⚠ 新しい形式のセーブを保護中';
+          warning.classList.add('show');
+        }
+      }
+      return false;
+    }
+    saveData.version = SAVE_SCHEMA_VERSION;
     saveData.lastSavedAt = Date.now();
     let jsonStr = '';
-    try { jsonStr = JSON.stringify(saveData); } catch (_) { return; }
+    try {
+      jsonStr = JSON.stringify(saveData);
+      if (!jsonStr || jsonStr.length > SAVE_MAX_BYTES) throw new Error('Save data is too large');
+    } catch (_) { return false; }
+
     let ok = false;
-    try { localStorage.setItem(SAVE_KEY, jsonStr); ok = true; } catch (_) {}
-    try { sessionStorage.setItem(SAVE_KEY, jsonStr); ok = true; } catch (_) {}
-    try { window.name = '__JUN_SAVE__:' + jsonStr; ok = true; } catch (_) {}
+    try {
+      rotateStorageBackup(localStorage, SAVE_KEY);
+      localStorage.setItem(SAVE_KEY, jsonStr);
+      ok = true;
+    } catch (_) {}
+    try {
+      rotateStorageBackup(sessionStorage, SAVE_KEY);
+      sessionStorage.setItem(SAVE_KEY, jsonStr);
+      ok = true;
+    } catch (_) {}
+    try {
+      const oldName = typeof window.name === 'string' ? window.name : '';
+      const oldPrefix = '__JUN_SAVE__:';
+      if (oldName.startsWith(oldPrefix)) {
+        const previous = oldName.slice(oldPrefix.length);
+        if (isValidStoredSave(previous)) window.name = '__JUN_SAVE_BACKUP__:' + previous;
+      }
+      window.name = '__JUN_SAVE__:' + jsonStr;
+      ok = true;
+    } catch (_) {}
     writeIDB(jsonStr);
     storageAvailable = ok;
     if (showIndicator) {
       const el = document.getElementById('saveToast');
       if (el) {
-        el.textContent = '💾 オートセーブ完了';
+        el.textContent = ok ? '💾 セーブしました' : '⚠ 保存先を利用できません';
         el.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 1100);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
       }
     }
+    return ok;
   }
+
   setInterval(() => persistSave(false), 2500);
   window.addEventListener('beforeunload', () => persistSave(false));
 
@@ -1080,8 +1271,8 @@
     if (!trimmed) throw new Error('空のデータです');
     const jsonStr = trimmed.startsWith('{') ? trimmed : decodeURIComponent(escape(atob(trimmed)));
     const parsed = JSON.parse(jsonStr);
-    if (!parsed || typeof parsed !== 'object') throw new Error('形式が不正です');
-    mergeSaveData(parsed);
+    if (!isPlainSaveObject(parsed)) throw new Error('形式が不正です');
+    if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
     persistSave(true);
     syncAllUI();
   }
