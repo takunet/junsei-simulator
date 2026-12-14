@@ -33,3 +33,26 @@ targeting `main`, and manual dispatches.
   after stable selectors and deterministic game-state fixtures are available.
 - Do not commit generated HTML unless the source change intentionally changes
   the game output.
+
+## Save-system hardening
+
+The save layer now uses schema version 5 while accepting the previous v4
+save payload and the v7 storage key. It validates core fields and numeric
+ranges, caps imported/stored payload size, sanitizes settings and hit-history
+display fields, and writes a last-known-good backup before replacing a
+valid local/session/IndexedDB record. Corrupt primary records are skipped in
+favor of the newest valid backup or legacy copy.
+
+A save from a newer, unsupported schema is protected from automatic
+overwrite. A recovered or legacy save is normalized and migrated into the
+current primary key on load.
+
+The Chromium smoke test additionally covers:
+- creation of a v5 save;
+- recovery when the primary localStorage record is corrupted; and
+- migration of a v4 record stored under the legacy key.
+
+CI build and static verification passed on the first run. That run exposed
+a recovery-promotion timing issue in the browser regression test; the loader
+was updated to persist recovered records immediately, and the corrected
+browser test is being re-run.
