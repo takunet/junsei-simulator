@@ -3408,9 +3408,14 @@
       while (tot > 21 && aces > 0) { tot -= 10; aces--; }
       return tot;
     };
+    const FACE_ART = { J: '🤴', Q: '👸', K: '👑', A: '✦' };
     const cardHtml = (c, hidden = false) => hidden
       ? `<div class="playing-card back">🌹</div>`
-      : `<div class="playing-card ${c.isRed ? 'red' : ''}"><div>${c.rank}</div><div style="font-size:13px;">${c.suit}</div></div>`;
+      : `<div class="playing-card ${c.isRed ? 'red' : ''}">
+           <span class="pc-corner tl">${c.rank}<br>${c.suit}</span>
+           <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}">${FACE_ART[c.rank] || c.suit}</span>
+           <span class="pc-corner br">${c.rank}<br>${c.suit}</span>
+         </div>`;
 
     let poker3d = null;
     rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
@@ -3490,6 +3495,32 @@
                 ctx.strokeStyle = card.selected ? '#facc15' : card.highlight ? '#22c55e' : sym.rim;
                 ctx.lineWidth = card.selected || card.highlight ? 2.6 : 1.5;
                 ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.fill(); ctx.stroke();
+                // Patterned face: clipped motif field + inner frame + corner pips
+                ctx.save();
+                ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.clip();
+                ctx.globalAlpha = 0.16; ctx.fillStyle = sym.col;
+                const pat = card.sym % 3;
+                for (let py = -h * 0.5 + 5; py < h * 0.5; py += 11) {
+                  for (let px = -w * 0.5 + 5; px < w * 0.5; px += 11) {
+                    const ox = ((Math.round(py / 11) % 2) ? 5.5 : 0);
+                    if (pat === 0) { ctx.beginPath(); ctx.arc(px + ox, py, 1.7, 0, Math.PI * 2); ctx.fill(); }
+                    else if (pat === 1) { ctx.save(); ctx.translate(px + ox, py); ctx.rotate(Math.PI / 4); ctx.fillRect(-1.8, -1.8, 3.6, 3.6); ctx.restore(); }
+                    else { ctx.fillRect(px + ox - 3, py - 0.8, 6, 1.6); }
+                  }
+                }
+                ctx.globalAlpha = 0.10;
+                ctx.font = `${Math.round(h * 0.72)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(sym.icon, 0, 2);
+                ctx.restore();
+                ctx.strokeStyle = sym.rim; ctx.globalAlpha = 0.75; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.roundRect(-w * 0.5 + 3.5, -h * 0.5 + 3.5, w - 7, h - 7, 4); ctx.stroke();
+                ctx.globalAlpha = 1;
+                if (absC > 0.55) {
+                  ctx.fillStyle = sym.col; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+                  ctx.fillText(sym.icon, -w * 0.5 + 8, -h * 0.5 + 11);
+                  ctx.save(); ctx.translate(w * 0.5 - 8, h * 0.5 - 11); ctx.rotate(Math.PI);
+                  ctx.fillText(sym.icon, 0, 0); ctx.restore();
+                }
                 ctx.save();
                 ctx.scale(absC, 1);
                 drawPkSymbolVector(ctx, card.sym, Math.min(pr.halfW, pr.halfH) * 0.72);
@@ -3505,11 +3536,22 @@
                 ctx.strokeStyle = '#fde047';
                 ctx.lineWidth = 1.6;
                 ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.fill(); ctx.stroke();
-                ctx.strokeStyle = 'rgba(253,224,71,0.55)'; ctx.lineWidth = 1.1;
+                ctx.save();
+                ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.clip();
+                ctx.strokeStyle = 'rgba(253,224,71,0.30)'; ctx.lineWidth = 1;
+                for (let d = -h; d < h; d += 9) {
+                  ctx.beginPath(); ctx.moveTo(-w * 0.5, d); ctx.lineTo(w * 0.5, d + w); ctx.stroke();
+                  ctx.beginPath(); ctx.moveTo(-w * 0.5, d + w); ctx.lineTo(w * 0.5, d); ctx.stroke();
+                }
+                ctx.restore();
+                ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 1.1;
+                ctx.beginPath(); ctx.roundRect(-w * 0.5 + 3.5, -h * 0.5 + 3.5, w - 7, h - 7, 4); ctx.stroke();
                 ctx.beginPath();
                 ctx.moveTo(0, -h * 0.34); ctx.lineTo(w * 0.34, 0);
                 ctx.lineTo(0,  h * 0.34); ctx.lineTo(-w * 0.34, 0);
                 ctx.closePath(); ctx.stroke();
+                ctx.font = `${Math.round(h * 0.30)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('🌹', 0, 1); ctx.textBaseline = 'alphabetic';
               }
               ctx.restore();
 
@@ -3717,8 +3759,15 @@
                 </button>
               `).join('')}
             </div>
-            <div class="mg-row2">
-              <button class="mg-btn gold" id="pkRaiseBtn" ${pkBetCoins >= 5 ? 'disabled' : ''}>🪙 追加ベット (+1枚 / 残${5 - pkBetCoins})</button>
+            <div style="font-size:10.5px;color:#bae6fd;text-align:center;line-height:1.5;">💡 ${(() => {
+              const ev = evalPkHand(pkPlayerCards);
+              if (ev.rank >= 4) return '強い役！交換せず勝負、追加ベットもアリ。';
+              if (ev.rank >= 1) return 'ペアの絵柄を残して、他を交換するのが基本だよ。';
+              return '役なし。強い絵柄（👑⭐）を残して他を交換してみよう。';
+            })()}</div>
+            <div class="mg-row3">
+              <button class="mg-btn cyan" id="pkAssistBtn">💡 おすすめ交換</button>
+              <button class="mg-btn gold" id="pkRaiseBtn" ${pkBetCoins >= 5 ? 'disabled' : ''}>🪙 追加ベット (残${5 - pkBetCoins})</button>
               <button class="mg-btn green" id="pkDrawBtn">${swapCnt > 0 ? `🔄 ${swapCnt}枚交換して勝負!!` : '✊ そのまま勝負!!'}</button>
             </div>
           ` : `
@@ -3730,6 +3779,20 @@
         ctrl.querySelectorAll('.pkCardChip').forEach(b => b.addEventListener('click', () => togglePkCard(Number(b.dataset.idx))));
         const dBtn = ctrl.querySelector('#pkDealBtn');
         if (dBtn) dBtn.addEventListener('click', startPkDeal);
+        const aBtn = ctrl.querySelector('#pkAssistBtn');
+        if (aBtn) aBtn.addEventListener('click', () => {
+          const ev = evalPkHand(pkPlayerCards);
+          if (ev.rank >= 4) {
+            pkPlayerCards.forEach(c => { c.selected = false; });
+          } else if (ev.pairedSyms.size) {
+            pkPlayerCards.forEach(c => { c.selected = !ev.pairedSyms.has(c.sym); });
+          } else {
+            const keep = [...pkPlayerCards].sort((a, b) => b.sym - a.sym).slice(0, 2);
+            pkPlayerCards.forEach(c => { c.selected = !keep.includes(c); });
+          }
+          if (core.sfx.pokerSelect) core.sfx.pokerSelect(true);
+          updatePokerUi();
+        });
         const rBtn = ctrl.querySelector('#pkRaiseBtn');
         if (rBtn) rBtn.addEventListener('click', raisePkBet);
         const drBtn = ctrl.querySelector('#pkDrawBtn');
@@ -3825,6 +3888,13 @@
             <div class="card-hand">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
             <div style="font-size:11px;font-weight:900;color:#6ee7b7;">順ちゃん (${pHand.length ? bjTotal(pHand) : '-'})</div>
             <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
+            ${bjState === 'playing' ? `<div style="font-size:10.5px;color:#bae6fd;text-align:center;">💡 ${(() => {
+              const tot = bjTotal(pHand);
+              if (tot >= 17) return '17以上はスタンドが基本。';
+              if (tot >= 13) return '微妙なところ。ディーラーの見え札が弱ければスタンドも。';
+              if (tot === 11 && pHand.length === 2) return '11はダブルのチャンス！';
+              return 'まだ安全。ヒットで近づけよう。';
+            })()}</div>` : ''}
             ${bjState === 'idle'
               ? `<button class="mg-btn gold" id="bjDealBtn">🃏 ディール開始 (-¥${betYen.toLocaleString()})</button>`
               : `<div class="mg-row3">

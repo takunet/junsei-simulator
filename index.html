@@ -3231,6 +3231,54 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .sand-bar { box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), 0 6px 16px rgba(0,0,0,0.45); }
 
 
+/* Gentle first-time guide fold */
+#subGuideSlot { flex-shrink: 0; }
+.soft-guide {
+  margin: 6px 10px 0; border-radius: 12px;
+  background: linear-gradient(180deg, rgba(255,251,235,0.97), rgba(254,243,199,0.94));
+  color: #44403c; border: 1px solid rgba(217,180,84,0.65);
+  box-shadow: 0 4px 14px rgba(0,0,0,0.28);
+  font-size: 12px; line-height: 1.65;
+}
+.soft-guide summary {
+  cursor: pointer; padding: 8px 12px; font-weight: 900; color: #92400e;
+  list-style: none; display: flex; align-items: center; gap: 8px; min-height: 36px;
+}
+.soft-guide summary::-webkit-details-marker { display: none; }
+.soft-guide summary::after { content: '▾'; margin-left: auto; opacity: 0.55; transition: transform 0.2s; }
+.soft-guide[open ] summary::after { transform: rotate(180deg); }
+.soft-guide-new {
+  font-size: 9.5px; background: #f59e0b; color: #fff; border-radius: 99px; padding: 1px 8px;
+}
+.soft-guide-body { padding: 0 12px 10px; }
+.soft-guide-body b { color: #b45309; }
+
+/* Patterned casino cards (BJ / baccarat) */
+.playing-card {
+  position: relative; overflow: hidden;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(212,175,55,0.16), transparent 62%),
+    repeating-linear-gradient(45deg, rgba(15,23,42,0.035) 0 4px, transparent 4px 8px),
+    linear-gradient(160deg, #ffffff, #f1f5f9 70%, #e2e8f0);
+  border: 1.5px solid #b6c2d4;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 0 0 3px #fff, inset 0 0 0 4.5px rgba(212,175,55,0.55);
+}
+.playing-card .pc-corner { position: absolute; font-size: 10px; line-height: 1.05; text-align: center; font-weight: 900; }
+.playing-card .pc-corner.tl { top: 3px; left: 4px; }
+.playing-card .pc-corner.br { bottom: 3px; right: 4px; transform: rotate(180deg); }
+.playing-card .pc-pip { font-size: 22px; line-height: 1; text-shadow: 0 1px 0 rgba(255,255,255,0.9); }
+.playing-card .pc-face { font-size: 24px; line-height: 1; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.3)); }
+.playing-card.back {
+  background:
+    radial-gradient(circle at 50% 50%, rgba(253,224,71,0.28), transparent 58%),
+    repeating-linear-gradient(45deg, rgba(253,224,71,0.20) 0 2px, transparent 2px 9px),
+    repeating-linear-gradient(-45deg, rgba(253,224,71,0.20) 0 2px, transparent 2px 9px),
+    linear-gradient(160deg, #991b1b, #7f1d1d 60%, #450a0a);
+  box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 0 0 3px rgba(253,224,71,0.85), inset 0 0 0 5px rgba(127,29,29,0.9);
+  font-size: 20px;
+}
+
+
 .drawer-backdrop { z-index: 132 !important; }
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
@@ -3446,6 +3494,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <button class="sub-back-btn" id="subViewBackBtn">🗺️ 街へ戻る</button>
     </div>
   </header>
+  <div id="subGuideSlot"></div>
   <div class="sub-body" id="subViewBody"></div>
 </div>
 
@@ -13168,6 +13217,56 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (tag) { tag.textContent = tagText; tag.className = `loc-tag ${tagClass}`; }
   }
 
+
+  // Gentle first-time guides: open once, then stay as a quiet "遊び方" fold.
+  const SOFT_GUIDES = [
+    [/黒薔薇|カジノ/, 'casino', '🃏 裏カジノの遊び方',
+      '絵合わせポーカーは同じ絵柄をそろえるゲーム。配られた5枚から<b>交換したいカードをタップ</b>して勝負します。ペアになっている絵柄は残すのが基本。迷ったら「おすすめ交換」をどうぞ。BJは21に近づける、バカラは9に近い方に賭けるゲームです。遊んで退店すると約4時間進みます。'],
+    [/競馬/, 'horse', '🏇 競馬の遊び方',
+      'まず券種（単勝＝1着当てが一番シンプル）と金額を選び、馬をタップして購入＆発走。◎は本命、○は対抗の印です。倍率が高いほど当たりにくく、配当は大きい。レースは右上の⏩で最大8倍速にできます。'],
+    [/競艇/, 'boat', '🚤 競艇の遊び方',
+      '券種と金額を選び、艇をタップして購入＆発走。展示タイムが速い艇・モーター％が高い艇が好調の目安です。1周目の第1ターンマークが勝負どころ。⏩で最大8倍速にできます。'],
+    [/ハローズ/, 'halows', '🛒 ハローズバイトの遊び方',
+      '35秒のミニゲームです。部門を選んでタイムカード打刻。画面を直接タップしてもOK。8コンボでFEVER（スコア2倍）。給料は基本給＋スコア連動で、夜は1.35倍。終わると約4時間進みます。'],
+    [/ドパロワ/, 'royale', '⚔️ ドパロワの遊び方',
+      '手札のユニットを選んで、自陣側に配置して出撃させます。エリクサーがたまるのを待って、敵の進軍に合わせて出すのがコツ。相手タワーを落とせば勝ちです。'],
+    [/NIKKO|順源/, 'parlor', '🎰 ホールの歩き方',
+      '台を選んで着席。パチンコは左打ちが基本で、RUSH中だけ右打ち。スロットはMAX BET→レバー→ストップの順です。データランプで回転数や大当り履歴を確認できます。'],
+    [/返済|金融/, 'finance', '🏦 返済・金融の使い方',
+      '財布に余裕があるときに返済すると利息が減ります。返済ボタンは2回タップで確定（1回目は残高の確認）。借入は便利ですが、利息と取り立てに注意。'],
+    [/大学/, 'univ', '🏫 大学の使い方',
+      '講義で単位を集めます。DAY30までに50単位が目標。単位が足りないと進級審査で不利になります。友達との交流でコミュも上がります。'],
+    [/面接|キャリア/, 'career', '👔 面接の使い方',
+      'コミュと社会適応が目安ラインを超えると合格しやすくなります。鏡特訓やバイト、実家での会話で上げてから挑むのがおすすめ。'],
+    [/実家/, 'parents', '🏡 実家の使い方',
+      '手料理で体力回復、お小遣いや相談もできます。移動費と時間に注意。困ったときの安全地帯です。'],
+    [/アパート/, 'home', '🏠 アパートの使い方',
+      '寝て体力を回復したり、鏡特訓でコミュを上げたりできます。1日の時間は約4時間×5コマ。夜更かししすぎに注意。'],
+  ];
+  function renderSoftGuide(title) {
+    const slot = document.getElementById('subGuideSlot');
+    if (!slot) return;
+    const hit = SOFT_GUIDES.find(([re]) => re.test(title));
+    if (!hit) { slot.innerHTML = ''; return; }
+    const [, id, head, bodyHtml] = hit;
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
+    const first = !seen[id];
+    slot.innerHTML = `<details class="soft-guide" ${first ? 'open' : ''} data-guide="${id}">
+      <summary>${head}${first ? '<span class="soft-guide-new">はじめての方へ</span>' : ''}</summary>
+      <div class="soft-guide-body">${bodyHtml}</div>
+    </details>`;
+    const det = slot.querySelector('details');
+    det.addEventListener('toggle', () => {
+      if (!det.open) {
+        try {
+          const s2 = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}');
+          s2[id] = 1; localStorage.setItem('jun_guide_seen', JSON.stringify(s2));
+        } catch (_) {}
+      }
+    });
+  }
+
   function openSubView(title, renderFn, cleanupFn = null) {
     closeSubView();
     const view = document.getElementById('rpgSubView');
@@ -13192,6 +13291,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       try { history.pushState({ junSub: true }, ''); } catch (_) {}
     }
     view.classList.add('open');
+    renderSoftGuide(title);
     renderFn(bodyEl, () => {
       metaEl.textContent = `¥${core.getSave().walletYen.toLocaleString()}`;
       renderHub();
@@ -17685,9 +17785,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       while (tot > 21 && aces > 0) { tot -= 10; aces--; }
       return tot;
     };
+    const FACE_ART = { J: '🤴', Q: '👸', K: '👑', A: '✦' };
     const cardHtml = (c, hidden = false) => hidden
       ? `<div class="playing-card back">🌹</div>`
-      : `<div class="playing-card ${c.isRed ? 'red' : ''}"><div>${c.rank}</div><div style="font-size:13px;">${c.suit}</div></div>`;
+      : `<div class="playing-card ${c.isRed ? 'red' : ''}">
+           <span class="pc-corner tl">${c.rank}<br>${c.suit}</span>
+           <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}">${FACE_ART[c.rank] || c.suit}</span>
+           <span class="pc-corner br">${c.rank}<br>${c.suit}</span>
+         </div>`;
 
     let poker3d = null;
     rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
@@ -17767,6 +17872,32 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
                 ctx.strokeStyle = card.selected ? '#facc15' : card.highlight ? '#22c55e' : sym.rim;
                 ctx.lineWidth = card.selected || card.highlight ? 2.6 : 1.5;
                 ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.fill(); ctx.stroke();
+                // Patterned face: clipped motif field + inner frame + corner pips
+                ctx.save();
+                ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.clip();
+                ctx.globalAlpha = 0.16; ctx.fillStyle = sym.col;
+                const pat = card.sym % 3;
+                for (let py = -h * 0.5 + 5; py < h * 0.5; py += 11) {
+                  for (let px = -w * 0.5 + 5; px < w * 0.5; px += 11) {
+                    const ox = ((Math.round(py / 11) % 2) ? 5.5 : 0);
+                    if (pat === 0) { ctx.beginPath(); ctx.arc(px + ox, py, 1.7, 0, Math.PI * 2); ctx.fill(); }
+                    else if (pat === 1) { ctx.save(); ctx.translate(px + ox, py); ctx.rotate(Math.PI / 4); ctx.fillRect(-1.8, -1.8, 3.6, 3.6); ctx.restore(); }
+                    else { ctx.fillRect(px + ox - 3, py - 0.8, 6, 1.6); }
+                  }
+                }
+                ctx.globalAlpha = 0.10;
+                ctx.font = `${Math.round(h * 0.72)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText(sym.icon, 0, 2);
+                ctx.restore();
+                ctx.strokeStyle = sym.rim; ctx.globalAlpha = 0.75; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.roundRect(-w * 0.5 + 3.5, -h * 0.5 + 3.5, w - 7, h - 7, 4); ctx.stroke();
+                ctx.globalAlpha = 1;
+                if (absC > 0.55) {
+                  ctx.fillStyle = sym.col; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
+                  ctx.fillText(sym.icon, -w * 0.5 + 8, -h * 0.5 + 11);
+                  ctx.save(); ctx.translate(w * 0.5 - 8, h * 0.5 - 11); ctx.rotate(Math.PI);
+                  ctx.fillText(sym.icon, 0, 0); ctx.restore();
+                }
                 ctx.save();
                 ctx.scale(absC, 1);
                 drawPkSymbolVector(ctx, card.sym, Math.min(pr.halfW, pr.halfH) * 0.72);
@@ -17782,11 +17913,22 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
                 ctx.strokeStyle = '#fde047';
                 ctx.lineWidth = 1.6;
                 ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.fill(); ctx.stroke();
-                ctx.strokeStyle = 'rgba(253,224,71,0.55)'; ctx.lineWidth = 1.1;
+                ctx.save();
+                ctx.beginPath(); ctx.roundRect(-w * 0.5, -h * 0.5, w, h, 6); ctx.clip();
+                ctx.strokeStyle = 'rgba(253,224,71,0.30)'; ctx.lineWidth = 1;
+                for (let d = -h; d < h; d += 9) {
+                  ctx.beginPath(); ctx.moveTo(-w * 0.5, d); ctx.lineTo(w * 0.5, d + w); ctx.stroke();
+                  ctx.beginPath(); ctx.moveTo(-w * 0.5, d + w); ctx.lineTo(w * 0.5, d); ctx.stroke();
+                }
+                ctx.restore();
+                ctx.strokeStyle = 'rgba(253,224,71,0.85)'; ctx.lineWidth = 1.1;
+                ctx.beginPath(); ctx.roundRect(-w * 0.5 + 3.5, -h * 0.5 + 3.5, w - 7, h - 7, 4); ctx.stroke();
                 ctx.beginPath();
                 ctx.moveTo(0, -h * 0.34); ctx.lineTo(w * 0.34, 0);
                 ctx.lineTo(0,  h * 0.34); ctx.lineTo(-w * 0.34, 0);
                 ctx.closePath(); ctx.stroke();
+                ctx.font = `${Math.round(h * 0.30)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.fillText('🌹', 0, 1); ctx.textBaseline = 'alphabetic';
               }
               ctx.restore();
 
@@ -17994,8 +18136,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
                 </button>
               `).join('')}
             </div>
-            <div class="mg-row2">
-              <button class="mg-btn gold" id="pkRaiseBtn" ${pkBetCoins >= 5 ? 'disabled' : ''}>🪙 追加ベット (+1枚 / 残${5 - pkBetCoins})</button>
+            <div style="font-size:10.5px;color:#bae6fd;text-align:center;line-height:1.5;">💡 ${(() => {
+              const ev = evalPkHand(pkPlayerCards);
+              if (ev.rank >= 4) return '強い役！交換せず勝負、追加ベットもアリ。';
+              if (ev.rank >= 1) return 'ペアの絵柄を残して、他を交換するのが基本だよ。';
+              return '役なし。強い絵柄（👑⭐）を残して他を交換してみよう。';
+            })()}</div>
+            <div class="mg-row3">
+              <button class="mg-btn cyan" id="pkAssistBtn">💡 おすすめ交換</button>
+              <button class="mg-btn gold" id="pkRaiseBtn" ${pkBetCoins >= 5 ? 'disabled' : ''}>🪙 追加ベット (残${5 - pkBetCoins})</button>
               <button class="mg-btn green" id="pkDrawBtn">${swapCnt > 0 ? `🔄 ${swapCnt}枚交換して勝負!!` : '✊ そのまま勝負!!'}</button>
             </div>
           ` : `
@@ -18007,6 +18156,20 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         ctrl.querySelectorAll('.pkCardChip').forEach(b => b.addEventListener('click', () => togglePkCard(Number(b.dataset.idx))));
         const dBtn = ctrl.querySelector('#pkDealBtn');
         if (dBtn) dBtn.addEventListener('click', startPkDeal);
+        const aBtn = ctrl.querySelector('#pkAssistBtn');
+        if (aBtn) aBtn.addEventListener('click', () => {
+          const ev = evalPkHand(pkPlayerCards);
+          if (ev.rank >= 4) {
+            pkPlayerCards.forEach(c => { c.selected = false; });
+          } else if (ev.pairedSyms.size) {
+            pkPlayerCards.forEach(c => { c.selected = !ev.pairedSyms.has(c.sym); });
+          } else {
+            const keep = [...pkPlayerCards].sort((a, b) => b.sym - a.sym).slice(0, 2);
+            pkPlayerCards.forEach(c => { c.selected = !keep.includes(c); });
+          }
+          if (core.sfx.pokerSelect) core.sfx.pokerSelect(true);
+          updatePokerUi();
+        });
         const rBtn = ctrl.querySelector('#pkRaiseBtn');
         if (rBtn) rBtn.addEventListener('click', raisePkBet);
         const drBtn = ctrl.querySelector('#pkDrawBtn');
@@ -18102,6 +18265,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             <div class="card-hand">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
             <div style="font-size:11px;font-weight:900;color:#6ee7b7;">順ちゃん (${pHand.length ? bjTotal(pHand) : '-'})</div>
             <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
+            ${bjState === 'playing' ? `<div style="font-size:10.5px;color:#bae6fd;text-align:center;">💡 ${(() => {
+              const tot = bjTotal(pHand);
+              if (tot >= 17) return '17以上はスタンドが基本。';
+              if (tot >= 13) return '微妙なところ。ディーラーの見え札が弱ければスタンドも。';
+              if (tot === 11 && pHand.length === 2) return '11はダブルのチャンス！';
+              return 'まだ安全。ヒットで近づけよう。';
+            })()}</div>` : ''}
             ${bjState === 'idle'
               ? `<button class="mg-btn gold" id="bjDealBtn">🃏 ディール開始 (-¥${betYen.toLocaleString()})</button>`
               : `<div class="mg-row3">

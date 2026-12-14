@@ -984,6 +984,56 @@
     if (tag) { tag.textContent = tagText; tag.className = `loc-tag ${tagClass}`; }
   }
 
+
+  // Gentle first-time guides: open once, then stay as a quiet "遊び方" fold.
+  const SOFT_GUIDES = [
+    [/黒薔薇|カジノ/, 'casino', '🃏 裏カジノの遊び方',
+      '絵合わせポーカーは同じ絵柄をそろえるゲーム。配られた5枚から<b>交換したいカードをタップ</b>して勝負します。ペアになっている絵柄は残すのが基本。迷ったら「おすすめ交換」をどうぞ。BJは21に近づける、バカラは9に近い方に賭けるゲームです。遊んで退店すると約4時間進みます。'],
+    [/競馬/, 'horse', '🏇 競馬の遊び方',
+      'まず券種（単勝＝1着当てが一番シンプル）と金額を選び、馬をタップして購入＆発走。◎は本命、○は対抗の印です。倍率が高いほど当たりにくく、配当は大きい。レースは右上の⏩で最大8倍速にできます。'],
+    [/競艇/, 'boat', '🚤 競艇の遊び方',
+      '券種と金額を選び、艇をタップして購入＆発走。展示タイムが速い艇・モーター％が高い艇が好調の目安です。1周目の第1ターンマークが勝負どころ。⏩で最大8倍速にできます。'],
+    [/ハローズ/, 'halows', '🛒 ハローズバイトの遊び方',
+      '35秒のミニゲームです。部門を選んでタイムカード打刻。画面を直接タップしてもOK。8コンボでFEVER（スコア2倍）。給料は基本給＋スコア連動で、夜は1.35倍。終わると約4時間進みます。'],
+    [/ドパロワ/, 'royale', '⚔️ ドパロワの遊び方',
+      '手札のユニットを選んで、自陣側に配置して出撃させます。エリクサーがたまるのを待って、敵の進軍に合わせて出すのがコツ。相手タワーを落とせば勝ちです。'],
+    [/NIKKO|順源/, 'parlor', '🎰 ホールの歩き方',
+      '台を選んで着席。パチンコは左打ちが基本で、RUSH中だけ右打ち。スロットはMAX BET→レバー→ストップの順です。データランプで回転数や大当り履歴を確認できます。'],
+    [/返済|金融/, 'finance', '🏦 返済・金融の使い方',
+      '財布に余裕があるときに返済すると利息が減ります。返済ボタンは2回タップで確定（1回目は残高の確認）。借入は便利ですが、利息と取り立てに注意。'],
+    [/大学/, 'univ', '🏫 大学の使い方',
+      '講義で単位を集めます。DAY30までに50単位が目標。単位が足りないと進級審査で不利になります。友達との交流でコミュも上がります。'],
+    [/面接|キャリア/, 'career', '👔 面接の使い方',
+      'コミュと社会適応が目安ラインを超えると合格しやすくなります。鏡特訓やバイト、実家での会話で上げてから挑むのがおすすめ。'],
+    [/実家/, 'parents', '🏡 実家の使い方',
+      '手料理で体力回復、お小遣いや相談もできます。移動費と時間に注意。困ったときの安全地帯です。'],
+    [/アパート/, 'home', '🏠 アパートの使い方',
+      '寝て体力を回復したり、鏡特訓でコミュを上げたりできます。1日の時間は約4時間×5コマ。夜更かししすぎに注意。'],
+  ];
+  function renderSoftGuide(title) {
+    const slot = document.getElementById('subGuideSlot');
+    if (!slot) return;
+    const hit = SOFT_GUIDES.find(([re]) => re.test(title));
+    if (!hit) { slot.innerHTML = ''; return; }
+    const [, id, head, bodyHtml] = hit;
+    let seen = {};
+    try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
+    const first = !seen[id];
+    slot.innerHTML = `<details class="soft-guide" ${first ? 'open' : ''} data-guide="${id}">
+      <summary>${head}${first ? '<span class="soft-guide-new">はじめての方へ</span>' : ''}</summary>
+      <div class="soft-guide-body">${bodyHtml}</div>
+    </details>`;
+    const det = slot.querySelector('details');
+    det.addEventListener('toggle', () => {
+      if (!det.open) {
+        try {
+          const s2 = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}');
+          s2[id] = 1; localStorage.setItem('jun_guide_seen', JSON.stringify(s2));
+        } catch (_) {}
+      }
+    });
+  }
+
   function openSubView(title, renderFn, cleanupFn = null) {
     closeSubView();
     const view = document.getElementById('rpgSubView');
@@ -1008,6 +1058,7 @@
       try { history.pushState({ junSub: true }, ''); } catch (_) {}
     }
     view.classList.add('open');
+    renderSoftGuide(title);
     renderFn(bodyEl, () => {
       metaEl.textContent = `¥${core.getSave().walletYen.toLocaleString()}`;
       renderHub();

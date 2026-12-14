@@ -237,6 +237,7 @@ const rpgMarkup = `
       <button class="sub-back-btn" id="subViewBackBtn">🗺️ 街へ戻る</button>
     </div>
   </header>
+  <div id="subGuideSlot"></div>
   <div class="sub-body" id="subViewBody"></div>
 </div>
 
