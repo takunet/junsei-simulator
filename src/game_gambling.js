@@ -3748,6 +3748,11 @@
         if (logEl && tab === 'poker') logEl.textContent = pkStatus;
         const ctrl = document.getElementById('pokerCtrlBox');
         if (!ctrl || tab !== 'poker') return;
+        const dsCoins = document.getElementById('dsCoins');
+        if (dsCoins) dsCoins.innerHTML = `🪙<strong>${Math.floor(core.getSave().walletYen / pkCoinUnit).toLocaleString()}</strong><small> BET ${'🪙'.repeat(pkBetCoins)}</small>`;
+        const dsStreak = document.getElementById('dsStreak');
+        if (dsStreak) dsStreak.innerHTML = pkStreak > 0
+          ? `${'⭐'.repeat(Math.min(5, pkStreak))}<span class="ds-streak-num">${pkStreak}</span>` : '';
         const swapCnt = pkPlayerCards.filter(c => c.selected).length;
         const busy = pkPhase === 'dealing' || pkPhase === 'drawing';
         const inChoose = pkPhase === 'choose';
@@ -3816,9 +3821,19 @@
           ${tab === 'poker' ? `
             <div class="pc-split-layout">
               <div class="pc-split-main">
-                <div class="poker3d-stage" id="pokerStageWrap">
+                <div class="poker3d-stage ds-poker" id="pokerStageWrap">
                   <canvas id="poker3dCanvas" width="350" height="252"></canvas>
                   <canvas id="pokerFaceCanvas" width="350" height="252" style="cursor:pointer;"></canvas>
+                  <div class="ds-paytable" aria-label="配当表">
+                    ${[[5,'⭐⭐⭐⭐⭐',16],[4,'⭐⭐⭐⭐',8],[3,'⭐⭐⭐🍄🍄',6],[2,'⭐⭐⭐',4],[1,'⭐⭐🍄🍄',3],[0,'⭐⭐',2]].map(([n,icons,mult]) =>
+                      `<div class="ds-pay-row"><span class="ds-pay-icons">${icons}</span><strong>${mult}</strong></div>`).join('')}
+                  </div>
+                  <div class="ds-streak" id="dsStreak" aria-label="連勝"></div>
+                  <div class="ds-coins" id="dsCoins"></div>
+                  <div class="ds-ladder" aria-label="絵柄の強さ">
+                    ${[...PK_SYMS].reverse().map(sy => `<span title="${sy.name}">${sy.icon}</span>`).join('')}
+                  </div>
+                  <div class="ds-felt-emblem">🌹</div>
                 </div>
                 <div class="race-log" id="casinoLog">${pkStatus}</div>
                 <div class="pc-hotkey-bar">
