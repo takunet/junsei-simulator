@@ -41,6 +41,43 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#town3dCanvas').count(), 1, 'town 3D canvas should exist');
     assert.equal(await page.locator('#hamburgerOpenBtn').count(), 1, 'main menu entry should exist');
 
+    await page.waitForFunction(() => {
+      const core = window.__JUN_CORE;
+      return core && typeof core.saveToSlot === 'function' &&
+        typeof core.loadFromSlot === 'function' &&
+        typeof core.getDiagnostics === 'function';
+    }, null, { timeout: 10000 });
+
+    const slotResult = await page.evaluate(() => {
+      const core = window.__JUN_CORE;
+      const original = JSON.parse(JSON.stringify(core.getSave()));
+      const targetWallet = 54321;
+      core.setSave({ ...original, walletYen: targetWallet });
+      const saved = core.saveToSlot(1);
+      core.setSave({ ...JSON.parse(JSON.stringify(core.getSave())), walletYen: 1 });
+      const loaded = core.loadFromSlot(1);
+      const wallet = core.getSave().walletYen;
+      const removed = core.deleteSaveSlot(1);
+      return { saved, loaded, wallet, removed };
+    });
+    assert.equal(slotResult.saved, true, 'manual slot should save');
+    assert.equal(slotResult.loaded, true, 'manual slot should restore');
+    assert.equal(slotResult.wallet, 54321, 'restored slot should preserve player cash');
+    assert.equal(slotResult.removed, true, 'manual slot should delete');
+
+    await page.evaluate(() => {
+      window.dispatchEvent(new ErrorEvent('error', {
+        message: 'browser-smoke-diagnostic-probe',
+        filename: 'browser-smoke.cjs',
+        lineno: 1,
+        colno: 1
+      }));
+    });
+    const diagnostics = await page.evaluate(() => window.__JUN_CORE.getDiagnostics());
+    assert.ok(diagnostics.some(item => item.message === 'browser-smoke-diagnostic-probe'),
+      'global error listener should record a local diagnostic');
+    await page.evaluate(() => window.__JUN_CORE.clearDiagnostics());
+
     const primaryKey = 'junchan_gamble_rpg_v7';
     const backupKey = primaryKey + '::backup';
     const legacyKey = 'dopamine_pachinko_debt_hell_v4';
