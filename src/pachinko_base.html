@@ -1156,9 +1156,8 @@
             if (window.__JUN_RPG && window.__JUN_RPG.renderTitleScreen) window.__JUN_RPG.renderTitleScreen();
             if (window.__JUN_RPG && window.__JUN_RPG.renderHub) window.__JUN_RPG.renderHub();
           }
-        } else if (!hasLoadedSave && futureExists) {
-          futureSaveBlocked = true;
         }
+        if (futureExists) futureSaveBlocked = true;
       } catch (_) {}
     });
   }
@@ -1177,9 +1176,8 @@
         if (selected.backup) saveRecoveryMessage = 'バックアップから復旧しました';
         else if (selected.key !== SAVE_KEY) saveRecoveryMessage = '旧形式のセーブを移行しました';
       }
-    } else if (futureExists) {
-      futureSaveBlocked = true;
     }
+    if (futureExists) futureSaveBlocked = true;
     hydrateFromIDB();
   }
 
@@ -4954,7 +4952,8 @@
       const savedAt = saveData.lastSavedAt ? new Date(saveData.lastSavedAt).toLocaleTimeString('ja-JP') : '未保存';
       const saveCard = document.createElement('div'); saveCard.className = 'card';
       saveCard.innerHTML = `
-        <div style="font-size:12.5px;font-weight:900;color:#4cff88;margin-bottom:4px;">${storageAvailable ? '✅ ローカル自動保存 有効' : '⚠️ 自動保存制限'} (最終: ${savedAt})</div>
+        <div style="font-size:12.5px;font-weight:900;color:#4cff88;margin-bottom:4px;">${futureSaveBlocked ? '🛡️ 新しい形式のセーブを保護中' : (storageAvailable ? '✅ ローカル自動保存 有効' : '⚠️ 自動保存制限')} (最終: ${savedAt})</div>
+        ${saveRecoveryMessage ? '<div style="font-size:10px;color:#fbbf24;margin-bottom:4px;">' + saveRecoveryMessage + '</div>' : ''}
         <div class="save-btn-row" style="margin-top:6px;">
           <button class="action-pill primary" id="manualSaveBtn">💾 今すぐ保存</button>
           <button class="action-pill primary" id="downloadGameHtmlBtn">📱 本体(.html)保存</button>
