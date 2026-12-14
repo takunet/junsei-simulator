@@ -157,12 +157,13 @@ const rpgMarkup = `
         <div class="rpg-bar-track" style="height:6px;">
           <div class="rpg-bar-fill" id="debtGoalFill" style="width:0%;background:linear-gradient(90deg,#ff2a85,#ffd24c,#4ade80);"></div>
         </div>
+        <div style="font-size:10px;color:#bae6fd;line-height:1.45;" id="nextActionHint">💡 次の一手を確認中…</div>
         <div style="font-size:9.5px;color:#94a3b8;" id="debtGoalSub">🚨取り立てあと9日 ｜ 給料日あと15日 ｜ 家賃あと7日</div>
       </section>
 
       <div class="mg-row3">
         <button class="mg-btn cyan" id="hamWardrobeBtn" style="padding:7px 3px;font-size:10.5px;">👗 着せ替え</button>
-        <button class="mg-btn dark" id="navSkipBtn" style="padding:7px 3px;font-size:10.5px;">⏰ 時間経過</button>
+        <button class="mg-btn dark" id="navSkipBtn" style="padding:7px 3px;font-size:10.5px;">⏰ 時間経過<br><small>約4時間進む</small></button>
         <button class="mg-btn dark" id="navSaveBtn" style="padding:7px 3px;font-size:10.5px;">💾 保存/音源</button>
       </div>
 
@@ -248,7 +249,7 @@ const rpgMarkup = `
   <div class="travel-txt font-pop">移動中…</div>
 </div>
 
-<div id="rpgToast"></div>
+<div id="rpgToast" role="status" aria-live="polite" title="タップで閉じる"></div>
 `;
 
 html = html.replace('<div id="app">', `${rpgMarkup}\n<div id="app">`);

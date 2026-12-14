@@ -1,0 +1,22 @@
+// Post-build sanity checks: node scripts/verify.js
+const fs = require('fs');
+const path = require('path');
+const { execFileSync } = require('child_process');
+const root = path.resolve(__dirname, '..');
+let fail = 0;
+const check = (name, ok) => { console.log(`${ok ? 'OK ' : 'FAIL'} ${name}`); if (!ok) fail++; };
+
+for (const f of fs.readdirSync(path.join(root, 'src')).filter(f => f.endsWith('.js'))) {
+  try { execFileSync(process.execPath, ['--check', path.join(root, 'src', f)]); check(`syntax src/${f}`, true); }
+  catch (_) { check(`syntax src/${f}`, false); }
+}
+const a = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+const b = fs.readFileSync(path.join(root, 'junsei-simulator.html'), 'utf8');
+check('generated files identical', a === b);
+check('generated size sane (>500KB)', a.length > 500000);
+for (const marker of ['Junsei', 'nextActionHint', '返済マイルストーン', 'toastQueue', 'junSub', 'END 12']) {
+  check(`marker: ${marker}`, a.includes(marker));
+}
+check('no duplicate END 1 label', !/END 1[^0-9]/.test(a.split('EXTRA_ENDINGS')[1] || ''));
+console.log(fail ? `VERIFY_FAIL (${fail})` : 'VERIFY_OK');
+process.exit(fail ? 1 : 0);

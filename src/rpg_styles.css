@@ -2507,3 +2507,122 @@ input, textarea {
   }
 }
 
+
+/* =========================================================
+   TAKEOVER UX PASS (2026-12-15)
+   Keep primary actions reachable on short / wide screens.
+========================================================= */
+#titleScreen {
+  box-sizing: border-box;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+#titleScreen .title-hero { min-height: 0; }
+#titleScreen .title-btn-stack {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  padding: 10px 0 calc(4px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(6,4,16,0), rgba(6,4,16,0.92) 28%);
+}
+.sub-body {
+  padding-bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+  overscroll-behavior: contain;
+  scroll-padding-bottom: 28px;
+}
+.mg-btn small, .title-btn small { line-height: 1.35; }
+button:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+@media (max-height: 760px) {
+  #titleScreen { padding-top: 10px !important; gap: 6px; }
+  #titleScreen .title-chip { font-size: 9.5px; padding: 2px 7px; }
+  #titleScreen .title-logo-pop { font-size: clamp(28px, 7vh, 40px); }
+  #titleScreen .title-speech-bubble { font-size: 11px; padding: 4px 10px; }
+  #titleAvatarStage svg { max-height: 118px; width: auto; }
+  #titleScreen .title-btn { padding: 10px 12px; }
+  #titleScreen .title-btn-stack { gap: 7px; }
+}
+@media (max-height: 620px) {
+  #titleScreen .title-badge-row { display: none; }
+  #titleAvatarStage { display: none; }
+  #titleScreen .title-hero { margin: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .title-char-showcase, .travel-ico { animation: none !important; }
+  * { scroll-behavior: auto !important; }
+}
+
+/* Sticky primary actions inside scrolling subviews */
+#horseStartBtn, #boatStartBtn, #hStartBtn, #royaleStartBtn {
+  position: sticky;
+  bottom: 10px;
+  z-index: 5;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.55);
+}
+.race-ctrl-pill { min-height: 34px; min-width: 52px; }
+
+
+/* UI comfort pass: touch targets, readable toast, no double-tap zoom */
+button { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.mg-btn { min-height: 44px; line-height: 1.35; }
+.mg-btn:disabled { opacity: 0.52; filter: grayscale(0.55); }
+.sub-back-btn { min-height: 40px; padding: 8px 12px; }
+.rpg-nav-btn { min-height: 48px; }
+.map3d-pin { min-height: 32px; padding: 6px 10px; pointer-events: auto; }
+#rpgToast {
+  width: min(92vw, 400px);
+  max-width: min(92vw, 400px);
+  box-sizing: border-box;
+  line-height: 1.45;
+  cursor: pointer;
+}
+#rpgToast.show { pointer-events: auto; }
+.sub-body { scrollbar-width: thin; scrollbar-color: rgba(255,210,76,0.45) transparent; }
+.sub-body::-webkit-scrollbar { width: 6px; }
+.sub-body::-webkit-scrollbar-thumb { background: rgba(255,210,76,0.4); border-radius: 999px; }
+input, select, textarea { font-size: 16px; } /* stops iOS focus zoom */
+
+
+/* Graphics pass 2: depth, vignette, shine (all pointer-transparent) */
+.town-full-stage::after {
+  content: "";
+  position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,0.10), transparent 22%),
+    radial-gradient(ellipse at 50% 42%, transparent 58%, rgba(2,6,23,0.34) 100%);
+}
+#town3dLabels { z-index: 3; }
+.title-logo-pop {
+  background-size: 100% 220%;
+  animation: logoShine 5.5s ease-in-out infinite;
+}
+@keyframes logoShine {
+  0%, 100% { background-position: 50% 0%; }
+  50% { background-position: 50% 72%; }
+}
+.title-chip { box-shadow: 0 2px 10px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,255,255,0.25); }
+.mg-card {
+  background: linear-gradient(180deg, rgba(255,255,255,0.075), rgba(255,255,255,0.03));
+  box-shadow: 0 6px 18px rgba(0,0,0,0.32), inset 0 1px 0 rgba(255,255,255,0.10);
+}
+.mg-btn { box-shadow: 0 4px 12px rgba(0,0,0,0.34), inset 0 1px 0 rgba(255,255,255,0.28); }
+.mg-btn:active:not(:disabled) { box-shadow: 0 1px 5px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.18); }
+.race-canvas, #slot3dCanvas, #slotLcdCanvas, #poker3dCanvas {
+  border-radius: 12px;
+  box-shadow: 0 10px 26px rgba(0,0,0,0.5), inset 0 0 0 1px rgba(255,255,255,0.08);
+}
+.slot-cabinet { box-shadow: 0 0 30px rgba(255,42,133,0.38), 0 14px 34px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.22); }
+@media (prefers-reduced-motion: reduce) { .title-logo-pop { animation: none !important; } }
+
+
+/* Readability pass: minimum sizes for dense race/finance text */
+.race-bet-tab span { font-size: 9.5px !important; }
+.racer-row { min-height: 44px; }
+#debtGoalSub { font-size: 10.5px !important; color: #b6c2d9 !important; }
+.guide-note { color: #c3cbe0; }
+@media (prefers-reduced-motion: reduce) {
+  .slot-btn-pulse, .lever-ready, [class*="Pulse"], [class*="Blink"] { animation-duration: 2.4s !important; }
+}

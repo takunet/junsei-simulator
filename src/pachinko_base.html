@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-title" content="Junsei Simulator" />
@@ -653,7 +653,7 @@
 
     <!-- PSYCHE / DAY / RENT MINI-HUD -->
     <div class="psyche-strip">
-      <div class="psyche-pill" id="dayStatusPill">📅 DAY 1 (家賃あと6日)</div>
+      <div class="psyche-pill" id="dayStatusPill">📅 DAY 1 (家賃あと7日)</div>
       <div class="psyche-pill" id="psychePill">🧠正気100% 🔥依存10%</div>
     </div>
 
@@ -884,7 +884,7 @@
         bgm: true,
         ambience: true,
         vibrate: true,
-        flashLevel: 'max'
+        flashLevel: (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'mild' : 'max'
       },
       // Persistent meta across restarts!
       seenEffects: keepMeta ? { ...keepMeta.seenEffects } : {},
@@ -926,8 +926,8 @@
   }
 
   function getDaysUntilRent(day = saveData.day) {
-    const rem = 7 - (day % 7);
-    return rem === 7 ? 0 : rem;
+    // Rent is charged on the morning of DAY 8, 15, 22, ... (same rule as the town hub).
+    return 7 - ((day - 1) % 7);
   }
 
   function getPlayerTitle(s = saveData) {
@@ -1028,7 +1028,18 @@
       slumpHistory: Array.isArray(parsed.slumpHistory) && parsed.slumpHistory.length ? parsed.slumpHistory.slice(-120) : [0],
       hitHistory: Array.isArray(parsed.hitHistory) ? parsed.hitHistory.slice(0, 30) : []
     };
-    if (!Number.isFinite(saveData.balls) || saveData.balls < 0) saveData.balls = 0;
+    // Sanitise numeric fields so a corrupt/edited import cannot NaN the game.
+    const num = (v, fb, min = 0, max = Number.MAX_SAFE_INTEGER) =>
+      Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fb;
+    saveData.balls = num(saveData.balls, 0);
+    saveData.walletYen = num(saveData.walletYen, def.walletYen);
+    saveData.day = Math.round(num(saveData.day, 1, 1, 999));
+    saveData.sanity = num(saveData.sanity, 100, 0, 100);
+    saveData.addiction = num(saveData.addiction, 10, 0, 100);
+    for (const k of ['junDebt','consumer1Debt','consumer2Debt','yamikinDebt','rentArrears','settledDebt']) {
+      saveData[k] = num(saveData[k], 0);
+    }
+    if (!saveData.rpg || typeof saveData.rpg !== 'object') saveData.rpg = def.rpg || {};
   }
 
   let toastTimer = null;
@@ -1606,7 +1617,7 @@
     reelTimer: 0,
     reelDuration: 0,
     currentSpin: null,
-    reels: [7, 7, 7],
+    reels: [1, 2, 3],
     reelSpinning: [false, false, false],
     reelOffsets: [0, 0, 0],
     gijirenCount: 0, gijirenMax: 0,
@@ -2335,6 +2346,10 @@
     spawnFloatText(BW * 0.5, 92, '💸 -¥1,000 サンド吸引!!', '#ff4d6d', 15);
     persistSave(true);
     syncAllUI();
+    // First-time flow: a ¥1,000 bill should immediately become playable balls.
+    if (saveData.balls < 125 && saveData.sandCreditYen >= 500) {
+      setTimeout(() => { if (saveData.sandCreditYen >= 500) executeBallLoan(); }, 420);
+    }
   }
 
   function loanBalls500() {
@@ -2511,6 +2526,7 @@
 
   function doBankruptcy() {
     sfx.init();
+    saveData.junDebt = 0;
     saveData.consumer1Debt = 0; saveData.consumer2Debt = 0; saveData.yamikinDebt = 0;
     saveData.settledDebt = 0; saveData.rentArrears = 0;
     saveData.balls = 0; saveData.sandCreditYen = 0;
@@ -2635,8 +2651,9 @@
       return;
     }
     if (saveData.balls < 20) {
-      loanBalls500();
-      if (saveData.balls < 20) return;
+      // Never pull another ¥1,000 from the wallet as a side effect of turbo.
+      spawnFloatText(BW * 0.5, 390, '玉が足りません。先に「玉貸」を押してください', '#ffd24c', 13);
+      return;
     }
     game.turboRemainingBalls = Math.min(250, Math.floor(saveData.balls));
     game.turboAccTimer = 0;
@@ -4210,7 +4227,7 @@
       els.dayStatusPill.textContent = `🔥 DAY${saveData.day} 特日イベント(甘釘)`;
     } else {
       els.dayStatusPill.className = daysToRent <= 1 ? 'psyche-pill danger' : 'psyche-pill';
-      els.dayStatusPill.textContent = `📅 DAY${saveData.day} ${daysToRent === 0 ? '🚨本日家賃¥6.5万!' : `(家賃あと${daysToRent}日)`}`;
+      els.dayStatusPill.textContent = `📅 DAY${saveData.day} ${daysToRent === 0 ? '🚨本日家賃¥2.8万!' : `(家賃あと${daysToRent}日)`}`;
     }
 
     els.psychePill.className = saveData.addiction >= 70 || saveData.sanity <= 30 ? 'psyche-pill danger' : 'psyche-pill';
@@ -4659,11 +4676,12 @@
     // TAB 4: ENDINGS GALLERY, CODEX & LOCAL SAVE
     if (tab === 'codex') {
       // Endings Gallery (5 Routes!)
-      const edUnlocked = ENDINGS.filter(e => !!saveData.unlockedEndings[e.id]).length;
+      const allEndings = ENDINGS.concat((window.__JUN_RPG && window.__JUN_RPG.EXTRA_ENDINGS) || []);
+      const edUnlocked = allEndings.filter(e => !!saveData.unlockedEndings[e.id]).length;
       const edCard = document.createElement('div'); edCard.className = 'card';
-      edCard.innerHTML = `<div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:6px;">🎬 エンディング図鑑 (${edUnlocked}/${ENDINGS.length})</div>`;
+      edCard.innerHTML = `<div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:6px;">🎬 エンディング図鑑 (${edUnlocked}/${allEndings.length})</div>`;
       const edList = document.createElement('div'); edList.style.cssText = 'display:flex;flex-direction:column;gap:5px;';
-      ENDINGS.forEach(ed => {
+      allEndings.forEach(ed => {
         const done = !!saveData.unlockedEndings[ed.id];
         const r = document.createElement('div'); r.className = `ach-item ${done ? 'unlocked' : ''}`;
         r.innerHTML = `

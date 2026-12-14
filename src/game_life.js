@@ -1001,8 +1001,8 @@
 
       const finishShift = () => {
         active = false;
-        const basePay = 7000 + score * 210 + maxCombo * 110 + (r.halowsRank - 1) * 700 - miss * 120;
-        const pay = Math.max(6000, Math.round(basePay * (isNight ? 1.3 : 1.0)));
+        const basePay = 4200 + score * 260 + maxCombo * 130 + (r.halowsRank - 1) * 600 - miss * 150;
+        const pay = Math.max(3500, Math.round(basePay * (isNight ? 1.3 : 1.0)));
         const grade = score >= 18 ? 'S' : score >= 12 ? 'A' : score >= 7 ? 'B' : 'C';
 
         const cur = core.getSave();
@@ -1052,12 +1052,12 @@
           <div class="mg-card" style="border-color:rgba(251,146,60,0.45);padding:6px 10px;">
             <div style="display:flex;justify-content:space-between;font-size:11px;font-weight:900;">
               <span style="color:#fdba74;">🏷️ ${rankName} (Lv.${r.halowsRank})</span>
-              <span id="hTimer" style="color:#fde68a;">⏱ 25.0s</span>
+              <span id="hTimer" style="color:#fde68a;">${active ? '⏱ 25.0s' : '⏱ 開始前（25秒）'}</span>
               <span id="hCombo" style="color:#7dd3fc;">SCORE 0 / 0連</span>
             </div>
           </div>
 
-          <canvas id="halowsCanvas" class="race-canvas" width="360" height="196" style="height:196px;background:#1a1528;border-color:#fb923c;"></canvas>
+          <canvas id="halowsCanvas" class="race-canvas" width="360" height="196" style="height:196px;background:#1a1528;border-color:#fb923c;${active ? '' : 'opacity:0.45;filter:saturate(0.6);'}"></canvas>
 
           <div class="race-log font-flyer" id="hLog" style="text-align:center;font-size:11px;">🛒 好きなバイト部門を選んで「タイムカード打刻」でスタート!!</div>
 
@@ -1114,7 +1114,7 @@
         if (!box) return;
         if (!active) {
           const curM = MODES.find(m => m.id === mode) || MODES[0];
-          box.innerHTML = `<button class="mg-btn gold font-flyer" id="hStartBtn">🔥 タイムカード打刻 → 『${curM.name}』開始!!</button>`;
+          box.innerHTML = `<button class="mg-btn gold font-flyer" id="hStartBtn">🔥 タイムカード打刻 → 『${curM.name}』開始!!<br><small style="opacity:0.88;">25秒 / 終了時に⏰約4時間・HP-18 / 給料はスコア連動</small></button>`;
           box.querySelector('#hStartBtn').addEventListener('click', startShift);
           return;
         }

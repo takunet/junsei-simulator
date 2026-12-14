@@ -167,7 +167,13 @@
         vec3 halfV = normalize(s + vec3(0.0, 0.35, 0.92));
         float spec = pow(max(dot(n, halfV), 0.0), 18.0) * 0.18;
         vec3 lit = vCol * (uAmbient * hemi + diff * uSunCol * 0.72) + uSunCol * spec * (1.0 - min(vEmissive, 1.0));
-        vec3 col = lit + vCol * vEmissive * uNeonBoost;
+        // Soft rim light lifts silhouettes off the background (esp. at night).
+        float rim = pow(1.0 - abs(n.z), 2.4) * 0.16;
+        vec3 col = lit + vCol * vEmissive * uNeonBoost + uSunCol * rim;
+        // Gentle colour grade: slight saturation + contrast, no clipping of neon.
+        float luma = dot(col, vec3(0.299, 0.587, 0.114));
+        col = mix(vec3(luma), col, 1.12);
+        col = (col - 0.5) * 1.05 + 0.5;
         float fogF = clamp((vDepth - uFogStart) / uFogSpan, 0.0, 0.75);
         gl_FragColor = vec4(mix(col, uFogCol, fogF), 1.0);
       }
@@ -242,6 +248,11 @@
     const buf = [];
     // Vast lush ground base + warm neighborhood lawn plots
     pushBox(buf, 0, -0.26, 0, 42, 0.50, 42, [0.22, 0.56, 0.28], 0);
+    // Mowing stripes on the lawn for ground texture/depth
+    for (let gx = -18; gx <= 18; gx += 3) {
+      if (Math.abs(gx) < 4.2) continue;
+      pushBox(buf, gx, 0.012, 0, 1.5, 0.025, 40, [0.26, 0.62, 0.31], 0);
+    }
     // Raised concrete sidewalks flanking the 2 main roads!
     pushBox(buf, 0, 0.03, 0, 6.6, 0.07, 34, [0.76, 0.75, 0.72], 0);
     pushBox(buf, 0, 0.03, 1.2, 34, 0.07, 6.2, [0.76, 0.75, 0.72], 0);
@@ -315,6 +326,7 @@
     // Lush Layered Japanese Street Trees & Flowerbeds!
     const treePts = [[-4.2, 7.6], [4.2, 7.6], [-4.2, -4.5], [4.2, -4.5], [-11.4, 1.2], [11.4, 1.2], [-6.6, 10.6], [6.6, 10.6], [-5.2, -9.8], [5.4, -9.8]];
     for (const [tx, tz] of treePts) {
+      pushBox(buf, tx + 0.35, 0.03, tz + 0.35, 1.7, 0.03, 1.7, [0.10, 0.22, 0.12], 0); // tree shadow
       pushBox(buf, tx, 0.10, tz, 1.05, 0.18, 1.05, [0.58, 0.56, 0.52], 0); // Tree planter curb
       pushBox(buf, tx, 0.82, tz, 0.36, 1.45, 0.36, [0.46, 0.28, 0.16], 0);
       pushBox(buf, tx, 1.88, tz, 1.55, 1.05, 1.55, [0.16, 0.58, 0.24], 0);
@@ -332,6 +344,8 @@
       const matZ  = b.z > 1.2 ? doorZ - 0.55 : doorZ + 0.55;
       const faceDir = b.z > 1.2 ? -1 : 1;
 
+      // Soft contact shadow (offset flat dark slab) grounds the building
+      pushBox(buf, b.x + 0.55, 0.035, b.z + 0.55, b.w + 0.9, 0.03, b.d + 0.9, [0.10, 0.20, 0.12], 0);
       // Foundation concrete plinth + main structure
       pushBox(buf, b.x, 0.10, b.z, b.w + 0.22, 0.20, b.d + 0.22, [0.54, 0.54, 0.56], 0);
       pushBox(buf, b.x, b.h * 0.5, b.z, b.w, b.h, b.d, b.body, 0.03);
@@ -440,6 +454,8 @@
       sprinting: false,
       camZoom: 1.0,
       camYaw: 0,
+      smoothX: -4.6,
+      smoothZ: 4.0,
       walkPhase: 0,
       walking: false,
       onArrive: null,
@@ -494,6 +510,42 @@
         pushRotBox(dynBuf, fx + 0.26, 1.38, fz, 0.48, 1.15, 0.05, wave, 0, fc, 0.65);
       }
 
+      // Sun / moon / stars by time slot (title uses the sunset theme)
+      const slot = mode === 'title' ? 2 : (state.timeSlot % 5);
+      if (slot <= 2) {
+        const sunY = slot === 0 ? 9.5 : slot === 1 ? 13.5 : 7.5;
+        const sunCol = slot === 2 ? [1.0, 0.55, 0.28] : [1.0, 0.92, 0.62];
+        pushBox(dynBuf, -13, sunY, -16, 2.6, 2.6, 0.4, sunCol, 1.5);
+        pushBox(dynBuf, -13, sunY, -16.2, 3.8, 3.8, 0.3, sunCol, 0.45);
+      } else {
+        pushBox(dynBuf, 11, 12.5, -16, 1.7, 1.7, 0.4, [0.96, 0.97, 1.0], 1.25);
+        pushBox(dynBuf, 11.55, 12.85, -15.8, 1.35, 1.35, 0.4, [0.10, 0.10, 0.26], 0.1);
+        for (let si = 0; si < 42; si++) {
+          const sx2 = -17 + ((si * 37) % 35);
+          const sy2 = 8.5 + ((si * 23) % 7);
+          const tw = 0.55 + 0.45 * Math.sin(t * 2.4 + si * 1.7);
+          pushBox(dynBuf, sx2, sy2, -17, 0.14, 0.14, 0.1, [1, 1, 1], 0.9 * tw);
+        }
+      }
+
+      // Ambient particles: petals by day, fireflies at night
+      for (let pi = 0; pi < 26; pi++) {
+        const px2 = -11 + ((pi * 29 + t * (0.55 + (pi % 5) * 0.13)) % 22);
+        const pz2 = -9 + ((pi * 17) % 19);
+        const py2 = 0.7 + ((pi * 13) % 10) * 0.28 + Math.sin(t * 1.8 + pi * 2.1) * 0.22;
+        if (slot >= 3) {
+          const glow = 0.5 + 0.5 * Math.sin(t * 3.1 + pi * 1.9);
+          pushBox(dynBuf, px2, py2, pz2, 0.09, 0.09, 0.09, [0.85, 1.0, 0.45], 0.4 + glow * 1.1);
+        } else {
+          pushRotBox(dynBuf, px2, py2, pz2, 0.16, 0.05, 0.11, t * 0.9 + pi, Math.sin(t * 2.2 + pi) * 0.7,
+            pi % 3 ? [1.0, 0.72, 0.82] : [1.0, 0.95, 0.98], 0.35);
+        }
+      }
+      // Pulsing neon glow slabs on the two night-life buildings
+      const neonPulse = 0.85 + Math.sin(t * 3.4) * 0.35;
+      pushBox(dynBuf, -7.5, 3.8, -0.38, 3.3, 0.55, 0.10, [1.0, 0.22, 0.58], neonPulse);
+      pushBox(dynBuf, -8.2, 4.1, -6.72, 2.5, 0.5, 0.10, [1.0, 0.16, 0.32], 1.15 - neonPulse * 0.35);
+
       // Drifting Fluffy 3D Clouds in the Sky!
       for (let c = 0; c < 4; c++) {
         const cx = ((t * 0.85 + c * 9.5) % 36) - 18;
@@ -508,6 +560,7 @@
         const cz = car.axis === 'z' ? car.pos : car.lane;
         const dir = Math.sign(car.speed) || 1;
         const sx = car.axis === 'x' ? 1.65 : 0.90, sz = car.axis === 'z' ? 1.65 : 0.90;
+        pushBox(dynBuf, cx + 0.22, 0.10, cz + 0.22, sx + 0.35, 0.03, sz + 0.35, [0.08, 0.09, 0.11], 0);
         pushBox(dynBuf, cx, 0.34, cz, sx, 0.44, sz, car.col, 0.10);
         pushBox(dynBuf, cx, 0.66, cz, sx * 0.64, 0.30, sz * 0.72, [0.76, 0.88, 0.98], 0.35);
         // Dark wheels
@@ -527,6 +580,7 @@
         const nx = n.axis === 'x' ? n.pos : n.lane;
         const nz = n.axis === 'z' ? n.pos : n.lane;
         const nb = Math.abs(Math.sin(t * 7 + n.pos)) * 0.12;
+        pushBox(dynBuf, nx + 0.14, 0.09, nz + 0.14, 0.62, 0.03, 0.52, [0.10, 0.16, 0.10], 0);
         pushBox(dynBuf, nx, 0.42 + nb * 0.4, nz, 0.36, 0.48, 0.30, [0.18, 0.22, 0.30], 0);
         pushBox(dynBuf, nx, 0.90 + nb, nz, 0.48, 0.52, 0.34, n.top, 0.12);
         pushBox(dynBuf, nx, 1.36 + nb, nz, 0.42, 0.40, 0.42, [0.98, 0.85, 0.72], 0.08);
@@ -538,6 +592,11 @@
       const bob = state.walking ? Math.abs(Math.sin(state.walkPhase * 13)) * 0.20 : Math.sin(state.time * 3.2) * 0.04;
       const sw = state.walking ? Math.sin(state.walkPhase * 13) * 0.25 : 0;
       const jx = state.junX, jz = state.junZ;
+      // Player blob shadow + golden locator ring so Junchan never gets lost
+      pushBox(dynBuf, jx + 0.16, 0.095, jz + 0.16, 0.95, 0.03, 0.80, [0.08, 0.12, 0.08], 0);
+      const ringPulse = 1.25 + Math.sin(t * 4.2) * 0.10;
+      pushBox(dynBuf, jx, 0.10, jz, ringPulse, 0.025, 0.10, [1.0, 0.84, 0.25], 0.9);
+      pushBox(dynBuf, jx, 0.10, jz, 0.10, 0.025, ringPulse, [1.0, 0.84, 0.25], 0.9);
       pushBox(dynBuf, jx - 0.18, 0.10 + Math.max(0, sw) * 0.25, jz + sw * 0.45, 0.24, 0.18, 0.34, ac.shoe, 0.08);
       pushBox(dynBuf, jx + 0.18, 0.10 + Math.max(0, -sw) * 0.25, jz - sw * 0.45, 0.24, 0.18, 0.34, ac.shoe, 0.08);
       pushBox(dynBuf, jx - 0.18, 0.26 + Math.max(0, sw) * 0.25, jz + sw * 0.40, 0.20, 0.18, 0.20, ac.sock, 0.12);
@@ -633,12 +692,18 @@
         const b = BUILDINGS[i];
         const pt = projectToScreen(mvp, b.x, b.h + 1.15, b.z, cssW, cssH);
         const el = kids[i];
-        if (!pt || pt.x < -30 || pt.x > cssW + 30 || pt.y < -15 || pt.y > cssH + 15) {
+        if (!pt) {
           el.style.opacity = '0'; el.style.pointerEvents = 'none';
         } else {
-          el.style.opacity = '1'; el.style.pointerEvents = 'auto';
-          el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
-          el.classList.toggle('near', state.nearestBldg && state.nearestBldg.id === b.id);
+          const isNear = state.nearestBldg && state.nearestBldg.id === b.id;
+          const lx = Math.max(52, Math.min(cssW - 52, pt.x));
+          const ly = Math.max(26, Math.min(cssH - 30, pt.y));
+          const fade = isNear ? 1 : Math.max(0.45, Math.min(1, 16 / Math.max(8, pt.d)));
+          const scale = isNear ? 1.08 : Math.max(0.78, Math.min(1, 14 / Math.max(9, pt.d)));
+          el.style.opacity = String(fade); el.style.pointerEvents = 'auto';
+          el.style.zIndex = isNear ? '6' : '2';
+          el.style.transform = `translate3d(${lx.toFixed(1)}px, ${ly.toFixed(1)}px, 0) translate(-50%, -50%) scale(${scale.toFixed(2)})`;
+          el.classList.toggle('near', !!isNear);
         }
       }
       // Update bottom-right "🚪 Enter [Building]!" Action Button!
@@ -675,9 +740,13 @@
       } else {
         // Orbitable & Zoomable Cozy Follow Camera (Mouse Wheel + Right-Drag on PC!)
         const zMult = state.camZoom * (isWide ? 1.08 : 1.0);
-        const dist = 10.6 * zMult;
-        const camH = 10.6 * zMult;
-        const cx = state.junX * 0.85, cz = state.junZ * 0.85;
+        const dist = 11.4 * zMult;
+        const camH = 9.2 * zMult;
+        // Smooth follow (frame-rate independent-ish) keeps Junchan readable
+        const followK = Math.min(1, dt * 5.5);
+        state.smoothX += (state.junX - state.smoothX) * followK;
+        state.smoothZ += (state.junZ - state.smoothZ) * followK;
+        const cx = state.smoothX * 0.88, cz = state.smoothZ * 0.88;
         const eye = [
           cx - Math.sin(state.camYaw) * dist,
           camH,
@@ -737,7 +806,7 @@
       },
       setJoystick(dx, dy) { state.joyX = dx; state.joyY = dy; },
       setKeys(kx, ky, sprint) { state.keyX = kx; state.keyY = ky; state.sprinting = !!sprint; },
-      adjustZoom(delta) { state.camZoom = Math.max(0.62, Math.min(1.55, state.camZoom + delta)); },
+      adjustZoom(delta) { state.camZoom = Math.max(0.72, Math.min(1.55, state.camZoom + delta)); },
       adjustYaw(delta) { state.camYaw += delta; }
     };
   }

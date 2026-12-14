@@ -1823,7 +1823,7 @@
     let racing = false;
     let gateOpen = 0;
     let goalFlash = 0;
-    let speedMult = 1; // 1x = ~2 min authentic 2-lap race!
+    let speedMult = 2; // default 2x (~1 min); 1x = ~2 min authentic 2-lap race!
     let camMode = 'auto'; // auto | closeup | aerial
     let rafId = null;
     let idleRafId = null;
@@ -2042,7 +2042,7 @@
                   ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
                   <button class="mg-btn red" id="hBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
                 </div>
-                <button class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})</button>
+                <button class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
               </div>
             </div>
           </div>
@@ -2092,7 +2092,7 @@
         });
         const sBtn = body.querySelector('#hSpdBtn');
         if (sBtn) sBtn.addEventListener('click', () => {
-          speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
+          speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : speedMult === 4 ? 8 : 1;
           sBtn.textContent = `⏩${speedMult}×`;
         });
 
@@ -2104,7 +2104,10 @@
         const sendYajiBtn = body.querySelector('#hSendYajiBtn');
         const customYajiIn = body.querySelector('#hCustomYaji');
         if (sendYajiBtn && customYajiIn) {
-          const doSend = () => { if (customYajiIn.value.trim()) { fireHorseYaji(customYajiIn.value); customYajiIn.value = ''; } };
+          const doSend = () => {
+            if (customYajiIn.value.trim()) { fireHorseYaji(customYajiIn.value); customYajiIn.value = ''; }
+            else { rpg.showToast('📣 ヤジを入力してから送信！'); customYajiIn.focus(); }
+          };
           sendYajiBtn.addEventListener('click', doSend);
           customYajiIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSend(); });
         }
@@ -2538,7 +2541,7 @@
     let betYen = 1000;
     let racing = false;
     let goalFlash = 0;
-    let speedMult = 1; // 1x = ~2 min authentic 2-lap boat race!
+    let speedMult = 2; // default 2x (~1 min); 1x = ~2 min authentic 2-lap boat race!
     let camMode = 'auto';
     let rafId = null;
     let idleRafId = null;
@@ -2758,7 +2761,7 @@
                   ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} bBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
                   <button class="mg-btn red" id="bBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
                 </div>
-                <button class="mg-btn cyan" id="boatStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🌊 ${meta.label} 舟券購入＆2周レース発走!! (-¥${betYen.toLocaleString()})</button>
+                <button class="mg-btn cyan" id="boatStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🌊 ${meta.label} 舟券購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
               </div>
             </div>
           </div>
@@ -2807,7 +2810,7 @@
         });
         const sBtn = body.querySelector('#bSpdBtn');
         if (sBtn) sBtn.addEventListener('click', () => {
-          speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : 1;
+          speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : speedMult === 4 ? 8 : 1;
           sBtn.textContent = `⏩${speedMult}×`;
         });
 
@@ -2819,7 +2822,10 @@
         const sendBBtn = body.querySelector('#bSendYajiBtn');
         const customBIn = body.querySelector('#bCustomYaji');
         if (sendBBtn && customBIn) {
-          const doSend = () => { if (customBIn.value.trim()) { fireBoatYaji(customBIn.value); customBIn.value = ''; } };
+          const doSend = () => {
+            if (customBIn.value.trim()) { fireBoatYaji(customBIn.value); customBIn.value = ''; }
+            else { rpg.showToast('📣 ヤジを入力してから送信！'); customBIn.focus(); }
+          };
           sendBBtn.addEventListener('click', doSend);
           customBIn.addEventListener('keydown', (e) => { if (e.key === 'Enter') doSend(); });
         }
@@ -3408,7 +3414,7 @@
 
     let poker3d = null;
     rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
-      let statusMsg = '🌹 ようこそ順ちゃん。今夜は3D絵合わせポーカー・バカラ・BJで一攫千金だ…';
+      let statusMsg = '🌹 ようこそ順ちゃん。今夜は3D絵合わせポーカー・バカラ・BJで一攫千金だ…（遊んで退店すると⏰約4時間・HP-10）';
       let lastProjectedPlayer = [];
 
       const syncCasinoBgm = () => {
