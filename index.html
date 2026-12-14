@@ -3361,6 +3361,31 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 @media (prefers-reduced-motion: reduce) { .ds-card-btn { transition: none; } }
 
 
+/* Showdown: both hands as readable picture cards */
+.ds-showdown { display: flex; flex-direction: column; gap: 5px; }
+.ds-show-row {
+  border-radius: 10px; padding: 6px 8px;
+  background: rgba(2,20,10,0.55); border: 1.5px solid rgba(255,255,255,0.18);
+}
+.ds-show-row.win { border-color: #facc15; box-shadow: 0 0 14px rgba(250,204,21,0.45); background: rgba(66,42,2,0.55); }
+.ds-show-label { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 900; color: #e7f6ec; margin-bottom: 4px; }
+.ds-show-label strong { color: #fde047; font-size: 13px; }
+.ds-win-badge { background: #facc15; color: #713f12; border-radius: 99px; padding: 0 8px; font-size: 10px; }
+.ds-show-cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.ds-mini-card {
+  min-height: 52px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-size: 27px; color: var(--sym-col);
+  background:
+    repeating-linear-gradient(45deg, color-mix(in srgb, var(--sym-col) 15%, transparent) 0 2px, transparent 2px 8px),
+    linear-gradient(165deg, #ffffff, var(--sym-bg) 70%);
+  border: 2px solid var(--sym-rim);
+  box-shadow: inset 0 0 0 2.5px #fff, 0 3px 8px rgba(0,0,0,0.4);
+  opacity: 0.82;
+}
+.ds-mini-card.paired { opacity: 1; border-color: #facc15; box-shadow: inset 0 0 0 2.5px #fff, 0 0 12px rgba(250,204,21,0.75); transform: translateY(-2px); }
+.ds-vs { text-align: center; font-size: 13.5px; font-weight: 900; color: #fff7cc; text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+
+
 .drawer-backdrop { z-index: 132 !important; }
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
@@ -17989,6 +18014,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
                 ctx.scale(absC, 1);
                 drawPkSymbolVector(ctx, card.sym, Math.min(pr.halfW, pr.halfH) * 0.72);
                 ctx.restore();
+                ctx.save();
+                ctx.font = `${Math.round(Math.min(w, h) * 0.52)}px sans-serif`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 2;
+                ctx.fillText(sym.icon, 0, -h * 0.06);
+                ctx.restore(); ctx.textBaseline = 'alphabetic';
                 // Corner rank stars / badge
                 if (absC > 0.55) {
                   ctx.fillStyle = sym.col; ctx.font = '900 8px sans-serif'; ctx.textAlign = 'center';
@@ -18245,6 +18276,23 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               <button class="mg-btn green" id="pkDrawBtn">${swapCnt > 0 ? `🔄 ${swapCnt}枚交換して勝負!!` : '✊ そのまま勝負!!'}</button>
             </div>
           ` : `
+            ${pkPhase === 'showdown' && pkDealerCards.length === 5 && pkPlayerCards.length === 5 ? (() => {
+              const pEv = evalPkHand(pkPlayerCards), dEv = evalPkHand(pkDealerCards);
+              const cmp = comparePkHands(pEv, dEv);
+              const row = (cards, ev, label, win) => `
+                <div class="ds-show-row ${win ? 'win' : ''}">
+                  <div class="ds-show-label">${label}<strong>${ev.name}</strong>${win ? '<span class="ds-win-badge">WIN</span>' : ''}</div>
+                  <div class="ds-show-cards">${cards.map(c => { const sy = PK_SYMS[c.sym]; return `
+                    <span class="ds-mini-card ${ev.pairedSyms.has(c.sym) ? 'paired' : ''}"
+                      style="--sym-col:${sy.col};--sym-bg:${sy.bg};--sym-rim:${sy.rim};" title="${sy.name}">${sy.icon}</span>`; }).join('')}
+                  </div>
+                </div>`;
+              return `<div class="ds-showdown">
+                ${row(pkDealerCards, dEv, '🎩 ジュイージ', cmp < 0)}
+                <div class="ds-vs">${cmp > 0 ? '🎉 順ちゃんの勝ち！' : cmp < 0 ? '💀 ジュイージの勝ち…' : '🤝 引き分け'}</div>
+                ${row(pkPlayerCards, pEv, '🧑 順ちゃん', cmp > 0)}
+              </div>`;
+            })() : ''}
             <button class="mg-btn gold" id="pkDealBtn" style="padding:11px;font-size:13px;" ${busy ? 'disabled' : ''}>
               ${busy ? '🃏 カード演出中…' : `🍄 3Dディール開始 (1枚 ¥${pkCoinUnit.toLocaleString()})`}
             </button>

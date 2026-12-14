@@ -3530,6 +3530,12 @@
                 ctx.scale(absC, 1);
                 drawPkSymbolVector(ctx, card.sym, Math.min(pr.halfW, pr.halfH) * 0.72);
                 ctx.restore();
+                ctx.save();
+                ctx.font = `${Math.round(Math.min(w, h) * 0.52)}px sans-serif`;
+                ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+                ctx.shadowColor = 'rgba(0,0,0,0.35)'; ctx.shadowBlur = 3; ctx.shadowOffsetY = 2;
+                ctx.fillText(sym.icon, 0, -h * 0.06);
+                ctx.restore(); ctx.textBaseline = 'alphabetic';
                 // Corner rank stars / badge
                 if (absC > 0.55) {
                   ctx.fillStyle = sym.col; ctx.font = '900 8px sans-serif'; ctx.textAlign = 'center';
@@ -3786,6 +3792,23 @@
               <button class="mg-btn green" id="pkDrawBtn">${swapCnt > 0 ? `🔄 ${swapCnt}枚交換して勝負!!` : '✊ そのまま勝負!!'}</button>
             </div>
           ` : `
+            ${pkPhase === 'showdown' && pkDealerCards.length === 5 && pkPlayerCards.length === 5 ? (() => {
+              const pEv = evalPkHand(pkPlayerCards), dEv = evalPkHand(pkDealerCards);
+              const cmp = comparePkHands(pEv, dEv);
+              const row = (cards, ev, label, win) => `
+                <div class="ds-show-row ${win ? 'win' : ''}">
+                  <div class="ds-show-label">${label}<strong>${ev.name}</strong>${win ? '<span class="ds-win-badge">WIN</span>' : ''}</div>
+                  <div class="ds-show-cards">${cards.map(c => { const sy = PK_SYMS[c.sym]; return `
+                    <span class="ds-mini-card ${ev.pairedSyms.has(c.sym) ? 'paired' : ''}"
+                      style="--sym-col:${sy.col};--sym-bg:${sy.bg};--sym-rim:${sy.rim};" title="${sy.name}">${sy.icon}</span>`; }).join('')}
+                  </div>
+                </div>`;
+              return `<div class="ds-showdown">
+                ${row(pkDealerCards, dEv, '🎩 ジュイージ', cmp < 0)}
+                <div class="ds-vs">${cmp > 0 ? '🎉 順ちゃんの勝ち！' : cmp < 0 ? '💀 ジュイージの勝ち…' : '🤝 引き分け'}</div>
+                ${row(pkPlayerCards, pEv, '🧑 順ちゃん', cmp > 0)}
+              </div>`;
+            })() : ''}
             <button class="mg-btn gold" id="pkDealBtn" style="padding:11px;font-size:13px;" ${busy ? 'disabled' : ''}>
               ${busy ? '🃏 カード演出中…' : `🍄 3Dディール開始 (1枚 ¥${pkCoinUnit.toLocaleString()})`}
             </button>
