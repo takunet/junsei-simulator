@@ -989,6 +989,8 @@
   const SOFT_GUIDES = [
     [/黒薔薇|カジノ/, 'casino', '🃏 裏カジノの遊び方',
       '絵合わせポーカーは同じ絵柄をそろえるゲーム。配られた5枚から<b>交換したいカードをタップ</b>して勝負します。ペアになっている絵柄は残すのが基本。迷ったら「おすすめ交換」をどうぞ。BJは21に近づける、バカラは9に近い方に賭けるゲームです。遊んで退店すると約4時間進みます。'],
+    [/ゲームセンター/, 'center', '🕹️ ゲームセンターの遊び方',
+      'メダルは100枚¥1,000で購入、景品交換は10枚=¥50。<b>メダルプッシャー</b>は画面をタップした場所にメダルが落ち、プッシャーが山を押して手前に落ちた分が払い出し。ボールが落ちるとルーレットボーナス。スマートボールは強さを決めて発射、音ゲーは判定ラインでタップ（D/F/J/K）。遊んで退店すると約4時間進みます。'],
     [/競馬/, 'horse', '🏇 競馬の遊び方',
       'まず券種（単勝＝1着当てが一番シンプル）と金額を選び、馬をタップして購入＆発走。◎は本命、○は対抗の印です。倍率が高いほど当たりにくく、配当は大きい。レースは右上の⏩で最大8倍速にできます。'],
     [/競艇/, 'boat', '🚤 競艇の遊び方',
@@ -1896,6 +1898,11 @@
       closeHam();
       if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('casino_poker');
       travelTo('🃏', '裏カジノ『黒薔薇』', () => { if (window.__JUN_GAMBLE) window.__JUN_GAMBLE.openCasino(); }, 'locCasino');
+    });
+    const locCenter = document.getElementById('locCenter');
+    if (locCenter) locCenter.addEventListener('click', () => {
+      closeHam();
+      travelTo('🕹️', 'ドパミンゲームセンター', () => { if (window.__JUN_CENTER) window.__JUN_CENTER.openCenter(); }, 'locCenter');
     });
     document.getElementById('locHalows').addEventListener('click', () => {
       closeHam();

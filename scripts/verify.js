@@ -14,7 +14,7 @@ const a = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const b = fs.readFileSync(path.join(root, 'junsei-simulator.html'), 'utf8');
 check('generated files identical', a === b);
 check('generated size sane (>500KB)', a.length > 500000);
-for (const marker of ['Junsei', 'nextActionHint', '返済マイルストーン', 'toastQueue', 'junSub', 'END 12', 'autoPausedNoBalls', 'tulipOpen', 'halowsScan', 'FEVER', 'soft-guide', 'pkAssistBtn', 'pc-corner']) {
+for (const marker of ['Junsei', 'nextActionHint', '返済マイルストーン', 'toastQueue', 'junSub', 'END 12', 'autoPausedNoBalls', 'tulipOpen', 'halowsScan', 'FEVER', 'soft-guide', 'pkAssistBtn', 'pc-corner', '__JUN_CENTER', 'MEDAL PUSHER', 'DOPA BEAT', 'locCenter']) {
   check(`marker: ${marker}`, a.includes(marker));
 }
 check('no duplicate END 1 label', !/END 1[^0-9]/.test(a.split('EXTRA_ENDINGS')[1] || ''));

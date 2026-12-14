@@ -12,6 +12,7 @@ const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
 const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
 const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
 const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
+const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
 const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
 
 // 1. Page title (unified to Junsei Simulator)
@@ -189,6 +190,11 @@ const rpgMarkup = `
           <div class="loc-title">裏カジノ『黒薔薇』</div>
           <div class="loc-desc">3D絵合わせポーカー/BJ</div>
         </button>
+        <button class="loc-card" id="locCenter" style="border-color:rgba(167,139,250,0.55);">
+          <div class="loc-head"><span class="loc-ico">🕹️🪙</span><span class="loc-tag open">NEW OPEN</span></div>
+          <div class="loc-title">ドパミンゲームセンター</div>
+          <div class="loc-desc">メダル/スマートボール/音ゲー/クレーン/ホッケー</div>
+        </button>
         <button class="loc-card" id="locKoban" style="border-color:rgba(248,113,113,0.45);">
           <div class="loc-head"><span class="loc-ico">🚔</span><span class="loc-tag open">24時間警戒</span></div>
           <div class="loc-title">ドパ交番</div>
@@ -352,7 +358,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${lifeJs}\n\nwindow.__JUN_RPG.initHub();`
+  `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\nwindow.__JUN_RPG.initHub();`
 );
 
 const outPath = path.join(ROOT, 'index.html');
