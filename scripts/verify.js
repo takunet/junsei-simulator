@@ -25,6 +25,12 @@ check('future save protection', a.includes('新しい形式のセーブを保護
 check('manual save slots', a.includes('SAVE_SLOTS_KEY') && a.includes('function saveToSlot(slotId)') && a.includes('function loadFromSlot(slotId)'));
 check('local diagnostics', a.includes("addEventListener('unhandledrejection'") && a.includes('function getDiagnostics()'));
 check('manual save UI', a.includes('手動セーブスロット（3枠）'));
+const design = fs.readFileSync(path.join(root, 'src', 'design_system.css'), 'utf8');
+const builder = fs.readFileSync(path.join(root, 'src', 'build.js'), 'utf8');
+check('design system stylesheet exists', design.includes('--ui-surface-raised') && design.includes('.rpg-nav-btn'));
+check('design system is bundled', builder.includes("design_system.css") && a.includes('--ui-surface-raised'));
+check('responsive UI tokens', design.includes('@media (max-width: 380px)') && design.includes('prefers-reduced-motion'));
+
 
 check('no duplicate END 1 label', !/END 1[^0-9]/.test(a.split('EXTRA_ENDINGS')[1] || ''));
 console.log(fail ? `VERIFY_FAIL (${fail})` : 'VERIFY_OK');
