@@ -44,6 +44,7 @@ jobs:
         run: |
           node scripts/checker.cjs
           node scripts/avatar-mesh.cjs
+          node scripts/town-render-quality.cjs
 
       - name: Run offline browser regressions
         run: |

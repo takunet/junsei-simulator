@@ -298,13 +298,14 @@
     return canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts) || null;
   }
 
-  function syncCanvasSize(canvas) {
+  function syncCanvasSize(canvas, resolution = 1) {
     const rect = canvas.getBoundingClientRect();
     const cw = rect.width || canvas.clientWidth;
     const ch = rect.height || canvas.clientHeight;
     if (cw < 16 || ch < 16) return null;
     const maxDpr = cw >= 700 ? 2.5 : 2.0;
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const nativeDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const dpr = Math.max(Math.min(nativeDpr, cw <= 600 ? 1 : .70), nativeDpr * resolution);
     const w = Math.max(1, Math.round(cw * dpr));
     const h = Math.max(1, Math.round(ch * dpr));
     if (canvas.width !== w || canvas.height !== h) {
@@ -977,9 +978,35 @@
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
+  // Change only the town canvas backing store. CSS size, pointer coordinates,
+  // signs, labels and the simulation time step all remain independent.
+  function streetResolution() {
+    const levels = [1, .85, .72];
+    let last = NaN, level = 0, n = 0, slow = 0, smooth = 0, steady = 0;
+    return now => {
+      const delta = now - last;
+      last = now;
+      if (!Number.isFinite(delta) || delta <= 0 || delta >= 500) {
+        n = slow = smooth = steady = 0;
+        return levels[level];
+      }
+      n++;
+      if (delta > 35) slow++;
+      if (delta < 21) smooth++;
+      if (n === 24) {
+        steady = smooth >= 22 ? steady + 1 : 0;
+        if (slow >= 15 && level < levels.length - 1) { level++; steady = 0; }
+        else if (steady >= 5 && level > 0) { level--; steady = 0; }
+        n = slow = smooth = 0;
+      }
+      return levels[level];
+    };
+  }
+
   // ===== TOWN 3D RENDERER (Title Cinematic + Living Japanese 3D Street!) =====
   function createTownRenderer(canvas, mode = 'town') {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const sampleResolution = streetResolution();
     let pavementKey = '', calendarKey = '', neighbors = [];
     let frameVertices = new Float32Array(0);
     // Navigation can use the state immediately. The static title and indoor
@@ -1313,9 +1340,10 @@
       }
     }
 
-    function render(dt) {
+    function render(dt, now) {
       step(dt);
-      const sz = syncCanvasSize(canvas);
+      const resolution = mode === 'town' && gl && L ? sampleResolution(now) : 1;
+      const sz = syncCanvasSize(canvas, resolution);
       if (!sz) return;
       if (gl === undefined) prepareStreet();
       const { w, h, aspect } = sz;
@@ -2601,7 +2629,7 @@
               const s = window.__JUN_CORE.getSave();
               if (s && s.rpg) townRenderer.state.timeSlot = s.rpg.timeSlot || 0;
             }
-            townRenderer.render(dt);
+            townRenderer.render(dt, now);
           }
         }
         rafId = requestAnimationFrame(loop);

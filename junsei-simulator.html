@@ -14375,13 +14375,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts) || null;
   }
 
-  function syncCanvasSize(canvas) {
+  function syncCanvasSize(canvas, resolution = 1) {
     const rect = canvas.getBoundingClientRect();
     const cw = rect.width || canvas.clientWidth;
     const ch = rect.height || canvas.clientHeight;
     if (cw < 16 || ch < 16) return null;
     const maxDpr = cw >= 700 ? 2.5 : 2.0;
-    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const nativeDpr = Math.min(window.devicePixelRatio || 1, maxDpr);
+    const dpr = Math.max(Math.min(nativeDpr, cw <= 600 ? 1 : .70), nativeDpr * resolution);
     const w = Math.max(1, Math.round(cw * dpr));
     const h = Math.max(1, Math.round(ch * dpr));
     if (canvas.width !== w || canvas.height !== h) {
@@ -15054,9 +15055,35 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     gl.generateMipmap(gl.TEXTURE_2D);
   }
 
+  // Change only the town canvas backing store. CSS size, pointer coordinates,
+  // signs, labels and the simulation time step all remain independent.
+  function streetResolution() {
+    const levels = [1, .85, .72];
+    let last = NaN, level = 0, n = 0, slow = 0, smooth = 0, steady = 0;
+    return now => {
+      const delta = now - last;
+      last = now;
+      if (!Number.isFinite(delta) || delta <= 0 || delta >= 500) {
+        n = slow = smooth = steady = 0;
+        return levels[level];
+      }
+      n++;
+      if (delta > 35) slow++;
+      if (delta < 21) smooth++;
+      if (n === 24) {
+        steady = smooth >= 22 ? steady + 1 : 0;
+        if (slow >= 15 && level < levels.length - 1) { level++; steady = 0; }
+        else if (steady >= 5 && level > 0) { level--; steady = 0; }
+        n = slow = smooth = 0;
+      }
+      return levels[level];
+    };
+  }
+
   // ===== TOWN 3D RENDERER (Title Cinematic + Living Japanese 3D Street!) =====
   function createTownRenderer(canvas, mode = 'town') {
     const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const sampleResolution = streetResolution();
     let pavementKey = '', calendarKey = '', neighbors = [];
     let frameVertices = new Float32Array(0);
     // Navigation can use the state immediately. The static title and indoor
@@ -15390,9 +15417,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
     }
 
-    function render(dt) {
+    function render(dt, now) {
       step(dt);
-      const sz = syncCanvasSize(canvas);
+      const resolution = mode === 'town' && gl && L ? sampleResolution(now) : 1;
+      const sz = syncCanvasSize(canvas, resolution);
       if (!sz) return;
       if (gl === undefined) prepareStreet();
       const { w, h, aspect } = sz;
@@ -16678,7 +16706,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               const s = window.__JUN_CORE.getSave();
               if (s && s.rpg) townRenderer.state.timeSlot = s.rpg.timeSlot || 0;
             }
-            townRenderer.render(dt);
+            townRenderer.render(dt, now);
           }
         }
         rafId = requestAnimationFrame(loop);
@@ -26740,7 +26768,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       case 'kitchen': return `
         <section class="port-board"><div class="port-title"><b>冷蔵庫　${v.stock}/${marketCapacity}</b><span>魚かご ${fishCount(s)}/6</span></div>
           <div class="port-shelf">${pantry.map((p,i)=>`<span style="--food:${p.color}">${['ご飯','たまご','レモン','わけぎ'][i]} <b>${d.stock[i]}</b></span>`).join('')}</div>
-          <p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p></section>
+          ${v.stock===marketCapacity?`<p>冷蔵庫が満杯です。料理するか、食材を1点手放すと空きができます。</p>
+            ${pantry.map((item,i)=>d.stock[i]?`<button id="port-drop-${i}">${item.name}を1点手放す（確認へ）</button>`:'').join('')}`
+            :`<p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p>`}</section>
         <section class="port-board"><div class="port-title"><b>今日の一皿</b><span>HP ${int(s.rpg.hp,100)}　・　${v.hunger}</span></div>
           <p>${d.cooked===s.day?'今日はもう自炊しました。次は明日の朝。':'自炊は1日1回。時間はそのまま。魚はかごの先頭から使います。'}</p>
           ${recipes.map((m,i)=>`<div class="port-row">
@@ -26811,6 +26841,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         const rent=7-((s.day-1)%7);
         const quote=prompt?.item;
         const move=prompt?.move;
+        const drop=prompt?.drop;
         el.innerHTML=`
           ${nav(id)}
           <div class="port-date"><b>DAY ${int(s.day,1e8)}　${c.season}・${c.weekday}曜　${c.weather}</b><span>${hub.TIME_SLOTS[s.rpg.timeSlot].label}</span></div>
@@ -26821,6 +26852,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             <p>${quote.unit?'冷蔵庫に'+quote.unit+'分入ります。':'購入後に置く場所を選べます。'}購入後の返品はできません。</p>
             <button class="port-yes" id="port-confirm">${money(quote.price)}で購入する</button>
             <button id="port-cancel">やめる</button></section>`
+            :drop!==undefined?`<section class="port-board port-confirm" aria-labelledby="port-quote">
+              <h3 id="port-quote" tabindex="-1" aria-describedby="port-drop-warning">${pantry[drop].name}を1点手放しますか？</h3>
+              <p id="port-drop-warning">残り${d.stock[drop]-1}点になります。元に戻せません。返金はありません。</p>
+              <button id="port-cancel">やめる</button>
+              <button id="port-drop-confirm" aria-describedby="port-drop-warning">1点手放す（返金なし）</button></section>`
             :move!==undefined?`<section class="port-board port-flat">${studio(s,d)}
               <h3 id="port-quote" tabindex="-1">${goods[move].name}をどこに置く？</h3>
               <p>先に置いていたものは収納に戻ります。</p>
@@ -26865,6 +26901,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         bind('fish',()=>go('locQuay'));
         bind('work',()=>window.__JUN_LIFE.openHalowsShift());
         bind('cancel',()=>paint('',null,prompt.origin));
+        pantry.forEach((item,i)=>bind('drop-'+i,()=>{
+          if (sum(d.stock)===marketCapacity && d.stock[i]) paint('',{drop:i,origin:'port-drop-'+i});
+        }));
+        bind('drop-confirm',()=>{
+          if (sum(d.stock)!==marketCapacity || !d.stock[drop]) return;
+          d.stock[drop]--;
+          const note=pantry[drop].name+'を1点手放した。';
+          save(note+'冷蔵庫に空きができました。',note);
+        });
         const catalog=[...pantry,...goods];
         catalog.forEach((item,i)=>bind('buy-'+i,()=>{
           if (wallet>=item.price && available(s,d,i)) paint('',{item,i,origin:'port-buy-'+i});
