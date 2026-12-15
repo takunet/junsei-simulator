@@ -977,7 +977,7 @@
   //    ③ 📦 棚の前出し(フェイスアップ)＆期限切れ撤去
   //    ④ 📢 スーパーあるある4連発 (売場案内・タイムセール・店長巡回・カート回収)
   // =========================================================
-  function openHalowsShift() {
+  function openHalowsShift(department, marketStation) {
     const { core, rpg } = getCtx();
     const s = core.getSave();
     const r = rpg.ensureRpgState(s);
@@ -990,8 +990,9 @@
       { id: 'aruaru', ico: '📢', name: 'あるある4連発', sub: '売場案内・呼び込み・巡回' }
     ];
 
-    let mode = 'seal';
+    let mode = MODES.some(m => m.id === department) ? department : 'seal';
     let active = false;
+    let workBackdrop = null;
     let timeLeft = 35.0;
     let fever = false;
     let actionCd = 0;
@@ -1144,7 +1145,9 @@
       };
 
       const renderShell = () => {
+        workBackdrop = window.__JUN_MARKET?.shiftView?.(mode, isNight) || null;
         body.innerHTML = `
+          ${marketStation != null && window.__JUN_MARKET ? '<button type="button" class="mg-btn dark" id="hMarketBack">← 売場に戻る</button>' : ''}
           <!-- 4種のバイト体験モード切替タブ -->
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;" id="hModeTabs">
             ${MODES.map(m => `
@@ -1170,6 +1173,7 @@
           <div id="hControlsBox" style="display:flex;flex-direction:column;gap:6px;"></div>
         `;
 
+        body.querySelector('#hMarketBack')?.addEventListener('click', () => { if (!active) window.__JUN_MARKET.open(marketStation); });
         body.querySelectorAll('.hModeBtn').forEach(btn => btn.addEventListener('click', () => {
           if (active) return;
           mode = btn.dataset.m;
@@ -1225,6 +1229,8 @@
       };
 
       const renderControls = () => {
+        const marketBack = body.querySelector('#hMarketBack');
+        if (marketBack) marketBack.disabled = active;
         const box = body.querySelector('#hControlsBox');
         if (!box) return;
         // Preserve the player's current action, but never steal focus from another panel.
@@ -1472,12 +1478,18 @@
           if (shake > 0.2) { c.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.84; }
           c.clearRect(-12, -12, 384, 220);
 
-          // Warm bright Japanese Supermarket interior background!
+          // Department backdrop is sampled once from the walkable floor.
+          // The timing windows and touch regions are independent of the art.
           const bg = c.createLinearGradient(0, 0, 0, 196);
-          bg.addColorStop(0, '#31254d'); bg.addColorStop(1, '#151226');
+          if (workBackdrop) {
+            c.drawImage(workBackdrop, 0, 0, 360, 196);
+            bg.addColorStop(0, 'rgba(17,45,38,.34)'); bg.addColorStop(1, 'rgba(11,34,30,.55)');
+          } else {
+            bg.addColorStop(0, '#283c35'); bg.addColorStop(1, '#142a27');
+          }
           c.fillStyle = bg; c.fillRect(0, 0, 360, 196);
-          c.fillStyle = '#fb923c'; c.fillRect(0, 0, 360, 24);
-          c.fillStyle = '#111827'; c.font = '900 11px sans-serif'; c.textAlign = 'center';
+          c.fillStyle = '#244f42'; c.fillRect(0, 0, 360, 24);
+          c.fillStyle = '#ffe8b6'; c.font = '900 11px sans-serif'; c.textAlign = 'center';
           const headerTxt = mode === 'seal' ? '🏷️ 19:00 惣菜コーナー — 半額シール攻防戦!!'
             : mode === 'regi' ? '📠 ハローズ1番レジ — 爆速スキャン＆あるある接客'
               : mode === 'shelf' ? '📦 乳製品・飲料コーナー — 前出し＆賞味期限チェック'
@@ -1486,8 +1498,10 @@
 
           if (mode === 'seal') {
             // 3 Refrigerated Deli Shelf Trays!
-            c.fillStyle = '#1e293b'; c.fillRect(10, 36, 340, 82);
-            c.strokeStyle = '#fb923c'; c.lineWidth = 2; c.strokeRect(10, 36, 340, 82);
+            const caseTint = c.createLinearGradient(0, 36, 0, 118);
+            caseTint.addColorStop(0, '#293d38'); caseTint.addColorStop(1, '#526860');
+            c.fillStyle = caseTint; c.fillRect(10, 36, 340, 82);
+            c.strokeStyle = '#c3d5cc'; c.lineWidth = 2; c.strokeRect(10, 36, 340, 82);
             (sealTrays.length ? sealTrays : BENTOS.slice(0, 3).map((b, i) => ({ ...b, x: 64 + i * 116, y: 82, stage: 0 }))).forEach(t => {
               c.fillStyle = '#f8fafc'; c.beginPath(); c.roundRect(t.x - 42, 46, 84, 62, 8); c.fill();
               c.font = '28px sans-serif'; c.textAlign = 'center'; c.fillText(t.ico, t.x, 78);
@@ -1512,7 +1526,10 @@
             c.fillText(oba.moodTxt, 102, 170);
           } else if (mode === 'regi') {
             // Register Counter & Red Barcode Laser Scanner!
-            c.fillStyle = '#1e293b'; c.fillRect(0, 76, 360, 68);
+            const belt = c.createLinearGradient(0, 75, 0, 145);
+            belt.addColorStop(0, '#142420'); belt.addColorStop(.99, '#424e44'); belt.addColorStop(1, '#9dab9f');
+            c.fillStyle = belt; c.fillRect(0, 76, 360, 68);
+            c.fillStyle = '#cbdbd2'; c.fillRect(0, 75, 360, 2); c.fillRect(0, 143, 360, 2);
             c.fillStyle = 'rgba(239,68,68,0.22)'; c.fillRect(136, 58, 88, 102);
             c.strokeStyle = '#ef4444'; c.lineWidth = 2.5; c.strokeRect(136, 58, 88, 102);
             c.fillStyle = '#fca5a5'; c.font = '900 10px sans-serif'; c.textAlign = 'center';

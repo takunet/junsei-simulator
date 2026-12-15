@@ -24,10 +24,17 @@
   ];
   const zones = ['壁ぎわ','窓辺','入口側'];
   const rooms = { kitchen:'坂の上の自宅｜台所', room:'坂の上の自宅｜模様替え', contacts:'スマホ｜ご近所便り', store:'ハローズ｜食品売場' };
-  const placeName = { locQuay:'海岸通り', locHalows:'ハローズ前', locHome:'坂の上', locUniv:'大学前' };
+  const placeName = {
+    locQuay:'海岸通り', locHalows:'ハローズ前', locHome:'坂の上', locUniv:'大学前',
+    locKoban:'交番前', locCareer:'駅裏の通り', locCenter:'ゲームセンター前'
+  };
+  const neighborhoods = { harbor:'港と駅', market:'商店街', hillside:'坂と大学' };
+  // IDs are stored in the save. The original three also retain their old
+  // numeric indices for the existing diary, furniture and compatibility.
+  const legacyPeople = 3;
   const people = [
     {
-      name:'澪', work:'渡船場の案内係', top:[.17,.52,.66], hair:[.19,.15,.13], tint:'#95dce3',
+      id:'mio', name:'澪', age:29, group:'harbor', trait:'潮と小さな変化によく気づく', hairStyle:'bob', accessory:'satchel', alt:['今日の潮はどう？','風が東に変わったね。桟橋のロープは、朝より半分ほど上がってる。'], memory:'潮の話の続き、今度は満ちる時刻も見てみようね。', work:'渡船場の案内係', top:[.17,.52,.66], hair:[.19,.15,.13], tint:'#95dce3',
       route:['locQuay','locHalows','locQuay','locHome',null], gift:'渡し船の写真',
       hello:['渡し船の始発、今日はミカンも見送りに来たよ。','朝の港、船が通ると光がまっぷたつになるんよ。','今度、向島側から尾道の灯りを見に行こう。'],
       reply:['ミカン、元気にしてる？','いいな。どこから見える？','向島、行ってみたい！','毎日眺めてるよ。'],
@@ -35,7 +42,7 @@
       story:['ロープの結び方を教わった。ほどく方がむずかしい。','澪とミカンの足跡をたどった。行き先はいつものベンチ。','「これ、初めて一人で案内できた日の船よ」澪が写真をくれた。']
     },
     {
-      name:'誠', work:'商店街の青果店主', top:[.65,.35,.17], hair:[.47,.45,.45], tint:'#ffc787',
+      id:'makoto', name:'誠', age:58, group:'market', trait:'世話好きで、野菜の話は止まらない', hairStyle:'cropped', accessory:'apron', alt:['昔の商店街の話を聞かせて','昔は夕方になると豆腐屋のラッパが裏通りまで聞こえたもんじゃ。'], memory:'豆腐屋の話をした晩、古いラッパの図柄を箱の底に見つけたよ。', work:'商店街の青果店主', top:[.65,.35,.17], hair:[.47,.45,.45], tint:'#ffc787',
       route:['locHalows','locHome','locQuay',null,null], gift:'レモン畑の絵はがき',
       hello:['気をつけてな。坂道にレモンをひとつ転がしてしもうた。','島のわけぎが届いたよ。細いのほど甘いんじゃ。','店先の木箱、今度はミカンの寝床になっとるよ。'],
       reply:['レモン、どう食べよう？','わけぎで何を作ろう？','あの木箱、譲ったの？','喜んで。何時に行こう？'],
@@ -43,12 +50,103 @@
       story:['木箱を運ぶと、底の板に古い屋号が残っていた。','どっちが甘いか、レモンを半分ずつかじった。どっちも酸っぱい。','誠さんが、若い頃に描いた島の絵はがきをくれた。']
     },
     {
-      name:'律', work:'写真部の学生', top:[.72,.37,.44], hair:[.31,.19,.14], tint:'#ffc2c9',
+      id:'ritsu', name:'律', age:21, group:'hillside', trait:'観察好きで、いい光を探して遠回り', hairStyle:'wavy', accessory:'camera', alt:['今日は何を撮ったの？','閉まったシャッターに窓の光が映ってた。そこだけ店が開いてるみたいでさ。'], memory:'前に話したシャッター、今度の展示で町の一枚目にしたよ。', work:'写真部の学生', top:[.72,.37,.44], hair:[.31,.19,.14], tint:'#ffc2c9',
       route:['locUniv','locQuay','locHome','locHalows',null], gift:'坂道のスケッチ',
       hello:['駅裏の路地に猫の形をした影を見つけたよ。','夕日を撮るなら線路の向こう。坂の途中で待ってる。','写真部の展示、最後の一枚がやっと決まった！'],
       reply:['いい撮影場所、教えて。','線路を入れたいな。','どんな写真？','三脚、持っていくよ。'],
       answer:['電車がカーブにさしかかる陸橋がおすすめ！','黄色い電車がちょうど夕日に染まるんだ。','渡船で居眠りするおじいちゃん。父の友だちだったよ。','頼りになる！ その代わりカメラは任せて。'], after:'次は一緒に、夜の港も撮りたいな。',
       story:['律と使い捨てカメラを交代で構えた。坂に洗濯物の影が揺れる。','軒下で出来たての写真を見せ合った。どれにも猫が写っている。','「充電切れでさ」律が手描きの坂道をプレゼントしてくれた。']
+    },
+    {
+      id:'koharu', name:'小春', age:24, work:'路地のパン職人', group:'market', trait:'手は早いけれど、新作はじっくり考える',
+      hairStyle:'bun', accessory:'bandana', tint:'#edb184', top:[.62,.39,.3], hair:[.27,.15,.12],
+      route:['locHalows','locHalows','locHome',null,null],
+      dayOff:[1,2], offRoute:['locHome','locQuay','locHome',null,null], indoor:'locHalows', inbox:[1,4,6],
+      hello:['焼きたては坂を下りるころにちょうど食べごろ。今日は塩パンよ。','窓を開けると生地が先に寒がる。今日は発酵器を少し温めた。','朝の四時に店の灯りをつけると、配達のおじさんとだけ会うんよ。'],
+      reply:['坂で食べるとしたら、どこがいい？','生地で季節が分かるんだ','朝は静かで気持ちよさそう','また塩パンの話を聞かせて'],
+      answer:['自販機の横の石段。鳩がいない段に座るのがコツね。','梅雨はまったく違うよ。時計よりも手のほうが正直。','パンが焼けると、客の来ない通りまで甘いにおいになる。','明日は角に小さな印をひとつ付けてみるね。'],
+      alt:['新作はどこから思いつく？','昨日買ったレモンの皮を削ったら、窓の曇りまで晴れそうな香りだった。'],
+      memory:'前に話したレモンの試作、焼いたあとに皮をのせる方で決まったよ。',
+      after:'風向きがいい日は、坂の上まで焼けた音が届く気がする。',
+      story:['下り坂で、早起きした店の窓を一枚ずつ数えた。','紙袋の折り方だけで、雨の朝の手際が違うと教わった。','使い古した紙の値札に、店の小さな印を押してくれた。'], gift:'パン屋の値札'
+    },
+    {
+      id:'nao', name:'奈央', age:34, work:'自転車の修理工', group:'harbor', trait:'音で不調に気づく。説明は短く的確',
+      hairStyle:'cropped', accessory:'cap', tint:'#9bc2f5', top:[.2,.34,.53], hair:[.15,.14,.17],
+      route:['locCareer','locQuay','locCareer','locHome',null],
+      dayOff:[3], offRoute:['locHome','locQuay','locQuay',null,null], indoor:'locCareer', inbox:[0,3,5],
+      hello:['坂の多い町は、下る方が自転車をよく診てやらんとね。','渡船に乗せる自転車は、空気を少なめにしてる人もおる。','今日は大きな鈴を直した。走るより、音を鳴らしたかったらしい。'],
+      reply:['坂で一番減る部品って何？','島へ自転車で渡ってみたい','懐かしい音だったのかな','工具の見分け方を教えて'],
+      answer:['ブレーキのゴム。後ろだけじゃなくて前も見るんよ。','片道は楽でも、帰りに向かい風が来る。水は多めにね。','持ち主が押すと、ずっと前から知ってるみたいな音がした。','同じ名前のねじでも、ぴったり入らない工具は使わない。'],
+      alt:['古い車輪は直せる？','曲がり方を見ないとね。まず無理に回さず、明るい所で眺める。'],
+      memory:'前の車輪の話、点検で思い出した。直す前に見ておくの、やっぱり大事。',
+      after:'整備した帰りは、耳だけ少し静かになるんよ。',
+      story:['坂の下で、音だけで車輪の回り方を聞き分けた。','救出した小さなねじを、古い瓶に元の持ち主の名前でしまった。','部品の紙袋に入った、使わなくなった真鍮のベルをくれた。'], gift:'小さな真鍮のベル'
+    },
+    {
+      id:'genichi', name:'源一', age:70, work:'手描き看板の職人', group:'market', trait:'話はゆっくり。文字の余白には厳しい',
+      hairStyle:'cropped', accessory:'glasses', tint:'#d9c59c', top:[.36,.35,.44], hair:[.63,.63,.65],
+      route:['locHome','locHalows','locCareer',null,null],
+      dayOff:[0,6], offRoute:['locHome','locQuay','locHome',null,null], indoor:'locHome', inbox:[2,5],
+      hello:['通りの「酒」の字、十年かけて少しずつ色がはげた。悪くない。','看板は書いてから五歩下がる。筆を持ってる間は一画しか見えん。','古い店から、小さな看板を引き取った。店の名前は消さんでおく。'],
+      reply:['消えかけた文字のどこが好き？','五歩下がって見てみる','名前が残るの、いいね','一枚描くのに何時間かかる？'],
+      answer:['表は同じに見えても、雨の跡は一つずつ違うじゃろ。','夕方も忘れずに。朝は目立った字が、影でまるで変わる。','描いたのはわしでも、その名前で暮らしたのは別の人じゃ。','乾かす時間の方が長いよ。手を入れ過ぎないのも仕事。'],
+      alt:['いちばん難しい文字は？','急がなきゃと思うときの「ゆ」。手の速さがそのまま残る。'],
+      memory:'「ゆ」を見かけたら、前に話した筆の速さを思い出してくれ。',
+      after:'新しい看板にも、雨の跡が似合う日がいずれ来る。',
+      story:['消えかけた看板の文字を、紙に写して光に透かした。','夕方の逆光で色が読めるか、五歩ずつ場所を変えた。','習作の端に小さな「ゆ」を書き足し、それをくれた。'], gift:'「ゆ」の習作'
+    },
+    {
+      id:'saki', name:'紗季', age:41, work:'地域文庫の司書', group:'hillside', trait:'静かな場所と、知らない言葉が好き',
+      hairStyle:'long', accessory:'glasses', tint:'#c8afe7', top:[.48,.35,.65], hair:[.15,.17,.24],
+      route:['locUniv','locUniv','locHome',null,null],
+      dayOff:[1,4], offRoute:['locHalows','locHome','locQuay',null,null], indoor:'locUniv', inbox:[0,4,5],
+      hello:['返却した本から、50年前の乗車券が出てきたの。捨てられないね。','坂の呼び名が地図と近所の人で違う。どちらも本当に使われてる。','雨の日の文庫は、しおりを配るといつもより早く片づくの。'],
+      reply:['乗車券はどこ行き？','地図にない呼び方も知りたい','しおりには何が描いてある？','静かに過ごせる場所はある？'],
+      answer:['岡山行き。でも尾道から乗ったとは限らない。二人で想像してみた。','昔の家の屋号が残った坂があるよ。由来は長い話になる。','どのドアからでも出られるように、全部違う色の小さな窓。','夕方の窓辺。鉄道が見えるのに、音が少し遅れて届く。'],
+      alt:['この町が出てくる本はある？','あるよ。まず古い地図を一緒に開けば、読んだあと景色が違って見える。'],
+      memory:'お話しした古い地図、次に開きやすいように海側のページに目印を挟んだよ。',
+      after:'次は誰かが忘れていった乗車券で、違う旅を考えたいね。',
+      story:['地図の細い線を目で追い、今はない坂の形を話した。','借り手のいない本の表紙を選ぶ手伝いをした。','古い紙に海側の窓を描いた、紫色のしおりをくれた。'], gift:'海側の窓のしおり'
+    },
+    {
+      id:'chikage', name:'千景', age:63, work:'見守り隊の世話役', group:'hillside', trait:'声が小さくても、困りごとは見逃さない',
+      hairStyle:'bob', accessory:'scarf', tint:'#f6acb7', top:[.56,.28,.39], hair:[.56,.52,.52],
+      route:['locHome','locKoban','locHome',null,null],
+      dayOff:[2,6], offRoute:['locHome','locHalows','locHome',null,null], indoor:'locKoban', inbox:[2,3,6],
+      hello:['坂道で小さな白い足跡を見たよ。ミカンは乾いたところしか歩かないね。','水を置いておいたら、猫より先にすずめが寄ってきたの。','昨日の落とし物、名前を呼んだら持ち主が振り向いたよ。'],
+      reply:['ミカン、今どのあたり？','すずめも坂を上がるのか','何を落としてた？','どこで見守っているの？'],
+      answer:['階段の三段目の日陰。その前を通るなら立ち止まるだけでいいよ。','一度に上がらずに、柵づたいに少しずつ。風がある日は特にね。','片方だけの手袋。もう片方はその人の手にあった。','夕方は坂の曲がり角。お先にって言いながら歩いてるだけよ。'],
+      alt:['雨の散歩で気をつけることは？','石段の端が一番滑るよ。傘を少し上げて、足元もよく見てね。'],
+      memory:'前に話した石段、雨が上がっても端だけ濡れてるから気をつけて。',
+      after:'名前を呼ばない挨拶でも、顔を見れば伝わるね。',
+      story:['坂の踊り場で水を置く場所を日陰に移した。','ミカンと目を合わせずに、同じ景色をのんびり眺めた。','見守り隊で描いた小さな猫の反射札を、記念にくれた。'], gift:'猫の反射札'
+    },
+    {
+      id:'yuko', name:'夕子', age:48, work:'夜間講座の先生', group:'hillside', trait:'決めつけず、質問をゆっくり待つ',
+      hairStyle:'wavy', accessory:'satchel', tint:'#a8d7aa', top:[.3,.53,.39], hair:[.31,.21,.18],
+      route:[null,'locUniv','locUniv','locCareer',null],
+      dayOff:[5,6], offRoute:['locQuay','locHome','locHalows',null,null], indoor:'locUniv', inbox:[0,2,4],
+      hello:['次の講座で「家に帰る道」を描くんだ。正解がひとつじゃないから好き。','鉛筆だけ持って来てもらうことにしたよ。定規で真っすぐにしすぎないように。','早く帰りたい人と、もう少し話したい人、どっちもいていいんだ。'],
+      reply:['道はどっち向きで描く？','定規なしで描くの、いいね','描かないで見ていてもいい？','別の町の道でもいい？'],
+      answer:['歩いた目の高さで。見えなかった坂は描かなくて大丈夫。','自分が迷ったところだけ、少し長く描いてもいいしね。','もちろん。前まで出なくても、席から教えてくれたら嬉しい。','遠くても近くても、その道を歩いた人の地図ならいいよ。'],
+      alt:['あまり人と話せなくても平気？','挨拶だけで帰ってもいいよ。次も同じ部屋を開けておくから。'],
+      memory:'前に「挨拶だけ」と言ったね。話したくなるまで、それでいいんだよ。',
+      after:'帰る道はいつも違う。歩く人も少しずつ変わるからね。',
+      story:['駅の階段を、目の高さから簡単な線で描いた。','講座の部屋を閉める前に、誰かが残した地図を二人で読んだ。','二人の線が違う色で残った、砂色の地図をくれた。'], gift:'線が二色の地図'
+    },
+    {
+      id:'wataru', name:'航', age:38, work:'駅前のタクシー運転手', group:'harbor', trait:'聞き上手。急いでいる人にも道を丁寧に聞く',
+      hairStyle:'cropped', accessory:'vest', tint:'#95cbd3', top:[.19,.31,.41], hair:[.15,.17,.19],
+      route:['locCareer','locCareer','locQuay','locCareer',null],
+      dayOff:[1,5], offRoute:[null,'locHalows','locQuay','locHome',null], indoor:'locCareer', inbox:[1,3,6],
+      hello:['坂道を歩く人にしか見えない景色が、タクシーからはたくさんあるんだ。','駅前で、どの店より早く自販機の灯りがつくんよ。','同じ道でも雨の日は違う。窓の灯りが水たまりにもう一軒ずつ増える。'],
+      reply:['歩いて見える一番の景色は？','早起きなのはどの辺？','雨の日に見てみたい','夜の駅前は静か？'],
+      answer:['一つだけ塀が途切れる坂。進むたび海が少しずつ見える。','駅裏の人が使うやつ。開店前の通りに、そこだけ湯気が出てる。','安全なところでね。街灯の近くから見る白線がきれいだよ。','音よりも、ドアを開ける前に灯りの方が目に入るね。'],
+      alt:['近道ってどうやって覚える？','先にどこへ行きたいか聞く。人ごとに楽な道が違うからね。'],
+      memory:'近道の話したね。急がない人には、海の見える道を教えるようにしたよ。',
+      after:'帰った人の窓に灯りがつくと、駅前に戻るまで少しうれしい。',
+      story:['古い停車場の名前を、今の道と照らし合わせた。','見晴らしのいい途中の踊り場で、車の話を忘れて海を見た。','昔の駅の形を描いた地図に、遠回りの線を一本引いてくれた。'], gift:'遠回りの駅前地図'
     }
   ];
   const marketCapacity = 12;
@@ -62,14 +160,72 @@
     return {season:['春','夏','秋','冬'][Math.floor(n/15)%4], weekday:'月火水木金土日'[n%7],
       weather:sky[(n+Math.floor(n/15)*4)%sky.length]};
   }
-  function neighbors(day=1,slot=0) {
+  const week = '月火水木金土日';
+  const timeLabels = ['09:00','13:00','17:00','21:00','01:00'];
+  const stories = [
+    {id:'harbor-mooring', group:'harbor', title:'引き潮のロープ', trust:2, slots:[0,1], note:'船を結ぶロープを桟橋の杭に掛け直す。海の高さが目に見えて変わる。', story:'三人で手分けし、引き潮の船のロープを結び直した。手を離すと、ロープが小さく音を立てた。'},
+    {id:'harbor-lights', group:'harbor', title:'向こう岸の灯り', trust:3, slots:[2,3], note:'暗くなるまで、渡船場から向こう岸の灯りが一つずつともるのを見る。', story:'桟橋から、向島の灯りが一つ、また一つと増えていくのを見届けた。途中で船が通り、海の光だけが揺れた。'},
+    {id:'market-open', group:'market', title:'店が開く前', trust:2, slots:[0,1], note:'店先の空き箱を片づけ、朝一番の客を迎える準備を手伝う。', story:'紙袋と空き箱を順に並べた。パン屋の小窓が開いたとき、向かいでは一番早い客が自転車を降りた。'},
+    {id:'market-sign', group:'market', title:'看板の二度目の朝', trust:3, slots:[1,2], note:'古い看板を拭き、消えかけた店の名前が通りから読めるか確かめる。', story:'古い看板をいっしょに磨いた。遠くから見ると、残すと決めた傷が文字の一部のように見えた。'},
+    {id:'hill-maps', group:'hillside', title:'坂の名前をつなぐ', trust:2, slots:[1,2], note:'文庫の古地図といまの街を比べる。屋号が残った坂を歩いてみる。', story:'地図には載らない坂の名前を、その坂で暮らす人から聞いた。書きとめるまで、ゆっくり名前を繰り返してくれた。'},
+    {id:'hill-photo', group:'hillside', title:'明日の写真展', trust:3, slots:[2,3], note:'小さな展示に、猫の足跡、枕木、夕方の地図の並べ方を考える。', story:'窓沿いに写真を三枚並べた。一番小さな猫の足跡の写真の前で、みんなが足を止めた。'}
+  ];
+  function residentLocation(p,index,day,slot) {
     const {weekday,weather} = calendar(day);
-    return people.map((p,i)=>{
-      let loc = p.route[slot];
+    const route = p.dayOff?.includes(week.indexOf(weekday)) ? p.offRoute : p.route;
+    let loc = route[slot];
+    if (index<legacyPeople) {
       if (loc==='locUniv' && (weekday==='日'||weekday==='土')) loc='locQuay';
-      if (loc==='locQuay' && weather==='雨') loc=i===0?'locHome':'locHalows';
-      return {name:p.name,top:p.top,hair:p.hair,loc};
-    }).filter(p=>p.loc);
+      if (loc==='locQuay' && weather==='雨') loc=index===0?'locHome':'locHalows';
+    } else if (loc==='locQuay' && weather==='雨') {
+      loc=p.indoor;
+    }
+    return loc || null;
+  }
+  function neighbors(day=1,slot=0) {
+    const visitors=[];
+    people.forEach((p,i)=>{
+      const loc=residentLocation(p,i,day,slot);
+      if (loc) visitors.push({
+        id:p.id,name:p.name,top:[...p.top],hair:[...p.hair],loc,age:p.age,work:p.work,
+        hairStyle:p.hairStyle,accessory:p.accessory
+      });
+    });
+    return visitors;
+  }
+  function relation(src,day) {
+    return {
+      talk:int(src?.talk,day), visit:int(src?.visit,day),
+      trust:int(src?.trust,3), lastStage:int(src?.lastStage,3)
+    };
+  }
+  function readResidentMemory(s) {
+    const src=s.rpg?.portResidentMemory;
+    const peopleById=Object.create(null);
+    const events=Object.create(null);
+    for (const [i,p] of people.entries()) {
+      const raw=src?.people?.[p.id];
+      const history=Array.isArray(raw?.history)?raw.history.slice(-4).map(v=>({
+        day:int(v?.day,s.day), topic:int(v?.topic,1), stage:int(v?.stage,3)
+      })).filter(v=>v.day):[];
+      if (raw && (history.length || i>=legacyPeople)) {
+        peopleById[p.id]=i<legacyPeople?{history}:{...relation(raw,s.day),history};
+      }
+    }
+    for (const event of stories) {
+      const day=int(src?.events?.[event.id],s.day);
+      if (day) events[event.id]=day;
+    }
+    return {people:peopleById,events};
+  }
+  const readRelation=(d,m,p,i)=>i<legacyPeople?d.contacts[i]:m.people[p.id] || relation(null,d.mealDay);
+  const memoryRow=(m,p,i)=>m.people[p.id] || (m.people[p.id]=i<legacyPeople?{history:[]}:{...relation(null,0),history:[]});
+  const getsLetter=(p,i,day)=>i<legacyPeople || p.inbox.includes(week.indexOf(calendar(day).weekday));
+  function storyAvailable(note,s,d,m,p,i) {
+    const rel=readRelation(d,m,p,i);
+    return note.group===p.group && !m.events[note.id] && rel.trust>=note.trust &&
+      rel.visit!==s.day && note.slots.includes(s.rpg.timeSlot) &&
+      residentLocation(p,i,s.day,s.rpg.timeSlot)!==null;
   }
 
   // Build a bounded copy every time the player enters or acts; legacy saves
@@ -84,10 +240,7 @@
       return Number.isInteger(id) && owned[id] && Array.isArray(src.spots) &&
         src.spots.indexOf(id)===i ? id : -1;
     });
-    const contacts = people.map((_,i)=>({
-      talk:int(src.contacts?.[i]?.talk,s.day), visit:int(src.contacts?.[i]?.visit,s.day),
-      trust:int(src.contacts?.[i]?.trust,3), lastStage:int(src.contacts?.[i]?.lastStage,3)
-    }));
+    const contacts = people.slice(0,legacyPeople).map((_,i)=>relation(src.contacts?.[i],s.day));
     return { stock,owned,spots,contacts, clean:int(src.clean,s.day), cooked:int(src.cooked,s.day),
       lastMeal:int(src.lastMeal,clock(s)), meals:src.mealDay===s.day?int(src.meals,99):0,
       mealDay:s.day, spent:int(src.spent,1e9) };
@@ -100,8 +253,11 @@
   function describe(s,d) {
     const slot=s.rpg.timeSlot;
     const gap=d.lastMeal?clock(s)-d.lastMeal:slot+1;
-    return {stock:sum(d.stock), meals:d.meals, unread:d.contacts.filter(c=>c.talk!==s.day).length,
-      friends:d.contacts.filter(c=>c.trust>=2).length,
+    const m=readResidentMemory(s);
+    const rels=people.map((p,i)=>readRelation(d,m,p,i));
+    return {stock:sum(d.stock), meals:d.meals,
+      unread:rels.filter((c,i)=>c.talk!==s.day && getsLetter(people[i],i,s.day)).length,
+      friends:rels.filter(c=>c.trust>=2).length,
       hunger:gap===0?'満腹':gap<3?'腹八分':'空腹',
       cleanliness:d.clean===s.day?'掃除済み':s.day-(d.clean||1)<2?'整っている':'ほこり気味',
       fatigue:s.rpg.hp<30?'へとへと':s.rpg.hp<65?'ひと休み':'元気'};
@@ -209,7 +365,7 @@
   const fishCount = s => Array.isArray(s.rpg.onomichi?.basket)?s.rpg.onomichi.basket.length:0;
   const canCook = (s,d,m) => d.cooked!==s.day && m.needs.every(i=>d.stock[i]>0) && (!m.fish||fishCount(s)>0);
   const available = (s,d,id) => id<pantry.length ? sum(d.stock)<marketCapacity : !d.owned[id-pantry.length];
-  function panel(s,d,id) {
+  function panel(s,d,id,focus) {
     const v=describe(s,d);
     switch (id) {
       case 'kitchen': return `
@@ -246,7 +402,7 @@
             <div><b>${g.name}</b><small>${d.owned[i]?(zones[d.spots.indexOf(i)]||'収納中'):money(g.price)+'　'+g.hint}</small></div>
             ${d.owned[i]?`<button id="port-move-${i}">配置する</button>`:buyButton(s,d,i+pantry.length,g)}
           </div>`).join('')}</section>`;
-      case 'contacts': return contacts(s,d);
+      case 'contacts': return contacts(s,d,focus);
     }
   }
   function buyButton(s,d,i,p) {
@@ -254,30 +410,104 @@
     return `<button id="port-buy-${i}" aria-label="${p.name}の購入を確認する" ${full||tooMuch?'disabled':''}>${full?'満杯':tooMuch?'残高不足':'購入へ'}</button>`;
   }
 
-  function contacts(s,d) {
-    const now=neighbors(s.day,s.rpg.timeSlot);
-    return '<p>ひとこと返信すると一緒に散歩できます。3日会うと、壁に飾れる思い出が届きます。</p>'+people.map((p,i)=>{
-      const c=d.contacts[i], sent=c.talk===s.day, met=c.visit===s.day;
-      const here=now.find(n=>n.name===p.name);
-      const where=here?placeName[here.loc]:'帰宅済み';
-      const stage=met?int(c.lastStage,3):c.trust;
-      const msg=stage>=3?p.after:p.hello[stage];
-      return `<section class="port-board" style="--friend:${p.tint}"><div class="port-title">
-        <b class="port-person">${p.name}　<small>${p.work}</small></b><span>${where}</span></div>
-        <p>${c.trust>=2?'友だち':c.trust===1?'顔なじみ':'知り合い'}　${c.trust}/3　${c.trust>=3?'壁に「'+p.gift+'」':met?'散歩済み':!here?'また明日':s.rpg.timeSlot===0?'朝の待ち合わせ':'今なら会えます'}</p>
-        <div class="port-chat">${msg}</div>
-        ${sent?`<div class="port-chat me">${p.reply[stage]}</div><div class="port-chat">${p.answer[stage]}</div>`:`<button id="port-reply-${i}">返信「${p.reply[stage]}」</button>`}
-        ${met?`<p>今日は一緒に歩きました。また明日。</p>`:
-          sent&&here?`<button id="port-walk-${i}">${where}で散歩　・　約4時間</button>`:''}
+  const textile=rgb=>'rgb('+rgb.map(v=>Math.round(v*255)).join(' ')+')';
+  const trims=['#d9bbc4','#c8ab8f','#9e7771','#f0bf9e','#cf9e78','#d5b998','#b57f64','#e1ad99','#d2a086','#bf9b84'];
+  const hairShapes={
+    bob:'M16 21Q18 5 36 6Q55 5 56 26L55 49l-10-5 3-15Q32 27 27 18l-4 17 2 13-10-3z',
+    cropped:'M17 26Q17 10 26 8Q43 0 52 15L56 28l-7 3-3-12-8 5-5-7-9 13z',
+    wavy:'M15 21Q13 14 22 12Q23 6 32 8Q44 2 51 10Q58 13 56 27l-6 6-3-12-8 2-7-8-6 9-4-1-2 10z',
+    bun:'M17 24Q16 15 22 11Q25 4 32 8Q34 2 43 6Q54 3 55 16l1 12-7 4-4-12-9 3-7-4-6 15z',
+    long:'M14 30Q13 13 25 7Q44 0 54 13l5 39-9 6-7-12 7-20-8-6-9-6-12 13 3 23-9 3z'
+  };
+  const accents={
+    satchel:'<path d="M24 48l25 21" stroke="#e1b879" stroke-width="3"/>',
+    apron:'<path d="M21 52l8-3v9h14v-9l8 3v20H21z" fill="#365148"/><path d="M28 64h16" stroke="#ecba81"/>',
+    camera:'<path d="M22 47l13 16 16-16" fill="none" stroke="#253640" stroke-width="3"/><rect x="28" y="60" width="17" height="9" rx="2" fill="#223742"/><circle cx="36" cy="64" r="3" fill="#86bdc6"/>',
+    cap:'<path d="M14 23Q16 8 37 8Q54 9 58 23l-15 2-27 1z" fill="#25627d"/><path d="M43 24q12-3 19 1-6 4-16 3z" fill="#152c45"/>',
+    glasses:'<path d="M24 31q0 5 5 5t5-5zm15 0q0 5 5 5t5-5zm-5 1h5" fill="none" stroke="#263233" stroke-width="1.4"/>',
+    scarf:'<path d="M24 48q12 2 24 0l-5 8-5-2-3 10-7-4 3-5z" fill="#ffdda7"/>',
+    vest:'<path d="M21 50l4-2 10 10 11-10 5 2-5 22H26z" fill="#23343d"/><path d="M35 54l-2 9 2 5 3-5-2-9z" fill="#aa6754"/><path d="M41 59h5" stroke="#efcf90"/>',
+    bandana:'<path d="M17 19l9-8 13-3 15 6 2 9-15-4z" fill="#a73f57"/><path d="M21 18l1-2m10 2 1-2m10 1 1-2m8 4 1-2" stroke="#fbd4a2"/>'
+  };
+  function portrait(p,i,mini=false) {
+    return `<svg class="port-npc-portrait${mini?' mini':''}" viewBox="0 0 72 72" aria-hidden="true">
+      <rect width="72" height="72" rx="10" fill="#132b32"/><circle cx="36" cy="32" r="26" fill="${p.tint}" opacity=".23"/>
+      <path d="M8 72v-6q1-11 17-16l5-5h13l5 5q15 4 16 16v6z" fill="${textile(p.top)}"/>
+      <path d="M30 40h12v10l-6 6-6-6z" fill="${trims[i]}"/>
+      <path d="M19 25Q20 12 36 12Q51 12 54 26l-5 13-7 7-12-1-9-9z" fill="${trims[i]}"/>
+      <path d="M25 39l7 5 10 1 7-6M33 39q3 2 6 0" fill="none" stroke="#3a302c" stroke-opacity=".51" stroke-width=".9"/>
+      <path d="${hairShapes[p.hairStyle]}" fill="${textile(p.hair)}"/>
+      <path d="M24 30l6-1m12 0 5 1" stroke="#312728" stroke-width="1.2"/>
+      <circle cx="28" cy="32" r="1.2" fill="#242024"/><circle cx="44" cy="32" r="1.2" fill="#242024"/>
+      ${p.age>=58?'<path d="M25 34l-2 2m23-2 2 2M31 38l1 1m9-1-1 1" stroke="#683f3c" stroke-opacity=".7" stroke-width=".9"/>':''}
+      ${accents[p.accessory]||''}</svg>`;
+  }
+  function dialogue(p,stage,topic) {
+    return topic===1?p.alt:[p.reply[stage],p.answer[stage]];
+  }
+  function contacts(s,d,focus) {
+    const m=readResidentMemory(s), p=people[focus], c=readRelation(d,m,p,focus);
+    const here=residentLocation(p,focus,s.day,s.rpg.timeSlot);
+    const where=here ? placeName[here] : '今は街にいません';
+    const history=m.people[p.id]?.history||[];
+    const current=history.find(v=>v.day===s.day);
+    const previous=history.filter(v=>v.day<s.day);
+    const stage=current?.stage ?? (c.visit===s.day?c.lastStage:c.trust);
+    const [reply,answer]=dialogue(p,stage,current?.topic||0);
+    const remember = previous.at(-1)?.topic===1?p.memory:'';
+    const met=c.visit===s.day, sent=c.talk===s.day;
+    const events=stories.filter(note=>note.group===p.group);
+    const available=events.filter(note=>storyAvailable(note,s,d,m,p,focus));
+    const done=stories.filter(note=>m.events[note.id]);
+    const openNote=sent || getsLetter(p,focus,s.day);
+    return `<section class="port-board port-npc-directory" aria-label="住民名簿">
+      <div class="port-title"><b>坂と港の顔なじみ</b><span>住民 ${people.length}人</span></div>
+      <p>ここなら、いつでも便りを送れます。その日の会話や一緒に過ごしたことは記録に残ります。</p>
+      <div class="port-npc-grid">${people.map((person,i)=>{
+        const loc=residentLocation(person,i,s.day,s.rpg.timeSlot);
+        const letter=getsLetter(person,i,s.day) && readRelation(d,m,person,i).talk!==s.day;
+        return `<button id="port-person-${i}" aria-pressed="${focus===i}" aria-controls="port-npc-detail" aria-label="${person.name}、${person.work}、${letter?'新しい便りあり、':''}${loc?placeName[loc]:'外出なし'}">
+          ${portrait(person,i,true)}<span><strong>${person.name}${letter?'<i class="port-npc-unread" aria-hidden="true"></i>':''}</strong>
+          <small>${loc?placeName[loc]:'外出なし'}</small></span></button>`;
+      }).join('')}</div></section>
+      <section id="port-npc-detail" class="port-board port-npc-contact" style="--friend:${p.tint}" aria-labelledby="port-npc-name">
+        <div class="port-npc-profile">${portrait(p,focus)}<div>
+          <small>${neighborhoods[p.group]}　／　${p.age}歳</small>
+          <h3 id="port-npc-name" tabindex="-1" aria-describedby="port-npc-detail-position">${p.name} <span>${p.work}</span></h3>
+          <p>${p.trait}</p></div></div>
+        <div class="port-title"><span id="port-npc-detail-position">${where}</span><span>${c.trust>=2?'友だち':c.trust===1?'顔なじみ':'知り合い'}　${c.trust}/3</span></div>
+        ${c.trust>=3?`<p>${focus<legacyPeople?'壁の思い出':'記録に残った思い出'}「${p.gift}」</p>`:''}
+        <details class="port-npc-fold"><summary>今日の予定</summary><p>${p.dayOff?`曜日で行き先が変わります。休み：${p.dayOff.map(i=>week[i]).join('・')}曜。`:'朝・昼・夕方で行き先が変わります。'}</p>
+          <ul class="port-npc-schedule">${timeLabels.map((time,slot)=>{
+            const loc=residentLocation(p,focus,s.day,slot);
+            return `<li${slot===s.rpg.timeSlot?' aria-current="time"':''}><time>${time}</time><span>${loc?placeName[loc]:'外出なし'}</span></li>`;
+          }).join('')}</ul></details>
+        ${openNote?`<div class="port-chat">${stage>=3?p.after:p.hello[stage]}</div>`:'<p>今日は新しい便りがありません。こちらから声をかけてみましょう。</p>'}
+        ${remember?`<p class="port-npc-memory">前の便りを覚えている：${remember}</p>`:''}
+        ${sent?`<div class="port-chat me">${reply}</div><div class="port-chat">${answer}</div>`:
+          `<button id="port-reply-${focus}">${reply}</button><button id="port-ask-${focus}">${p.alt[0]}</button>`}
+        ${met?'<p>今日は一緒に過ごしました。また別の日に。</p>':
+          sent&&here&&s.rpg.timeSlot<4?`<button id="port-walk-${focus}">${where}で散歩する（約4時間）</button>`:''}
+        ${previous.length?`<details class="port-npc-fold"><summary>過去の便り（${previous.length}件）</summary><ol>
+          ${previous.slice().reverse().map(entry=>`<li><b>DAY ${entry.day}</b><div>${dialogue(p,entry.stage,entry.topic)[0]}<br>${dialogue(p,entry.stage,entry.topic)[1]}</div></li>`).join('')}</ol></details>`:''}
+        <button id="port-npc-roster">名簿に戻る</button>
+      </section>
+      <section class="port-board port-npc-events" aria-label="近所の出来事">
+        <div class="port-title"><b>近所の出来事</b><span>記録 ${done.length}/${stories.length}</span></div>
+        ${events.map(note=>`<div><strong>${note.title}</strong>
+          ${m.events[note.id]?`<p>DAY ${m.events[note.id]}に体験しました。</p>`
+          :available.includes(note)?`<p>${note.note}</p><button id="port-event-${note.id}">一緒に過ごす（確認へ）</button>`
+          :`<p>${c.trust<note.trust?'親しさ '+note.trust+'/3 で誘われます。':met?'今日はまた今度。':note.slots.map(slot=>timeLabels[slot]).join('・')+'、会えるときに。'}</p>`}</div>`).join('')}
+        ${done.length?`<details class="port-npc-fold"><summary>まちの記録を開く</summary><ol>${done.map(note=>
+          `<li><b>DAY ${m.events[note.id]}　${note.title}</b><div>${note.story}</div></li>`).join('')}</ol></details>`:''}
       </section>`;
-    }).join('');
   }
 
 
-  function open(id) {
+  function open(id,selection) {
     if (!Object.prototype.hasOwnProperty.call(rooms,id)) return;
     const core=window.__JUN_CORE, hub=window.__JUN_RPG;
-    let live=true;
+    let live=true, focus=id==='contacts'?Math.max(0,people.findIndex(p=>p.id===selection?.resident)):0;
     hub.openSubView(rooms[id],(body,refresh)=>{
       const el=document.createElement('div');
       el.className='port-days';
@@ -289,6 +519,7 @@
         const quote=prompt?.item;
         const move=prompt?.move;
         const drop=prompt?.drop;
+        const event=prompt?.event;
         el.innerHTML=`
           ${nav(id)}
           <div class="port-date"><b>DAY ${int(s.day,1e8)}　${c.season}・${c.weekday}曜　${c.weather}</b><span>${hub.TIME_SLOTS[s.rpg.timeSlot].label}</span></div>
@@ -304,13 +535,18 @@
               <p id="port-drop-warning">残り${d.stock[drop]-1}点になります。元に戻せません。返金はありません。</p>
               <button id="port-cancel">やめる</button>
               <button id="port-drop-confirm" aria-describedby="port-drop-warning">1点手放す（返金なし）</button></section>`
+            :event?`<section class="port-board port-confirm" aria-labelledby="port-quote">
+              <h3 id="port-quote" tabindex="-1">${event.title}</h3><p>${event.note}</p>
+              <p>約4時間。参加費・報酬なし。まちの記録に残ります。</p>
+              <button id="port-cancel">また今度</button>
+              <button class="port-yes" id="port-event-confirm">一緒に過ごす（約4時間）</button></section>`
             :move!==undefined?`<section class="port-board port-flat">${studio(s,d)}
               <h3 id="port-quote" tabindex="-1">${goods[move].name}をどこに置く？</h3>
               <p>先に置いていたものは収納に戻ります。</p>
               ${zones.map((z,i)=>`<button id="port-spot-${i}" ${d.spots[i]===move?'disabled':''}>${z}　／　${goods[d.spots[i]]?.name||'空き'}</button>`).join('')}
               <button id="port-pack" ${d.spots.includes(move)?'':'disabled'}>収納に戻す</button>
               <button id="port-cancel">あとで決める</button></section>`
-            :panel(s,d,id)}
+            :panel(s,d,id,focus)}
           <details class="port-ledger"><summary>家計メモ　／　家賃まであと${rent}日</summary>
           <p>家賃 ¥28,000 は DAY ${s.day+rent} の朝。今の財布だけで${wallet>=28000?'払えます。':money(28000-wallet)+'足りません。'}<br>
           ${s.rpg.momFoodDays>0?'実家のおかずであと'+int(s.rpg.momFoodDays,99)+'日分の食費が無料。':'朝の食費・雑費は別途 ¥1,000。'}<br>
@@ -401,30 +637,63 @@
         }
         zones.forEach((z,i)=>bind('spot-'+i,()=>position(i)));
         bind('pack',()=>position(-1));
-        people.forEach((p,i)=>{
-          const rel=d.contacts[i];
-          bind('reply-'+i,()=>{
+        if (id==='contacts') {
+          const m=readResidentMemory(s);
+          const p=people[focus], i=focus;
+          function openContact(index) {
+            focus=index;
+            paint();
+            el.querySelector('#port-npc-name')?.focus();
+          }
+          people.forEach((_,index)=>bind('person-'+index,()=>openContact(index)));
+          bind('npc-roster',()=>el.querySelector('#port-person-'+i)?.focus());
+          function respond(topic) {
+            const rel=readRelation(d,m,p,i);
             if (rel.talk===s.day) return;
-            rel.talk=s.day;
-            save(p.name+'に返信しました。');
+            const row=memoryRow(m,p,i);
+            (i<legacyPeople?rel:row).talk=s.day;
+            row.history=[...row.history.filter(x=>x.day!==s.day),{day:s.day,topic,stage:rel.trust}].slice(-4);
+            s.rpg.portResidentMemory=m;
+            save(p.name+'に便りを送りました。');
             el.querySelector('#port-walk-'+i)?.focus();
-          });
-          bind('walk-'+i,()=>{
-            if (rel.talk!==s.day || rel.visit===s.day) return;
-            const here=neighbors(s.day,s.rpg.timeSlot).find(n=>n.name===p.name);
-            if (!here) return;
-            rel.visit=s.day;rel.lastStage=rel.trust;
-            const story=p.story[rel.trust]||'今日は遠回り。いつもの道にも初めて見る景色があった。';
-            rel.trust=Math.min(3,rel.trust+1);
+          }
+          function visit(event=null) {
+            const rel=readRelation(d,m,p,i);
+            const loc=residentLocation(p,i,s.day,s.rpg.timeSlot);
+            if (rel.visit===s.day || !loc || s.rpg.timeSlot>=4) return;
+            if (event ? !storyAvailable(event,s,d,m,p,i) : rel.talk!==s.day) {
+              paint('今は会えません。今日の予定をもう一度確認してください。');
+              return;
+            }
+            const row=i<legacyPeople?rel:memoryRow(m,p,i);
+            row.visit=s.day;row.lastStage=rel.trust;
+            const story=event?.story || p.story[rel.trust] ||
+              '今日は遠回り。いつもの道にも初めて見る景色があった。';
+            if (event) m.events[event.id]=s.day;
+            else row.trust=Math.min(3,rel.trust+1);
             s.rpg.portDays=d;
-            hub.addDiary(placeName[here.loc]+'で'+p.name+'と散歩。'+story);
+            s.rpg.portResidentMemory=m;
+            hub.addDiary(event ? 'まちの記録「'+event.title+'」：'+story :
+              placeName[loc]+'で'+p.name+'と散歩。'+story);
             hub.advanceTimeSlot(1,{skipHappening:true});
             if (live) {refresh();paint(story)}
-          });
-        });
+          }
+          bind('reply-'+i,()=>respond(0));
+          bind('ask-'+i,()=>respond(1));
+          bind('walk-'+i,()=>visit());
+          stories.forEach(note=>bind('event-'+note.id,()=>{
+            if (storyAvailable(note,s,d,m,p,i)) paint('',{event:note,origin:'port-event-'+note.id});
+          }));
+          bind('event-confirm',()=>{ if (event) visit(event); });
+        }
       };
       paint();
+      if (id==='store' && typeof selection?.item==='string') {
+        const index=pantry.findIndex(row=>row.id===selection.item);
+        if (index>=0) el.querySelector('#port-buy-'+index)?.click();
+      }
     },()=>{live=false});
   }
-  window.__JUN_PORT={calendar,neighbors,summary,open,home,feed};
+  const catalog=()=>pantry.map(row=>({...row}));
+  window.__JUN_PORT={calendar,neighbors,summary,open,home,feed,catalog};
 })();
