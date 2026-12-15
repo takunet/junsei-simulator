@@ -480,3 +480,109 @@
   .title-logo-pop { animation: none !important; }
   html:focus-within { scroll-behavior: auto; }
 }
+
+
+/* Settings screen: grouped hierarchy and mobile-safe option controls. */
+#app .drawer .settings-group + .settings-group {
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.settings-group-head {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 7px;
+}
+
+.settings-group-kicker {
+  color: var(--ui-cyan);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.settings-group-title {
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.settings-group-description {
+  color: var(--ui-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+#app .drawer .settings-group .setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, auto);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom-color: rgba(218, 228, 255, 0.09);
+}
+
+#app .drawer .settings-group .setting-label {
+  color: #edf2ff;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+#app .drawer .settings-group .setting-sub {
+  color: var(--ui-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+#app .drawer .settings-group .seg-group {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#app .drawer .settings-group .seg-btn {
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border-color: var(--ui-line-strong);
+  background: rgba(255,255,255,0.055);
+  color: #d7dfef;
+  font-size: 10.5px;
+  line-height: 1.25;
+  transition: background var(--ui-motion-fast), border-color var(--ui-motion-fast), transform var(--ui-motion-fast);
+}
+
+#app .drawer .settings-group .seg-btn.active {
+  background: linear-gradient(145deg, rgba(245,204,115,0.23), rgba(245,204,115,0.09));
+  border-color: rgba(245,204,115,0.72);
+  color: var(--ui-gold-strong);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+.settings-card-heading {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 9px;
+}
+
+.settings-card-heading .settings-group-title { color: var(--ui-gold-strong); }
+
+@media (max-width: 380px) {
+  #app .drawer .settings-group .setting-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 7px;
+    padding: 9px 0;
+  }
+  #app .drawer .settings-group .seg-group {
+    display: flex;
+    justify-content: stretch;
+    width: 100%;
+  }
+  #app .drawer .settings-group .seg-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
