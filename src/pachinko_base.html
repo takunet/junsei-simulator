@@ -4990,7 +4990,7 @@
     // TAB 3: CUSTOM & STUDIO / FREE AUDIO IMPORT
     if (tab === 'custom') {
       const card = document.createElement('div'); card.className = 'card';
-      card.innerHTML = \`
+      card.innerHTML = `
         <section class="settings-group" aria-labelledby="settingsMachineTitle">
           <header class="settings-group-head">
             <span class="settings-group-kicker">MACHINE & ECONOMY</span>
@@ -5056,7 +5056,7 @@
             </div>
           </div>
         </section>
-      \`;
+      `;
       card.querySelectorAll('.seg-group[data-key]').forEach(grp => {
         const key = grp.dataset.key;
         grp.querySelectorAll('.seg-btn').forEach(b => {
