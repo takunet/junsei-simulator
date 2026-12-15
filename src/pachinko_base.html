@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="Junsei Simulator" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="theme-color" content="#07060f" />
-<meta name="description" content="Junsei Simulator — NIKKO十日市店『P大工の順源 〜極源炎舞〜』＆『S大工の順源』、3D十日市の街、2周3D競馬・競艇（音声実況＆ヤジ）、3D絵合わせポーカー、ドパロワ3D、ハローズバイト搭載！" />
+<meta name="description" content="Junsei Simulator — NIKKO十日市店『P大工の順ちゃん』＆『S大工の順源』、3D十日市の街、2周3D競馬・競艇（音声実況＆ヤジ）、3D絵合わせポーカー、ドパロワ3D、ハローズバイト搭載！" />
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Junsei Simulator — 3D借金完済ライフ＆NIKKO十日市店RPG" />
 <meta property="og:description" content="3Dタウン自由探索・パチンコ＆スロット・2周音声実況付き3D競馬＆競艇・裏カジノ3Dポーカー・ドパロワ3Dをスマホで今すぐプレイ！" />
@@ -841,7 +841,7 @@
     { id: 'end_recovery', name: '🕊️ END 5: 静かな日常（ビター真END）', desc: '自己破産後、ホールのネオンを素通りして依存症から卒業する' }
   ];
 
-  // 『P大工の順源 〜極源炎舞〜』 Original Gen-san motif stages (十日市の祭り＆建設現場)
+  // 『P大工の順ちゃん』 Original Gen-san motif stages (十日市の祭り＆建設現場)
   const STAGES = [
     { id: 'matsuri', name: '🏮 十日市神社・夏祭り', bgTop: '#3a0f12', bgBot: '#0b0406', rayCol: 'rgba(255, 140, 60, 0.05)', accent: '#ffb347' },
     { id: 'shotengai', name: '🏘️ 十日市商店街', bgTop: '#1b2a44', bgBot: '#070a12', rayCol: 'rgba(120, 200, 255, 0.045)', accent: '#7dd3fc' },
@@ -1919,6 +1919,25 @@
   const DENCHU = { x: 390, y: 464, w: 42, h: 18 };
   const ATTACKER = { x: 378, y: 576, w: 76, h: 22 };
 
+  function cabinetStyle() {
+    const name = window.__JUN_PACHI_MACHINE?.name || '';
+    return name.endsWith('BLACK') ? 1 : name.endsWith('超韋駄天') ? 2 : 0;
+  }
+
+  // Five event cues per cabinet, routed through the normal volume and mute controls.
+  function cabinetCue(event) {
+    const style = cabinetStyle();
+    const root = [440, 196, 659][style];
+    const notes = [[0,7], [5], [9,12], [12,7,0], [0,7,12,16]][event];
+    const gap = [.055,.085,.032][style];
+    notes.forEach((note,i) => {
+      const f = root * 2 ** (note / 12);
+      sfx.tone(f, gap * 2, style === 0 ? 'triangle' : 'sine', .095, style === 2 ? f * 1.18 : f, gap*i, .22);
+      sfx.tone(f * (style === 1 ? 2.01 : 1.5), gap, 'sine', .045, null, gap*i, .15);
+    });
+    if (style === 2) sfx.tone(root * 2, .045, 'triangle', .05, root, gap*2, .1);
+  }
+
   const pegs = [];
   function buildPegs() {
     pegs.length = 0;
@@ -1941,6 +1960,11 @@
       [172, 446], [230, 446],
       [174, 494], [228, 494], [258, 522]
     ];
+    // Change the central approach without touching the two start nails.
+    if (cabinetStyle() === 1) leftPts.splice(-8, 8,
+      [163,399], [197,374], [232,399], [153,447], [252,447], [174,486], [226,486], [261,514]);
+    if (cabinetStyle() === 2) leftPts.splice(-8, 8,
+      [151,389], [185,377], [255,381], [167,454], [245,461], [172,502], [218,490], [264,478]);
     leftPts.forEach(([x, y]) => add(x, y, 4.3));
 
     // Real minus-EV tight Inochi-kugi on normal days (~14/1k) vs wider on 7-Event days (~19/1k)
@@ -2046,7 +2070,7 @@
     displayBalls: saveData.balls,
     autoSaveTimer: 0,
     topDataTimer: 0,
-    // 『P大工の順源 〜極源炎舞〜』 scenario & LCD actor state
+    // 『P大工の順ちゃん』 scenario & LCD actor state
     gsScenario: null,
     gsActor: 'jungen',
     gsRival: false,
@@ -2089,7 +2113,7 @@
     saveData.addiction = Math.max(0, Math.min(100, saveData.addiction + addictionDelta));
   }
 
-  // 『P大工の順源 〜極源炎舞〜』 Character portrait cut-in (original characters)
+  // 『P大工の順ちゃん』 Character portrait cut-in (original characters)
   function triggerCharCutin(charId, mainText, subText = '', styleClass = 'cutin-gold', durationMs = 1500, mood = 'fire', badge = '') {
     const GS = window.__JUN_GENSAN;
     if (!GS) { triggerCutin(mainText, subText, styleClass, durationMs); return; }
@@ -3219,7 +3243,14 @@
         }
 
         b.x += b.vx * sdt; b.y += b.vy * sdt;
-        if (b.inLane && b.y < 185) b.inLane = false;
+        // A ratchet catches a short shot. The sprung gate closes once the ball clears its lip.
+        if (b.inLane && b.vy >= 0) b.vy = -Math.sqrt(2 * GRAVITY * Math.max(0, b.y - 150) + 180 ** 2);
+        if (b.inLane && b.y < 169) b.inLane = false;
+        if (!b.inLane && b.x < 48 + b.r && b.y >= 178 - b.r && b.y < 190 && b.vy > 0) {
+          b.y = 178 - b.r;
+          b.vy = -Math.max(64, b.vy * .42);
+          b.vx = Math.max(135, b.vx);
+        }
 
         if (b.y < 226) {
           const dx = b.x - 225, dy = b.y - 226, dist = Math.hypot(dx, dy);
@@ -3471,6 +3502,7 @@
       return;
     }
 
+    cabinetCue(0);
     if (!game.inRush) {
       saveData.totalNormalSpins += 1;
       saveData.currentSpinCount += 1;
@@ -3559,13 +3591,13 @@
       }
       if (t >= 2.15 && game.blackoutStage === 2) {
         game.blackoutStage = 3;
-        sub.textContent = '—— 大工の順源 〜極源炎舞〜 ——'; sub.classList.add('show'); sfx.taikoBoom();
+        sub.textContent = window.__JUN_PACHI_MACHINE?.name || 'P大工の順ちゃん'; sub.classList.add('show'); sfx.taikoBoom();
       }
       if (t >= 2.9) {
         showBlackoutOverlay(false); dropVWing(1150);
         gsStartScenario(game.currentSpin);
         gsSay('jungen', 'ready', '', 1.6);
-        game.reelState = 'reach'; game.reelTimer = 0; game.reelDuration = 1.4;
+        game.reelState = 'reach'; cabinetCue(4); game.reelTimer = 0; game.reelDuration = 1.4;
         game.reelSpinning = [false, true, false]; game.reels[0] = 7; game.reels[2] = 7;
         sfx.setBgm('reach');
       }
@@ -3644,7 +3676,7 @@
       game.reels[1] = (game.reels[0] % 9) + 1;
       game.reelSpinning = [false, false, false];
       game.reelState = 'revival_pause'; game.reelTimer = 0; game.reelDuration = 1.15;
-      sfx.setBgm('none'); sfx.reelStop(1);
+      sfx.setBgm('none'); sfx.reelStop(1); cabinetCue(3);
       return;
     }
 
@@ -3753,7 +3785,7 @@
       triggerFlash('#ffffff', 0.92, 440);
       addShake(20);
     } else {
-      sfx.reelStop(1);
+      sfx.reelStop(1); cabinetCue(3);
       triggerFlash('#38d9ff', 0.5, 250);
     }
 
@@ -3855,12 +3887,12 @@
       if (game.reelTimer > game.reelDuration * 0.30 && game.reelSpinning[0]) {
         game.reelSpinning[0] = false;
         game.reels[0] = spin.win ? (Math.random() < 0.6 ? 7 : [3, 5, 7][Math.floor(Math.random() * 3)]) : (Math.floor(Math.random() * 9) + 1);
-        sfx.reelStop(0);
+        sfx.reelStop(0); cabinetCue(1);
       }
       if (game.reelTimer > game.reelDuration * 0.65 && game.reelSpinning[2]) {
         game.reelSpinning[2] = false;
         game.reels[2] = (spin.reachType !== 'none' || game.gijirenCount < game.gijirenMax) ? game.reels[0] : ((game.reels[0] % 9) + 1);
-        sfx.reelStop(2);
+        sfx.reelStop(2); cabinetCue(2);
       }
       if (game.reelTimer >= game.reelDuration) {
         if (game.gijirenCount < game.gijirenMax) {
@@ -3886,7 +3918,7 @@
         if (spin.reachType === 'jikai') { startBlackoutEvent('jikai'); return; }
         if (spin.reachType === 'heartbeat') { startBlackoutEvent('heartbeat'); return; }
         if (spin.reachType !== 'none') {
-          game.reelState = 'reach'; game.reelTimer = 0; game.reelSpinning = [false, true, false];
+          game.reelState = 'reach'; cabinetCue(4); game.reelTimer = 0; game.reelSpinning = [false, true, false];
           game.reachTickAcc = 0; game.reelDuration = spin.reachType === 'normal_long' ? 1.65 : 2.05;
           if (!game.inRush) sfx.setBgm('reach');
           const sc = gsStartScenario(spin);
@@ -3916,7 +3948,7 @@
           return;
         }
         game.reelSpinning[1] = false; game.reels[1] = ((game.reels[0] + 2) % 9) + 1;
-        sfx.reelStop(1); game.reelState = 'idle';
+        sfx.reelStop(1); cabinetCue(3); game.reelState = 'idle';
         if (game.inRush) { game.rushSpinsLeft -= 1; if (game.rushSpinsLeft <= 0) endRush(); }
       }
       return;
@@ -4160,7 +4192,7 @@
     } else if (game.inRush || game.zone === 'hyper') {
       bgGrad.addColorStop(0, '#4a071f'); bgGrad.addColorStop(0.55, '#1c051a'); bgGrad.addColorStop(1, '#06030c');
     } else {
-      bgGrad.addColorStop(0, stage.bgTop); bgGrad.addColorStop(1, stage.bgBot);
+      bgGrad.addColorStop(0, [stage.bgTop, '#372252', '#024b65'][cabinetStyle()]); bgGrad.addColorStop(1, [stage.bgBot, '#030109', '#030c26'][cabinetStyle()]);
     }
 
     drawRoundedRectPath(ctx, 14, 14, BW - 28, BH - 28, 30);
@@ -4208,13 +4240,22 @@
       ctx.restore();
     }
 
+    // Brass non-return flap at the launch rail.
+    ctx.save(); ctx.translate(48, 178);
+    if (balls.some(b => b.inLane && b.y < 209)) ctx.rotate(1.25);
+    ctx.fillStyle = '#8c4e14'; ctx.fillRect(-24,-2,24,5);
+    ctx.fillStyle = '#ffebaa'; ctx.fillRect(-24,-2,24,2);
+    metalPiece(0,0,4,'peg'); ctx.restore();
+
     renderCenterLCD(t, stage);
     const spinning = game.reelState === 'spinning';
     const raised = ['reach', 'push', 'gijiren'].includes(game.reelState);
     const beat = Math.min(1, game.reelTimer / Math.max(.01, game.reelDuration));
     for (const [x, stop] of [[150, .30], [300, .65]]) {
       const pulse = spinning ? Math.max(0, 1 - Math.abs(beat - stop) * 5) : 0;
-      drawFeathers(x, 369, raised ? 1 : mild ? 0 : pulse, 32, raised || (spinning && beat >= stop));
+      const drive = raised ? 1 : mild ? 0 : pulse;
+      if (!cabinetStyle()) drawFeathers(x, 369, drive, 32, raised || (spinning && beat >= stop));
+      else drawRotor(x, 355, drive, mild ? 0 : t);
     }
     drawFeathers(DENCHU.x, DENCHU.y - 10, game.denchuOpen, 24, game.denchuOpen > .35);
     drawFeathers(ATTACKER.x, ATTACKER.y - 12, game.attackerOpen, 30, game.attackerOpen > .35);
@@ -4371,6 +4412,24 @@
     ctx.fillText(label, cx, cy + 0.5, w - 3); ctx.restore(); ctx.textBaseline = 'alphabetic';
   }
 
+  function drawRotor(x, y, drive, t) {
+    const iris = cabinetStyle() === 1;
+    ctx.save(); ctx.translate(x, y);
+    ctx.rotate((x < 225 ? 1 : -1) * (iris ? drive * .65 : t * 3 + drive));
+    ctx.beginPath(); ctx.arc(0,0,18,0,Math.PI*2);
+    ctx.fillStyle = '#09081b'; ctx.fill(); ctx.strokeStyle = '#c1cce1'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = iris ? '#dfaaff' : '#fff6a3';
+    ctx.beginPath(); ctx.arc(0,0,5 + drive * 8,0,Math.PI*2); ctx.fill();
+    for (let k = 0; k < 8; k++) {
+      ctx.rotate(Math.PI / 4);
+      ctx.beginPath(); ctx.moveTo(iris ? 4 + drive * 9 : 4,0);
+      ctx.lineTo(15,-6); ctx.lineTo(16,3); ctx.lineTo(iris ? 6 + drive * 8 : 9,6);
+      ctx.closePath(); ctx.fillStyle = iris ? '#402659' : '#088eaf'; ctx.fill();
+      ctx.strokeStyle = iris ? '#cfb7ff' : '#aaffff'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   // Visual choreography uses the existing reel clock, never the lottery RNG.
   function drawSpinStage() {
     const state = game.reelState;
@@ -4384,7 +4443,22 @@
     ctx.fillStyle = ['#ffc3d9', '#9cfaff', '#ffe7aa', '#ffaf55'][mode];
     ctx.strokeStyle = ctx.fillStyle;
     ctx.globalAlpha = mild ? .22 : .68;
-    if (mode === 0) {
+    if (cabinetStyle() === 1) {
+      ctx.strokeStyle = '#dfbfff';
+      ctx.fillStyle = '#100721';
+      ctx.fillRect(-114,-50,228,90);
+      for (let i=0; i<4; i++) {
+        ctx.beginPath(); ctx.arc(0,0,14 + (phase * 78 + i*20)%80,0,Math.PI*2);
+        ctx.lineWidth = i === mode ? 4 : 1; ctx.stroke();
+      }
+    } else if (cabinetStyle() === 2) {
+      ctx.strokeStyle = '#7cffff';
+      for (let i=0; i<17; i++) {
+        const x = (i*73 + phase*430)%320 - 170, y = i*6 - 48;
+        ctx.beginPath(); ctx.moveTo(x-80,y+14); ctx.lineTo(x,y);
+        ctx.lineTo(x-6,y+7); ctx.lineTo(x+33,y-6); ctx.stroke();
+      }
+    } else if (mode === 0) {
       // Petals drift past the windows in two planes.
       for (let n = 0; n < 28; n++) {
         ctx.save();
@@ -4413,7 +4487,7 @@
     }
     if (!game.gsLineTimer) {
       const label = state === 'gijiren' ? '再 始 動' : state === 'reach' ? 'リ ー チ' :
-        state === 'push' ? '押 せ' : ['桜 吹 雪', '波 し ぶ き', '火 花 一 閃'][mode];
+        state === 'push' ? '押 せ' : [['桜 吹 雪', '波 し ぶ き', '火 花 一 閃'], ['宵 闇','月 蝕','黒 い 月'], ['疾 走','雷 光','電 光 石 火']][cabinetStyle()][mode];
       ctx.globalAlpha = 1;
       ctx.fillStyle = '#090819eb'; ctx.fillRect(-54, 41, 108, 16);
       ctx.fillStyle = ctx.strokeStyle; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center';
@@ -4797,7 +4871,7 @@
     if (!gridEl) return;
     const pm = window.__JUN_PACHI_MACHINE;
     const noStr = pm ? `${pm.no}番台` : '101番台';
-    const modelStr = (pm && pm.name) || 'P大工の順源 〜極源炎舞〜';
+    const modelStr = (pm && pm.name) || 'P大工の順ちゃん';
     if (titleEl) titleEl.textContent = `📊 NIKKO十日市店 ${noStr}｜${modelStr}`;
     const diff = pm ? Math.round((pm.diffBalls || 0) + (saveData.netBallDelta || 0)) : Math.round(saveData.netBallDelta || 0);
     const totalSp = (pm ? (pm.totalSpins || 0) : 0) + (saveData.totalNormalSpins || 0);
