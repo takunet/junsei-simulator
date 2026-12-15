@@ -1,0 +1,34 @@
+name: Assemble physical CG release artifacts
+on:
+  push:
+    branches: [dot/physical-cg-stage]
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and attach tested HTML only
+        shell: bash
+        run: |
+          set -euo pipefail
+          [ "$GITHUB_REF" = refs/heads/dot/physical-cg-stage ]
+          test -f .dot-physical-cg-sha || exit 0
+          expected=$(cat .dot-physical-cg-sha)
+          [[ "$expected" =~ ^[a-f0-9]{40}$ ]]
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "$expected"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html junsei-simulator.html
+          git rm .dot-physical-cg-sha
+          git commit -m "Attach verified offline game builds"
+          git push origin HEAD:refs/heads/dot/physical-cg-stage
