@@ -1702,8 +1702,8 @@
       } else if (u.kind === 'wizard') {
         // Mage Robe + Fiery Hands!
         pushRotBox(dyn, u.x, baseY + 0.72 + bob, u.z, 0.72, 1.15, 0.72, yaw, 0, dark, hitGlow);
-        pushRotBox(dyn, u.x, baseY + 1.48 + bob, u.z, 0.54, 0.50, 0.54, [1.0, 0.84, 0.72], 0.1);
-        pushRotBox(dyn, u.x, baseY + 1.76 + bob, u.z, 0.64, 0.34, 0.64, cTeam, 0.4);
+        pushRotBox(dyn, u.x, baseY + 1.48 + bob, u.z, 0.54, 0.50, 0.54, yaw, 0, [1.0, 0.84, 0.72], 0.1);
+        pushRotBox(dyn, u.x, baseY + 1.76 + bob, u.z, 0.64, 0.34, 0.64, yaw, 0, cTeam, 0.4);
         pushBox(dyn, u.x + Math.cos(yaw) * 0.55, baseY + 1.05 + bob, u.z - Math.sin(yaw) * 0.55, 0.32, 0.32, 0.32, [1.0, 0.52, 0.12], 1.1);
       } else {
         // Knight / Archer stylized 3D fighter!
