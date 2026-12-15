@@ -215,6 +215,7 @@
     box.innerHTML = htmlContent;
     modal.classList.add('open');
     if (bindFn) bindFn(box, () => modal.classList.remove('open'));
+    window.__JUN_UI?.focusOpening(box);
   }
 
   function closeEventModal() {
@@ -292,15 +293,15 @@
     openEventModal('morning', `
       <div class="rpg-ev-kicker">尾道駅裏 ・ 坂の上のアパート　09:00</div>
       <div class="rpg-ev-title">渡し船の汽笛で目が覚めた。</div>
-      <canvas id="wakeupRoomCanvas" width="320" height="132"></canvas>
+      <canvas id="wakeupRoomCanvas" width="320" height="132" role="button" aria-label="目覚ましを止める" tabindex="0"></canvas>
       <div class="rpg-ev-body">
         俺は<strong>順ちゃん</strong>。尾道駅の近くで一人暮らし。大学を休みがちで、近所のハローズで夜勤をしている。<br>
-        スマホ画面には絶望的な通知が並んでいる——。
-        <div class="phone-notif">📩 <strong>【至急督促】</strong>借金 <strong>¥1,000,000</strong> — 期限 <strong>DAY 60</strong>（10日ごとに鬼頭の取り立てあり）</div>
-        <div class="phone-notif gold">🛒 <strong>【ハローズ店長】</strong>今夜も夜勤シフトよろしくね！</div>
-        <div class="phone-notif cyan">🎓 <strong>【教務課】</strong>取得単位38。DAY 30までに50単位未達で除籍対象。</div>
+        枕元で、またスマホが鳴った。
+        <div class="phone-notif"><strong>鬼頭からの督促</strong>　借金100万円は60日目まで。10日ごとに取り立てに行く。</div>
+        <div class="phone-notif gold"><strong>ハローズ店長</strong>　今夜も夜勤シフトよろしくね！</div>
+        <div class="phone-notif cyan"><strong>教務課</strong>　取得済み38単位。30日目までに50単位に満たない場合、除籍対象です。</div>
       </div>
-      <button class="mg-btn gold" id="wakeUpStartBtn">⏰ 目覚ましを止めて布団から起き上がる！</button>
+      <button class="mg-btn gold" id="wakeUpStartBtn">目覚ましを止めて起きる</button>
     `, (box, close) => {
       const rCvs = box.querySelector('#wakeupRoomCanvas');
       const rc = rCvs.getContext('2d');
@@ -308,25 +309,10 @@
 
       const drawRoom = (now) => {
         const t = now * 0.001;
-        // Cozy 2.5D messy apartment morning wall + wooden floor
-        const wg = rc.createLinearGradient(0, 0, 0, 96);
-        wg.addColorStop(0, '#334155'); wg.addColorStop(1, '#1e293b');
-        rc.fillStyle = wg; rc.fillRect(0, 0, 320, 96);
-        rc.fillStyle = '#5c4033'; rc.fillRect(0, 96, 320, 36);
-        // Window with warm golden morning sky & sunbeams!
-        rc.fillStyle = '#fde68a'; rc.fillRect(28, 14, 90, 58);
-        rc.fillStyle = '#38bdf8'; rc.fillRect(32, 18, 82, 34);
-        rc.strokeStyle = '#94a3b8'; rc.lineWidth = 3; rc.strokeRect(28, 14, 90, 58);
-        // Diagonal morning sunbeam cone
-        const rayG = rc.createLinearGradient(30, 18, 220, 132);
-        rayG.addColorStop(0, 'rgba(255, 238, 170, 0.34)'); rayG.addColorStop(1, 'rgba(255, 238, 170, 0)');
-        rc.fillStyle = rayG;
-        rc.beginPath(); rc.moveTo(28, 72); rc.lineTo(118, 14); rc.lineTo(265, 132); rc.lineTo(90, 132); rc.closePath(); rc.fill();
-        // Futon & sleepy Junchan silhouette
-        rc.fillStyle = '#1d4ed8'; rc.beginPath(); rc.roundRect(74, 86, 128, 34, 12); rc.fill();
-        rc.fillStyle = '#f8fafc'; rc.beginPath(); rc.roundRect(66, 88, 32, 16, 6); rc.fill();
-        rc.fillStyle = '#fde2c4'; rc.beginPath(); rc.arc(86, 88, 11, 0, Math.PI * 2); rc.fill();
-        rc.fillStyle = '#1e1b2e'; rc.beginPath(); rc.arc(84, 84, 11, Math.PI, Math.PI * 2); rc.fill();
+        // The same sunlit flat as the first scene, behind the live alarm.
+        rc.clearRect(0, 0, 320, 132);
+        rc.fillStyle = 'rgba(7,28,34,.78)';
+        rc.beginPath(); rc.roundRect(200, 52, 96, 69, 10); rc.fill();
         // Vibrating Alarm Clock (tap to stop!)
         const vib = alarmStopped ? 0 : Math.sin(t * 55) * 3.5;
         rc.save(); rc.translate(248 + vib, 90);
@@ -338,7 +324,7 @@
         rc.restore();
         rc.fillStyle = alarmStopped ? '#6ee7b7' : '#fde047';
         rc.font = '900 10px sans-serif'; rc.textAlign = 'center';
-        rc.fillText(alarmStopped ? '✔ 09:00 起床!' : '🔔 ジリリ!! タップ!', 248, 66);
+        rc.fillText(alarmStopped ? '09:00　停止' : '09:00　アラーム', 248, 66);
         // Floating sunlit dust motes
         rc.fillStyle = 'rgba(255,250,210,0.65)';
         for (const m of motes) {
@@ -352,8 +338,10 @@
       rCvs.addEventListener('click', () => {
         if (!alarmStopped) {
           alarmStopped = true;
+          rCvs.setAttribute('aria-label', '目覚まし停止中');
+          rCvs.setAttribute('aria-disabled', 'true');
           core.sfx.init(); core.sfx.chucker();
-          box.querySelector('#wakeUpStartBtn').textContent = '🌅 布団から起き上がる（自宅からスタート）';
+          box.querySelector('#wakeUpStartBtn').textContent = '布団から起き上がる';
         }
       });
 
@@ -988,7 +976,7 @@
       'まず券種（単勝＝1着当てが一番シンプル）と金額を選び、馬をタップして購入＆発走。◎は本命、○は対抗の印です。倍率が高いほど当たりにくく、配当は大きい。レースは右上の⏩で最大8倍速にできます。'],
     [/競艇/, 'boat', '🚤 競艇の遊び方',
       '券種と金額を選び、艇をタップして購入＆発走。展示タイムが速い艇・モーター％が高い艇が好調の目安です。1周目の第1ターンマークが勝負どころ。⏩で最大8倍速にできます。'],
-    [/ハローズ/, 'halows', '🛒 ハローズバイトの遊び方',
+    [/ハローズ(?!｜食品売場)/, 'halows', '🛒 ハローズバイトの遊び方',
       '35秒のミニゲームです。部門を選んでタイムカード打刻。画面を直接タップしてもOK。8コンボでFEVER（スコア2倍）。給料は基本給＋スコア連動で、夜は1.35倍。終わると約4時間進みます。'],
     [/ドパロワ/, 'royale', '⚔️ ドパロワの遊び方',
       '手札のユニットを選んで、自陣側に配置して出撃させます。エリクサーがたまるのを待って、敵の進軍に合わせて出すのがコツ。相手タワーを落とせば勝ちです。'],
@@ -1354,6 +1342,7 @@
         body.querySelector('#borrowParent150').addEventListener('click', () => tryParentLoan(150000, loan150Prob));
 
         body.querySelector('#momDinnerBtn').addEventListener('click', () => {
+          window.__JUN_PORT?.feed(cur);
           r.hp = clampHp(r.hp + 55); r.momFoodDays = Math.max(r.momFoodDays, 3); r.momTrust = clamp100(r.momTrust + 8);
           core.shiftPsyche(22, -6); core.sfx.chucker();
           addDiary('実家でお母さんの手料理を爆食い！タッパーおかず3日分ゲット');
@@ -1689,10 +1678,12 @@
           </div>
         `;
 
+        window.__JUN_PORT?.home(body);
         body.querySelector('#homeQuay').onclick=()=>{closeSubView();document.getElementById('locQuay').click()};
         body.querySelector('#cookFish').onclick=()=>{
           if(!life.basket.length)return;
           const name=shoreFish[life.basket.shift()];
+          window.__JUN_PORT?.feed(s);
           rpg.hp=clampHp(rpg.hp+15);
           addDiary(name+'を焼いて食べた。');core.persist(false);refreshMeta();render();
           showToast(name+'の塩焼き。ごちそうさま！');
@@ -1738,6 +1729,7 @@
         });
         body.querySelector('#ramenSleepBtn').addEventListener('click', () => {
           if (s.walletYen < 300) { showToast('💸 ¥300がない！'); return; }
+          window.__JUN_PORT?.feed(s);
           s.walletYen -= 300; rpg.hp = clampHp(rpg.hp + 45); core.shiftPsyche(8, -2);
           addDiary('カップ麺を食べて爆睡（HP+45）'); showToast('🍜 カップ麺＆爆睡で体力回復！');
           advanceTimeSlot(1); refreshMeta(); render();
@@ -1834,36 +1826,34 @@
   // 🏦 UNIFIED DEBT REPAYMENT / FINANCE HUB
   // =========================================================
   function openFinanceHub() {
-    openSubView('🏦 借金100万返済・金融・質屋', (body, refreshMeta) => {
+    openSubView('返済・金融窓口', (body, refreshMeta) => {
       const render = () => {
         const s = core.getSave();
         const totalDebt = core.getTotalDebt();
         const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
         body.innerHTML = `
-          <div class="mg-card" style="border-color:rgba(255,210,76,0.45);">
-            <div style="font-size:12.5px;font-weight:900;color:#ffe285;">💳 返済状況 (最終期限 DAY${DEADLINE_DAY} まであと${daysLeft}日)</div>
-            <div style="font-size:11.5px;line-height:1.65;">
-              👛 財布現金(貯金¥0): <strong style="color:#5ef29d;">¥${s.walletYen.toLocaleString()}</strong><br>
-              🏛️ 元借金(100万スタート): <strong style="color:#ff8fa3;">¥${(s.junDebt || 0).toLocaleString()}</strong><br>
-              🏪 消費者金融(2社計): <strong>¥${((s.consumer1Debt || 0) + (s.consumer2Debt || 0)).toLocaleString()}</strong><br>
-              👹 ヤミ金(トイチ): <strong style="color:#ff4d6d;">¥${(s.yamikinDebt || 0).toLocaleString()}</strong><br>
-              🏠 家賃滞納 / 任意整理: <strong>¥${((s.rentArrears || 0) + (s.settledDebt || 0)).toLocaleString()}</strong><br>
-              <div style="margin-top:4px;font-size:13px;font-weight:900;color:${totalDebt <= 0 ? '#5ef29d' : '#ff4d6d'};">
-                合計残債: ¥${totalDebt.toLocaleString()}
-              </div>
-            </div>
+          <div class="mg-card om-bank">
+            <div class="om-bank-title">返済状況　<small>期限：${DEADLINE_DAY}日目（あと${daysLeft}日）</small></div>
+            <dl class="om-statement">
+              <dt>手持ちの現金</dt><dd>¥${s.walletYen.toLocaleString()}</dd>
+              <dt>元の借金</dt><dd>¥${(s.junDebt || 0).toLocaleString()}</dd>
+              <dt>消費者金融（2社）</dt><dd>¥${((s.consumer1Debt || 0) + (s.consumer2Debt || 0)).toLocaleString()}</dd>
+              <dt>ヤミ金（トイチ）</dt><dd>¥${(s.yamikinDebt || 0).toLocaleString()}</dd>
+              <dt>家賃滞納・任意整理</dt><dd>¥${((s.rentArrears || 0) + (s.settledDebt || 0)).toLocaleString()}</dd>
+              <dt>残債合計</dt><dd class="${totalDebt <= 0 ? 'paid' : 'due'}">¥${totalDebt.toLocaleString()}</dd>
+            </dl>
             <div class="mg-row2">
-              <button class="mg-btn green" id="repay10kBtn" ${s.walletYen < 10000 || totalDebt <= 0 ? 'disabled' : ''}>💸 ¥10,000返済<br><small style="opacity:0.88;">返済後の財布 ¥${Math.max(0, s.walletYen - 10000).toLocaleString()}</small></button>
-              <button class="mg-btn gold" id="repay50kBtn" ${s.walletYen < 50000 || totalDebt <= 0 ? 'disabled' : ''}>💰 ¥50,000返済<br><small style="opacity:0.88;">返済後の財布 ¥${Math.max(0, s.walletYen - 50000).toLocaleString()}</small></button>
+              <button class="mg-btn green" id="repay10kBtn" ${s.walletYen < 10000 || totalDebt <= 0 ? 'disabled' : ''}>¥10,000 返済<br><small style="opacity:0.88;">返済後の財布 ¥${Math.max(0, s.walletYen - 10000).toLocaleString()}</small></button>
+              <button class="mg-btn gold" id="repay50kBtn" ${s.walletYen < 50000 || totalDebt <= 0 ? 'disabled' : ''}>¥50,000 返済<br><small style="opacity:0.88;">返済後の財布 ¥${Math.max(0, s.walletYen - 50000).toLocaleString()}</small></button>
             </div>
-            <button class="mg-btn gold" id="repayAllBtn" ${s.walletYen <= 0 || totalDebt <= 0 ? 'disabled' : ''}>👑 払えるだけ全額返済する！<br><small style="opacity:0.88;">¥${Math.min(s.walletYen, totalDebt).toLocaleString()}返済 / 返済後の財布 ¥${Math.max(0, s.walletYen - Math.min(s.walletYen, totalDebt)).toLocaleString()}</small></button>
+            <button class="mg-btn gold" id="repayAllBtn" ${s.walletYen <= 0 || totalDebt <= 0 ? 'disabled' : ''}>払える額をすべて返済<br><small style="opacity:0.88;">¥${Math.min(s.walletYen, totalDebt).toLocaleString()}返済 / 返済後の財布 ¥${Math.max(0, s.walletYen - Math.min(s.walletYen, totalDebt)).toLocaleString()}</small></button>
           </div>
 
           <div class="mg-card">
-            <div style="font-size:12px;font-weight:900;color:#fca5a5;">🕶️ 金策・アングラ・自己破産</div>
+            <div style="font-size:12px;font-weight:900;color:#fca5a5;">その他の窓口</div>
             <div class="mg-row2">
-              <button class="mg-btn red" id="openDeepFinanceBtn">🕶️ 金融/ヤミ金/質屋/破産</button>
-              <button class="mg-btn dark" id="openNumaFromHubBtn">🕳️ 裏パチンコ『沼』へ</button>
+              <button class="mg-btn red" id="openDeepFinanceBtn">金融・質屋・破産</button>
+              <button class="mg-btn dark" id="openNumaFromHubBtn">裏パチンコ「沼」</button>
             </div>
           </div>
         `;
@@ -1916,8 +1906,14 @@
   // =========================================================
   // 📋 DIARY, STATS & ALL 10 ENDINGS GALLERY
   // =========================================================
-  function openDiaryEndingsView() {
-    openSubView(`📋 順ちゃんの日記・成績・全${core.getBaseEndings().length + EXTRA_ENDINGS.length}種ED`, (body) => {
+  function openDiaryEndingsView(gallery = false) {
+    const back = document.getElementById('subViewBackBtn');
+    const label = back.textContent;
+    const leaveGallery = () => {
+      back.textContent = label;
+      showTitleScreen();
+    };
+    openSubView(`尾道の生活日記`, (body) => {
       const s = core.getSave();
       const rpg = ensureRpgState(s);
       const car = CAREERS[rpg.career] || CAREERS.student;
@@ -1926,7 +1922,7 @@
 
       body.innerHTML = `
         <div class="mg-card">
-          <div style="font-size:12px;font-weight:900;color:#ffe285;">👤 順ちゃんのプロフィール＆収支</div>
+          <div style="font-size:12px;font-weight:900;color:#ffe285;">順ちゃんのプロフィールと収支</div>
           <div style="font-size:11px;line-height:1.7;display:grid;grid-template-columns:1fr 1fr;gap:4px;">
             <div>👔 身分: <strong>${car.label}</strong></div>
             <div>💴 月収: <strong>¥${car.monthly.toLocaleString()}</strong></div>
@@ -1941,11 +1937,11 @@
             <div>🏡 親の信用: <strong>${rpg.momTrust}% (借${rpg.parentLoansTaken}回)</strong></div>
             <div>🚪 鬼頭襲来: <strong>${rpg.collectorVisits}回</strong></div>
           </div>
-          <button class="mg-btn dark" id="backToTitleBtn" style="margin-top:4px;">🏠 タイトル画面へ戻る</button>
+          <button class="mg-btn dark" id="backToTitleBtn" style="margin-top:4px;">タイトル画面へ戻る</button>
         </div>
 
         <div class="mg-card">
-          <div style="font-size:12px;font-weight:900;color:#ffd24c;">🎬 マルチエンディング図鑑 (${unlockedCnt} / ${allEndings.length})</div>
+          <div style="font-size:12px;font-weight:900;color:#ffd24c;">エンディング (${unlockedCnt} / ${allEndings.length})</div>
           ${allEndings.map(e => {
             const ok = s.unlockedEndings && s.unlockedEndings[e.id];
             return `<div style="padding:5px 7px;border-radius:8px;background:${ok ? 'rgba(255,210,76,0.12)' : 'rgba(255,255,255,0.03)'};border:1px solid ${ok ? 'rgba(255,210,76,0.45)' : 'rgba(255,255,255,0.08)'};font-size:10.5px;">
@@ -1956,18 +1952,20 @@
         </div>
 
         <div class="mg-card">
-          <div style="font-size:12px;font-weight:900;color:#93c5fd;">📖 順ちゃんの生活ログ</div>
+          <div style="font-size:12px;font-weight:900;color:#93c5fd;">街での出来事</div>
           <div style="font-size:10.5px;line-height:1.55;color:#cbd5e1;max-height:180px;overflow-y:auto;">
             ${rpg.diary.map(line => `<div style="padding:2px 0;border-bottom:1px solid rgba(255,255,255,0.06);">${String(line).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}</div>`).join('')}
           </div>
         </div>
       `;
 
+      if (gallery) back.textContent = '← タイトル';
+      window.__JUN_UI?.showDiary(body, gallery);
       body.querySelector('#backToTitleBtn').addEventListener('click', () => {
         closeSubView();
-        showTitleScreen();
+        if (!gallery) showTitleScreen();
       });
-    });
+    }, gallery ? leaveGallery : null);
   }
 
   function initHub() {
@@ -2022,7 +2020,7 @@
     });
     if (tEd) tEd.addEventListener('click', () => {
       hideTitleScreen();
-      openDiaryEndingsView();
+      openDiaryEndingsView(true);
     });
 
     // Hamburger One-Touch Quick-Warp Menu controls

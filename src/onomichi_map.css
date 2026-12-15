@@ -1,0 +1,49 @@
+.onomichi-map{
+  --om-bg:#15272a;--om-quiet:#b6cacc;--om-ink:#edf7f5;--om-mint:#a4e1d0;
+  width:min(100%,60rem);margin:0 auto;padding:clamp(.65rem,2.5vw,1.25rem);
+  color:var(--om-ink);box-sizing:border-box;
+  font-family:system-ui,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;
+}
+.om-intro{margin:0 0 1rem;padding:0 .15rem}
+.om-intro p,.om-kind{margin:0;color:var(--om-mint);font-size:.71rem;font-weight:780;letter-spacing:.13em}
+.om-intro h2{margin:.2rem 0 .3rem;font-size:clamp(1.33rem,4vw,2.1rem);line-height:1.2}
+.om-intro div,.om-copy,.om-legend{font-size:.83rem;color:var(--om-quiet);line-height:1.55}
+.om-layout{display:grid;grid-template-columns:1fr;gap:.75rem}
+.om-board{position:relative;isolation:isolate;overflow:hidden;border:1px solid #627e75;border-radius:.8rem;width:100%;height:auto;aspect-ratio:1/1;box-sizing:border-box;background:#cad4b6}
+.om-board svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.om-north,.om-water{position:absolute;color:#243b37;font-weight:750;font-size:clamp(.65rem,2.4vw,.9rem);pointer-events:none}
+.om-north{top:.45rem;left:.55rem}.om-water{bottom:.46rem;right:.56rem}
+.om-pin{position:absolute;transform:translate(-50%,-50%);border:1.5px solid #f1edda!important;background:#243f41!important;
+  color:#f8fffb!important;border-radius:50%;width:28px!important;height:28px!important;min-height:0!important;min-width:0!important;
+  display:grid;place-items:center;font-size:.73rem!important;font-weight:800;box-shadow:0 2px 4px #14242760;cursor:pointer;padding:0!important}
+.om-pin::before{content:"";position:absolute;inset:-8px;min-width:44px;min-height:44px}
+.om-pin[aria-pressed="true"]{z-index:2;color:#172b29!important;background:#ffeeaa!important;border-color:#243f41!important}
+.om-current{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 4px #007e7980;background:#007d77;z-index:3;pointer-events:none}
+.om-legend{display:flex;flex-wrap:wrap;gap:.35rem 1rem;margin:.35rem .15rem .1rem}
+.om-legend span{font-weight:730}
+.om-selected,.om-index{background:var(--om-bg);border:1px solid #4b666a;border-radius:.8rem;padding:.8rem;margin:0 0 .65rem}
+.om-name{margin:.3rem 0;font-size:1.03rem;color:inherit}
+.om-copy{margin:0 0 .7rem}
+.om-route{background:var(--om-mint)!important;color:#132728!important;font-weight:820;border:1px solid #bcebdc!important;border-radius:.55rem;min-height:44px;padding:.5rem .9rem;cursor:pointer}
+.om-index ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem}
+.om-index li{margin:0;min-width:0}
+.om-index button{display:flex;align-items:center;gap:.3rem;text-align:left;min-height:44px;width:100%;border:1px solid #4b666a;border-radius:.42rem;
+  background:#203437;color:var(--om-ink);font-family:inherit;font-size:.73rem;font-weight:660;padding:.28rem .3rem;overflow-wrap:anywhere;cursor:pointer}
+.om-index button[aria-pressed="true"]{border-color:#ffeeaa;color:#ffeeaa}
+.om-index button span{display:grid;place-items:center;flex:0 0 1.25em;font-variant-numeric:tabular-nums}
+.onomichi-map button:focus-visible{outline:3px solid var(--om-mint);outline-offset:2px;z-index:4}
+@media(min-width:620px){.om-layout{grid-template-columns:minmax(14rem,1fr) minmax(15rem,.85fr);align-items:start;gap:1rem}.om-pin{width:32px!important;height:32px!important}}
+
+/* Reuse the embedded title still, with no separate image request. */
+.om-town-fallback{display:none}
+#town3dCanvas[data-town-webgl="fallback"] ~ .om-town-fallback{
+  display:grid;position:absolute;inset:0;z-index:2;align-items:end;justify-items:center;padding:1rem;
+  background:linear-gradient(180deg,#12333c0a 25%,#0d2029e8),var(--om-town-view,linear-gradient(#345e68,#12313c)) center/cover no-repeat;
+  color:#f1f8f2
+}
+.om-town-fallback>div{width:min(100%,25rem);box-sizing:border-box;padding:.8rem 1rem;border:1px solid #ceeed46b;border-radius:.75rem;background:#152d34f2}
+.om-town-fallback strong{font-size:1.15rem}
+.om-town-fallback p{margin:.4rem 0 .65rem;font-size:.86rem;line-height:1.5}
+#omFallbackMapBtn{min-height:44px;padding:.45rem .8rem;background:#aee6d3;color:#102c2a;border:1px solid #d5f8e8;border-radius:.55rem;font-weight:800;cursor:pointer}
+#omFallbackMapBtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#town3dCanvas[data-town-webgl="fallback"] ~ :is(#town3dLabels,#joyBase,#pcTownControlsHint,#townEnterDoorBtn){visibility:hidden!important}

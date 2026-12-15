@@ -37,3 +37,12 @@ https://creativecommons.org/publicdomain/zero/1.0/
   Juhani Junkala - Epic Boss Battle [Seamlessly Looping].wav を battle.mp3（112 kbps ステレオ）に変換。
 
 ビルド時に HTML 内に埋め込む。再生時の通信は不要。
+
+## 尾道の環境音（AUDIO-01）
+
+`src/onomichi_soundscape.js` は本作のために新規作成。12／24 kHz モノラルの
+波形・独立した疑似乱数によるノイズ・フィルタを組み合わせてブラウザ内で合成。
+外部音源、録音のサンプリング、追加ライブラリ、音声配信用の通信は使用しない。
+店内放送の原稿とチャイムも本作用。音声は端末にインストール済みの
+日本語ローカル音声があればその場で読み上げ、未対応時はチャイムだけを鳴らす。
+端末の音声データは同梱・録音・再配布しない。上記の選定済み音源は変更なし。

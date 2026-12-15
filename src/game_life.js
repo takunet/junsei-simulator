@@ -1243,6 +1243,14 @@
           const curM = MODES.find(m => m.id === mode) || MODES[0];
           box.innerHTML = `<button class="mg-btn gold font-flyer" id="hStartBtn">🔥 タイムカード打刻 → 『${curM.name}』開始!!<br><small style="opacity:0.88;">35秒 / 終了時に⏰約4時間・HP-18 / 基本給¥5,200+スコア連動（8連でFEVER2倍）</small></button>`;
           box.querySelector('#hStartBtn').addEventListener('click', startShift);
+          if (window.__JUN_PORT) {
+            const aisle = document.createElement('button');
+            aisle.id = 'port-aisle';
+            aisle.className = 'mg-btn dark';
+            aisle.textContent = '食品売場で買い物をする →';
+            aisle.onclick = () => { if (!active) window.__JUN_PORT.open('store'); };
+            box.append(aisle);
+          }
           return;
         }
 

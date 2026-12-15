@@ -1,0 +1,97 @@
+/* Portable, offline Onomichi life views. No remote images or font requests. */
+#rpgSubView :is(.port-home,.port-days) {
+  --sea:#adead5; --foam:#f0f8f7; --mist:#bad2d6; --edge:#c5e0ee25;
+  box-sizing:border-box;
+  flex:none;
+  width:100%;
+  max-width:680px;
+  margin-inline:auto;
+  color:var(--foam);
+  font:500 14px/1.55 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#rpgSubView .port-home {margin-bottom:10px}
+#rpgSubView .port-days {display:flex;flex-direction:column;gap:12px;padding-bottom:20px}
+#rpgSubView .port-days * {min-width:0;box-sizing:border-box}
+#rpgSubView .port-days p,
+#rpgSubView .port-days h3 {margin:0}
+#rpgSubView .port-days p {font-size:13px;color:var(--mist);line-height:1.7}
+#rpgSubView .port-days #port-result {background:#15493f;color:#dafbee;border-radius:10px;padding:10px 12px}
+#rpgSubView .port-days #port-result:empty {display:none}
+#rpgSubView :is(.port-title,.port-home>div,.port-date,.port-row) {
+  display:flex;justify-content:space-between;align-items:center;gap:6px;
+}
+#rpgSubView .port-home>div {margin:0 4px 7px;font-size:12px}
+#rpgSubView .port-home>div span,
+#rpgSubView .port-date span {color:var(--mist)}
+#rpgSubView .port-date {font-size:13px;margin:1px 3px}
+#rpgSubView .port-title {flex-wrap:wrap}
+#rpgSubView .port-title b {font-size:16px;color:#ffe1a2}
+#rpgSubView .port-title span {font-size:13px;color:var(--sea)}
+#rpgSubView .port-days button,
+#rpgSubView .port-nav button {
+  min-height:46px;
+  padding:9px 11px;
+  font:650 13px/1.45 system-ui,sans-serif;
+  color:var(--foam);background:#20434d;
+  border:1px solid var(--edge);border-radius:12px;
+  box-shadow:none;text-shadow:none;
+  cursor:pointer;touch-action:manipulation;
+}
+#rpgSubView .port-nav {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#rpgSubView .port-nav button {
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
+  padding:8px 2px;min-height:60px;font-size:12px;
+}
+#rpgSubView .port-nav svg {color:var(--sea)}
+#rpgSubView .port-nav [aria-current] svg {color:inherit}
+#rpgSubView .port-nav [aria-current],
+#rpgSubView .port-days button.port-yes,
+#rpgSubView .port-days .port-row button:enabled {
+  background:var(--sea);color:#0d3635;
+}
+#rpgSubView :is(.port-home,.port-days) button:disabled {color:#a4bdc3;background:#142c37;cursor:default}
+#rpgSubView :is(.port-home,.port-days) button:enabled:active {background:#ecf9ec;color:#103235}
+#rpgSubView :is(.port-home,.port-days) :focus-visible {outline:3px solid var(--ui-focus,#fff);outline-offset:2px}
+#rpgSubView .port-board {
+  display:flex;flex-direction:column;gap:10px;
+  border:1px solid var(--edge);border-radius:17px;
+  padding:14px;background:#132d36;
+}
+#rpgSubView .port-row {border-top:1px solid var(--edge);padding:10px 0 0}
+#rpgSubView .port-row button {flex:none}
+#rpgSubView .port-row small {display:block;color:var(--mist);font-size:12px;line-height:1.55;margin-top:3px}
+#rpgSubView .port-shelf,
+#rpgSubView .port-zones {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#rpgSubView .port-shelf {grid-template-columns:repeat(2,minmax(0,1fr))}
+#rpgSubView :is(.port-shelf,.port-zones) span {
+  background:#0b222a;color:var(--mist);font-size:12px;padding:8px;border-radius:8px;
+}
+#rpgSubView .port-shelf span {display:flex;align-items:center;gap:5px}
+#rpgSubView .port-shelf span::before {content:'';width:8px;height:8px;background:var(--food);border-radius:50%}
+#rpgSubView .port-shelf b {margin-left:auto;font-size:15px;color:var(--food)}
+#rpgSubView .port-zones span {text-align:center}
+#rpgSubView .port-zones b {display:block;font-size:12px;color:var(--foam)}
+#rpgSubView .port-scene {border-radius:10px;width:100%;height:auto;max-height:310px}
+#rpgSubView .port-title .port-person {color:var(--friend)}
+#rpgSubView .port-person small {font-size:12px;color:var(--mist)}
+#rpgSubView .port-chat {background:#234650;max-width:90%;align-self:start;border-radius:3px 15px 15px;padding:10px 13px}
+#rpgSubView .port-chat.me {background:var(--sea);color:#102c32;align-self:end;border-radius:15px 3px 15px 15px}
+#rpgSubView .port-ledger {border-block:1px solid var(--edge);padding:0 4px}
+#rpgSubView .port-ledger summary {cursor:pointer;min-height:44px;line-height:44px;font-size:13px}
+#rpgSubView .port-ledger p {margin:0 0 10px}
+@media(min-width:540px) {
+  #rpgSubView .port-nav button {flex-direction:row;font-size:14px;gap:9px}
+  #rpgSubView .port-shelf {grid-template-columns:repeat(4,minmax(0,1fr))}
+  #rpgSubView .port-board {padding:18px;gap:12px}
+}
+@media(max-width:359px) {
+  #rpgSubView .port-board {padding:11px}
+  #rpgSubView .port-row b {font-size:13px}
+  #rpgSubView .port-days .port-row button {padding:8px;font-size:12px}
+  #rpgSubView .port-zones span {padding:6px 2px}
+}
+
+#rpgSubView .port-days .port-produce {flex:none;width:38px;height:38px}
+#rpgSubView .port-produce + div {flex:1}
+#rpgSubView .sub-body:has(.port-days) {background:#0b1e27}

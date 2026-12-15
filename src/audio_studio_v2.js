@@ -29,6 +29,17 @@
     let sceneTimer = null;
     let currentScene = 'none';
     let sceneStep = 0;
+    let pendingScene = 'none';
+    let sceneRoute = null;
+    let writingScore = null;
+    let musicEnabled = false;
+    sfx.soundscape = window.__JUN_COAST_AUDIO?.install(core);
+    // Even variable percussion must not move the game's random sequence.
+    let noiseSeed = 0x2d70fa91;
+    function studioRandom() {
+      noiseSeed = (Math.imul(noiseSeed, 1664525) + 1013904223) >>> 0;
+      return noiseSeed / 4294967296;
+    }
 
     function ensureV2() {
       sfx.init();
@@ -82,7 +93,7 @@
       const len = ctx.sampleRate * 2;
       noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
       const data = noiseBuf.getChannelData(0);
-      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      for (let i = 0; i < len; i++) data[i] = studioRandom() * 2 - 1;
 
       v2Ready = true;
       return true;
@@ -184,8 +195,19 @@
     // Both blackout transitions and the cabinet's sound toggle sync ambience.
     const syncAmbienceGain = sfx.syncAmbienceGain.bind(sfx);
     sfx.syncAmbienceGain = function () {
-      syncAmbienceGain();
-      if (!core.getSave()?.settings?.sound || sfx.mutedForBlackout) silenceCabinet();
+      if (sfx.soundscape) sfx.soundscape.sync();
+      else syncAmbienceGain();
+      const settings = core.getSave()?.settings;
+      if (!settings?.sound || sfx.mutedForBlackout) silenceCabinet();
+      const wasEnabled = musicEnabled;
+      musicEnabled = !!(settings?.sound && settings.bgm && !sfx.mutedForBlackout);
+      if (!musicEnabled) pauseScore(true);
+      else if (!wasEnabled && pendingScene !== 'none' && !sfx.seated) {
+        // Do not recurse through init() while it is installing the graph.
+        queueMicrotask(() => {
+          if (musicEnabled && !sceneTimer && !sfx.seated) sfx.playSceneBgm(pendingScene);
+        });
+      }
     };
 
     // ===== RICH STUDIO INSTRUMENTS =====
@@ -198,13 +220,13 @@
       o.frequency.exponentialRampToValueAtTime(28, t + 0.19);
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + 0.21);
-      o.connect(g); g.connect(musicBus);
+      o.connect(g); g.connect(writingScore?.dry || musicBus);
       o.start(t); o.stop(t + 0.22);
       // Punch transient click
       const c = ctx.createOscillator(), cg = ctx.createGain();
       c.type = 'triangle'; c.frequency.setValueAtTime(980, t); c.frequency.exponentialRampToValueAtTime(140, t + 0.018);
       cg.gain.setValueAtTime(vol * 0.42, t); cg.gain.exponentialRampToValueAtTime(0.001, t + 0.02);
-      c.connect(cg); cg.connect(musicBus); c.start(t); c.stop(t + 0.022);
+      c.connect(cg); cg.connect(writingScore?.dry || musicBus); c.start(t); c.stop(t + 0.022);
     }
 
     function playSnare(t, vol = 0.34, brush = false) {
@@ -214,13 +236,13 @@
       const g = ctx.createGain();
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + (brush ? 0.11 : 0.16));
-      src.connect(bp); bp.connect(g); g.connect(musicBus);
-      src.start(t, Math.random() * 0.5, 0.2);
+      src.connect(bp); bp.connect(g); g.connect(writingScore?.dry || musicBus);
+      src.start(t, studioRandom() * 0.5, 0.2);
       if (!brush) {
         const body = ctx.createOscillator(), bg = ctx.createGain();
         body.type = 'triangle'; body.frequency.setValueAtTime(210, t); body.frequency.exponentialRampToValueAtTime(120, t + 0.07);
         bg.gain.setValueAtTime(vol * 0.65, t); bg.gain.exponentialRampToValueAtTime(0.001, t + 0.09);
-        body.connect(bg); bg.connect(musicBus); body.start(t); body.stop(t + 0.1);
+        body.connect(bg); bg.connect(writingScore?.dry || musicBus); body.start(t); body.stop(t + 0.1);
       }
     }
 
@@ -231,8 +253,8 @@
       const g = ctx.createGain();
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + (open ? 0.16 : 0.042));
-      src.connect(hp); hp.connect(g); g.connect(musicBus);
-      src.start(t, Math.random() * 0.5, open ? 0.18 : 0.05);
+      src.connect(hp); hp.connect(g); g.connect(writingScore?.dry || musicBus);
+      src.start(t, studioRandom() * 0.5, open ? 0.18 : 0.05);
     }
 
     function playBass(t, midi, dur = 0.22, vol = 0.36, slap = false) {
@@ -247,7 +269,7 @@
       flt.frequency.exponentialRampToValueAtTime(240, t + dur);
       g.gain.setValueAtTime(vol, t);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(flt); o2.connect(flt); flt.connect(g); g.connect(musicBus);
+      o.connect(flt); o2.connect(flt); flt.connect(g); g.connect(writingScore?.dry || musicBus);
       o.start(t); o2.start(t); o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
     }
 
@@ -267,7 +289,7 @@
         g.gain.linearRampToValueAtTime(vol, t + 0.012);
         g.gain.exponentialRampToValueAtTime(0.001, t + dur);
         mod.connect(modG); modG.connect(car.frequency);
-        car.connect(g); g.connect(musicBus);
+        car.connect(g); g.connect(writingScore?.dry || musicBus);
         car.start(t); mod.start(t);
         car.stop(t + dur + 0.02); mod.stop(t + dur + 0.02);
       }
@@ -292,10 +314,10 @@
         o.connect(flt);
         o.start(t); o.stop(t + dur + 0.02);
       }
-      flt.connect(g); g.connect(musicBus);
+      flt.connect(g); g.connect(writingScore?.dry || musicBus);
       if (useDelay && delayNode) {
         const send = ctx.createGain(); send.gain.value = 0.25;
-        g.connect(send); send.connect(delayNode);
+        g.connect(send); send.connect(writingScore?.wet || delayNode);
       }
     }
 
@@ -536,8 +558,8 @@
         const coins = isBig ? 18 : isMid ? 13 : 9;
         const startOff = 0.22 + feedDur;
         for (let i = 0; i < coins; i++) {
-          const d = startOff + i * 0.032 + Math.random() * 0.012;
-          const f = 2200 + Math.random() * 1450;
+          const d = startOff + i * 0.032 + studioRandom() * 0.012;
+          const f = 2200 + studioRandom() * 1450;
           const co = ctx.createOscillator(), cg = ctx.createGain();
           co.type = 'triangle';
           co.frequency.setValueAtTime(f, t + d);
@@ -732,13 +754,13 @@
       g.gain.setValueAtTime(0.001, t);
       g.gain.linearRampToValueAtTime(vol, t + 0.012);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-      o.connect(flt); flt.connect(g); g.connect(musicBus);
+      o.connect(flt); flt.connect(g); g.connect(writingScore?.dry || musicBus);
       o.start(t); o.stop(t + dur + 0.03);
       // Felt mallet thud
       const m = ctx.createOscillator(), mg = ctx.createGain();
       m.type = 'sine'; m.frequency.setValueAtTime(hz * 2.1, t); m.frequency.exponentialRampToValueAtTime(hz * 0.7, t + 0.04);
       mg.gain.setValueAtTime(vol * 0.35, t); mg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
-      m.connect(mg); mg.connect(musicBus); m.start(t); m.stop(t + 0.06);
+      m.connect(mg); mg.connect(writingScore?.dry || musicBus); m.start(t); m.stop(t + 0.06);
     }
 
     function playOrchestralPad(t, notes, dur = 1.4, vol = 0.11, bright = false) {
@@ -763,10 +785,10 @@
           o.start(t); o.stop(t + dur + 0.04);
         }
       }
-      flt.connect(g); g.connect(musicBus);
+      flt.connect(g); g.connect(writingScore?.dry || musicBus);
       if (delayNode) {
         const send = ctx.createGain(); send.gain.value = 0.22;
-        g.connect(send); send.connect(delayNode);
+        g.connect(send); send.connect(writingScore?.wet || delayNode);
       }
     }
 
@@ -790,10 +812,10 @@
         o.connect(flt);
         o.start(t); o.stop(t + dur + 0.03);
       }
-      flt.connect(g); g.connect(musicBus);
+      flt.connect(g); g.connect(writingScore?.dry || musicBus);
       if (delayNode) {
         const send = ctx.createGain(); send.gain.value = 0.28;
-        g.connect(send); send.connect(delayNode);
+        g.connect(send); send.connect(writingScore?.wet || delayNode);
       }
     }
 
@@ -808,11 +830,11 @@
       g.gain.linearRampToValueAtTime(vol, t + 0.008);
       g.gain.exponentialRampToValueAtTime(0.001, t + dur);
       const g2 = ctx.createGain(); g2.gain.value = 0.22;
-      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(musicBus);
+      o.connect(g); o2.connect(g2); g2.connect(g); g.connect(writingScore?.dry || musicBus);
       o.start(t); o2.start(t); o.stop(t + dur + 0.02); o2.stop(t + dur + 0.02);
       if (delayNode) {
         const send = ctx.createGain(); send.gain.value = 0.30;
-        g.connect(send); send.connect(delayNode);
+        g.connect(send); send.connect(writingScore?.wet || delayNode);
       }
     }
 
@@ -1211,29 +1233,60 @@
       }
     };
 
-    sfx.stopSceneBgm = function () {
-      if (!core.getSave()?.settings?.sound) silenceCabinet();
+    // Each location score gets its own dry and delay sends. Only the note
+    // scheduler sees these sends: fanfares and action cues share the same
+    // instruments, but should not fade out when a player changes rooms.
+    function pauseScore(quiet = false) {
       if (sceneTimer) { clearInterval(sceneTimer); sceneTimer = null; }
+      if (sceneRoute) {
+        const now = sfx.ctx.currentTime;
+        for (const node of Object.values(sceneRoute)) {
+          node.gain.cancelScheduledValues(now);
+          node.gain.setTargetAtTime(0, now, quiet ? .008 : .083);
+        }
+        // Upstream sources have finite durations. No feedback path leads
+        // back to this pair, so it is released with the final note.
+        sceneRoute = null;
+      }
       currentScene = 'none';
+    }
+
+    sfx.stopSceneBgm = function () {
+      const muted = !core.getSave()?.settings?.sound;
+      if (muted) silenceCabinet();
+      pendingScene = 'none';
+      pauseScore(muted);
     };
 
     sfx.playSceneBgm = function (sceneName) {
-      const save = core.getSave();
-      if (!save || !save.settings.sound || !save.settings.bgm) { sfx.stopSceneBgm(); return; }
+      if (!Object.hasOwn(SCENES, sceneName)) { sfx.stopSceneBgm(); return; }
+      pendingScene = sceneName;
+      const settings = core.getSave()?.settings;
+      if (!settings?.sound || !settings.bgm || sfx.mutedForBlackout || sfx.seated) {
+        pauseScore(true); return;
+      }
       if (currentScene === sceneName && sceneTimer) return;
-      sfx.stopSceneBgm();
-      if (!sceneName || sceneName === 'none' || !SCENES[sceneName]) return;
+      pauseScore();
       if (!ensureV2()) return;
       currentScene = sceneName;
       sceneStep = 0;
       const sc = SCENES[sceneName];
       const stepMs = (60 / sc.bpm / 4) * 1000;
+      const fadeIn = output => {
+        const node = sfx.ctx.createGain();
+        node.gain.value = 0;
+        node.gain.setTargetAtTime(1, sfx.ctx.currentTime + stepMs / 1000, .092);
+        node.connect(output);
+        return node;
+      };
+      sceneRoute = { dry: fadeIn(musicBus), wet: fadeIn(delayNode) };
       sceneTimer = setInterval(() => {
-        const curSave = core.getSave();
-        if (!curSave || !curSave.settings.sound || !curSave.settings.bgm) { sfx.stopSceneBgm(); return; }
-        if (sfx.ctx && sfx.ctx.state === 'suspended') return;
-        const now = sfx.ctx.currentTime + 0.02;
-        sc.stepFn(now, sceneStep);
+        const settings = core.getSave()?.settings;
+        if (!settings?.sound || !settings.bgm || sfx.mutedForBlackout) { pauseScore(true); return; }
+        if (document.hidden || sfx.ctx.state !== 'running') return;
+        writingScore = sceneRoute;
+        try { sc.stepFn(sfx.ctx.currentTime + .02, sceneStep); }
+        finally { writingScore = null; }
         sceneStep = (sceneStep + 1) % 128;
       }, stepMs);
     };
@@ -1263,7 +1316,7 @@
       g.gain.linearRampToValueAtTime(peak, now + 0.35);
       g.gain.exponentialRampToValueAtTime(0.001, now + dur);
       src.connect(bp); bp.connect(g); g.connect(fxBus);
-      src.start(now, Math.random() * 0.4, dur + 0.05);
+      src.start(now, studioRandom() * 0.4, dur + 0.05);
     };
 
     sfx.yajiShout = function () {
@@ -1297,7 +1350,7 @@
       g.gain.setValueAtTime(0.32, now);
       g.gain.exponentialRampToValueAtTime(0.001, now + 0.065);
       src.connect(hp); hp.connect(g); g.connect(fxBus);
-      src.start(now, Math.random() * 0.8, 0.08);
+      src.start(now, studioRandom() * 0.8, 0.08);
     };
 
     // Real-time Japanese Broadcast Announcer powered by Web Speech API
@@ -1453,7 +1506,7 @@
     const unlockOnce = () => {
       if (!ensureV2()) return;
       if (sfx.ctx && sfx.ctx.state === 'suspended') sfx.ctx.resume();
-      if (currentScene === 'none') {
+      if (currentScene === 'none' && pendingScene === 'none' && !sfx.seated) {
         const ts = document.getElementById('titleScreen');
         const shell = document.getElementById('rpgShell');
         if (ts && !ts.classList.contains('hidden')) sfx.playSceneBgm('town_night');
