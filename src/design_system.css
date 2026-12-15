@@ -1097,3 +1097,103 @@
 @media (prefers-reduced-motion: reduce) {
   #rpgSubView .casino-game-tabs .casino-game-tab { transition: none; }
 }
+
+/* Twilight street and brushed metal interface */
+#titleScreen {
+  background: #0a1117;
+  padding-inline: clamp(18px, 6vw, 34px);
+  isolation: isolate;
+}
+#titleScreen > .title-street:not(#title3dCanvas) {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+#titleScreen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(#040c18cc, #04101d55 29%, transparent 48%, #07101a55 65%, #070d15 100%);
+  pointer-events: none;
+}
+.opening-credit {
+  text-align: left;
+  color: #fff9eb;
+  padding-top: clamp(10px, 6vh, 72px);
+  text-shadow: 0 2px 16px #050914;
+}
+.opening-credit div { font: 600 11px system-ui; letter-spacing: .29em; color: #ffd599; }
+.opening-credit h1 {
+  font: 800 clamp(39px, min(14vw, 7.7vh), 72px)/1.04 "Yu Mincho", "Noto Serif CJK JP", serif;
+  margin: .34em 0;
+  letter-spacing: .035em;
+}
+.opening-credit h1 span { font-size: .64em; }
+.opening-credit p { font: 500 13px system-ui; letter-spacing: .06em; }
+#titleScreen .title-btn-stack { background: none; gap: 9px; }
+#titleScreen .title-btn {
+  background: #101c26e8 !important;
+  color: #fffaf2 !important;
+  border: 1px solid #ded5b74a !important;
+  border-radius: 7px;
+  text-shadow: none;
+  box-shadow: none;
+  animation: none;
+  font: 600 14px system-ui;
+}
+#titleScreen .title-btn:is(.start,.cont) {
+  color: #15191d !important;
+  background: #ffcf84 !important;
+  font-size: 16px;
+}
+#titleScreen .title-btn:hover { filter: brightness(1.13); }
+#rpgShell :is(.rpg-topbar,.rpg-bottom-nav), .ham-panel, #rpgSubView .sub-header {
+  background: #101b24 !important;
+  border-color: #d8e9f326;
+  box-shadow: 0 4px 20px #05090d40;
+}
+#rpgShell :is(.rpg-stat-chip,.rpg-nav-btn), .ham-panel .loc-card, #rpgSubView .mg-card {
+  border-radius: 7px;
+  background: #192833;
+  border: 1px solid #e0edf11f;
+  box-shadow: none;
+  text-shadow: none;
+}
+#rpgShell .rpg-nav-btn { font: 600 12px system-ui; color: #edf3f5; }
+#rpgShell #navWarpBtn, #rpgShell #townEnterDoorBtn.show {
+  background: #ffce85;
+  color: #171c21;
+  text-shadow: none;
+  border-radius: 7px;
+}
+#town3dLabels .map3d-pin {
+  background: #0a161eee;
+  color: #fff8ed;
+  border: 1px solid #dae6ec59;
+  border-radius: 5px;
+  box-shadow: 0 2px 5px #0004;
+  font: 600 11px system-ui;
+  text-shadow: none;
+}
+#town3dLabels .map3d-pin.near { background: #ffe1aa; color: #17212a; }
+#rpgSubView .av-stage { background: radial-gradient(ellipse at 50% 28%, #647581, #19252d 75%); }
+@media (max-height: 510px) {
+  .opening-credit { padding: 0; }
+  .opening-credit h1 { font-size: 26px; }
+  .opening-credit h1 br, .opening-credit p { display: none; }
+}
+#town3dLabels .map3d-pin[hidden] { display: none; }
+#rpgShell .town-float-speech {
+  background: #f6f2e9ed;
+  border-radius: 7px;
+  box-shadow: 0 3px 12px #0f172a29;
+}
+#rpgShell #townEnterDoorBtn {
+  max-width: calc(100% - 126px);
+  padding-inline: 10px;
+  line-height: 1.4;
+}

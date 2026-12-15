@@ -244,36 +244,28 @@
     const allEds = [...core.getBaseEndings(), ...EXTRA_ENDINGS];
     const edCnt = allEds.filter(e => s.unlockedEndings && s.unlockedEndings[e.id]).length;
 
-    const avBox = document.getElementById('titleAvatarStage');
-    if (avBox) {
-      const mood = s.addiction >= 75 ? 'dopa' : s.sanity <= 35 ? 'tired' : 'normal';
-      avBox.innerHTML = (window.__JUN_AVATAR)
-        ? window.__JUN_AVATAR.renderFullBodySVG(window.__JUN_AVATAR.getAvatar(s), mood, 128, 168)
-        : getJunAvatarSVG(s, rpg, 96);
-    }
-
     const contBtn = document.getElementById('titleContinueBtn');
     const newBtn = document.getElementById('titleNewGameBtn');
     if (contBtn && newBtn) {
       if (hasProgress) {
         contBtn.style.display = 'block';
-        contBtn.textContent = `▶ オートセーブから再開 (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
+        contBtn.textContent = `つづきから (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
         newBtn.className = 'title-btn font-pop';
         newBtn.style.padding = '8px 10px';
         newBtn.style.fontSize = '11px';
         newBtn.style.opacity = '0.82';
-        newBtn.textContent = '🔄 データを初期化してDAY1からやり直す';
+        newBtn.textContent = 'データを初期化して最初から';
       } else {
         contBtn.style.display = 'none';
         newBtn.className = 'title-btn start font-pop';
         newBtn.style.padding = '';
         newBtn.style.fontSize = '';
         newBtn.style.opacity = '1';
-        newBtn.textContent = '▶ はじめから（オートセーブ自動ON）';
+        newBtn.textContent = 'はじめから　→';
       }
     }
     const edBtn = document.getElementById('titleEndingsBtn');
-    if (edBtn) edBtn.textContent = `🎬 ED図鑑 (${edCnt}/${allEds.length})`;
+    if (edBtn) edBtn.textContent = `エンディング (${edCnt}/${allEds.length})`;
   }
 
   function showTitleScreen() {
@@ -1054,6 +1046,15 @@
     else if (/黒薔薇|カジノ/.test(title)) fontCls = 'font-luxury';
     else if (/返済|金融|日記|交番/.test(title)) fontCls = 'font-drama';
 
+    // closeSubView restores the street ambience, so select the room after cleanup.
+    const music = [
+      [/ボロアパート/, 'apartment'], [/実家/, 'family'], [/大学キャンパス/, 'campus'],
+      [/面接センター/, 'interview'], [/交番/, 'police'], [/金融/, 'finance'],
+      [/ゲームセンター/, 'arcade'], [/ハローズ/, 'halows'], [/競馬/, 'race'],
+      [/競艇/, 'harbor'], [/黒薔薇/, 'casino_poker'], [/番台 S/, 'slot'], [/NIKKO/, 'parlor']
+    ].find(([pattern]) => pattern.test(title));
+    if (music) core.sfx.playSceneBgm?.(music[1]);
+
     titleEl.className = `sub-title ${fontCls}`;
     titleEl.textContent = title;
     metaEl.textContent = `¥${s.walletYen.toLocaleString()}`;
@@ -1112,11 +1113,7 @@
     renderHub();
     syncTownBgm();
     if (restoreFocus && returnFocus && returnFocus.isConnected && !returnFocus.disabled) {
-      requestAnimationFrame(() => {
-        if (!view || !view.classList.contains('open')) {
-          try { returnFocus.focus({ preventScroll: true }); } catch (_) { returnFocus.focus(); }
-        }
-      });
+      try { returnFocus.focus({ preventScroll: true }); } catch (_) { returnFocus.focus(); }
     }
   }
 
@@ -1920,18 +1917,15 @@
     document.getElementById('locHorse').addEventListener('click', () => {
       closeHam();
       if (ensureRpgState(core.getSave()).timeSlot > 2) { showToast('🏇 本日の競馬は終了！朝〜夕に来よう。'); return; }
-      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('race');
       travelTo('🏇', 'STAR DOPA 3D 競馬', () => { if (window.__JUN_GAMBLE) window.__JUN_GAMBLE.openHorse(); }, 'locHorse');
     });
     document.getElementById('locBoat').addEventListener('click', () => {
       closeHam();
       if (ensureRpgState(core.getSave()).timeSlot > 3) { showToast('🚤 ナイター競艇も終了！'); return; }
-      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('race');
       travelTo('🚤', 'HYDRO DOPA 3D 競艇', () => { if (window.__JUN_GAMBLE) window.__JUN_GAMBLE.openBoat(); }, 'locBoat');
     });
     document.getElementById('locCasino').addEventListener('click', () => {
       closeHam();
-      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('casino_poker');
       travelTo('🃏', '裏カジノ『黒薔薇』', () => { if (window.__JUN_GAMBLE) window.__JUN_GAMBLE.openCasino(); }, 'locCasino');
     });
     const locCenter = document.getElementById('locCenter');
@@ -1941,7 +1935,6 @@
     });
     document.getElementById('locHalows').addEventListener('click', () => {
       closeHam();
-      if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('halows');
       travelTo('🛒', 'スーパー『ハローズ』', () => { if (window.__JUN_LIFE) window.__JUN_LIFE.openHalowsShift(); }, 'locHalows');
     });
     document.getElementById('locParents').addEventListener('click', () => {

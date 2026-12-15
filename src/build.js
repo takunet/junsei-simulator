@@ -38,28 +38,19 @@ const rpgMarkup = `
 <div id="titleScreen">
   <canvas id="title3dCanvas"></canvas>
 
-  <div class="title-badge-row">
-    <span class="title-chip font-pop">🍃 3Dタウン自由探索</span>
-    <span class="title-chip font-arcade">🔨 P/S大工の順源</span>
-    <span class="title-chip font-pop">🎰 NIKKO十日市店</span>
-  </div>
-
-  <div class="title-hero" style="gap:6px;margin:auto 0;">
-    <div class="font-arcade" style="font-size:10.5px;color:#fde047;">★ 3D LIFE &amp; NIKKO十日市店 PARLOR RPG ★</div>
-    <div class="title-logo-pop font-pop">Junsei<br>Simulator</div>
-    <div style="font-size:11px;font-weight:900;color:#ffe285;text-shadow:0 2px 8px rgba(0,0,0,0.85);">〜借金100万円完済ライフ＆大工の順源・極源炎舞〜</div>
-    <div class="title-char-showcase">
-      <div class="title-speech-bubble font-pop">「貯金¥0・借金100万…今日もNIKKO十日市店で打つぜ!!」</div>
-      <div id="titleAvatarStage" style="filter:drop-shadow(0 8px 16px rgba(0,0,0,0.65));"></div>
-    </div>
+  <img class="title-street" alt="" src="data:image/webp;base64,${fs.readFileSync(path.join(SRC, 'twilight.webp')).toString('base64')}">
+  <div class="opening-credit">
+    <div>JUNSEI　SIMULATOR</div>
+    <h1>順ちゃん<br><span>シミュレーター</span></h1>
+    <p>借金100万円。返済まで、あと60日。</p>
   </div>
 
   <div class="title-btn-stack">
     <button class="title-btn cont font-pop" id="titleContinueBtn" style="display:none;">📂 つづきから</button>
     <button class="title-btn start font-pop" id="titleNewGameBtn">▶ はじめから（朝、布団から起きる）</button>
     <div class="mg-row2">
-      <button class="title-btn font-pop" id="titleWardrobeBtn" style="padding:10px 8px;font-size:12.5px;background:rgba(56,189,248,0.24);border-color:#7dd3fc;">👗 キャラメイク</button>
-      <button class="title-btn font-pop" id="titleEndingsBtn" style="padding:10px 8px;font-size:12.5px;">🎬 ED図鑑</button>
+      <button class="title-btn font-pop" id="titleWardrobeBtn" style="padding:10px 8px;font-size:12.5px;background:rgba(56,189,248,0.24);border-color:#7dd3fc;">キャラメイク</button>
+      <button class="title-btn font-pop" id="titleEndingsBtn" style="padding:10px 8px;font-size:12.5px;">エンディング</button>
     </div>
   </div>
 </div>
