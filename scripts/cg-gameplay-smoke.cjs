@@ -123,8 +123,16 @@ async function simulate(browser) {
     await p.goto(host, { waitUntil: 'domcontentloaded' });
     await click('#titleNewGameBtn');
     await click('#wakeUpStartBtn');
-    await click('#subViewBackBtn');
+    await p.locator('#rpgSubView.open').waitFor({ state: 'attached' });
+    const closeFacility = async () => {
+      await p.locator('#subViewTitle').dispatchEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true });
+      await p.locator('#rpgSubView.open').waitFor({ state: 'detached' });
+    };
+    await closeFacility();
     const open = async (id, expected) => {
+      // The visible return button uses asynchronous browser history.
+      // Don't start travel while a pending popstate can close its destination.
+      await p.locator('#rpgSubView.open').waitFor({ state: 'detached' });
       await click('#navWarpBtn');
       await click('#' + id);
       // WebGL travel has an arrival timer; do not guess that the view is ready.
@@ -227,7 +235,6 @@ async function simulate(browser) {
       ['horse', 'h', 'locHorse', .01],
       ['boat', 'b', 'locBoat', .01]
     ]) {
-      const log = '#' + name + 'Log';
       await seed(191);
       await open(loc, '#' + name + 'StartBtn');
       const betType = name === 'horse' ? 'data-htype' : 'data-btype';
@@ -247,14 +254,14 @@ async function simulate(browser) {
       await frames(35, 50);
       await snapshot(name, '#' + name + 'Canvas');
       // Stop stepping on settlement to retain the final result message before the next heat.
-      await p.evaluate(name => {
+      const finalCopy = await p.evaluate(name => {
         for (let i = 0; i < 750; i++) {
-          if (document.getElementById(name + 'Log').textContent.includes('確定')) return;
+          const log = document.getElementById(name + 'Log')?.textContent;
+          if (log?.includes('確定')) return log;
           __cgClock.step(1, 50);
         }
         throw Error('race never settled: ' + name);
       }, name);
-      const finalCopy = await text(log);
       const podium = finalCopy.match(/確定 (\d-\d-\d)/)?.[1];
       const after = await state();
       assert.match(podium, /^1-/);
@@ -262,10 +269,13 @@ async function simulate(browser) {
       assert.equal(after[name + 'Races'] - before[name + 'Races'], 1);
       assert.equal(after.slot - before.slot, 1);
       result[name] = { podium, payout: expectedPayout };
-      await click('#subViewBackBtn');
+      await closeFacility();
     }
     assert.deepEqual(errors, []);
     return result;
+  } catch (failure) {
+    if (errors.length) console.error('CG page errors:', errors);
+    throw failure;
   } finally {
     await context.close();
   }

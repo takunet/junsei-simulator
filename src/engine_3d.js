@@ -1677,7 +1677,7 @@
   function createHorse3DRenderer(canvas) {
     const gl = acquireWebGL(canvas);
     // Separate track lighting: the specular lobe of a short coat moves with
-    // the broadcast camera. No textures, network requests or per-frame RNG.
+    // the broadcast camera. Local procedural textures only; no per-frame RNG.
     function derbyLight() {
       const prog = gl.createProgram();
       const attach = (type, source) => {
@@ -1753,7 +1753,8 @@
             vec3 h=normalize(eye+key);
             float gloss=max(dot(n,h),0.);
             float edge=1.-max(dot(n,eye),0.);
-            shine = vec3(1.,.89,.72)*(.16*pow(gloss,15.)+.10*pow(gloss,56.));
+            float g2=gloss*gloss, g4=g2*g2, g8=g4*g4, g16=g8*g8;
+            shine = vec3(1.,.89,.72)*(.16*g16+.10*g16*g16*g16*g8);
             shine += vec3(.16,.2,.26)*edge*edge*(.55+.45*n.y);
             light += vec3(.16,.10,.045)*(1.-abs(n.y));
           } else if (material > 1.5) {
@@ -1881,9 +1882,15 @@
     const segLen = (PERIM / SEG_N) * 1.16;
     for (let k = 0; k < SEG_N; k++) {
       const pMid = ((k + 0.5) / SEG_N) * 100;
-      const mid = sampleHorseOval(pMid, 2.6, 0);
       const turfCol = (k % 2 === 0) ? [.34,.488,.242] : [.385,.53,.27];
-      pushRotBox(staticBuf, mid.x, -0.14, mid.z, segLen, 0.32, 10.6, mid.yaw, 0, turfCol, L && L.uEye ? -1 : 0);
+      // Join adjacent stripes edge-to-edge. Overlapping boxes flickered
+      // along the seams, and rendered five faces for each strip of grass.
+      const edge=(n,offset)=>{
+        const pt=sampleHorseOval(n*100/SEG_N,2.6);
+        return [pt.x+Math.sin(pt.yaw)*offset,.02,pt.z+Math.cos(pt.yaw)*offset];
+      };
+      const a=edge(k,-5.3), b=edge(k,5.3), c=edge(k+1,5.3), d=edge(k+1,-5.3);
+      for (const point of [a,b,c,a,c,d]) staticBuf.push(...point,0,1,0,...turfCol,pattern ? -1 : 0);
       // Inner dirt track strip just inside inner rail
       const dirtPt = sampleHorseOval(pMid, -2.5, -0.8);
       pushRotBox(staticBuf, dirtPt.x, -0.18, dirtPt.z, segLen * 0.92, 0.26, 3.6, dirtPt.yaw, 0, [0.64, 0.50, 0.34], 0);
@@ -2017,7 +2024,13 @@
       rig[p+9] = material;
     }
 
+    // Scale tessellation by actual projected size. Keep silhouette rings
+    // on the barrel and head; cords and the far pair of legs need less.
+    let lod=0, hiddenSide=false, profile=false;
     function loft(path, color, sides = 8, material = 0) {
+      const keep = sides>=9 ? 1 : 0;
+      const reduction=hiddenSide ? .42 : lod===2 ? .83 : lod===1 ? .59 : .48;
+      sides=Math.max(sides<=6 && (hiddenSide || lod===0) ? 3 : 4,Math.round(sides*reduction)+keep);
       const ring = circles[sides];
       for (let i=0; i<path.length; i++) {
         const here = path[i], a = path[i-1] || here, b = path[i+1] || here;
@@ -2048,17 +2061,36 @@
     }
 
     function oval(x,y,z,rx,ry,rz,color, sides = 8, material = 0) {
+      if (lod===0 && sides<=8) {
+        loft([[x-rx,y,z,.008,.008],[x,y,z,ry,rz],[x+rx,y,z,.008,.008]],color,sides,material);
+        return;
+      }
+      if ((lod<2 || hiddenSide) && sides<=8) {
+        loft([[x-rx,y,z,.004,.004],[x-rx*.37,y,z,ry,rz],[x+rx*.43,y,z,ry*.95,rz*.95],
+              [x+rx,y,z,.004,.004]], color,sides,material);
+        return;
+      }
       loft([[x-rx,y,z,.001,.001], [x-rx*.66,y,z,ry*.75,rz*.75], [x,y,z,ry,rz],
             [x+rx*.66,y,z,ry*.75,rz*.75], [x+rx,y,z,.001,.001]], color,sides,material);
     }
 
     function tether(a,b,r,color,tip = r) {
-      loft([[...a,r,r],[...b,tip,tip]],color,5);
+      // One-sided ribbon for projected tack and number strokes.
+      const dx=b[0]-a[0], dy=b[1]-a[1];
+      const scale=1/(Math.sqrt(dx*dx+dy*dy) || 1);
+      const vx=-dy*scale, vy=dx*scale, facing=a[2]<0 ? -1 : 1;
+      const i=vertexCount;
+      vertex(a[0]-vx*r*facing,a[1]-vy*r*facing,a[2],0,0,facing,color,0,1);
+      vertex(b[0]-vx*tip*facing,b[1]-vy*tip*facing,b[2],0,0,facing,color,0,1);
+      vertex(b[0]+vx*tip*facing,b[1]+vy*tip*facing,b[2],0,0,facing,color,0,1);
+      vertex(a[0]+vx*r*facing,a[1]+vy*r*facing,a[2],0,0,facing,color,0,1);
+      faces[faceCount++]=i; faces[faceCount++]=i+1; faces[faceCount++]=i+2;
+      faces[faceCount++]=i; faces[faceCount++]=i+2; faces[faceCount++]=i+3;
     }
 
     const shade = [1,1,1];
     function shadow(x,z,length,width,alpha) {
-      if (!L.uEye) return;
+      if (!L.uEye || (lod===0 && length<.4)) return;
       const center=vertexCount;
       vertex(x,.028,z,0,1,0,shade,-3,alpha);
       for (let j=0;j<12;j++) {
@@ -2100,6 +2132,13 @@
       const stifleX = rootX+dx*.23+(front ? -.034 : .116);
       const stifleY = rootY+dy*.23;
       const n = detail ? 9 : 6;
+      if (lod===0 || hiddenSide || (lod===1 && !front)) {
+        loft([[shoulderX,rootY+.3,z*.78,.16,.14],[rootX,rootY+.038,z,.192,.145],
+              [stifleX,stifleY,z,.095,.074],[kx,ky,z,.056,.05,.73],
+              [ankleX,ankleY,z,.04,.04,.57],[toe-.012,y+.052,z,.041,.04,.55]],coat,6,1);
+        loft([[toe-.012,y+.086,z,.045,.04],[toe,y,z,.075,.059]],boot,5);
+        return;
+      }
       // Continuous muscle bellies over the scapula and hindquarters.
       loft([[shoulderX,rootY+.406,z*.51,.048,.041],
             [shoulderX,rootY+.254,z*.84,front?.205:.248,.161,1.09],
@@ -2152,15 +2191,15 @@
         loft([[pollX-.047,pollY+.047,z,.045,.033],
               [pollX-.044,pollY+.128,z*1.12,.036,.023],
               [pollX-.017+flutter*side,pollY+.227,z*1.29,.003,.003]],dark,6,1);
-        if (!detail && side>0) continue;
+        if (side>0 && profile) continue;
         oval(pollX+.20,pollY-.033,.107*side,.036,.029,.014,ink,6,1);
         if (detail) oval(pollX+.21,pollY-.024,side*.12,.008,.007,.005,ivory,5);
-        oval(muzzleX+.04,muzzleY+.003,side*.083,.033,.021,.011,ink,6);
+        if (detail) oval(muzzleX+.04,muzzleY+.003,side*.083,.033,.021,.011,ink,6);
         // Raised cheek pieces, bronze bit rings, noseband and reins.
-        tether([pollX-.021,pollY+.074,.098*side],[pollX+.076,pollY-.11,.14*side],.014,leather);
+        if (detail) tether([pollX-.021,pollY+.074,.098*side],[pollX+.076,pollY-.11,.14*side],.014,leather);
         tether([pollX+.076,pollY-.11,.14*side],[muzzleX-.062,muzzleY-.046,.09*side],.013,leather);
-        tether([muzzleX-.104,muzzleY,.079*side],[muzzleX+.029,muzzleY+.111,.053*side],.018,ivory);
-        oval(muzzleX-.061,muzzleY-.047,side*.091,.026,.025,.018,brass,6);
+        if (detail) tether([muzzleX-.104,muzzleY,.079*side],[muzzleX+.029,muzzleY+.111,.053*side],.018,ivory);
+        if (detail) oval(muzzleX-.061,muzzleY-.047,side*.091,.026,.025,.018,brass,6);
         loft([[muzzleX-.062,muzzleY-.046,side*.092,.009,.009],
               [1.075,neckY-.12,side*.19,.009,.009],
               [.766,neckY+.141,side*.222,.012,.012]],leather,5);
@@ -2175,7 +2214,7 @@
       loft([[.51,neckY+.048,0,.018,.022],[.697,neckY+.154,0,.062,.057],
             [pollX-.133,pollY+.024,0,.077,.063],
             [pollX+.028,pollY+.111,0,.033,.041]],mane,7,1);
-      for (let j=0; j<5; j++) {
+      for (let j=0; j<5; j+=lod===0 ? 3 : lod===1 ? 2 : 1) {
         const f = j*.18, x=pollX-.071-(pollX-.66)*f;
         const y=pollY+.056+(neckY+.136-pollY-.056)*f;
         const wave = Math.sin(phase*1.3+j*.7)*drive;
@@ -2202,6 +2241,7 @@
       // Saddle pad, piping, cantle and girth wrap the ribcage.
       oval(-.074,y-.017,0,.417,.09,.275,leather,9);
       for (const side of sides) {
+        if (side>0 && profile) continue;
         const z=side*.339;
         loft([[-.489,y-.167,z*.81,.108,.042],[-.356,y-.174,z,.161,.053],
               [-.017,y-.161,z*1.047,.184,.045],[.245,y-.145,z,.148,.03]],silk,8);
@@ -2221,8 +2261,8 @@
         loft([[.235,y-.089,z,.056,.066],[.187,y-.153,z*1.12,.071,.069],
               [.056,y-.327,z*1.18,.055,.05],[.054,y-.388,z*1.17,.044,.049]],boot,7,1);
         oval(.112,y-.381,z*1.18,.113,.049,.046,boot,6);
-        tether([.044,y-.426,z*1.2],[.166,y-.426,z*1.2],.012,brass);
-        tether([-.05,y-.111,z*1.19],[.044,y-.426,z*1.2],.009,leather);
+        if (detail) tether([.044,y-.426,z*1.2],[.166,y-.426,z*1.2],.012,brass);
+        if (detail) tether([-.05,y-.111,z*1.19],[.044,y-.426,z*1.2],.009,leather);
       }
       // Curved racing silks lean forward, with a contrasting shoulder panel.
       loft([[-.169,hip-.022,0,.049,.115],[-.083,hip+.026,0,.127,.154],
@@ -2230,6 +2270,7 @@
             [.382,shoulder,0,.125,.181],[head-.033,shoulder+.053,0,.063,.077]],silk,10);
       loft([[.063,hip+.063,0,.139,.161],[.15,hip+.088,0,.149,.176]],trim,9);
       for (const side of sides) {
+        if (side>0 && profile) continue;
         const handY=y+.129+pitch*.6+pump;
         const elbow=.285+drive*.068+pump;
         loft([ [.287,shoulder+.025,side*.143,.078,.079],
@@ -2248,7 +2289,7 @@
       oval(head-.019,hat+.035,0,.151,.132,.142,silk,10,1);
       oval(head+.045,hat+.006,0,.193,.023,.14,boot,9);
       oval(head+.078,hat-.038,0,.066,.041,.119,ink,8,1);
-      if (detail) {
+      if (lod===2) {
         for (const side of sides) {
           tether([head-.047,hat-.008,side*.11],[head+.055,hat-.15,side*.081],.012,boot);
           tether([head-.04,hat+.16,side*.025],[head+.089,hat+.124,side*.027],.011,trim);
@@ -2270,9 +2311,11 @@
       shadow(-.22,.23,1.88,.64,.56);
       shadow(.16,.05,1.15,.42,.36);
       for(const side of sides) {
+        hiddenSide=side>0;
         horseLeg(false,side,i,phase,drive,rise,pitch,coat,dark,detailed);
         horseLeg(true,side,i,phase,drive,rise,pitch,coat,dark,detailed);
       }
+      hiddenSide=false;
       // Rounded croup, tucked flank, deep girth, sloping shoulder and breast.
       const y=1.208+rise;
       loft([[-.974,y+.026-pitch,0,.048,.084,.74],[-.923,y+.061-pitch,0,.217,.244],
@@ -2285,7 +2328,8 @@
       // The dock leads the motion. Separate switches lag down the tail.
       const dock=y+.206-pitch;
       const swish=.082*Math.sin(time*2.86+i);
-      for(let j=-1; j<=1; j++) {
+      const extent=lod<2 ? 0 : 1;
+      for(let j=-extent; j<=extent; j++) {
         const wave=Math.sin(phase-.56*j)*drive;
         loft([[-.817,dock,.025*j,.065,.057],
               [-1.029,dock-.028,.035*j,.092,.066],
@@ -2425,8 +2469,17 @@
         }
 
         vertexCount=faceCount=0;
-        horses.forEach((horse,i) => racehorse(horse,i,picked.includes(i),racing,tNow,
-          !aerial && (idle || Math.abs(horse.pos-leadP)<2.7)));
+        horses.forEach((horse,i) => {
+          const pt=sampleHorseOval(Math.max(0,horse.pos),i,horse.laneOffset || 0);
+          const projected=projectToScreen(mvp,pt.x,1.32,pt.z,w,h);
+          if (!projected) return;
+          const pixels=proj[5]*h*.5/projected.d;
+          if (projected.x < -pixels*2.9 || projected.x > w+pixels*2.9) return;
+          lod=pixels>135 ? 2 : pixels>59 ? 1 : 0;
+          const eyeSide=(eye[0]-pt.x)*Math.sin(pt.yaw)+(eye[2]-pt.z)*Math.cos(pt.yaw);
+          profile=!idle && !aerial && eyeSide < -.7*projected.d;
+          racehorse(horse,i,picked.includes(i),racing,tNow,lod>0);
+        });
         gl.bindBuffer(gl.ARRAY_BUFFER,rigVbo);
         gl.bufferData(gl.ARRAY_BUFFER,rig.subarray(0,vertexCount*10),gl.STREAM_DRAW);
         bindVbo(gl,L,rigVbo);
@@ -2955,8 +3008,8 @@
       if(mode==='closeup') {
         const p=fleet.find(q=>q.picked)||lead, c=Math.cos(p.yaw), s=Math.sin(p.yaw);
         const distance=Math.max(1.09,1.36/aspect);
-        const offset=aspect<1.6 ? .24 : -.16;
-        const height=aspect<1.6 ? .695 : .39;
+        const offset=canvas.clientWidth<500 ? .24 : -.16;
+        const height=canvas.clientWidth<500 ? .695 : .39;
         return [[p.x+(-2.28*c+3.16*s)*distance,2.1*distance,p.z+(2.28*s+3.16*c)*distance],
           [p.x+offset*c,height,p.z-offset*s],.56];
       }
@@ -2972,7 +3025,7 @@
         distance=Math.max(distance,near+(Math.abs(across)+1.49)/(.32*aspect),
           near+(Math.abs(front)*.61+1.24)/.298);
       }
-      return [[x+s*distance*.793,distance*.61,z+c*distance*.793],[x,aspect<1.6 ? .64 : .33,z],.72];
+      return [[x+s*distance*.793,distance*.61,z+c*distance*.793],[x,canvas.clientWidth<500 ? .64 : .33,z],.72];
     }
     return {
       sampleOval,
