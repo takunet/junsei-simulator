@@ -145,3 +145,30 @@ boat / horse movement, or finish settlement.
 
 This is a usability/accessibility pass; visual baselines, full race-result
 regressions, and physical-device testing remain later tasks.
+
+## Black Rose casino UX pass
+
+This batch refines the three existing casino screens (3D Picture Poker, Blackjack,
+and Baccarat) without changing deck generation, hand evaluation, betting rules,
+payout multipliers, or settlement.
+
+- Casino game navigation exposes the active game with `aria-pressed` state and remains keyboard operable.
+- Blackjack and Baccarat hands are named groups; individual playing cards and
+  hidden cards have accessible descriptions, with decorative card artwork
+  hidden from assistive technology.
+- Casino outcome messages use a polite status region. The 3D poker canvas has
+  an accessible description, while its decorative face overlay is hidden from
+  the accessibility tree because the interactive card-selection buttons are
+  provided separately.
+- Baccarat now has explicit PLAYER / BANKER hand panels and clearer bet-choice
+  labels. Selected coin and wager rates are exposed programmatically.
+- The casino tab row, hand panels, betting actions, poker controls, and result
+  log have dedicated mobile sizing and focus-visible treatment.
+- Chromium smoke tests open all three real game screens at 360px and 320px,
+  check tab state (including keyboard activation), result-region semantics,
+  hand labels, no horizontal overflow, and minimum touch targets.
+- Tests do not deal a hand, start a round, or spend in-game money; the original
+  save is compared/restored around the casino screen checks.
+
+This remains a screen usability and accessibility pass. It does not add new
+casino mechanics or claim visual approval on physical phones.
