@@ -6,6 +6,7 @@ const ROOT = path.resolve(SRC, '..');
 
 let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
 const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
+const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
 const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
@@ -27,7 +28,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
