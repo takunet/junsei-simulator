@@ -3858,34 +3858,6 @@
 
   let titleRenderer = null;
   let townRenderer = null;
-  let townPhoto = null;
-  function takeTownPhoto() {
-    if (!townRenderer || townPhoto) return Promise.resolve(null);
-    return new Promise(resolve => {
-      const callback = result => { clearTimeout(deadline); resolve(result); };
-      const deadline = setTimeout(() => {
-        if (townPhoto === callback) townPhoto = null;
-        resolve(null);
-      }, 2500);
-      townPhoto = callback;
-    });
-  }
-  function completeTownPhoto() {
-    if (!townPhoto) return;
-    const callback = townPhoto;
-    townPhoto = null;
-    const source = document.getElementById('town3dCanvas');
-    try {
-      if (!source || source.dataset.townWebgl !== 'active' || source.width < 100) { callback(null); return; }
-      const thumb = document.createElement('canvas');
-      thumb.width = 320;
-      thumb.height = 208;
-      const sx=Math.min(source.width, source.height*thumb.width/thumb.height);
-      const sy=Math.min(source.height, source.width*thumb.height/thumb.width);
-      thumb.getContext('2d').drawImage(source, (source.width-sx)/2, (source.height-sy)/2, sx,sy,0,0,thumb.width,thumb.height);
-      callback(thumb.toDataURL('image/jpeg', .68));
-    } catch (_) { callback(null); }
-  }
   let rafId = null;
   let lastNow = performance.now();
 
@@ -4024,7 +3996,6 @@
               if (s && s.rpg) townRenderer.state.timeSlot = s.rpg.timeSlot || 0;
             }
             townRenderer.render(dt, now);
-            completeTownPhoto();
           }
         }
         rafId = requestAnimationFrame(loop);
@@ -4325,7 +4296,6 @@
   window.__JUN_3D = {
     boot3D,
     getTownState: () => townRenderer?.state,
-    takeTownPhoto,
     getTownMap: () => BUILDINGS.map(({id,label,x,z})=>({id,label,x,z})),
     walkAndEnter,
     createHorse3DRenderer,

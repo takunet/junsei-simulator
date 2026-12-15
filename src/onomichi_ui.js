@@ -33,11 +33,6 @@
     mute: 'M3 9h4l6-5v16l-6-5H3ZM17 10l5 5m-5 0 5-5',
     volume: 'M3 9h4l6-5v16l-6-5H3ZM16 9q3 3 0 6m3-9q6 6 0 12',
     menu: 'M4 6h16M4 12h16M4 18h16',
-    weather: 'M6 16h12a3 3 0 0 0 .7-6 5 5 0 0 0-9.4-2.3A4 4 0 1 0 6 16M8 19l-1 3m6-3-1 3m6-3-1 3',
-    calendar: 'M3 6h18v15H3ZM3 10h18M7 3v6m10-6v6M7 14h3m4 0h3m-10 4h3',
-    photo: 'M3 7h4l2-3h6l2 3h4v13H3Zm9 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7Z',
-    ledger: 'M4 4h16v17H4Zm4 4h8m-8 4h8m-8 5h3m3 0h2',
-    lock: 'M6 10h12v11H6Zm2 0V7a4 4 0 1 1 8 0v3m-4 5v2',
   };
   function icon(name, size = 22) {
     // Only local, authored geometry goes into the SVG.
@@ -103,7 +98,6 @@
       const summary = port?.summary?.();
       const slot = s.rpg.timeSlot;
       const main = el('div', 'om-phone');
-      main.dataset.wallpaper = ['bay','dusk','night'].includes(s.rpg.phoneWallpaper) ? s.rpg.phoneWallpaper : 'bay';
       const clock = el('header', 'om-watch om-' + slot);
       clock.append(el('small', '', '尾道市　／　DAY ' + s.day + (date ? '（' + date.weekday + '）' : '')),
         el('strong', '', rpg.TIME_SLOTS[slot].label.split(' ').pop()),
@@ -127,107 +121,6 @@
       }
       app('Finance', 'bank', '返済・金融', () => byId('navFinanceBtn').click());
       app('Diary', 'log', '日記', () => byId('navDiaryBtn').click());
-      function panel(trigger, title, fill) {
-        const detail = el('section','om-pocket-sheet');
-        const back = button('pocketBack','← スマホに戻る',()=>{
-          detail.remove();main.hidden=false;byId(trigger)?.focus();
-        },'om-back');
-        detail.append(back,el('h2','',title));
-        fill(detail);
-        main.hidden=true;
-        main.after(detail);
-        byId('subViewBody').scrollTop=0;
-        back.focus();
-      }
-      const fact = (host, heading, text) => {
-        const card = el('div','om-pocket-card');
-        card.append(el('h3','',heading),el('p','',text));host.append(card);
-        return card;
-      };
-      const launch = id => {
-        rpg.closeSubView();
-        setTimeout(() => byId(id)?.click(), 35);
-      };
-      app('Calendar','calendar','予定',()=>panel('phoneCalendarBtn','尾道の予定表',detail=>{
-        const rows = [];
-        for(let offset=0;offset<8;offset++){
-          const day=s.day+offset;
-          const d=port?.calendar?.(day);
-          const tags=[];
-          if(day>1 && (day-1)%7===0)tags.push('家賃');
-          if(day>1 && (day-1)%15===0)tags.push('給料日');
-          if(day%10===7)tags.push('パーラー特定日');
-          if(core.mode!=='free' && day===60)tags.push('返済期限');
-          rows.push([(offset===0?'今日 · ':'')+'DAY '+day+(d?'・'+d.weekday+'曜':''),
-            tags.join(' ／ ')||'予定なし']);
-        }
-        detail.append(statement(rows));
-      }));
-      app('Weather','weather','天気',()=>panel('phoneWeatherBtn','尾道の天気予報',detail=>{
-        for(let offset=0;offset<4;offset++){
-          const d=port?.calendar?.(s.day+offset);
-          fact(detail,offset===0?'今日':'DAY '+(s.day+offset),
-            d ? d.season+'・'+d.weekday+'曜日　'+d.weather : '予報はありません');
-        }
-      }));
-      app('Ledger','ledger','家計簿',()=>panel('phoneLedgerBtn','財布の入出金',detail=>{
-        const journal=Array.isArray(s.cashLedger)?s.cashLedger.slice(-24):[];
-        const since=journal.filter(row=>row.day>=s.day-6);
-        const income=since.reduce((sum,row)=>sum+Math.max(0,row.delta),0);
-        const expense=since.reduce((sum,row)=>sum-Math.min(0,row.delta),0);
-        detail.append(statement([['現在の財布',money(s.walletYen)],['直近7日：入金',money(income)],['直近7日：出金',money(expense)]]));
-        fact(detail,'決済履歴','保存に反映された財布の増減。複数の操作が1件にまとまる場合があります。');
-        detail.append(statement(journal.slice().reverse().map(row=>['DAY '+row.day+' · 残高 '+money(row.balance),
-          (row.delta>=0?'+':'−')+money(Math.abs(row.delta))])));
-      }));
-      app('Jobs','job','求人',()=>panel('phoneJobsBtn','近所の仕事',detail=>{
-        const shop=fact(detail,'ハローズ','店内でシフトを選び、品出しやレジなどの仕事へ。');
-        shop.append(button('pocketJobMarket','ハローズへ移動',()=>launch('locHalows'),'om-back'));
-        const desk=fact(detail,'面接センター','働き方を変えたいときは、面接センターで応募条件を確認できます。');
-        desk.append(button('pocketJobInterview','面接センターへ移動',()=>launch('locCareer'),'om-back'));
-      }));
-      app('Photos','photo','写真',()=>panel('phonePhotosBtn','尾道の写真帖',detail=>{
-        detail.append(el('p','','街で撮った写真を6枚まで保存します。実際のカメラは使いません。'));
-        const images=Array.isArray(s.rpg.townPhotos)?s.rpg.townPhotos.slice(-6).reverse():[];
-        for(const item of images){
-          if(typeof item?.image!=='string'||item.image.length>60000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(item.image))continue;
-          const fig=el('figure','om-pocket-photo');
-          const pic=el('img','');pic.src=item.image;pic.alt='街で撮影した写真';
-          fig.append(pic,el('figcaption','',String(item.caption||'尾道').slice(0,64)));
-          detail.append(fig);
-        }
-        detail.append(button('pocketSnapTown','街に戻って撮影',async()=>{
-          rpg.closeSubView();
-          const camera=window.__JUN_3D?.takeTownPhoto;
-          const image=await camera?.();
-          if(!image||image.length>60000){rpg.showToast?.('街の3D画面から撮影できます。');return;}
-          const save=core.getSave();
-          if(!Array.isArray(save.rpg.townPhotos))save.rpg.townPhotos=[];
-          save.rpg.townPhotos.push({image,caption:'尾道 · DAY '+save.day+' · '+rpg.TIME_SLOTS[save.rpg.timeSlot].label});
-          save.rpg.townPhotos=save.rpg.townPhotos.slice(-6);
-          core.persist(true);
-          rpg.showToast?.('写真帖に追加しました。');
-        },'om-back'));
-      }));
-      app('Lock','lock','ロック',()=>panel('phoneLockBtn','ロック画面',detail=>{
-        detail.classList.add('om-pocket-lock');
-        detail.insertBefore(clock.cloneNode(true),detail.children[2]||null);
-        const themes=[['bay','海辺'],['dusk','薄暮'],['night','夜の街']];
-        const controls=el('div','om-pocket-themes');
-        for (const [mode,name] of themes) {
-          const key=button('pocketTheme-'+mode,name,()=>{
-            s.rpg.phoneWallpaper=mode;
-            main.dataset.wallpaper=mode;
-            detail.dataset.wallpaper=mode;
-            for(const b of controls.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===key));
-            core.persist(false);
-          },'om-back');
-          key.setAttribute('aria-pressed',String((s.rpg.phoneWallpaper||'bay')===mode));
-          controls.append(key);
-        }
-        detail.dataset.wallpaper=main.dataset.wallpaper||'bay';
-        detail.append(controls);
-      }));
       // Close the phone before the system sheet, including when exporting the standalone HTML.
       const sheet = tab => {
         rpg.closeSubView();

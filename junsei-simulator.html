@@ -5026,43 +5026,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   #rpgEventBox:has(#wakeUpStartBtn) .phone-notif {font-size:11.5px; margin-top:5px; padding:6px 8px}
 }
 
-/* Title mode selection keeps two independent play profiles easy to find. */
-#titleScreen .life-mode-switch {
-  z-index:1;display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:5px;
-  border:1px solid #9eb5ad66;border-radius:12px;background:#07191cef;
-}
-#titleScreen .life-mode-switch a {
-  display:grid;place-items:center;min-height:44px;padding:5px 8px;border-radius:8px;
-  color:#e9e8d7;text-decoration:none;font-size:clamp(12px,3.5vw,15px);font-weight:670;
-}
-#titleScreen .life-mode-switch a[aria-current=page] {background:#c8a86f;color:#231b11;}
-#titleScreen .life-mode-switch a:focus-visible,#titleScreen .life-setup select:focus-visible {outline:2px solid #e4f5bd;outline-offset:2px;}
-#titleScreen .life-setup:not([hidden]) {display:grid;grid-template-columns:1fr 1fr;gap:7px;}
-#titleScreen .life-setup label {
-  min-width:0;padding:6px 9px;background:#0a2029ed;border:1px solid #83a39e55;
-  border-radius:9px;color:#edf0db;font-size:11px;
-}
-#titleScreen .life-setup select {
-  display:block;width:100%;min-height:40px;border:0;padding:4px;color:white;
-  background:#122d33;border-radius:5px;font:600 14px system-ui;
-}
-
-/* The pocket apps share one quiet ticket-like surface and the same back target. */
-#rpgSubView .sub-body > .om-pocket-sheet {width:min(100%,490px);margin:0 auto;color:#e4eeeb}
-.om-pocket-sheet h2 {margin:.8em 0;color:#f5e0b5;font-size:1.22rem}
-.om-pocket-card {padding:12px 14px;margin:8px 0;background:#0d222c;border:1px solid #2f4c54;border-radius:10px}
-.om-pocket-card h3 {margin:0 0 5px;color:#f0d4aa;font-size:.88rem}
-.om-pocket-card p,.om-pocket-sheet > p {margin:6px 0;color:#c0cecf;font-size:.85rem;line-height:1.65}
-.om-pocket-card button {margin-top:7px}
-.om-pocket-photo {margin:11px 0;padding:0;overflow:hidden;border:1px solid #3c565e;border-radius:9px;background:#0b1f29}
-.om-pocket-photo img {display:block;width:100%;height:auto;aspect-ratio:320/208}
-.om-pocket-photo figcaption {padding:7px 9px;font-size:.78rem;color:#d2ddda}
-.om-pocket-themes {display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
-.om-pocket-themes button[aria-pressed="true"] {background:#caab75;color:#0b1f29}
-:is(.om-phone,.om-pocket-lock)[data-wallpaper="dusk"] .om-watch {filter:sepia(.32) saturate(1.19)}
-:is(.om-phone,.om-pocket-lock)[data-wallpaper="night"] .om-watch {filter:hue-rotate(20deg) brightness(.80)}
-#lifeFundsConfirmation[hidden] {display:none!important}
-
 .onomichi-map{
   --om-bg:#15272a;--om-quiet:#b6cacc;--om-ink:#edf7f5;--om-mint:#a4e1d0;
   width:min(100%,60rem);margin:0 auto;padding:clamp(.65rem,2.5vw,1.25rem);
@@ -5411,22 +5374,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   <div class="opening-credit">
     <div>広島県 尾道市　／　ONOMICHI</div>
     <h1>順ちゃん<br><span>シミュレーター</span></h1>
-    <p id="titleModeIntro">海と坂の町で暮らす、返済までの60日。</p>
+    <p>海と坂の町で暮らす、返済までの60日。</p>
   </div>
 
   <div class="title-btn-stack">
-    <nav class="life-mode-switch" aria-label="ゲームモード">
-      <a id="modeStoryLink" href="?mode=story">返済ストーリー</a>
-      <a id="modeFreeLink" href="?mode=free">自由生活</a>
-    </nav>
-    <div id="lifeSetup" class="life-setup" hidden>
-      <label>最初の資金
-        <select id="lifeStartCash"><option value="30000">3万円</option><option value="100000">10万円</option><option value="300000">30万円</option></select>
-      </label>
-      <label>最初の仕事
-        <select id="lifeStartCareer"><option value="student">大学生</option><option value="freeter">フリーター</option><option value="regular">正社員</option><option value="halows_mgr">ハローズ副店長</option></select>
-      </label>
-    </div>
     <button class="title-btn cont font-pop" id="titleContinueBtn" style="display:none;">📂 つづきから</button>
     <button class="title-btn start font-pop" id="titleNewGameBtn">尾道で暮らし始める</button>
     <div class="mg-row2">
@@ -5815,11 +5766,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   // 1. REAL 1/319.6 LT P-MACHINE MATH, PAWN ITEMS, ENDINGS & SAVE (v4)
   // =========================================================
   const SAVE_KEY = 'junchan_gamble_rpg_v7';
-  const FREE_LIFE = new URLSearchParams(location.search).get('mode') === 'free';
-  const PLAY_MODE = FREE_LIFE ? 'free' : 'story';
-  const ACTIVE_SAVE_KEY = FREE_LIFE ? SAVE_KEY + '::free_life_v1' : SAVE_KEY;
-  const FREE_CASH = [30000, 100000, 300000];
-  const FREE_CAREERS = ['student', 'freeter', 'regular', 'halows_mgr'];
   const AUDIO_DB_NAME = 'DopaminePachinkoAudioDB';
   const AUDIO_STORE = 'customAudio';
   const BW = 450;
@@ -5904,8 +5850,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     { id: 'gs_enbu', name: '🔥 極源炎舞 覚醒', rarity: 'LR', desc: '師弟一体の炎のハンマー！尾道の祭りを守り抜け!!' }
   ];
 
-  function createDefaultSave(keepMeta = null, setup = null) {
-    const fresh = {
+  function createDefaultSave(keepMeta = null) {
+    return {
       version: 5,
       day: 1,
       clockMin: 600,          // 10:00 (600 min) -> 22:45 (1365 min) Closing!
@@ -5966,18 +5912,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       unlockedEndings: keepMeta ? { ...keepMeta.unlockedEndings } : {},
       lastSavedAt: Date.now()
     };
-    if (FREE_LIFE) {
-      fresh.gameMode = 'free';
-      fresh.walletYen = FREE_CASH.includes(setup?.cash) ? setup.cash : FREE_CASH[0];
-      fresh.startCareer = FREE_CAREERS.includes(setup?.career) ? setup.career : 'student';
-      fresh.junDebt = 0;
-      fresh.sandCreditYen = 0;
-      fresh.balls = 0;
-      fresh.totalInvestedYen = 0;
-      fresh.lifeSavings = 0;
-      fresh.clockMin = 540;
-    }
-    return fresh;
   }
 
   let saveData = createDefaultSave();
@@ -6033,8 +5967,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const SAVE_SCHEMA_VERSION = 5;
   const SAVE_BACKUP_SUFFIX = '::backup';
   const SAVE_MAX_BYTES = 2 * 1024 * 1024;
-  const SAVE_KEYS = FREE_LIFE ? [ACTIVE_SAVE_KEY] : Array.from(new Set([
-    ACTIVE_SAVE_KEY,
+  const SAVE_KEYS = Array.from(new Set([
+    SAVE_KEY,
     'junchan_gamble_rpg_v7',
     'dopamine_pachinko_debt_hell_v4'
   ]));
@@ -6068,12 +6002,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return out;
   }
 
-  function saveMode(data) {
-    return data.gameMode === undefined ? 'story' : data.gameMode;
-  }
-
   function normalizeSaveData(parsed) {
-    if (!isPlainSaveObject(parsed) || saveMode(parsed) !== PLAY_MODE) return null;
+    if (!isPlainSaveObject(parsed)) return null;
     const hasCoreState = Object.prototype.hasOwnProperty.call(parsed, 'day') &&
       ['walletYen', 'balls', 'totalSpins'].some(key => Object.prototype.hasOwnProperty.call(parsed, key));
     if (!hasCoreState) return null;
@@ -6085,7 +6015,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const negativeFields = ['todayBallsDelta', 'netBallDelta'];
     const limits = {
       version: [1, SAVE_SCHEMA_VERSION],
-      day: [1, FREE_LIFE ? 1000000 : 999],
+      day: [1, 999],
       clockMin: [0, 2880],
       sanity: [0, 100],
       addiction: [0, 100],
@@ -6115,9 +6045,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       );
     }
     normalized.version = SAVE_SCHEMA_VERSION;
-    if (FREE_LIFE) {
-      normalized.startCareer = FREE_CAREERS.includes(parsed.startCareer) ? parsed.startCareer : 'student';
-    }
 
     normalized.heldPrizes = { ...def.heldPrizes };
     if (isPlainSaveObject(parsed.heldPrizes)) {
@@ -6158,13 +6085,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         }))
       : [];
     normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
-    normalized.cashLedger = (Array.isArray(parsed.cashLedger) ? parsed.cashLedger : []).filter(row =>
-      row && Number.isFinite(row.day) && Number.isFinite(row.delta) && Number.isFinite(row.balance)
-    ).slice(-24).map(row => ({
-      day: clampSaveNumber(row.day, 1, 1, 1000000, true),
-      delta: clampSaveNumber(row.delta, 0, -1e12, 1e12, true),
-      balance: clampSaveNumber(row.balance, 0, 0, 1e12, true)
-    }));
     if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
     return normalized;
   }
@@ -6209,34 +6129,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         const store = tx.objectStore(IDB_STORE);
-        const req = store.get(ACTIVE_SAVE_KEY);
+        const req = store.get(SAVE_KEY);
         req.onsuccess = () => {
           const previous = req.result;
-          if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
-          store.put(jsonStr, ACTIVE_SAVE_KEY);
+          if (isValidStoredSave(previous)) store.put(previous, SAVE_KEY + SAVE_BACKUP_SUFFIX);
+          store.put(jsonStr, SAVE_KEY);
         };
       } catch (_) {}
     });
-  }
-
-  const WINDOW_PROFILES_PREFIX = '__JUN_PROFILES_V1__:';
-  function readWindowProfiles() {
-    const profiles = { story: {}, free: {} };
-    try {
-      const value = typeof window.name === 'string' ? window.name : '';
-      if (value.startsWith(WINDOW_PROFILES_PREFIX) && value.length <= 16 * SAVE_MAX_BYTES) {
-        const parsed = JSON.parse(value.slice(WINDOW_PROFILES_PREFIX.length));
-        for (const mode of ['story', 'free']) for (const key of ['latest', 'backup']) {
-          const raw = parsed?.[mode]?.[key];
-          if (typeof raw === 'string' && raw.length <= SAVE_MAX_BYTES) profiles[mode][key] = raw;
-        }
-      } else if (value.startsWith('__JUN_SAVE__:')) {
-        profiles.story.latest = value.slice('__JUN_SAVE__:'.length);
-      } else if (value.startsWith('__JUN_SAVE_BACKUP__:')) {
-        profiles.story.backup = value.slice('__JUN_SAVE_BACKUP__:'.length);
-      }
-    } catch (_) {}
-    return profiles;
   }
 
   function collectSaveCandidates() {
@@ -6253,9 +6153,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       try { add(sessionStorage.getItem(key), 'sessionStorage', key, false); } catch (_) {}
       try { add(sessionStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'sessionStorage', key, true); } catch (_) {}
     }
-    const profile = readWindowProfiles()[PLAY_MODE];
-    add(profile.latest, 'window.name', ACTIVE_SAVE_KEY, false);
-    add(profile.backup, 'window.name', ACTIVE_SAVE_KEY, true);
+    try {
+      if (typeof window.name === 'string') {
+        if (window.name.startsWith('__JUN_SAVE__:')) add(window.name.slice('__JUN_SAVE__:'.length), 'window.name', SAVE_KEY, false);
+        if (window.name.startsWith('__JUN_SAVE_BACKUP__:')) add(window.name.slice('__JUN_SAVE_BACKUP__:'.length), 'window.name', SAVE_KEY, true);
+      }
+    } catch (_) {}
     return candidates;
   }
 
@@ -6303,7 +6206,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const selected = valid[0];
       if (mergeSaveData(selected.parsed)) {
         if (selected.backup) saveRecoveryMessage = 'バックアップから復旧しました';
-        else if (selected.key !== ACTIVE_SAVE_KEY) saveRecoveryMessage = '旧形式のセーブを移行しました';
+        else if (selected.key !== SAVE_KEY) saveRecoveryMessage = '旧形式のセーブを移行しました';
       }
     }
     if (futureExists) futureSaveBlocked = true;
@@ -6318,7 +6221,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const normalized = normalizeSaveData(parsed);
     if (!normalized) return false;
     saveData = normalized;
-    ledgerBaseline = normalized.walletYen;
     hasLoadedSave = true;
     futureSaveBlocked = false;
     return true;
@@ -6332,17 +6234,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   let toastTimer = null;
-  let ledgerBaseline = Number(saveData.walletYen);
-  function recordCashDelta() {
-    const now = Number(saveData.walletYen);
-    if (!Number.isFinite(now) || now === ledgerBaseline) return;
-    if (Number.isFinite(ledgerBaseline)) {
-      if (!Array.isArray(saveData.cashLedger)) saveData.cashLedger = [];
-      saveData.cashLedger.push({ day: saveData.day, delta: now - ledgerBaseline, balance: now });
-      saveData.cashLedger = saveData.cashLedger.slice(-24);
-    }
-    ledgerBaseline = now;
-  }
   function persistSave(showIndicator = false) {
     if (futureSaveBlocked) {
       if (showIndicator) {
@@ -6354,7 +6245,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
       return false;
     }
-    recordCashDelta();
     saveData.version = SAVE_SCHEMA_VERSION;
     saveData.lastSavedAt = Date.now();
     let jsonStr = '';
@@ -6365,21 +6255,23 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
     let ok = false;
     try {
-      rotateStorageBackup(localStorage, ACTIVE_SAVE_KEY);
-      localStorage.setItem(ACTIVE_SAVE_KEY, jsonStr);
+      rotateStorageBackup(localStorage, SAVE_KEY);
+      localStorage.setItem(SAVE_KEY, jsonStr);
       ok = true;
     } catch (_) {}
     try {
-      rotateStorageBackup(sessionStorage, ACTIVE_SAVE_KEY);
-      sessionStorage.setItem(ACTIVE_SAVE_KEY, jsonStr);
+      rotateStorageBackup(sessionStorage, SAVE_KEY);
+      sessionStorage.setItem(SAVE_KEY, jsonStr);
       ok = true;
     } catch (_) {}
     try {
-      const profiles = readWindowProfiles();
-      const slot = profiles[PLAY_MODE];
-      if (isValidStoredSave(slot.latest)) slot.backup = slot.latest;
-      slot.latest = jsonStr;
-      window.name = WINDOW_PROFILES_PREFIX + JSON.stringify(profiles);
+      const oldName = typeof window.name === 'string' ? window.name : '';
+      const oldPrefix = '__JUN_SAVE__:';
+      if (oldName.startsWith(oldPrefix)) {
+        const previous = oldName.slice(oldPrefix.length);
+        if (isValidStoredSave(previous)) window.name = '__JUN_SAVE_BACKUP__:' + previous;
+      }
+      window.name = '__JUN_SAVE__:' + jsonStr;
       ok = true;
     } catch (_) {}
     writeIDB(jsonStr);
@@ -6400,7 +6292,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   window.addEventListener('beforeunload', () => persistSave(false));
 
   // Three independent manual snapshots; these never replace the live autosave.
-  const SAVE_SLOTS_KEY = 'junsei_manual_save_slots_v1' + (FREE_LIFE ? '::free_life' : '');
+  const SAVE_SLOTS_KEY = 'junsei_manual_save_slots_v1';
   const SAVE_SLOTS_BACKUP_KEY = SAVE_SLOTS_KEY + '::backup';
   const SAVE_SLOTS_MAX_BYTES = 1500000;
   const DIAGNOSTICS_KEY = 'junsei_local_diagnostics_v1';
@@ -6473,7 +6365,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const entry = readSaveSlots().slots[index];
-    if (futureSaveBlocked || !entry || !mergeSaveData(entry.data)) return false;
+    if (!entry || !mergeSaveData(entry.data)) return false;
     resetRuntimeMachine();
     persistSave(true);
     syncAllUI();
@@ -6555,8 +6447,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const jsonStr = trimmed.startsWith('{') ? trimmed : decodeURIComponent(escape(atob(trimmed)));
     const parsed = JSON.parse(jsonStr);
     if (!isPlainSaveObject(parsed)) throw new Error('形式が不正です');
-    if (saveMode(parsed) !== PLAY_MODE) throw new Error('セーブの生活モードが違います。タイトルで対応するモードを選んでください。');
-    if (futureSaveBlocked) throw new Error('新しい形式のセーブを保護中です');
     if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
     persistSave(true);
     syncAllUI();
@@ -7453,11 +7343,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   function markEffectSeen(id) { saveData.seenEffects[id] = (saveData.seenEffects[id] || 0) + 1; }
 
   function unlockEnding(endId, headline, narrative, boxStyle = '', allowContinue = true) {
-    if (FREE_LIFE) {
-      saveData.unlockedEndings[endId] = Date.now();
-      persistSave(false);
-      return;
-    }
     stopAllAuto();
     saveData.unlockedEndings[endId] = Date.now();
     persistSave(true);
@@ -7491,7 +7376,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     box.querySelector('#edRestartBtn').addEventListener('click', () => {
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       saveData = createDefaultSave(meta);
-      ledgerBaseline = saveData.walletYen;
       resetRuntimeMachine();
       persistSave(true);
       modal.classList.remove('open');
@@ -8134,18 +8018,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     saveData.balls = 0; saveData.sandCreditYen = 0;
     saveData.heldPrizes = { gold5000: 0, silver1000: 0, bronze200: 0 };
     saveData.walletYen = 10000;
-    if (FREE_LIFE) saveData.lifeSavings = 0;
     saveData.bankruptcyCount += 1;
     saveData.blacklistDaysLeft = 15;
     resetRuntimeMachine();
     closeDrawer();
-    const recovery = FREE_LIFE
-      ? '負債を整理し、生活再建資金¥10,000で同じ日から再出発。'
-      : '全借金帳消し・資産没収…そして30日後——';
-    playDramaticOverlay('地 方 裁 判 所', '自 己 破 産 ・ 免 責 決 定', recovery, 'blood', 2400, () => { sfx.puchun(); setTimeout(() => sfx.gavelSlam(), 350); });
+    playDramaticOverlay('地 方 裁 判 所', '自 己 破 産 ・ 免 責 決 定', '全借金帳消し・資産没収…そして30日後——', 'blood', 2400, () => { sfx.puchun(); setTimeout(() => sfx.gavelSlam(), 350); });
     persistSave(true);
-    if (!FREE_LIFE) setTimeout(() => openRecoveryBranchModal(), 2450);
-    else syncAllUI();
+    setTimeout(() => openRecoveryBranchModal(), 2450);
   }
 
   function tickDebtAndClockOnSpin() {
@@ -11302,7 +11181,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const rBtn = resetCard.querySelector('#resetDataBtn');
       rBtn.addEventListener('click', () => {
         if (!conf) { conf = true; rBtn.textContent = '⚠️ 本当に全初期化？再タップで実行'; return; }
-        saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();
+        saveData = createDefaultSave(); resetRuntimeMachine(); persistSave(true); syncAllUI();
         rBtn.textContent = '✅ 初期化しました';
       });
       body.appendChild(resetCard);
@@ -11315,10 +11194,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   window.__JUN_CORE = {
     buildPegs,
-    mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked,
     getSave: () => saveData,
-    setSave: (s) => { saveData = s; ledgerBaseline = Number(s?.walletYen); },
+    setSave: (s) => { saveData = s; },
     persist: (showToastFlag = false) => persistSave(showToastFlag),
     getSaveSlots: () => getManualSaveSlots(),
     saveToSlot: (slotId) => saveToSlot(slotId),
@@ -11333,17 +11210,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     closeDrawer: () => closeDrawer(),
     openNuma: () => openNumaMiniGame(),
     doBankruptcy: () => doBankruptcy(),
-    resetKeepMeta: (setup) => {
-      if (futureSaveBlocked) return false;
+    resetKeepMeta: () => {
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
-      saveData = createDefaultSave(meta, setup);
-      ledgerBaseline = saveData.walletYen;
+      saveData = createDefaultSave(meta);
       if (keptAv) saveData.avatar = keptAv;
       resetRuntimeMachine();
       persistSave(false);
       syncAllUI();
-      return true;
     },
     unlockEnding: (id, head, text, cls, cont) => unlockEnding(id, head, text, cls, cont),
     getBaseEndings: () => ENDINGS,
@@ -18686,34 +18560,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   let titleRenderer = null;
   let townRenderer = null;
-  let townPhoto = null;
-  function takeTownPhoto() {
-    if (!townRenderer || townPhoto) return Promise.resolve(null);
-    return new Promise(resolve => {
-      const callback = result => { clearTimeout(deadline); resolve(result); };
-      const deadline = setTimeout(() => {
-        if (townPhoto === callback) townPhoto = null;
-        resolve(null);
-      }, 2500);
-      townPhoto = callback;
-    });
-  }
-  function completeTownPhoto() {
-    if (!townPhoto) return;
-    const callback = townPhoto;
-    townPhoto = null;
-    const source = document.getElementById('town3dCanvas');
-    try {
-      if (!source || source.dataset.townWebgl !== 'active' || source.width < 100) { callback(null); return; }
-      const thumb = document.createElement('canvas');
-      thumb.width = 320;
-      thumb.height = 208;
-      const sx=Math.min(source.width, source.height*thumb.width/thumb.height);
-      const sy=Math.min(source.height, source.width*thumb.height/thumb.width);
-      thumb.getContext('2d').drawImage(source, (source.width-sx)/2, (source.height-sy)/2, sx,sy,0,0,thumb.width,thumb.height);
-      callback(thumb.toDataURL('image/jpeg', .68));
-    } catch (_) { callback(null); }
-  }
   let rafId = null;
   let lastNow = performance.now();
 
@@ -18852,7 +18698,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               if (s && s.rpg) townRenderer.state.timeSlot = s.rpg.timeSlot || 0;
             }
             townRenderer.render(dt, now);
-            completeTownPhoto();
           }
         }
         rafId = requestAnimationFrame(loop);
@@ -19153,7 +18998,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   window.__JUN_3D = {
     boot3D,
     getTownState: () => townRenderer?.state,
-    takeTownPhoto,
     getTownMap: () => BUILDINGS.map(({id,label,x,z})=>({id,label,x,z})),
     walkAndEnter,
     createHorse3DRenderer,
@@ -19178,8 +19022,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   const INITIAL_DEBT = 1000000;
   const DEADLINE_DAY = 60;
-  const freeLife = () => core?.mode === 'free';
-  const lifeCareers = ['student', 'freeter', 'regular', 'halows_mgr'];
 
   const TIME_SLOTS = [
     { id: 0, label: '朝 09:00', icon: '🌅' },
@@ -19234,7 +19076,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         hp: 82,
         commu: 12,
         social: 15,
-        career: freeLife() && lifeCareers.includes(s.startCareer) ? s.startCareer : 'student',
+        career: 'student',
         credits: 38,
         gpa: 1.15,
         univAttended: 0,
@@ -19276,7 +19118,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         kobanPrayDay: 0,
         parlorFloor: null,
         diary: [
-          freeLife() ? 'DAY 1: 尾道で期限のない暮らしが始まった。朝ごはんのあと、海辺を歩いてみよう。' : 'DAY 1: 貯金¥0・財布¥3,500・借金¥1,000,000（返済期限60日）。月収10万円のハローズ夜勤とほぼ休学状態の大学生活が始まった。'
+          'DAY 1: 貯金¥0・財布¥3,500・借金¥1,000,000（返済期限60日）。月収10万円のハローズ夜勤とほぼ休学状態の大学生活が始まった。'
         ]
       };
     }
@@ -19397,7 +19239,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       rpg.prologueSeen || s.day > 1 || rpg.timeSlot > 0 || s.totalSpins > 0 ||
       rpg.halowsShifts > 0 || rpg.royaleWins > 0 || rpg.royaleLosses > 0 ||
       rpg.slotSpins > 0 || rpg.horseRaces > 0 || rpg.boatRaces > 0 ||
-      (!freeLife() && s.walletYen !== 3500)
+      s.walletYen !== 3500
     );
   }
 
@@ -19419,7 +19261,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (contBtn && newBtn) {
       if (hasProgress) {
         contBtn.style.display = 'block';
-        contBtn.textContent = freeLife() ? `自由生活のつづき (DAY${s.day} / ¥${s.walletYen.toLocaleString()})` : `つづきから (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
+        contBtn.textContent = `つづきから (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
         newBtn.className = 'title-btn font-pop';
         newBtn.style.padding = '8px 10px';
         newBtn.style.fontSize = '11px';
@@ -19434,22 +19276,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         newBtn.textContent = 'はじめから　→';
       }
     }
-    const intro = document.getElementById('titleModeIntro');
-    if (intro) intro.textContent = freeLife()
-      ? '期限なし。仕事、散歩、人との出会いを自分のペースで。'
-      : '海と坂の町で暮らす、返済までの60日。';
-    const setup = document.getElementById('lifeSetup');
-    if (setup) setup.hidden = !freeLife() || hasProgress;
-    for (const [id,mode] of [['modeStoryLink','story'],['modeFreeLink','free']]) {
-      const link = document.getElementById(id);
-      if (!link) continue;
-      const url = new URL(location.href);
-      if (mode === 'free') url.searchParams.set('mode','free'); else url.searchParams.delete('mode');
-      url.hash = '';
-      link.href = url.href;
-      if (mode === core.mode) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
-    }
-    if (newBtn) newBtn.disabled = core.canReplaceSave?.() === false;
     const edBtn = document.getElementById('titleEndingsBtn');
     if (edBtn) edBtn.textContent = `エンディング (${edCnt}/${allEds.length})`;
   }
@@ -19480,14 +19306,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <div class="rpg-ev-title">渡し船の汽笛で目が覚めた。</div>
       <canvas id="wakeupRoomCanvas" width="320" height="132" role="button" aria-label="目覚ましを止める" tabindex="0"></canvas>
       <div class="rpg-ev-body">
-        ${freeLife() ? `俺は<strong>順ちゃん</strong>。尾道でひとり暮らし。今日は自分の予定で過ごせる。
-        <div class="phone-notif cyan"><strong>暮らしのメモ</strong>　朝食の準備、海沿いの散歩、仕事。好きなところから始めよう。</div>
-        <div class="phone-notif gold"><strong>自由生活</strong>　期限はありません。返済ストーリーのデータとは別に保存します。</div>`
-        : `俺は<strong>順ちゃん</strong>。尾道駅の近くで一人暮らし。大学を休みがちで、近所のハローズで夜勤をしている。<br>
+        俺は<strong>順ちゃん</strong>。尾道駅の近くで一人暮らし。大学を休みがちで、近所のハローズで夜勤をしている。<br>
         枕元で、またスマホが鳴った。
         <div class="phone-notif"><strong>鬼頭からの督促</strong>　借金100万円は60日目まで。10日ごとに取り立てに行く。</div>
         <div class="phone-notif gold"><strong>ハローズ店長</strong>　今夜も夜勤シフトよろしくね！</div>
-        <div class="phone-notif cyan"><strong>教務課</strong>　取得済み38単位。30日目までに50単位に満たない場合、除籍対象です。</div>`}
+        <div class="phone-notif cyan"><strong>教務課</strong>　取得済み38単位。30日目までに50単位に満たない場合、除籍対象です。</div>
       </div>
       <button class="mg-btn gold" id="wakeUpStartBtn">目覚ましを止めて起きる</button>
     `, (box, close) => {
@@ -19548,7 +19371,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const totalDebt = core.getTotalDebt();
     const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
     const isEv7 = s.day % 10 === 7;
-    const isCollectorDay = !freeLife() && totalDebt > 0 && s.day < DEADLINE_DAY && s.day % 10 === 0;
+    const isCollectorDay = totalDebt > 0 && s.day < DEADLINE_DAY && s.day % 10 === 0;
 
     openEventModal('morning', `
       <div class="rpg-ev-kicker">🌅 MORNING WAKE-UP ／ 午前 09:00</div>
@@ -19556,7 +19379,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <div class="rpg-ev-body">
         <div style="display:flex;justify-content:space-between;font-weight:900;margin-bottom:6px;">
           <span style="color:#5ef29d;">👛 財布 ¥${s.walletYen.toLocaleString()}</span>
-          <span style="color:${!freeLife() && daysLeft <= 10 ? '#ff4d6d' : '#ffe285'};">${freeLife() ? '自由生活' : `⏳ 期限あと${daysLeft}日`}</span>
+          <span style="color:${daysLeft <= 10 ? '#ff4d6d' : '#ffe285'};">⏳ 期限あと${daysLeft}日</span>
         </div>
         ${notes.map(n => `<div class="phone-notif ${n.includes('給料') || n.includes('7のつく日') ? 'gold' : n.includes('食費無料') ? 'cyan' : ''}">${n}</div>`).join('')}
         ${isEv7 ? '<div class="phone-notif gold">🔥 <strong>【速報】本日は7のつく日!!</strong> 尾道パーラー『P大工の順ちゃん』が激アツ特定日!!</div>' : ''}
@@ -19783,7 +19606,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   function checkSpecialEndings() {
-    if (freeLife()) return false;
     const s = core.getSave();
     const rpg = ensureRpgState(s);
     const totalDebt = core.getTotalDebt();
@@ -19966,12 +19788,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
     if (dayRolled) {
       const totalDebt = core.getTotalDebt();
-      if (!freeLife() && s.day >= DEADLINE_DAY && totalDebt > 0) {
+      if (s.day >= DEADLINE_DAY && totalDebt > 0) {
         closeSubView();
         openDeadlineJudgmentModal();
       } else {
         showMorningWakeup(morningNotes, () => {
-          if (!freeLife() && totalDebt > 0 && s.day % 10 === 0 && s.day < DEADLINE_DAY) {
+          if (totalDebt > 0 && s.day % 10 === 0 && s.day < DEADLINE_DAY) {
             openCollectorThreatModal();
           }
         });
@@ -20027,11 +19849,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   function getJunSpeech(s, rpg) {
-    if (freeLife()) {
-      if (rpg.hp <= 25) return '「少し休んで、元気になったら外へ出よう。」';
-      const parts = ['「朝ごはんを作ってから出かけよう。」','「海沿いを少し歩いてみようかな。」','「夕飯の食材を買って帰ろう。」','「今日は部屋でゆっくりしよう。」','「眠くなってきた。朝まで寝よう。」'];
-      return parts[rpg.timeSlot] || parts[0];
-    }
     const debt = core.getTotalDebt();
     const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
     if (debt <= 0) return '「借金100万円完済した!! 60日間の地獄をよく生き延びた俺…！」';
@@ -20055,12 +19872,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const nextCollector = 10 - (s.day % 10);
 
     const dayBadge = document.getElementById('rpgDayBadge');
-    dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${slot.label}${isEv7 ? '  7の日' : ''}`;
+    dayBadge.textContent = `DAY ${s.day}/${DEADLINE_DAY}　${slot.label}${isEv7 ? '  7の日' : ''}`;
     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
 
     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
     const debtEl = document.getElementById('rpgDebtVal');
-    debtEl.textContent = totalDebt <= 0 ? (freeLife() ? '自由生活' : '完済🎉') : `借入 ¥${totalDebt.toLocaleString()}`;
+    debtEl.textContent = totalDebt <= 0 ? '完済🎉' : `借入 ¥${totalDebt.toLocaleString()}`;
     debtEl.className = 'rpg-debt' + (totalDebt <= 0 ? ' zero' : '');
 
     document.getElementById('rpgHpTxt').textContent = `${rpg.hp}`;
@@ -20095,24 +19912,23 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         : getJunAvatarSVG(s, rpg, 40);
     }
     document.getElementById('junNameTxt').textContent = `順ちゃん｜${careerObj.label}`;
-    document.getElementById('junSubBadges').textContent = `月収${Math.round(careerObj.monthly / 10000)}万${freeLife() ? ' ・自由生活' : ` ⏳残${daysLeft}日`}`;
+    document.getElementById('junSubBadges').textContent = `月収${Math.round(careerObj.monthly / 10000)}万 ⏳残${daysLeft}日`;
     document.getElementById('junSpeechText').textContent = getJunSpeech(s, rpg);
 
     const paidRatio = Math.max(0, Math.min(100, Math.round(((INITIAL_DEBT - totalDebt) / INITIAL_DEBT) * 100)));
     const dgPct = document.getElementById('debtGoalPct');
-    if (dgPct) dgPct.textContent = totalDebt <= 0 ? (freeLife() ? '借入なし' : '100% 完済!!') : `残 ¥${totalDebt.toLocaleString()} (${paidRatio}%)`;
+    if (dgPct) dgPct.textContent = totalDebt <= 0 ? '100% 完済!!' : `残 ¥${totalDebt.toLocaleString()} (${paidRatio}%)`;
     const dgFill = document.getElementById('debtGoalFill');
     if (dgFill) dgFill.style.width = `${paidRatio}%`;
     const daysRent = 7 - ((s.day - 1) % 7);
     const daysPay = 15 - ((s.day - 1) % 15);
     const dgSub = document.getElementById('debtGoalSub');
-    if (dgSub) dgSub.textContent = `${freeLife() ? '' : `🚨取り立てあと${nextCollector}日 ｜ `}給料日あと${daysPay}日 ｜ 家賃あと${daysRent}日${rpg.momFoodDays > 0 ? ` ｜ 🍱食費無料${rpg.momFoodDays}日` : ''}`;
+    if (dgSub) dgSub.textContent = `🚨取り立てあと${nextCollector}日 ｜ 給料日あと${daysPay}日 ｜ 家賃あと${daysRent}日${rpg.momFoodDays > 0 ? ` ｜ 🍱食費無料${rpg.momFoodDays}日` : ''}`;
     const hintEl = document.getElementById('nextActionHint');
     if (hintEl) {
       const demandSoon = s.day >= 30 ? 40000 : 25000;
       let hint;
-      if (freeLife() && rpg.hp > 25) hint = '💡 部屋を整えたり、街を歩いたり。今日は何をしようか。';
-      else if (!freeLife() && totalDebt <= 0) hint = '💡 借金完済！あとは好きな人生をどうぞ。';
+      if (totalDebt <= 0) hint = '💡 借金完済！あとは好きな人生をどうぞ。';
       else if (rpg.hp <= 25) hint = '💡 体力が危険域。自宅で寝るか実家で手料理を食べよう。';
       else if (nextCollector <= 2 && s.walletYen < demandSoon) hint = `💡 取り立てまで${nextCollector}日。最低返済¥${demandSoon.toLocaleString()}を確保しよう（バイト／実家）。`;
       else if (daysRent <= 2 && s.walletYen < 28000) hint = `💡 家賃¥28,000まで${daysRent}日。財布が足りないので稼ぎに行こう。`;
@@ -21050,14 +20866,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   // =========================================================
   function openFinanceHub() {
     openSubView('返済・金融窓口', (body, refreshMeta) => {
-      let pendingFunds = '';
       const render = () => {
         const s = core.getSave();
         const totalDebt = core.getTotalDebt();
         const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
         body.innerHTML = `
           <div class="mg-card om-bank">
-            <div class="om-bank-title">返済状況　<small>${freeLife() ? '自由生活・期限なし' : `期限：${DEADLINE_DAY}日目（あと${daysLeft}日）`}</small></div>
+            <div class="om-bank-title">返済状況　<small>期限：${DEADLINE_DAY}日目（あと${daysLeft}日）</small></div>
             <dl class="om-statement">
               <dt>手持ちの現金</dt><dd>¥${s.walletYen.toLocaleString()}</dd>
               <dt>元の借金</dt><dd>¥${(s.junDebt || 0).toLocaleString()}</dd>
@@ -21073,20 +20888,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             <button class="mg-btn gold" id="repayAllBtn" ${s.walletYen <= 0 || totalDebt <= 0 ? 'disabled' : ''}>払える額をすべて返済<br><small style="opacity:0.88;">¥${Math.min(s.walletYen, totalDebt).toLocaleString()}返済 / 返済後の財布 ¥${Math.max(0, s.walletYen - Math.min(s.walletYen, totalDebt)).toLocaleString()}</small></button>
           </div>
 
-          ${freeLife() ? `
-          <section class="mg-card om-bank" aria-labelledby="lifeSavingsHeading">
-            <div class="om-bank-title" id="lifeSavingsHeading" tabindex="-1">生活積立　<small>現金と分けて保管</small></div>
-            <p>積立残高 ¥${(s.lifeSavings || 0).toLocaleString()}。利息はつきません。</p>
-            <div class="mg-row2">
-              <button type="button" class="mg-btn cyan" id="lifeDepositBtn" ${s.walletYen >= 5000 ? '' : 'disabled'}>¥5,000を積立へ</button>
-              <button type="button" class="mg-btn dark" id="lifeWithdrawBtn" ${s.lifeSavings >= 5000 ? '' : 'disabled'}>¥5,000を財布へ</button>
-            </div>
-            <p id="lifeFundsQuote" role="status"></p>
-            <div class="mg-row2" id="lifeFundsConfirmation" hidden>
-              <button type="button" class="mg-btn gold" id="lifeFundsCommitBtn">振替を確定</button>
-              <button type="button" class="mg-btn dark" id="lifeFundsCancelBtn">やめる</button>
-            </div>
-          </section>` : ''}
           <div class="mg-card">
             <div style="font-size:12px;font-weight:900;color:#fca5a5;">その他の窓口</div>
             <div class="mg-row2">
@@ -21096,43 +20897,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           </div>
         `;
 
-        if (freeLife()) {
-          const el = id => body.querySelector('#' + id);
-          const showQuote = dir => {
-            pendingFunds = dir;
-            const delta = dir === 'deposit' ? 5000 : -5000;
-            el('lifeFundsConfirmation').hidden = false;
-            el('lifeFundsQuote').textContent =
-              `振替後：財布 ¥${(s.walletYen - delta).toLocaleString()} ／ 積立 ¥${((s.lifeSavings || 0) + delta).toLocaleString()}`;
-            el('lifeFundsCommitBtn').focus();
-          };
-          el('lifeDepositBtn').onclick = () => showQuote('deposit');
-          el('lifeWithdrawBtn').onclick = () => showQuote('withdraw');
-          el('lifeFundsCancelBtn').onclick = () => {
-            const focus = pendingFunds === 'deposit' ? 'lifeDepositBtn' : 'lifeWithdrawBtn';
-            pendingFunds = '';
-            el('lifeFundsConfirmation').hidden = true;
-            el('lifeFundsQuote').textContent = '';
-            el(focus).focus();
-          };
-          el('lifeFundsCommitBtn').onclick = () => {
-            const dir = pendingFunds;
-            pendingFunds = '';
-            if (!dir) return;
-            const delta = dir === 'deposit' ? 5000 : -5000;
-            const current = core.getSave();
-            if (current !== s || current.walletYen - delta < 0 || current.walletYen - delta > 1e12 || (current.lifeSavings || 0) + delta < 0 || (current.lifeSavings || 0) + delta > 1e12) return;
-            current.walletYen -= delta;
-            current.lifeSavings = (current.lifeSavings || 0) + delta;
-            addDiary(dir === 'deposit' ? '財布から生活積立へ¥5,000。' : '生活積立から財布へ¥5,000。');
-            core.persist(true);
-            core.syncAll();
-            refreshMeta();
-            render();
-            (el(dir === 'deposit' ? 'lifeDepositBtn' : 'lifeWithdrawBtn').disabled
-              ? el('lifeSavingsHeading') : el(dir === 'deposit' ? 'lifeDepositBtn' : 'lifeWithdrawBtn')).focus();
-          };
-        }
         const payAmount = (want) => {
           let pay = Math.min(want, s.walletYen, core.getTotalDebt());
           if (pay <= 0) return;
@@ -21262,11 +21026,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const s = core.getSave();
       const rpg = ensureRpgState(s);
       const startFresh = () => {
-        const setup = freeLife() ? {
-          cash: Number(document.getElementById('lifeStartCash')?.value),
-          career: document.getElementById('lifeStartCareer')?.value
-        } : undefined;
-        if (core.resetKeepMeta(setup) === false) return;
+        core.resetKeepMeta();
         ensureRpgState(core.getSave());
         core.persist(false);
         hideTitleScreen();
@@ -21490,7 +21250,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       window.__JUN_PC_KEYS_BOUND = true;
       window.addEventListener('keydown', (e) => {
         const ae = document.activeElement;
-        if (ae && (['INPUT','TEXTAREA','SELECT'].includes(ae.tagName) || ae.isContentEditable)) return;
+        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
         const clickIf = (sel) => {
           const el = document.querySelector(sel);
           if (!el || el.disabled) return false;
@@ -21513,7 +21273,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
         // 2. Title screen Enter / Space
         if (ts && !ts.classList.contains('hidden')) {
-          if (ae?.closest('.life-mode-switch, .life-setup')) return;
           if (e.code === 'Enter' || e.code === 'Space') {
             e.preventDefault();
             if (!clickIf('#titleContinueBtn')) clickIf('#titleNewGameBtn');
@@ -31684,11 +31443,6 @@ window.__JUN_RPG.initHub();
     mute: 'M3 9h4l6-5v16l-6-5H3ZM17 10l5 5m-5 0 5-5',
     volume: 'M3 9h4l6-5v16l-6-5H3ZM16 9q3 3 0 6m3-9q6 6 0 12',
     menu: 'M4 6h16M4 12h16M4 18h16',
-    weather: 'M6 16h12a3 3 0 0 0 .7-6 5 5 0 0 0-9.4-2.3A4 4 0 1 0 6 16M8 19l-1 3m6-3-1 3m6-3-1 3',
-    calendar: 'M3 6h18v15H3ZM3 10h18M7 3v6m10-6v6M7 14h3m4 0h3m-10 4h3',
-    photo: 'M3 7h4l2-3h6l2 3h4v13H3Zm9 3a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7Z',
-    ledger: 'M4 4h16v17H4Zm4 4h8m-8 4h8m-8 5h3m3 0h2',
-    lock: 'M6 10h12v11H6Zm2 0V7a4 4 0 1 1 8 0v3m-4 5v2',
   };
   function icon(name, size = 22) {
     // Only local, authored geometry goes into the SVG.
@@ -31754,7 +31508,6 @@ window.__JUN_RPG.initHub();
       const summary = port?.summary?.();
       const slot = s.rpg.timeSlot;
       const main = el('div', 'om-phone');
-      main.dataset.wallpaper = ['bay','dusk','night'].includes(s.rpg.phoneWallpaper) ? s.rpg.phoneWallpaper : 'bay';
       const clock = el('header', 'om-watch om-' + slot);
       clock.append(el('small', '', '尾道市　／　DAY ' + s.day + (date ? '（' + date.weekday + '）' : '')),
         el('strong', '', rpg.TIME_SLOTS[slot].label.split(' ').pop()),
@@ -31778,107 +31531,6 @@ window.__JUN_RPG.initHub();
       }
       app('Finance', 'bank', '返済・金融', () => byId('navFinanceBtn').click());
       app('Diary', 'log', '日記', () => byId('navDiaryBtn').click());
-      function panel(trigger, title, fill) {
-        const detail = el('section','om-pocket-sheet');
-        const back = button('pocketBack','← スマホに戻る',()=>{
-          detail.remove();main.hidden=false;byId(trigger)?.focus();
-        },'om-back');
-        detail.append(back,el('h2','',title));
-        fill(detail);
-        main.hidden=true;
-        main.after(detail);
-        byId('subViewBody').scrollTop=0;
-        back.focus();
-      }
-      const fact = (host, heading, text) => {
-        const card = el('div','om-pocket-card');
-        card.append(el('h3','',heading),el('p','',text));host.append(card);
-        return card;
-      };
-      const launch = id => {
-        rpg.closeSubView();
-        setTimeout(() => byId(id)?.click(), 35);
-      };
-      app('Calendar','calendar','予定',()=>panel('phoneCalendarBtn','尾道の予定表',detail=>{
-        const rows = [];
-        for(let offset=0;offset<8;offset++){
-          const day=s.day+offset;
-          const d=port?.calendar?.(day);
-          const tags=[];
-          if(day>1 && (day-1)%7===0)tags.push('家賃');
-          if(day>1 && (day-1)%15===0)tags.push('給料日');
-          if(day%10===7)tags.push('パーラー特定日');
-          if(core.mode!=='free' && day===60)tags.push('返済期限');
-          rows.push([(offset===0?'今日 · ':'')+'DAY '+day+(d?'・'+d.weekday+'曜':''),
-            tags.join(' ／ ')||'予定なし']);
-        }
-        detail.append(statement(rows));
-      }));
-      app('Weather','weather','天気',()=>panel('phoneWeatherBtn','尾道の天気予報',detail=>{
-        for(let offset=0;offset<4;offset++){
-          const d=port?.calendar?.(s.day+offset);
-          fact(detail,offset===0?'今日':'DAY '+(s.day+offset),
-            d ? d.season+'・'+d.weekday+'曜日　'+d.weather : '予報はありません');
-        }
-      }));
-      app('Ledger','ledger','家計簿',()=>panel('phoneLedgerBtn','財布の入出金',detail=>{
-        const journal=Array.isArray(s.cashLedger)?s.cashLedger.slice(-24):[];
-        const since=journal.filter(row=>row.day>=s.day-6);
-        const income=since.reduce((sum,row)=>sum+Math.max(0,row.delta),0);
-        const expense=since.reduce((sum,row)=>sum-Math.min(0,row.delta),0);
-        detail.append(statement([['現在の財布',money(s.walletYen)],['直近7日：入金',money(income)],['直近7日：出金',money(expense)]]));
-        fact(detail,'決済履歴','保存に反映された財布の増減。複数の操作が1件にまとまる場合があります。');
-        detail.append(statement(journal.slice().reverse().map(row=>['DAY '+row.day+' · 残高 '+money(row.balance),
-          (row.delta>=0?'+':'−')+money(Math.abs(row.delta))])));
-      }));
-      app('Jobs','job','求人',()=>panel('phoneJobsBtn','近所の仕事',detail=>{
-        const shop=fact(detail,'ハローズ','店内でシフトを選び、品出しやレジなどの仕事へ。');
-        shop.append(button('pocketJobMarket','ハローズへ移動',()=>launch('locHalows'),'om-back'));
-        const desk=fact(detail,'面接センター','働き方を変えたいときは、面接センターで応募条件を確認できます。');
-        desk.append(button('pocketJobInterview','面接センターへ移動',()=>launch('locCareer'),'om-back'));
-      }));
-      app('Photos','photo','写真',()=>panel('phonePhotosBtn','尾道の写真帖',detail=>{
-        detail.append(el('p','','街で撮った写真を6枚まで保存します。実際のカメラは使いません。'));
-        const images=Array.isArray(s.rpg.townPhotos)?s.rpg.townPhotos.slice(-6).reverse():[];
-        for(const item of images){
-          if(typeof item?.image!=='string'||item.image.length>60000||!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(item.image))continue;
-          const fig=el('figure','om-pocket-photo');
-          const pic=el('img','');pic.src=item.image;pic.alt='街で撮影した写真';
-          fig.append(pic,el('figcaption','',String(item.caption||'尾道').slice(0,64)));
-          detail.append(fig);
-        }
-        detail.append(button('pocketSnapTown','街に戻って撮影',async()=>{
-          rpg.closeSubView();
-          const camera=window.__JUN_3D?.takeTownPhoto;
-          const image=await camera?.();
-          if(!image||image.length>60000){rpg.showToast?.('街の3D画面から撮影できます。');return;}
-          const save=core.getSave();
-          if(!Array.isArray(save.rpg.townPhotos))save.rpg.townPhotos=[];
-          save.rpg.townPhotos.push({image,caption:'尾道 · DAY '+save.day+' · '+rpg.TIME_SLOTS[save.rpg.timeSlot].label});
-          save.rpg.townPhotos=save.rpg.townPhotos.slice(-6);
-          core.persist(true);
-          rpg.showToast?.('写真帖に追加しました。');
-        },'om-back'));
-      }));
-      app('Lock','lock','ロック',()=>panel('phoneLockBtn','ロック画面',detail=>{
-        detail.classList.add('om-pocket-lock');
-        detail.insertBefore(clock.cloneNode(true),detail.children[2]||null);
-        const themes=[['bay','海辺'],['dusk','薄暮'],['night','夜の街']];
-        const controls=el('div','om-pocket-themes');
-        for (const [mode,name] of themes) {
-          const key=button('pocketTheme-'+mode,name,()=>{
-            s.rpg.phoneWallpaper=mode;
-            main.dataset.wallpaper=mode;
-            detail.dataset.wallpaper=mode;
-            for(const b of controls.querySelectorAll('button'))b.setAttribute('aria-pressed',String(b===key));
-            core.persist(false);
-          },'om-back');
-          key.setAttribute('aria-pressed',String((s.rpg.phoneWallpaper||'bay')===mode));
-          controls.append(key);
-        }
-        detail.dataset.wallpaper=main.dataset.wallpaper||'bay';
-        detail.append(controls);
-      }));
       // Close the phone before the system sheet, including when exporting the standalone HTML.
       const sheet = tab => {
         rpg.closeSubView();

@@ -9,11 +9,10 @@ const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
 const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
 const mapCss = fs.readFileSync(path.join(SRC, 'onomichi_map.css'), 'utf8');
 const portCss = fs.readFileSync(path.join(SRC, 'port_days.css'), 'utf8');
-const optionalSource = (name) => fs.existsSync(path.join(SRC, name)) ? fs.readFileSync(path.join(SRC, name), 'utf8') : '';
-const apartmentCss = optionalSource('onomichi_apartment.css');
-const marketCss = optionalSource('onomichi_market.css');
-const apartmentJs = optionalSource('onomichi_apartment.js');
-const marketJs = optionalSource('onomichi_market.js');
+const apartmentCss = fs.readFileSync(path.join(SRC, 'onomichi_apartment.css'), 'utf8');
+const marketCss = fs.readFileSync(path.join(SRC, 'onomichi_market.css'), 'utf8');
+const apartmentJs = fs.readFileSync(path.join(SRC, 'onomichi_apartment.js'), 'utf8');
+const marketJs = fs.readFileSync(path.join(SRC, 'onomichi_market.js'), 'utf8');
 const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
@@ -58,22 +57,10 @@ const rpgMarkup = `
   <div class="opening-credit">
     <div>広島県 尾道市　／　ONOMICHI</div>
     <h1>順ちゃん<br><span>シミュレーター</span></h1>
-    <p id="titleModeIntro">海と坂の町で暮らす、返済までの60日。</p>
+    <p>海と坂の町で暮らす、返済までの60日。</p>
   </div>
 
   <div class="title-btn-stack">
-    <nav class="life-mode-switch" aria-label="ゲームモード">
-      <a id="modeStoryLink" href="?mode=story">返済ストーリー</a>
-      <a id="modeFreeLink" href="?mode=free">自由生活</a>
-    </nav>
-    <div id="lifeSetup" class="life-setup" hidden>
-      <label>最初の資金
-        <select id="lifeStartCash"><option value="30000">3万円</option><option value="100000">10万円</option><option value="300000">30万円</option></select>
-      </label>
-      <label>最初の仕事
-        <select id="lifeStartCareer"><option value="student">大学生</option><option value="freeter">フリーター</option><option value="regular">正社員</option><option value="halows_mgr">ハローズ副店長</option></select>
-      </label>
-    </div>
     <button class="title-btn cont font-pop" id="titleContinueBtn" style="display:none;">📂 つづきから</button>
     <button class="title-btn start font-pop" id="titleNewGameBtn">尾道で暮らし始める</button>
     <div class="mg-row2">
@@ -330,10 +317,8 @@ html = html.replace(
 const bridgeSnippet = `
   window.__JUN_CORE = {
     buildPegs,
-    mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked,
     getSave: () => saveData,
-    setSave: (s) => { saveData = s; ledgerBaseline = Number(s?.walletYen); },
+    setSave: (s) => { saveData = s; },
     persist: (showToastFlag = false) => persistSave(showToastFlag),
     getSaveSlots: () => getManualSaveSlots(),
     saveToSlot: (slotId) => saveToSlot(slotId),
@@ -348,17 +333,14 @@ const bridgeSnippet = `
     closeDrawer: () => closeDrawer(),
     openNuma: () => openNumaMiniGame(),
     doBankruptcy: () => doBankruptcy(),
-    resetKeepMeta: (setup) => {
-      if (futureSaveBlocked) return false;
+    resetKeepMeta: () => {
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
-      saveData = createDefaultSave(meta, setup);
-      ledgerBaseline = saveData.walletYen;
+      saveData = createDefaultSave(meta);
       if (keptAv) saveData.avatar = keptAv;
       resetRuntimeMachine();
       persistSave(false);
       syncAllUI();
-      return true;
     },
     unlockEnding: (id, head, text, cls, cont) => unlockEnding(id, head, text, cls, cont),
     getBaseEndings: () => ENDINGS,
