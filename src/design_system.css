@@ -681,3 +681,123 @@
 @media (prefers-reduced-motion: reduce) {
   #rpgSubView .sub-body { scroll-behavior: auto; }
 }
+
+
+/* Pachislot cabinet UX: deposit-first mobile flow, readable status, reliable touch targets. */
+.slot-screen-layout,
+.slot-screen-layout .pc-split-main,
+.slot-screen-layout .pc-split-side {
+  min-width: 0;
+}
+#slotCabEl,
+#slotSandUnit,
+#slotRulesCard {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#slotTopDataBar:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 3px;
+}
+#slotTopDataDetail[aria-hidden="true"] { pointer-events: none; }
+#slotMsg {
+  min-width: 0;
+  line-height: 1.35;
+}
+#slotCabEl .slot-stop-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 44px;
+  min-height: 44px;
+}
+#slotCabEl .slot-auto-btn,
+#slotSandUnit .sand-insert-btn,
+#slotCabEl .slot-hw-subbar .mg-btn {
+  min-height: 44px;
+}
+#slotSandUnit .sand-insert-btn {
+  padding: 7px 4px;
+  line-height: 1.25;
+}
+
+@media (max-width: 699px) {
+  /* Encounter the bill reader before the cabinet on phones; keep the original
+     side-by-side arrangement on wide screens. */
+  .slot-screen-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cash" "cabinet" "rules";
+    align-content: start;
+    gap: 10px;
+  }
+  .slot-screen-layout .pc-split-main,
+  .slot-screen-layout .pc-split-side {
+    display: contents;
+  }
+  .slot-screen-layout #slotSandUnit { grid-area: cash; }
+  .slot-screen-layout #slotCabEl { grid-area: cabinet; }
+  .slot-screen-layout #slotRulesCard { grid-area: rules; }
+
+  #slotCabEl .slot-lamp-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "lamp medals" "mode mode";
+    gap: 5px 8px;
+  }
+  #slotCabEl #slotGogo { grid-area: lamp; justify-self: start; }
+  #slotCabEl #slotModeTxt { grid-area: mode; text-align: center; white-space: normal; }
+  #slotCabEl #slotMedalTxt { grid-area: medals; text-align: right; }
+}
+
+@media (max-width: 380px) {
+  #slotCabEl .slot-top-data-heading span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #slotCabEl .slot-top-data-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    font-size: 8.5px !important;
+  }
+  #slotCabEl #slotMiniSlump { display: none !important; }
+  #slotCabEl .slot-stop-btn {
+    width: 44px;
+    height: 44px;
+  }
+  #slotCabEl .slot-auto-btn {
+    min-height: 44px;
+    padding: 6px 3px;
+    font-size: 9.5px;
+  }
+  #slotSandUnit .sand-insert-btn {
+    min-height: 44px;
+    padding: 6px 2px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 340px) {
+  #slotCabEl .slot-hw-controls {
+    grid-template-columns: 46px 46px minmax(0, 1fr);
+    gap: 3px;
+  }
+  #slotCabEl .slot-stop-deck {
+    gap: 2px;
+    padding: 4px 3px;
+  }
+  #slotCabEl .slot-stop-btn {
+    width: 44px;
+    height: 44px;
+  }
+  #slotSandUnit .sand-meter-box {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #slotCabEl .slot-real-maxbet.ready-pulse .slot-real-maxbet-cap,
+  #slotCabEl .slot-real-lever.armed .slot-lever-ball {
+    animation: none !important;
+  }
+}
