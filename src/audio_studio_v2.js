@@ -1442,7 +1442,8 @@
 
     // Hook existing setBgm so Pachinko RUSH/LT stops scene BGM cleanly
     const origSetBgm = sfx.setBgm.bind(sfx);
-    sfx.setBgm = function (mode) {
+    sfx.setBgm = function (mode, preview = false) {
+      if (mode !== 'none' && !sfx.seated && !preview) return;
       if (!core.getSave()?.settings?.sound) silenceCabinet();
       if (mode && mode !== 'none') sfx.stopSceneBgm();
       origSetBgm(mode);

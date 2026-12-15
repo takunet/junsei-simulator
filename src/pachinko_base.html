@@ -1584,6 +1584,8 @@
     }
 
     stopCustomBgm() {
+      this.musicRequest = null;
+      this.trackId = null;
       if (this.activeCustomBgm) {
         try { this.activeCustomBgm.stop(); } catch (_) {}
         this.activeCustomBgm = null;
@@ -1606,15 +1608,13 @@
         if (!AC) return;
         this.ctx = new AC();
         this.samples = {};
-        // OpenGameArt CC0: BMacZero, Metal Impact Sounds and Juhani Junkala, Epic Boss Battle.
-        const bundled = /*CABINET_AUDIO*/{};
-        for (const [name, data] of Object.entries(bundled)) {
-          const binary = atob(data);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-          this.ctx.decodeAudioData(bytes.buffer).then(buffer => {
+        // CC0 selections from the listening room. See audio/CREDITS.md.
+        this.bundled = /*CABINET_AUDIO*/{};
+        for (const name of Object.keys(this.bundled)) {
+          if (name.startsWith('M')) continue;
+          this.decodeCabinet(name).then(buffer => {
             this.samples[name] = buffer;
-          }).catch(() => {}); // Existing synthesized sounds remain available.
+          }).catch(() => {});
         }
         this.compressor = this.ctx.createDynamicsCompressor();
         this.compressor.threshold.value = -14;
@@ -1784,7 +1784,7 @@
     chucker() { this.tone(1046.5, 0.08, 'sine', 0.22, null, 0, 0.22); this.tone(1396.9, 0.16, 'triangle', 0.22, null, 0.05, 0.25); }
     attacker() { this.tone(1318.5, 0.07, 'square', 0.18, 1760, 0, 0.2); this.tone(1760, 0.12, 'sine', 0.24, 2349, 0.025, 0.28); }
     sakibare() {
-      if (this.playCustomSlot('sakibareSe', false, 0.85)) return;
+      if (this.playCustomSlot('sakibareSe', false, 0.85) || this.playSample('S57', .55)) return;
       this.tone(1980, 0.13, 'sine', 0.55, 420, 0, 0.5, true);
       this.tone(990, 0.16, 'triangle', 0.22, 1320, 0.02, 0.45, true);
       this.tone(520, 0.14, 'sine', 0.14, 1040, 0, 0.25, true);
@@ -1863,7 +1863,62 @@
       this.tone(130.8, 0.9, 'sine', 0.5, 65.4, 0.24, 0.3, true);
     }
 
+    // Decode only the requested music. A later mode change cancels a pending start.
+    async playCabinetTrack(mode, index = 0) {
+      const style = cabinetStyle();
+      const lists = {
+        normal: [['M32','M29','M30'], ['M07','M31','M10'], ['M09','M33']][style],
+        reach: [['M21'], ['M25'], ['M08']][style],
+        bonus: ['M20'], rush: [style === 1 ? 'M03' : 'M01'], lt: ['M04'], ending: ['M19']
+      };
+      const list = lists[mode];
+      if (!list || !this.ctx) return;
+      const id = list[index % list.length];
+      const request = this.musicRequest = {};
+      const current = () => this.musicRequest === request && this.bgmMode === mode &&
+        saveData.settings.sound && saveData.settings.bgm;
+      try {
+        const buffer = await this.decodeCabinet(id);
+        if (!current()) return;
+        const src = this.ctx.createBufferSource();
+        const gain = this.ctx.createGain();
+        src.buffer = buffer;
+        src.loop = ['reach','rush','lt'].includes(mode);
+        src.connect(gain);
+        gain.connect(this.compressor);
+        const now = this.ctx.currentTime;
+        gain.gain.setValueAtTime(0, now);
+        gain.gain.linearRampToValueAtTime(mode === 'normal' ? .32 : .48, now + .08);
+        src.onended = () => {
+          if (!current() || this.activeCustomBgm !== src) return;
+          this.activeCustomBgm = null;
+          if (mode === 'normal') this.playCabinetTrack(mode, index + 1);
+          if (mode === 'ending') this.setBgm('normal');
+        };
+        this.activeCustomBgm = src;
+        this.trackId = id;
+        src.start();
+      } catch (error) {
+        if (current()) console.warn('Cannot play cabinet track', id, error);
+      }
+    }
+
+    decodeCabinet(id) {
+      const binary = atob(this.bundled[id]);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+      return this.ctx.decodeAudioData(bytes.buffer);
+    }
+
+    resumeCabinet() {
+      if (!this.seated) return;
+      const state = game.reelState;
+      this.setBgm(state === 'blackout_event' ? 'none' : state === 'bonus_rounds' ? 'bonus' :
+        game.inRush ? (game.inLT ? 'lt' : 'rush') : ['reach','push'].includes(state) ? 'reach' : 'normal');
+    }
+
     setBgm(mode) {
+      if (!saveData.settings.bgm || !saveData.settings.sound) mode = 'none';
       if (this.bgmMode === mode) return;
       this.bgmMode = mode;
       if (this.bgmInterval) { clearInterval(this.bgmInterval); this.bgmInterval = null; }
@@ -1873,7 +1928,10 @@
       if (saveData.settings.bgm && saveData.settings.sound) {
         if ((mode === 'rush' || mode === 'lt') && this.playCustomSlot('rushBgm', true, 0.65)) return;
         if (mode === 'bonus' && this.playCustomSlot('bonusBgm', true, 0.68)) return;
-        if (['reach','bonus','rush','lt'].includes(mode) && this.playBuffer(this.samples?.battle, true, .36)) return;
+        if (['normal','reach','bonus','rush','lt','ending'].includes(mode)) {
+          this.playCabinetTrack(mode);
+          return;
+        }
       }
 
       this.bgmStep = 0;
@@ -1949,8 +2007,9 @@
   function cabinetCue(event) {
     const style = cabinetStyle();
     const rate = [1, .8, 1.22][style];
-    if (event === 0 || event === 4) sfx.playSample('thud2', .16, rate * 1.52);
-    else sfx.playSample('clink2', .26, 1.16 * rate * (1 + event * .08));
+    if (event === 4) sfx.playSample('S61', .44);
+    else if (event === 0) sfx.playSample('clink2', .20, rate);
+    else sfx.playSample('S100', .32, 1 + event * .04);
     const root = [440, 196, 659][style];
     const notes = [[0,7], [5], [9,12], [12,7,0], [0,7,12,16]][event];
     const gap = [.055,.085,.032][style];
@@ -2861,7 +2920,7 @@
       saveData.amariSnacks += 1;
       snackMsg = ` ＋ 端玉→${AMARI_SNACKS[Math.floor(Math.random() * AMARI_SNACKS.length)]}`;
     }
-    if (!sfx.playSample('bing1', .32, 1.24)) sfx.chucker();
+    if (!sfx.playSample('S76', .25)) sfx.chucker();
     triggerCutin('🎁 特殊景品 交換完了!!', `金×${b.gold5000} / 銀×${b.silver1000} / 銅×${b.bronze200}${snackMsg}`, 'cutin-gold', 1450);
     persistSave(true);
     syncAllUI();
@@ -3474,7 +3533,6 @@
 
   function fireSakibareFx(ticket) {
     markEffectSeen('sakibare');
-    if (!sfx.customBuffers.sakibareSe) sfx.playSample('bong1', .19, 1.47);
     sfx.sakibare();
     vibrate([90, 40, 150]);
     addShake(12); addZoomPunch(0.05);
@@ -3512,7 +3570,7 @@
   }
 
   function onEnterHeso() {
-    if (!sfx.playSample('bing1', .32, 1.24)) sfx.chucker();
+    if (!sfx.playSample('S76', .25)) sfx.chucker();
     vibrate(12);
     // Modern P-Machine: 1玉賞球!!
     awardBalls(1, HESO.x, HESO.y - 16, true);
@@ -3521,7 +3579,7 @@
   }
 
   function onEnterDenchu() {
-    if (!sfx.playSample('bing1', .32, 1.24)) sfx.chucker();
+    if (!sfx.playSample('S76', .25)) sfx.chucker();
     awardBalls(1, DENCHU.x, DENCHU.y - 12, true);
     spawnShockwave(DENCHU.x, DENCHU.y, '#ff2a85', 42, 3);
     queueHoryu(true);
@@ -3735,7 +3793,7 @@
       game.reelSpinning = [false, false, false];
       game.reelState = 'idle';
       game.zone = game.inLT ? 'god' : game.inRush ? 'rush' : 'normal';
-      if (!game.inRush) sfx.setBgm('none');
+      if (!game.inRush) sfx.setBgm('normal');
       else sfx.setBgm(game.inLT ? 'lt' : 'rush');
 
       if (spin.sakibare || spin.goldCutin || spin.color === 'red') {
@@ -3825,10 +3883,10 @@
     game.bonusRoundTimer = 0;
     game.zone = game.inLT ? 'god' : entersRush ? 'rush' : 'normal';
 
+    sfx.setBgm('bonus');
     if (entersRush) {
       dropVWing(1250);
       sfx.jackpotFanfare(is3000 || game.inLT);
-      sfx.setBgm('bonus');
       triggerFlash('#ffffff', 0.92, 440);
       addShake(20);
     } else {
@@ -3885,7 +3943,7 @@
     const streak = game.rushStreak, total = game.rushTotalBalls, wasLT = game.inLT;
     game.inRush = false; game.inLT = false; game.rushStreak = 0; game.rushSpinsLeft = 0;
     game.zone = 'normal'; game.vwingTargetOpen = 0;
-    sfx.setBgm('none');
+    sfx.setBgm('ending');
     slamShutters(420);
     triggerCutin(`${wasLT ? '極源炎舞LT' : '超源RUSH'}終了 — ${streak}連`, `獲得 ${total.toLocaleString()}発 (約¥${Math.round(total * (saveData.settings.exchangeRate || 4)).toLocaleString()})`, 'cutin-steel', 1800);
     gsSay('kanna', 'win', '', 2.0);
@@ -3950,7 +4008,7 @@
         sfx.reelStop(2); cabinetCue(2);
         if (game.reelDuration >= 10 && game.reels[2] === game.reels[0]) {
           twitchVWing();
-          sfx.playSample('bong1', .17, 1.35);
+          sfx.playSample('S61', .27, .88);
           gsSay('jungen', 'ready', 'ここからが勝負だ！', 1.8);
         }
       }
@@ -4083,7 +4141,7 @@
         if (game.bonusRoundNow >= game.bonusRoundsTotal) {
           recordSlumpPoint(); persistSave(true); game.reelState = 'idle';
           if (game.inRush) { game.zone = game.inLT ? 'god' : 'rush'; sfx.setBgm(game.inLT ? 'lt' : 'rush'); }
-          else { game.zone = 'normal'; sfx.setBgm('none'); if (saveData.settings.autoRightRush) setShootPower(0.50); }
+          else { game.zone = 'normal'; sfx.setBgm('normal'); if (saveData.settings.autoRightRush) setShootPower(0.50); }
           return;
         }
         game.bonusRoundNow += 1;
@@ -5298,7 +5356,7 @@
     sfx.init();
     saveData.settings.sound = !saveData.settings.sound;
     els.soundToggleBtn.textContent = saveData.settings.sound ? '🔊' : '🔇';
-    if (!saveData.settings.sound) sfx.setBgm('none');
+    if (!saveData.settings.sound) sfx.setBgm('none'); else sfx.resumeCabinet();
     sfx.syncAmbienceGain(); persistSave(false);
   });
 
@@ -5635,8 +5693,8 @@
           });
         });
       });
-      card.querySelector('#cfgSoundBtn').addEventListener('click', () => { saveData.settings.sound = !saveData.settings.sound; if (!saveData.settings.sound) sfx.setBgm('none'); persistSave(true); syncAllUI(); });
-      card.querySelector('#cfgBgmBtn').addEventListener('click', () => { saveData.settings.bgm = !saveData.settings.bgm; if (!saveData.settings.bgm) sfx.setBgm('none'); persistSave(true); syncAllUI(); });
+      card.querySelector('#cfgSoundBtn').addEventListener('click', () => { saveData.settings.sound = !saveData.settings.sound; if (!saveData.settings.sound) sfx.setBgm('none'); else sfx.resumeCabinet(); persistSave(true); syncAllUI(); });
+      card.querySelector('#cfgBgmBtn').addEventListener('click', () => { saveData.settings.bgm = !saveData.settings.bgm; if (!saveData.settings.bgm) sfx.setBgm('none'); else sfx.resumeCabinet(); persistSave(true); syncAllUI(); });
       card.querySelector('#cfgAmbBtn').addEventListener('click', () => { saveData.settings.ambience = !saveData.settings.ambience; sfx.syncAmbienceGain(); persistSave(true); syncAllUI(); });
       card.querySelector('#cfgRightBtn').addEventListener('click', () => { saveData.settings.autoRightRush = !saveData.settings.autoRightRush; persistSave(true); syncAllUI(); });
       card.querySelector('#cfgFlashBtn').addEventListener('click', () => { saveData.settings.flashLevel = saveData.settings.flashLevel === 'max' ? 'mild' : 'max'; persistSave(true); syncAllUI(); });
@@ -5646,8 +5704,8 @@
       const slots = [
         { key: 'sakibareSe', label: '🔥 先バレ告知SE', test: () => sfx.sakibare() },
         { key: 'jackpotSe', label: '👑 大当りファンファーレSE', test: () => sfx.jackpotFanfare(true) },
-        { key: 'rushBgm', label: '🎵 RUSH / LT BGM', test: () => { sfx.setBgm('lt'); setTimeout(() => { if (!game.inRush) sfx.setBgm('none'); }, 2200); } },
-        { key: 'bonusBgm', label: '🎉 BONUS消化 BGM', test: () => { sfx.setBgm('bonus'); setTimeout(() => { if (game.reelState !== 'bonus_rounds') sfx.setBgm('none'); }, 2200); } }
+        { key: 'rushBgm', label: '🎵 RUSH / LT BGM', test: () => { sfx.setBgm('lt', true); setTimeout(() => { if (sfx.bgmMode === 'lt') sfx.seated ? sfx.resumeCabinet() : sfx.setBgm('none'); }, 2200); } },
+        { key: 'bonusBgm', label: '🎉 BONUS消化 BGM', test: () => { sfx.setBgm('bonus', true); setTimeout(() => { if (sfx.bgmMode === 'bonus') sfx.seated ? sfx.resumeCabinet() : sfx.setBgm('none'); }, 2200); } }
       ];
       audioCard.innerHTML = `
         <header class="settings-card-heading">

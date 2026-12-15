@@ -1123,6 +1123,7 @@
     core.getSave().clockMin = [600, 780, 1020, 1260][rpg.timeSlot] ?? 600;
     window.__JUN_PACHI_MACHINE = machine || null;
     core.buildPegs();
+    core.sfx.seated = true;
     if (machine && core.setCurrentSpinCount) core.setCurrentSpinCount(machine.curSpin || 0);
     closeSubView();
     core.sfx.init();
@@ -1130,12 +1131,14 @@
     document.getElementById('rpgShell').classList.add('hidden');
     core.resizeCanvas();
     core.syncAll();
+    core.sfx.resumeCabinet();
     const label = machine ? `${machine.no}番台(${machine.name})` : 'パチンコ台';
     addDiary(`NIKKO十日市店 ${label} に着席！`);
     showToast(`💺 ${label} に着席！`);
   }
 
   function returnFromPachinkoHall() {
+    core.sfx.seated = false;
     core.stopAllAuto();
     core.sfx.setBgm('none');
     travelTo('🗺️', '街マップ', () => {
@@ -2005,6 +2008,7 @@
     // Pachinko Cabinet Floor Switcher & Illegal Actions (台選 / 台パン / 磁石ゴト)
     const pFloorBtn = document.getElementById('pachiFloorBtn');
     if (pFloorBtn) pFloorBtn.addEventListener('click', () => {
+      core.sfx.seated = false;
       core.stopAllAuto();
       core.sfx.setBgm('none');
       document.getElementById('rpgShell').classList.remove('hidden');
