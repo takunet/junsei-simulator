@@ -215,7 +215,9 @@
       case 'kitchen': return `
         <section class="port-board"><div class="port-title"><b>冷蔵庫　${v.stock}/${marketCapacity}</b><span>魚かご ${fishCount(s)}/6</span></div>
           <div class="port-shelf">${pantry.map((p,i)=>`<span style="--food:${p.color}">${['ご飯','たまご','レモン','わけぎ'][i]} <b>${d.stock[i]}</b></span>`).join('')}</div>
-          <p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p></section>
+          ${v.stock===marketCapacity?`<p>冷蔵庫が満杯です。料理するか、食材を1点手放すと空きができます。</p>
+            ${pantry.map((item,i)=>d.stock[i]?`<button id="port-drop-${i}">${item.name}を1点手放す（確認へ）</button>`:'').join('')}`
+            :`<p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p>`}</section>
         <section class="port-board"><div class="port-title"><b>今日の一皿</b><span>HP ${int(s.rpg.hp,100)}　・　${v.hunger}</span></div>
           <p>${d.cooked===s.day?'今日はもう自炊しました。次は明日の朝。':'自炊は1日1回。時間はそのまま。魚はかごの先頭から使います。'}</p>
           ${recipes.map((m,i)=>`<div class="port-row">
@@ -286,6 +288,7 @@
         const rent=7-((s.day-1)%7);
         const quote=prompt?.item;
         const move=prompt?.move;
+        const drop=prompt?.drop;
         el.innerHTML=`
           ${nav(id)}
           <div class="port-date"><b>DAY ${int(s.day,1e8)}　${c.season}・${c.weekday}曜　${c.weather}</b><span>${hub.TIME_SLOTS[s.rpg.timeSlot].label}</span></div>
@@ -296,6 +299,11 @@
             <p>${quote.unit?'冷蔵庫に'+quote.unit+'分入ります。':'購入後に置く場所を選べます。'}購入後の返品はできません。</p>
             <button class="port-yes" id="port-confirm">${money(quote.price)}で購入する</button>
             <button id="port-cancel">やめる</button></section>`
+            :drop!==undefined?`<section class="port-board port-confirm" aria-labelledby="port-quote">
+              <h3 id="port-quote" tabindex="-1" aria-describedby="port-drop-warning">${pantry[drop].name}を1点手放しますか？</h3>
+              <p id="port-drop-warning">残り${d.stock[drop]-1}点になります。元に戻せません。返金はありません。</p>
+              <button id="port-cancel">やめる</button>
+              <button id="port-drop-confirm" aria-describedby="port-drop-warning">1点手放す（返金なし）</button></section>`
             :move!==undefined?`<section class="port-board port-flat">${studio(s,d)}
               <h3 id="port-quote" tabindex="-1">${goods[move].name}をどこに置く？</h3>
               <p>先に置いていたものは収納に戻ります。</p>
@@ -340,6 +348,15 @@
         bind('fish',()=>go('locQuay'));
         bind('work',()=>window.__JUN_LIFE.openHalowsShift());
         bind('cancel',()=>paint('',null,prompt.origin));
+        pantry.forEach((item,i)=>bind('drop-'+i,()=>{
+          if (sum(d.stock)===marketCapacity && d.stock[i]) paint('',{drop:i,origin:'port-drop-'+i});
+        }));
+        bind('drop-confirm',()=>{
+          if (sum(d.stock)!==marketCapacity || !d.stock[drop]) return;
+          d.stock[drop]--;
+          const note=pantry[drop].name+'を1点手放した。';
+          save(note+'冷蔵庫に空きができました。',note);
+        });
         const catalog=[...pantry,...goods];
         catalog.forEach((item,i)=>bind('buy-'+i,()=>{
           if (wallet>=item.price && available(s,d,i)) paint('',{item,i,origin:'port-buy-'+i});

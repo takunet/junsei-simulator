@@ -46,6 +46,43 @@ const fs = require('node:fs');
         await p.screenshot({path:path.join(process.env.SHOTS,'port-'+name+'-'+width+'.png')});
       }
     };
+    // A full fridge of a single ingredient used to block every recipe forever.
+    const fridge=await start({viewport:{width:320,height:640},reducedMotion:'reduce'});
+    const touch=id=>fridge.tap('#'+id);
+    const inventory=()=>fridge.evaluate(()=>{
+      const s=window.__JUN_CORE.getSave(), d=s.rpg.portDays;
+      return [s.walletYen,d.spent,d.stock,s.day,s.rpg.timeSlot,s.rpg.hp];
+    });
+    for (const id of ['titleNewGameBtn','wakeUpStartBtn','port-store']) await touch(id);
+    await fridge.evaluate(()=>{
+      for(let i=0;i<12;i++){
+        document.getElementById('port-buy-0').click();
+        document.getElementById('port-confirm').click();
+      }
+    });
+    assert.equal(await fridge.locator('[id^="port-buy-"]:enabled').count(),0);
+    await fridge.reload();
+    for (const id of ['titleContinueBtn','navPhoneBtn','phoneKitchenBtn']) await touch(id);
+    assert.equal(await fridge.locator('[id^="port-cook-"]:enabled').count(),0);
+    const fullFridge=await inventory();
+    assert.deepEqual(fullFridge,[2060,1440,[12,0,0,0],1,0,82]);
+    await touch('port-drop-0');
+    assert.match(await fridge.innerText('#port-drop-warning'),/元に戻せません。返金はありません/);
+    await touch('port-cancel');
+    assert.deepEqual(await inventory(),fullFridge);
+    await fridge.press('#port-drop-0','Enter');
+    await fridge.evaluate(()=>{
+      const drop=document.getElementById('port-drop-confirm');
+      drop.click();drop.click();
+    });
+    assert.deepEqual(await inventory(),[2060,1440,[11,0,0,0],1,0,82],'one discard, no refund or clock change');
+    for(const id of ['port-store','port-buy-1','port-confirm','port-kitchen','port-cook-0']) await touch(id);
+    await fridge.reload();
+    await touch('titleContinueBtn');
+    assert.deepEqual(await inventory(),[1970,1530,[10,0,0,0],1,0,91],'cooking works again and persists');
+    await fridge.context().close();
+    console.log('PORT_FRIDGE_OK: full fridge, reload, cancel, single discard, no refund, purchase, cook, reload');
+
     for (const id of ['titleNewGameBtn','wakeUpStartBtn']) await hit(id);
     await p.waitForSelector('.port-home');
     await check('home');
