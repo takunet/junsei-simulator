@@ -97,3 +97,24 @@ without rewriting their gameplay systems.
 This is a shared UX/accessibility and responsive-layout pass, not a redesign of
 the individual game mechanics or a claim of complete visual QA on physical
 devices.
+
+## Pachislot cabinet UX pass
+
+The first individual-game screen pass targets the S-series slot cabinet.
+
+- On phones, the bill acceptor now appears before the cabinet so the cash-in
+  step is visible before the player reaches the betting controls. On wide
+  screens the original side-by-side cabinet / bill-acceptor layout remains.
+- Stop, rapid-play, and bill-insertion controls keep at least 44px touch
+  targets down to a 320px viewport.
+- The compact cabinet status row and hardware controls are tuned for narrow
+  widths, including 320px devices.
+- Machine-data details expose their expanded state and support both Enter and
+  Space. Reel art, the decorative LCD, stop controls, and the changing status
+  line have clearer accessible semantics.
+- Chromium tests open the real slot screen at 360px and 320px, assert the
+  mobile cash-to-play reading order, control sizes, no horizontal overflow,
+  and keyboard operation of the data panel.
+
+The probability tables, payouts, reel-stop ordering, audio, and animated
+cabinet loop are intentionally unchanged in this UX-only batch.
