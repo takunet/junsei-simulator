@@ -391,6 +391,143 @@ const server = http.createServer((req, res) => {
       window.__JUN_CORE.persist(true);
     }, originalRaceSave);
 
+
+    // Black Rose casino: exercise every real game view without dealing or placing a bet.
+    const originalCasinoSave = await page.evaluate(() => JSON.stringify(window.__JUN_CORE.getSave()));
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.evaluate(() => window.__JUN_GAMBLE.openCasino());
+    await page.waitForSelector('#casinoGamePanel', { state: 'attached' });
+    const poker360 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const tabs = Array.from(document.querySelectorAll('.casino-game-tab'));
+      const deal = document.querySelector('#pkDealBtn');
+      const r = el => {
+        const rect = el.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      };
+      return {
+        tabs: tabs.map(el => ({ pressed: el.getAttribute('aria-pressed'), ...r(el) })),
+        selectedTab: tabs.filter(el => el.getAttribute('aria-pressed') === 'true').length,
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        stageWidth: r(document.querySelector('#pokerStageWrap')).width,
+        deal: deal && r(deal),
+        statusRole: document.querySelector('#casinoLog')?.getAttribute('role'),
+        statusLive: document.querySelector('#casinoLog')?.getAttribute('aria-live'),
+        canvasRole: document.querySelector('#poker3dCanvas')?.getAttribute('role')
+      };
+    });
+    assert.equal(poker360.tabs.length, 3, 'casino should expose all three games');
+    assert.equal(poker360.selectedTab, 1, 'exactly one casino game tab should be selected');
+    assert.ok(poker360.tabs.every(t => t.width >= 44 && t.height >= 44), 'casino game tabs should be touch friendly');
+    assert.ok(poker360.bodyScrollWidth <= poker360.bodyWidth + 2, 'poker should fit at 360px');
+    assert.ok(poker360.stageWidth <= poker360.bodyWidth + 2, 'poker table should fit at 360px');
+    assert.ok(poker360.deal && poker360.deal.width >= 44 && poker360.deal.height >= 44, 'poker deal button should be touch friendly');
+    assert.equal(poker360.statusRole, 'status', 'poker result log should be announced as a status');
+    assert.equal(poker360.statusLive, 'polite', 'poker result announcements should be polite');
+    assert.equal(poker360.canvasRole, 'img', '3D poker canvas should have an accessible description');
+
+    await page.locator('#casTabBj').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.querySelector('#casTabBj')?.getAttribute('aria-pressed') === 'true');
+    const blackjack360 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const targets = Array.from(document.querySelectorAll('#casinoTable #bjDealBtn, .casBetBtn'));
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        selectedTabs: Array.from(document.querySelectorAll('.casino-game-tab')).filter(el => el.getAttribute('aria-pressed') === 'true').length,
+        deal: document.querySelector('#bjDealBtn')?.getBoundingClientRect().toJSON(),
+        targetSizes: targets.map(el => {
+          const r = el.getBoundingClientRect();
+          return { width: r.width, height: r.height };
+        }),
+        handGroups: Array.from(document.querySelectorAll('#casinoTable .card-hand')).map(el => el.getAttribute('aria-label')),
+        rateStateCount: document.querySelectorAll('.casBetBtn[aria-pressed="true"]').length,
+        statusRole: document.querySelector('#casinoLog')?.getAttribute('role')
+      };
+    });
+    assert.equal(blackjack360.selectedTabs, 1, 'keyboard activation should update the active casino tab');
+    assert.ok(blackjack360.bodyScrollWidth <= blackjack360.bodyWidth + 2, 'blackjack should fit at 360px');
+    assert.ok(blackjack360.deal.height >= 44, 'blackjack deal action should meet the touch target');
+    assert.ok(blackjack360.targetSizes.every(t => t.width >= 44 && t.height >= 44), 'blackjack rate controls should be touch friendly');
+    assert.equal(blackjack360.handGroups.length, 2, 'blackjack should expose both hands as named groups');
+    assert.equal(blackjack360.rateStateCount, 1, 'blackjack should expose exactly one selected stake');
+    assert.equal(blackjack360.statusRole, 'status', 'blackjack results should use a live status region');
+
+    await page.locator('#casTabBac').click();
+    const baccarat360 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const bets = Array.from(document.querySelectorAll('.casino-baccarat-bets .mg-btn'));
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        betSizes: bets.map(el => {
+          const r = el.getBoundingClientRect();
+          return { width: r.width, height: r.height, label: el.getAttribute('aria-label') };
+        }),
+        hands: Array.from(document.querySelectorAll('.casino-baccarat-hands .card-hand')).map(el => el.getAttribute('aria-label')),
+        statusRole: document.querySelector('#casinoLog')?.getAttribute('role')
+      };
+    });
+    assert.ok(baccarat360.bodyScrollWidth <= baccarat360.bodyWidth + 2, 'baccarat should fit at 360px');
+    assert.equal(baccarat360.betSizes.length, 3, 'baccarat should retain player, tie, and banker bets');
+    assert.ok(baccarat360.betSizes.every(t => t.width >= 44 && t.height >= 44), 'baccarat bet choices should be touch friendly');
+    assert.ok(baccarat360.betSizes.every(t => t.label), 'baccarat bet choices should have explicit accessible names');
+    assert.deepEqual(baccarat360.hands, ['PLAYERの手札', 'BANKERの手札'], 'baccarat hands should be named groups');
+    assert.equal(baccarat360.statusRole, 'status', 'baccarat results should use a live status region');
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    const baccarat320 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const tabs = Array.from(document.querySelectorAll('.casino-game-tab'));
+      const bets = Array.from(document.querySelectorAll('.casino-baccarat-bets .mg-btn'));
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        tabs: tabs.map(el => {
+          const r = el.getBoundingClientRect();
+          return { width: r.width, height: r.height };
+        }),
+        bets: bets.map(el => {
+          const r = el.getBoundingClientRect();
+          return { width: r.width, height: r.height };
+        }),
+        tableWidth: document.querySelector('#casinoTable').clientWidth,
+        tableScrollWidth: document.querySelector('#casinoTable').scrollWidth
+      };
+    });
+    assert.ok(baccarat320.bodyScrollWidth <= baccarat320.bodyWidth + 2, 'baccarat should fit at 320px');
+    assert.ok(baccarat320.tableScrollWidth <= baccarat320.tableWidth + 2, 'baccarat table should not overflow at 320px');
+    assert.ok(baccarat320.tabs.every(t => t.width >= 44 && t.height >= 44), 'casino tabs should stay touch friendly at 320px');
+    assert.ok(baccarat320.bets.every(t => t.width >= 44 && t.height >= 44), 'baccarat bets should stay touch friendly at 320px');
+
+    await page.locator('#casTabPoker').click();
+    const poker320 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const stage = document.querySelector('#pokerStageWrap');
+      const deal = document.querySelector('#pkDealBtn');
+      const rates = Array.from(document.querySelectorAll('.pkUnitBtn'));
+      const r = el => {
+        const rect = el.getBoundingClientRect();
+        return { width: rect.width, height: rect.height };
+      };
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        stageWidth: stage.getBoundingClientRect().width,
+        stageScrollWidth: stage.scrollWidth,
+        deal: r(deal),
+        rates: rates.map(r),
+        rateStateCount: rates.filter(el => el.getAttribute('aria-pressed') === 'true').length
+      };
+    });
+    assert.ok(poker320.bodyScrollWidth <= poker320.bodyWidth + 2, 'poker should fit at 320px');
+    assert.ok(poker320.stageScrollWidth <= poker320.stageWidth + 2, 'poker stage should not overflow at 320px');
+    assert.ok(poker320.deal.width >= 44 && poker320.deal.height >= 44, 'poker deal action should stay touch friendly at 320px');
+    assert.ok(poker320.rates.every(t => t.width >= 44 && t.height >= 44), 'poker rate controls should stay touch friendly at 320px');
+    assert.equal(poker320.rateStateCount, 1, 'poker should expose exactly one selected coin rate');
+    await page.evaluate(() => window.__JUN_RPG.closeSubView());
+    await page.evaluate(original => {
+      window.__JUN_CORE.setSave(JSON.parse(original));
+      window.__JUN_CORE.persist(true);
+    }, originalCasinoSave);
+
     await page.setViewportSize({ width: 1365, height: 900 });
 
 
@@ -526,7 +663,7 @@ const server = http.createServer((req, res) => {
     assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
 
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, mobile betting controls and touch targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
+    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard state, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;
