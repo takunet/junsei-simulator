@@ -3434,13 +3434,14 @@
       return tot;
     };
     const FACE_ART = { J: '🤴', Q: '👸', K: '👑', A: '✦' };
+    const SUIT_NAMES = { '♠': 'スペード', '♥': 'ハート', '♦': 'ダイヤ', '♣': 'クラブ' };
     const cardHtml = (c, hidden = false) => hidden
-      ? `<div class="playing-card back">🌹</div>`
-      : `<div class="playing-card ${c.isRed ? 'red' : ''}">
-           <span class="pc-corner tl">${c.rank}<br>${c.suit}</span>
-           <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}">${FACE_ART[c.rank] || c.suit}</span>
-           <span class="pc-corner br">${c.rank}<br>${c.suit}</span>
-         </div>`;
+      ? `<div class="playing-card back" role="img" aria-label="伏せられたカード"><span aria-hidden="true">🌹</span></div>`
+      : `<div class="playing-card ${c.isRed ? 'red' : ''}" role="img" aria-label="${SUIT_NAMES[c.suit]}の${c.rank}">
+           <span class="pc-corner tl" aria-hidden="true">${c.rank}<br>${c.suit}</span>
+           <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}" aria-hidden="true">${FACE_ART[c.rank] || c.suit}</span>
+           <span class="pc-corner br" aria-hidden="true">${c.rank}<br>${c.suit}</span>
+         </div>`;"
 
     let poker3d = null;
     rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
@@ -3866,17 +3867,18 @@
         stopPkLoop();
         const lockTabs = bjState === 'playing' || pkPhase === 'dealing' || pkPhase === 'choose' || pkPhase === 'drawing';
         body.innerHTML = `
-          <div class="mg-row3">
-            <button class="mg-btn ${tab === 'poker' ? 'gold' : 'dark'}" id="casTabPoker" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>🍄 3Dポーカー</button>
-            <button class="mg-btn ${tab === 'bj' ? 'red' : 'dark'}" id="casTabBj" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>🃏 BJ</button>
-            <button class="mg-btn ${tab === 'bac' ? 'red' : 'dark'}" id="casTabBac" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>💎 バカラ</button>
+          <div class="mg-row3 casino-game-tabs" role="group" aria-label="黒薔薇カジノのゲーム">
+            <button class="mg-btn casino-game-tab ${tab === 'poker' ? 'gold' : 'dark'}" id="casTabPoker" aria-pressed="${tab === 'poker'}" ${lockTabs ? 'disabled' : ''}>🍄 3Dポーカー</button>
+            <button class="mg-btn casino-game-tab ${tab === 'bj' ? 'red' : 'dark'}" id="casTabBj" aria-pressed="${tab === 'bj'}" ${lockTabs ? 'disabled' : ''}>🃏 ブラックジャック</button>
+            <button class="mg-btn casino-game-tab ${tab === 'bac' ? 'red' : 'dark'}" id="casTabBac" aria-pressed="${tab === 'bac'}" ${lockTabs ? 'disabled' : ''}>💎 バカラ</button>
           </div>
+          <div class="casino-game-panel" id="casinoGamePanel">
           ${tab === 'poker' ? `
             <div class="pc-split-layout">
               <div class="pc-split-main">
                 <div class="poker3d-stage ds-poker" id="pokerStageWrap">
-                  <canvas id="poker3dCanvas" width="350" height="252"></canvas>
-                  <canvas id="pokerFaceCanvas" width="350" height="252" style="cursor:pointer;"></canvas>
+                  <canvas id="poker3dCanvas" width="350" height="252" role="img" aria-label="3Dポーカーのカードテーブル"></canvas>
+                  <canvas id="pokerFaceCanvas" width="350" height="252" aria-hidden="true" style="cursor:pointer;"></canvas>
                   <div class="ds-paytable" aria-label="配当表">
                     ${[[5,'⭐⭐⭐⭐⭐',16],[4,'⭐⭐⭐⭐',8],[3,'⭐⭐⭐🍄🍄',6],[2,'⭐⭐⭐',4],[1,'⭐⭐🍄🍄',3],[0,'⭐⭐',2]].map(([n,icons,mult]) =>
                       `<div class="ds-pay-row"><span class="ds-pay-icons">${icons}</span><strong>${mult}</strong></div>`).join('')}
@@ -3888,7 +3890,7 @@
                   </div>
                   <div class="ds-felt-emblem">🌹</div>
                 </div>
-                <div class="race-log" id="casinoLog">${pkStatus}</div>
+                <div class="race-log casino-log" id="casinoLog" role="status" aria-live="polite" aria-atomic="true">${pkStatus}</div>
                 <div class="pc-hotkey-bar">
                   <span><kbd>1</kbd>-<kbd>5</kbd> 交換選択</span>
                   <span><kbd>R</kbd> レイズ</span>
@@ -3902,7 +3904,7 @@
                     <span style="color:#86efac;">強さ: 👑＞⭐＞🍄＞🌺＞🌙＞☁️</span>
                   </div>
                   <div class="mg-row4">
-                    ${[500, 1000, 5000, 10000].map(v => `<button class="mg-btn ${pkCoinUnit === v ? 'gold' : 'dark'} pkUnitBtn" data-v="${v}" style="padding:5px 2px;font-size:10px;" ${lockTabs ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+                    ${[500, 1000, 5000, 10000].map(v => `<button class="mg-btn ${pkCoinUnit === v ? 'gold' : 'dark'} pkUnitBtn" data-v="${v}" aria-pressed="${pkCoinUnit === v}" style="padding:5px 2px;font-size:10px;" ${lockTabs ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
                   </div>
                 </div>
                 <div class="poker-paytable">
@@ -3916,12 +3918,13 @@
             <div class="mg-card">
               <div style="font-size:11px;font-weight:800;color:#fda4af;">賭け金レート選択</div>
               <div class="mg-row4">
-                ${[5000, 10000, 30000, 100000].map(v => `<button class="mg-btn ${betYen === v ? 'gold' : 'dark'} casBetBtn" data-v="${v}" ${lockTabs ? 'disabled' : ''}>¥${v / 1000}k</button>`).join('')}
+                ${[5000, 10000, 30000, 100000].map(v => `<button class="mg-btn ${betYen === v ? 'gold' : 'dark'} casBetBtn" data-v="${v}" aria-pressed="${betYen === v}" ${lockTabs ? 'disabled' : ''}>¥${v / 1000}k</button>`).join('')}
               </div>
             </div>
             <div class="casino-table" id="casinoTable"></div>
-            <div class="race-log" id="casinoLog">${statusMsg}</div>
+            <div class="race-log casino-log" id="casinoLog" role="status" aria-live="polite" aria-atomic="true">${statusMsg}</div>
           `}
+          </div>
         `;
 
         body.querySelector('#casTabPoker').addEventListener('click', () => { tab = 'poker'; syncCasinoBgm(); render(); });
@@ -3962,10 +3965,14 @@
         if (tab === 'bj') {
           const dScore = bjState === 'playing' && dHand.length ? `${dHand[0].bjVal} + ?` : bjTotal(dHand);
           tbl.innerHTML = `
-            <div style="font-size:11px;font-weight:900;color:#fde68a;">ディーラー (${dHand.length ? dScore : '-'})</div>
-            <div class="card-hand">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
-            <div style="font-size:11px;font-weight:900;color:#6ee7b7;">順ちゃん (${pHand.length ? bjTotal(pHand) : '-'})</div>
-            <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
+            <section class="casino-hand-section">
+              <div class="casino-hand-label dealer">ディーラー <span>(${dHand.length ? dScore : '-'})</span></div>
+              <div class="card-hand" role="group" aria-label="ディーラーの手札">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
+            </section>
+            <section class="casino-hand-section">
+              <div class="casino-hand-label player">順ちゃん <span>(${pHand.length ? bjTotal(pHand) : '-'})</span></div>
+              <div class="card-hand" role="group" aria-label="プレイヤーの手札">${pHand.map(c => cardHtml(c)).join('')}</div>
+            </section>
             ${bjState === 'playing' ? `<div style="font-size:10.5px;color:#bae6fd;text-align:center;">💡 ${(() => {
               const tot = bjTotal(pHand);
               if (tot >= 17) return '17以上はスタンドが基本。';
@@ -4006,21 +4013,22 @@
           }
         } else {
           tbl.innerHTML = `
-            <div style="font-size:11px;font-weight:900;color:#fde68a;text-align:center;">💎 バカラ (9に近い方が勝ち！)</div>
-            <div class="mg-row2">
-              <div>
-                <div style="font-size:10.5px;color:#93c5fd;font-weight:900;margin-bottom:4px;">PLAYER (${pHand.length ? pHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</div>
-                <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
-              </div>
-              <div>
-                <div style="font-size:10.5px;color:#fda4af;font-weight:900;margin-bottom:4px;">BANKER (${dHand.length ? dHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</div>
-                <div class="card-hand">${dHand.map(c => cardHtml(c)).join('')}</div>
-              </div>
+            <div class="casino-table-title">💎 バカラ <span>9に近い方が勝ち</span></div>
+            <div class="mg-row2 casino-baccarat-hands">
+              <section class="casino-hand-section player-side">
+                <div class="casino-hand-label player">PLAYER <span>(${pHand.length ? pHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</span></div>
+                <div class="card-hand" role="group" aria-label="PLAYERの手札">${pHand.map(c => cardHtml(c)).join('')}</div>
+              </section>
+              <section class="casino-hand-section banker-side">
+                <div class="casino-hand-label dealer">BANKER <span>(${dHand.length ? dHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</span></div>
+                <div class="card-hand" role="group" aria-label="BANKERの手札">${dHand.map(c => cardHtml(c)).join('')}</div>
+              </section>
             </div>
-            <div class="mg-row3">
-              <button class="mg-btn cyan" id="bacPlayerBtn">PLAYER<br><small>2.0倍</small></button>
-              <button class="mg-btn gold" id="bacTieBtn">TIE<br><small>8.0倍</small></button>
-              <button class="mg-btn red" id="bacBankerBtn">BANKER<br><small>1.95倍</small></button>
+            <div class="casino-bet-caption">ベット先を選択</div>
+            <div class="mg-row3 casino-baccarat-bets">
+              <button class="mg-btn cyan" id="bacPlayerBtn" aria-label="PLAYERに賭ける、配当2倍">PLAYER<br><small>2.0倍</small></button>
+              <button class="mg-btn gold" id="bacTieBtn" aria-label="TIEに賭ける、配当8倍">TIE<br><small>8.0倍</small></button>
+              <button class="mg-btn red" id="bacBankerBtn" aria-label="BANKERに賭ける、配当1.95倍">BANKER<br><small>1.95倍</small></button>
             </div>
           `;
           const playBac = (side) => {
