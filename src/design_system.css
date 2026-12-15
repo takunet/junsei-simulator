@@ -1,0 +1,1099 @@
+/* =========================================================
+   JUNSEI SIMULATOR — UI DESIGN SYSTEM v1
+   Shared tokens and interaction patterns for title, town,
+   subviews, drawers and persistent controls.
+========================================================= */
+
+:root {
+  --ui-canvas: #080a14;
+  --ui-surface: #101525;
+  --ui-surface-raised: #171f32;
+  --ui-surface-soft: rgba(255, 255, 255, 0.055);
+  --ui-line: rgba(218, 228, 255, 0.13);
+  --ui-line-strong: rgba(218, 228, 255, 0.24);
+  --ui-text: #f5f7ff;
+  --ui-muted: #aab4cc;
+  --ui-subtle: #7f8ba6;
+  --ui-gold: #f5cc73;
+  --ui-gold-strong: #ffdf93;
+  --ui-cyan: #80e8f2;
+  --ui-success: #78dfae;
+  --ui-danger: #ff8799;
+  --ui-focus: #a7f3ff;
+  --ui-radius-sm: 9px;
+  --ui-radius-md: 13px;
+  --ui-radius-lg: 18px;
+  --ui-shadow-panel: 0 14px 38px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.055);
+  --ui-shadow-control: 0 5px 14px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.09);
+  --ui-motion-fast: 140ms cubic-bezier(.2, .75, .25, 1);
+  --ui-motion-medium: 220ms cubic-bezier(.2, .75, .25, 1);
+}
+
+/* Shared typography and number alignment. */
+#titleScreen,
+#rpgShell,
+.rpg-subview,
+#hamburgerBackdrop,
+#app .drawer-backdrop,
+#app .story-modal,
+#rpgEventModal {
+  color: var(--ui-text);
+  font-family: Inter, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+#rpgShell,
+.rpg-subview,
+.ham-panel,
+#app .drawer,
+#app .story-box,
+#rpgEventModal .rpg-ev-box {
+  box-shadow: var(--ui-shadow-panel);
+}
+
+#rpgShell {
+  background:
+    radial-gradient(ellipse at 50% -12%, rgba(76, 91, 151, 0.2), transparent 52%),
+    linear-gradient(180deg, #101628 0%, #090d18 100%);
+}
+
+.rpg-topbar {
+  padding: 9px 11px 8px;
+  gap: 7px;
+  background: linear-gradient(180deg, rgba(20, 28, 48, 0.98), rgba(12, 17, 31, 0.98));
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.rpg-day-badge {
+  min-height: 30px;
+  padding: 5px 11px;
+  border: 1px solid rgba(245, 204, 115, 0.42);
+  background: linear-gradient(135deg, rgba(245, 204, 115, 0.16), rgba(255, 255, 255, 0.045));
+  color: var(--ui-gold-strong);
+  letter-spacing: 0.015em;
+}
+
+.rpg-money-box {
+  gap: 7px;
+  color: var(--ui-text);
+  font-size: 12px;
+}
+
+.rpg-cash { color: #a4f1c8; }
+.rpg-debt { color: #ff9bac; }
+
+.rpg-stat-chip {
+  min-height: 39px;
+  padding: 5px 7px;
+  gap: 4px;
+  border-radius: var(--ui-radius-sm);
+  border: 1px solid rgba(218, 228, 255, 0.1);
+  background: linear-gradient(145deg, rgba(255,255,255,0.075), rgba(255,255,255,0.025));
+}
+
+.rpg-stat-head {
+  color: #e4e9f5;
+  font-size: 10px;
+  letter-spacing: 0.01em;
+}
+
+.rpg-bar-track {
+  background: rgba(0, 0, 0, 0.38);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.rpg-bottom-nav {
+  gap: 7px;
+  padding: 8px 10px calc(9px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(180deg, rgba(17, 23, 40, 0.98), rgba(9, 13, 24, 0.99));
+  border-top: 1px solid var(--ui-line);
+}
+
+.rpg-nav-btn {
+  min-height: 54px;
+  padding: 7px 5px;
+  gap: 4px;
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-line);
+  background: linear-gradient(155deg, rgba(255,255,255,0.09), rgba(255,255,255,0.035));
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow-control);
+  font-size: 10.5px;
+  transition: transform var(--ui-motion-fast), border-color var(--ui-motion-fast), background var(--ui-motion-fast);
+}
+
+.rpg-nav-btn.repay {
+  border-color: rgba(245, 204, 115, 0.48);
+  background: linear-gradient(155deg, rgba(130, 93, 35, 0.34), rgba(64, 46, 24, 0.24));
+  color: var(--ui-gold-strong);
+}
+
+.rpg-nav-btn span.ico { font-size: 17px; }
+
+.town-section-title {
+  margin-top: 5px;
+  padding: 7px 10px;
+  border-radius: var(--ui-radius-sm);
+  border-left: 3px solid var(--ui-gold);
+  background: linear-gradient(90deg, rgba(245, 204, 115, 0.12), rgba(255,255,255,0.015));
+  color: #f4e2b8;
+  letter-spacing: 0.025em;
+}
+
+.loc-card {
+  min-height: 88px;
+  padding: 10px 11px;
+  gap: 4px;
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-line-strong);
+  box-shadow: 0 7px 18px rgba(0,0,0,0.22), inset 0 1px 0 rgba(255,255,255,0.06);
+  transition: transform var(--ui-motion-fast), border-color var(--ui-motion-fast), filter var(--ui-motion-fast);
+}
+
+.loc-title { font-size: 13px; letter-spacing: 0.005em; }
+.loc-desc { color: #c3cce0; font-size: 10.5px; line-height: 1.45; }
+
+.town-float-speech {
+  padding: 7px 10px;
+  border: 1px solid rgba(245, 204, 115, 0.65);
+  border-radius: var(--ui-radius-md);
+  box-shadow: 0 8px 22px rgba(0,0,0,0.28);
+}
+
+.debt-goal-card {
+  border-radius: var(--ui-radius-md);
+  border: 1px solid rgba(245, 204, 115, 0.32);
+  background: linear-gradient(145deg, rgba(245, 204, 115, 0.11), rgba(255,255,255,0.035));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06);
+}
+
+.rpg-subview {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(77, 91, 148, 0.22), transparent 55%),
+    linear-gradient(180deg, #101728, #090d17 72%);
+}
+
+.sub-header {
+  min-height: 58px;
+  padding: 9px 12px;
+  background: rgba(17, 24, 41, 0.98);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.sub-title { color: var(--ui-text); letter-spacing: 0.01em; }
+.sub-meta { color: var(--ui-gold-strong); font-variant-numeric: tabular-nums; }
+
+.sub-back-btn {
+  min-height: 44px;
+  padding: 8px 13px;
+  border-radius: 11px;
+  border: 1px solid var(--ui-line-strong);
+  background: rgba(255,255,255,0.075);
+  color: var(--ui-text);
+  transition: background var(--ui-motion-fast), border-color var(--ui-motion-fast), transform var(--ui-motion-fast);
+}
+
+.sub-body {
+  padding: 12px;
+  gap: 11px;
+  scrollbar-color: rgba(245,204,115,0.38) transparent;
+}
+
+/* Title screen hierarchy: restrained glow, stronger type and stable touch controls. */
+#titleScreen {
+  background:
+    radial-gradient(ellipse at 50% 16%, rgba(91, 91, 164, 0.3), transparent 48%),
+    radial-gradient(ellipse at 15% 82%, rgba(245, 204, 115, 0.1), transparent 42%),
+    linear-gradient(180deg, #0d1322 0%, #080c16 66%, #05070e 100%);
+}
+
+.title-chip {
+  min-height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border-color: rgba(245, 204, 115, 0.4);
+  background: rgba(245, 204, 115, 0.1);
+  color: #f7dda6;
+  letter-spacing: 0.035em;
+}
+
+.title-hero { gap: 12px; }
+.title-logo-pop {
+  background-image: linear-gradient(180deg, #fff9e6 0%, #f5d27d 55%, #e5a94b 100%);
+  filter: drop-shadow(0 5px 14px rgba(0,0,0,0.72));
+  letter-spacing: 0.045em;
+}
+
+.title-speech-bubble {
+  border: 1px solid rgba(245, 204, 115, 0.42);
+  box-shadow: 0 7px 20px rgba(0,0,0,0.3);
+}
+
+.title-btn {
+  min-height: 54px;
+  padding: 14px 16px;
+  border-radius: var(--ui-radius-md);
+  border: 1px solid var(--ui-line-strong);
+  background: linear-gradient(145deg, rgba(255,255,255,0.11), rgba(255,255,255,0.045));
+  color: var(--ui-text);
+  box-shadow: var(--ui-shadow-control);
+  transition: transform var(--ui-motion-fast), filter var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+
+.title-btn.start {
+  border-color: rgba(255, 223, 147, 0.9);
+  background: linear-gradient(180deg, #d95876, #9f2949);
+  color: #fffaf6;
+  box-shadow: 0 8px 24px rgba(159, 41, 73, 0.3), inset 0 1px 0 rgba(255,255,255,0.24);
+}
+
+.title-btn.cont {
+  border-color: rgba(245, 204, 115, 0.72);
+  background: linear-gradient(180deg, #e8c16e, #ad7b34);
+  color: #1d160b;
+}
+
+#hamburgerBackdrop {
+  background: rgba(3, 6, 13, 0.76);
+  backdrop-filter: blur(8px);
+}
+
+.ham-panel {
+  border-left: 1px solid rgba(245, 204, 115, 0.42);
+  background: linear-gradient(180deg, #151d30 0%, #0b101d 100%);
+  box-shadow: -14px 0 36px rgba(0,0,0,0.42);
+}
+
+.ham-head {
+  min-height: 58px;
+  padding: 11px 13px;
+  background: rgba(255,255,255,0.025);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+.ham-body { padding: 11px; gap: 10px; }
+
+#townEnterDoorBtn {
+  min-height: 48px;
+  padding: 12px 16px;
+  border-width: 1px;
+  border-color: rgba(255, 234, 190, 0.88);
+  background: linear-gradient(180deg, #c86a38, #8d382d);
+  box-shadow: 0 8px 22px rgba(80, 22, 18, 0.38);
+}
+
+/* Bottom-sheet and modal surfaces share the same panel language. */
+#app .drawer-backdrop,
+#app .story-modal,
+#rpgEventModal {
+  backdrop-filter: blur(8px);
+}
+
+#app .drawer {
+  max-height: min(88dvh, 820px);
+  border-top: 1px solid rgba(245, 204, 115, 0.56);
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(180deg, #171f32 0%, #0b101c 100%);
+  box-shadow: 0 -16px 44px rgba(0,0,0,0.42);
+}
+
+#app .drawer-header {
+  min-height: 56px;
+  padding: 11px 15px;
+  background: rgba(255,255,255,0.025);
+  border-bottom: 1px solid var(--ui-line);
+}
+
+#app .drawer-title { color: var(--ui-gold-strong); }
+
+#app .drawer-close {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--ui-line-strong);
+  background: rgba(255,255,255,0.075);
+}
+
+#app .drawer-tabs {
+  gap: 5px;
+  padding: 8px 9px 0;
+  border-bottom-color: var(--ui-line);
+}
+
+#app .dtab {
+  min-height: 44px;
+  padding: 9px 5px;
+  border-radius: 10px 10px 0 0;
+  background: rgba(255,255,255,0.035);
+  color: var(--ui-muted);
+  font-size: 11px;
+}
+
+#app .dtab.active {
+  border-bottom: 2px solid var(--ui-gold);
+  background: linear-gradient(180deg, rgba(245,204,115,0.18), rgba(245,204,115,0.045));
+  color: var(--ui-gold-strong);
+}
+
+#app .drawer-body { padding: 13px; gap: 11px; }
+
+#app .card {
+  border-radius: var(--ui-radius-md);
+  border-color: var(--ui-line);
+  background: linear-gradient(155deg, rgba(255,255,255,0.065), rgba(255,255,255,0.025));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.035);
+}
+
+#app .action-pill {
+  min-height: 44px;
+  padding: 10px 11px;
+  border-radius: 11px;
+  border-color: var(--ui-line-strong);
+  background: rgba(255,255,255,0.075);
+  box-shadow: 0 3px 10px rgba(0,0,0,0.16);
+  transition: transform var(--ui-motion-fast), filter var(--ui-motion-fast), border-color var(--ui-motion-fast);
+}
+
+#app .action-pill.primary {
+  background: linear-gradient(135deg, #67cde0, #56b9c5);
+  color: #071923;
+  border-color: rgba(211, 250, 255, 0.9);
+}
+
+#app .action-pill.gold {
+  background: linear-gradient(135deg, #f3d17e, #d7a54e);
+  color: #211707;
+  border-color: #ffebbd;
+}
+
+#app .action-pill.danger {
+  background: rgba(174, 48, 67, 0.18);
+  border-color: rgba(255, 135, 153, 0.5);
+  color: #ffb0bc;
+}
+
+#app .story-box {
+  border-radius: 18px;
+  border-width: 1px;
+  background: linear-gradient(180deg, #1a2338, #0c111e);
+}
+
+/* Shared interactive states: predictable focus, hover and disabled treatment. */
+#titleScreen button,
+#rpgShell button,
+.rpg-subview button,
+#hamburgerBackdrop button,
+#app .drawer button,
+#app .story-modal button,
+#rpgEventModal button {
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+#titleScreen button:focus-visible,
+#rpgShell button:focus-visible,
+.rpg-subview button:focus-visible,
+#hamburgerBackdrop button:focus-visible,
+#app .drawer button:focus-visible,
+#app .story-modal button:focus-visible,
+#rpgEventModal button:focus-visible,
+#app .drawer input:focus-visible,
+#app .drawer select:focus-visible,
+#app .drawer textarea:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 5px rgba(128, 232, 242, 0.13);
+}
+
+#titleScreen button:disabled,
+#rpgShell button:disabled,
+.rpg-subview button:disabled,
+#hamburgerBackdrop button:disabled,
+#app .drawer button:disabled {
+  opacity: 0.48;
+  filter: saturate(0.55);
+  cursor: not-allowed;
+  transform: none;
+}
+
+#app .drawer input,
+#app .drawer select,
+#app .drawer textarea {
+  max-width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--ui-line-strong);
+  background: rgba(4, 8, 16, 0.72);
+  color: var(--ui-text);
+}
+
+#app .drawer input::placeholder,
+#app .drawer textarea::placeholder {
+  color: var(--ui-subtle);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .title-btn:hover:not(:disabled),
+  .rpg-nav-btn:hover:not(:disabled),
+  .sub-back-btn:hover:not(:disabled),
+  .loc-card:hover:not(:disabled),
+  .action-pill:hover:not(:disabled),
+  #app .dtab:hover:not(:disabled) {
+    filter: brightness(1.12);
+    border-color: rgba(245, 204, 115, 0.5);
+    transform: translateY(-1px);
+  }
+}
+
+@media (max-width: 380px) {
+  .rpg-topbar { padding: 7px 8px 6px; }
+  .rpg-stat-chip { padding: 4px 5px; }
+  .rpg-stat-head { font-size: 9.5px; }
+  .rpg-bottom-nav { gap: 5px; padding-left: 7px; padding-right: 7px; }
+  .rpg-nav-btn { min-height: 50px; font-size: 9.5px; }
+  .town-grid { gap: 7px; }
+  .loc-card { min-height: 82px; padding: 8px; }
+  #app .drawer-tabs { gap: 3px; padding-left: 6px; padding-right: 6px; }
+  #app .dtab { font-size: 10px; padding-left: 2px; padding-right: 2px; }
+  #app .drawer-body { padding: 10px; }
+}
+
+@media (max-height: 700px) {
+  .rpg-topbar { padding-top: 6px; padding-bottom: 5px; gap: 5px; }
+  .rpg-stat-chip { min-height: 34px; }
+  .rpg-bottom-nav { padding-top: 6px; padding-bottom: calc(7px + env(safe-area-inset-bottom, 0px)); }
+  .rpg-nav-btn { min-height: 48px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title-btn,
+  .rpg-nav-btn,
+  .sub-back-btn,
+  .loc-card,
+  #app .action-pill {
+    transition: none !important;
+  }
+  .title-logo-pop { animation: none !important; }
+  html:focus-within { scroll-behavior: auto; }
+}
+
+
+/* Settings screen: grouped hierarchy and mobile-safe option controls. */
+#app .drawer .settings-group + .settings-group {
+  margin-top: 13px;
+  padding-top: 13px;
+  border-top: 1px solid var(--ui-line);
+}
+
+.settings-group-head {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 7px;
+}
+
+.settings-group-kicker {
+  color: var(--ui-cyan);
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+}
+
+.settings-group-title {
+  color: var(--ui-text);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1.35;
+}
+
+.settings-group-description {
+  color: var(--ui-muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+#app .drawer .settings-group .setting-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(140px, auto);
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom-color: rgba(218, 228, 255, 0.09);
+}
+
+#app .drawer .settings-group .setting-label {
+  color: #edf2ff;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+#app .drawer .settings-group .setting-sub {
+  color: var(--ui-muted);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+#app .drawer .settings-group .seg-group {
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+#app .drawer .settings-group .seg-btn {
+  min-height: 40px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border-color: var(--ui-line-strong);
+  background: rgba(255,255,255,0.055);
+  color: #d7dfef;
+  font-size: 10.5px;
+  line-height: 1.25;
+  transition: background var(--ui-motion-fast), border-color var(--ui-motion-fast), transform var(--ui-motion-fast);
+}
+
+#app .drawer .settings-group .seg-btn.active {
+  background: linear-gradient(145deg, rgba(245,204,115,0.23), rgba(245,204,115,0.09));
+  border-color: rgba(245,204,115,0.72);
+  color: var(--ui-gold-strong);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);
+}
+
+.settings-card-heading {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 9px;
+}
+
+.settings-card-heading .settings-group-title { color: var(--ui-gold-strong); }
+
+@media (max-width: 380px) {
+  #app .drawer .settings-group .setting-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 7px;
+    padding: 9px 0;
+  }
+  #app .drawer .settings-group .seg-group {
+    display: flex;
+    justify-content: stretch;
+    width: 100%;
+  }
+  #app .drawer .settings-group .seg-btn {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+}
+
+
+/* Facility workspaces: robust headers, predictable scrolling, and compact controls. */
+#rpgSubView {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+#rpgSubView .sub-header {
+  min-width: 0;
+  gap: 8px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+#rpgSubView .sub-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+#rpgSubView .sub-header-actions {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+#rpgSubView .sub-meta { white-space: nowrap; }
+#rpgSubView .sub-back-btn {
+  min-height: 44px;
+  padding: 7px 10px;
+}
+#rpgSubView .sub-body {
+  min-width: 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-block: 12px;
+  overscroll-behavior: contain;
+}
+#rpgSubView .sub-body > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#rpgSubView .sub-body :where(.mg-card, .casino-table, .slot-cabinet, .race-stage-wrap, .poker3d-stage) {
+  min-width: 0;
+  max-width: 100%;
+}
+#rpgSubView .sub-body :where(.mg-row2, .mg-row3, .mg-row4) > * {
+  min-width: 0;
+}
+#rpgSubView .sub-body .mg-btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+#rpgSubView .sub-body :where(canvas, img, video, svg) {
+  max-width: 100%;
+}
+#rpgSubView .sub-back-btn:focus-visible,
+#rpgSubView .sub-title:focus-visible {
+  outline: 3px solid var(--ui-focus, #fde047);
+  outline-offset: 3px;
+}
+
+@media (max-width: 380px) {
+  #rpgSubView .sub-header { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  #rpgSubView .sub-title { font-size: 11.5px; }
+  #rpgSubView .sub-meta { font-size: 9.5px; }
+  #rpgSubView .sub-back-btn { padding: 6px 7px; font-size: 10px; }
+  #rpgSubView .sub-body { padding: 8px; gap: 8px; }
+  #rpgSubView .sub-body > .mg-card { padding: 9px; }
+  #rpgSubView .sub-body .mg-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #rpgSubView .sub-body .gcTabBtn {
+    min-height: 44px;
+    padding: 6px 2px !important;
+    font-size: clamp(8px, 2.5vw, 9.5px) !important;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #rpgSubView .sub-body .racer-row {
+    grid-template-columns: 24px minmax(0, 1fr) 44px 42px;
+    gap: 4px;
+    font-size: 10px;
+  }
+}
+
+@media (max-height: 600px) {
+  #rpgSubView .sub-header { padding-top: 5px; padding-bottom: 5px; }
+  #rpgSubView .sub-body { padding-top: 7px; gap: 7px; }
+  #horseStartBtn, #boatStartBtn, #hStartBtn, #royaleStartBtn { bottom: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rpgSubView .sub-body { scroll-behavior: auto; }
+}
+
+
+/* Pachislot cabinet UX: deposit-first mobile flow, readable status, reliable touch targets. */
+.slot-screen-layout,
+.slot-screen-layout .pc-split-main,
+.slot-screen-layout .pc-split-side {
+  min-width: 0;
+}
+#slotCabEl,
+#slotSandUnit,
+#slotRulesCard {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#slotTopDataBar:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 3px;
+}
+#slotTopDataDetail[aria-hidden="true"] { pointer-events: none; }
+#slotMsg {
+  min-width: 0;
+  line-height: 1.35;
+}
+#slotCabEl .slot-stop-btn {
+  width: 48px;
+  height: 48px;
+  min-width: 44px;
+  min-height: 44px;
+}
+#slotCabEl .slot-auto-btn,
+#slotSandUnit .sand-insert-btn,
+#slotCabEl .slot-hw-subbar .mg-btn {
+  min-height: 44px;
+}
+#slotSandUnit .sand-insert-btn {
+  padding: 7px 4px;
+  line-height: 1.25;
+}
+
+@media (max-width: 699px) {
+  /* Encounter the bill reader before the cabinet on phones; keep the original
+     side-by-side arrangement on wide screens. */
+  .slot-screen-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "cash" "cabinet" "rules";
+    align-content: start;
+    gap: 10px;
+  }
+  .slot-screen-layout .pc-split-main,
+  .slot-screen-layout .pc-split-side {
+    display: contents;
+  }
+  .slot-screen-layout #slotSandUnit { grid-area: cash; }
+  .slot-screen-layout #slotCabEl { grid-area: cabinet; }
+  .slot-screen-layout #slotRulesCard { grid-area: rules; }
+
+  #slotCabEl .slot-lamp-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas: "lamp medals" "mode mode";
+    gap: 5px 8px;
+  }
+  #slotCabEl #slotGogo { grid-area: lamp; justify-self: start; }
+  #slotCabEl #slotModeTxt { grid-area: mode; text-align: center; white-space: normal; }
+  #slotCabEl #slotMedalTxt { grid-area: medals; text-align: right; }
+}
+
+@media (max-width: 380px) {
+  #slotCabEl .slot-top-data-heading span:first-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  #slotCabEl .slot-top-data-metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    font-size: 8.5px !important;
+  }
+  #slotCabEl #slotMiniSlump { display: none !important; }
+  #slotCabEl .slot-stop-btn {
+    width: 44px;
+    height: 44px;
+  }
+  #slotCabEl .slot-auto-btn {
+    min-height: 44px;
+    padding: 6px 3px;
+    font-size: 9.5px;
+  }
+  #slotSandUnit .sand-insert-btn {
+    min-height: 44px;
+    padding: 6px 2px;
+    font-size: 10px;
+  }
+}
+
+@media (max-width: 340px) {
+  #slotCabEl .slot-hw-controls {
+    grid-template-columns: 46px 46px minmax(0, 1fr);
+    gap: 3px;
+  }
+  #slotCabEl .slot-stop-deck {
+    gap: 2px;
+    padding: 4px 3px;
+  }
+  #slotCabEl .slot-stop-btn {
+    width: 44px;
+    height: 44px;
+  }
+  #slotSandUnit .sand-meter-box {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #slotCabEl .slot-real-maxbet.ready-pulse .slot-real-maxbet-cap,
+  #slotCabEl .slot-real-lever.armed .slot-lever-ball {
+    animation: none !important;
+  }
+}
+
+
+/* Race betting UX: clear selection states, accessible controls and compact mobile grids. */
+.race-screen-layout,
+.race-screen-layout .pc-split-main,
+.race-screen-layout .pc-split-side,
+.race-screen-layout #horseBetCard,
+.race-screen-layout #boatBetCard {
+  min-width: 0;
+  max-width: 100%;
+}
+.race-screen-layout .race-bet-tab {
+  min-width: 0;
+  min-height: 44px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.race-screen-layout .race-ctrl-pill {
+  min-height: 44px;
+  padding: 6px 9px;
+}
+.race-screen-layout .race-stake-options > button {
+  min-height: 44px;
+}
+.race-screen-layout #horseStartBtn,
+.race-screen-layout #boatStartBtn {
+  min-height: 56px;
+  line-height: 1.35;
+}
+.race-screen-layout .race-ticket-summary {
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  line-height: 1.4;
+}
+.race-screen-layout .race-ticket-summary > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.race-screen-layout .racer-row {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 7px;
+  color: #e2e8f0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.race-screen-layout .racer-row:focus-visible,
+.race-screen-layout .race-bet-tab:focus-visible,
+.race-screen-layout .race-ctrl-pill:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+.race-screen-layout .racer-row[aria-pressed="true"] {
+  border-color: #fde047;
+}
+.race-screen-layout .race-yaji-btn {
+  min-height: 44px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.race-screen-layout .race-yaji-input {
+  min-width: 0;
+  min-height: 44px;
+}
+.race-screen-layout #hSendYajiBtn,
+.race-screen-layout #bSendYajiBtn {
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  .race-screen-layout .boat-bet-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .race-screen-layout .race-stake-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .race-screen-layout .race-ctrl-bar {
+    top: 38px;
+    left: 6px;
+    right: 6px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .race-screen-layout .race-ctrl-pill {
+    min-height: 44px;
+    font-size: 10px;
+  }
+  .race-screen-layout #horseDistHud,
+  .race-screen-layout #boatPhaseHud {
+    max-width: calc(100% - 12px);
+  }
+  .race-screen-layout .race-minimap {
+    width: 78px;
+    height: 44px;
+  }
+  .race-screen-layout .race-live-ranks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .race-screen-layout .race-ticket-summary {
+    align-items: flex-start !important;
+  }
+  .race-screen-layout .race-yaji-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .race-screen-layout .race-bet-tab {
+    padding: 6px 3px;
+    font-size: 9.5px;
+  }
+  .race-screen-layout .racer-row {
+    gap: 3px;
+    padding: 6px 5px;
+  }
+  .race-screen-layout .race-ticket-summary {
+    font-size: 10px !important;
+  }
+}
+
+/* Black Rose casino: clearer game navigation, legible hands, and compact mobile betting. */
+#rpgSubView .casino-game-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  min-width: 0;
+}
+#rpgSubView .casino-game-tabs .casino-game-tab {
+  min-width: 0;
+  min-height: 48px;
+  padding: 7px 5px;
+  font-size: clamp(10px, 1.1vw, 12px);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+#rpgSubView .casino-game-tabs .casino-game-tab[aria-pressed="true"] {
+  box-shadow: 0 0 0 2px rgba(253, 224, 71, 0.42), 0 4px 12px rgba(0, 0, 0, 0.28);
+}
+#rpgSubView .casino-game-panel,
+#rpgSubView #casinoTable,
+#rpgSubView #pokerCtrlBox {
+  min-width: 0;
+  width: 100%;
+}
+#rpgSubView .casino-rate-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+#rpgSubView .casino-rate-options .mg-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 3px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#rpgSubView #casinoTable {
+  gap: 10px;
+  padding: 12px;
+}
+#rpgSubView .casino-hand-section {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 9px;
+  border: 1px solid rgba(226, 232, 240, 0.16);
+  border-radius: 10px;
+  background: rgba(1, 15, 8, 0.42);
+}
+#rpgSubView .casino-hand-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  color: #e2e8f0;
+  font-size: 12px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+#rpgSubView .casino-hand-label span {
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+#rpgSubView .casino-hand-label.player { color: #6ee7b7; }
+#rpgSubView .casino-hand-label.dealer { color: #fda4af; }
+#rpgSubView .casino-hand-section .card-hand {
+  min-height: 64px;
+  gap: 6px;
+}
+#rpgSubView .casino-table-title {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px;
+  color: #fde68a;
+  font-size: 13px;
+  font-weight: 900;
+  text-align: center;
+}
+#rpgSubView .casino-table-title span,
+#rpgSubView .casino-bet-caption {
+  color: #cbd5e1;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+#rpgSubView .casino-baccarat-hands {
+  align-items: stretch;
+  gap: 8px;
+}
+#rpgSubView .casino-baccarat-hands > .casino-hand-section {
+  background: rgba(1, 15, 8, 0.52);
+}
+#rpgSubView .casino-baccarat-bets .mg-btn,
+#rpgSubView #casinoTable #bjDealBtn,
+#rpgSubView #casinoTable > .mg-row3 .mg-btn,
+#rpgSubView #pokerCtrlBox > .mg-row3 .mg-btn {
+  min-height: 52px;
+}
+#rpgSubView .casino-baccarat-bets .mg-btn small {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 10px;
+}
+#rpgSubView .casino-log {
+  min-height: 44px;
+  padding: 9px 11px;
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+#rpgSubView #pokerCtrlBox .ds-card-row {
+  gap: 5px;
+}
+#rpgSubView #pokerCtrlBox .ds-card-btn {
+  min-width: 0;
+  min-height: 104px;
+  padding-left: 2px;
+  padding-right: 2px;
+}
+#rpgSubView #pokerCtrlBox .ds-card-state {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 1.15;
+  text-align: center;
+}
+#rpgSubView .casino-game-tabs .mg-btn:focus-visible,
+#rpgSubView .casino-baccarat-bets .mg-btn:focus-visible,
+#rpgSubView #casinoTable .mg-btn:focus-visible,
+#rpgSubView #pokerCtrlBox .mg-btn:focus-visible,
+#rpgSubView #pokerCtrlBox .ds-card-btn:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 3px;
+  z-index: 2;
+}
+
+@media (max-width: 380px) {
+  #rpgSubView .casino-game-tabs { gap: 5px; }
+  #rpgSubView .casino-game-tabs .casino-game-tab {
+    min-height: 48px;
+    padding: 6px 3px;
+    font-size: clamp(9px, 2.9vw, 10.5px);
+  }
+  #rpgSubView .casino-rate-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #rpgSubView #casinoTable { padding: 9px; gap: 8px; }
+  #rpgSubView .casino-hand-section { padding: 6px; gap: 5px; }
+  #rpgSubView .casino-hand-label { font-size: 10.5px; }
+  #rpgSubView .casino-baccarat-hands { gap: 5px; }
+  #rpgSubView .casino-hand-section .card-hand { gap: 4px; min-height: 60px; }
+  #rpgSubView .casino-hand-section .playing-card {
+    width: 36px;
+    height: 56px;
+  }
+  #rpgSubView .casino-baccarat-bets { gap: 4px; }
+  #rpgSubView .casino-baccarat-bets .mg-btn {
+    min-height: 52px;
+    padding: 6px 3px;
+    font-size: 10px;
+  }
+  #rpgSubView .casino-log { font-size: 11px; }
+  #rpgSubView #pokerCtrlBox .ds-card-row { gap: 3px; }
+  #rpgSubView #pokerCtrlBox .ds-card-btn { min-height: 100px; }
+  #rpgSubView #pokerCtrlBox .ds-card-pic { font-size: 29px; }
+  #rpgSubView #pokerCtrlBox .ds-card-name { font-size: 9px; }
+  #rpgSubView #pokerCtrlBox .ds-card-state { font-size: 8px; padding: 1px 2px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rpgSubView .casino-game-tabs .casino-game-tab { transition: none; }
+}

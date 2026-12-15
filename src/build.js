@@ -6,6 +6,7 @@ const ROOT = path.resolve(SRC, '..');
 
 let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
 const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
+const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
 const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
@@ -27,7 +28,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
@@ -235,12 +236,12 @@ const rpgMarkup = `
 </div>
 
 <!-- FULL-SCREEN SUB-ACTIVITY VIEW -->
-<div class="rpg-subview" id="rpgSubView" role="dialog" aria-modal="true">
+<div class="rpg-subview" id="rpgSubView" role="dialog" aria-modal="true" aria-labelledby="subViewTitle">
   <header class="sub-header">
-    <div class="sub-title font-pop" id="subViewTitle">施設</div>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <span class="sub-meta" id="subViewMeta">¥3,500</span>
-      <button class="sub-back-btn" id="subViewBackBtn">🗺️ 街へ戻る</button>
+    <div class="sub-title font-pop" id="subViewTitle" role="heading" aria-level="1" tabindex="-1">施設</div>
+    <div class="sub-header-actions" style="display:flex;align-items:center;gap:6px;">
+      <span class="sub-meta" id="subViewMeta" aria-label="所持金">¥3,500</span>
+      <button class="sub-back-btn" id="subViewBackBtn" type="button">🗺️ 街へ戻る</button>
     </div>
   </header>
   <div id="subGuideSlot"></div>
@@ -301,6 +302,12 @@ const bridgeSnippet = `
     getSave: () => saveData,
     setSave: (s) => { saveData = s; },
     persist: (showToastFlag = false) => persistSave(showToastFlag),
+    getSaveSlots: () => getManualSaveSlots(),
+    saveToSlot: (slotId) => saveToSlot(slotId),
+    loadFromSlot: (slotId) => loadFromSlot(slotId),
+    deleteSaveSlot: (slotId) => deleteSaveSlot(slotId),
+    getDiagnostics: () => getDiagnostics(),
+    clearDiagnostics: () => clearDiagnostics(),
     syncAll: () => syncAllUI(),
     getTotalDebt: () => getTotalDebt(),
     shiftPsyche: (sanD, addD) => shiftPsyche(sanD, addD),

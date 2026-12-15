@@ -62,6 +62,7 @@
     let rafId = null;
     let running = false;
     let selectedHandSlot = 0;
+    let keyAim = null;
     let hand = [];
     let nextQueue = [];
     let elixir = 5.5;
@@ -106,7 +107,7 @@
       ];
       units = []; projectiles = []; fx3d = []; floatNums = [];
       elixir = 5.5; enemyElixir = 4.5; timeLeft = 90.0; shake = 0;
-      doubleElixirTriggered = false; bannerMsg = ''; bannerTimer = 0; dragState = null;
+      doubleElixirTriggered = false; bannerMsg = ''; bannerTimer = 0; dragState = null; keyAim = null;
       const shuffled = [...r.dopaDecks[r.activeDeckIdx]].sort(() => Math.random() - 0.5);
       hand = shuffled.slice(0, 4);
       nextQueue = shuffled.slice(4, 8);
@@ -249,8 +250,8 @@
           <!-- 上部タブ＆ステータスバー -->
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
             <div style="display:flex;gap:4px;">
-              <button class="mg-btn ${activeTab === 'battle' ? 'gold' : 'dark'}" id="drTabBattle" style="padding:5px 10px;font-size:11px;">⚔️ 3Dバトル</button>
-              <button class="mg-btn ${activeTab === 'deck' ? 'cyan' : 'dark'}" id="drTabDeck" style="padding:5px 10px;font-size:11px;">🃏 デッキ編成</button>
+              <button class="mg-btn ${activeTab === 'battle' ? 'gold' : 'dark'}" id="drTabBattle" aria-pressed="${activeTab === 'battle'}" style="padding:5px 10px;font-size:11px;">⚔️ 3Dバトル</button>
+              <button class="mg-btn ${activeTab === 'deck' ? 'cyan' : 'dark'}" id="drTabDeck" aria-pressed="${activeTab === 'deck'}" style="padding:5px 10px;font-size:11px;">🃏 デッキ編成</button>
             </div>
             <div style="font-size:11px;font-weight:900;color:#ffd24c;">🏆 ${r.royaleTrophies} (Lv.${r.royaleDeckLevel})</div>
           </div>
@@ -260,13 +261,13 @@
             <div class="pc-split-main">
               <!-- フル3D WebGLコロシアム＋投影2D HUDオーバーレイ -->
               <div id="drArenaWrap" style="position:relative;flex:0 0 auto;flex-shrink:0;width:100%;height:300px;min-height:280px;border-radius:12px;overflow:hidden;border:2px solid #fbbf24;background:#0b1322;touch-action:none;">
-                <canvas id="royaleCanvas" width="350" height="310" style="width:100%;height:100%;display:block;cursor:crosshair;"></canvas>
-                <canvas id="drHudCanvas" width="350" height="310" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
+                <canvas id="royaleCanvas" tabindex="-1" aria-label="出撃位置：矢印で移動、Enterで出撃" width="350" height="310" style="width:100%;height:100%;display:block;cursor:crosshair;"></canvas>
+                <canvas id="drHudCanvas" aria-hidden="true" width="350" height="310" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;"></canvas>
                 <div id="drDragChip" style="display:none;position:fixed;z-index:9999;pointer-events:none;background:rgba(15,23,42,0.92);border:2px solid #38bdf8;border-radius:10px;padding:4px 8px;font-size:12px;font-weight:900;color:#fff;transform:translate(-50%,-125%);box-shadow:0 8px 20px rgba(0,0,0,0.6);"></div>
               </div>
               <div class="pc-hotkey-bar">
                 <span><kbd>1</kbd>-<kbd>4</kbd> 手札選択</span>
-                <span><b>左クリック / ドラッグ</b> アリーナ出撃</span>
+                <span><kbd>↑↓←→</kbd> 配置位置　<kbd>Enter</kbd> 出撃</span>
               </div>
             </div>
 
@@ -284,9 +285,9 @@
               </div>
 
               <!-- 手札4枚＋NEXTプレビュー（スワイプ＆クリック＆1-4キー対応！） -->
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr 50px;gap:5px;align-items:stretch;touch-action:none;" id="royaleHandRow"></div>
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) 40px;gap:4px;align-items:stretch;" id="royaleHandRow" role="group" aria-label="手札"></div>
 
-              <div class="race-log" id="royaleMsg" style="font-size:10.5px;">👆 手札を3Dアリーナへスワイプ（または1〜4キー＋クリック配置）で出撃!!</div>
+              <div class="race-log" id="royaleMsg" role="status" aria-live="polite" style="font-size:10.5px;">手札を選び、アリーナをタップ。または1〜4で選択、矢印で移動、Enterで出撃。</div>
 
               <div class="mg-row2">
                 <button class="mg-btn gold" id="royaleStartBtn" ${running ? 'disabled' : ''}>⚔️ 3D対戦スタート!!</button>
@@ -303,21 +304,25 @@
                 <span style="color:#fde047;" id="drDeckTitle">🃏 現在のデッキ${r.activeDeckIdx + 1} (入替スロットをタップ)</span>
                 <span style="color:#f0abfc;" id="drAvgCost">平均コスト 💧${avgElixir(r.dopaDecks[r.activeDeckIdx])}</span>
               </div>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;" id="drCurrentDeckGrid"></div>
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;" id="drCurrentDeckGrid"></div>
             </div>
             <div class="mg-card" style="padding:8px;">
               <div style="font-size:11px;font-weight:900;color:#7dd3fc;margin-bottom:5px;">📦 カードコレクション (全14種 — タップで選択枠にセット!)</div>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;" id="drCollectionGrid"></div>
+              <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;" id="drCollectionGrid"></div>
             </div>
           </div>
         `;
 
         body.querySelector('#drTabBattle').addEventListener('click', () => {
+          if (activeTab === 'battle') return;
           activeTab = 'battle'; renderShell();
+          body.querySelector('#drTabBattle').focus();
         });
         body.querySelector('#drTabDeck').addEventListener('click', () => {
           if (running) { rpg.showToast('⚔️ バトル中はデッキ変更できません！'); return; }
+          if (activeTab === 'deck') return;
           activeTab = 'deck'; renderShell();
+          body.querySelector('#drTabDeck').focus();
         });
 
         if (activeTab === 'deck') {
@@ -330,22 +335,63 @@
         royale3d = (cvs && window.__JUN_3D && window.__JUN_3D.createDopaRoyale3DRenderer)
           ? window.__JUN_3D.createDopaRoyale3DRenderer(cvs) : null;
 
+        cvs.tabIndex = running ? 0 : -1;
+        // Keep the same arena coordinates, rules and spending path for every input.
+        const moveAim = (dx, dz) => {
+          const { x, z } = keyAim || { x: 0, z: 6 };
+          keyAim = { x: Math.max(-8, Math.min(8, x + dx)), z: Math.max(-13, Math.min(13, z + dz)) };
+          const card = CARD_MAP[hand[selectedHandSlot]];
+          const side = keyAim.x < 0 ? '左' : keyAim.x > 0 ? '右' : '中央';
+          const line = keyAim.z < 0 ? '敵陣' : keyAim.z > 0 ? '自陣' : '中央線';
+          const state = canDeployAt(card, keyAim.x, keyAim.z) ? 'Enterで出撃' : '配置不可';
+          body.querySelector('#royaleMsg').textContent =
+            `${card.name}｜${side}${Math.abs(keyAim.x) || ''}・${line}${Math.abs(keyAim.z) || ''}｜${state}`;
+        };
+        cvs.addEventListener('blur', () => { keyAim = null; });
+        cvs.addEventListener('keydown', e => {
+          if (!running || !royale3d || dragState || e.altKey || e.ctrlKey || e.metaKey) return;
+          const step = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+          if (step) {
+            e.preventDefault();
+            moveAim(...step);
+          } else if (e.key === 'Enter') {
+            e.preventDefault();
+            if (e.repeat) return;
+            if (!keyAim) moveAim(0, 0);
+            else tryPlayHandSlot(selectedHandSlot, keyAim.x, keyAim.z);
+          }
+        });
         cvs.addEventListener('pointerdown', (e) => {
-          if (!running || !royale3d) return;
+          if (!running || !royale3d || dragState) return;
+          keyAim = null;
           const rect = cvs.getBoundingClientRect();
           const pt = royale3d.screenToArena((e.clientX - rect.left) / rect.width, (e.clientY - rect.top) / rect.height);
           tryPlayHandSlot(selectedHandSlot, pt.x, pt.z);
         });
 
-        body.querySelector('#royaleStartBtn').addEventListener('click', () => {
+        body.querySelector('#royaleStartBtn').addEventListener('click', (e) => {
           if (postBgmTimer) { clearTimeout(postBgmTimer); postBgmTimer = null; }
           core.sfx.init(); resetArena(); running = true;
           if (core.sfx.royaleStart) core.sfx.royaleStart();
           if (core.sfx.playSceneBgm) core.sfx.playSceneBgm('royale');
           document.getElementById('royaleStartBtn').disabled = true;
-          document.getElementById('royaleMsg').textContent = '🔥 3Dコロシアム開戦!! スワイプでカードを出撃させろ!!';
+          cvs.tabIndex = 0;
+          document.getElementById('royaleMsg').textContent = '手札をスワイプ、または1〜4で選択 → 矢印で移動 → Enterで出撃';
           bannerMsg = '⚔️ BATTLE START!!'; bannerTimer = 1.4;
           renderHand();
+          if (!e.detail) body.querySelector('#royaleHandRow button').focus();
+        });
+
+        // A virtual click covers native keyboard activation and the hub's 1–4 shortcuts.
+        body.querySelector('#royaleHandRow').addEventListener('click', (e) => {
+          const button = e.target.closest('button[data-slot]');
+          if (!button || e.detail || dragState) return;
+          selectedHandSlot = Number(button.dataset.slot);
+          renderHand();
+          if (running && royale3d) {
+            cvs.focus();
+            moveAim(0, 0);
+          }
         });
 
         body.querySelector('#royaleGachaBtn').addEventListener('click', () => {
@@ -364,7 +410,7 @@
       const renderDeckBuilder = () => {
         const slotBar = body.querySelector('#drDeckSlotBtns');
         slotBar.innerHTML = [0, 1, 2].map(idx => `
-          <button class="mg-btn ${r.activeDeckIdx === idx ? 'gold' : 'dark'} drSlotPick" data-i="${idx}">
+          <button class="mg-btn ${r.activeDeckIdx === idx ? 'gold' : 'dark'} drSlotPick" aria-pressed="${r.activeDeckIdx === idx}" data-i="${idx}">
             デッキ ${idx + 1} (${avgElixir(r.dopaDecks[idx])})
           </button>
         `).join('');
@@ -374,6 +420,7 @@
           core.persist(false);
           resetArena();
           renderDeckBuilder();
+          slotBar.querySelector('[aria-pressed="true"]').focus();
         }));
 
         const curDeck = r.dopaDecks[r.activeDeckIdx];
@@ -388,13 +435,20 @@
           const c = CARD_MAP[cid] || CARD_DB[0];
           const btn = document.createElement('button');
           btn.className = 'royale-card' + (deckEditSlot === idx ? ' selected' : '');
+          btn.style.minWidth = '0';
+          btn.setAttribute('aria-pressed', String(deckEditSlot === idx));
+          btn.setAttribute('aria-label', `入替枠${idx + 1}：${c.name}、コスト${c.cost}`);
           btn.style.borderColor = deckEditSlot === idx ? '#fde047' : RAR_COL[c.rar];
           btn.innerHTML = `
             <div style="font-size:17px;">${c.ico}</div>
-            <div style="font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
+            <div style="font-size:9.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
             <div style="color:#f0abfc;font-size:10px;">💧${c.cost}</div>
           `;
-          btn.addEventListener('click', () => { deckEditSlot = idx; renderDeckBuilder(); });
+          btn.addEventListener('click', () => {
+            deckEditSlot = idx;
+            renderDeckBuilder();
+            curGrid.children[idx].focus();
+          });
           curGrid.appendChild(btn);
         });
 
@@ -404,10 +458,13 @@
           const inDeck = curDeck.includes(c.id);
           const btn = document.createElement('button');
           btn.className = 'royale-card' + (inDeck ? ' cant' : '');
+          btn.style.minWidth = '0';
+          btn.dataset.card = c.id;
+          btn.setAttribute('aria-label', `${c.name}、コスト${c.cost}、${inDeck ? '編成済み' : '入替可能'}`);
           btn.style.borderColor = RAR_COL[c.rar];
           btn.innerHTML = `
             <div style="font-size:16px;">${c.ico}</div>
-            <div style="font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
+            <div style="font-size:9px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${c.name}</div>
             <div style="color:#f0abfc;font-size:9.5px;">💧${c.cost} ${inDeck ? '✓' : ''}</div>
           `;
           btn.title = c.desc;
@@ -419,6 +476,7 @@
             core.persist(false);
             resetArena();
             renderDeckBuilder();
+            colGrid.querySelector(`[data-card="${c.id}"]`).focus();
           });
           colGrid.appendChild(btn);
         });
@@ -451,24 +509,38 @@
       const renderHand = () => {
         const wrap = document.getElementById('royaleHandRow');
         if (!wrap) return;
-        wrap.innerHTML = '';
+        // Keep button nodes stable across the 160ms elixir refresh and card rotation.
         hand.forEach((cid, slot) => {
           const card = CARD_MAP[cid] || CARD_DB[0];
           const cant = elixir < card.cost;
-          const btn = document.createElement('button');
-          btn.className = 'royale-card' + (selectedHandSlot === slot ? ' selected' : '') + (cant ? ' cant' : '');
-          btn.style.borderColor = selectedHandSlot === slot ? '#fde047' : RAR_COL[card.rar];
+          const selected = selectedHandSlot === slot;
+          const btn = wrap.children[slot] || document.createElement('button');
+          const state = `${cid}:${selected}:${cant}`;
+          if (btn.dataset.state === state) return;
+          btn.dataset.state = state;
+          btn.className = 'royale-card' + (selected ? ' selected' : '') + (cant ? ' cant' : '');
+          btn.style.borderColor = selected ? '#fde047' : RAR_COL[card.rar];
+          btn.setAttribute('aria-pressed', String(selected));
+          btn.setAttribute('aria-label', `手札${slot + 1}：${card.name}、コスト${card.cost}${cant ? '、エリクサー不足' : ''}`);
+          if (btn.dataset.card !== cid) {
+            btn.dataset.card = cid;
+            btn.innerHTML = `
+              <div style="font-size:17px;line-height:1.1;">${card.ico}</div>
+              <div style="font-size:9.5px;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${card.name}</div>
+              <div style="color:#f0abfc;font-size:10px;font-weight:900;">💧${card.cost}</div>
+            `;
+          }
+          if (btn.parentNode) return;
+          btn.dataset.slot = slot;
           btn.style.touchAction = 'none';
-          btn.innerHTML = `
-            <div style="font-size:17px;line-height:1.1;">${card.ico}</div>
-            <div style="font-size:9.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${card.name}</div>
-            <div style="color:#f0abfc;font-size:10px;font-weight:900;">💧${card.cost}</div>
-          `;
-
-          // Authentic Clash-Royale SWIPE / DRAG-AND-DROP deployment + tap fallback!
+          btn.style.minWidth = '0';
           btn.addEventListener('pointerdown', (e) => {
+            if (dragState || e.button !== 0) return;
+            const card = CARD_MAP[hand[slot]] || CARD_DB[0];
+            keyAim = null;
             selectedHandSlot = slot;
-            if (!running) { renderHand(); return; }
+            renderHand();
+            if (!running) return;
             e.preventDefault();
             btn.setPointerCapture(e.pointerId);
             const startX = e.clientX, startY = e.clientY;
@@ -497,13 +569,15 @@
               }
             };
             const onUp = (ev) => {
-              if (!dragState || ev.pointerId !== dragState.pointerId) return;
-              if (chip) chip.style.display = 'none';
-              const ds = dragState; dragState = null;
+              if (ev.pointerId !== e.pointerId) return;
               btn.removeEventListener('pointermove', onMove);
               btn.removeEventListener('pointerup', onUp);
               btn.removeEventListener('pointercancel', onUp);
-              if (ds.moved && ds.overArena) {
+              btn.removeEventListener('lostpointercapture', onUp);
+              if (chip) chip.style.display = 'none';
+              if (!dragState || ev.pointerId !== dragState.pointerId) return;
+              const ds = dragState; dragState = null;
+              if (ev.type === 'pointerup' && ds.moved && ds.overArena) {
                 tryPlayHandSlot(ds.slot, ds.x, ds.z);
               } else {
                 renderHand();
@@ -512,19 +586,26 @@
             btn.addEventListener('pointermove', onMove);
             btn.addEventListener('pointerup', onUp);
             btn.addEventListener('pointercancel', onUp);
+            btn.addEventListener('lostpointercapture', onUp);
           });
           wrap.appendChild(btn);
         });
 
         const nextCard = CARD_MAP[nextQueue[0]] || CARD_DB[0];
-        const nextBox = document.createElement('div');
+        const nextBox = wrap.children[hand.length] || document.createElement('div');
+        if (nextBox.dataset.card === nextCard.id) return;
+        nextBox.dataset.card = nextCard.id;
+        nextBox.setAttribute('role', 'img');
+        nextBox.setAttribute('aria-label', `次の手札：${nextCard.name}、コスト${nextCard.cost}`);
         nextBox.style.cssText = 'background:rgba(15,23,42,0.85);border:1px solid #475569;border-radius:9px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;font-size:9px;color:#94a3b8;font-weight:900;';
         nextBox.innerHTML = `<div style="font-size:8px;">NEXT</div><div style="font-size:15px;">${nextCard.ico}</div><div style="color:#f0abfc;">💧${nextCard.cost}</div>`;
-        wrap.appendChild(nextBox);
+        if (!nextBox.parentNode) wrap.appendChild(nextBox);
       };
 
       const finishMatch = () => {
-        running = false; dragState = null;
+        running = false; dragState = null; keyAim = null;
+        body.querySelector('#royaleCanvas').tabIndex = -1;
+        body.querySelector('#drDragChip').style.display = 'none';
         if (postBgmTimer) { clearTimeout(postBgmTimer); postBgmTimer = null; }
         if (core.sfx.stopSceneBgm) core.sfx.stopSceneBgm();
         const pCrowns = towers.filter(t => t.side === 'enemy' && t.hp <= 0).length;
@@ -611,6 +692,22 @@
           hc.strokeStyle = '#000'; hc.lineWidth = 3; hc.strokeText(fn.txt, pt.x, pt.y);
           hc.fillStyle = fn.col; hc.fillText(fn.txt, pt.x, pt.y);
           hc.restore();
+        }
+
+        if (running && keyAim) {
+          const pt = royale3d.project(keyAim.x, 0, keyAim.z, cw, ch);
+          if (pt) {
+            const card = CARD_MAP[hand[selectedHandSlot]];
+            const valid = elixir >= card.cost && canDeployAt(card, keyAim.x, keyAim.z);
+            hc.save();
+            hc.fillStyle = 'rgba(0,0,0,0.8)';
+            hc.strokeStyle = valid ? '#fde047' : '#fb7185';
+            hc.lineWidth = 2;
+            hc.beginPath(); hc.arc(pt.x, pt.y, 11, 0, 2 * Math.PI); hc.fill(); hc.stroke();
+            hc.fillStyle = '#fff'; hc.font = 'bold 16px sans-serif'; hc.textAlign = 'center';
+            hc.fillText(valid ? '+' : '×', pt.x, pt.y + 5);
+            hc.restore();
+          }
         }
 
         if (bannerTimer > 0 && bannerMsg) {
@@ -953,7 +1050,7 @@
     ];
     let curAruaru = null;
 
-    rpg.openSubView(isNight ? '🛒 ハローズ夜勤バイト (時給1.3倍!)' : '🛒 スーパー『ハローズ』バイト体験', (body, refreshMeta) => {
+    rpg.openSubView(isNight ? '🛒 ハローズ夜勤 (1.35倍)' : '🛒 スーパー『ハローズ』バイト体験', (body, refreshMeta) => {
       const rankName = rpg.HALOWS_RANKS[Math.min(4, r.halowsRank - 1)];
 
       const spawnBurst = (x, y, col, cnt = 14) => {
@@ -1051,7 +1148,7 @@
           <!-- 4種のバイト体験モード切替タブ -->
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;" id="hModeTabs">
             ${MODES.map(m => `
-              <button class="mg-btn ${mode === m.id ? 'gold' : 'dark'} hModeBtn" data-m="${m.id}" ${active ? 'disabled' : ''} style="padding:6px 6px;font-size:10.5px;text-align:left;line-height:1.25;">
+              <button class="mg-btn ${mode === m.id ? 'gold' : 'dark'} hModeBtn" aria-pressed="${mode === m.id}" data-m="${m.id}" ${active ? 'disabled' : ''} style="padding:6px 6px;font-size:10.5px;text-align:left;line-height:1.25;">
                 <div>${m.ico} <strong>${m.name}</strong></div>
                 <div style="font-size:9px;opacity:0.82;">${m.sub}</div>
               </button>
@@ -1066,9 +1163,9 @@
             </div>
           </div>
 
-          <canvas id="halowsCanvas" class="race-canvas" width="720" height="392" style="height:196px;background:#1a1528;border-color:#fb923c;${active ? '' : 'opacity:0.45;filter:saturate(0.6);'}"></canvas>
+          <canvas id="halowsCanvas" role="img" aria-label="${MODES.find(m => m.id === mode).name}の作業画面" class="race-canvas" width="720" height="392" style="height:196px;background:#1a1528;border-color:#fb923c;"></canvas>
 
-          <div class="race-log font-flyer" id="hLog" style="text-align:center;font-size:11px;">🛒 好きなバイト部門を選んで「タイムカード打刻」でスタート!!</div>
+          <div class="race-log font-flyer" id="hLog" role="status" aria-live="polite" style="text-align:center;font-size:11px;">🛒 好きなバイト部門を選んで「タイムカード打刻」でスタート!!</div>
 
           <div id="hControlsBox" style="display:flex;flex-direction:column;gap:6px;"></div>
         `;
@@ -1077,6 +1174,7 @@
           if (active) return;
           mode = btn.dataset.m;
           renderShell();
+          body.querySelector('.hModeBtn[aria-pressed="true"]').focus();
         }));
 
         // Allow direct tapping on the 2.5D Halows canvas for Seal Battle & Shelf!
@@ -1127,9 +1225,21 @@
       };
 
       const renderControls = () => {
-        const box = document.getElementById('hControlsBox');
+        const box = body.querySelector('#hControlsBox');
         if (!box) return;
+        // Preserve the player's current action, but never steal focus from another panel.
+        const index = Array.from(box.querySelectorAll('button')).indexOf(document.activeElement);
+        paintControls(box);
+        if (index >= 0) {
+          const buttons = Array.from(box.querySelectorAll('button'));
+          const next = buttons.slice(index).find(b => !b.disabled) || buttons.find(b => !b.disabled);
+          next?.focus();
+        }
+      };
+
+      const paintControls = (box) => {
         if (!active) {
+          body.querySelectorAll('.hModeBtn').forEach(b => b.disabled = false);
           const curM = MODES.find(m => m.id === mode) || MODES[0];
           box.innerHTML = `<button class="mg-btn gold font-flyer" id="hStartBtn">🔥 タイムカード打刻 → 『${curM.name}』開始!!<br><small style="opacity:0.88;">35秒 / 終了時に⏰約4時間・HP-18 / 基本給¥5,200+スコア連動（8連でFEVER2倍）</small></button>`;
           box.querySelector('#hStartBtn').addEventListener('click', startShift);
@@ -1140,12 +1250,12 @@
           box.innerHTML = `
             <div class="mg-row3">
               ${sealTrays.map((t, i) => `
-                <button class="mg-btn ${oba.state === 'stare' ? 'red' : oba.state === 'peek' ? 'gold' : 'green'} hSealBtn" data-i="${i}" style="padding:10px 4px;font-size:11px;">
+                <button class="mg-btn ${oba.state === 'stare' ? 'red' : oba.state === 'peek' ? 'gold' : 'green'} hSealBtn" aria-describedby="hSealState" data-i="${i}" style="padding:10px 4px;font-size:11px;">
                   ${t.ico} ${t.stage === 0 ? '20%貼る' : '半額貼る!'}
                 </button>
               `).join('')}
             </div>
-            <div style="font-size:10px;text-align:center;color:#fde68a;">🟢 よそ見中＝安全 ／ 🟡 チラ見＝スレスレ2倍ボーナス! ／ 🔴 ガン見＝待て!!</div>
+            <div id="hSealState" style="font-size:12px;font-weight:900;text-align:center;color:#fde68a;">${oba.state === 'stare' ? '🔴 ガン見中：今は待つ！' : oba.state === 'peek' ? '🟡 チラ見中：ボーナス2倍' : '🟢 よそ見中：今がチャンス'}</div>
           `;
           box.querySelectorAll('.hSealBtn').forEach(b => b.addEventListener('click', () => {
             triggerSealStick(Number(b.dataset.i));

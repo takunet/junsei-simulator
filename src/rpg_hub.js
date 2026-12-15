@@ -54,6 +54,7 @@
 
   let core = null;
   let activeSubCleanup = null;
+  let subViewReturnFocus = null;
   let toastTimer = null;
 
   function ensureRpgState(s) {
@@ -1037,11 +1038,13 @@
   }
 
   function openSubView(title, renderFn, cleanupFn = null) {
-    closeSubView();
     const view = document.getElementById('rpgSubView');
     const titleEl = document.getElementById('subViewTitle');
     const metaEl = document.getElementById('subViewMeta');
     const bodyEl = document.getElementById('subViewBody');
+    const wasOpen = !!(view && view.classList.contains('open'));
+    const returnFocus = wasOpen ? subViewReturnFocus : document.activeElement;
+    closeSubView(false);
     const s = core.getSave();
 
     // Auto-select custom game typography per scene!
@@ -1055,15 +1058,38 @@
     titleEl.textContent = title;
     metaEl.textContent = `¥${s.walletYen.toLocaleString()}`;
     bodyEl.innerHTML = '';
+    bodyEl.scrollTop = 0;
+    subViewReturnFocus = returnFocus && returnFocus !== document.body ? returnFocus : null;
     activeSubCleanup = cleanupFn;
-    if (!view.classList.contains('open')) {
+    if (!wasOpen) {
       try { history.pushState({ junSub: true }, ''); } catch (_) {}
     }
+
+    // Facility views behave as labeled modal workspaces: predictable focus in,
+    // Escape to return, and focus restored to the control that opened the view.
+    if (!view.dataset.keyboardDismissBound) {
+      view.addEventListener('keydown', (event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented) return;
+        const target = event.target;
+        if (target && target.closest && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+        const eventModal = document.getElementById('rpgEventModal');
+        if (eventModal && eventModal.classList.contains('open')) return;
+        event.preventDefault();
+        closeSubView();
+      });
+      view.dataset.keyboardDismissBound = 'true';
+    }
+
     view.classList.add('open');
     renderSoftGuide(title);
     renderFn(bodyEl, () => {
       metaEl.textContent = `¥${core.getSave().walletYen.toLocaleString()}`;
       renderHub();
+    });
+    requestAnimationFrame(() => {
+      if (view.classList.contains('open')) {
+        try { titleEl.focus({ preventScroll: true }); } catch (_) { titleEl.focus(); }
+      }
     });
   }
 
@@ -1073,16 +1099,25 @@
     core.sfx.playSceneBgm(slot >= 2 ? 'town_night' : 'town_day');
   }
 
-  function closeSubView() {
+  function closeSubView(restoreFocus = true) {
     if (typeof activeSubCleanup === 'function') {
       try { activeSubCleanup(); } catch (_) {}
       activeSubCleanup = null;
     }
     const view = document.getElementById('rpgSubView');
     if (view) view.classList.remove('open');
+    const returnFocus = subViewReturnFocus;
+    subViewReturnFocus = null;
     try { if (history.state && history.state.junSub) history.replaceState(null, ''); } catch (_) {}
     renderHub();
     syncTownBgm();
+    if (restoreFocus && returnFocus && returnFocus.isConnected && !returnFocus.disabled) {
+      requestAnimationFrame(() => {
+        if (!view || !view.classList.contains('open')) {
+          try { returnFocus.focus({ preventScroll: true }); } catch (_) { returnFocus.focus(); }
+        }
+      });
+    }
   }
 
   function enterPachinkoCabinet(machine) {

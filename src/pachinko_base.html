@@ -411,6 +411,51 @@
   #turbo1kBtn.running { background: linear-gradient(135deg, #ff1e42, #ff9500); color: #fff; border-color: #fff; animation: debtBlink 0.4s infinite alternate; }
   #dataBtn { background: linear-gradient(135deg, rgba(114, 9, 183, 0.35), rgba(58, 12, 163, 0.4)); border-color: rgba(181, 131, 255, 0.55); }
 
+  /* Keep the lamp readings inside the bezel at phone widths. */
+  .top-hud .lamp-row { flex-wrap: wrap; row-gap: 1px; }
+  .top-hud .lamp-seg { white-space: nowrap; }
+  @media (max-width: 389px) {
+    .top-hud { gap: 4px; padding-inline: 5px; }
+    .top-hud .balls-box { min-width: 0; padding-inline: 4px; gap: 3px; }
+    .top-hud .data-lamp { padding-inline: 4px; }
+    .top-hud .lamp-row { column-gap: 2px; }
+    .top-hud .lamp-seg { gap: 1px; }
+    .top-hud .lamp-mini-cvs { width: 38px; }
+  }
+  @media (max-width: 339px) {
+    .top-hud .balls-icon { display: none; }
+    .top-hud .lamp-row { font-size: 9px; }
+    .top-hud .balls-count { font-size: 13px; }
+  }
+
+  /* Physical hit regions are wider than the painted strength track. */
+  .control-deck .zone-chip { min-width: 44px; min-height: 44px; padding: 3px 6px; }
+  .control-deck .slider-wrap { min-width: 0; gap: 4px; }
+  .control-deck input[type="range"]#powerSlider {
+    flex: 1; min-width: 0; height: 44px; margin: 0; border: none;
+    background: linear-gradient(90deg, #275189, #37cae6 43%, #ffe18d 66%, #ef6248) center / 100% 8px no-repeat;
+  }
+  .control-deck #powerValue {
+    flex: none; color: #c3f6ff; font: bold 12px ui-monospace, monospace;
+    min-width: 4ch; text-align: right; font-variant-numeric: tabular-nums;
+  }
+  .control-deck #powerSlider:focus-visible, .control-deck button:focus-visible,
+  .sand-actions button:focus-visible { outline: 2px solid #80ecff; outline-offset: 1px; }
+  .sand-bar .sand-btn { min-height: 44px; min-width: 44px; padding: 3px; justify-content: center; }
+  .sand-bar .sand-led-box { flex: 1; min-width: 0; }
+  .sand-bar .sand-led-top { flex-wrap: wrap; gap: 1px 4px; }
+  .sand-bar .sand-actions { flex: none; gap: 3px; }
+  .sand-bar .sand-btn.loan-btn.need-balls { animation: none; box-shadow: inset 0 0 0 1px #fff4a2; }
+  .control-deck #shootBtn { touch-action: none; }
+  .control-deck #shootBtn .sub { font-size: 9px; opacity: 1; }
+  @media (max-height: 640px) {
+    .control-deck { padding: 2px 6px 4px; gap: 2px; }
+    .sand-bar { padding-block: 2px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .control-deck .zone-chip.rush-blink, .control-deck #turbo1kBtn.running { animation: none; }
+  }
+
   /* ===== 5. FULL-SCREEN STORY / NIGHT / NUMA 3-TIER CHROON MODALS ===== */
   .story-modal {
     position: absolute; inset: 0; z-index: 55;
@@ -649,7 +694,7 @@
       <div class="top-data-hist" id="pachiTopDataHist"></div>
     </div>
 
-    <canvas id="gameCanvas"></canvas>
+    <canvas id="gameCanvas" aria-label="パチンコ盤面。下の打ち出しボタンでも操作できます。"></canvas>
 
     <!-- PSYCHE / DAY / RENT MINI-HUD -->
     <div class="psyche-strip">
@@ -687,22 +732,23 @@
   <!-- 4. BOTTOM HANDLE & PACING CONTROLS -->
   <section class="control-deck">
     <div class="power-row">
-      <button class="zone-chip active-left" id="leftPresetBtn">👈 左打ち</button>
+      <button class="zone-chip active-left" id="leftPresetBtn" aria-pressed="true">左打ち</button>
       <div class="slider-wrap">
         <input type="range" id="powerSlider" min="35" max="100" value="50" aria-label="ハンドル強さ" />
+        <span aria-hidden="true" id="powerValue">50%</span>
       </div>
-      <button class="zone-chip" id="rightPresetBtn">右打ち 👉</button>
+      <button class="zone-chip" id="rightPresetBtn" aria-pressed="false">右打ち</button>
       <button class="zone-chip" id="speedBtn" title="速度切替">1x</button>
     </div>
 
     <div class="action-row">
-      <button class="ctrl-btn" id="autoBtn">
+      <button class="ctrl-btn" id="autoBtn" aria-pressed="false">
         <span>🔒 固定</span>
-        <span class="sub" id="autoStateText">OFF</span>
+        <span class="sub" id="autoStateText" role="status">OFF</span>
       </button>
       <button class="ctrl-btn" id="shootBtn">
         <span>🔥 打ち出し</span>
-        <span class="sub">HOLD/TAP</span>
+        <span class="sub">長押しで連射</span>
       </button>
       <button class="ctrl-btn" id="turbo1kBtn">
         <span>⚡ ¥1k消化</span>
@@ -725,7 +771,7 @@
       <div class="drawer-tabs">
         <button class="dtab active" data-tab="data">📊 データ</button>
         <button class="dtab" data-tab="finance">🏦 換金/金融</button>
-        <button class="dtab" data-tab="custom">🎛 設定/音源</button>
+        <button class="dtab" data-tab="custom">⚙️ 設定・音源</button>
         <button class="dtab" data-tab="codex">🏆 図鑑/ED</button>
       </div>
       <div class="drawer-body" id="drawerBody"></div>
@@ -832,7 +878,7 @@
 
   function createDefaultSave(keepMeta = null) {
     return {
-      version: 4,
+      version: 5,
       day: 1,
       clockMin: 600,          // 10:00 (600 min) -> 22:45 (1365 min) Closing!
       sanity: 100,            // 0..100%
@@ -942,10 +988,148 @@
     return '🎰 一般パチンカー';
   }
 
-  // 4-Layer Bulletproof Auto-Save (localStorage + IndexedDB + sessionStorage + window.name)
+  // Versioned, recoverable save system. Keeps v4/v7 data readable during migration.
+  const SAVE_SCHEMA_VERSION = 5;
+  const SAVE_BACKUP_SUFFIX = '::backup';
+  const SAVE_MAX_BYTES = 2 * 1024 * 1024;
+  const SAVE_KEYS = Array.from(new Set([
+    SAVE_KEY,
+    'junchan_gamble_rpg_v7',
+    'dopamine_pachinko_debt_hell_v4'
+  ]));
   const IDB_NAME = 'JunchanAutoSaveDB';
   const IDB_STORE = 'saves';
   let idbPromise = null;
+  let futureSaveBlocked = false;
+  let hasLoadedSave = false;
+  let saveRecoveryMessage = '';
+
+  function isPlainSaveObject(value) {
+    return !!value && typeof value === 'object' && !Array.isArray(value);
+  }
+
+  function clampSaveNumber(value, fallback, min, max, integer = false) {
+    const n = (typeof value === 'number') ? value : Number(value);
+    if (!Number.isFinite(n)) return fallback;
+    const bounded = Math.max(min, Math.min(max, n));
+    return integer ? Math.round(bounded) : bounded;
+  }
+
+  function sanitizeSaveMap(input, kind) {
+    if (!isPlainSaveObject(input)) return {};
+    const out = {};
+    for (const key of Object.keys(input).slice(0, 500)) {
+      const value = input[key];
+      if (kind === 'boolean' && typeof value === 'boolean') out[key] = value;
+      if (kind === 'count' && Number.isFinite(Number(value))) out[key] = clampSaveNumber(value, 0, 0, 1000000000, true);
+      if (kind === 'timestamp' && Number.isFinite(Number(value))) out[key] = clampSaveNumber(value, 0, 0, Number.MAX_SAFE_INTEGER, true);
+    }
+    return out;
+  }
+
+  function normalizeSaveData(parsed) {
+    if (!isPlainSaveObject(parsed)) return null;
+    const hasCoreState = Object.prototype.hasOwnProperty.call(parsed, 'day') &&
+      ['walletYen', 'balls', 'totalSpins'].some(key => Object.prototype.hasOwnProperty.call(parsed, key));
+    if (!hasCoreState) return null;
+    const incomingVersion = Number.isFinite(Number(parsed.version)) ? Number(parsed.version) : 1;
+    if (incomingVersion > SAVE_SCHEMA_VERSION) return null;
+
+    const def = createDefaultSave();
+    const normalized = { ...def, ...parsed };
+    const negativeFields = ['todayBallsDelta', 'netBallDelta'];
+    const limits = {
+      version: [1, SAVE_SCHEMA_VERSION],
+      day: [1, 999],
+      clockMin: [0, 2880],
+      sanity: [0, 100],
+      addiction: [0, 100],
+      walletYen: [0, 1000000000000],
+      sandCreditYen: [0, 1000000000000],
+      balls: [0, 1000000000],
+      junDebt: [0, 1000000000000],
+      consumer1Debt: [0, 1000000000000],
+      consumer2Debt: [0, 1000000000000],
+      yamikinDebt: [0, 1000000000000],
+      settledDebt: [0, 1000000000000],
+      rentArrears: [0, 1000000000000],
+      lastSavedAt: [0, Number.MAX_SAFE_INTEGER]
+    };
+
+    for (const key of Object.keys(def)) {
+      if (typeof def[key] !== 'number') continue;
+      const bounds = limits[key] || (negativeFields.includes(key)
+        ? [-1000000000000, 1000000000000]
+        : [0, 1000000000000]);
+      normalized[key] = clampSaveNumber(
+        parsed[key],
+        def[key],
+        bounds[0],
+        bounds[1],
+        Number.isInteger(def[key])
+      );
+    }
+    normalized.version = SAVE_SCHEMA_VERSION;
+
+    normalized.heldPrizes = { ...def.heldPrizes };
+    if (isPlainSaveObject(parsed.heldPrizes)) {
+      for (const key of Object.keys(def.heldPrizes)) {
+        normalized.heldPrizes[key] = clampSaveNumber(parsed.heldPrizes[key], 0, 0, 1000000000, true);
+      }
+    }
+    normalized.pawnedItems = sanitizeSaveMap(parsed.pawnedItems, 'boolean');
+    normalized.settings = { ...def.settings };
+    if (isPlainSaveObject(parsed.settings)) {
+      for (const key of Object.keys(def.settings)) {
+        const fallback = def.settings[key];
+        const value = parsed.settings[key];
+        if (typeof fallback === 'boolean' && typeof value === 'boolean') normalized.settings[key] = value;
+        else if (typeof fallback === 'string' && typeof value === 'string') normalized.settings[key] = value.slice(0, 80);
+        else if (typeof fallback === 'number') normalized.settings[key] = clampSaveNumber(value, fallback, 0.1, 100, false);
+      }
+    }
+    if (!['p319', 'p199'].includes(normalized.settings.spec)) normalized.settings.spec = def.settings.spec;
+    if (!['on', 'off'].includes(normalized.settings.sakibare)) normalized.settings.sakibare = def.settings.sakibare;
+    if (!['mild', 'max'].includes(normalized.settings.flashLevel)) normalized.settings.flashLevel = def.settings.flashLevel;
+
+    normalized.seenEffects = sanitizeSaveMap(parsed.seenEffects, 'count');
+    normalized.unlockedEndings = sanitizeSaveMap(parsed.unlockedEndings, 'timestamp');
+    normalized.slumpHistory = Array.isArray(parsed.slumpHistory)
+      ? parsed.slumpHistory.filter(v => Number.isFinite(Number(v))).slice(-120).map(v => clampSaveNumber(v, 0, -1000000000, 1000000000, true))
+      : [0];
+    if (!normalized.slumpHistory.length) normalized.slumpHistory = [0];
+    normalized.hitHistory = Array.isArray(parsed.hitHistory)
+      ? parsed.hitHistory.filter(v => isPlainSaveObject(v)).slice(0, 30).map(hit => ({
+          spin: clampSaveNumber(hit.spin, 1, 1, 1000000000, true),
+          balls: clampSaveNumber(hit.balls, 0, 0, 1000000000, true),
+          streak: clampSaveNumber(hit.streak, 1, 1, 1000000, true),
+          isRush: hit.isRush === true,
+          isLT: hit.isLT === true,
+          is3000: hit.is3000 === true,
+          time: (typeof hit.time === 'string' && /^\d{2}:\d{2}$/.test(hit.time)) ? hit.time : '00:00'
+        }))
+      : [];
+    normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
+    if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
+    return normalized;
+  }
+
+  function parseStoredSave(raw) {
+    if (typeof raw !== 'string' || !raw || raw.length > SAVE_MAX_BYTES) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!isPlainSaveObject(parsed)) return null;
+      if (Number(parsed.version) > SAVE_SCHEMA_VERSION) return null;
+      return normalizeSaveData(parsed);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function isValidStoredSave(raw) {
+    return !!parseStoredSave(raw);
+  }
+
   function openAutoSaveDB() {
     if (idbPromise) return idbPromise;
     idbPromise = new Promise((resolve) => {
@@ -957,8 +1141,9 @@
           if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
         req.onsuccess = () => resolve(req.result);
-        req.onerror = () => resolve(null);
-      } catch (_) { resolve(null); }
+        req.onerror = () => { idbPromise = null; resolve(null); };
+        req.onblocked = () => { idbPromise = null; resolve(null); };
+      } catch (_) { idbPromise = null; resolve(null); }
     });
     return idbPromise;
   }
@@ -968,103 +1153,309 @@
       if (!db) return;
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
-        tx.objectStore(IDB_STORE).put(jsonStr, SAVE_KEY);
-      } catch (_) {}
-    });
-  }
-
-  function hydrateFromIDB() {
-    openAutoSaveDB().then((db) => {
-      if (!db) return;
-      try {
-        const tx = db.transaction(IDB_STORE, 'readonly');
-        const req = tx.objectStore(IDB_STORE).get(SAVE_KEY);
+        const store = tx.objectStore(IDB_STORE);
+        const req = store.get(SAVE_KEY);
         req.onsuccess = () => {
-          if (!req.result) return;
-          try {
-            const parsed = JSON.parse(req.result);
-            if (parsed && (parsed.lastSavedAt || 0) > (saveData.lastSavedAt || 0)) {
-              mergeSaveData(parsed);
-              syncAllUI();
-              if (window.__JUN_RPG && window.__JUN_RPG.renderTitleScreen) window.__JUN_RPG.renderTitleScreen();
-              if (window.__JUN_RPG && window.__JUN_RPG.renderHub) window.__JUN_RPG.renderHub();
-            }
-          } catch (_) {}
+          const previous = req.result;
+          if (isValidStoredSave(previous)) store.put(previous, SAVE_KEY + SAVE_BACKUP_SUFFIX);
+          store.put(jsonStr, SAVE_KEY);
         };
       } catch (_) {}
     });
   }
 
-  function loadLocalSave() {
-    let raw = null;
-    try { raw = localStorage.getItem(SAVE_KEY); } catch (_) { storageAvailable = false; }
-    if (!raw) {
-      try { raw = sessionStorage.getItem(SAVE_KEY); } catch (_) {}
+  function collectSaveCandidates() {
+    const candidates = [];
+    const seen = new Set();
+    const add = (raw, source, key, backup = false) => {
+      if (typeof raw !== 'string' || !raw || seen.has(raw)) return;
+      seen.add(raw);
+      candidates.push({ raw, source, key, backup });
+    };
+    for (const key of SAVE_KEYS) {
+      try { add(localStorage.getItem(key), 'localStorage', key, false); } catch (_) { storageAvailable = false; }
+      try { add(localStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'localStorage', key, true); } catch (_) { storageAvailable = false; }
+      try { add(sessionStorage.getItem(key), 'sessionStorage', key, false); } catch (_) {}
+      try { add(sessionStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'sessionStorage', key, true); } catch (_) {}
     }
-    if (!raw) {
+    try {
+      if (typeof window.name === 'string') {
+        if (window.name.startsWith('__JUN_SAVE__:')) add(window.name.slice('__JUN_SAVE__:'.length), 'window.name', SAVE_KEY, false);
+        if (window.name.startsWith('__JUN_SAVE_BACKUP__:')) add(window.name.slice('__JUN_SAVE_BACKUP__:'.length), 'window.name', SAVE_KEY, true);
+      }
+    } catch (_) {}
+    return candidates;
+  }
+
+  function hydrateFromIDB() {
+    openAutoSaveDB().then(async (db) => {
+      if (!db) return;
       try {
-        if (typeof window.name === 'string' && window.name.startsWith('__JUN_SAVE__:')) {
-          raw = window.name.slice('__JUN_SAVE__:'.length);
+        const keys = Array.from(new Set(SAVE_KEYS.concat(SAVE_KEYS.map(k => k + SAVE_BACKUP_SUFFIX))));
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const store = tx.objectStore(IDB_STORE);
+        const records = await Promise.all(keys.map(key => new Promise(resolve => {
+          const req = store.get(key);
+          req.onsuccess = () => resolve({ key, raw: req.result || null });
+          req.onerror = () => resolve({ key, raw: null });
+        })));
+        const valid = records.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
+          .filter(item => item.parsed)
+          .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
+        const futureExists = records.some(item => {
+          if (typeof item.raw !== 'string' || item.raw.length > SAVE_MAX_BYTES) return false;
+          try { return Number(JSON.parse(item.raw).version) > SAVE_SCHEMA_VERSION; } catch (_) { return false; }
+        });
+        if (valid.length && (!hasLoadedSave || (Number(valid[0].parsed.lastSavedAt) || 0) > (Number(saveData.lastSavedAt) || 0))) {
+          if (mergeSaveData(valid[0].parsed)) {
+            saveRecoveryMessage = valid[0].key.endsWith(SAVE_BACKUP_SUFFIX) ? 'バックアップから復旧しました' : '';
+            syncAllUI();
+            if (window.__JUN_RPG && window.__JUN_RPG.renderTitleScreen) window.__JUN_RPG.renderTitleScreen();
+            if (window.__JUN_RPG && window.__JUN_RPG.renderHub) window.__JUN_RPG.renderHub();
+          }
         }
+        if (futureExists) futureSaveBlocked = true;
       } catch (_) {}
+    });
+  }
+
+  function loadLocalSave() {
+    const candidates = collectSaveCandidates();
+    const valid = candidates.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
+      .filter(item => item.parsed)
+      .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
+    const futureExists = candidates.some(item => {
+      try { return Number(JSON.parse(item.raw).version) > SAVE_SCHEMA_VERSION; } catch (_) { return false; }
+    });
+    if (valid.length) {
+      const selected = valid[0];
+      if (mergeSaveData(selected.parsed)) {
+        if (selected.backup) saveRecoveryMessage = 'バックアップから復旧しました';
+        else if (selected.key !== SAVE_KEY) saveRecoveryMessage = '旧形式のセーブを移行しました';
+      }
     }
-    if (raw) {
-      try { mergeSaveData(JSON.parse(raw)); } catch (_) {}
-    }
+    if (futureExists) futureSaveBlocked = true;
+    if (hasLoadedSave && !futureSaveBlocked) persistSave(false);
     hydrateFromIDB();
   }
 
   function mergeSaveData(parsed) {
-    if (!parsed || typeof parsed !== 'object') return;
-    const def = createDefaultSave();
-    saveData = {
-      ...def,
-      ...parsed,
-      heldPrizes: { ...def.heldPrizes, ...(parsed.heldPrizes || {}) },
-      pawnedItems: { ...(parsed.pawnedItems || {}) },
-      settings: { ...def.settings, ...(parsed.settings || {}) },
-      seenEffects: { ...(parsed.seenEffects || {}) },
-      unlockedEndings: { ...(parsed.unlockedEndings || {}) },
-      slumpHistory: Array.isArray(parsed.slumpHistory) && parsed.slumpHistory.length ? parsed.slumpHistory.slice(-120) : [0],
-      hitHistory: Array.isArray(parsed.hitHistory) ? parsed.hitHistory.slice(0, 30) : []
-    };
-    // Sanitise numeric fields so a corrupt/edited import cannot NaN the game.
-    const num = (v, fb, min = 0, max = Number.MAX_SAFE_INTEGER) =>
-      Number.isFinite(v) ? Math.max(min, Math.min(max, v)) : fb;
-    saveData.balls = num(saveData.balls, 0);
-    saveData.walletYen = num(saveData.walletYen, def.walletYen);
-    saveData.day = Math.round(num(saveData.day, 1, 1, 999));
-    saveData.sanity = num(saveData.sanity, 100, 0, 100);
-    saveData.addiction = num(saveData.addiction, 10, 0, 100);
-    for (const k of ['junDebt','consumer1Debt','consumer2Debt','yamikinDebt','rentArrears','settledDebt']) {
-      saveData[k] = num(saveData[k], 0);
-    }
-    if (!saveData.rpg || typeof saveData.rpg !== 'object') saveData.rpg = def.rpg || {};
+    try {
+      if (JSON.stringify(parsed).length > SAVE_MAX_BYTES) return false;
+    } catch (_) { return false; }
+    const normalized = normalizeSaveData(parsed);
+    if (!normalized) return false;
+    saveData = normalized;
+    hasLoadedSave = true;
+    futureSaveBlocked = false;
+    return true;
+  }
+
+  function rotateStorageBackup(storage, key) {
+    try {
+      const previous = storage.getItem(key);
+      if (isValidStoredSave(previous)) storage.setItem(key + SAVE_BACKUP_SUFFIX, previous);
+    } catch (_) {}
   }
 
   let toastTimer = null;
   function persistSave(showIndicator = false) {
+    if (futureSaveBlocked) {
+      if (showIndicator) {
+        const warning = document.getElementById('saveToast');
+        if (warning) {
+          warning.textContent = '⚠ 新しい形式のセーブを保護中';
+          warning.classList.add('show');
+        }
+      }
+      return false;
+    }
+    saveData.version = SAVE_SCHEMA_VERSION;
     saveData.lastSavedAt = Date.now();
     let jsonStr = '';
-    try { jsonStr = JSON.stringify(saveData); } catch (_) { return; }
+    try {
+      jsonStr = JSON.stringify(saveData);
+      if (!jsonStr || jsonStr.length > SAVE_MAX_BYTES) throw new Error('Save data is too large');
+    } catch (_) { return false; }
+
     let ok = false;
-    try { localStorage.setItem(SAVE_KEY, jsonStr); ok = true; } catch (_) {}
-    try { sessionStorage.setItem(SAVE_KEY, jsonStr); ok = true; } catch (_) {}
-    try { window.name = '__JUN_SAVE__:' + jsonStr; ok = true; } catch (_) {}
+    try {
+      rotateStorageBackup(localStorage, SAVE_KEY);
+      localStorage.setItem(SAVE_KEY, jsonStr);
+      ok = true;
+    } catch (_) {}
+    try {
+      rotateStorageBackup(sessionStorage, SAVE_KEY);
+      sessionStorage.setItem(SAVE_KEY, jsonStr);
+      ok = true;
+    } catch (_) {}
+    try {
+      const oldName = typeof window.name === 'string' ? window.name : '';
+      const oldPrefix = '__JUN_SAVE__:';
+      if (oldName.startsWith(oldPrefix)) {
+        const previous = oldName.slice(oldPrefix.length);
+        if (isValidStoredSave(previous)) window.name = '__JUN_SAVE_BACKUP__:' + previous;
+      }
+      window.name = '__JUN_SAVE__:' + jsonStr;
+      ok = true;
+    } catch (_) {}
     writeIDB(jsonStr);
     storageAvailable = ok;
     if (showIndicator) {
       const el = document.getElementById('saveToast');
       if (el) {
-        el.textContent = '💾 オートセーブ完了';
+        el.textContent = ok ? '💾 セーブしました' : '⚠ 保存先を利用できません';
         el.classList.add('show');
         clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => el.classList.remove('show'), 1100);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
       }
     }
+    return ok;
   }
+
   setInterval(() => persistSave(false), 2500);
   window.addEventListener('beforeunload', () => persistSave(false));
+
+  // Three independent manual snapshots; these never replace the live autosave.
+  const SAVE_SLOTS_KEY = 'junsei_manual_save_slots_v1';
+  const SAVE_SLOTS_BACKUP_KEY = SAVE_SLOTS_KEY + '::backup';
+  const SAVE_SLOTS_MAX_BYTES = 1500000;
+  const DIAGNOSTICS_KEY = 'junsei_local_diagnostics_v1';
+  const DIAGNOSTICS_LIMIT = 20;
+
+  function parseSaveSlots(raw) {
+    if (typeof raw !== 'string' || !raw || raw.length > SAVE_SLOTS_MAX_BYTES) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (!isPlainSaveObject(parsed) || parsed.version !== 1 || !Array.isArray(parsed.slots)) return null;
+      const slots = [1, 2, 3].map((id) => {
+        const entry = parsed.slots[id - 1];
+        if (!isPlainSaveObject(entry)) return null;
+        const data = normalizeSaveData(entry.data);
+        if (!data) return null;
+        return {
+          savedAt: clampSaveNumber(entry.savedAt, data.lastSavedAt || 0, 0, Number.MAX_SAFE_INTEGER, true),
+          data
+        };
+      });
+      return { version: 1, slots };
+    } catch (_) { return null; }
+  }
+
+  function readSaveSlots() {
+    let raw = null;
+    try { raw = localStorage.getItem(SAVE_SLOTS_KEY); } catch (_) {}
+    let parsed = parseSaveSlots(raw);
+    if (parsed) return parsed;
+    try { raw = localStorage.getItem(SAVE_SLOTS_BACKUP_KEY); } catch (_) { raw = null; }
+    parsed = parseSaveSlots(raw);
+    return parsed || { version: 1, slots: [null, null, null] };
+  }
+
+  function writeSaveSlots(container) {
+    try {
+      const raw = JSON.stringify(container);
+      if (raw.length > SAVE_SLOTS_MAX_BYTES) return false;
+      try {
+        const previous = localStorage.getItem(SAVE_SLOTS_KEY);
+        if (parseSaveSlots(previous)) localStorage.setItem(SAVE_SLOTS_BACKUP_KEY, previous);
+      } catch (_) {}
+      localStorage.setItem(SAVE_SLOTS_KEY, raw);
+      return true;
+    } catch (_) { return false; }
+  }
+
+  function getManualSaveSlots() {
+    return readSaveSlots().slots.map((entry, index) => entry ? ({
+      id: index + 1,
+      savedAt: entry.savedAt,
+      day: entry.data.day,
+      walletYen: entry.data.walletYen,
+      debt: getTotalDebt(entry.data)
+    }) : null);
+  }
+
+  function saveToSlot(slotId) {
+    const index = Number(slotId) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= 3 || futureSaveBlocked) return false;
+    if (!persistSave(false)) return false;
+    let snapshot;
+    try { snapshot = JSON.parse(JSON.stringify(saveData)); } catch (_) { return false; }
+    const container = readSaveSlots();
+    container.slots[index] = { savedAt: Date.now(), data: snapshot };
+    return writeSaveSlots(container);
+  }
+
+  function loadFromSlot(slotId) {
+    const index = Number(slotId) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
+    const entry = readSaveSlots().slots[index];
+    if (!entry || !mergeSaveData(entry.data)) return false;
+    resetRuntimeMachine();
+    persistSave(true);
+    syncAllUI();
+    return true;
+  }
+
+  function deleteSaveSlot(slotId) {
+    const index = Number(slotId) - 1;
+    if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
+    const container = readSaveSlots();
+    if (!container.slots[index]) return false;
+    container.slots[index] = null;
+    return writeSaveSlots(container);
+  }
+
+  function readDiagnostics() {
+    try {
+      const raw = localStorage.getItem(DIAGNOSTICS_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed.filter(isPlainSaveObject).slice(-DIAGNOSTICS_LIMIT) : [];
+    } catch (_) { return []; }
+  }
+
+  function recordDiagnostic(kind, message, details = {}) {
+    try {
+      const text = String(message == null ? 'Unknown error' : message).slice(0, 500);
+      const items = readDiagnostics();
+      const now = Date.now();
+      const last = items[items.length - 1];
+      if (last && last.kind === kind && last.message === text && now - last.at < 1500) return;
+      items.push({
+        at: now,
+        kind: String(kind).slice(0, 32),
+        message: text,
+        file: String(details.file || '').split('?')[0].slice(-180),
+        line: clampSaveNumber(details.line, 0, 0, 10000000, true),
+        column: clampSaveNumber(details.column, 0, 0, 10000000, true)
+      });
+      while (items.length > DIAGNOSTICS_LIMIT) items.shift();
+      try { localStorage.setItem(DIAGNOSTICS_KEY, JSON.stringify(items)); } catch (_) {}
+    } catch (_) {}
+  }
+
+  function getDiagnostics() {
+    return readDiagnostics();
+  }
+
+  function clearDiagnostics() {
+    try { localStorage.removeItem(DIAGNOSTICS_KEY); } catch (_) {}
+    return true;
+  }
+
+  window.addEventListener('error', (event) => {
+    recordDiagnostic('javascript', event.message || 'Script error', {
+      file: event.filename,
+      line: event.lineno,
+      column: event.colno
+    });
+  });
+  window.addEventListener('unhandledrejection', (event) => {
+    const reason = event.reason;
+    const message = reason && typeof reason === 'object' && reason.message
+      ? reason.message : String(reason == null ? 'Unhandled promise rejection' : reason);
+    recordDiagnostic('promise', message);
+  });
 
   function recordSlumpPoint() {
     saveData.slumpHistory.push(Math.round(saveData.netBallDelta));
@@ -1080,8 +1471,8 @@
     if (!trimmed) throw new Error('空のデータです');
     const jsonStr = trimmed.startsWith('{') ? trimmed : decodeURIComponent(escape(atob(trimmed)));
     const parsed = JSON.parse(jsonStr);
-    if (!parsed || typeof parsed !== 'object') throw new Error('形式が不正です');
-    mergeSaveData(parsed);
+    if (!isPlainSaveObject(parsed)) throw new Error('形式が不正です');
+    if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
     persistSave(true);
     syncAllUI();
   }
@@ -1925,6 +2316,7 @@
     game.autoPausedNoBalls = false;
     game.turboRemainingBalls = 0;
     els.autoBtn.classList.remove('on');
+    els.autoBtn.setAttribute('aria-pressed', 'false');
     els.autoStateText.textContent = 'OFF';
     els.turbo1kBtn.classList.remove('running');
     els.turboStateText.textContent = '演出停止';
@@ -3630,6 +4022,116 @@
     c.arcTo(x, y, x + w, y, r); c.closePath();
   }
 
+  // Build the engraved backplate and steel rails once, in board coordinates.
+  // Keep cosmetic drawing deterministic: no new random calls in the draw loop.
+  let cabinetTrim = null;
+  function getCabinetTrim() {
+    if (cabinetTrim) return cabinetTrim;
+    const plate = document.createElement('canvas');
+    plate.width = BW * 2; plate.height = BH * 2;
+    const c = plate.getContext('2d');
+    c.scale(2, 2);
+    const steel = c.createLinearGradient(0, 0, 370, 650);
+    ['#263348', '#d2e3ef', '#425471', '#fbf6e4', '#697589', '#192338',
+      '#a7bed0', '#253550', '#e5edf7', '#47576d', '#d8e0f0'].forEach((col, i) => steel.addColorStop(i / 10, col));
+    const gold = c.createLinearGradient(0, 8, 0, 710);
+    ['#714a21', '#ffedb4', '#c68640', '#fff1c7', '#a76f34'].forEach((col, i) => gold.addColorStop(i / 4, col));
+    const stroke = (paint, w) => { c.strokeStyle = paint; c.lineWidth = w; c.stroke(); };
+    const screw = (x, y) => {
+      c.beginPath(); c.arc(x, y, 4, 0, Math.PI * 2);
+      c.fillStyle = steel; c.fill(); stroke('#0b111f', 1.4);
+      c.beginPath(); c.moveTo(x - 2, y + 2); c.lineTo(x + 2, y - 2); stroke('#152337', 1.2);
+    };
+    drawRoundedRectPath(c, 8, 8, BW - 16, BH - 16, 32);
+    stroke('#030611', 15); stroke(steel, 11); stroke('#1d2b41', 6); stroke(gold, 1.8);
+    // Fluted side castings, outside the circular playfield.
+    for (const side of [1, -1]) {
+      c.save();
+      if (side < 0) { c.translate(BW, 0); c.scale(-1, 1); }
+      const enamel = c.createLinearGradient(18, 18, 99, 128);
+      enamel.addColorStop(0, '#172b47'); enamel.addColorStop(0.45, '#2b4863'); enamel.addColorStop(1, '#0c1529');
+      c.beginPath(); c.moveTo(15, 205); c.lineTo(15, 42); c.quadraticCurveTo(15, 15, 42, 15);
+      c.lineTo(204, 15); c.arc(225, 226, 212, -Math.PI * 0.532, -Math.PI * 0.968, true); c.closePath();
+      c.fillStyle = enamel; c.fill(); stroke(steel, 1.6);
+      c.save(); c.clip();
+      for (let k = 0; k < 9; k++) {
+        c.beginPath(); c.arc(225, 226, 219 + k * 9, Math.PI, 1.5 * Math.PI);
+        stroke(k % 3 === 0 ? '#d6a660' : '#5c778b', k % 3 === 0 ? 2.5 : 0.9);
+      }
+      c.restore();
+      screw(31, 32); screw(29, 690);
+      c.restore();
+    }
+    // Recessed perimeter track with separate polished and shadow edges.
+    c.beginPath(); c.arc(225, 226, 204, Math.PI, 0);
+    c.lineTo(429, 682); c.lineTo(21, 682); c.closePath();
+    stroke('#050915', 12); stroke(steel, 8); stroke('#394358', 4.5); stroke('#e0ecf3', 1.3);
+    c.save(); c.clip();
+    const shade = c.createRadialGradient(220, 308, 48, 220, 308, 383);
+    shade.addColorStop(0, '#00000000'); shade.addColorStop(1, '#02061499');
+    c.fillStyle = shade; c.fillRect(0, 0, BW, BH);
+    // Fine, stationary wave embossing on the lacquer, beneath the moving parts.
+    c.beginPath();
+    for (let j = 0; j < 17; j++) {
+      for (let x = j % 2 ? 0 : 30; x < BW + 30; x += 60) {
+        for (const r of [13, 18, 23, 28]) {
+          c.moveTo(x - r, 112 + 35 * j); c.arc(x, 112 + 35 * j, r, Math.PI, 2 * Math.PI);
+        }
+      }
+    }
+    stroke('rgba(255,224,170,0.086)', 1);
+    const chute = c.createLinearGradient(21, 0, 48, 0);
+    chute.addColorStop(0, '#182235'); chute.addColorStop(0.23, '#47566b'); chute.addColorStop(0.42, '#172132');
+    chute.addColorStop(0.72, '#071221'); chute.addColorStop(1, '#566071');
+    c.fillStyle = chute; c.fillRect(22, 178, 26, 502);
+    c.lineCap = 'round';
+    for (const seg of wallSegments) {
+      c.beginPath(); c.moveTo(seg.x1, seg.y1); c.lineTo(seg.x2, seg.y2);
+      stroke('#050917', 7); stroke(steel, 4.5); stroke('#edf6ff', 1);
+    }
+    for (const [x, w] of [[230, 119], [356, 34]]) {
+      drawRoundedRectPath(c, x - w / 2, 663, w, 16, 7);
+      c.fillStyle = '#02040c'; c.fill(); stroke('#738299', 1);
+      c.fillStyle = '#aab7c7'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('OUT', x, 674);
+    }
+    c.restore();
+    // Readable edge glints keep the LCD and play routes clear.
+    c.save(); drawRoundedRectPath(c, 15, 14, BW - 30, BH - 28, 28); c.clip();
+    const glass = c.createLinearGradient(0, 0, BW, 290);
+    for (const [at, alpha] of [[0,0],[0.12,0.1],[0.15,0.01],[0.17,0.065],[0.24,0],[0.86,0],[0.95,0.055],[1,0]]) {
+      glass.addColorStop(at, 'rgba(214,238,255,' + alpha + ')');
+    }
+    c.fillStyle = glass; c.fillRect(0, 0, BW, BH);
+    c.restore();
+    drawRoundedRectPath(c, 50, 687, 350, 17, 6); c.fillStyle = '#0a1321'; c.fill(); stroke(steel, 1);
+    c.fillStyle = '#d5b781'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
+    c.fillText('J U N S E I   /   十 日 市   •   0 1', 225, 699);
+    cabinetTrim = plate;
+    return plate;
+  }
+
+  // A small reusable texture for each metal finish, with an offset contact shadow.
+  const steelPieces = Object.create(null);
+  function metalPiece(x, y, r, finish) {
+    let img = steelPieces[finish];
+    if (!img) {
+      img = steelPieces[finish] = document.createElement('canvas');
+      img.width = img.height = 60;
+      const c = img.getContext('2d');
+      c.beginPath(); c.arc(34, 36, 21, 0, Math.PI * 2); c.fillStyle = '#02040ca8'; c.fill();
+      const g = c.createRadialGradient(23, 21, 1, 30, 30, 21);
+      const tones = finish === 'ball'
+        ? ['#ffffff', '#e6f6ff', '#a3bed9', '#314467', '#122033', '#95b0cc', '#ffffff']
+        : finish === 'start'
+          ? ['#fffde4', '#fff1b2', '#ffcf49', '#d58313', '#6c3505', '#fed978', '#fff4bc']
+          : ['#fff9e3', '#fff2c6', '#d49c50', '#946024', '#684116', '#d5a556', '#fbdf9f'];
+      tones.forEach((color, i) => g.addColorStop([0, 0.24, 0.48, 0.55, 0.72, 0.91, 1][i], color));
+      c.beginPath(); c.arc(30, 30, 20, 0, Math.PI * 2); c.fillStyle = g; c.fill();
+      c.beginPath(); c.ellipse(24, 18, 8, 3, -0.5, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill();
+    }
+    ctx.drawImage(img, x - 1.5 * r, y - 1.5 * r, 3 * r, 3 * r);
+  }
+
   function renderBoard() {
     const wrap = document.getElementById('stageWrap');
     const rect = wrap.getBoundingClientRect();
@@ -3640,9 +4142,10 @@
     const vibY = game.revabullTimer > 0 ? (Math.random() - 0.5) * 9 : 0;
     const sx = (Math.random() - 0.5) * game.shake + vibX;
     const sy = (Math.random() - 0.5) * game.shake + vibY;
-    const z = 1 + game.zoomPunch;
+    const mild = saveData.settings.flashLevel === 'mild';
+    const z = 1 + (mild ? 0 : game.zoomPunch);
 
-    ctx.translate(viewOffsetX + (BW * viewScale) * 0.5 + sx, viewOffsetY + (BH * viewScale) * 0.5 + sy);
+    ctx.translate(viewOffsetX + (BW * viewScale) * 0.5 + (mild ? 0 : sx), viewOffsetY + (BH * viewScale) * 0.5 + (mild ? 0 : sy));
     ctx.scale(viewScale * z, viewScale * z);
     ctx.translate(-BW * 0.5, -BH * 0.5);
 
@@ -3664,7 +4167,7 @@
     ctx.fillStyle = bgGrad; ctx.fill();
 
     ctx.save(); ctx.clip();
-    ctx.translate(BW * 0.5, 255); ctx.rotate(t * (isHot ? 1.35 : 0.16));
+    ctx.translate(BW * 0.5, 255); ctx.rotate(mild ? 0 : t * (isHot ? 1.35 : 0.16));
     for (let i = 0; i < 14; i++) {
       ctx.beginPath(); ctx.moveTo(0, 0);
       const a1 = (i / 14) * Math.PI * 2, a2 = a1 + (Math.PI / 14) * 0.65;
@@ -3674,23 +4177,20 @@
     }
     ctx.restore();
 
+    ctx.drawImage(getCabinetTrim(), 0, 0, BW, BH);
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(225, 226, 204, Math.PI, 0, false); ctx.lineTo(429, 682); ctx.lineTo(21, 682); ctx.closePath();
-    ctx.lineWidth = 5.5;
-    ctx.strokeStyle = (game.zone === 'god' || game.inLT) ? `hsl(${(t * 280) % 360}, 100%, 60%)` : isHot ? '#ffd24c' : (saveData.yamikinDebt > 0 ? '#6e1423' : '#3a3556');
-    ctx.stroke();
-
     for (let i = 0; i < 32; i++) {
       const frac = i / 31;
       let lx, ly;
       if (frac < 0.25) { lx = 16; ly = 650 - (frac / 0.25) * 424; }
       else if (frac <= 0.75) { const ang = Math.PI + ((frac - 0.25) / 0.5) * Math.PI; lx = 225 + Math.cos(ang) * 209; ly = 226 + Math.sin(ang) * 209; }
       else { lx = 434; ly = 226 + ((frac - 0.75) / 0.25) * 424; }
-      const wave = Math.sin(t * (isHot ? 15 : 3.0) - i * 0.5);
+      const wave = Math.sin((mild ? 0 : t) * (isHot ? 7 : 2.2) - i * 0.5);
       const on = wave > (isHot ? -0.2 : 0.45);
       const hue = (game.zone === 'god' || game.inLT) ? (i * 18 + t * 320) % 360 : isHot ? (i % 2 === 0 ? 45 : 345) : (saveData.yamikinDebt > 0 ? 350 : (i % 2 === 0 ? 200 : 265));
-      ctx.beginPath(); ctx.arc(lx, ly, on ? 4.0 : 2.6, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(lx, ly, 4.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#0a1221'; ctx.fill(); ctx.strokeStyle = '#899ab3'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
       ctx.fillStyle = `hsla(${hue}, ${isHot ? 100 : 65}%, ${on ? 62 : 28}%, ${on ? 0.95 : 0.35})`; ctx.fill();
     }
     ctx.restore();
@@ -3708,33 +4208,15 @@
       ctx.restore();
     }
 
-    ctx.save(); ctx.lineCap = 'round';
-    for (const seg of wallSegments) {
-      ctx.beginPath(); ctx.moveTo(seg.x1, seg.y1); ctx.lineTo(seg.x2, seg.y2);
-      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(180, 210, 255, 0.25)'; ctx.stroke();
-      ctx.lineWidth = 2.2; ctx.strokeStyle = '#cbd5e1'; ctx.stroke();
-    }
-    ctx.restore();
-
-    // Subtle OUT labels for left & dedicated right out holes
-    ctx.save();
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.42)';
-    ctx.font = '800 9px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('OUT', 221, 673);
-    ctx.fillText('OUT', 350, 673);
-    ctx.restore();
-
     renderCenterLCD(t, stage);
 
     for (const p of pegs) {
       if (p.glow > 0) p.glow = Math.max(0, p.glow - 0.08);
-      if (p.glow > 0.05) {
+      if (!mild && p.glow > 0.05) {
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3.5 * p.glow, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 224, 130, ${p.glow * 0.45})`; ctx.fill();
+        ctx.strokeStyle = `rgba(255, 221, 145, ${p.glow * 0.8})`; ctx.lineWidth = 1.8; ctx.stroke();
       }
-      const pg = ctx.createRadialGradient(p.x - 1.4, p.y - 1.4, 0.5, p.x, p.y, p.r);
-      pg.addColorStop(0, '#fffdf2'); pg.addColorStop(0.45, p.kind === '命釘' ? '#ffe066' : '#e0b354'); pg.addColorStop(1, p.kind === '命釘' ? '#c97a00' : '#6e4f12');
-      ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = pg; ctx.fill();
+      metalPiece(p.x, p.y, p.r, p.kind === '命釘' ? 'start' : 'peg');
     }
 
     for (const pw of pinwheels) {
@@ -3743,7 +4225,7 @@
         ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(pw.r, -3.5); ctx.lineTo(pw.r, 3.5); ctx.closePath();
         ctx.fillStyle = b % 2 === 0 ? 'rgba(255, 210, 76, 0.85)' : 'rgba(220, 232, 255, 0.72)'; ctx.fill();
       }
-      ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+      metalPiece(0, 0, 4.5, 'peg');
       ctx.restore();
     }
 
@@ -3766,12 +4248,17 @@
       ctx.save(); ctx.translate(tp.x, tp.y);
       for (const dir of [-1, 1]) {
         ctx.save(); ctx.rotate(dir * (0.25 + open * 0.85));
-        ctx.fillStyle = open > 0.42 ? '#22c55e' : '#475569';
+        const wing = ctx.createLinearGradient(0, -12, 0, 3);
+        wing.addColorStop(0, open > 0.42 ? '#b9ffe2' : '#dae5ef');
+        wing.addColorStop(0.55, open > 0.42 ? '#12b887' : '#64748b');
+        wing.addColorStop(1, open > 0.42 ? '#065f46' : '#263448');
+        ctx.fillStyle = wing;
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dir * 20, -13); ctx.lineTo(dir * 20, 3); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
       ctx.beginPath(); ctx.arc(0, 2, 11, 0, Math.PI * 2);
-      ctx.fillStyle = '#14532d'; ctx.fill(); ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = open > 0.42 ? '#043d32' : '#1a2432'; ctx.fill();
+      ctx.strokeStyle = open > 0.42 ? '#68ffcc' : '#93a2b7'; ctx.lineWidth = 2; ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(tp.label, 0, 2);
       ctx.restore();
@@ -3795,14 +4282,16 @@
     drawPocket(ATTACKER.x, ATTACKER.y, ATTACKER.w, ATTACKER.h + game.attackerOpen * 6, game.attackerOpen > 0.35 ? '#ff9500' : '#262336', game.attackerOpen > 0.35 ? '#fff6b8' : '#655e80', game.attackerOpen > 0.35 ? '★ 大アタッカー (+15) ★' : 'ATTACKER');
 
     for (const b of balls) {
-      for (let ti = 0; ti < b.trail.length; ti++) {
-        const pt = b.trail[ti], frac = (ti + 1) / b.trail.length;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, b.r * frac * 0.72, 0, Math.PI * 2);
-        ctx.fillStyle = isHot ? `rgba(255, 224, 130, ${frac * 0.28})` : `rgba(200, 224, 255, ${frac * 0.18})`; ctx.fill();
+      // A tapered reflected streak only at speed; do not draw ghost balls.
+      if (!mild && b.trail.length && Math.abs(b.vx) + Math.abs(b.vy) > 240) {
+        const prev = b.trail[b.trail.length - 1];
+        const dx = prev.x - b.x, dy = prev.y - b.y;
+        const k = Math.min(1, 23 / Math.max(1, Math.hypot(dx, dy)));
+        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + dx * k, b.y + dy * k);
+        ctx.lineWidth = b.r * 0.75;
+        ctx.strokeStyle = isHot ? 'rgba(255,213,123,.28)' : 'rgba(186,225,255,.24)'; ctx.stroke();
       }
-      const bg = ctx.createRadialGradient(b.x - 2.4, b.y - 2.4, 0.9, b.x, b.y, b.r);
-      bg.addColorStop(0, '#fff'); bg.addColorStop(0.45, '#d8e3f2'); bg.addColorStop(0.84, '#7d8ca3'); bg.addColorStop(1, '#313a4a');
-      ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2); ctx.fillStyle = bg; ctx.fill();
+      metalPiece(b.x, b.y, b.r, 'ball');
     }
 
     renderVWingGimmick(t);
@@ -3830,7 +4319,9 @@
     }
 
     ctx.save();
-    const comp = game.isHoldingShoot || game.autoShoot ? 7 + Math.sin(t * 36) * 4 : 0;
+    // Tie the plunger to a real launch rather than vibrating on an empty tray.
+    const launch = balls.find(b => b.inLane && b.age < 0.12);
+    const comp = launch && !mild ? (1 - launch.age / 0.12) * 10 : 0;
     ctx.fillStyle = '#d4d8e8'; ctx.fillRect(25, 658 + comp, 18, 18 - comp * 0.5);
     ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(25, 658 + comp, 18, 18 - comp * 0.5);
     ctx.restore();
@@ -3864,9 +4355,11 @@
 
   function drawPocket(cx, cy, w, h, fillCol, strokeCol, label) {
     ctx.save(); drawRoundedRectPath(ctx, cx - w * 0.5, cy - h * 0.5, w, h, 7);
-    ctx.fillStyle = fillCol; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = strokeCol; ctx.stroke();
+    const face = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
+    face.addColorStop(0, '#040810'); face.addColorStop(0.38, fillCol); face.addColorStop(0.87, fillCol); face.addColorStop(1, '#111c30');
+    ctx.fillStyle = face; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = strokeCol; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(label, cx, cy + 0.5); ctx.restore(); ctx.textBaseline = 'alphabetic';
+    ctx.fillText(label, cx, cy + 0.5, w - 3); ctx.restore(); ctx.textBaseline = 'alphabetic';
   }
 
   function renderCenterLCD(t, stage) {
@@ -3880,6 +4373,15 @@
     ctx.beginPath();
     ctx.moveTo(225, 128); ctx.lineTo(345, 186); ctx.lineTo(105, 186); ctx.closePath();
     ctx.fillStyle = roofGrad; ctx.fill();
+    // Twin bevels catch light along the same slopes used by the ball collision mesh.
+    ctx.save(); ctx.clip();
+    for (const edge of LCD_ROOF) {
+      ctx.beginPath(); ctx.moveTo(edge.x1, edge.y1 + 5); ctx.lineTo(edge.x2, edge.y2 + 5);
+      ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(9,15,28,.68)'; ctx.stroke();
+      ctx.lineWidth = 1.5; ctx.strokeStyle = 'rgba(255,222,149,.93)'; ctx.stroke();
+    }
+    ctx.restore();
+    ctx.beginPath(); ctx.moveTo(225, 128); ctx.lineTo(345, 186); ctx.lineTo(105, 186); ctx.closePath();
     ctx.lineWidth = 2.4; ctx.strokeStyle = (game.inRush || game.inLT) ? '#ffd24c' : '#94a3b8'; ctx.stroke();
 
     drawRoundedRectPath(ctx, LCD.x - 5, LCD.y - 5, LCD.w + 10, LCD.h + 10, LCD.r + 3);
@@ -4316,6 +4818,11 @@
   function setShootPower(normVal) {
     game.power = Math.max(0.35, Math.min(1.0, normVal));
     els.powerSlider.value = String(Math.round(game.power * 100));
+    const powerLabel = els.powerSlider.value + '%';
+    document.getElementById('powerValue').textContent = powerLabel;
+    els.powerSlider.setAttribute('aria-valuetext', (game.power < 0.70 ? '左打ち ' : '右打ち ') + powerLabel);
+    els.leftPresetBtn.setAttribute('aria-pressed', String(game.power < 0.70));
+    els.rightPresetBtn.setAttribute('aria-pressed', String(game.power >= 0.70));
     els.leftPresetBtn.classList.toggle('active-left', game.power < 0.70);
     els.rightPresetBtn.classList.toggle('active-right', game.power >= 0.70);
   }
@@ -4354,6 +4861,20 @@
   }
   function stopShooting() { game.isHoldingShoot = false; els.shootBtn.classList.remove('firing'); }
 
+  // Focused controls take precedence over the hall's global Space/Enter keys.
+  for (const btn of document.querySelectorAll('.control-deck button, .sand-actions button')) {
+    btn.addEventListener('keydown', e => {
+      if (e.code !== 'Space' && e.key !== 'Enter') return;
+      e.stopPropagation();
+      if (e.repeat) e.preventDefault();
+      if (btn === els.shootBtn && !e.repeat) startShooting(e);
+    });
+  }
+  els.shootBtn.addEventListener('keyup', e => {
+    if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); stopShooting(); }
+  });
+  els.shootBtn.addEventListener('blur', stopShooting);
+  window.addEventListener('blur', stopShooting);
   els.shootBtn.addEventListener('pointerdown', startShooting);
   window.addEventListener('pointerup', stopShooting);
   window.addEventListener('pointercancel', stopShooting);
@@ -4374,6 +4895,7 @@
     game.autoPausedNoBalls = false;
     game.shootCooldown = 0;
     els.autoBtn.classList.toggle('on', game.autoShoot);
+    els.autoBtn.setAttribute('aria-pressed', String(game.autoShoot));
     els.autoStateText.textContent = game.autoShoot ? '固定 🔒' : 'OFF';
     sfx.nailClink();
   });
@@ -4646,43 +5168,71 @@
     if (tab === 'custom') {
       const card = document.createElement('div'); card.className = 'card';
       card.innerHTML = `
-        <div class="setting-row">
-          <div><div class="setting-label">🎰 実機スペック</div><div class="setting-sub">1/319.6 LT90% / 1玉返し</div></div>
-          <div class="seg-group" data-key="spec">
-            <button class="seg-btn ${saveData.settings.spec === 'p319' ? 'active' : ''}" data-val="p319">ミドル 1/319</button>
-            <button class="seg-btn ${saveData.settings.spec === 'p199' ? 'active' : ''}" data-val="p199">ライト 1/199</button>
+        <section class="settings-group" aria-labelledby="settingsMachineTitle">
+          <header class="settings-group-head">
+            <span class="settings-group-kicker">MACHINE & ECONOMY</span>
+            <div class="settings-group-title" id="settingsMachineTitle">🎰 遊技環境</div>
+            <div class="settings-group-description">台のスペック・交換条件・予告の設定です。</div>
+          </header>
+          <div class="setting-row">
+            <div><div class="setting-label">実機スペック</div><div class="setting-sub">1/319.6 LT90% / 1玉返し</div></div>
+            <div class="seg-group" data-key="spec">
+              <button class="seg-btn ${saveData.settings.spec === 'p319' ? 'active' : ''}" data-val="p319">ミドル 1/319</button>
+              <button class="seg-btn ${saveData.settings.spec === 'p199' ? 'active' : ''}" data-val="p199">ライト 1/199</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">💱 換金レート</div><div class="setting-sub">4円等価 or 非等価28玉</div></div>
-          <div class="seg-group" data-key="exchangeRate">
-            <button class="seg-btn ${saveData.settings.exchangeRate === 4 ? 'active' : ''}" data-val="4">4円等価</button>
-            <button class="seg-btn ${saveData.settings.exchangeRate !== 4 ? 'active' : ''}" data-val="3.57">28玉(3.57円)</button>
+          <div class="setting-row">
+            <div><div class="setting-label">💱 換金レート</div><div class="setting-sub">4円等価 or 非等価28玉</div></div>
+            <div class="seg-group" data-key="exchangeRate">
+              <button class="seg-btn ${saveData.settings.exchangeRate === 4 ? 'active' : ''}" data-val="4">4円等価</button>
+              <button class="seg-btn ${saveData.settings.exchangeRate !== 4 ? 'active' : ''}" data-val="3.57">28玉(3.57円)</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">🔥 先バレ「ポキュン」</div><div class="setting-sub">ON=実機信頼度40%で普通に外れる！</div></div>
-          <div class="seg-group" data-key="sakibare">
-            <button class="seg-btn ${saveData.settings.sakibare === 'on' ? 'active' : ''}" data-val="on">ON(40%)</button>
-            <button class="seg-btn ${saveData.settings.sakibare === 'super' ? 'active' : ''}" data-val="super">激熱(70%)</button>
-            <button class="seg-btn ${saveData.settings.sakibare === 'off' ? 'active' : ''}" data-val="off">OFF</button>
+          <div class="setting-row">
+            <div><div class="setting-label">🔥 先バレ「ポキュン」</div><div class="setting-sub">ON=実機信頼度40%で普通に外れる！</div></div>
+            <div class="seg-group" data-key="sakibare">
+              <button class="seg-btn ${saveData.settings.sakibare === 'on' ? 'active' : ''}" data-val="on">ON(40%)</button>
+              <button class="seg-btn ${saveData.settings.sakibare === 'super' ? 'active' : ''}" data-val="super">激熱(70%)</button>
+              <button class="seg-btn ${saveData.settings.sakibare === 'off' ? 'active' : ''}" data-val="off">OFF</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">🔊 サウンド＆ホール環境音</div><div class="setting-sub">暗転無音の落差UP！</div></div>
-          <div class="seg-group">
-            <button class="seg-btn ${saveData.settings.sound ? 'active' : ''}" id="cfgSoundBtn">SE</button>
-            <button class="seg-btn ${saveData.settings.bgm ? 'active' : ''}" id="cfgBgmBtn">BGM</button>
-            <button class="seg-btn ${saveData.settings.ambience ? 'active' : ''}" id="cfgAmbBtn">環境音</button>
+        </section>
+
+        <section class="settings-group" aria-labelledby="settingsAudioTitle">
+          <header class="settings-group-head">
+            <span class="settings-group-kicker">AUDIO</span>
+            <div class="settings-group-title" id="settingsAudioTitle">🔊 サウンド</div>
+            <div class="settings-group-description">効果音・BGM・ホール環境音を個別に切り替えます。</div>
+          </header>
+          <div class="setting-row">
+            <div><div class="setting-label">音響レイヤー</div><div class="setting-sub">暗転無音の落差もそのまま楽しめます。</div></div>
+            <div class="seg-group">
+              <button class="seg-btn ${saveData.settings.sound ? 'active' : ''}" id="cfgSoundBtn">SE</button>
+              <button class="seg-btn ${saveData.settings.bgm ? 'active' : ''}" id="cfgBgmBtn">BGM</button>
+              <button class="seg-btn ${saveData.settings.ambience ? 'active' : ''}" id="cfgAmbBtn">環境音</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">👉 自動右打ち / ✨ フラッシュ</div><div class="setting-sub">片手操作＆光量調整</div></div>
-          <div class="seg-group">
-            <button class="seg-btn ${saveData.settings.autoRightRush ? 'active' : ''}" id="cfgRightBtn">自動右打ち</button>
-            <button class="seg-btn ${saveData.settings.flashLevel === 'max' ? 'active' : ''}" id="cfgFlashBtn">${saveData.settings.flashLevel === 'max' ? '光MAX' : 'マイルド'}</button>
+        </section>
+
+        <section class="settings-group" aria-labelledby="settingsComfortTitle">
+          <header class="settings-group-head">
+            <span class="settings-group-kicker">CONTROLS & VISUALS</span>
+            <div class="settings-group-title" id="settingsComfortTitle">🎮 操作・演出</div>
+            <div class="settings-group-description">操作補助と画面の光量を調整します。</div>
+          </header>
+          <div class="setting-row">
+            <div><div class="setting-label">👉 自動右打ち</div><div class="setting-sub">RUSH中の右打ちを自動で補助します。</div></div>
+            <div class="seg-group">
+              <button class="seg-btn ${saveData.settings.autoRightRush ? 'active' : ''}" id="cfgRightBtn">${saveData.settings.autoRightRush ? 'ON' : 'OFF'}</button>
+            </div>
           </div>
-        </div>
+          <div class="setting-row">
+            <div><div class="setting-label">✨ フラッシュ強度</div><div class="setting-sub">強い光が苦手な場合はマイルドにできます。</div></div>
+            <div class="seg-group">
+              <button class="seg-btn ${saveData.settings.flashLevel === 'max' ? 'active' : ''}" id="cfgFlashBtn">${saveData.settings.flashLevel === 'max' ? '光 MAX' : 'マイルド'}</button>
+            </div>
+          </div>
+        </section>
       `;
       card.querySelectorAll('.seg-group[data-key]').forEach(grp => {
         const key = grp.dataset.key;
@@ -4707,7 +5257,13 @@
         { key: 'rushBgm', label: '🎵 RUSH / LT BGM', test: () => { sfx.setBgm('lt'); setTimeout(() => { if (!game.inRush) sfx.setBgm('none'); }, 2200); } },
         { key: 'bonusBgm', label: '🎉 BONUS消化 BGM', test: () => { sfx.setBgm('bonus'); setTimeout(() => { if (game.reelState !== 'bonus_rounds') sfx.setBgm('none'); }, 2200); } }
       ];
-      audioCard.innerHTML = `<div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:4px;">🎧 スタジオ音源 ＆ フリー音源読込 (IndexedDB)</div><div class="guide-note" style="margin-bottom:6px;">効果音ラボ・魔王魂・DOVA-SYNDROME等のフリー音源(.mp3/.wav)を端末から読み込みローカル保存できます。</div>`;
+      audioCard.innerHTML = `
+        <header class="settings-card-heading">
+          <span class="settings-group-kicker">SOUND LIBRARY</span>
+          <div class="settings-group-title">🎧 音源スタジオ</div>
+          <div class="settings-group-description">内蔵音源の試聴や、端末内のフリー音源(.mp3/.wav)への差し替えができます。</div>
+        </header>
+      `;
       slots.forEach(sl => {
         const loadedName = sfx.customNames[sl.key];
         const row = document.createElement('div'); row.className = 'setting-row';
@@ -4763,7 +5319,8 @@
       const savedAt = saveData.lastSavedAt ? new Date(saveData.lastSavedAt).toLocaleTimeString('ja-JP') : '未保存';
       const saveCard = document.createElement('div'); saveCard.className = 'card';
       saveCard.innerHTML = `
-        <div style="font-size:12.5px;font-weight:900;color:#4cff88;margin-bottom:4px;">${storageAvailable ? '✅ ローカル自動保存 有効' : '⚠️ 自動保存制限'} (最終: ${savedAt})</div>
+        <div style="font-size:12.5px;font-weight:900;color:#4cff88;margin-bottom:4px;">${futureSaveBlocked ? '🛡️ 新しい形式のセーブを保護中' : (storageAvailable ? '✅ ローカル自動保存 有効' : '⚠️ 自動保存制限')} (最終: ${savedAt})</div>
+        ${saveRecoveryMessage ? '<div style="font-size:10px;color:#fbbf24;margin-bottom:4px;">' + saveRecoveryMessage + '</div>' : ''}
         <div class="save-btn-row" style="margin-top:6px;">
           <button class="action-pill primary" id="manualSaveBtn">💾 今すぐ保存</button>
           <button class="action-pill primary" id="downloadGameHtmlBtn">📱 本体(.html)保存</button>
@@ -4817,6 +5374,111 @@
         r.readAsText(f);
       });
       body.appendChild(saveCard);
+
+      // Independent manual save snapshots: overwriting/restoring requires a second tap.
+      const slotsCard = document.createElement('div');
+      slotsCard.className = 'card';
+      slotsCard.innerHTML = '<div style="font-size:12.5px;font-weight:900;color:var(--cyan);margin-bottom:5px;">🗂 手動セーブスロット（3枠）</div><div style="font-size:10px;color:var(--text-dim);margin-bottom:6px;">オートセーブとは独立したバックアップです。上書き・復元・削除は確認のため2回タップします。</div><div id="manualSaveSlots"></div>';
+      const slotsHost = slotsCard.querySelector('#manualSaveSlots');
+      const renderManualSlots = () => {
+        slotsHost.innerHTML = '';
+        const slots = getManualSaveSlots();
+        slots.forEach((slot, index) => {
+          const id = index + 1;
+          const row = document.createElement('div');
+          row.style.cssText = 'display:flex;align-items:center;gap:5px;flex-wrap:wrap;padding:7px 0;border-top:1px solid rgba(255,255,255,0.09);';
+          const label = document.createElement('div');
+          label.style.cssText = 'flex:1;min-width:110px;font-size:10.5px;font-weight:800;';
+          label.textContent = slot
+            ? 'SLOT ' + id + '  DAY ' + slot.day + ' ／ ¥' + Math.round(slot.walletYen).toLocaleString() + ' ／ ' + new Date(slot.savedAt).toLocaleString('ja-JP')
+            : 'SLOT ' + id + '  — 空きスロット —';
+          const saveBtn = document.createElement('button');
+          saveBtn.className = 'action-pill primary';
+          saveBtn.textContent = slot ? '上書き保存' : '保存';
+          const loadBtn = document.createElement('button');
+          loadBtn.className = 'action-pill';
+          loadBtn.textContent = '復元';
+          loadBtn.disabled = !slot;
+          const deleteBtn = document.createElement('button');
+          deleteBtn.className = 'action-pill danger';
+          deleteBtn.textContent = '削除';
+          deleteBtn.disabled = !slot;
+          let saveArmed = false, loadArmed = false, deleteArmed = false;
+          saveBtn.addEventListener('click', () => {
+            if (slot && !saveArmed) {
+              saveArmed = true;
+              saveBtn.textContent = '再タップで上書き';
+              return;
+            }
+            saveMsg.textContent = saveToSlot(id) ? '✅ SLOT ' + id + ' に保存しました' : '❌ スロットに保存できませんでした';
+            renderManualSlots();
+          });
+          loadBtn.addEventListener('click', () => {
+            if (!loadArmed) {
+              loadArmed = true;
+              loadBtn.textContent = '再タップで復元';
+              return;
+            }
+            saveMsg.textContent = loadFromSlot(id) ? '✅ SLOT ' + id + ' を復元しました' : '❌ 復元できませんでした';
+            renderDrawerTab('codex');
+          });
+          deleteBtn.addEventListener('click', () => {
+            if (!deleteArmed) {
+              deleteArmed = true;
+              deleteBtn.textContent = '再タップで削除';
+              return;
+            }
+            saveMsg.textContent = deleteSaveSlot(id) ? 'SLOT ' + id + ' を削除しました' : '❌ 削除できませんでした';
+            renderManualSlots();
+          });
+          row.append(label, saveBtn, loadBtn, deleteBtn);
+          slotsHost.appendChild(row);
+        });
+      };
+      renderManualSlots();
+      body.appendChild(slotsCard);
+
+      // Local-only diagnostics; nothing is uploaded or transmitted.
+      const diagnosticsCard = document.createElement('div');
+      diagnosticsCard.className = 'card';
+      diagnosticsCard.innerHTML = '<div style="font-size:12.5px;font-weight:900;color:var(--gold);margin-bottom:4px;">🧰 ローカル診断ログ</div><div style="font-size:10px;color:var(--text-dim);margin-bottom:6px;">JavaScript例外と未処理Promiseエラーをこの端末内に最大20件記録します。外部送信はしません。</div><div id="diagnosticsSummary" style="font-size:10.5px;line-height:1.5;margin-bottom:6px;"></div><div class="save-btn-row"><button class="action-pill" id="copyDiagnosticsBtn">📋 ログをコピー</button><button class="action-pill danger" id="clearDiagnosticsBtn">ログを消去</button></div>';
+      const diagnosticsSummary = diagnosticsCard.querySelector('#diagnosticsSummary');
+      const renderDiagnostics = () => {
+        const entries = getDiagnostics();
+        diagnosticsSummary.textContent = entries.length
+          ? '記録 ' + entries.length + ' 件 ／ 最新: ' + new Date(entries[entries.length - 1].at).toLocaleString('ja-JP') + ' — ' + entries[entries.length - 1].message
+          : '✅ 現在、記録されたエラーはありません。';
+      };
+      diagnosticsCard.querySelector('#copyDiagnosticsBtn').addEventListener('click', async () => {
+        const text = JSON.stringify(getDiagnostics(), null, 2);
+        try {
+          await navigator.clipboard.writeText(text);
+          saveMsg.textContent = '✅ 診断ログをコピーしました';
+        } catch (_) {
+          const blob = new Blob([text], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url; a.download = 'junsei-diagnostics.json'; a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 3000);
+          saveMsg.textContent = '診断ログを書き出しました';
+        }
+      });
+      let clearDiagnosticsArmed = false;
+      const clearDiagnosticsBtn = diagnosticsCard.querySelector('#clearDiagnosticsBtn');
+      clearDiagnosticsBtn.addEventListener('click', () => {
+        if (!clearDiagnosticsArmed) {
+          clearDiagnosticsArmed = true;
+          clearDiagnosticsBtn.textContent = '再タップで消去';
+          return;
+        }
+        clearDiagnostics();
+        clearDiagnosticsArmed = false;
+        saveMsg.textContent = '診断ログを消去しました';
+        renderDiagnostics();
+        clearDiagnosticsBtn.textContent = 'ログを消去';
+      });
+      renderDiagnostics();
+      body.appendChild(diagnosticsCard);
 
       // Effect Codex
       const seenCount = EFFECT_CODEX.filter(e => (saveData.seenEffects[e.id] || 0) > 0).length;

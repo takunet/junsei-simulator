@@ -583,22 +583,22 @@
     rpg.openSubView(`🍒 NIKKO十日市店 ${mach.no}番台 S大工の順源${isEv7 ? ' 🔥7の日' : ''}`, (body, refreshMeta) => {
       const initWallet = core.getSave().walletYen || 0;
       body.innerHTML = `
-        <div class="pc-split-layout">
+        <div class="pc-split-layout slot-screen-layout">
           <div class="pc-split-main">
             <div class="slot-cabinet" id="slotCabEl" style="gap:6px;padding:8px;position:relative;overflow:hidden;">
               <!-- 台上部オーバーヘッドデータカウンター (タップで詳細スランプ・履歴展開) -->
-              <div id="slotTopDataBar" role="button" tabindex="0" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #ffd24c;border-radius:9px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;">
+              <div id="slotTopDataBar" role="button" tabindex="0" aria-expanded="false" aria-controls="slotTopDataDetail" aria-label="台データの詳細を表示" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #ffd24c;border-radius:9px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
+                <div class="slot-top-data-heading" style="display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;">
                   <span style="font-size:9.5px;font-weight:900;color:#fde047;">📊 NIKKO十日市店 ${mach.no}番台｜S大工の順源</span>
                   <span id="slotTopDataCaret" style="font-size:9px;font-weight:900;color:#7dd3fc;">データ詳細 ▼</span>
                 </div>
-                <div style="display:grid;grid-template-columns:1.1fr 1.15fr 1fr auto;gap:4px;align-items:center;font-size:9.5px;font-weight:900;text-align:center;">
+                <div class="slot-top-data-metrics" style="display:grid;grid-template-columns:1.1fr 1.15fr 1fr auto;gap:4px;align-items:center;font-size:9.5px;font-weight:900;text-align:center;">
                   <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:#38bdf8;" id="slotDataG">${gSinceHit}G / 天井777</div>
                   <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:#fda4af;" id="slotDataHit">B:${bigCnt} R:${regCnt} AT:${atCnt}</div>
                   <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:${netMedals >= 0 ? '#5ef29d' : '#fda4af'};" id="slotDataDiff">${netMedals >= 0 ? '+' : ''}${netMedals}枚</div>
                   <canvas id="slotMiniSlump" width="54" height="18" style="border-radius:4px;border:1px solid #334155;background:#040712;display:block;"></canvas>
                 </div>
-                <div id="slotTopDataDetail" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.35);">
+                <div id="slotTopDataDetail" aria-hidden="true" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.35);">
                   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:5px;font-size:9.5px;text-align:center;" id="slotTopDataStats"></div>
                   <canvas id="slotTopSlumpCvs" width="310" height="66" style="width:100%;height:66px;border-radius:6px;border:1px solid #475569;background:#040712;display:block;"></canvas>
                 </div>
@@ -613,12 +613,12 @@
 
               <!-- 上部演出LCDモニター -->
               <div style="position:relative;">
-                <canvas id="slotLcdCanvas" width="330" height="98" style="width:100%;height:98px;border-radius:10px;background:#050816;border:2px solid #f59e0b;display:block;"></canvas>
+                <canvas id="slotLcdCanvas" width="330" height="98" aria-hidden="true" style="width:100%;height:98px;border-radius:10px;background:#050816;border:2px solid #f59e0b;display:block;"></canvas>
                 <div id="slotCutinHost" style="position:absolute;inset:0;pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;"></div>
               </div>
 
               <!-- 3D円筒ドラムリール -->
-              <canvas id="slot3dCanvas" width="330" height="126" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
+              <canvas id="slot3dCanvas" width="330" height="126" role="img" aria-label="3つの回転リール。回転中はタップで左から順番に停止できます。" aria-describedby="slotMsg" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
 
               <!-- 7セグメントLED & BETランプバー -->
               <div class="slot-bet-led-bar">
@@ -638,7 +638,7 @@
                     <span class="slot-seg-val pay" id="slotPaySeg">00</span>
                   </div>
                 </div>
-                <div id="slotMsg" style="font-size:10px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① サンドにお札投入 → ② レバーON!!</div>
+                <div id="slotMsg" role="status" aria-live="polite" aria-atomic="true" style="font-size:10px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① サンドにお札投入 → ② レバーON!!</div>
               </div>
 
               <!-- 実機パチスロ筐体操作盤: 左=MAX BET / 中左=赤玉レバー / 右=丸型凹み3連ストップボタン -->
@@ -658,9 +658,9 @@
                     <span class="slot-lever-tag" id="sLeverLbl">レバーON</span>
                   </button>
                   <div class="slot-stop-deck">
-                    <button class="slot-stop-btn" id="sStop0" type="button" disabled><span>左</span><small>STOP</small></button>
-                    <button class="slot-stop-btn" id="sStop1" type="button" disabled><span>中</span><small>STOP</small></button>
-                    <button class="slot-stop-btn" id="sStop2" type="button" disabled><span>右</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop0" type="button" aria-label="左リールを停止" disabled><span>左</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop1" type="button" aria-label="中リールを停止" disabled><span>中</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop2" type="button" aria-label="右リールを停止" disabled><span>右</span><small>STOP</small></button>
                   </div>
                 </div>
                 <div class="slot-hw-subbar">
@@ -674,7 +674,7 @@
 
           <div class="pc-split-side">
             <!-- NIKKO十日市店 紙幣識別サンドユニット (お札吸引演出!) -->
-            <div class="slot-sand-unit need-cash" id="slotSandUnit">
+            <section class="slot-sand-unit need-cash" id="slotSandUnit" role="group" aria-label="紙幣投入ユニット">
               <div class="sand-head-row">
                 <span class="sand-brand-tag"><span class="sand-led-dot"></span>NIKKO 紙幣識別サンド (46枚貸)</span>
                 <span style="font-size:9px;font-weight:900;color:#64748b;">5.6枚交換</span>
@@ -708,10 +708,10 @@
                 <button class="sand-insert-btn b5k" id="sBuy5kBtn" type="button">💵 ¥5,000<small>+230枚一括</small></button>
                 <button class="sand-insert-btn b10k" id="sBuy10kBtn" type="button">💰 ¥10,000<small>+460枚諭吉</small></button>
               </div>
-            </div>
+            </section>
 
             <!-- 操作ガイド & 台パン・ゴト -->
-            <div class="mg-card" style="gap:7px;padding:9px;">
+            <div class="mg-card" id="slotRulesCard" style="gap:7px;padding:9px;">
               <div class="pc-hotkey-bar" style="margin-top:0;">
                 <span><kbd>B</kbd> MAX BET</span>
                 <span><kbd>Space</kbd>/<kbd>W</kbd> レバーON</span>
@@ -768,7 +768,12 @@
         if (mini && Array.isArray(mach.slump)) drawSlumpSparkline(mini, mach.slump, false);
         const detail = document.getElementById('slotTopDataDetail');
         const caret = document.getElementById('slotTopDataCaret');
-        if (detail) detail.style.display = slotTopDataOpen ? 'block' : 'none';
+        const dataToggle = document.getElementById('slotTopDataBar');
+        if (detail) {
+          detail.style.display = slotTopDataOpen ? 'block' : 'none';
+          detail.setAttribute('aria-hidden', String(!slotTopDataOpen));
+        }
+        if (dataToggle) dataToggle.setAttribute('aria-expanded', String(slotTopDataOpen));
         if (caret) caret.textContent = slotTopDataOpen ? '閉じる ▲' : 'データ詳細 ▼';
         if (!slotTopDataOpen) return;
         const statsEl = document.getElementById('slotTopDataStats');
@@ -1978,23 +1983,23 @@
         const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
 
         body.innerHTML = `
-          <div class="pc-split-layout">
+          <div class="pc-split-layout race-screen-layout horse-race-layout">
             <div class="pc-split-main">
               <div class="race-stage-wrap">
-                <canvas id="horseCanvas" class="race-canvas" width="360" height="226" style="height:226px;border-color:#4ade80;"></canvas>
+                <canvas id="horseCanvas" role="img" aria-label="競馬レースの3D映像。画面上部にレース状況、右下にコース図を表示します。" class="race-canvas" width="360" height="226" style="height:226px;border-color:#4ade80;"></canvas>
                 <div class="race-speed-overlay" id="horseSpeedFx"></div>
                 <div class="race-yaji-layer" id="horseYajiLayer"></div>
                 <div id="horseDistHud" style="position:absolute;top:6px;left:6px;font-size:10px;font-weight:900;color:#fde047;background:rgba(4,10,22,0.78);border:1px solid rgba(253,224,71,0.35);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:6;">🏇 ${raceInfo.title} ${raceInfo.dist}</div>
                 <div class="race-ctrl-bar">
-                  <button class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="hVoiceBtn">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
-                  <button class="race-ctrl-pill" id="hCamBtn">${camLbl}</button>
-                  <button class="race-ctrl-pill" id="hSpdBtn">⏩${speedMult}×</button>
+                  <button type="button" class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="hVoiceBtn" aria-label="音声実況を切り替え" aria-pressed="${voiceOn}">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
+                  <button type="button" class="race-ctrl-pill" id="hCamBtn" aria-label="カメラアングルを切り替え">${camLbl}</button>
+                  <button type="button" class="race-ctrl-pill" id="hSpdBtn" aria-label="レース速度を切り替え">⏩${speedMult}×</button>
                 </div>
                 <canvas id="horseMiniMap" class="race-minimap" width="96" height="54"></canvas>
                 <div class="race-skill-banner" id="horseSkillBanner"><span id="horseSkillTxt">⚡ 固有スキル発動!!</span><span style="font-size:10px;color:#fef08a;">SPURT!</span></div>
               </div>
 
-              <div class="race-log" id="horseLog" style="font-size:11px;line-height:1.35;">🎙️ ${raceInfo.title}（${raceInfo.dist}・馬場:${raceInfo.cond}）本格2周レース！券種と馬を選んで発走しろ！</div>
+              <div class="race-log" id="horseLog" role="status" aria-live="polite" aria-atomic="true" style="font-size:11px;line-height:1.35;">🎙️ ${raceInfo.title}（${raceInfo.dist}・馬場:${raceInfo.cond}）本格2周レース！券種と馬を選んで発走しろ！</div>
 
               <div class="race-telemetry-card" id="horseTelemetry" style="${racing ? '' : 'display:none;'}">
                 <div class="race-battle-bar" id="horseBattleBar">
@@ -2028,21 +2033,21 @@
 
             <div class="pc-split-side">
               <div class="mg-card" id="horseBetCard" style="gap:6px;padding:8px;">
-                <div class="race-bet-tabs">
+                <div class="race-bet-tabs" role="group" aria-label="馬券の券種">
                   ${Object.entries(BET_META).map(([k, v]) => `
-                    <button class="race-bet-tab ${betType === k ? 'active' : ''}" data-htype="${k}" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:8px;opacity:0.85;">${v.desc}</span></button>
+                    <button type="button" class="race-bet-tab ${betType === k ? 'active' : ''}" data-htype="${k}" aria-pressed="${betType === k}" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:8px;opacity:0.85;">${v.desc}</span></button>
                   `).join('')}
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
+                <div class="race-ticket-summary" role="status" aria-live="polite" aria-atomic="true" style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
                   <span style="color:#86efac;">買い目: <strong>${picked.length ? picked.map(x => `${x + 1}番`).join(sep) : '未選択'}</strong></span>
                   <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍 → 的中¥${estPayout.toLocaleString()}!!` : `${meta.need}頭選択`}</span>
                 </div>
-                <div id="horseList" style="display:flex;flex-direction:column;gap:4px;"></div>
-                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
-                  ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
-                  <button class="mg-btn red" id="hBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
+                <div id="horseList" role="group" aria-label="出走馬を選択" style="display:flex;flex-direction:column;gap:4px;"></div>
+                <div class="race-stake-options" role="group" aria-label="馬券の購入金額" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+                  ${[500, 1000, 3000, 10000].map(v => `<button type="button" class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" aria-pressed="${betYen === v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+                  <button type="button" class="mg-btn red" id="hBetMaxBtn" aria-label="所持金から購入金額を最大にする" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
                 </div>
-                <button class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
+                <button type="button" class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
               </div>
             </div>
           </div>
@@ -2051,9 +2056,12 @@
         const list = body.querySelector('#horseList');
         horses.forEach((h, idx) => {
           const orderPos = picked.indexOf(idx);
-          const row = document.createElement('div');
+          const row = document.createElement('button');
+          row.type = 'button';
           row.className = 'racer-row' + (orderPos >= 0 ? ' picked' : '');
-          row.style.gridTemplateColumns = '24px 18px 1fr 52px 48px';
+          row.dataset.racerIndex = String(idx);
+          row.setAttribute('aria-pressed', String(orderPos >= 0));
+          row.style.gridTemplateColumns = '24px 18px minmax(0,1fr) 52px 48px';
           row.innerHTML = `
             <div class="gate-badge" style="background:${h.color};color:${h.tCol};">${h.gate}</div>
             <div style="font-size:12px;font-weight:900;color:${h.mark === '◎' ? '#f43f5e' : h.mark === '○' ? '#38bdf8' : '#fde047'};text-align:center;">${h.mark || '·'}</div>
@@ -2064,6 +2072,11 @@
             <div style="font-size:9.5px;color:#93c5fd;text-align:center;font-weight:800;">${h.style}</div>
             <div style="font-weight:900;color:#ffe285;text-align:right;font-size:11px;">${orderPos >= 0 && meta.ordered ? `${orderPos + 1}着` : `${h.odds.toFixed(1)}倍`}</div>
           `;
+          row.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            row.click();
+          });
           row.addEventListener('click', () => {
             if (racing) return;
             const need = BET_META[betType].need;
@@ -2072,6 +2085,8 @@
             else if (picked.length < need) picked.push(idx);
             else picked = [...picked.slice(1), idx];
             render();
+            const nextRow = body.querySelector('.racer-row[data-racer-index="' + idx + '"]');
+            if (nextRow) nextRow.focus({ preventScroll: true });
           });
           list.appendChild(row);
         });
@@ -2697,23 +2712,23 @@
         const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
 
         body.innerHTML = `
-          <div class="pc-split-layout">
+          <div class="pc-split-layout race-screen-layout boat-race-layout">
             <div class="pc-split-main">
               <div class="race-stage-wrap">
-                <canvas id="boatCanvas" class="race-canvas" width="360" height="226" style="height:226px;background:#082f49;border-color:#38bdf8;"></canvas>
+                <canvas id="boatCanvas" role="img" aria-label="競艇レースの3D映像。画面上部にレース状況、右下にコース図を表示します。" class="race-canvas" width="360" height="226" style="height:226px;background:#082f49;border-color:#38bdf8;"></canvas>
                 <div class="race-speed-overlay" id="boatSpeedFx"></div>
                 <div class="race-yaji-layer" id="boatYajiLayer"></div>
                 <div id="boatPhaseHud" style="position:absolute;top:6px;left:6px;font-size:10px;font-weight:900;color:#7dd3fc;background:rgba(4,10,22,0.78);border:1px solid rgba(56,189,248,0.38);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:6;">🚤 2周戦｜${formationLabel}</div>
                 <div class="race-ctrl-bar">
-                  <button class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="bVoiceBtn">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
-                  <button class="race-ctrl-pill" id="bCamBtn">${camLbl}</button>
-                  <button class="race-ctrl-pill" id="bSpdBtn">⏩${speedMult}×</button>
+                  <button type="button" class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="bVoiceBtn" aria-label="音声実況を切り替え" aria-pressed="${voiceOn}">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
+                  <button type="button" class="race-ctrl-pill" id="bCamBtn" aria-label="カメラアングルを切り替え">${camLbl}</button>
+                  <button type="button" class="race-ctrl-pill" id="bSpdBtn" aria-label="レース速度を切り替え">⏩${speedMult}×</button>
                 </div>
                 <canvas id="boatMiniMap" class="race-minimap" width="96" height="54"></canvas>
                 <div class="race-skill-banner" id="boatSkillBanner" style="background:linear-gradient(90deg,rgba(8,47,73,0.94),rgba(2,132,199,0.94),rgba(250,204,21,0.95));"><span id="boatSkillTxt">🌊 モンキーターン炸裂!!</span><span style="font-size:10px;color:#fef08a;">TURN!</span></div>
               </div>
 
-              <div class="race-log" id="boatLog" style="font-size:11px;line-height:1.35;">🎙️ 【${formationLabel}・2周レース】${windInfo.txt}！スロー逃げか、後方ダッシュのカドまくりか!?</div>
+              <div class="race-log" id="boatLog" role="status" aria-live="polite" aria-atomic="true" style="font-size:11px;line-height:1.35;">🎙️ 【${formationLabel}・2周レース】${windInfo.txt}！スロー逃げか、後方ダッシュのカドまくりか!?</div>
 
               <div class="race-telemetry-card" id="boatTelemetry" style="${racing ? '' : 'display:none;'}">
                 <div class="race-battle-bar" id="boatBattleBar">
@@ -2747,21 +2762,21 @@
 
             <div class="pc-split-side">
               <div class="mg-card" id="boatBetCard" style="gap:6px;padding:8px;">
-                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;">
+                <div class="race-bet-tabs boat-bet-tabs" role="group" aria-label="舟券の券種" style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;">
                   ${Object.entries(BET_META).map(([k, v]) => `
-                    <button class="race-bet-tab ${betType === k ? 'active' : ''}" data-btype="${k}" style="padding:5px 2px;font-size:9.8px;" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:7.5px;opacity:0.85;">${v.desc}</span></button>
+                    <button type="button" class="race-bet-tab ${betType === k ? 'active' : ''}" data-btype="${k}" aria-pressed="${betType === k}" style="padding:5px 2px;font-size:9.8px;" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:7.5px;opacity:0.85;">${v.desc}</span></button>
                   `).join('')}
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
+                <div class="race-ticket-summary" role="status" aria-live="polite" aria-atomic="true" style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
                   <span style="color:#7dd3fc;">買い目: <strong>${picked.length ? picked.map(x => x + 1).join(sep) : '未選択'}</strong></span>
                   <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍${estMult >= 10 ? '🔥万舟' : ''} → ¥${estPay.toLocaleString()}` : `${meta.need}艇選択`}</span>
                 </div>
-                <div id="boatList" style="display:flex;flex-direction:column;gap:4px;"></div>
-                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
-                  ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} bBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
-                  <button class="mg-btn red" id="bBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
+                <div id="boatList" role="group" aria-label="出走艇を選択" style="display:flex;flex-direction:column;gap:4px;"></div>
+                <div class="race-stake-options" role="group" aria-label="舟券の購入金額" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+                  ${[500, 1000, 3000, 10000].map(v => `<button type="button" class="mg-btn ${betYen === v ? 'cyan' : 'dark'} bBetBtn" data-v="${v}" aria-pressed="${betYen === v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+                  <button type="button" class="mg-btn red" id="bBetMaxBtn" aria-label="所持金から購入金額を最大にする" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
                 </div>
-                <button class="mg-btn cyan" id="boatStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🌊 ${meta.label} 舟券購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
+                <button type="button" class="mg-btn cyan" id="boatStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🌊 ${meta.label} 舟券購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
               </div>
             </div>
           </div>
@@ -2770,9 +2785,12 @@
         const list = body.querySelector('#boatList');
         boats.forEach((bt, idx) => {
           const orderPos = picked.indexOf(idx);
-          const row = document.createElement('div');
+          const row = document.createElement('button');
+          row.type = 'button';
           row.className = 'racer-row' + (orderPos >= 0 ? ' picked' : '');
-          row.style.gridTemplateColumns = '24px 1fr 76px 46px';
+          row.dataset.racerIndex = String(idx);
+          row.setAttribute('aria-pressed', String(orderPos >= 0));
+          row.style.gridTemplateColumns = '24px minmax(0,1fr) 76px 46px';
           row.innerHTML = `
             <div class="gate-badge" style="background:${bt.color};color:${bt.tCol};">${bt.lane}</div>
             <div style="min-width:0;">
@@ -2782,6 +2800,11 @@
             <div style="font-size:9.5px;color:${bt.isDash ? '#fca5a5' : '#cbd5e1'};text-align:center;font-weight:900;">${bt.approach}</div>
             <div style="font-weight:900;color:#ffe285;text-align:right;font-size:11px;">${orderPos >= 0 && meta.ordered ? `${orderPos + 1}着` : `${bt.odds.toFixed(1)}倍`}</div>
           `;
+          row.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            row.click();
+          });
           row.addEventListener('click', () => {
             if (racing) return;
             const maxP = BET_META[betType].need;
@@ -2790,6 +2813,8 @@
             else if (picked.length < maxP) picked.push(idx);
             else picked = [...picked.slice(1), idx];
             render();
+            const nextRow = body.querySelector('.racer-row[data-racer-index="' + idx + '"]');
+            if (nextRow) nextRow.focus({ preventScroll: true });
           });
           list.appendChild(row);
         });
@@ -3409,12 +3434,13 @@
       return tot;
     };
     const FACE_ART = { J: '🤴', Q: '👸', K: '👑', A: '✦' };
+    const SUIT_NAMES = { '♠': 'スペード', '♥': 'ハート', '♦': 'ダイヤ', '♣': 'クラブ' };
     const cardHtml = (c, hidden = false) => hidden
-      ? `<div class="playing-card back">🌹</div>`
-      : `<div class="playing-card ${c.isRed ? 'red' : ''}">
-           <span class="pc-corner tl">${c.rank}<br>${c.suit}</span>
-           <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}">${FACE_ART[c.rank] || c.suit}</span>
-           <span class="pc-corner br">${c.rank}<br>${c.suit}</span>
+      ? `<div class="playing-card back" role="img" aria-label="伏せられたカード"><span aria-hidden="true">🌹</span></div>`
+      : `<div class="playing-card ${c.isRed ? 'red' : ''}" role="img" aria-label="${SUIT_NAMES[c.suit]}の${c.rank}">
+           <span class="pc-corner tl" aria-hidden="true">${c.rank}<br>${c.suit}</span>
+           <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}" aria-hidden="true">${FACE_ART[c.rank] || c.suit}</span>
+           <span class="pc-corner br" aria-hidden="true">${c.rank}<br>${c.suit}</span>
          </div>`;
 
     let poker3d = null;
@@ -3841,17 +3867,18 @@
         stopPkLoop();
         const lockTabs = bjState === 'playing' || pkPhase === 'dealing' || pkPhase === 'choose' || pkPhase === 'drawing';
         body.innerHTML = `
-          <div class="mg-row3">
-            <button class="mg-btn ${tab === 'poker' ? 'gold' : 'dark'}" id="casTabPoker" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>🍄 3Dポーカー</button>
-            <button class="mg-btn ${tab === 'bj' ? 'red' : 'dark'}" id="casTabBj" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>🃏 BJ</button>
-            <button class="mg-btn ${tab === 'bac' ? 'red' : 'dark'}" id="casTabBac" style="padding:7px 2px;font-size:10.5px;" ${lockTabs ? 'disabled' : ''}>💎 バカラ</button>
+          <div class="mg-row3 casino-game-tabs" role="group" aria-label="黒薔薇カジノのゲーム">
+            <button class="mg-btn casino-game-tab ${tab === 'poker' ? 'gold' : 'dark'}" id="casTabPoker" aria-pressed="${tab === 'poker'}" ${lockTabs ? 'disabled' : ''}>🍄 3Dポーカー</button>
+            <button class="mg-btn casino-game-tab ${tab === 'bj' ? 'red' : 'dark'}" id="casTabBj" aria-pressed="${tab === 'bj'}" ${lockTabs ? 'disabled' : ''}>🃏 ブラックジャック</button>
+            <button class="mg-btn casino-game-tab ${tab === 'bac' ? 'red' : 'dark'}" id="casTabBac" aria-pressed="${tab === 'bac'}" ${lockTabs ? 'disabled' : ''}>💎 バカラ</button>
           </div>
+          <div class="casino-game-panel" id="casinoGamePanel">
           ${tab === 'poker' ? `
             <div class="pc-split-layout">
               <div class="pc-split-main">
                 <div class="poker3d-stage ds-poker" id="pokerStageWrap">
-                  <canvas id="poker3dCanvas" width="350" height="252"></canvas>
-                  <canvas id="pokerFaceCanvas" width="350" height="252" style="cursor:pointer;"></canvas>
+                  <canvas id="poker3dCanvas" width="350" height="252" role="img" aria-label="3Dポーカーのカードテーブル"></canvas>
+                  <canvas id="pokerFaceCanvas" width="350" height="252" aria-hidden="true" style="cursor:pointer;"></canvas>
                   <div class="ds-paytable" aria-label="配当表">
                     ${[[5,'⭐⭐⭐⭐⭐',16],[4,'⭐⭐⭐⭐',8],[3,'⭐⭐⭐🍄🍄',6],[2,'⭐⭐⭐',4],[1,'⭐⭐🍄🍄',3],[0,'⭐⭐',2]].map(([n,icons,mult]) =>
                       `<div class="ds-pay-row"><span class="ds-pay-icons">${icons}</span><strong>${mult}</strong></div>`).join('')}
@@ -3863,7 +3890,7 @@
                   </div>
                   <div class="ds-felt-emblem">🌹</div>
                 </div>
-                <div class="race-log" id="casinoLog">${pkStatus}</div>
+                <div class="race-log casino-log" id="casinoLog" role="status" aria-live="polite" aria-atomic="true">${pkStatus}</div>
                 <div class="pc-hotkey-bar">
                   <span><kbd>1</kbd>-<kbd>5</kbd> 交換選択</span>
                   <span><kbd>R</kbd> レイズ</span>
@@ -3877,7 +3904,7 @@
                     <span style="color:#86efac;">強さ: 👑＞⭐＞🍄＞🌺＞🌙＞☁️</span>
                   </div>
                   <div class="mg-row4">
-                    ${[500, 1000, 5000, 10000].map(v => `<button class="mg-btn ${pkCoinUnit === v ? 'gold' : 'dark'} pkUnitBtn" data-v="${v}" style="padding:5px 2px;font-size:10px;" ${lockTabs ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+                    ${[500, 1000, 5000, 10000].map(v => `<button class="mg-btn ${pkCoinUnit === v ? 'gold' : 'dark'} pkUnitBtn" data-v="${v}" aria-pressed="${pkCoinUnit === v}" style="padding:5px 2px;font-size:10px;" ${lockTabs ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
                   </div>
                 </div>
                 <div class="poker-paytable">
@@ -3890,18 +3917,38 @@
           ` : `
             <div class="mg-card">
               <div style="font-size:11px;font-weight:800;color:#fda4af;">賭け金レート選択</div>
-              <div class="mg-row4">
-                ${[5000, 10000, 30000, 100000].map(v => `<button class="mg-btn ${betYen === v ? 'gold' : 'dark'} casBetBtn" data-v="${v}" ${lockTabs ? 'disabled' : ''}>¥${v / 1000}k</button>`).join('')}
+              <div class="mg-row4 casino-rate-options" role="group" aria-label="賭け金レート選択">
+                ${[1000, 5000, 10000, 30000, 100000].map(v => `<button class="mg-btn ${betYen === v ? 'gold' : 'dark'} casBetBtn" data-v="${v}" aria-pressed="${betYen === v}" ${lockTabs ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
               </div>
             </div>
             <div class="casino-table" id="casinoTable"></div>
-            <div class="race-log" id="casinoLog">${statusMsg}</div>
+            <div class="race-log casino-log" id="casinoLog" role="status" aria-live="polite" aria-atomic="true">${statusMsg}</div>
           `}
+          </div>
         `;
 
-        body.querySelector('#casTabPoker').addEventListener('click', () => { tab = 'poker'; syncCasinoBgm(); render(); });
-        body.querySelector('#casTabBj').addEventListener('click', () => { tab = 'bj'; syncCasinoBgm(); render(); });
-        body.querySelector('#casTabBac').addEventListener('click', () => { tab = 'bac'; syncCasinoBgm(); render(); });
+        const bindCasinoTab = (selector, nextTab) => {
+          const button = body.querySelector(selector);
+          if (!button) return;
+          const activate = () => {
+            tab = nextTab;
+            syncCasinoBgm();
+            render();
+            const activeTab = body.querySelector(selector);
+            if (activeTab) {
+              try { activeTab.focus({ preventScroll: true }); } catch (_) { activeTab.focus(); }
+            }
+          };
+          button.addEventListener('click', activate);
+          button.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            activate();
+          });
+        };
+        bindCasinoTab('#casTabPoker', 'poker');
+        bindCasinoTab('#casTabBj', 'bj');
+        bindCasinoTab('#casTabBac', 'bac');
 
         if (tab === 'poker') {
           body.querySelectorAll('.pkUnitBtn').forEach(b => b.addEventListener('click', () => {
@@ -3937,10 +3984,14 @@
         if (tab === 'bj') {
           const dScore = bjState === 'playing' && dHand.length ? `${dHand[0].bjVal} + ?` : bjTotal(dHand);
           tbl.innerHTML = `
-            <div style="font-size:11px;font-weight:900;color:#fde68a;">ディーラー (${dHand.length ? dScore : '-'})</div>
-            <div class="card-hand">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
-            <div style="font-size:11px;font-weight:900;color:#6ee7b7;">順ちゃん (${pHand.length ? bjTotal(pHand) : '-'})</div>
-            <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
+            <section class="casino-hand-section">
+              <div class="casino-hand-label dealer">ディーラー <span>(${dHand.length ? dScore : '-'})</span></div>
+              <div class="card-hand" role="group" aria-label="ディーラーの手札">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
+            </section>
+            <section class="casino-hand-section">
+              <div class="casino-hand-label player">順ちゃん <span>(${pHand.length ? bjTotal(pHand) : '-'})</span></div>
+              <div class="card-hand" role="group" aria-label="プレイヤーの手札">${pHand.map(c => cardHtml(c)).join('')}</div>
+            </section>
             ${bjState === 'playing' ? `<div style="font-size:10.5px;color:#bae6fd;text-align:center;">💡 ${(() => {
               const tot = bjTotal(pHand);
               if (tot >= 17) return '17以上はスタンドが基本。';
@@ -3981,21 +4032,22 @@
           }
         } else {
           tbl.innerHTML = `
-            <div style="font-size:11px;font-weight:900;color:#fde68a;text-align:center;">💎 バカラ (9に近い方が勝ち！)</div>
-            <div class="mg-row2">
-              <div>
-                <div style="font-size:10.5px;color:#93c5fd;font-weight:900;margin-bottom:4px;">PLAYER (${pHand.length ? pHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</div>
-                <div class="card-hand">${pHand.map(c => cardHtml(c)).join('')}</div>
-              </div>
-              <div>
-                <div style="font-size:10.5px;color:#fda4af;font-weight:900;margin-bottom:4px;">BANKER (${dHand.length ? dHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</div>
-                <div class="card-hand">${dHand.map(c => cardHtml(c)).join('')}</div>
-              </div>
+            <div class="casino-table-title">💎 バカラ <span>9に近い方が勝ち</span></div>
+            <div class="mg-row2 casino-baccarat-hands">
+              <section class="casino-hand-section player-side">
+                <div class="casino-hand-label player">PLAYER <span>(${pHand.length ? pHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</span></div>
+                <div class="card-hand" role="group" aria-label="PLAYERの手札">${pHand.map(c => cardHtml(c)).join('')}</div>
+              </section>
+              <section class="casino-hand-section banker-side">
+                <div class="casino-hand-label dealer">BANKER <span>(${dHand.length ? dHand.reduce((a, c) => a + c.bacVal, 0) % 10 : '-'})</span></div>
+                <div class="card-hand" role="group" aria-label="BANKERの手札">${dHand.map(c => cardHtml(c)).join('')}</div>
+              </section>
             </div>
-            <div class="mg-row3">
-              <button class="mg-btn cyan" id="bacPlayerBtn">PLAYER<br><small>2.0倍</small></button>
-              <button class="mg-btn gold" id="bacTieBtn">TIE<br><small>8.0倍</small></button>
-              <button class="mg-btn red" id="bacBankerBtn">BANKER<br><small>1.95倍</small></button>
+            <div class="casino-bet-caption">ベット先を選択</div>
+            <div class="mg-row3 casino-baccarat-bets">
+              <button class="mg-btn cyan" id="bacPlayerBtn" aria-label="PLAYERに賭ける、配当2倍">PLAYER<br><small>2.0倍</small></button>
+              <button class="mg-btn gold" id="bacTieBtn" aria-label="TIEに賭ける、配当8倍">TIE<br><small>8.0倍</small></button>
+              <button class="mg-btn red" id="bacBankerBtn" aria-label="BANKERに賭ける、配当1.95倍">BANKER<br><small>1.95倍</small></button>
             </div>
           `;
           const playBac = (side) => {
