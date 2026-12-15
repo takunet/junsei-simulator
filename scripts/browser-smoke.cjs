@@ -106,6 +106,89 @@ const server = http.createServer((req, res) => {
       'settings panel should not overflow horizontally at 360px');
     await page.evaluate(() => window.__JUN_CORE.closeDrawer());
 
+    // Facility dialog accessibility: labeled modal, initial focus, Escape, and focus return.
+    await page.evaluate(() => {
+      document.querySelector('#titleNewGameBtn').focus();
+      window.__JUN_RPG.openSubView('アクセシビリティ検証施設', body => {
+        body.innerHTML = '<div class="mg-card"><strong>表示テスト</strong><div class="mg-row4">' +
+          '<button class="mg-btn dark">項目 A</button><button class="mg-btn dark">項目 B</button>' +
+          '<button class="mg-btn dark">項目 C</button><button class="mg-btn dark">項目 D</button></div></div>';
+      });
+    });
+    await page.waitForFunction(() => document.activeElement?.id === 'subViewTitle');
+    const dialogState = await page.evaluate(() => {
+      const view = document.querySelector('#rpgSubView');
+      const title = document.querySelector('#subViewTitle');
+      const back = document.querySelector('#subViewBackBtn');
+      const body = document.querySelector('#subViewBody');
+      return {
+        role: view.getAttribute('role'),
+        modal: view.getAttribute('aria-modal'),
+        labelledBy: view.getAttribute('aria-labelledby'),
+        titleRole: title.getAttribute('role'),
+        focusId: document.activeElement.id,
+        backHeight: parseFloat(getComputedStyle(back).minHeight),
+        bodyWidth: body.clientWidth,
+        bodyScrollWidth: body.scrollWidth
+      };
+    });
+    assert.equal(dialogState.role, 'dialog', 'facility view should expose dialog semantics');
+    assert.equal(dialogState.modal, 'true', 'facility view should be modal');
+    assert.equal(dialogState.labelledBy, 'subViewTitle', 'facility dialog should have an accessible name');
+    assert.equal(dialogState.titleRole, 'heading', 'facility title should be exposed as a heading');
+    assert.equal(dialogState.focusId, 'subViewTitle', 'opening a facility should move focus to its heading');
+    assert.ok(dialogState.backHeight >= 44, 'facility return action should meet the touch target');
+    assert.ok(dialogState.bodyScrollWidth <= dialogState.bodyWidth + 2, 'facility content should fit narrow screens');
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => !document.querySelector('#rpgSubView').classList.contains('open'));
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'titleNewGameBtn',
+      'closing a facility should restore focus to its opener');
+
+    // Exercise the real game-center screen and its five compact activity tabs at 360px.
+    await page.evaluate(() => window.__JUN_CENTER.openCenter());
+    await page.waitForSelector('#centerCanvas', { state: 'attached' });
+    const centerMetrics = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const tabs = Array.from(body.querySelectorAll('.gcTabBtn'));
+      const canvas = body.querySelector('#centerCanvas');
+      return {
+        tabCount: tabs.length,
+        tabHeights: tabs.map(el => parseFloat(getComputedStyle(el).minHeight)),
+        bodyWidth: body.clientWidth,
+        bodyScrollWidth: body.scrollWidth,
+        canvasWidth: canvas.getBoundingClientRect().width,
+        innerWidth: body.clientWidth
+      };
+    });
+    assert.equal(centerMetrics.tabCount, 5, 'game center should retain all five activity tabs');
+    assert.ok(centerMetrics.tabHeights.every(height => height >= 44), 'game center tabs should be touch friendly');
+    assert.ok(centerMetrics.bodyScrollWidth <= centerMetrics.bodyWidth + 2, 'game center should not overflow at 360px');
+    assert.ok(centerMetrics.canvasWidth <= centerMetrics.innerWidth + 2, 'game center canvas should fit its viewport');
+    await page.evaluate(() => window.__JUN_RPG.closeSubView());
+
+    // Exercise the real pachinko/slot floor selector and its responsive machine grid.
+    await page.evaluate(() => window.__JUN_GAMBLE.openParlorHall('pachi'));
+    await page.waitForSelector('#parlorGrid', { state: 'attached' });
+    const parlorMetrics = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const grid = body.querySelector('#parlorGrid');
+      const tabs = body.querySelectorAll('#tabPachiFloor, #tabSlotFloor');
+      const cards = grid.children;
+      return {
+        tabCount: tabs.length,
+        cardCount: cards.length,
+        bodyWidth: body.clientWidth,
+        bodyScrollWidth: body.scrollWidth,
+        gridWidth: grid.clientWidth,
+        gridScrollWidth: grid.scrollWidth
+      };
+    });
+    assert.equal(parlorMetrics.tabCount, 2, 'parlor should retain both machine-floor tabs');
+    assert.equal(parlorMetrics.cardCount, 6, 'parlor should render six machines on the selected floor');
+    assert.ok(parlorMetrics.bodyScrollWidth <= parlorMetrics.bodyWidth + 2, 'parlor floor should not overflow at 360px');
+    assert.ok(parlorMetrics.gridScrollWidth <= parlorMetrics.gridWidth + 2, 'parlor machine grid should fit its container');
+    await page.evaluate(() => window.__JUN_RPG.closeSubView());
+
     await page.setViewportSize({ width: 1365, height: 900 });
 
 
