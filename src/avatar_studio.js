@@ -139,9 +139,9 @@
     return Object.assign({ ...DEFAULT_AVATAR }, s.avatar);
   }
 
-  // Full-body cute Animal-Crossing-proportioned SVG renderer (Head + Outfit + Legs + Socks + Shoes!)
-  function renderFullBodySVG(av, mood = 'normal', width = 120, height = 160, facing = 0) {
-    const preview = window.__JUN_WALKER?.portrait(av, mood, width, height, facing);
+  // Wardrobe uses the same figure as the street, with the original SVG as a fallback.
+  function renderFullBodySVG(av, mood = 'normal', width = 120, height = 160, facing = 0, action = 'idle') {
+    const preview = window.__JUN_WALKER?.portrait(av, mood, width, height, facing, action);
     if (preview) return preview;
     const a = Object.assign({ ...DEFAULT_AVATAR }, av || {});
     const sockL = a.sockColor === 'mismatch' ? '#ef4444' : a.sockColor;
@@ -302,8 +302,11 @@
       { key: 'low',  label: 'ボトムと靴' },
       { key: 'pre',  label: 'コーデ集' }
     ];
-    let curTab = 'hair', facing = 0;
+    let curTab = 'hair', facing = 0, action = 'idle';
     const directions = ['正面', '右向き', '後ろ姿', '左向き'];
+    const poses = [['idle','立つ'],['walk','歩く'],['run','走る'],['sit','座る'],
+      ['food','食事'],['phone','スマホを見る'],['rest','横になる']];
+    const preview = () => renderFullBodySVG(s.avatar,'normal',158,217,facing,action);
 
     rpg.openSubView('順ちゃんの着替え', (body) => {
       const render = (focusSelector) => {
@@ -338,10 +341,20 @@
 
         body.innerHTML = `
           <div class="av-stage">
-            <div class="av-preview-bob">${renderFullBodySVG(curAv, 'normal', 112, 148, facing)}</div>
-            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+            <div class="av-preview-bob" style="flex:0 1 clamp(108px,37vw,158px);min-width:0;animation:none;
+              display:grid;place-items:center;border-radius:10px;background:radial-gradient(ellipse at 48% 24%,#82928d,#40565e 56%,#1b343e);
+              box-shadow:inset 0 0 0 1px #ffffff28;overflow:hidden">
+              <div id="avModel" style="line-height:0;width:100%;display:flex;justify-content:center">${preview()}</div>
+            </div>
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
               <div style="font-size:13px;font-weight:700">コーデ確認 <span id="avFacing" aria-live="polite"
                 style="font-size:11px;color:#abead9">${directions[facing]}</span></div>
+              <div id="avPoseControl" style="display:grid;gap:3px;">
+                <label for="avPoseSelect" style="font-size:11px;color:#c3dadc">ポーズ見本</label>
+                <select id="avPoseSelect" style="width:100%;min-height:44px;border-radius:8px;background:#203c46;color:#eefdf4;border:1px solid #8bbbaf;font-size:16px;padding:3px 6px">
+                  ${poses.map(([id,label])=>`<option value="${id}" ${id===action?'selected':''}>${label}</option>`).join('')}
+                </select>
+              </div>
               <button class="mg-btn dark" id="avRotateBtn">
                 <svg role="presentation" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
                   fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
@@ -359,11 +372,19 @@
         `;
 
         const rotate = body.querySelector('#avRotateBtn');
+        const renderPreview = () => {
+          body.querySelector('#avModel').innerHTML = preview();
+          body.querySelector('#avFacing').textContent = directions[facing];
+        };
         if (!window.__JUN_WALKER) rotate.hidden = true;
+        if (!window.__JUN_WALKER?.drawPosed) body.querySelector('#avPoseControl').style.display = 'none';
         rotate.addEventListener('click', () => {
           facing = (facing + 1) % directions.length;
-          body.querySelector('.av-preview-bob').innerHTML = renderFullBodySVG(s.avatar, 'normal', 112, 148, facing);
-          body.querySelector('#avFacing').textContent = directions[facing];
+          renderPreview();
+        });
+        body.querySelector('#avPoseSelect').addEventListener('change', e => {
+          action = e.currentTarget.value;
+          renderPreview();
         });
         body.querySelectorAll('.av-tab').forEach(b => b.addEventListener('click', () => {
           curTab = b.dataset.k;

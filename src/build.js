@@ -9,6 +9,10 @@ const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
 const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
 const mapCss = fs.readFileSync(path.join(SRC, 'onomichi_map.css'), 'utf8');
 const portCss = fs.readFileSync(path.join(SRC, 'port_days.css'), 'utf8');
+const apartmentCss = fs.readFileSync(path.join(SRC, 'onomichi_apartment.css'), 'utf8');
+const marketCss = fs.readFileSync(path.join(SRC, 'onomichi_market.css'), 'utf8');
+const apartmentJs = fs.readFileSync(path.join(SRC, 'onomichi_apartment.js'), 'utf8');
+const marketJs = fs.readFileSync(path.join(SRC, 'onomichi_market.js'), 'utf8');
 const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
@@ -39,7 +43,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${apartmentCss}\n${marketCss}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
@@ -379,7 +383,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${portDaysJs}\n\n${mapJs}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${portDaysJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
