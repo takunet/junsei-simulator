@@ -42,6 +42,40 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#town3dCanvas').count(), 1, 'town 3D canvas should exist');
     assert.equal(await page.locator('#hamburgerOpenBtn').count(), 1, 'main menu entry should exist');
 
+    // Shared design system: theme tokens, touch sizes and narrow-screen containment.
+    await page.setViewportSize({ width: 360, height: 740 });
+    const uiMetrics = await page.evaluate(() => {
+      const root = getComputedStyle(document.documentElement);
+      const title = document.querySelector('#titleNewGameBtn');
+      const nav = document.querySelector('.rpg-nav-btn');
+      const subBack = document.querySelector('.sub-back-btn');
+      const probe = document.createElement('button');
+      probe.className = 'action-pill';
+      probe.textContent = 'probe';
+      document.querySelector('#app').appendChild(probe);
+      const actionHeight = getComputedStyle(probe).minHeight;
+      probe.remove();
+      return {
+        surface: root.getPropertyValue('--ui-surface-raised').trim(),
+        titleHeight: parseFloat(getComputedStyle(title).minHeight),
+        navHeight: parseFloat(getComputedStyle(nav).minHeight),
+        subBackHeight: parseFloat(getComputedStyle(subBack).minHeight),
+        actionHeight: parseFloat(actionHeight),
+        screenWidth: document.querySelector('#titleScreen').clientWidth,
+        screenScrollWidth: document.querySelector('#titleScreen').scrollWidth
+      };
+    });
+    assert.ok(uiMetrics.surface, 'shared design tokens should load');
+    assert.ok(uiMetrics.titleHeight >= 52, 'title primary action should meet touch target');
+    assert.ok(uiMetrics.navHeight >= 48, 'bottom navigation should meet touch target');
+    assert.ok(uiMetrics.subBackHeight >= 44, 'subview back control should meet touch target');
+    assert.ok(uiMetrics.actionHeight >= 44, 'drawer actions should meet touch target');
+    assert.ok(uiMetrics.screenScrollWidth <= uiMetrics.screenWidth + 2,
+      'title screen should not overflow horizontally at 360px');
+
+    await page.setViewportSize({ width: 1365, height: 900 });
+
+
     await page.waitForFunction(() => {
       const core = window.__JUN_CORE;
       return core && typeof core.saveToSlot === 'function' &&
