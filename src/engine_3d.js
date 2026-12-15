@@ -1800,12 +1800,12 @@
       gl.bindTexture(gl.TEXTURE_2D,tex);
       gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,n,n,0,gl.RGB,gl.UNSIGNED_BYTE,rgb);
       gl.generateMipmap(gl.TEXTURE_2D);
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_NEAREST);
       return tex;
     }
     const pattern=L && L.uEye ? patternTexture() : null;
     const uvVbo=pattern ? gl.createBuffer() : null;
-    const surfaceUV=new Float32Array(24000*2);
+
 
     // Parametric stadium oval geometry (counter-clockwise, Home Straight along +Z moving +X!)
     const HALF_STR = 26.0;
@@ -1866,6 +1866,8 @@
       }
       return { x, z, yaw, bank, turnStrength, section, lapNum, mod };
     }
+
+    if (!gl || !L) return { sampleHorseOval, render() {}, destroy() {} };
 
     const staticBuf = [];
     // Wide outer stadium park ground & infield emerald turf base
@@ -1982,10 +1984,87 @@
     pushBox(staticBuf,START_X,3.88,30.4,.695,.695,.28,[.96,.737,.264]);
     pushBox(staticBuf,START_X,4.64,30.4,1.17,.211,.76,[.22,.25,.27]);
 
-    const staticMesh = new Float32Array(staticBuf);
+    // Bin the immutable track triangles by world position. Conservative
+    // bounds keep everything seen by the camera, including edge-crossing
+    // branches and rails. A single indexed draw submits only visible tiles.
+    const tiles = new Map();
+    const trackVertices = staticBuf.length/10;
+    const visibleTrack = gl ? new Uint16Array(trackVertices) : null;
     const staticVbo = gl ? gl.createBuffer() : null;
+    const trackIbo = gl ? gl.createBuffer() : null;
     const dynVbo = gl ? gl.createBuffer() : null;
-    if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, staticVbo); gl.bufferData(gl.ARRAY_BUFFER, staticMesh, gl.STATIC_DRAW); }
+    const gateVbo = gl ? gl.createBuffer() : null;
+    if (gl) {
+      // Hash the exact float32 bits sent to WebGL, without one string or
+      // array allocation per input vertex when a bet redraws this canvas.
+      const source=new Float32Array(staticBuf);
+      const bits=new Uint32Array(source.buffer);
+      const unique=new Float32Array(source.length);
+      const packed=new Uint32Array(unique.buffer);
+      const slots=new Uint32Array(2**Math.ceil(Math.log2(trackVertices*2)));
+      const mask=slots.length-1;
+      let uniqueCount=0;
+      function vertexIndex(at) {
+        let hash=2166136261;
+        for (let k=0;k<10;k++) hash=Math.imul(hash^bits[at+k],16777619);
+        let cell=(hash^(hash>>>16)) & mask;
+        while (slots[cell]) {
+          const index=slots[cell]-1;
+          let k=0;
+          while (k<10 && packed[index*10+k]===bits[at+k]) k++;
+          if (k===10) return index;
+          cell=(cell+1)&mask;
+        }
+        const index=uniqueCount++;
+        slots[cell]=index+1;
+        for (let k=0;k<10;k++) packed[index*10+k]=bits[at+k];
+        return index;
+      }
+      for (let i=0;i<trackVertices;i+=3) {
+        const a=i*10, b=a+10, c=a+20;
+        const tx=Math.floor((staticBuf[a]+staticBuf[b]+staticBuf[c])/24);
+        const tz=Math.floor((staticBuf[a+2]+staticBuf[b+2]+staticBuf[c+2])/24);
+        const key=tx*1024+tz;
+        let tile=tiles.get(key);
+        if (!tile) {
+          tile={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity],indices:[],visible:false};
+          tiles.set(key,tile);
+        }
+        for (let k=0;k<3;k++) {
+          tile.lo[k]=Math.min(tile.lo[k],staticBuf[a+k],staticBuf[b+k],staticBuf[c+k]);
+          tile.hi[k]=Math.max(tile.hi[k],staticBuf[a+k],staticBuf[b+k],staticBuf[c+k]);
+        }
+        tile.indices.push(vertexIndex(a),vertexIndex(b),vertexIndex(c));
+      }
+      for (const tile of tiles.values()) tile.indices=Uint16Array.from(tile.indices);
+      gl.bindBuffer(gl.ARRAY_BUFFER,staticVbo);
+      gl.bufferData(gl.ARRAY_BUFFER,unique.subarray(0,uniqueCount*10),gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,trackIbo);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,visibleTrack.byteLength,gl.DYNAMIC_DRAW);
+      staticBuf.length=0;
+    }
+    let trackVisibleCount=0;
+    function drawTrackMesh(mvp) {
+      let change=false;
+      for (const tile of tiles.values()) {
+        const visible=!offscreen(mvp,tile.lo,tile.hi);
+        if (visible!==tile.visible) {
+          tile.visible=visible;
+          change=true;
+        }
+      }
+      bindVbo(gl,L,staticVbo);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,trackIbo);
+      if (change) {
+        trackVisibleCount=0;
+        for (const tile of tiles.values()) if (tile.visible) {
+          visibleTrack.set(tile.indices,trackVisibleCount);
+          trackVisibleCount+=tile.indices.length;
+        }
+        gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,visibleTrack.subarray(0,trackVisibleCount));
+      }
+      if (trackVisibleCount) gl.drawElements(gl.TRIANGLES,trackVisibleCount,gl.UNSIGNED_SHORT,0);
+    }
 
     // Gate helmet / racing silk colors (JRA authentic 1-6 gate hues + contrasting jockey sash!)
     const SILK_MAIN = [[0.96,0.97,0.99],[0.14,0.16,0.22],[0.94,0.20,0.24],[0.18,0.48,0.98],[0.96,0.80,0.14],[0.16,0.78,0.34]];
@@ -2003,6 +2082,7 @@
     const rigVbo = gl ? gl.createBuffer() : null;
     const rigIbo = gl ? gl.createBuffer() : null;
     const rig = new Float32Array(24000 * 10);
+    const surfaceUV=new Float32Array(24000*2);
     const faces = new Uint16Array(24000 * 6);
     const circles = Array.from({ length: 17 }, (_, n) => Array.from({ length:n }, (_, j) =>
       [Math.cos(j*2*Math.PI/n), Math.sin(j*2*Math.PI/n)]));
@@ -2297,8 +2377,7 @@
       }
     }
 
-    function racehorse(horse, i, selected, racing, time, detailed) {
-      const pt=sampleHorseOval(Math.max(0,horse.pos),i,horse.laneOffset || 0);
+    function racehorse(horse, pt, i, selected, racing, time, detailed) {
       originX=pt.x; originZ=pt.z; cosYaw=Math.cos(pt.yaw); sinYaw=Math.sin(pt.yaw);
       const drive=racing ? Math.min(1,(horse.curSpeed || 0)/1.4) : 0;
       const phase=horse.phase || 0;
@@ -2351,11 +2430,36 @@
       }
     }
 
+    const clodMesh=[];
+    let gatePosition, gateState, gateCount=0;
+    function buildGate(dyn,shift,gateOpen) {
+      const frame=[.105,.209,.216], rail=[.72,.75,.69];
+      pushBox(dyn,START_X,2.95,25.05+shift,2.26,.159,7.96,frame);
+      const angle=gateOpen*1.45;
+      for (let g=0;g<=6;g++) {
+        const z=R_INNER+.71+g*1.28+shift;
+        for (const side of sides) {
+          pushBox(dyn,START_X+side*1.03,1.48,z,.071,2.96,.089,frame);
+        }
+        pushBox(dyn,START_X,.659,z,2.11,.936,.055,frame);
+        if (g===6) continue;
+        pushBox(dyn,START_X+1.143,2.944,z+.64,.038,.138,1.115,SILK_MAIN[g]);
+        for(const side of sides) {
+          const x=START_X+1.065+Math.sin(angle)*.315;
+          const mid=z+.64+side*(.64-.315*Math.cos(angle));
+          const yaw=side*angle;
+          pushRotBox(dyn,x,.521,mid,.052,.718,.615,yaw,0,frame);
+          for(let j=0;j<3;j++) pushRotBox(dyn,x,.9+j*.214,mid,.048,.036,.611,yaw,0,rail);
+          pushBox(dyn,x+.317*Math.sin(angle),.864,mid-side*.307*Math.cos(angle),.05,.973,.047,rail);
+        }
+      }
+    }
+
     return {
       sampleHorseOval,
       destroy() {
         if (pattern) gl.deleteTexture(pattern);
-        releaseWebGL(gl,[staticVbo,dynVbo,rigVbo,rigIbo,uvVbo],L);
+        releaseWebGL(gl,[staticVbo,trackIbo,dynVbo,gateVbo,rigVbo,rigIbo,uvVbo],L);
       },
       render(horses, picked, racing, opts = {}) {
         if (!gl || !L) return;
@@ -2367,10 +2471,10 @@
         const flash = opts.goalFlash || 0;
         const clods = opts.clods || [];
         const camMode = opts.camMode || 'auto';
-        const sorted = [...horses].sort((a, b) => b.pos - a.pos);
-        const top1 = sorted[0] || horses[0];
+        let top1=horses[0];
         if (!top1) return;
-        const leadP = top1 ? top1.pos : 0;
+        for (let i=1;i<horses.length;i++) if (horses[i].pos>top1.pos) top1=horses[i];
+        const leadP=top1.pos;
         const tNow = performance.now() * 0.001;
 
         // Smooth camera *offsets*, not world positions. Otherwise faster race
@@ -2426,36 +2530,27 @@
           gl.uniform1f(L.uFogSpan,70);
         }
 
-        bindVbo(gl, L, staticVbo);
-        gl.drawArrays(gl.TRIANGLES, 0, staticMesh.length / 10);
+        drawTrackMesh(mvp);
 
-        const dyn = [];
-        // Narrow powder-coated partitions and split grille doors leave
-        // the shoulders, silk colours and bridles visible before the start.
+        // Closed and fully-open gates are stationary for most frames.
+        // Only resubmit their fixed geometry when the doors or cart move.
+        const shift=leadP>14 ? (leadP-14)*.6 : 0;
         if (leadP<36) {
-          const shift=leadP>14 ? (leadP-14)*.6 : 0;
-          const frame=[.105,.209,.216], rail=[.72,.75,.69];
-          pushBox(dyn,START_X,2.95,25.05+shift,2.26,.159,7.96,frame);
-          const angle=gateOpen*1.45;
-          for (let g=0;g<=6;g++) {
-            const z=R_INNER+.71+g*1.28+shift;
-            for (const side of sides) {
-              pushBox(dyn,START_X+side*1.03,1.48,z,.071,2.96,.089,frame);
-            }
-            pushBox(dyn,START_X,.659,z,2.11,.936,.055,frame);
-            if (g===6) continue;
-            pushBox(dyn,START_X+1.143,2.944,z+.64,.038,.138,1.115,SILK_MAIN[g]);
-            for(const side of sides) {
-              const x=START_X+1.065+Math.sin(angle)*.315;
-              const mid=z+.64+side*(.64-.315*Math.cos(angle));
-              const yaw=side*angle;
-              pushRotBox(dyn,x,.521,mid,.052,.718,.615,yaw,0,frame);
-              for(let j=0;j<3;j++) pushRotBox(dyn,x,.9+j*.214,mid,.048,.036,.611,yaw,0,rail);
-              pushBox(dyn,x+.317*Math.sin(angle),.864,mid-side*.307*Math.cos(angle),.05,.973,.047,rail);
-            }
+          if (gatePosition!==shift || gateState!==gateOpen) {
+            const gate=[];
+            buildGate(gate,shift,gateOpen);
+            gateCount=gate.length/10;
+            gl.bindBuffer(gl.ARRAY_BUFFER,gateVbo);
+            gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(gate),gl.DYNAMIC_DRAW);
+            gatePosition=shift;
+            gateState=gateOpen;
           }
+          bindVbo(gl,L,gateVbo);
+          gl.drawArrays(gl.TRIANGLES,0,gateCount);
         }
 
+        const dyn=clodMesh;
+        dyn.length=0;
         // The race emits the clods (including their launch and lifetime).
         for (const cl of clods) {
           const r=Math.max(.023,cl.life*.109);
@@ -2478,7 +2573,7 @@
           lod=pixels>135 ? 2 : pixels>59 ? 1 : 0;
           const eyeSide=(eye[0]-pt.x)*Math.sin(pt.yaw)+(eye[2]-pt.z)*Math.cos(pt.yaw);
           profile=!idle && !aerial && eyeSide < -.7*projected.d;
-          racehorse(horse,i,picked.includes(i),racing,tNow,lod>0);
+          racehorse(horse,pt,i,picked.includes(i),racing,tNow,lod>0);
         });
         gl.bindBuffer(gl.ARRAY_BUFFER,rigVbo);
         gl.bufferData(gl.ARRAY_BUFFER,rig.subarray(0,vertexCount*10),gl.STREAM_DRAW);
