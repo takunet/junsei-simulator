@@ -5366,12 +5366,13 @@
   let currentTab = 'data';
 
   function openDrawer(tab = 'data') {
+    window.__JUN_UI?.drawerOpen();
     sfx.init(); currentTab = tab;
     els.drawerBackdrop.classList.add('open');
     document.querySelectorAll('.dtab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
     renderDrawerTab(tab);
   }
-  function closeDrawer() { els.drawerBackdrop.classList.remove('open'); }
+  function closeDrawer() { els.drawerBackdrop.classList.remove('open'); window.__JUN_UI?.drawerClosed(); }
 
   els.dataBtn.addEventListener('click', () => openDrawer('data'));
   els.drawerCloseBtn.addEventListener('click', closeDrawer);
@@ -5411,6 +5412,7 @@
       codex: '🏆 エンディング・図鑑・ローカル保存'
     };
     els.drawerTitle.textContent = titles[tab] || '';
+    window.__JUN_UI?.syncDrawer(tab);
     const body = els.drawerBody; body.innerHTML = '';
 
     // TAB 1: DATA
@@ -5763,7 +5765,7 @@
         edList.appendChild(r);
       });
       edCard.appendChild(edList);
-      body.appendChild(edCard);
+      // The save tab opens on backups, with the gallery below.
 
       // Local Save Management
       const savedAt = saveData.lastSavedAt ? new Date(saveData.lastSavedAt).toLocaleTimeString('ja-JP') : '未保存';
@@ -5780,12 +5782,12 @@
           <button class="action-pill" id="importJsonBtn">📂 JSON読込</button>
           <input type="file" id="importFileInput" accept=".json,application/json" style="display:none;" />
         </div>
-        <textarea class="save-code-box" id="saveCodeBox" style="margin-top:6px;" placeholder="セーブコードをコピー、または貼付けて復元"></textarea>
+        <textarea class="save-code-box" aria-label="セーブコード" id="saveCodeBox" style="margin-top:6px;" placeholder="セーブコードをコピー、または貼付けて復元"></textarea>
         <div class="save-btn-row" style="margin-top:5px;">
           <button class="action-pill" id="copyCodeBtn">📋 コードコピー</button>
           <button class="action-pill primary" id="loadCodeBtn">♻️ コード復元</button>
         </div>
-        <div id="saveMsg" style="font-size:11px;margin-top:4px;color:#8bf7ff;min-height:14px;"></div>
+        <div id="saveMsg" role="status" style="font-size:11px;margin-top:4px;color:#8bf7ff;min-height:14px;"></div>
       `;
       const codeBox = saveCard.querySelector('#saveCodeBox'), saveMsg = saveCard.querySelector('#saveMsg');
       saveCard.querySelector('#manualSaveBtn').addEventListener('click', () => { persistSave(true); sfx.cashCount(); renderDrawerTab('codex'); });
@@ -5831,6 +5833,7 @@
       slotsCard.innerHTML = '<div style="font-size:12.5px;font-weight:900;color:var(--cyan);margin-bottom:5px;">🗂 手動セーブスロット（3枠）</div><div style="font-size:10px;color:var(--text-dim);margin-bottom:6px;">オートセーブとは独立したバックアップです。上書き・復元・削除は確認のため2回タップします。</div><div id="manualSaveSlots"></div>';
       const slotsHost = slotsCard.querySelector('#manualSaveSlots');
       const renderManualSlots = () => {
+        const focused = slotsHost.contains(document.activeElement) ? [...slotsHost.querySelectorAll('button')].indexOf(document.activeElement) : -1;
         slotsHost.innerHTML = '';
         const slots = getManualSaveSlots();
         slots.forEach((slot, index) => {
@@ -5881,12 +5884,20 @@
             saveMsg.textContent = deleteSaveSlot(id) ? 'SLOT ' + id + ' を削除しました' : '❌ 削除できませんでした';
             renderManualSlots();
           });
+          row.setAttribute('role', 'group');
+          row.setAttribute('aria-label', 'セーブ枠 ' + id);
           row.append(label, saveBtn, loadBtn, deleteBtn);
           slotsHost.appendChild(row);
         });
+        if (focused >= 0) {
+          const buttons = slotsHost.querySelectorAll('button');
+          const target = buttons[focused];
+          (target?.disabled ? buttons[focused - focused % 3] : target)?.focus({ preventScroll: true });
+        }
       };
       renderManualSlots();
       body.appendChild(slotsCard);
+      body.appendChild(edCard);
 
       // Local-only diagnostics; nothing is uploaded or transmitted.
       const diagnosticsCard = document.createElement('div');

@@ -7,18 +7,25 @@ const ROOT = path.resolve(SRC, '..');
 let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
 const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
 const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
+const mapCss = fs.readFileSync(path.join(SRC, 'onomichi_map.css'), 'utf8');
+const portCss = fs.readFileSync(path.join(SRC, 'port_days.css'), 'utf8');
+const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
+const portAvatarJs = fs.readFileSync(path.join(SRC, 'onomichi_avatar.js'), 'utf8');
 // Redistributable CC0 sources and conversion notes in audio/CREDITS.md.
 const cabinetAudio = Object.fromEntries(['clink2', ...fs.readdirSync(path.join(SRC, 'audio')).filter(f => /^[MS]\d+\.mp3$/.test(f)).sort().map(f => f.slice(0,-4))].map(name =>
   [name, fs.readFileSync(path.join(SRC, 'audio', name + '.mp3'), 'base64')]));
 
 const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
+const portSoundJs = fs.readFileSync(path.join(SRC, 'onomichi_soundscape.js'), 'utf8');
 const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
 const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
 const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
 const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
 const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
+const portDaysJs = fs.readFileSync(path.join(SRC, 'port_days.js'), 'utf8');
+const portUiJs = fs.readFileSync(path.join(SRC, 'onomichi_ui.js'), 'utf8');
 
 // 1. Page title (unified to Junsei Simulator)
 html = html.replace(
@@ -32,7 +39,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
@@ -104,6 +111,10 @@ const rpgMarkup = `
   <!-- FULL-SCREEN INTERACTIVE ANIMAL-CROSSING 3D TOWN -->
   <main class="town-full-stage">
     <canvas id="town3dCanvas"></canvas>
+    <div id="omTownFallback" class="om-town-fallback">
+      <div><strong>坂と海の尾道</strong><p>この端末では3Dを表示できません。地図とワンタッチ移動で引き続き遊べます。</p>
+      <button id="omFallbackMapBtn" type="button">街の地図を開く</button></div>
+    </div>
     <div id="town3dLabels"></div>
 
     <!-- Cute Floating Speech & Status Strip -->
@@ -368,7 +379,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\nwindow.__JUN_RPG.initHub();`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${portDaysJs}\n\n${mapJs}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
