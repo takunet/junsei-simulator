@@ -586,3 +586,98 @@
     min-width: 0;
   }
 }
+
+
+/* Facility workspaces: robust headers, predictable scrolling, and compact controls. */
+#rpgSubView {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+}
+#rpgSubView .sub-header {
+  min-width: 0;
+  gap: 8px;
+  padding-top: 9px;
+  padding-bottom: 9px;
+}
+#rpgSubView .sub-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+#rpgSubView .sub-header-actions {
+  flex: 0 0 auto;
+  min-width: 0;
+}
+#rpgSubView .sub-meta { white-space: nowrap; }
+#rpgSubView .sub-back-btn {
+  min-height: 44px;
+  padding: 7px 10px;
+}
+#rpgSubView .sub-body {
+  min-width: 0;
+  padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  scroll-padding-block: 12px;
+  overscroll-behavior: contain;
+}
+#rpgSubView .sub-body > * {
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#rpgSubView .sub-body :where(.mg-card, .casino-table, .slot-cabinet, .race-stage-wrap, .poker3d-stage) {
+  min-width: 0;
+  max-width: 100%;
+}
+#rpgSubView .sub-body :where(.mg-row2, .mg-row3, .mg-row4) > * {
+  min-width: 0;
+}
+#rpgSubView .sub-body .mg-btn {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+#rpgSubView .sub-body :where(canvas, img, video, svg) {
+  max-width: 100%;
+}
+#rpgSubView .sub-back-btn:focus-visible,
+#rpgSubView .sub-title:focus-visible {
+  outline: 3px solid var(--ui-focus, #fde047);
+  outline-offset: 3px;
+}
+
+@media (max-width: 380px) {
+  #rpgSubView .sub-header { gap: 5px; padding-left: 8px; padding-right: 8px; }
+  #rpgSubView .sub-title { font-size: 11.5px; }
+  #rpgSubView .sub-meta { font-size: 9.5px; }
+  #rpgSubView .sub-back-btn { padding: 6px 7px; font-size: 10px; }
+  #rpgSubView .sub-body { padding: 8px; gap: 8px; }
+  #rpgSubView .sub-body > .mg-card { padding: 9px; }
+  #rpgSubView .sub-body .mg-row4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #rpgSubView .sub-body .gcTabBtn {
+    min-height: 44px;
+    padding: 6px 2px !important;
+    font-size: clamp(8px, 2.5vw, 9.5px) !important;
+    line-height: 1.2;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  #rpgSubView .sub-body .racer-row {
+    grid-template-columns: 24px minmax(0, 1fr) 44px 42px;
+    gap: 4px;
+    font-size: 10px;
+  }
+}
+
+@media (max-height: 600px) {
+  #rpgSubView .sub-header { padding-top: 5px; padding-bottom: 5px; }
+  #rpgSubView .sub-body { padding-top: 7px; gap: 7px; }
+  #horseStartBtn, #boatStartBtn, #hStartBtn, #royaleStartBtn { bottom: 6px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #rpgSubView .sub-body { scroll-behavior: auto; }
+}
