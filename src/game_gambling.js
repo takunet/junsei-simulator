@@ -3927,9 +3927,28 @@
           </div>
         `;
 
-        body.querySelector('#casTabPoker').addEventListener('click', () => { tab = 'poker'; syncCasinoBgm(); render(); });
-        body.querySelector('#casTabBj').addEventListener('click', () => { tab = 'bj'; syncCasinoBgm(); render(); });
-        body.querySelector('#casTabBac').addEventListener('click', () => { tab = 'bac'; syncCasinoBgm(); render(); });
+        const bindCasinoTab = (selector, nextTab) => {
+          const button = body.querySelector(selector);
+          if (!button) return;
+          const activate = () => {
+            tab = nextTab;
+            syncCasinoBgm();
+            render();
+            const activeTab = body.querySelector(selector);
+            if (activeTab) {
+              try { activeTab.focus({ preventScroll: true }); } catch (_) { activeTab.focus(); }
+            }
+          };
+          button.addEventListener('click', activate);
+          button.addEventListener('keydown', event => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            activate();
+          });
+        };
+        bindCasinoTab('#casTabPoker', 'poker');
+        bindCasinoTab('#casTabBj', 'bj');
+        bindCasinoTab('#casTabBac', 'bac');
 
         if (tab === 'poker') {
           body.querySelectorAll('.pkUnitBtn').forEach(b => b.addEventListener('click', () => {
