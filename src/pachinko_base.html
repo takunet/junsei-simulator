@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-title" content="Junsei Simulator" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="theme-color" content="#07060f" />
-<meta name="description" content="Junsei Simulator — NIKKO十日市店『P大工の順ちゃん』＆『S大工の順源』、3D十日市の街、2周3D競馬・競艇（音声実況＆ヤジ）、3D絵合わせポーカー、ドパロワ3D、ハローズバイト搭載！" />
+<meta name="description" content="Junsei Simulator — 尾道パーラー『P大工の順ちゃん』＆『S大工の順源』、3D尾道の街、2周3D競馬・競艇（音声実況＆ヤジ）、3D絵合わせポーカー、ドパロワ3D、ハローズバイト搭載！" />
 <meta property="og:type" content="website" />
-<meta property="og:title" content="Junsei Simulator — 3D借金完済ライフ＆NIKKO十日市店RPG" />
+<meta property="og:title" content="Junsei Simulator — 3D借金完済ライフ＆尾道パーラーRPG" />
 <meta property="og:description" content="3Dタウン自由探索・パチンコ＆スロット・2周音声実況付き3D競馬＆競艇・裏カジノ3Dポーカー・ドパロワ3Dをスマホで今すぐプレイ！" />
 <meta property="og:url" content="https://takunet.github.io/junsei-simulator/" />
 <meta property="og:image" content="https://takunet.github.io/junsei-simulator/og-card.png" />
@@ -627,7 +627,7 @@
 </head>
 <body>
 <div id="app">
-  <!-- 1. TOP HALL DATA LAMP & BALLS HUD (NIKKO十日市店) -->
+  <!-- 1. TOP HALL DATA LAMP & BALLS HUD (尾道パーラー) -->
   <header class="top-hud">
     <div class="balls-box">
       <div class="balls-icon"></div>
@@ -645,7 +645,7 @@
         <div class="lamp-seg"><span class="lamp-k">差</span><span class="lamp-v pos" id="lampDiff">±0</span></div>
       </div>
       <div class="lamp-state-row">
-        <div class="lamp-state" id="lampState">NIKKO十日市店 | 1/319.6 📊▼</div>
+        <div class="lamp-state" id="lampState">尾道パーラー | 1/319.6 📊▼</div>
         <canvas class="lamp-mini-cvs" id="pachiMiniSlump" width="60" height="18"></canvas>
       </div>
     </div>
@@ -685,7 +685,7 @@
     <!-- OVERHEAD EXPANDABLE DATA COUNTER PANEL (台上部データカウンター詳細) -->
     <div id="pachiTopDataPanel">
       <div class="top-data-head">
-        <span id="pachiTopDataTitle">📊 NIKKO十日市店 101番台 データランプ</span>
+        <span id="pachiTopDataTitle">📊 尾道パーラー 101番台 データランプ</span>
         <button id="pachiTopDataCloseBtn" style="background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.28);color:#fff;border-radius:6px;font-size:10px;font-weight:900;padding:2px 8px;cursor:pointer;">▲ 閉じる</button>
       </div>
       <div class="top-data-grid" id="pachiTopDataGrid"></div>
@@ -841,10 +841,10 @@
     { id: 'end_recovery', name: '🕊️ END 5: 静かな日常（ビター真END）', desc: '自己破産後、ホールのネオンを素通りして依存症から卒業する' }
   ];
 
-  // 『P大工の順ちゃん』 Original Gen-san motif stages (十日市の祭り＆建設現場)
+  // 『P大工の順ちゃん』 Original Gen-san motif stages (尾道の祭り＆建設現場)
   const STAGES = [
-    { id: 'matsuri', name: '🏮 十日市神社・夏祭り', bgTop: '#3a0f12', bgBot: '#0b0406', rayCol: 'rgba(255, 140, 60, 0.05)', accent: '#ffb347' },
-    { id: 'shotengai', name: '🏘️ 十日市商店街', bgTop: '#1b2a44', bgBot: '#070a12', rayCol: 'rgba(120, 200, 255, 0.045)', accent: '#7dd3fc' },
+    { id: 'matsuri', name: '🏮 尾道神社・夏祭り', bgTop: '#3a0f12', bgBot: '#0b0406', rayCol: 'rgba(255, 140, 60, 0.05)', accent: '#ffb347' },
+    { id: 'shotengai', name: '🏘️ 尾道商店街', bgTop: '#1b2a44', bgBot: '#070a12', rayCol: 'rgba(120, 200, 255, 0.045)', accent: '#7dd3fc' },
     { id: 'genba', name: '🏗️ 夕暮れの建設現場', bgTop: '#4a2508', bgBot: '#0d0703', rayCol: 'rgba(255, 210, 76, 0.05)', accent: '#ffd24c' },
     { id: 'kokuryu', name: '🐉 黒龍組アジト', bgTop: '#1d0b2e', bgBot: '#050208', rayCol: 'rgba(180, 120, 255, 0.04)', accent: '#c084fc' }
   ];
@@ -872,8 +872,8 @@
     { id: 'gs_hammer', name: '🔨 極源ハンマー役物落下', rarity: 'SSR', desc: '巨大な木槌役物が液晶中央に轟音落下！大チャンス！' },
     { id: 'gs_kanna', name: '🌸 カンナ応援カットイン', rarity: 'SR', desc: '看板娘カンナの祈りが順源に届く…信頼度アップ！' },
     { id: 'gs_genzo', name: '👴 師匠・源蔵 降臨', rarity: 'UR', desc: '伝説の鉄槌棟梁が黄金の大槌を掲げる！極源炎舞濃厚!!' },
-    { id: 'gs_battle', name: '⚔️ VS黒龍組・鬼瓦 決戦リーチ', rarity: 'SR', desc: '十日市神社を守れ！鉄球クレーンとの全面対決！' },
-    { id: 'gs_enbu', name: '🔥 極源炎舞 覚醒', rarity: 'LR', desc: '師弟一体の炎のハンマー！十日市の祭りを守り抜け!!' }
+    { id: 'gs_battle', name: '⚔️ VS黒龍組・鬼瓦 決戦リーチ', rarity: 'SR', desc: '尾道神社を守れ！鉄球クレーンとの全面対決！' },
+    { id: 'gs_enbu', name: '🔥 極源炎舞 覚醒', rarity: 'LR', desc: '師弟一体の炎のハンマー！尾道の祭りを守り抜け!!' }
   ];
 
   function createDefaultSave(keepMeta = null) {
@@ -3690,7 +3690,7 @@
       }
       if (t >= 1.35 && game.blackoutStage === 1) {
         game.blackoutStage = 2;
-        const titles = ['「十日市の祭りを守れ」', '「鉄球を砕け」', '「極源炎舞、覚醒」', '「師匠・源蔵の遺言」', '「黒龍組、最後の地上げ」'];
+        const titles = ['「尾道の祭りを守れ」', '「鉄球を砕け」', '「極源炎舞、覚醒」', '「師匠・源蔵の遺言」', '「黒龍組、最後の地上げ」'];
         title.textContent = titles[Math.floor(Math.random() * titles.length)];
         title.classList.add('show'); sfx.taikoBoom();
       }
@@ -4054,7 +4054,7 @@
           if (spin.horde) { setTimeout(() => { if (game.reelState === 'reach') spawnHordePreview(); }, 500); }
           if (spin.reachType === 'battle') {
             markEffectSeen('gs_battle');
-            triggerCharCutin('onigawara', '⚔️ VS 黒龍組・鬼瓦!!', sc ? `${sc.act}「${sc.title}」` : '十日市商店街・鉄球決戦!!', 'cutin-sakibare', 1300, 'normal', sc ? sc.act : 'SP');
+            triggerCharCutin('onigawara', '⚔️ VS 黒龍組・鬼瓦!!', sc ? `${sc.act}「${sc.title}」` : '尾道商店街・鉄球決戦!!', 'cutin-sakibare', 1300, 'normal', sc ? sc.act : 'SP');
             gsSay('onigawara', 'ready', '', 2.0);
           } else if (spin.reachType === 'mash') {
             markEffectSeen('gs_battle');
@@ -5135,7 +5135,7 @@
     const pm = window.__JUN_PACHI_MACHINE;
     const noStr = pm ? `${pm.no}番台` : '101番台';
     const modelStr = (pm && pm.name) || 'P大工の順ちゃん';
-    if (titleEl) titleEl.textContent = `📊 NIKKO十日市店 ${noStr}｜${modelStr}`;
+    if (titleEl) titleEl.textContent = `📊 尾道パーラー ${noStr}｜${modelStr}`;
     const diff = pm ? Math.round((pm.diffBalls || 0) + (saveData.netBallDelta || 0)) : Math.round(saveData.netBallDelta || 0);
     const totalSp = (pm ? (pm.totalSpins || 0) : 0) + (saveData.totalNormalSpins || 0);
     const hits = pm ? (pm.hitsToday || 0) : (saveData.totalJackpots || 0);
@@ -5227,10 +5227,10 @@
       els.lampState.textContent = `🔥 超源RUSH ${game.rushStreak}連 (残${game.rushSpinsLeft}回) 📊▼`;
     } else if (saveData.yamikinDebt > 0) {
       els.lampState.className = 'lamp-state debt-alert';
-      els.lampState.textContent = `NIKKO十日市 ${noBadge} | ヤミ金¥${(saveData.yamikinDebt / 1000).toFixed(0)}k 📊▼`;
+      els.lampState.textContent = `尾道パーラー ${noBadge} | ヤミ金¥${(saveData.yamikinDebt / 1000).toFixed(0)}k 📊▼`;
     } else {
       els.lampState.className = 'lamp-state';
-      els.lampState.textContent = `NIKKO十日市 ${noBadge} | ${clk} 📊▼`;
+      els.lampState.textContent = `尾道パーラー ${noBadge} | ${clk} 📊▼`;
     }
 
     const daysToRent = getDaysUntilRent();

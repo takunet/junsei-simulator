@@ -49,7 +49,7 @@
     { id: 'end_halows_boss', name: '🛒 END 8: ハローズ深夜の守護神（正社員副店長END）', desc: 'ハローズ夜勤で圧倒的実績を上げ正社員副店長へ昇格！' },
     { id: 'end_expelled', name: '🎓 END 9: 単位不足で大学除籍（中退バッドEND）', desc: '大学生のままDAY 30までに50単位へ届かず除籍通知が届いた…' },
     { id: 'end_parents_bailout', name: '🏡 END 10: 両親の愛・肩代わり＆実家軟禁（ビターEND）', desc: '期限DAY 60に返済できず、両親が涙ながらに残債を肩代わりしてくれた…一生頭が上がらない。' },
-    { id: 'end_prison_goto', name: '⛓️ END 11: 鉄格子の向こう側（ゴト師・器物損壊の末路）', desc: 'NIKKO十日市店での台パン・ゴト行為を繰り返して再逮捕され、実刑判決で留置場へ…' }
+    { id: 'end_prison_goto', name: '⛓️ END 11: 鉄格子の向こう側（ゴト師・器物損壊の末路）', desc: '尾道パーラーでの台パン・ゴト行為を繰り返して再逮捕され、実刑判決で留置場へ…' }
   ];
 
   let core = null;
@@ -290,11 +290,11 @@
     let roomRaf = null;
 
     openEventModal('morning', `
-      <div class="rpg-ev-kicker">DAY 1 — 午前 09:00 ／ ボロアパート 6畳1K</div>
-      <div class="rpg-ev-title">⏰ ジリリリリ…!! 朝、万年床で目が覚めた</div>
+      <div class="rpg-ev-kicker">尾道駅裏 ・ 坂の上のアパート　09:00</div>
+      <div class="rpg-ev-title">渡し船の汽笛で目が覚めた。</div>
       <canvas id="wakeupRoomCanvas" width="320" height="132"></canvas>
       <div class="rpg-ev-body">
-        俺の名前は<strong>順ちゃん</strong>。ほぼ休学状態の大学生・重度のコミュ障・ハローズ夜勤（月収10万円）。<br>
+        俺は<strong>順ちゃん</strong>。尾道駅の近くで一人暮らし。大学を休みがちで、近所のハローズで夜勤をしている。<br>
         スマホ画面には絶望的な通知が並んでいる——。
         <div class="phone-notif">📩 <strong>【至急督促】</strong>借金 <strong>¥1,000,000</strong> — 期限 <strong>DAY 60</strong>（10日ごとに鬼頭の取り立てあり）</div>
         <div class="phone-notif gold">🛒 <strong>【ハローズ店長】</strong>今夜も夜勤シフトよろしくね！</div>
@@ -383,7 +383,7 @@
           <span style="color:${daysLeft <= 10 ? '#ff4d6d' : '#ffe285'};">⏳ 期限あと${daysLeft}日</span>
         </div>
         ${notes.map(n => `<div class="phone-notif ${n.includes('給料') || n.includes('7のつく日') ? 'gold' : n.includes('食費無料') ? 'cyan' : ''}">${n}</div>`).join('')}
-        ${isEv7 ? '<div class="phone-notif gold">🔥 <strong>【速報】本日は7のつく日!!</strong> NIKKO十日市店『P大工の順ちゃん』が激アツ特定日!!</div>' : ''}
+        ${isEv7 ? '<div class="phone-notif gold">🔥 <strong>【速報】本日は7のつく日!!</strong> 尾道パーラー『P大工の順ちゃん』が激アツ特定日!!</div>' : ''}
         ${isCollectorDay ? '<div class="phone-notif">⚠️ <strong>玄関の外から重い足音とノックの音が聞こえる…!!</strong></div>' : ''}
       </div>
       <button class="mg-btn gold" id="morningRiseBtn">${isCollectorDay ? '🚪 震えながら玄関を開ける…' : '🌅 布団から起き上がる'}</button>
@@ -857,7 +857,7 @@
     if (s.walletYen < 1000) return '「貯金ゼロ、財布もスッカラカン…実家で親に頼るか、ハローズ夜勤に入るしかねぇ…」';
     if (rpg.commu < 20 && rpg.social < 25) return '「月収10万・借金100万・期限60日。コミュ障を克服して正社員を目指すか、ギャンブルで一発返すか…」';
     if (rpg.career === 'regular' || rpg.career === 'halows_mgr') return `「正社員で月収¥${(getMonthlyIncome(rpg) / 1000).toFixed(0)}万!! だが給料が入るとパチ屋のネオンが眩しく見える…」`;
-    if (s.day % 10 === 7) return '「今日7のつく日だぞ!! 期限まであと' + daysLeft + '日、NIKKO十日市店で極源LT引いて一発逆転するか!?」';
+    if (s.day % 10 === 7) return '「今日7のつく日だぞ!! 期限まであと' + daysLeft + '日、尾道パーラーで極源LT引いて一発逆転するか!?」';
     return `「返済期限あと${daysLeft}日（10日ごとに鬼頭の取り立てあり）。まずは街のどこへ移動しようか…」`;
   }
 
@@ -992,7 +992,7 @@
       '35秒のミニゲームです。部門を選んでタイムカード打刻。画面を直接タップしてもOK。8コンボでFEVER（スコア2倍）。給料は基本給＋スコア連動で、夜は1.35倍。終わると約4時間進みます。'],
     [/ドパロワ/, 'royale', '⚔️ ドパロワの遊び方',
       '手札のユニットを選んで、自陣側に配置して出撃させます。エリクサーがたまるのを待って、敵の進軍に合わせて出すのがコツ。相手タワーを落とせば勝ちです。'],
-    [/NIKKO|順源/, 'parlor', '🎰 ホールの歩き方',
+    [/尾道パーラー|順源/, 'parlor', '🎰 ホールの歩き方',
       '台を選んで着席。パチンコは左打ちが基本で、RUSH中だけ右打ち。スロットはMAX BET→レバー→ストップの順です。データランプで回転数や大当り履歴を確認できます。'],
     [/返済|金融/, 'finance', '🏦 返済・金融の使い方',
       '財布に余裕があるときに返済すると利息が減ります。返済ボタンは2回タップで確定（1回目は残高の確認）。借入は便利ですが、利息と取り立てに注意。'],
@@ -1041,17 +1041,17 @@
 
     // Auto-select custom game typography per scene!
     let fontCls = 'font-pop';
-    if (/スロット|競馬|競艇|ドパロワ|3D|パチスロ|NIKKO|大工の順源/.test(title)) fontCls = 'font-arcade';
+    if (/スロット|競馬|競艇|ドパロワ|3D|パチスロ|尾道パーラー|大工の順源/.test(title)) fontCls = 'font-arcade';
     else if (/ハローズ/.test(title)) fontCls = 'font-flyer';
     else if (/黒薔薇|カジノ/.test(title)) fontCls = 'font-luxury';
     else if (/返済|金融|日記|交番/.test(title)) fontCls = 'font-drama';
 
     // closeSubView restores the street ambience, so select the room after cleanup.
     const music = [
-      [/ボロアパート/, 'apartment'], [/実家/, 'family'], [/大学キャンパス/, 'campus'],
+      [/ボロアパート|坂の上の自宅/, 'apartment'], [/実家/, 'family'], [/大学キャンパス/, 'campus'],
       [/面接センター/, 'interview'], [/交番/, 'police'], [/金融/, 'finance'],
       [/ゲームセンター/, 'arcade'], [/ハローズ/, 'halows'], [/競馬/, 'race'],
-      [/競艇/, 'harbor'], [/黒薔薇/, 'casino_poker'], [/番台 S/, 'slot'], [/NIKKO/, 'parlor']
+      [/競艇|尾道駅前/, 'harbor'], [/黒薔薇/, 'casino_poker'], [/番台 S/, 'slot'], [/尾道パーラー/, 'parlor']
     ].find(([pattern]) => pattern.test(title));
     if (music) core.sfx.playSceneBgm?.(music[1]);
 
@@ -1119,7 +1119,7 @@
 
   function enterPachinkoCabinet(machine) {
     const rpg = ensureRpgState(core.getSave());
-    if (rpg.timeSlot > 3) { showToast('🌙 NIKKO十日市店は22:45で閉店中！'); return; }
+    if (rpg.timeSlot > 3) { showToast('🌙 尾道パーラーは22:45で閉店中！'); return; }
     core.getSave().clockMin = [600, 780, 1020, 1260][rpg.timeSlot] ?? 600;
     window.__JUN_PACHI_MACHINE = machine || null;
     core.buildPegs();
@@ -1133,7 +1133,7 @@
     core.syncAll();
     core.sfx.resumeCabinet();
     const label = machine ? `${machine.no}番台(${machine.name})` : 'パチンコ台';
-    addDiary(`NIKKO十日市店 ${label} に着席！`);
+    addDiary(`尾道パーラー ${label} に着席！`);
     showToast(`💺 ${label} に着席！`);
   }
 
@@ -1145,7 +1145,7 @@
       document.getElementById('rpgShell').classList.remove('hidden');
       advanceTimeSlot(1);
       syncTownBgm();
-      showToast('🚪 NIKKO十日市店を退店し、街へ戻った');
+      showToast('🚪 尾道パーラーを退店し、街へ戻った');
     });
   }
 
@@ -1173,7 +1173,7 @@
               </div>
             </div>
             <div style="font-size:11px;color:#cbd5e1;line-height:1.55;margin-top:4px;">
-              ・NIKKO十日市店 出禁状況：<strong>${banLeft > 0 ? `🚫 出禁中（あと${banLeft}日）` : '✅ 入店可能'}</strong><br>
+              ・尾道パーラー 出禁状況：<strong>${banLeft > 0 ? `🚫 出禁中（あと${banLeft}日）` : '✅ 入店可能'}</strong><br>
               ・大学懲戒処分歴：<strong>${r.expelledByCrime ? '🚨 ゴト/器物損壊で懲戒除籍済' : 'なし'}</strong><br>
               <span style="color:#fda4af;font-size:10.5px;">※台パン・磁石ゴト・体感器ゴトが発覚すると、所持金・玉・メダル・景品全没収＋損害賠償¥30万＋大学即時除籍＋10日間出禁となります！</span>
             </div>
@@ -1497,15 +1497,102 @@
   // =========================================================
   // 🏠 HOME (ボロアパート — 起床後の出発拠点!)
   // =========================================================
+  // Onomichi station square. Keep the catch and journal inside the existing RPG save.
+  const shoreFish = ['アジ','シロギス','カサゴ','メバル','アナゴ','マダイ'];
+  function shoreLife(r) {
+    if (!r.onomichi) r.onomichi = {basket:[], album:[], visits:0};
+    return r.onomichi;
+  }
+
+  function openQuay() {
+    let frame = 0, live = true;
+    openSubView('尾道駅前 ｜ 海岸通り', (body, refresh) => {
+      const s = core.getSave(), r = ensureRpgState(s), life = shoreLife(r);
+      const render = (message = '') => {
+        if (!live) return;
+        const slot = r.timeSlot, fish = shoreFish[slot], n = life.visits;
+        body.innerHTML = `
+          <div class="om-view om-sea om-${slot}">
+            <i class="om-float" hidden aria-hidden="true"></i>
+            <small>ONOMICHI　／　尾道水道</small>
+            <strong>${['朝の渡し船','昼下がりの桟橋','夕凪の向島','対岸の灯り','波音だけの岸壁'][slot]}</strong>
+            <span>${TIME_SLOTS[slot].label}　·　${fish}の時間</span>
+          </div>
+          <section class="om-panel">
+            <b>防波堤の一本釣り</b>
+            <p id="shoreNote" role="status">${message || '針を落とし、白い目印が水色の帯に入ったら引こう。中央の金色でマダイ。'}</p>
+            <div class="om-track"><i></i><em id="shoreLine"></em></div>
+            <button class="mg-btn cyan" id="castLine">竿を出す　·　約4時間</button>
+            <p>魚かご ${life.basket.length}/6　·　釣った魚は自宅で料理できます。</p>
+          </section>
+          <section class="om-panel">
+            <b>三毛猫のミカン　${'♥'.repeat(Math.min(5,n))}${'♡'.repeat(Math.max(0,5-n))}</b>
+            <p>${n>=5?'足元にすり寄って、帰り道を一緒に歩きたがっている。':n>=2?'ベンチに座ると、膝の上で丸くなった。':n?'今日は少し近くまで来てくれた。':'渡船乗り場の日陰から、じっとこちらを見ている。'}</p>
+            <button class="mg-btn dark" id="shareFish" ${!life.basket.length||life.fed===s.day?'disabled':''}>${life.fed===s.day?'今日はおなかいっぱい':'魚を一匹分ける　·　1日1回'}</button>
+          </section>
+          <section class="om-panel"><b>尾道の釣り手帳　${life.album.length}/6</b>
+          <div class="om-book">${shoreFish.map((name,i)=>`<span class="${life.album.includes(i)?'caught':''}">${life.album.includes(i)?name:'？'}<small>${i===5?'金色':TIME_SLOTS[i].label}</small></span>`).join('')}</div></section>`;
+        const btn=body.querySelector('#castLine'), line=body.querySelector('#shoreLine'), note=body.querySelector('#shoreNote');
+        let start=null, pos=0;
+        const move=now=>{
+          pos=1-Math.abs(((now-start)/1350)%2-1);
+          line.style.left=(pos*100)+'%';
+          frame=requestAnimationFrame(move);
+        };
+        btn.onclick=()=>{
+          if(life.basket.length>=6){note.textContent='魚かごが満杯。自宅で料理するか、ミカンに分けよう。';return}
+          if(start===null){
+            body.querySelector('.om-float').hidden=false;
+            start=performance.now(); move(start);
+            note.textContent='水色の帯に合わせて引こう。金色ならマダイ！';
+            btn.textContent='引き上げる！';return;
+          }
+          cancelAnimationFrame(frame);
+          btn.disabled=true;
+          const diff=Math.abs(pos-.5), id=diff<.04?5:slot;
+          let result='魚に逃げられた。次はもう少し待ってみよう。';
+          if(diff<=.19){
+            life.basket.push(id);
+            if(!life.album.includes(id)) life.album.push(id);
+            result=shoreFish[id]+'を釣った！ 魚かごに入れた。';
+            core.sfx.chucker();
+          }
+          addDiary('尾道水道で釣り。'+result);
+          advanceTimeSlot(1);
+          if(live){refresh();render(result)}
+        };
+        body.querySelector('#shareFish').onclick=()=>{
+          if(!life.basket.length||life.fed===s.day)return;
+          cancelAnimationFrame(frame);
+          life.basket.shift();life.fed=s.day;life.visits++;
+          s.sanity=clamp100(s.sanity+5);
+          addDiary('駅前でミカンに魚を分けた。');
+          core.persist(false);render('ミカンが喉を鳴らした。正気が5回復。');
+        };
+      };
+      render();
+    },()=>{live=false;cancelAnimationFrame(frame)});
+  }
+
   function openHomeView(fromPrologue = false) {
-    openSubView('🏠 順ちゃんのボロアパート (6畳1K)', (body, refreshMeta) => {
+    openSubView('坂の上の自宅 ｜ 六畳一間', (body, refreshMeta) => {
       const render = () => {
         const s = core.getSave();
         const rpg = ensureRpgState(s);
         const slot = TIME_SLOTS[rpg.timeSlot];
+        const life=shoreLife(rpg);
         body.innerHTML = `
+          <div class="om-view om-flat om-${rpg.timeSlot}"><small>ONOMICHI　／　駅裏の坂道</small>
+          <strong>${['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
+          <span>DAY ${s.day}　·　${slot.label}</span></div>
+          <div class="om-panel">
+            <b>尾道水道の魚かご　${life.basket.length}/6</b>
+            <p>坂を下ればハローズとゲーセン。駅前で魚を釣って、今夜のおかずにしよう。</p>
+            <div class="mg-row2"><button class="mg-btn cyan" id="homeQuay">駅前で海釣り</button>
+            <button class="mg-btn dark" id="cookFish" ${life.basket.length?'':'disabled'}>${life.basket.length?shoreFish[life.basket[0]]+'を料理 ・ HP+15':'魚かごは空'}</button></div>
+          </div>
           <div class="mg-card">
-            <div style="font-size:12px;font-weight:900;color:#c4b5fd;">${slot.icon} 湿気た6畳1K・万年床</div>
+            <div style="font-size:12px;font-weight:900;color:#c4b5fd;">${slot.icon} 坂の上のアパート</div>
             <div style="font-size:11px;color:#cbd5e1;line-height:1.55;">
               ${fromPrologue ? '<strong style="color:#ffe285;">まずは部屋で準備するか、「🚪 玄関から街へ出る」で行動開始しよう！</strong><br>' : ''}
               ティッシュ残 <strong>${rpg.tissues}箱</strong> ／ HP <strong>${rpg.hp}</strong> ／ 正気 <strong>${s.sanity}%</strong> ／ コミュ力 <strong>${rpg.commu}</strong>
@@ -1545,8 +1632,16 @@
           </div>
         `;
 
+        body.querySelector('#homeQuay').onclick=()=>{closeSubView();document.getElementById('locQuay').click()};
+        body.querySelector('#cookFish').onclick=()=>{
+          if(!life.basket.length)return;
+          const name=shoreFish[life.basket.shift()];
+          rpg.hp=clampHp(rpg.hp+15);
+          addDiary(name+'を焼いて食べた。');core.persist(false);refreshMeta();render();
+          showToast(name+'の塩焼き。ごちそうさま！');
+        };
         body.querySelector('#leaveRoomToTownBtn').addEventListener('click', () => {
-          travelTo('🗺️', '順ちゃんの3Dタウン', () => closeSubView());
+          travelTo('🗺️', '尾道駅前', () => closeSubView());
         });
         body.querySelector('#homeWardrobeBtn').addEventListener('click', () => {
           if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio();
@@ -1900,14 +1995,17 @@
       }
     });
 
+    document.getElementById('locQuay').onclick=()=>{
+      closeHam();travelTo('⛴','尾道駅前・海岸通り',openQuay,'locQuay');
+    };
     // Town Map locations (used both by Hamburger One-Touch Warp & 3D Floating Pins & Door Enter!)
     document.getElementById('locPachinko').addEventListener('click', () => {
       closeHam();
       const s = core.getSave();
       const r = ensureRpgState(s);
-      if (r.timeSlot > 3) { showToast('🌙 NIKKO十日市店は22:45で閉店中！'); return; }
+      if (r.timeSlot > 3) { showToast('🌙 尾道パーラーは22:45で閉店中！'); return; }
       core.sfx.init();
-      travelTo('🎰', 'NIKKO十日市店', () => {
+      travelTo('🎰', '尾道パーラー', () => {
         if (window.__JUN_GAMBLE && window.__JUN_GAMBLE.openParlorHall) {
           window.__JUN_GAMBLE.openParlorHall('pachi');
         }
@@ -1960,7 +2058,7 @@
     });
     document.getElementById('locHome').addEventListener('click', () => {
       closeHam();
-      travelTo('🏠', 'ボロアパート (自宅)', () => openHomeView(false), 'locHome');
+      travelTo('🏠', '坂の上の自宅', () => openHomeView(false), 'locHome');
     });
 
     document.getElementById('navFinanceBtn').addEventListener('click', () => { closeHam(); openFinanceHub(); });

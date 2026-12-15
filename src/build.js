@@ -42,16 +42,16 @@ const rpgMarkup = `
 <div id="titleScreen">
   <canvas id="title3dCanvas"></canvas>
 
-  <img class="title-street" alt="" src="data:image/webp;base64,${fs.readFileSync(path.join(SRC, 'twilight.webp')).toString('base64')}">
+  <img class="title-street" alt="" src="data:image/webp;base64,${fs.readFileSync(path.join(SRC, 'onomichi.webp')).toString('base64')}">
   <div class="opening-credit">
-    <div>JUNSEI　SIMULATOR</div>
+    <div>広島県 尾道市　／　ONOMICHI</div>
     <h1>順ちゃん<br><span>シミュレーター</span></h1>
-    <p>借金100万円。返済まで、あと60日。</p>
+    <p>海と坂の町で暮らす、返済までの60日。</p>
   </div>
 
   <div class="title-btn-stack">
     <button class="title-btn cont font-pop" id="titleContinueBtn" style="display:none;">📂 つづきから</button>
-    <button class="title-btn start font-pop" id="titleNewGameBtn">▶ はじめから（朝、布団から起きる）</button>
+    <button class="title-btn start font-pop" id="titleNewGameBtn">尾道で暮らし始める</button>
     <div class="mg-row2">
       <button class="title-btn font-pop" id="titleWardrobeBtn" style="padding:10px 8px;font-size:12.5px;background:rgba(56,189,248,0.24);border-color:#7dd3fc;">キャラメイク</button>
       <button class="title-btn font-pop" id="titleEndingsBtn" style="padding:10px 8px;font-size:12.5px;">エンディング</button>
@@ -164,11 +164,16 @@ const rpgMarkup = `
         <button class="mg-btn dark" id="navSaveBtn" style="padding:7px 3px;font-size:10.5px;">💾 保存/音源</button>
       </div>
 
-      <div class="town-section-title"><span>🎰 ギャンブル・ゲーセン3D</span></div>
+      <div class="town-section-title"><span>尾道駅前　／　遊びと暮らし</span></div>
       <section class="town-grid">
+        <button class="loc-card" id="locQuay" style="grid-column:1/-1">
+          <div class="loc-head"><span class="loc-ico">⛴</span><span class="loc-tag open">海岸通り</span></div>
+          <div class="loc-title">尾道駅前・渡船乗り場</div>
+          <div class="loc-desc">海釣り ／ 三毛猫のミカン ／ 釣り手帳</div>
+        </button>
         <button class="loc-card loc-pachi" id="locPachinko" style="grid-column:1/-1;">
           <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">P6台/S6台 営業中</span></div>
-          <div class="loc-title">NIKKO十日市店</div>
+          <div class="loc-title">尾道パーラー</div>
           <div class="loc-desc">P/S大工の順源(計12台)・台上部データ・台パン/ゴト</div>
         </button>
         <button class="loc-card loc-horse" id="locHorse">
@@ -365,6 +370,10 @@ html = html.replace(
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
+for (const scene of ['channel', 'flat']) {
+  const art = fs.readFileSync(path.join(SRC, scene + '.webp')).toString('base64');
+  html = html.replace('ONOMICHI_' + scene, () => 'data:image/webp;base64,' + art);
+}
 const outPath = path.join(ROOT, 'index.html');
 const namedOutPath = path.join(ROOT, 'junsei-simulator.html');
 fs.writeFileSync(outPath, html, 'utf8');
