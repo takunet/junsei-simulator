@@ -96,7 +96,7 @@
     // independently of the softer, pitched glass used for feature cues.
     const cabinetCues = new Map([
       ['pin',     [24,  [0, 'steel', 1870, .042]]],
-      ['launch',  [55,  [0, 'body', 172, .10], [14, 'steel', 1490, .042]]],
+      ['launch',  [55,  [0, 'body', 340, .035], [11, 'steel', 2070, .034]]],
       ['cascade', [330, ...Array.from({ length: 12 }, (_, i) =>
         [i * 32 + (i * 7 % 11), 'steel', 1060 + (i * 281 % 940), .067])]],
       ['drop',    [60,  [0, 'body', 306, .097], [23, 'steel', 1380, .069]]],
@@ -381,9 +381,9 @@
       if (!sfx.canPlay() || !ensureV2()) return;
       origSakibare();
       const t = sfx.ctx.currentTime;
-      // Sub-bass impact drop under the iconic "POKYUN!!"
-      playKick(t, 0.72);
-      playBrassLead(t + 0.02, 86, 0.28, 0.22, true);
+      if (sfx.customBuffers.sakibareSe) return;
+      playEPiano(t + .04, [88], .1, .14);
+      playEPiano(t + .12, [95], .22, .11);
     };
 
     // Authentic Pachislot & Race SFX!

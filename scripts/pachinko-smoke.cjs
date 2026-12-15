@@ -46,6 +46,14 @@ const { chromium } = require('playwright');
         if (passage(1, 395, 394, 1, true) || passage(1, 395, 394, 1, false, true)) throw Error('late rush ball');
         if (!passage(.70, 395, 394)) throw Error('right launch not detected');
         if (passage(1, 395, 505)) throw Error('repeated warning below sensor');
+        // Regression: the former x=94 nail pinned a descending ball against the LCD at x=104.8.
+        for (const dt of [1/120, 1/60, .035, .055]) {
+          const b = spawnBall();
+          Object.assign(b, { x: 104.8, y: 269, vx: 0, vy: 20, inLane: false });
+          for (let t = 0; t < 1 && b.y < 300; t += dt) stepPhysics(dt);
+          if (b.y < 300) throw Error(name + ' LCD entry blocked at ' + dt);
+          balls.length = 0;
+        }
         const shot = spawnBall();
         for (let frame = 0; frame < 120 && shot.inLane; frame++) stepPhysics(1 / 60);
         if (shot.inLane) throw Error(name + ' launch blocked');
