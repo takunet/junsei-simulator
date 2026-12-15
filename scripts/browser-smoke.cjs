@@ -700,6 +700,32 @@ const server = http.createServer((req, res) => {
     const protectedRaw = await futurePage.evaluate(key => localStorage.getItem(key), primaryKey);
     assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
 
+    // Follow the same route as a new player, including the return to the storefront.
+    const street = await browser.newPage({ viewport: { width: 320, height: 640 }, hasTouch: true });
+    street.on('pageerror', error => pageErrors.push(error.message));
+    await street.goto(origin);
+    assert.ok(await street.locator('.title-street').evaluate(img => img.naturalWidth > 0));
+    await street.evaluate(() => {
+      const sfx = window.__JUN_CORE.sfx;
+      const play = sfx.playSceneBgm.bind(sfx);
+      sfx.playSceneBgm = name => {
+        window.lastTrack = name;
+        play(name);
+      };
+    });
+    for (const id of ['titleNewGameBtn', 'wakeUpStartBtn', 'subViewBackBtn', 'navWarpBtn', 'locCenter']) {
+      await street.tap('#' + id);
+    }
+    await street.waitForSelector('#gcDrop');
+    assert.equal(await street.evaluate(() => window.lastTrack), 'arcade');
+    await street.tap('#subViewBackBtn');
+    await street.waitForSelector('#townEnterDoorBtn.show[data-loc-id="locCenter"]');
+    assert.equal(await street.evaluate(() => window.lastTrack), 'town_day');
+    assert.equal(await street.locator('.map3d-pin[data-id="navFinanceBtn"]').count(), 1);
+    assert.ok(await street.evaluate(() => document.querySelector('#joyBase').getBoundingClientRect().right
+      <= document.querySelector('#townEnterDoorBtn').getBoundingClientRect().left));
+    await street.close();
+
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
     console.log('BROWSER_SMOKE_OK: startup, wizard WebGL rendering, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard activation and focus retention, selectable default 1000 yen rate, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
   } catch (error) {

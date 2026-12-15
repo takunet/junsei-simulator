@@ -120,7 +120,7 @@
     { name: '🛒 ハローズ夜勤', data: { hairStyle: 'mash', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'bags', hat: 'halows', topStyle: 'apron', topColor: '#f97316', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'sneaker', shoeColor: '#0f172a' } },
     { name: '👔 正社員スーツ', data: { hairStyle: 'center', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'glass', hat: 'none', topStyle: 'suit', topColor: '#1e293b', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'loafer', shoeColor: '#0f172a' } },
     { name: '🎰 成金パチプロ', data: { hairStyle: 'spiky', hairColor: '#eab308', skinColor: '#f1c29b', faceAcc: 'shades', hat: 'crown', topStyle: 'sukajan', topColor: '#ef4444', bottomColor: '#0f172a', sockColor: '#fde047', shoeStyle: 'high', shoeColor: '#eab308' } },
-    { name: '🍃 あつ森ゆる散歩', data: { hairStyle: 'mash', hairColor: '#5c3a21', skinColor: '#ffedd5', faceAcc: 'blush', hat: 'beanie', topStyle: 'knit', topColor: '#16a34a', bottomColor: '#a16207', sockColor: '#34d399', shoeStyle: 'boots', shoeColor: '#92400e' } }
+    { name: '休日の散歩', data: { hairStyle: 'mash', hairColor: '#5c3a21', skinColor: '#ffedd5', faceAcc: 'blush', hat: 'beanie', topStyle: 'knit', topColor: '#16a34a', bottomColor: '#a16207', sockColor: '#34d399', shoeStyle: 'boots', shoeColor: '#92400e' } }
   ];
 
   function hexToRgb01(hex) {
@@ -249,7 +249,7 @@
     return `
       <svg viewBox="0 0 120 160" width="${width}" height="${height}" aria-hidden="true">
         <ellipse cx="60" cy="152" rx="28" ry="6" fill="rgba(0,0,0,0.38)"/>
-        ${hairBack}
+        <g transform="translate(15 17) scale(.75 .79)">${hairBack}</g>
         <!-- Arms -->
         <rect x="26" y="80" width="13" height="30" rx="6" fill="${a.topColor}"/>
         <circle cx="32.5" cy="111" r="5.5" fill="${a.skinColor}"/>
@@ -268,13 +268,19 @@
         <!-- Torso -->
         <rect x="38" y="75" width="44" height="38" rx="12" fill="${a.topColor}" stroke="rgba(255,255,255,0.18)" stroke-width="1.4"/>
         ${topDetail}
-        <!-- Head -->
+        <path d="M38 89L44 106L56 110L40 109ZM82 87L75 104L64 109L79 109Z" fill="#0002"/>
+        <path d="M54 68H66V79Q60 85 54 79Z" fill="${a.skinColor}"/>
+        <g transform="translate(15 17) scale(.75 .79)">
         <circle cx="60" cy="50" r="25" fill="${a.skinColor}" stroke="rgba(0,0,0,0.15)" stroke-width="1.2"/>
+        <path d="M37 42Q36 67 64 74Q84 69 85 48Q81 81 56 74Q35 68 37 42" fill="#4c201d33"/>
+        <path d="M43 46L54 47M66 47L77 46" stroke="${a.hairColor}" stroke-width="2" stroke-linecap="round"/>
+        <path d="M60 52L58 59L62 59" fill="#6d322b38"/>
         ${eyes}
         ${mouth}
         ${accSvg}
         ${hairFront}
         ${hatSvg}
+        </g>
       </svg>
     `;
   }

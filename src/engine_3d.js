@@ -11,6 +11,8 @@
   'use strict';
 
   const BUILDINGS = [
+    { id: 'locCenter', icon: '🕹️', label: 'ドパミンゲームセンター', x: 8.1, z: 12.1, w: 4.1, h: 3.35, d: 2.6, body: [.13,.17,.22], roof: [.17,.19,.23], neon: [.98,.31,.12] },
+    { id: 'navFinanceBtn', icon: '🏦', label: '金融・質屋', x: -8, z: 12.1, w: 3.2, h: 3.1, d: 2.6, body: [.56,.49,.39], roof: [.23,.21,.18], neon: [.92,.69,.32] },
     { id: 'locHome',     icon: '🏠', label: 'ボロアパート', x: -7.5, z:  4.5, w: 3.4, h: 2.8, d: 3.0, body: [0.92, 0.88, 0.78], roof: [0.58, 0.44, 0.92], neon: [0.72, 0.58, 1.00] },
     { id: 'locHalows',   icon: '🛒', label: 'ハローズ',     x:  7.5, z:  4.5, w: 4.2, h: 2.5, d: 3.2, body: [0.96, 0.94, 0.88], roof: [0.98, 0.48, 0.14], neon: [1.00, 0.62, 0.18] },
     { id: 'locPachinko', icon: '🎰', label: 'NIKKO十日市店', x: -7.5, z: -2.2, w: 4.2, h: 5.0, d: 3.4, body: [0.28, 0.10, 0.28], roof: [0.98, 0.18, 0.52], neon: [1.00, 0.22, 0.58] },
@@ -147,19 +149,19 @@
   }
 
   // Shared WebGL shader factory (with hemisphere sky/ground shading + realistic glossy sheen)
-  function createGLProgram(gl) {
+  function createGLProgram(gl, street = false) {
     const vsSrc = `
       attribute vec3 aPos; attribute vec3 aNorm; attribute vec3 aCol; attribute float aEmissive;
       uniform mat4 uMVP;
-      varying vec3 vNorm; varying vec3 vCol; varying float vEmissive; varying float vDepth;
+      varying vec3 vWorld; varying vec3 vNorm; varying vec3 vCol; varying float vEmissive; varying float vDepth;
       void main() {
         vec4 p = uMVP * vec4(aPos, 1.0);
-        gl_Position = p; vNorm = aNorm; vCol = aCol; vEmissive = aEmissive; vDepth = p.w;
+        vWorld = aPos; gl_Position = p; vNorm = aNorm; vCol = aCol; vEmissive = aEmissive; vDepth = p.w;
       }
     `;
     const fsSrc = `
       precision mediump float;
-      varying vec3 vNorm; varying vec3 vCol; varying float vEmissive; varying float vDepth;
+      varying vec3 vWorld; varying vec3 vNorm; varying vec3 vCol; varying float vEmissive; varying float vDepth;
       uniform vec3 uSunDir; uniform vec3 uSunCol; uniform vec3 uFogCol;
       uniform float uAmbient; uniform float uNeonBoost; uniform float uFogStart; uniform float uFogSpan;
       void main() {
@@ -177,6 +179,16 @@
         float luma = dot(col, vec3(0.299, 0.587, 0.114));
         col = mix(vec3(luma), col, 1.12);
         col = (col - 0.5) * 1.05 + 0.5;
+        ${street ? `
+        // World-locked grain and masonry courses stay fixed as the camera orbits.
+        vec3 cell = floor(vWorld * 18.0);
+        float grain = fract(dot(mod(cell, 31.0), vec3(.371,.629,.153)));
+        float course = step(.948, fract(vWorld.y * 4.0)) * (1.0 - abs(n.y));
+        float shade = smoothstep(.08, 1.1, vWorld.y);
+        col *= (.92 + .08 * shade + .055 * grain - .065 * course);
+        col = mix(vec3(dot(col, vec3(.21,.72,.07))), col, .72);
+        col = col / (vec3(.88) + .28 * max(col, vec3(0.0)));
+        ` : ''}
         float fogF = clamp((vDepth - uFogStart) / uFogSpan, 0.0, 0.75);
         gl_FragColor = vec4(mix(col, uFogCol, fogF), 1.0);
       }
@@ -247,14 +259,14 @@
   }
 
   // Build Hyper-Detailed Realistic Japanese 3D Town static mesh!
-  function buildAnimalCrossingTownMesh(mode) {
+  function buildTownMesh(mode) {
     const buf = [];
     // Vast lush ground base + warm neighborhood lawn plots
-    pushBox(buf, 0, -0.26, 0, 42, 0.50, 42, [0.22, 0.56, 0.28], 0);
+    pushBox(buf, 0, -0.26, 0, 42, 0.50, 42, [.33,.37,.31], 0);
     // Mowing stripes on the lawn for ground texture/depth
     for (let gx = -18; gx <= 18; gx += 3) {
       if (Math.abs(gx) < 4.2) continue;
-      pushBox(buf, gx, 0.012, 0, 1.5, 0.025, 40, [0.26, 0.62, 0.31], 0);
+      pushBox(buf, gx, 0.012, 0, 1.5, 0.025, 40, [.36,.40,.34], 0);
     }
     // Raised concrete sidewalks flanking the 2 main roads!
     pushBox(buf, 0, 0.03, 0, 6.6, 0.07, 34, [0.76, 0.75, 0.72], 0);
@@ -270,6 +282,14 @@
     for (let x = -15; x <= 15; x += 2.2) {
       if (Math.abs(x) < 3.6) continue;
       pushBox(buf, x, 0.085, 1.2, 1.15, 0.02, 0.12, [0.95, 0.96, 0.98], 0.15);
+    }
+    // Service lane and tiled approaches to the southern shopping block.
+    for (const side of [-1, 1]) {
+      pushBox(buf, side * 7.2, .04, 7.1, 10.1, .056, 1.75, [.27,.28,.29], 0);
+      for (let i = 0; i < 9; i++) {
+        pushBox(buf, side * (5.45 + i * .68), .046, 9.42, .66, .06, 2.84, [.52,.5,.46], 0);
+      }
+      pushBox(buf, side * 8.1, .09, 10.4, 5.9, .07, .11, [.78,.72,.61], 0);
     }
     // Crisp White Zebra Crosswalks (横断歩道) on all 4 sides of the central intersection!
     for (let k = -1.5; k <= 1.51; k += 0.6) {
@@ -327,7 +347,7 @@
     }
 
     // Lush Layered Japanese Street Trees & Flowerbeds!
-    const treePts = [[-4.2, 7.6], [4.2, 7.6], [-4.2, -4.5], [4.2, -4.5], [-11.4, 1.2], [11.4, 1.2], [-6.6, 10.6], [6.6, 10.6], [-5.2, -9.8], [5.4, -9.8]];
+    const treePts = [[-4.2, 7.6], [4.2, 7.6], [-4.2, -4.5], [4.2, -4.5], [-11.4, 1.2], [11.4, 1.2], [-10.8, 9.6], [10.8, 9.6], [-5.2, -9.8], [5.4, -9.8]];
     for (const [tx, tz] of treePts) {
       pushBox(buf, tx + 0.35, 0.03, tz + 0.35, 1.7, 0.03, 1.7, [0.10, 0.22, 0.12], 0); // tree shadow
       pushBox(buf, tx, 0.10, tz, 1.05, 0.18, 1.05, [0.58, 0.56, 0.52], 0); // Tree planter curb
@@ -341,17 +361,17 @@
       pushBox(buf, fx + 0.42, 0.14, fz + 0.32, 0.28, 0.16, 0.28, [1, 0.95, 0.5], 0.28);
     }
 
-    // 10 Individually Sculpted Realistic Japanese Landmark Buildings!
+    // Individually Sculpted Realistic Japanese Landmark Buildings!
     for (const b of BUILDINGS) {
       const doorZ = b.z > 1.2 ? b.z - b.d * 0.5 - 0.05 : b.z + b.d * 0.5 + 0.05;
-      const matZ  = b.z > 1.2 ? doorZ - 0.55 : doorZ + 0.55;
+
       const faceDir = b.z > 1.2 ? -1 : 1;
 
       // Soft contact shadow (offset flat dark slab) grounds the building
       pushBox(buf, b.x + 0.55, 0.035, b.z + 0.55, b.w + 0.9, 0.03, b.d + 0.9, [0.10, 0.20, 0.12], 0);
       // Foundation concrete plinth + main structure
       pushBox(buf, b.x, 0.10, b.z, b.w + 0.22, 0.20, b.d + 0.22, [0.54, 0.54, 0.56], 0);
-      pushBox(buf, b.x, b.h * 0.5, b.z, b.w, b.h, b.d, b.body, 0.03);
+      pushBox(buf, b.x, b.h * 0.5, b.z, b.w, b.h, b.d, b.body.map(v => v * .78), 0.02);
 
       // Unique architectural details per building!
       if (b.id === 'locHome') {
@@ -414,18 +434,45 @@
         pushBox(buf, b.x, b.h + 0.52, b.z, b.w * 0.72, 0.32, b.d * 0.72, b.roof, 0.30);
       }
 
-      // Give the entrance a warm, brighter centre and quieter windows.
-      // These are existing static faces: no extra geometry or light passes.
-      const isTown = mode === 'town';
-      pushBox(buf, b.x, Math.min(b.h - 0.45, b.h * 0.76), b.z + faceDir * (b.d * 0.5 + 0.07), b.w * 0.78, 0.38, 0.12, b.neon, isTown ? 0.72 : 0.95);
-      if (b.id !== 'locHalows') {
-        pushBox(buf, b.x, 0.65, doorZ, 0.96, 1.32, 0.12, isTown ? [1.0, 0.81, 0.44] : [1.0, 0.92, 0.64], 0.72);
+      // Build in local frontage coordinates so both sides of town face the road.
+      const front = (x, y, offset, width, height, depth, color, glow = 0) =>
+        pushBox(buf, b.x + x, y, doorZ + faceDir * offset, width, height, depth, color, glow);
+      const frame = [.13,.145,.16];
+      const glass = [.18,.29,.34];
+      const warm = [1,.77,.47];
+      const arcade = b.id === 'locCenter';
+      const residential = b.id === 'locHome' || b.id === 'locParents';
+      const canopy = residential ? 1.35 : b.w * .96;
+      front(0, 1.64, .18, canopy, .16, .62, frame);
+      front(0, 1.6, .5, canopy, .042, .04, residential ? warm : b.neon, .65);
+      front(0, .8, .11, 1.22, 1.55, .14, frame);
+      for (const side of [-1, 1]) {
+        front(side * .29, .84, .19, .53, 1.32, .035, residential ? [.34,.22,.15] : glass);
+        front(side * .08, .79, .23, .03, .34, .04, warm, .25);
+        const x = side * b.w * .31;
+        front(x, .91, .09, b.w * .23, 1.03, .12, frame);
+        front(x, .91, .16, b.w * .21, .93, .035, residential ? warm : glass, .24);
+        front(x, .91, .19, .045, .96, .05, frame);
+        front(x, 1.25, .19, b.w * .22, .035, .05, warm, .3);
+        if (arcade) {
+          front(side * 1.9, 1.55, .14, .15, 3, .25, frame);
+          front(side * 1.9, 1.55, .28, .055, 2.9, .04, b.neon, .95);
+        }
       }
-      pushBox(buf, b.x, 0.07, matZ, 1.45, 0.04, 0.88, b.neon, 0.70);
-      // Warm multi-story lit windows!
-      for (let wy = 1.35; wy < b.h - 0.55; wy += 1.35) {
-        for (const wx of [-b.w * 0.28, b.w * 0.28]) {
-          pushBox(buf, b.x + wx, wy, b.z + faceDir * (b.d * 0.5 + 0.04), 0.52, 0.52, 0.06, [1.0, 0.94, 0.70], isTown ? 0.35 : 0.68);
+      if (arcade) {
+        front(0, 2.51, .08, 3.54, 1.28, .16, frame);
+        const pixels = ['001000100','000101000','011111110','110111011','111111111','010000010','001101100'];
+        pixels.forEach((row, y) => [...row].forEach((cell, x) => {
+          if (cell === '1') front((x - 4) * .17, 2.97 - y * .15, .19, .155, .135, .05, warm, .85);
+        }));
+      } else {
+        front(0, 1.94, .09, canopy * .82, .29, .13, residential ? frame : b.neon, .3);
+      }
+      front(0, .09, .53, 1.6, .05, .85, [.44,.42,.39]);
+      for (let y = 2.65; y < b.h - .24 && !arcade; y += 1.12) {
+        for (const side of [-1, 1]) {
+          front(side * b.w * .26, y, .1, .85, .76, .12, frame);
+          front(side * b.w * .26, y, .18, .76, .65, .05, side === 1 ? warm : glass, .26);
         }
       }
     }
@@ -435,8 +482,8 @@
   // ===== TOWN 3D RENDERER (Title Cinematic + Living Japanese 3D Street!) =====
   function createTownRenderer(canvas, mode = 'town') {
     const gl = acquireWebGL(canvas);
-    const L = gl ? createGLProgram(gl) : null;
-    const staticMesh = buildAnimalCrossingTownMesh(mode);
+    const L = gl ? createGLProgram(gl, true) : null;
+    const staticMesh = buildTownMesh(mode);
     const staticVbo = gl ? gl.createBuffer() : null;
     const dynVbo = gl ? gl.createBuffer() : null;
     if (gl) {
@@ -459,6 +506,7 @@
       sprinting: false,
       camZoom: 1.0,
       camYaw: 0,
+      heading: 0,
       smoothX: -4.6,
       smoothZ: 4.0,
       walkPhase: 0,
@@ -493,6 +541,20 @@
         shoe: rgb(av && av.shoeColor, [0.88, 0.14, 0.28]),
         hat:  av ? av.hat : 'none'
       };
+    }
+
+    const sphereNormals = [];
+    const normal = (column, row) => {
+      const angle = column * Math.PI / 6;
+      const latitude = row * Math.PI / 8;
+      return [Math.cos(angle) * Math.sin(latitude), Math.cos(latitude), Math.sin(angle) * Math.sin(latitude)];
+    };
+    for (let row = 0; row < 8; row++) {
+      for (let column = 0; column < 12; column++) {
+        const a = normal(column, row), b = normal(column + 1, row);
+        const c = normal(column + 1, row + 1), d = normal(column, row + 1);
+        sphereNormals.push(a, b, c, a, c, d);
+      }
     }
 
     function buildDynamicMesh() {
@@ -594,28 +656,57 @@
 
       // Avatar-Synced 3D Junchan (Hair + Hat + Skin + Top + Pants + SOCKS + Shoes!)
       const ac = getAvatarColors();
-      const bob = state.walking ? Math.abs(Math.sin(state.walkPhase * 13)) * 0.20 : Math.sin(state.time * 3.2) * 0.04;
+      const bob = state.walking ? Math.abs(Math.sin(state.walkPhase * 13)) * 0.065 : Math.sin(state.time * 3.2) * 0.012;
       const sw = state.walking ? Math.sin(state.walkPhase * 13) * 0.25 : 0;
       const jx = state.junX, jz = state.junZ;
-      // Player blob shadow + golden locator ring so Junchan never gets lost
-      pushBox(dynBuf, jx + 0.16, 0.095, jz + 0.16, 0.95, 0.03, 0.80, [0.08, 0.12, 0.08], 0);
-      const ringPulse = 1.25 + Math.sin(t * 4.2) * 0.10;
-      pushBox(dynBuf, jx, 0.10, jz, ringPulse, 0.025, 0.10, [1.0, 0.84, 0.25], 0.9);
-      pushBox(dynBuf, jx, 0.10, jz, 0.10, 0.025, ringPulse, [1.0, 0.84, 0.25], 0.9);
-      pushBox(dynBuf, jx - 0.18, 0.10 + Math.max(0, sw) * 0.25, jz + sw * 0.45, 0.24, 0.18, 0.34, ac.shoe, 0.08);
-      pushBox(dynBuf, jx + 0.18, 0.10 + Math.max(0, -sw) * 0.25, jz - sw * 0.45, 0.24, 0.18, 0.34, ac.shoe, 0.08);
-      pushBox(dynBuf, jx - 0.18, 0.26 + Math.max(0, sw) * 0.25, jz + sw * 0.40, 0.20, 0.18, 0.20, ac.sock, 0.12);
-      pushBox(dynBuf, jx + 0.18, 0.26 + Math.max(0, -sw) * 0.25, jz - sw * 0.40, 0.20, 0.18, 0.20, ac.sock, 0.12);
-      pushBox(dynBuf, jx - 0.18, 0.48 + bob * 0.5, jz + sw * 0.22, 0.24, 0.28, 0.26, ac.bot, 0.04);
-      pushBox(dynBuf, jx + 0.18, 0.48 + bob * 0.5, jz - sw * 0.22, 0.24, 0.28, 0.26, ac.bot, 0.04);
-      pushBox(dynBuf, jx, 0.94 + bob, jz, 0.68, 0.66, 0.44, ac.top, 0.10);
-      pushBox(dynBuf, jx, 1.56 + bob, jz, 0.64, 0.58, 0.58, ac.skin, 0.10);
-      pushBox(dynBuf, jx, 1.88 + bob, jz, 0.68, 0.22, 0.62, ac.hair, 0.05);
+      const avatarStart = dynBuf.length;
+      const part = (x, y, z, w, h, d, color) =>
+        pushBox(dynBuf, jx + x, y, jz + z, w, h, d, color, .025);
+      // Rounded silhouette with smooth normals for skin, hair and shoulders.
+      const rounded = (x, y, z, rx, ry, rz, color) => {
+        for (const [nx, ny, nz] of sphereNormals) {
+          dynBuf.push(jx + x + rx * nx, y + ry * ny, jz + z + rz * nz,
+            nx / rx, ny / ry, nz / rz, ...color, .03);
+        }
+      };
+      const trim = ac.top.map(c => c * .64);
+      part(.08, .098, .08, .66, .02, .54, [.09,.10,.11]);
+      for (const side of [-1, 1]) {
+        const stride = -side * sw;
+        const lift = Math.max(0, stride) * .32;
+        part(side * .13, .16 + lift, stride * .76 + .05, .19, .14, .32, ac.shoe);
+        part(side * .13, .28 + lift, stride * .66, .15, .13, .17, ac.sock);
+        part(side * .13, .55 + lift, stride * .39, .2, .53, .23, ac.bot);
+        rounded(side * .3, 1.16 + bob, -stride * .4, .11, .24, .145, ac.top);
+        part(side * .32, .92 + bob, -stride * .72, .14, .22, .2, trim);
+        part(side * .32, .75 + bob, -stride * .8, .12, .15, .15, ac.skin);
+      }
+      part(0, 1.08 + bob, 0, .51, .62, .33, ac.top);
+      part(0, .81 + bob, 0, .52, .07, .35, trim);
+      part(0, 1.1 + bob, .17, .022, .52, .02, trim);
+      part(0, 1.41 + bob, 0, .19, .16, .19, ac.skin);
+      rounded(0, 1.65 + bob, 0, .22, .26, .21, ac.skin);
+      rounded(0, 1.81 + bob, -.025, .246, .17, .245, ac.hair);
+      rounded(0, 1.72 + bob, -.115, .23, .2, .14, ac.hair);
+      for (const side of [-1, 1]) {
+        part(side * .09, 1.65 + bob, .19, .05, .03, .02, [.09,.07,.06]);
+        part(side * .195, 1.73 + bob, .01, .04, .18, .36, ac.hair);
+      }
       if (ac.hat === 'crown') pushBox(dynBuf, jx, 2.12 + bob, jz, 0.42, 0.24, 0.42, [1.0, 0.84, 0.15], 0.95);
       else if (ac.hat === 'halows') pushBox(dynBuf, jx, 2.08 + bob, jz, 0.70, 0.20, 0.72, [0.98, 0.48, 0.12], 0.45);
       else if (ac.hat !== 'none') pushBox(dynBuf, jx, 2.08 + bob, jz, 0.66, 0.20, 0.66, [0.35, 0.42, 0.92], 0.35);
       pushBox(dynBuf, jx, 2.58 + Math.sin(state.time * 5.5) * 0.15, jz, 0.26, 0.26, 0.26, [1.0, 0.86, 0.25], 1.15);
 
+      // Rotate both vertex positions and lighting normals about the feet.
+      const cos = Math.cos(state.heading), sin = Math.sin(state.heading);
+      for (let i = avatarStart; i < dynBuf.length; i += 10) {
+        const x = dynBuf[i] - jx, z = dynBuf[i + 2] - jz;
+        const nx = dynBuf[i + 3], nz = dynBuf[i + 5];
+        dynBuf[i] = jx + x * cos + z * sin;
+        dynBuf[i + 2] = jz + z * cos - x * sin;
+        dynBuf[i + 3] = nx * cos + nz * sin;
+        dynBuf[i + 5] = nz * cos - nx * sin;
+      }
       return new Float32Array(dynBuf);
     }
 
@@ -641,6 +732,7 @@
         const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
         const wx = nx * cy - ny * sy;
         const wz = nx * sy + ny * cy;
+        state.heading = Math.atan2(wx, wz);
         state.onArrive = null;
         state.walking = true;
         const sprintMult = state.sprinting ? 1.52 : 1.0;
@@ -654,13 +746,14 @@
         const dx = state.targetX - state.junX, dz = state.targetZ - state.junZ;
         const dist = Math.hypot(dx, dz);
         if (dist > 0.2) {
+          state.heading = Math.atan2(dx, dz);
           state.walking = true;
           state.walkPhase += dt;
           const r = Math.min(1, (9.8 * dt) / dist);
           state.junX += dx * r; state.junZ += dz * r;
         } else {
           state.walking = false;
-          if (state.onArrive) { const cb = state.onArrive; state.onArrive = null; cb(); }
+          state.onArrive?.();
         }
       }
 
@@ -683,7 +776,7 @@
           const btn = document.createElement('button');
           btn.className = 'map3d-pin';
           btn.dataset.id = b.id;
-          btn.textContent = `${b.icon}${b.label}`;
+          btn.textContent = b.label;
           btn.addEventListener('click', (e) => {
             e.stopPropagation();
             const targetBtn = document.getElementById(b.id);
@@ -693,16 +786,21 @@
         }
       }
       const kids = layer.children;
+      const placed = [];
       for (let i = 0; i < BUILDINGS.length; i++) {
         const b = BUILDINGS[i];
-        const pt = projectToScreen(mvp, b.x, b.h + 1.15, b.z, cssW, cssH);
+        const isNear = state.nearestBldg === b;
+        const pt = projectToScreen(mvp, b.x, b.h + .3, b.z, cssW, cssH);
         const el = kids[i];
-        if (!pt) {
-          el.style.opacity = '0'; el.style.pointerEvents = 'none';
-        } else {
-          const isNear = state.nearestBldg && state.nearestBldg.id === b.id;
-          const lx = Math.max(52, Math.min(cssW - 52, pt.x));
-          const ly = Math.max(26, Math.min(cssH - 30, pt.y));
+        const half = Math.min(82, b.label.length * 6 + 13);
+        const lx = pt && Math.max(half, Math.min(cssW - half, pt.x));
+        const ly = pt && Math.max(90, Math.min(cssH - 56, pt.y));
+        // The complete directory remains available through one-touch travel.
+        const outside = !pt || pt.x < -12 || pt.x > cssW + 12 || pt.y < 20 || pt.y > cssH;
+        const overlaps = placed.some(p => Math.abs(p.x - lx) < p.half + half && Math.abs(p.y - ly) < 38);
+        el.hidden = outside || overlaps;
+        if (!el.hidden) {
+          placed.push({ x: lx, y: ly, half });
           const fade = isNear ? 1 : Math.max(0.45, Math.min(1, 16 / Math.max(8, pt.d)));
           const scale = isNear ? 1.08 : Math.max(0.78, Math.min(1, 14 / Math.max(9, pt.d)));
           el.style.opacity = String(fade); el.style.pointerEvents = 'auto';
@@ -717,7 +815,7 @@
         if (state.nearestBldg) {
           enterBtn.classList.add('show');
           const pcTag = window.innerWidth >= 900 ? '[E] ' : '';
-          enterBtn.textContent = `${pcTag}🚪 ${state.nearestBldg.icon}${state.nearestBldg.label} に入る!`;
+          enterBtn.textContent = `${pcTag}${state.nearestBldg.label} に入る`;
           enterBtn.dataset.locId = state.nearestBldg.id;
         } else {
           enterBtn.classList.remove('show');
@@ -745,13 +843,13 @@
       } else {
         // Orbitable & Zoomable Cozy Follow Camera (Mouse Wheel + Right-Drag on PC!)
         const zMult = state.camZoom * (isWide ? 1.08 : 1.0);
-        const dist = 11.4 * zMult;
-        const camH = 9.2 * zMult;
+        const dist = 10.2 * zMult;
+        const camH = 12.8 * zMult;
         // Smooth follow (frame-rate independent-ish) keeps Junchan readable
         const followK = Math.min(1, dt * 5.5);
         state.smoothX += (state.junX - state.smoothX) * followK;
         state.smoothZ += (state.junZ - state.smoothZ) * followK;
-        const cx = state.smoothX * 0.88, cz = state.smoothZ * 0.88;
+        const cx = state.smoothX, cz = state.smoothZ;
         const eye = [
           cx - Math.sin(state.camYaw) * dist,
           camH,
@@ -799,7 +897,20 @@
         const b = BUILDINGS.find(x => x.id === locId);
         if (!b) { if (cb) cb(); return; }
         const doorZ = b.z > 1.2 ? b.z - b.d * 0.5 - 0.85 : b.z + b.d * 0.5 + 0.85;
-        state.targetX = b.x; state.targetZ = doorZ; state.onArrive = cb || null;
+        state.targetX = b.x;
+        state.targetZ = doorZ;
+        // Finish long warps under the travel overlay even on a slow device.
+        const arrive = () => {
+          if (state.onArrive !== arrive) return;
+          state.onArrive = null;
+          state.junX = state.smoothX = b.x;
+          state.junZ = state.smoothZ = doorZ;
+          state.camYaw = b.z > 1.2 ? Math.PI : 0;
+          state.heading = b.z > 1.2 ? 0 : Math.PI;
+          cb?.();
+        };
+        state.onArrive = arrive;
+        setTimeout(arrive, 600);
       },
       walkToNormalized(nx, nz) {
         const sx = (nx - 0.5) * 16 * state.camZoom;
@@ -1947,7 +2058,12 @@
   function boot3D() {
     const tCvs = document.getElementById('title3dCanvas');
     const wCvs = document.getElementById('town3dCanvas');
-    if (tCvs && !titleRenderer) titleRenderer = createTownRenderer(tCvs, 'title');
+    const cover = document.querySelector('.title-street');
+    const fallback = () => {
+      if (tCvs && !titleRenderer) titleRenderer = createTownRenderer(tCvs, 'title');
+    };
+    if (!cover || (cover.complete && !cover.naturalWidth)) fallback();
+    else cover.addEventListener('error', fallback, { once: true });
     if (wCvs && !townRenderer) {
       townRenderer = createTownRenderer(wCvs, 'town');
     }
@@ -1980,10 +2096,7 @@
 
   function walkAndEnter(locId, cb) {
     if (!townRenderer) { cb(); return; }
-    let called = false;
-    const finish = () => { if (!called) { called = true; cb(); } };
-    townRenderer.walkToBuilding(locId, finish);
-    setTimeout(finish, 600);
+    townRenderer.walkToBuilding(locId, cb);
   }
 
   // =========================================================

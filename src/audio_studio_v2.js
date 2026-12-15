@@ -850,7 +850,33 @@
     // =========================================================
     // 🎵 10 SCENE-ADAPTIVE MULTI-TRACK STUDIO BGMs
     // =========================================================
+    // Four-bar electric piano arrangements. Leave space for dialogue and cabinet cues.
+    function roomScore(bpm, roots, intervals, rhythm, beat = false) {
+      return {
+        bpm,
+        stepFn(t, step) {
+          const pulse = step % 16;
+          const root = roots[Math.floor(step / 16) % roots.length];
+          if (!pulse) playBass(t, root - 12, .6, .12);
+          if (beat && pulse % 4 === 0) playKick(t, .22);
+          if (beat && pulse % 4 === 2) playHat(t, .06);
+          const index = rhythm.indexOf(pulse);
+          if (index < 0) return;
+          const note = root + intervals[index % intervals.length];
+          playEPiano(t, index ? [note] : [root, root + 7, note], beat ? .2 : .65, .095);
+        }
+      };
+    }
     const SCENES = {
+      apartment: roomScore(68, [57, 53, 60, 55], [15, 7, 12, 10], [0, 5, 8, 14]),
+      family: roomScore(76, [53, 55, 52, 57], [16, 12, 7, 14], [0, 4, 8, 12]),
+      campus: roomScore(98, [60, 55, 57, 53], [14, 7, 16, 12], [0, 3, 6, 10, 12]),
+      interview: roomScore(86, [50, 53, 55, 52], [15, 12, 7], [0, 6, 12]),
+      police: roomScore(72, [50, 48, 46, 45], [12, 7], [0, 10]),
+      finance: roomScore(80, [52, 50, 48, 47], [15, 7, 14], [0, 4, 11]),
+      arcade: roomScore(128, [57, 60, 53, 55], [19, 12, 15, 22, 14], [0, 2, 5, 7, 10, 12, 14], true),
+      harbor: roomScore(122, [55, 58, 53, 60], [14, 19, 12, 7], [0, 3, 6, 8, 11, 14], true),
+      parlor: roomScore(116, [52, 55, 57, 50], [19, 15, 12], [0, 4, 6, 10, 12], true),
       // 1. Neon Night / Title City-Pop (Groovy 108 BPM FM E-Piano + Slap Bass + Crisp Drums)
       town_night: {
         bpm: 108,
