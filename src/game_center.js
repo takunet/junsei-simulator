@@ -254,6 +254,15 @@
         }
       }
       const nowMs = performance.now();
+      // Settle the completed spin before a queued spin replaces its result.
+      if (slotResult && nowMs > slotSpinUntil) {
+        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; celebrate('メダルシャワー', '盤面に 12 枚追加', '#ffda84'); }
+        else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 灯台の玉が出現！手前に落として集めよう'; }
+        else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めると大漁祭'; }
+        else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
+        else if (slotResult === 'chain') { spawnSpecial('chain'); msg = '🎰 連鎖ボール出現！'; }
+        slotResult = '';
+      }
       if (slotQueue > 0 && nowMs > slotSpinUntil) {
         slotQueue -= 1; slotSpinUntil = nowMs + 1400;
         const syms = ['🍒', '⭐', '🪙', '🔔', '💎'];
@@ -265,14 +274,6 @@
         else if (roll < 0.74) { slotReels = ['🪙', '🪙', '🪙']; slotResult = 'chain'; }
         else { slotReels = [syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))]]; slotResult = 'miss'; }
         cabinetCue('checker', 'pokerFlip');
-      }
-      if (slotResult && nowMs > slotSpinUntil) {
-        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; celebrate('メダルシャワー', '盤面に 12 枚追加', '#ffda84'); }
-        else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 灯台の玉が出現！手前に落として集めよう'; }
-        else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めると大漁祭'; }
-        else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
-        else if (slotResult === 'chain') { spawnSpecial('chain'); msg = '🎰 連鎖ボール出現！'; }
-        slotResult = '';
       }
       if (coins.length < 52) { // attendant tops up the back rows
         for (let i = 0; i < 12; i++) coins.push({ x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 });
