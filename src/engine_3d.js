@@ -23,12 +23,15 @@
     { id: 'locParents',  icon: '🏡', label: '実家',         x:  3.0, z:  9.2, w: 3.6, h: 2.5, d: 2.8, body: [0.95, 0.88, 0.76], roof: [0.76, 0.36, 0.22], neon: [0.98, 0.72, 0.42] }
   ];
 
+  // The title keeps its original sunset key. In town the sun moves across
+  // the street; at night the cooler key leaves room for warm entrance lights.
+  const TITLE_KEY = [0.48, 0.84, 0.36];
   const SKY_THEMES = [
-    { sky: [0.42, 0.76, 0.98], fog: [0.48, 0.78, 0.96], sun: [1.00, 0.95, 0.82], amb: 0.68, neon: 0.42 }, // 朝 (あつ森ブルー!)
-    { sky: [0.34, 0.72, 0.98], fog: [0.42, 0.76, 0.98], sun: [1.00, 0.99, 0.92], amb: 0.74, neon: 0.32 }, // 昼
-    { sky: [0.94, 0.46, 0.36], fog: [0.82, 0.42, 0.38], sun: [1.00, 0.62, 0.34], amb: 0.58, neon: 0.85 }, // 夕焼け
-    { sky: [0.09, 0.08, 0.24], fog: [0.10, 0.09, 0.26], sun: [0.50, 0.60, 0.96], amb: 0.38, neon: 1.38 }, // ネオン夜
-    { sky: [0.04, 0.03, 0.12], fog: [0.05, 0.04, 0.14], sun: [0.36, 0.44, 0.80], amb: 0.30, neon: 1.65 }  // 深夜
+    { sky: [0.42, 0.76, 0.98], fog: [0.48, 0.78, 0.96], sun: [1.00, 0.95, 0.82], dir: [-0.74, 0.60, 0.31], amb: 0.58, neon: 0.30 }, // 朝 (あつ森ブルー!)
+    { sky: [0.34, 0.72, 0.98], fog: [0.42, 0.76, 0.98], sun: [1.00, 0.99, 0.92], dir: [-0.12, 0.96, 0.26], amb: 0.56, neon: 0.23 }, // 昼
+    { sky: [0.94, 0.46, 0.36], fog: [0.82, 0.42, 0.38], sun: [1.00, 0.62, 0.34], dir: [0.88, 0.40, 0.24], amb: 0.58, neon: 0.85 }, // 夕焼け
+    { sky: [0.09, 0.08, 0.24], fog: [0.10, 0.09, 0.26], sun: [0.50, 0.60, 0.96], dir: [0.58, 0.73, 0.36], amb: 0.44, neon: 0.83 }, // ネオン夜
+    { sky: [0.04, 0.03, 0.12], fog: [0.05, 0.04, 0.14], sun: [0.36, 0.44, 0.80], dir: [0.32, 0.88, 0.35], amb: 0.37, neon: 0.92 }  // 深夜
   ];
 
   // 4x4 Matrix Math
@@ -244,7 +247,7 @@
   }
 
   // Build Hyper-Detailed Realistic Japanese 3D Town static mesh!
-  function buildAnimalCrossingTownMesh() {
+  function buildAnimalCrossingTownMesh(mode) {
     const buf = [];
     // Vast lush ground base + warm neighborhood lawn plots
     pushBox(buf, 0, -0.26, 0, 42, 0.50, 42, [0.22, 0.56, 0.28], 0);
@@ -411,16 +414,18 @@
         pushBox(buf, b.x, b.h + 0.52, b.z, b.w * 0.72, 0.32, b.d * 0.72, b.roof, 0.30);
       }
 
-      // Glowing Neon Signboards + Entrance Door & Welcome Mat!
-      pushBox(buf, b.x, Math.min(b.h - 0.45, b.h * 0.76), b.z + faceDir * (b.d * 0.5 + 0.07), b.w * 0.78, 0.38, 0.12, b.neon, 0.95);
+      // Give the entrance a warm, brighter centre and quieter windows.
+      // These are existing static faces: no extra geometry or light passes.
+      const isTown = mode === 'town';
+      pushBox(buf, b.x, Math.min(b.h - 0.45, b.h * 0.76), b.z + faceDir * (b.d * 0.5 + 0.07), b.w * 0.78, 0.38, 0.12, b.neon, isTown ? 0.72 : 0.95);
       if (b.id !== 'locHalows') {
-        pushBox(buf, b.x, 0.65, doorZ, 0.96, 1.32, 0.12, [1.0, 0.92, 0.64], 0.72);
+        pushBox(buf, b.x, 0.65, doorZ, 0.96, 1.32, 0.12, isTown ? [1.0, 0.81, 0.44] : [1.0, 0.92, 0.64], 0.72);
       }
       pushBox(buf, b.x, 0.07, matZ, 1.45, 0.04, 0.88, b.neon, 0.70);
       // Warm multi-story lit windows!
       for (let wy = 1.35; wy < b.h - 0.55; wy += 1.35) {
         for (const wx of [-b.w * 0.28, b.w * 0.28]) {
-          pushBox(buf, b.x + wx, wy, b.z + faceDir * (b.d * 0.5 + 0.04), 0.52, 0.52, 0.06, [1.0, 0.94, 0.70], 0.68);
+          pushBox(buf, b.x + wx, wy, b.z + faceDir * (b.d * 0.5 + 0.04), 0.52, 0.52, 0.06, [1.0, 0.94, 0.70], isTown ? 0.35 : 0.68);
         }
       }
     }
@@ -431,7 +436,7 @@
   function createTownRenderer(canvas, mode = 'town') {
     const gl = acquireWebGL(canvas);
     const L = gl ? createGLProgram(gl) : null;
-    const staticMesh = buildAnimalCrossingTownMesh();
+    const staticMesh = buildAnimalCrossingTownMesh(mode);
     const staticVbo = gl ? gl.createBuffer() : null;
     const dynVbo = gl ? gl.createBuffer() : null;
     if (gl) {
@@ -764,7 +769,7 @@
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(L.prog);
         gl.uniformMatrix4fv(L.uMVP, false, mvp);
-        gl.uniform3f(L.uSunDir, 0.48, 0.84, 0.36);
+        gl.uniform3fv(L.uSunDir, mode === 'title' ? TITLE_KEY : theme.dir);
         gl.uniform3fv(L.uSunCol, theme.sun);
         gl.uniform3fv(L.uFogCol, theme.fog);
         gl.uniform1f(L.uAmbient, theme.amb);
