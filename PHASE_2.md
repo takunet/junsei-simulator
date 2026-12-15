@@ -161,7 +161,9 @@ payout multipliers, or settlement.
   the accessibility tree because the interactive card-selection buttons are
   provided separately.
 - Baccarat now has explicit PLAYER / BANKER hand panels and clearer bet-choice
-  labels. Selected coin and wager rates are exposed programmatically.
+  labels. Selected coin and wager rates are exposed programmatically. Blackjack
+  and Baccarat both show the 1,000-yen default stake as an explicit preset, and
+  mobile rate choices reflow to three columns.
 - The casino tab row, hand panels, betting actions, poker controls, and result
   log have dedicated mobile sizing and focus-visible treatment.
 - Chromium smoke tests open all three real game screens at 360px and 320px,
