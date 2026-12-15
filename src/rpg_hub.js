@@ -11,6 +11,8 @@
 
   const INITIAL_DEBT = 1000000;
   const DEADLINE_DAY = 60;
+  const freeLife = () => core?.mode === 'free';
+  const lifeCareers = ['student', 'freeter', 'regular', 'halows_mgr'];
 
   const TIME_SLOTS = [
     { id: 0, label: '朝 09:00', icon: '🌅' },
@@ -65,7 +67,7 @@
         hp: 82,
         commu: 12,
         social: 15,
-        career: 'student',
+        career: freeLife() && lifeCareers.includes(s.startCareer) ? s.startCareer : 'student',
         credits: 38,
         gpa: 1.15,
         univAttended: 0,
@@ -107,7 +109,7 @@
         kobanPrayDay: 0,
         parlorFloor: null,
         diary: [
-          'DAY 1: 貯金¥0・財布¥3,500・借金¥1,000,000（返済期限60日）。月収10万円のハローズ夜勤とほぼ休学状態の大学生活が始まった。'
+          freeLife() ? 'DAY 1: 尾道で期限のない暮らしが始まった。朝ごはんのあと、海辺を歩いてみよう。' : 'DAY 1: 貯金¥0・財布¥3,500・借金¥1,000,000（返済期限60日）。月収10万円のハローズ夜勤とほぼ休学状態の大学生活が始まった。'
         ]
       };
     }
@@ -228,7 +230,7 @@
       rpg.prologueSeen || s.day > 1 || rpg.timeSlot > 0 || s.totalSpins > 0 ||
       rpg.halowsShifts > 0 || rpg.royaleWins > 0 || rpg.royaleLosses > 0 ||
       rpg.slotSpins > 0 || rpg.horseRaces > 0 || rpg.boatRaces > 0 ||
-      s.walletYen !== 3500
+      (!freeLife() && s.walletYen !== 3500)
     );
   }
 
@@ -250,7 +252,7 @@
     if (contBtn && newBtn) {
       if (hasProgress) {
         contBtn.style.display = 'block';
-        contBtn.textContent = `つづきから (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
+        contBtn.textContent = freeLife() ? `自由生活のつづき (DAY${s.day} / ¥${s.walletYen.toLocaleString()})` : `つづきから (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
         newBtn.className = 'title-btn font-pop';
         newBtn.style.padding = '8px 10px';
         newBtn.style.fontSize = '11px';
@@ -265,6 +267,22 @@
         newBtn.textContent = 'はじめから　→';
       }
     }
+    const intro = document.getElementById('titleModeIntro');
+    if (intro) intro.textContent = freeLife()
+      ? '期限なし。仕事、散歩、人との出会いを自分のペースで。'
+      : '海と坂の町で暮らす、返済までの60日。';
+    const setup = document.getElementById('lifeSetup');
+    if (setup) setup.hidden = !freeLife() || hasProgress;
+    for (const [id,mode] of [['modeStoryLink','story'],['modeFreeLink','free']]) {
+      const link = document.getElementById(id);
+      if (!link) continue;
+      const url = new URL(location.href);
+      if (mode === 'free') url.searchParams.set('mode','free'); else url.searchParams.delete('mode');
+      url.hash = '';
+      link.href = url.href;
+      if (mode === core.mode) link.setAttribute('aria-current','page'); else link.removeAttribute('aria-current');
+    }
+    if (newBtn) newBtn.disabled = core.canReplaceSave?.() === false;
     const edBtn = document.getElementById('titleEndingsBtn');
     if (edBtn) edBtn.textContent = `エンディング (${edCnt}/${allEds.length})`;
   }
@@ -295,11 +313,14 @@
       <div class="rpg-ev-title">渡し船の汽笛で目が覚めた。</div>
       <canvas id="wakeupRoomCanvas" width="320" height="132" role="button" aria-label="目覚ましを止める" tabindex="0"></canvas>
       <div class="rpg-ev-body">
-        俺は<strong>順ちゃん</strong>。尾道駅の近くで一人暮らし。大学を休みがちで、近所のハローズで夜勤をしている。<br>
+        ${freeLife() ? `俺は<strong>順ちゃん</strong>。尾道でひとり暮らし。今日は自分の予定で過ごせる。
+        <div class="phone-notif cyan"><strong>暮らしのメモ</strong>　朝食の準備、海沿いの散歩、仕事。好きなところから始めよう。</div>
+        <div class="phone-notif gold"><strong>自由生活</strong>　期限はありません。返済ストーリーのデータとは別に保存します。</div>`
+        : `俺は<strong>順ちゃん</strong>。尾道駅の近くで一人暮らし。大学を休みがちで、近所のハローズで夜勤をしている。<br>
         枕元で、またスマホが鳴った。
         <div class="phone-notif"><strong>鬼頭からの督促</strong>　借金100万円は60日目まで。10日ごとに取り立てに行く。</div>
         <div class="phone-notif gold"><strong>ハローズ店長</strong>　今夜も夜勤シフトよろしくね！</div>
-        <div class="phone-notif cyan"><strong>教務課</strong>　取得済み38単位。30日目までに50単位に満たない場合、除籍対象です。</div>
+        <div class="phone-notif cyan"><strong>教務課</strong>　取得済み38単位。30日目までに50単位に満たない場合、除籍対象です。</div>`}
       </div>
       <button class="mg-btn gold" id="wakeUpStartBtn">目覚ましを止めて起きる</button>
     `, (box, close) => {
@@ -360,7 +381,7 @@
     const totalDebt = core.getTotalDebt();
     const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
     const isEv7 = s.day % 10 === 7;
-    const isCollectorDay = totalDebt > 0 && s.day < DEADLINE_DAY && s.day % 10 === 0;
+    const isCollectorDay = !freeLife() && totalDebt > 0 && s.day < DEADLINE_DAY && s.day % 10 === 0;
 
     openEventModal('morning', `
       <div class="rpg-ev-kicker">🌅 MORNING WAKE-UP ／ 午前 09:00</div>
@@ -368,7 +389,7 @@
       <div class="rpg-ev-body">
         <div style="display:flex;justify-content:space-between;font-weight:900;margin-bottom:6px;">
           <span style="color:#5ef29d;">👛 財布 ¥${s.walletYen.toLocaleString()}</span>
-          <span style="color:${daysLeft <= 10 ? '#ff4d6d' : '#ffe285'};">⏳ 期限あと${daysLeft}日</span>
+          <span style="color:${!freeLife() && daysLeft <= 10 ? '#ff4d6d' : '#ffe285'};">${freeLife() ? '自由生活' : `⏳ 期限あと${daysLeft}日`}</span>
         </div>
         ${notes.map(n => `<div class="phone-notif ${n.includes('給料') || n.includes('7のつく日') ? 'gold' : n.includes('食費無料') ? 'cyan' : ''}">${n}</div>`).join('')}
         ${isEv7 ? '<div class="phone-notif gold">🔥 <strong>【速報】本日は7のつく日!!</strong> 尾道パーラー『P大工の順ちゃん』が激アツ特定日!!</div>' : ''}
@@ -595,6 +616,7 @@
   }
 
   function checkSpecialEndings() {
+    if (freeLife()) return false;
     const s = core.getSave();
     const rpg = ensureRpgState(s);
     const totalDebt = core.getTotalDebt();
@@ -777,12 +799,12 @@
 
     if (dayRolled) {
       const totalDebt = core.getTotalDebt();
-      if (s.day >= DEADLINE_DAY && totalDebt > 0) {
+      if (!freeLife() && s.day >= DEADLINE_DAY && totalDebt > 0) {
         closeSubView();
         openDeadlineJudgmentModal();
       } else {
         showMorningWakeup(morningNotes, () => {
-          if (totalDebt > 0 && s.day % 10 === 0 && s.day < DEADLINE_DAY) {
+          if (!freeLife() && totalDebt > 0 && s.day % 10 === 0 && s.day < DEADLINE_DAY) {
             openCollectorThreatModal();
           }
         });
@@ -838,6 +860,11 @@
   }
 
   function getJunSpeech(s, rpg) {
+    if (freeLife()) {
+      if (rpg.hp <= 25) return '「少し休んで、元気になったら外へ出よう。」';
+      const parts = ['「朝ごはんを作ってから出かけよう。」','「海沿いを少し歩いてみようかな。」','「夕飯の食材を買って帰ろう。」','「今日は部屋でゆっくりしよう。」','「眠くなってきた。朝まで寝よう。」'];
+      return parts[rpg.timeSlot] || parts[0];
+    }
     const debt = core.getTotalDebt();
     const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
     if (debt <= 0) return '「借金100万円完済した!! 60日間の地獄をよく生き延びた俺…！」';
@@ -861,12 +888,12 @@
     const nextCollector = 10 - (s.day % 10);
 
     const dayBadge = document.getElementById('rpgDayBadge');
-    dayBadge.textContent = `DAY ${s.day}/${DEADLINE_DAY}　${slot.label}${isEv7 ? '  7の日' : ''}`;
+    dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${slot.label}${isEv7 ? '  7の日' : ''}`;
     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
 
     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
     const debtEl = document.getElementById('rpgDebtVal');
-    debtEl.textContent = totalDebt <= 0 ? '完済🎉' : `借入 ¥${totalDebt.toLocaleString()}`;
+    debtEl.textContent = totalDebt <= 0 ? (freeLife() ? '自由生活' : '完済🎉') : `借入 ¥${totalDebt.toLocaleString()}`;
     debtEl.className = 'rpg-debt' + (totalDebt <= 0 ? ' zero' : '');
 
     document.getElementById('rpgHpTxt').textContent = `${rpg.hp}`;
@@ -901,23 +928,24 @@
         : getJunAvatarSVG(s, rpg, 40);
     }
     document.getElementById('junNameTxt').textContent = `順ちゃん｜${careerObj.label}`;
-    document.getElementById('junSubBadges').textContent = `月収${Math.round(careerObj.monthly / 10000)}万 ⏳残${daysLeft}日`;
+    document.getElementById('junSubBadges').textContent = `月収${Math.round(careerObj.monthly / 10000)}万${freeLife() ? ' ・自由生活' : ` ⏳残${daysLeft}日`}`;
     document.getElementById('junSpeechText').textContent = getJunSpeech(s, rpg);
 
     const paidRatio = Math.max(0, Math.min(100, Math.round(((INITIAL_DEBT - totalDebt) / INITIAL_DEBT) * 100)));
     const dgPct = document.getElementById('debtGoalPct');
-    if (dgPct) dgPct.textContent = totalDebt <= 0 ? '100% 完済!!' : `残 ¥${totalDebt.toLocaleString()} (${paidRatio}%)`;
+    if (dgPct) dgPct.textContent = totalDebt <= 0 ? (freeLife() ? '借入なし' : '100% 完済!!') : `残 ¥${totalDebt.toLocaleString()} (${paidRatio}%)`;
     const dgFill = document.getElementById('debtGoalFill');
     if (dgFill) dgFill.style.width = `${paidRatio}%`;
     const daysRent = 7 - ((s.day - 1) % 7);
     const daysPay = 15 - ((s.day - 1) % 15);
     const dgSub = document.getElementById('debtGoalSub');
-    if (dgSub) dgSub.textContent = `🚨取り立てあと${nextCollector}日 ｜ 給料日あと${daysPay}日 ｜ 家賃あと${daysRent}日${rpg.momFoodDays > 0 ? ` ｜ 🍱食費無料${rpg.momFoodDays}日` : ''}`;
+    if (dgSub) dgSub.textContent = `${freeLife() ? '' : `🚨取り立てあと${nextCollector}日 ｜ `}給料日あと${daysPay}日 ｜ 家賃あと${daysRent}日${rpg.momFoodDays > 0 ? ` ｜ 🍱食費無料${rpg.momFoodDays}日` : ''}`;
     const hintEl = document.getElementById('nextActionHint');
     if (hintEl) {
       const demandSoon = s.day >= 30 ? 40000 : 25000;
       let hint;
-      if (totalDebt <= 0) hint = '💡 借金完済！あとは好きな人生をどうぞ。';
+      if (freeLife() && rpg.hp > 25) hint = '💡 部屋を整えたり、街を歩いたり。今日は何をしようか。';
+      else if (!freeLife() && totalDebt <= 0) hint = '💡 借金完済！あとは好きな人生をどうぞ。';
       else if (rpg.hp <= 25) hint = '💡 体力が危険域。自宅で寝るか実家で手料理を食べよう。';
       else if (nextCollector <= 2 && s.walletYen < demandSoon) hint = `💡 取り立てまで${nextCollector}日。最低返済¥${demandSoon.toLocaleString()}を確保しよう（バイト／実家）。`;
       else if (daysRent <= 2 && s.walletYen < 28000) hint = `💡 家賃¥28,000まで${daysRent}日。財布が足りないので稼ぎに行こう。`;
@@ -1855,13 +1883,14 @@
   // =========================================================
   function openFinanceHub() {
     openSubView('返済・金融窓口', (body, refreshMeta) => {
+      let pendingFunds = '';
       const render = () => {
         const s = core.getSave();
         const totalDebt = core.getTotalDebt();
         const daysLeft = Math.max(0, DEADLINE_DAY - s.day);
         body.innerHTML = `
           <div class="mg-card om-bank">
-            <div class="om-bank-title">返済状況　<small>期限：${DEADLINE_DAY}日目（あと${daysLeft}日）</small></div>
+            <div class="om-bank-title">返済状況　<small>${freeLife() ? '自由生活・期限なし' : `期限：${DEADLINE_DAY}日目（あと${daysLeft}日）`}</small></div>
             <dl class="om-statement">
               <dt>手持ちの現金</dt><dd>¥${s.walletYen.toLocaleString()}</dd>
               <dt>元の借金</dt><dd>¥${(s.junDebt || 0).toLocaleString()}</dd>
@@ -1877,6 +1906,20 @@
             <button class="mg-btn gold" id="repayAllBtn" ${s.walletYen <= 0 || totalDebt <= 0 ? 'disabled' : ''}>払える額をすべて返済<br><small style="opacity:0.88;">¥${Math.min(s.walletYen, totalDebt).toLocaleString()}返済 / 返済後の財布 ¥${Math.max(0, s.walletYen - Math.min(s.walletYen, totalDebt)).toLocaleString()}</small></button>
           </div>
 
+          ${freeLife() ? `
+          <section class="mg-card om-bank" aria-labelledby="lifeSavingsHeading">
+            <div class="om-bank-title" id="lifeSavingsHeading" tabindex="-1">生活積立　<small>現金と分けて保管</small></div>
+            <p>積立残高 ¥${(s.lifeSavings || 0).toLocaleString()}。利息はつきません。</p>
+            <div class="mg-row2">
+              <button type="button" class="mg-btn cyan" id="lifeDepositBtn" ${s.walletYen >= 5000 ? '' : 'disabled'}>¥5,000を積立へ</button>
+              <button type="button" class="mg-btn dark" id="lifeWithdrawBtn" ${s.lifeSavings >= 5000 ? '' : 'disabled'}>¥5,000を財布へ</button>
+            </div>
+            <p id="lifeFundsQuote" role="status"></p>
+            <div class="mg-row2" id="lifeFundsConfirmation" hidden>
+              <button type="button" class="mg-btn gold" id="lifeFundsCommitBtn">振替を確定</button>
+              <button type="button" class="mg-btn dark" id="lifeFundsCancelBtn">やめる</button>
+            </div>
+          </section>` : ''}
           <div class="mg-card">
             <div style="font-size:12px;font-weight:900;color:#fca5a5;">その他の窓口</div>
             <div class="mg-row2">
@@ -1886,6 +1929,43 @@
           </div>
         `;
 
+        if (freeLife()) {
+          const el = id => body.querySelector('#' + id);
+          const showQuote = dir => {
+            pendingFunds = dir;
+            const delta = dir === 'deposit' ? 5000 : -5000;
+            el('lifeFundsConfirmation').hidden = false;
+            el('lifeFundsQuote').textContent =
+              `振替後：財布 ¥${(s.walletYen - delta).toLocaleString()} ／ 積立 ¥${((s.lifeSavings || 0) + delta).toLocaleString()}`;
+            el('lifeFundsCommitBtn').focus();
+          };
+          el('lifeDepositBtn').onclick = () => showQuote('deposit');
+          el('lifeWithdrawBtn').onclick = () => showQuote('withdraw');
+          el('lifeFundsCancelBtn').onclick = () => {
+            const focus = pendingFunds === 'deposit' ? 'lifeDepositBtn' : 'lifeWithdrawBtn';
+            pendingFunds = '';
+            el('lifeFundsConfirmation').hidden = true;
+            el('lifeFundsQuote').textContent = '';
+            el(focus).focus();
+          };
+          el('lifeFundsCommitBtn').onclick = () => {
+            const dir = pendingFunds;
+            pendingFunds = '';
+            if (!dir) return;
+            const delta = dir === 'deposit' ? 5000 : -5000;
+            const current = core.getSave();
+            if (current !== s || current.walletYen - delta < 0 || current.walletYen - delta > 1e12 || (current.lifeSavings || 0) + delta < 0 || (current.lifeSavings || 0) + delta > 1e12) return;
+            current.walletYen -= delta;
+            current.lifeSavings = (current.lifeSavings || 0) + delta;
+            addDiary(dir === 'deposit' ? '財布から生活積立へ¥5,000。' : '生活積立から財布へ¥5,000。');
+            core.persist(true);
+            core.syncAll();
+            refreshMeta();
+            render();
+            (el(dir === 'deposit' ? 'lifeDepositBtn' : 'lifeWithdrawBtn').disabled
+              ? el('lifeSavingsHeading') : el(dir === 'deposit' ? 'lifeDepositBtn' : 'lifeWithdrawBtn')).focus();
+          };
+        }
         const payAmount = (want) => {
           let pay = Math.min(want, s.walletYen, core.getTotalDebt());
           if (pay <= 0) return;
@@ -2015,7 +2095,11 @@
       const s = core.getSave();
       const rpg = ensureRpgState(s);
       const startFresh = () => {
-        core.resetKeepMeta();
+        const setup = freeLife() ? {
+          cash: Number(document.getElementById('lifeStartCash')?.value),
+          career: document.getElementById('lifeStartCareer')?.value
+        } : undefined;
+        if (core.resetKeepMeta(setup) === false) return;
         ensureRpgState(core.getSave());
         core.persist(false);
         hideTitleScreen();
@@ -2239,7 +2323,7 @@
       window.__JUN_PC_KEYS_BOUND = true;
       window.addEventListener('keydown', (e) => {
         const ae = document.activeElement;
-        if (ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable)) return;
+        if (ae && (['INPUT','TEXTAREA','SELECT'].includes(ae.tagName) || ae.isContentEditable)) return;
         const clickIf = (sel) => {
           const el = document.querySelector(sel);
           if (!el || el.disabled) return false;
@@ -2262,6 +2346,7 @@
 
         // 2. Title screen Enter / Space
         if (ts && !ts.classList.contains('hidden')) {
+          if (ae?.closest('.life-mode-switch, .life-setup')) return;
           if (e.code === 'Enter' || e.code === 'Space') {
             e.preventDefault();
             if (!clickIf('#titleContinueBtn')) clickIf('#titleNewGameBtn');
