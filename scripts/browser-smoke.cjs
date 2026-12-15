@@ -167,7 +167,7 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.evaluate(() => document.activeElement.id), 'titleNewGameBtn',
       'closing a facility should restore focus to its opener');
 
-    // Exercise the real game-center screen and its five compact activity tabs at 360px.
+    // Exercise the real game-center screen and its six compact activity tabs at 360px.
     await page.evaluate(() => window.__JUN_CENTER.openCenter());
     await page.waitForSelector('#centerCanvas', { state: 'attached' });
     const centerMetrics = await page.evaluate(() => {
@@ -183,7 +183,7 @@ const server = http.createServer((req, res) => {
         innerWidth: body.clientWidth
       };
     });
-    assert.equal(centerMetrics.tabCount, 5, 'game center should retain all five activity tabs');
+    assert.equal(centerMetrics.tabCount, 6, 'game center should retain all six activity tabs');
     assert.ok(centerMetrics.tabHeights.every(height => height >= 44), 'game center tabs should be touch friendly');
     assert.ok(centerMetrics.bodyScrollWidth <= centerMetrics.bodyWidth + 2, 'game center should not overflow at 360px');
     assert.ok(centerMetrics.canvasWidth <= centerMetrics.innerWidth + 2, 'game center canvas should fit its viewport');
@@ -451,7 +451,7 @@ const server = http.createServer((req, res) => {
         canvasRole: document.querySelector('#poker3dCanvas')?.getAttribute('role')
       };
     });
-    assert.equal(poker360.tabs.length, 3, 'casino should expose all three games');
+    assert.equal(poker360.tabs.length, 4, 'casino should expose all four games');
     assert.equal(poker360.selectedTab, 1, 'exactly one casino game tab should be selected');
     assert.ok(poker360.tabs.every(t => t.width >= 44 && t.height >= 44), 'casino game tabs should be touch friendly');
     assert.ok(poker360.bodyScrollWidth <= poker360.bodyWidth + 2, 'poker should fit at 360px');
@@ -724,6 +724,39 @@ const server = http.createServer((req, res) => {
     assert.equal(await street.locator('.map3d-pin[data-id="navFinanceBtn"]').count(), 1);
     assert.ok(await street.evaluate(() => document.querySelector('#joyBase').getBoundingClientRect().right
       <= document.querySelector('#townEnterDoorBtn').getBoundingClientRect().left));
+    await street.tap('#townEnterDoorBtn');
+    await street.tap('[data-tab="air"]');
+    await street.tap('#gcAirStart');
+    await street.press('#centerCanvas', 'ArrowRight');
+    await street.tap('[data-tab="peak"]');
+    await street.tap('#peakFire');
+    await street.waitForFunction(() => !document.querySelector('#peakFire').disabled);
+    assert.match(await street.textContent('#gcMsg'), /差引/);
+    await street.tap('[data-tab="air"]');
+    assert.ok(await street.isDisabled('#gcAirStart'), 'returning to an active match must not charge again');
+
+    // Use an isolated wallet. Zero loses even-money bets and pays a straight bet once.
+    await street.emulateMedia({ reducedMotion: 'reduce' });
+    const totals = await street.evaluate(() => {
+      window.__JUN_GAMBLE.openCasino();
+      document.querySelector('#casTabWheel').click();
+      const save = window.__JUN_CORE.getSave();
+      const original = Math.random;
+      const balances = [];
+      try {
+        Math.random = () => 0;
+        save.walletYen = 2000;
+        for (const choice of ['偶数', '0']) {
+          const bet = document.querySelector('#wheelBet');
+          bet.value = choice;
+          bet.dispatchEvent(new Event('change'));
+          document.querySelector('#wheelSpin').click();
+          balances.push(save.walletYen);
+        }
+      } finally { Math.random = original; }
+      return balances;
+    });
+    assert.deepEqual(totals, [1000, 36000]);
     await street.close();
 
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');

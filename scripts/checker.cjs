@@ -18,7 +18,12 @@ const math = Object.create(Math);
 math.random = () => 0.5;
 vm.runInNewContext(source.replace('const stepSmart =', `
   window.board = { coins, stepMedal, pending: () => [slotQueue, slotResult] };
-  const stepSmart =`), { window, performance: { now: () => now }, Math: math, clearInterval });
+  const stepSmart =`).replace('function render() {', `
+    window.cabinet = {
+      ah, stepAir, peak, stepPeak, gateX, gateY,
+      startAir() { tab = 'air'; ahActive = true; ah.pause = 0; }
+    };
+    function render() { return;`), { window, performance: { now: () => now }, Math: math, clearInterval });
 
 function enter() {
   window.__JUN_CENTER.openCenter();
@@ -87,3 +92,42 @@ assert.deepEqual(Array.from(fresh.pending()), [0, '']);
 assert.equal(fresh.coins.length, base);
 assert.equal(save.medals, 140);
 console.log('CHECKER_OK');
+
+// Drive the same cabinet updates with controlled contacts and gate positions.
+const cabinet = window.cabinet;
+cabinet.startAir();
+const { puck } = cabinet.ah;
+for (const [y, vy] of [[23, -210], [277, 210]]) {
+  Object.assign(puck, { x: 80, y, vx: 40, vy });
+  cabinet.stepAir(.01);
+  assert.equal(puck.x, 80.4, 'off-goal rebound keeps the puck on its trajectory');
+  assert.equal(puck.vy, -vy);
+  assert.equal(cabinet.ah.my + cabinet.ah.cpuScore, 0);
+}
+const beforeMatch = save.medals;
+for (let goal = 1; goal <= 5; goal++) {
+  cabinet.ah.pause = 0;
+  Object.assign(puck, { x: 180, y: 23, vx: 0, vy: -220 });
+  cabinet.stepAir(.01);
+  assert.equal(cabinet.ah.my, goal);
+}
+cabinet.stepAir(.01);
+assert.equal(save.medals, beforeMatch + 45);
+assert.equal(cabinet.ah.over, true);
+
+for (const [passes, roll, payout] of [[0,.5,1], [1,.5,4], [2,.5,8], [3,.125,20], [3,.124,80]]) {
+  const initial = save.medals;
+  math.random = () => roll;
+  const ball = cabinet.peak;
+  Object.assign(ball, { level: 0, moving: true, time: 0 });
+  for (let i = 0; i < 3 && ball.moving; i++) {
+    ball.x = i < passes ? cabinet.gateX(i) : 20;
+    ball.y = cabinet.gateY[i];
+    ball.vx = 0;
+    cabinet.stepPeak(0);
+  }
+  cabinet.stepPeak(.02);
+  assert.equal(ball.moving, false);
+  assert.equal(save.medals, initial + payout);
+}
+console.log('ARCADE_OK');
