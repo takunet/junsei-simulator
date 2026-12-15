@@ -40,5 +40,23 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Run browser smoke test
-        run: node scripts/browser-smoke.cjs
+      - name: Run deterministic cabinet verification
+        run: |
+          node scripts/checker.cjs
+          node scripts/avatar-mesh.cjs
+          node scripts/town-render-quality.cjs
+
+      - name: Run offline browser regressions
+        run: |
+          node scripts/browser-smoke.cjs
+          node scripts/onomichi-smoke.cjs
+          node scripts/rail-smoke.cjs
+          node scripts/pachinko-smoke.cjs
+          node scripts/playlist-smoke.cjs
+          node scripts/sound-check-smoke.cjs
+          node scripts/onomichi-map-smoke.cjs
+          node scripts/onomichi-ui-smoke.cjs
+          node scripts/port-days-smoke.cjs
+          node scripts/soundscape-smoke.cjs
+          node scripts/onomichi-journey.cjs
+          node scripts/onomichi-economy.cjs

@@ -38,7 +38,7 @@
       { id: 'shades', name: '黒サングラス' },
       { id: 'band',   name: '鼻絆創膏' },
       { id: 'bags',   name: '徹夜クマ' },
-      { id: 'blush',  name: 'あつ森チーク' }
+      { id: 'blush',  name: 'ほお紅' }
     ],
     hat: [
       { id: 'none',    name: 'なし' },
@@ -60,7 +60,7 @@
       { id: '#334155', name: 'くすみグレー' },
       { id: '#ef4444', name: '勝負レッド' },
       { id: '#2563eb', name: 'ロイヤルブルー' },
-      { id: '#16a34a', name: 'あつ森グリーン' },
+      { id: '#16a34a', name: '若葉色' },
       { id: '#f97316', name: 'ハローズオレンジ' },
       { id: '#7c3aed', name: 'ネオンパープル' },
       { id: '#f8fafc', name: 'クリーン白' }
@@ -116,10 +116,10 @@
   };
 
   const PRESETS = [
-    { name: '🏠 休学デフォ', data: { ...DEFAULT_AVATAR } },
-    { name: '🛒 ハローズ夜勤', data: { hairStyle: 'mash', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'bags', hat: 'halows', topStyle: 'apron', topColor: '#f97316', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'sneaker', shoeColor: '#0f172a' } },
-    { name: '👔 正社員スーツ', data: { hairStyle: 'center', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'glass', hat: 'none', topStyle: 'suit', topColor: '#1e293b', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'loafer', shoeColor: '#0f172a' } },
-    { name: '🎰 成金パチプロ', data: { hairStyle: 'spiky', hairColor: '#eab308', skinColor: '#f1c29b', faceAcc: 'shades', hat: 'crown', topStyle: 'sukajan', topColor: '#ef4444', bottomColor: '#0f172a', sockColor: '#fde047', shoeStyle: 'high', shoeColor: '#eab308' } },
+    { name: 'いつもの服', data: { ...DEFAULT_AVATAR } },
+    { name: 'ハローズ夜勤', data: { hairStyle: 'mash', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'bags', hat: 'halows', topStyle: 'apron', topColor: '#f97316', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'sneaker', shoeColor: '#0f172a' } },
+    { name: '就活スーツ', data: { hairStyle: 'center', hairColor: '#1b1828', skinColor: '#fde2c4', faceAcc: 'glass', hat: 'none', topStyle: 'suit', topColor: '#1e293b', bottomColor: '#0f172a', sockColor: '#111827', shoeStyle: 'loafer', shoeColor: '#0f172a' } },
+    { name: '成金パチプロ', data: { hairStyle: 'spiky', hairColor: '#eab308', skinColor: '#f1c29b', faceAcc: 'shades', hat: 'crown', topStyle: 'sukajan', topColor: '#ef4444', bottomColor: '#0f172a', sockColor: '#fde047', shoeStyle: 'high', shoeColor: '#eab308' } },
     { name: '休日の散歩', data: { hairStyle: 'mash', hairColor: '#5c3a21', skinColor: '#ffedd5', faceAcc: 'blush', hat: 'beanie', topStyle: 'knit', topColor: '#16a34a', bottomColor: '#a16207', sockColor: '#34d399', shoeStyle: 'boots', shoeColor: '#92400e' } }
   ];
 
@@ -140,7 +140,9 @@
   }
 
   // Full-body cute Animal-Crossing-proportioned SVG renderer (Head + Outfit + Legs + Socks + Shoes!)
-  function renderFullBodySVG(av, mood = 'normal', width = 120, height = 160) {
+  function renderFullBodySVG(av, mood = 'normal', width = 120, height = 160, facing = 0) {
+    const preview = window.__JUN_WALKER?.portrait(av, mood, width, height, facing);
+    if (preview) return preview;
     const a = Object.assign({ ...DEFAULT_AVATAR }, av || {});
     const sockL = a.sockColor === 'mismatch' ? '#ef4444' : a.sockColor;
     const sockR = a.sockColor === 'mismatch' ? '#38bdf8' : a.sockColor;
@@ -295,90 +297,90 @@
     s.avatar = av;
 
     const TABS = [
-      { key: 'hair', label: '💇 髪・顔' },
-      { key: 'hat',  label: '🧢 帽子・上着' },
-      { key: 'low',  label: '🧦 下・靴下・靴' },
-      { key: 'pre',  label: '✨ コーデ一括' }
+      { key: 'hair', label: '髪と顔' },
+      { key: 'hat',  label: '帽子と上着' },
+      { key: 'low',  label: 'ボトムと靴' },
+      { key: 'pre',  label: 'コーデ集' }
     ];
-    let curTab = 'hair';
+    let curTab = 'hair', facing = 0;
+    const directions = ['正面', '右向き', '後ろ姿', '左向き'];
 
-    rpg.openSubView('👗 順ちゃん着せ替えスタジオ', (body) => {
-      const render = () => {
+    rpg.openSubView('順ちゃんの着替え', (body) => {
+      const render = (focusSelector) => {
         const curAv = s.avatar;
-        const swatchRow = (prop, list) => `
-          <div style="display:flex;flex-wrap:wrap;gap:5px;">
-            ${list.map(it => {
+        const group = (prop, label) => `
+          <div class="av-lbl" id="av-${prop}">${label}</div>
+          <div role="group" aria-labelledby="av-${prop}" style="display:flex;flex-wrap:wrap;gap:8px">
+            ${CATALOG[prop].map(it => {
               const sel = curAv[prop] === it.id;
-              const isCol = it.id.startsWith('#') || it.id === 'mismatch';
-              const bg = it.id === 'mismatch' ? 'linear-gradient(90deg,#ef4444 50%,#38bdf8 50%)' : (isCol ? it.id : 'rgba(255,255,255,0.08)');
-              return `<button class="av-opt ${sel ? 'sel' : ''}" data-prop="${prop}" data-val="${it.id}" style="${isCol ? `background:${bg};color:${['#ffffff','#f8fafc','#fde047','#ffedd5','#fde2c4','#cbd5e1'].includes(it.id) ? '#111' : '#fff'};` : ''}">${it.name}</button>`;
+              const color = it.id === 'mismatch' ? 'linear-gradient(90deg,#ef4444 50%,#38bdf8 50%)'
+                : it.id.startsWith('#') ? it.id : '';
+              const chip = color ? `<span aria-hidden="true" style="display:inline-block;
+                width:16px;height:16px;vertical-align:middle;margin-right:5px;border-radius:50%;
+                border:1px solid #ffffff55;background:${color}"></span>` : '';
+              return `<button class="av-opt ${sel ? 'sel' : ''}" data-prop="${prop}" data-val="${it.id}"
+                aria-pressed="${sel}">${chip}${it.name}</button>`;
             }).join('')}
           </div>`;
 
-        let tabHtml = '';
-        if (curTab === 'hair') {
-          tabHtml = `
-            <div class="av-lbl">💇 髪型 (${CATALOG.hairStyle.length}種)</div>${swatchRow('hairStyle', CATALOG.hairStyle)}
-            <div class="av-lbl">🎨 髪色 (${CATALOG.hairColor.length}色)</div>${swatchRow('hairColor', CATALOG.hairColor)}
-            <div class="av-lbl">🧑 肌の色 (${CATALOG.skinColor.length}色)</div>${swatchRow('skinColor', CATALOG.skinColor)}
-            <div class="av-lbl">👓 顔アクセ (${CATALOG.faceAcc.length}種)</div>${swatchRow('faceAcc', CATALOG.faceAcc)}
-          `;
-        } else if (curTab === 'hat') {
-          tabHtml = `
-            <div class="av-lbl">🧢 帽子・かぶりもの (${CATALOG.hat.length}種)</div>${swatchRow('hat', CATALOG.hat)}
-            <div class="av-lbl">👕 トップス (${CATALOG.topStyle.length}種)</div>${swatchRow('topStyle', CATALOG.topStyle)}
-            <div class="av-lbl">🎨 トップス色 (${CATALOG.topColor.length}色)</div>${swatchRow('topColor', CATALOG.topColor)}
-          `;
-        } else if (curTab === 'low') {
-          tabHtml = `
-            <div class="av-lbl">👖 ボトムス色 (${CATALOG.bottomColor.length}色)</div>${swatchRow('bottomColor', CATALOG.bottomColor)}
-            <div class="av-lbl">🧦 靴下の色 (${CATALOG.sockColor.length}色!!)</div>${swatchRow('sockColor', CATALOG.sockColor)}
-            <div class="av-lbl">👟 靴のタイプ (${CATALOG.shoeStyle.length}種)</div>${swatchRow('shoeStyle', CATALOG.shoeStyle)}
-            <div class="av-lbl">🎨 靴の色 (${CATALOG.shoeColor.length}色)</div>${swatchRow('shoeColor', CATALOG.shoeColor)}
-          `;
-        } else {
-          tabHtml = `
-            <div class="av-lbl">✨ ワンタップ・全身プリセット</div>
+        const sections = {
+          hair: [['hairStyle','髪型'],['hairColor','髪色'],['skinColor','肌の色'],['faceAcc','顔まわり']],
+          hat: [['hat','帽子・かぶりもの'],['topStyle','トップス'],['topColor','トップスの色']],
+          low: [['bottomColor','ボトムの色'],['sockColor','靴下の色'],['shoeStyle','靴の種類'],['shoeColor','靴の色']]
+        };
+        const tabHtml = curTab === 'pre' ? `
+            <div class="av-lbl">全身を着替える</div>
             <div class="mg-row2">
               ${PRESETS.map((p, i) => `<button class="mg-btn dark av-preset" data-i="${i}">${p.name}</button>`).join('')}
             </div>
-            <button class="mg-btn gold" id="avRandomBtn" style="margin-top:6px;">🎲 全パーツ完全ランダム着せ替え!! (5,000万通り+)</button>
-          `;
-        }
+            <button class="mg-btn gold" id="avRandomBtn">おまかせで組み合わせる</button>
+          ` : sections[curTab].map(([id,label]) => group(id, label)).join('');
 
         body.innerHTML = `
           <div class="av-stage">
-            <div class="av-preview-bob">${renderFullBodySVG(curAv, 'normal', 112, 148)}</div>
-            <div style="flex:1;display:flex;flex-direction:column;gap:5px;">
-              <div class="font-pop" style="font-size:14px;color:#ffe285;">順ちゃん コーデ確認</div>
-              <div style="font-size:10.5px;color:#cbd5e1;line-height:1.5;">
-                髪型〜靴下の色まで全11パーツを自由に着せ替え！<br>
-                3D街区の順ちゃんにも<strong>即リアルタイム反映</strong>されます！
-              </div>
-              <button class="mg-btn green" id="avSaveCloseBtn">✅ このコーデで決定！</button>
+            <div class="av-preview-bob">${renderFullBodySVG(curAv, 'normal', 112, 148, facing)}</div>
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px">
+              <div style="font-size:13px;font-weight:700">コーデ確認 <span id="avFacing" aria-live="polite"
+                style="font-size:11px;color:#abead9">${directions[facing]}</span></div>
+              <button class="mg-btn dark" id="avRotateBtn">
+                <svg role="presentation" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
+                  style="vertical-align:middle;margin-right:5px"><path d="M7 7C-2 10 2 17 11 17s15-7 6-10M8 13l4 4-4 4M12 3v8"/></svg>向きを変える
+              </button>
+              <button class="mg-btn green" id="avSaveCloseBtn">この服で決定</button>
             </div>
           </div>
 
           <div class="mg-row4">
-            ${TABS.map(t => `<button class="mg-btn ${curTab === t.key ? 'gold' : 'dark'} av-tab" data-k="${t.key}" style="padding:7px 2px;font-size:10.5px;">${t.label}</button>`).join('')}
+            ${TABS.map(t => `<button class="mg-btn ${curTab === t.key ? 'gold' : 'dark'} av-tab" aria-pressed="${curTab === t.key}" data-k="${t.key}" style="padding:7px 2px;font-size:10.5px;">${t.label}</button>`).join('')}
           </div>
 
           <div class="mg-card" style="gap:8px;">${tabHtml}</div>
         `;
 
-        body.querySelectorAll('.av-tab').forEach(b => b.addEventListener('click', () => { curTab = b.dataset.k; render(); }));
+        const rotate = body.querySelector('#avRotateBtn');
+        if (!window.__JUN_WALKER) rotate.hidden = true;
+        rotate.addEventListener('click', () => {
+          facing = (facing + 1) % directions.length;
+          body.querySelector('.av-preview-bob').innerHTML = renderFullBodySVG(s.avatar, 'normal', 112, 148, facing);
+          body.querySelector('#avFacing').textContent = directions[facing];
+        });
+        body.querySelectorAll('.av-tab').forEach(b => b.addEventListener('click', () => {
+          curTab = b.dataset.k;
+          render('.av-tab[aria-pressed="true"]');
+        }));
         body.querySelectorAll('.av-opt').forEach(b => b.addEventListener('click', () => {
           s.avatar[b.dataset.prop] = b.dataset.val;
           core.sfx.init(); core.sfx.chucker();
           core.persist(false);
           if (window.__JUN_RPG) window.__JUN_RPG.renderHub();
-          render();
+          render(`.av-opt[data-prop="${b.dataset.prop}"][aria-pressed="true"]`);
         }));
         body.querySelectorAll('.av-preset').forEach(b => b.addEventListener('click', () => {
           s.avatar = { ...PRESETS[Number(b.dataset.i)].data };
           core.sfx.init(); core.sfx.jackpotFanfare();
           core.persist(true);
-          render();
+          render(`.av-preset[data-i="${b.dataset.i}"]`);
         }));
         const rnd = body.querySelector('#avRandomBtn');
         if (rnd) rnd.addEventListener('click', () => {
@@ -388,14 +390,15 @@
           }
           core.sfx.init(); core.sfx.chucker();
           core.persist(true);
-          render();
+          render('#avRandomBtn');
         });
         body.querySelector('#avSaveCloseBtn').addEventListener('click', () => {
           core.persist(true);
-          rpg.showToast('👗 コーデを保存しました！3D街区にも反映！');
+          rpg.showToast('コーデを保存しました');
           rpg.closeSubView();
           if (onCloseExtra) onCloseExtra();
         });
+        if (focusSelector) body.querySelector(focusSelector)?.focus({ preventScroll: true });
       };
       render();
     }, () => {
