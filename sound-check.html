@@ -3,6 +3,10 @@
 <style>
 *{box-sizing:border-box}body{margin:0 auto;max-width:1040px;background:#0b121b;color:#f4f3eb;font:15px/1.6 system-ui;padding:22px 14px 90px}small,a{color:#a8c0d4}b{color:#f9c972}h1{margin:4px 0;font-size:clamp(25px,4vw,37px)}p{margin:6px 0 15px;color:#c0cfde}
 nav,section{display:flex;gap:7px;flex-wrap:wrap;align-items:center}button,input,select{font:inherit;min-height:41px;color:inherit;background:#192938;border:1px solid #334a5e;border-radius:9px;padding:7px 11px;cursor:pointer}button:hover,button:focus-visible{border-color:#ffcd76}button[aria-pressed=true]{background:#ffd080;color:#151d24}input{width:130px;max-width:100%}input[type=range]{accent-color:#64dfce;vertical-align:middle;width:90px;padding:0}header{position:sticky;top:0;background:#0b121bf7;z-index:1;padding:8px 0;border-bottom:1px solid #415566}header section{justify-content:space-between}#playing{font-size:13px;color:#78ebdb;flex:1}main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(274px,100%),1fr));gap:10px;margin-top:12px}article{display:grid;grid-template-columns:1fr auto;align-items:center;gap:7px;background:linear-gradient(120deg,#182637,#111d29);border:1px solid #2a3b50;border-radius:13px;padding:12px}article.active{border-color:#6be5d3}article button:first-child{background:none;border:0;text-align:left;padding:0;font-weight:bold;overflow-wrap:anywhere}article i{display:inline-block;color:#77e7d4;font-style:normal;font:600 13px monospace}article a{font-size:12px}article small{grid-column:1}#filters{margin:12px 0}footer{margin-top:24px;color:#abc0d1;font-size:13px}
+#tools{border:1px solid #385369;border-radius:13px;padding:12px;background:#121f2e}
+#tools section{margin:7px 0}#tools button{font-size:14px}#copyList{background:#77e7d4;color:#0b1922;font-weight:bold}
+button:disabled,select:disabled{opacity:.5;cursor:default}#preview{min-width:0;flex:1;max-width:100%}
+#manual{width:100%;box-sizing:border-box}#notice{display:block;color:#ffd080}summary{cursor:pointer;padding:6px 0}#total{color:#77e7d4}
 </style>
 <small>JUNSEI　 /　 SOUND CHECK　 01</small>
 <h1>順ちゃん試聴室</h1>
@@ -11,6 +15,13 @@ nav,section{display:flex;gap:7px;flex-wrap:wrap;align-items:center}button,input,
 <section><span id="playing" aria-live="polite">曲を選択してください</span><button id="stopAll">■ 全停止</button></section>
 <section><label>BGM <input id="musicVol" type="range" value="38"></label><label>効果音 <input id="fxVol" type="range" value="48"></label></section>
 </header>
+<div id="tools">
+<strong>保存・書き出し　<span id="total"></span></strong>
+<section><button id="copyList">番号をコピー</button><button id="exportList">JSONで保存</button><button id="loadList">JSONを読込</button><input type="file" id="file" hidden accept=".json,application/json"></section>
+<small>☆を押すと自動保存。チャットには番号を貼り付けるか、JSONを添付してください。読込時は今の★に追加します。</small>
+<details><summary>試聴音源をMP3で保存</summary><section><select id="preview" aria-label="保存した試聴音源"></select><button id="downloadClip">MP3を保存</button></section></details>
+<small id="notice" role="status"></small><textarea hidden readonly id="manual" rows="4" aria-label="共有用の番号"></textarea>
+</div>
 <nav id="filters"></nav>
 <section><select id="group" aria-label="場面"><option value="">全場面</option></select><input id="query" type="search" placeholder="番号・曲名" aria-label="検索"><small id="count"></small></section>
 <main></main>
@@ -20,7 +31,77 @@ const tracks=[{"cat": "SE", "group": "発射・釘", "title": "click 001", "url"
 const picks='M09 S14 S74 S50 M32 S46 S06 S62 M21 S80 M02 S55 M04 M20 S29 M07'.split(' ');
 const $=id=>document.getElementById(id);
 let tab='おすすめ',stars=new Set(),song='',effect='';
-try{stars=new Set(JSON.parse(localStorage.getItem('junSoundPicks')||'[]'))}catch{}
+const byId=new Map(tracks.map(t=>[t.id,t]));
+const note=message=>{$('notice').textContent=message};
+function readStars(){
+ const ids=JSON.parse(localStorage.getItem('junSoundPicks')||'[]');
+ if(!Array.isArray(ids))throw Error();
+ return new Set(ids.filter(id=>byId.has(id)));
+}
+try{stars=readStars()}catch{note('端末の保存内容を読めません。選択後はJSONで控えを保存してください。')}
+function persist(message){
+ try{
+  localStorage.setItem('junSoundPicks',JSON.stringify([...stars]));
+  note(message+'　端末に保存しました。');
+ }catch{note('端末に保存できません。ページを閉じる前にJSONで保存してください。')}
+ $('manual').hidden=true;
+}
+function updateExport(){
+ $('total').textContent='★ '+stars.size+' 件';
+ for(const id of ['copyList','exportList','preview'])$(id).disabled=!stars.size;
+ const select=$('preview'),last=select.value;
+ select.replaceChildren(new Option('試聴MP3を選択',''));
+ for(const id of stars)select.add(new Option(id+' · '+byId.get(id).title,id));
+ select.value=stars.has(last)?last:'';
+ $('downloadClip').disabled=!select.value;
+}
+function download(blob,name){
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=name;
+ document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+}
+$('copyList').onclick=async()=>{
+ const lines=['順ちゃん試聴室'];
+ for(const cat of ['BGM','SE']){
+  const ids=[...stars].filter(id=>byId.get(id).cat===cat);
+  if(ids.length)lines.push(cat+'　'+ids.join('、'));
+ }
+ const list=lines.join('\n');
+ try{
+  await navigator.clipboard.writeText(list);
+  note('番号をコピーしました。チャットに貼り付けてください。');
+ }catch{
+  $('manual').hidden=false;$('manual').value=list;$('manual').select();
+  note('下の番号を選択してコピーしてください。');
+ }
+};
+$('exportList').onclick=()=>{
+ const items=[...stars].map(id=>{const {data,...info}=byId.get(id);return info});
+ download(new Blob([JSON.stringify({format:'junSoundPicks',version:1,items},null,2)],{type:'application/json'}),'jun-sounds.json');
+ note('jun-sounds.json をチャットに添付すると選択内容を共有できます。');
+};
+$('loadList').onclick=()=>$('file').click();
+$('file').onchange=async()=>{
+ const file=$('file').files[0];if(!file)return;
+ $('file').value='';
+ try{
+  if(file.size>512000)throw Error();
+  const doc=JSON.parse(await file.text());
+  if(doc?.format!=='junSoundPicks'||doc.version!==1||!Array.isArray(doc.items)||!doc.items.length||
+    !doc.items.every(t=>byId.has(t?.id)))throw Error();
+  const count=stars.size;
+  for(const t of doc.items)stars.add(t.id);
+  persist((stars.size-count)+' 件追加しました。');
+  tab='★ 保存';$('query').value=$('group').value='';render();
+ }catch{note('試聴室から書き出したJSONを選んでください。保存内容は変更していません。')}
+};
+$('preview').onchange=()=>{$('downloadClip').disabled=!$('preview').value};
+$('downloadClip').onclick=()=>{
+ const t=byId.get($('preview').value);if(!t)return;
+ download(new Blob([Uint8Array.from(atob(t.data),c=>c.charCodeAt(0))],{type:'audio/mpeg'}),t.id+'-preview.mp3');
+ note(t.id+' の試聴部分を書き出しました。フル音源はカードの「出典」から確認できます。');
+};
 const bg=new Audio(),fx=new Audio();
 function levels(){bg.volume=$('musicVol').value/100;fx.volume=$('fxVol').value/100}
 levels();$('musicVol').oninput=$('fxVol').oninput=levels;
@@ -42,6 +123,7 @@ for(const k of ['おすすめ','BGM','SE','★ 保存','全件']){
  const b=document.createElement('button');b.textContent=k;b.onclick=()=>{tab=k;$('query').value=$('group').value='';render()};$('filters').append(b);
 }
 function render(){
+ updateExport();
  const m=document.querySelector('main');m.replaceChildren();
  for(const b of $('filters').children)b.setAttribute('aria-pressed',String(b.textContent===tab));
  const list=tracks.filter(t=>(tab==='全件'||tab===t.cat||tab==='おすすめ'&&picks.includes(t.id)||tab==='★ 保存'&&stars.has(t.id))&&(!$('group').value||$('group').value===t.group)&&(t.id+' '+t.title+' '+t.author).toLowerCase().includes($('query').value.trim().toLowerCase()));
@@ -51,7 +133,7 @@ function render(){
  const card=document.createElement('article');card.id=t.id;
  card.innerHTML='<button><i>▶ '+t.id+'　'+t.group+'</i><br>'+t.title+'</button><button aria-label="'+t.id+' 保存">'+(stars.has(t.id)?'★':'☆')+'</button><small>'+t.author+'</small><a target="_blank" rel="noopener" href="'+t.url+'">出典 ↗</a>';
  card.firstChild.onclick=()=>play(t);
- card.children[1].onclick=()=>{stars.has(t.id)?stars.delete(t.id):stars.add(t.id);try{localStorage.setItem('junSoundPicks',JSON.stringify([...stars]))}catch{}render();document.getElementById(t.id)?.children[1].focus({preventScroll:true})};
+ card.children[1].onclick=()=>{stars.has(t.id)?stars.delete(t.id):stars.add(t.id);persist(t.id+(stars.has(t.id)?' を追加。':' を解除。'));render();document.getElementById(t.id)?.children[1].focus({preventScroll:true})};
  m.append(card)
  }
  status()
