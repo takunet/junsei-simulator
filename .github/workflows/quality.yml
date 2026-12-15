@@ -60,3 +60,5 @@ jobs:
           node scripts/soundscape-smoke.cjs
           node scripts/onomichi-journey.cjs
           node scripts/onomichi-economy.cjs
+          node scripts/cg-gameplay-smoke.cjs
+          CG_NO_GL=1 CG_WIDTH=320 node scripts/cg-gameplay-smoke.cjs

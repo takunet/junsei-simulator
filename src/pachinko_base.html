@@ -4173,11 +4173,84 @@
     c.arcTo(x, y, x + w, y, r); c.closePath();
   }
 
+  // Original enamel finishes, indexed by cabinetStyle. Use the same reflected
+  // colour in the plate, milled edges and chrome balls, not just in the UI.
+  const cabinetMetals = [
+    { lip: '#ffd399', base: '#88402c', ink: '#200e19', bounce: [255, 155, 78] },
+    { lip: '#ddbbff', base: '#654284', ink: '#160c26', bounce: [220, 137, 255] },
+    { lip: '#91edff', base: '#106082', ink: '#071829', bounce: [72, 221, 255] }
+  ];
+
+  function rolledMetal(c, x1, y1, x2, y2, warm = false) {
+    const g = c.createLinearGradient(x1, y1, x2, y2);
+    const colors = warm
+      ? ['#673713','#fff6cd','#edbb66','#7e471b','#462311','#cf873d','#ffe9ad']
+      : ['#273449','#fcffff','#a3b4c6','#354158','#121828','#74879f','#deecfa'];
+    colors.forEach((color, i) => g.addColorStop(i / 6, color));
+    return g;
+  }
+
+  // Layered foil engraving of the channel and bridge on the back of the
+  // playfield. All of the small etched marks are baked once, never per frame.
+  function etchChannel(c, style) {
+    const finish = cabinetMetals[style];
+    c.save();
+    const haze = c.createRadialGradient(241, 546, 14, 241, 546, 248);
+    haze.addColorStop(0, finish.base); haze.addColorStop(1, finish.ink + '00');
+    c.fillStyle = haze; c.fillRect(0, 340, BW, 339);
+    c.fillStyle = finish.lip + '24';
+    c.beginPath(); c.arc(241, 546, 44, 0, Math.PI * 2); c.fill();
+    if (style === 1) {
+      c.fillStyle = finish.ink + 'ca';
+      c.beginPath(); c.arc(245, 544, 41, 0, Math.PI * 2); c.fill();
+    }
+    for (let i = 0; i < 3; i++) {
+      c.beginPath(); c.moveTo(0, 595);
+      for (let x = 0; x <= BW; x += 3) {
+        const y = 542 + i * 22 + Math.sin(x * .028 + i * 2) * 11 +
+          Math.sin(x * .078 - i) * 4 + Math.sin(x * .39) + Math.sin(x * .87);
+        c.lineTo(x, y);
+      }
+      c.lineTo(BW, 595); c.closePath();
+      c.fillStyle = finish.ink + '79'; c.fill();
+      c.strokeStyle = finish.lip + '29'; c.lineWidth = .6; c.stroke();
+    }
+    const water = c.createLinearGradient(0, 595, 0, 675);
+    water.addColorStop(0, finish.base + '99'); water.addColorStop(1, finish.ink + 'ad');
+    c.fillStyle = water; c.fillRect(0, 595, BW, 86);
+    for (let i = 0; i < 140; i++) {
+      const y = 596 + i * .56, x = i % 3 ? (i * 71) % BW : 236 + Math.sin(i * 7) * 21;
+      c.fillStyle = finish.lip + (i % 3 ? '19' : '39');
+      c.fillRect(x, y, 3 + i * 13 % 19, .7);
+    }
+    c.lineWidth = 1.2; c.strokeStyle = finish.lip + '80';
+    c.fillStyle = finish.ink;
+    // Paired pylons, edge light and two banks of stays.
+    for (const x of [127, 288]) {
+      c.fillRect(x - 3, 505, 6, 94);
+      c.fillStyle = finish.lip + '88'; c.fillRect(x - 2, 505, 1.1, 94);
+      c.fillStyle = finish.ink;
+      c.beginPath();
+      for (let i = 0; i < 9; i++) {
+        for (const sign of [-1, 1]) {
+          c.moveTo(x + sign * 2, 509 + i * 4.8);
+          c.lineTo(x + sign * (76 - i * 7.4), 578);
+        }
+      }
+      c.lineWidth = .65; c.stroke();
+    }
+    c.fillRect(0, 578, BW, 6);
+    c.fillStyle = finish.lip + '8a'; c.fillRect(0, 578, BW, 1.1);
+    c.restore();
+  }
+
   // Build the engraved backplate and steel rails once, in board coordinates.
   // Keep cosmetic drawing deterministic: no new random calls in the draw loop.
-  let cabinetTrim = null;
+  let cabinetTrim = null, trimStyle = -1;
   function getCabinetTrim() {
-    if (cabinetTrim) return cabinetTrim;
+    const style = cabinetStyle();
+    if (cabinetTrim && trimStyle === style) return cabinetTrim;
+    const finish = cabinetMetals[style];
     const plate = document.createElement('canvas');
     plate.width = BW * 2; plate.height = BH * 2;
     const c = plate.getContext('2d');
@@ -4200,14 +4273,16 @@
       c.save();
       if (side < 0) { c.translate(BW, 0); c.scale(-1, 1); }
       const enamel = c.createLinearGradient(18, 18, 99, 128);
-      enamel.addColorStop(0, '#172b47'); enamel.addColorStop(0.45, '#2b4863'); enamel.addColorStop(1, '#0c1529');
+      enamel.addColorStop(0, finish.ink); enamel.addColorStop(.26, finish.base);
+      enamel.addColorStop(.48, finish.ink); enamel.addColorStop(.8, finish.base); enamel.addColorStop(1, '#060818');
       c.beginPath(); c.moveTo(15, 205); c.lineTo(15, 42); c.quadraticCurveTo(15, 15, 42, 15);
       c.lineTo(204, 15); c.arc(225, 226, 212, -Math.PI * 0.532, -Math.PI * 0.968, true); c.closePath();
       c.fillStyle = enamel; c.fill(); stroke(steel, 1.6);
       c.save(); c.clip();
       for (let k = 0; k < 9; k++) {
         c.beginPath(); c.arc(225, 226, 219 + k * 9, Math.PI, 1.5 * Math.PI);
-        stroke(k % 3 === 0 ? '#d6a660' : '#5c778b', k % 3 === 0 ? 2.5 : 0.9);
+        stroke('#070914aa', k % 3 === 0 ? 5 : 2.8);
+        stroke(k % 3 === 0 ? steel : finish.lip + '8c', k % 3 === 0 ? 2.7 : .8);
       }
       c.restore();
       screw(31, 32); screw(29, 690);
@@ -4230,57 +4305,225 @@
         }
       }
     }
-    stroke('rgba(255,224,170,0.086)', 1);
+    stroke(finish.lip + '11', .85);
+    etchChannel(c, style);
+    // The two arch rings form a translucent light pipe, not another obstacle.
+    for (const r of [200, 194]) {
+      c.beginPath(); c.arc(225, 226, r, Math.PI, 2 * Math.PI);
+      stroke('#070712a6', 5); stroke(finish.base + 'a0', 3); stroke(finish.lip + 'a0', .9);
+    }
+    for (let i = 0; i < 96; i++) {
+      const a = Math.PI * (1 + (i + .5) / 96);
+      c.beginPath(); c.arc(225, 226, 197, a - .011, a + .011);
+      stroke(i % 4 ? finish.lip + '40' : finish.lip + 'ba', 3.2);
+    }
     const chute = c.createLinearGradient(21, 0, 48, 0);
     chute.addColorStop(0, '#182235'); chute.addColorStop(0.23, '#47566b'); chute.addColorStop(0.42, '#172132');
     chute.addColorStop(0.72, '#071221'); chute.addColorStop(1, '#566071');
     c.fillStyle = chute; c.fillRect(22, 178, 26, 502);
+    drawRoundedRectPath(c, 417.5, 220, 10, 11, 3);
+    c.fillStyle = rolledMetal(c, 418, 0, 428, 0); c.fill();
+    screw(422, 226);
     c.lineCap = 'round';
+    // The rail face and its lower rebate sit on different planes. Keep the
+    // bright inner edge on the actual wall so it reads as the point of impact.
     for (const seg of wallSegments) {
-      c.beginPath(); c.moveTo(seg.x1, seg.y1); c.lineTo(seg.x2, seg.y2);
-      stroke('#050917', 7); stroke(steel, 4.5); stroke('#edf6ff', 1);
+      const dx = seg.x2 - seg.x1, dy = seg.y2 - seg.y1;
+      c.save(); c.translate(seg.x1, seg.y1); c.rotate(Math.atan2(dy, dx));
+      c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.hypot(dx, dy), 0);
+      c.shadowColor = '#01030be6'; c.shadowBlur = 10; c.shadowOffsetX = 6; c.shadowOffsetY = 11;
+      stroke('#101827', 6.5); c.shadowColor = 'transparent';
+      stroke(rolledMetal(c, 0, -3, 0, 3), 6);
+      c.restore();
     }
+    // Glazed edge of the two intake routes under the OUT labels.
     for (const [x, w] of [[230, 119], [373, 30]]) {
       drawRoundedRectPath(c, x - w / 2, 663, w, 16, 7);
-      c.fillStyle = '#02040c'; c.fill(); stroke('#738299', 1);
+      c.fillStyle = '#02040c'; c.fill(); stroke(rolledMetal(c, 0, 663, 0, 679), 2.6);
       c.fillStyle = '#aab7c7'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('OUT', x, 674);
     }
-    c.restore();
-    // Readable edge glints keep the LCD and play routes clear.
-    c.save(); drawRoundedRectPath(c, 15, 14, BW - 30, BH - 28, 28); c.clip();
-    const glass = c.createLinearGradient(0, 0, BW, 290);
-    for (const [at, alpha] of [[0,0],[0.12,0.1],[0.15,0.01],[0.17,0.065],[0.24,0],[0.86,0],[0.95,0.055],[1,0]]) {
-      glass.addColorStop(at, 'rgba(214,238,255,' + alpha + ')');
-    }
-    c.fillStyle = glass; c.fillRect(0, 0, BW, BH);
+    // Recessed display housing casts a fixed shadow on the lacquer.
+    c.shadowColor = '#03030cdb'; c.shadowBlur = 18; c.shadowOffsetX = 7; c.shadowOffsetY = 17;
+    drawRoundedRectPath(c, 106, 171, 238, 168, 19);
+    c.fillStyle = '#101016'; c.fill(); c.shadowColor = 'transparent';
+    stroke(rolledMetal(c, 0, 308, 0, 343), 3);
     c.restore();
     drawRoundedRectPath(c, 50, 687, 350, 17, 6); c.fillStyle = '#0a1321'; c.fill(); stroke(steel, 1);
     c.fillStyle = '#d5b781'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
-    c.fillText('J U N S E I   /   十 日 市   •   0 1', 225, 699);
-    cabinetTrim = plate;
+    c.fillText('J U N S E I   /   十 日 市   •   0 ' + (style + 1), 225, 699);
+    trimStyle = style; cabinetTrim = plate;
     return plate;
   }
 
-  // A small reusable texture for each metal finish, with an offset contact shadow.
-  const steelPieces = Object.create(null);
-  function metalPiece(x, y, r, finish) {
-    let img = steelPieces[finish];
-    if (!img) {
-      img = steelPieces[finish] = document.createElement('canvas');
-      img.width = img.height = 60;
-      const c = img.getContext('2d');
-      c.beginPath(); c.arc(34, 36, 21, 0, Math.PI * 2); c.fillStyle = '#02040ca8'; c.fill();
-      const g = c.createRadialGradient(23, 21, 1, 30, 30, 21);
-      const tones = finish === 'ball'
-        ? ['#ffffff', '#e6f6ff', '#a3bed9', '#314467', '#122033', '#95b0cc', '#ffffff']
-        : finish === 'start'
-          ? ['#fffde4', '#fff1b2', '#ffcf49', '#d58313', '#6c3505', '#fed978', '#fff4bc']
-          : ['#fff9e3', '#fff2c6', '#d49c50', '#946024', '#684116', '#d5a556', '#fbdf9f'];
-      tones.forEach((color, i) => g.addColorStop([0, 0.24, 0.48, 0.55, 0.72, 0.91, 1][i], color));
-      c.beginPath(); c.arc(30, 30, 20, 0, Math.PI * 2); c.fillStyle = g; c.fill();
-      c.beginPath(); c.ellipse(24, 18, 8, 3, -0.5, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill();
+  // A mirrored sphere, shaded from actual surface normals. Bake the eight
+  // views of the overhead light boxes once per finish; share them across all
+  // 44 possible balls. The moving reflection follows the board, not a timer.
+  const steelAtlas = [];
+  const STEEL_TILE = 48, STEEL_VIEWS = 8;
+  function chromeAtlas(style) {
+    if (steelAtlas[style]) return steelAtlas[style];
+    const atlas = document.createElement('canvas');
+    atlas.width = STEEL_TILE * STEEL_VIEWS; atlas.height = STEEL_TILE;
+    const c = atlas.getContext('2d');
+    const pixels = c.createImageData(atlas.width, atlas.height);
+    const tint = cabinetMetals[style].bounce;
+    const radius = STEEL_TILE / 2 - 1;
+    for (let y = 0; y < STEEL_TILE; y++) {
+      const ny = (y + .5 - STEEL_TILE / 2) / radius;
+      for (let x = 0; x < STEEL_TILE; x++) {
+        const nx = (x + .5 - STEEL_TILE / 2) / radius;
+        const rr = nx * nx + ny * ny;
+        if (rr > 1) continue;
+        const nz = Math.sqrt(1 - rr);
+        // Reflect the orthogonal view ray about n: 2(n·v)n − v.
+        const rx = 2 * nx * nz, ry = 2 * ny * nz, rz = 2 * nz * nz - 1;
+        const rim = Math.pow(1 - nz, 3);
+        for (let view = 0; view < STEEL_VIEWS; view++) {
+          const u = (view / (STEEL_VIEWS - 1)) - .5;
+          const h = ry + rx * .15 - rz * .26 - u * .3;
+          const ceiling = Math.max(0, Math.min(1, (.055 - h) * 14));
+          const windowX = rx + .29 + u * .84;
+          const overhead = h < -.51 && h > -1.01 && Math.abs(windowX) < .45 &&
+            Math.abs(windowX) > .035 && rz > .12;
+          const strip = Math.abs(rx - .81 + u * .12) < .092 && Math.abs(ry) < .4 && rz > 0;
+          const reflection = Math.max(0, 1 - Math.abs(h - .77 + rx * .19) * 3) * .56;
+          const light = 20 + 24 * (1 - rz) + ceiling * (91 - h * 62 + rz * 45 - rx * 39) +
+            rim * 192 + (overhead || strip ? 176 : 0) + (rz < -.72 ? 86 : 0);
+          const p = ((y * atlas.width) + x + view * STEEL_TILE) * 4;
+          pixels.data[p] = light * .9 + reflection * tint[0];
+          pixels.data[p + 1] = light + reflection * tint[1];
+          pixels.data[p + 2] = light * 1.09 + 9 + reflection * tint[2];
+          pixels.data[p + 3] = 255 * Math.min(1, (1 - rr) * radius * .5);
+        }
+      }
     }
-    ctx.drawImage(img, x - 1.5 * r, y - 1.5 * r, 3 * r, 3 * r);
+    c.putImageData(pixels, 0, 0);
+    steelAtlas[style] = atlas;
+    return atlas;
+  }
+
+  // A single baked soft contact shadow for loosely seated moving parts.
+  let contactTexture;
+  function contact(x, y, r) {
+    if (!contactTexture) {
+      contactTexture = document.createElement('canvas');
+      contactTexture.width = contactTexture.height = 48;
+      const c = contactTexture.getContext('2d');
+      const falloff = c.createRadialGradient(24, 24, 1, 24, 24, 24);
+      falloff.addColorStop(0, '#00030cff'); falloff.addColorStop(.59, '#01040bcf');
+      falloff.addColorStop(1, '#01040b00');
+      c.fillStyle = falloff; c.fillRect(0, 0, 48, 48);
+    }
+    ctx.drawImage(contactTexture, x - r, y - r + 2, 2 * r + 5, 2 * r + 6);
+  }
+
+  function drawChromeBall(b, style, mild) {
+    const { x, y, r } = b;
+    contact(x, y, r);
+    if (!mild && b.trail.length) {
+      const prev = b.trail[b.trail.length - 1];
+      const dx = prev.x - x, dy = prev.y - y, d = Math.hypot(dx, dy);
+      // A short, tapered shutter trace along the last REAL displacement.
+      // It ends inside the silhouette for slow movement, with no ghost balls.
+      if (d > r) {
+        const k = Math.min(1, r * 2.8 / d), edge = .59 * r / d;
+        ctx.beginPath(); ctx.moveTo(x - dy * edge, y + dx * edge);
+        ctx.lineTo(x + dx * k, y + dy * k); ctx.lineTo(x + dy * edge, y - dx * edge);
+        ctx.fillStyle = '#d9ebff45'; ctx.fill();
+      }
+    }
+    const u = .5 + .33 * Math.sin(x * .016) + .17 * Math.sin(y * .024);
+    const view = mild ? 3 : Math.round(u * (STEEL_VIEWS - 1));
+    const size = STEEL_TILE - 2;
+    ctx.drawImage(chromeAtlas(style), view * STEEL_TILE + 1, 1, size, size, x - r, y - r, 2 * r, 2 * r);
+  }
+
+  // Brass nail heads are flat-faced, not miniature copies of a ball. Give
+  // each a countersunk seat, extruded shank, chamfer and a brushed top.
+  const nailFaces = Object.create(null);
+  function metalPiece(x, y, r, finish) {
+    let img = nailFaces[finish];
+    if (!img) {
+      img = nailFaces[finish] = document.createElement('canvas');
+      img.width = img.height = 80;
+      const c = img.getContext('2d');
+      const ring = (cx, cy, radius, paint) => {
+        c.beginPath(); c.arc(cx, cy, radius, 0, 2 * Math.PI); c.fillStyle = paint; c.fill();
+      };
+      ring(47, 55, 25, '#00030d78'); ring(42, 48, 23, '#100c16e6');
+      ring(42, 48, 20, rolledMetal(c, 28, 34, 50, 69));
+      c.fillStyle = rolledMetal(c, 23, 0, 52, 0, true); c.fillRect(24, 39, 29, 18);
+      ring(40, 41, 20, '#60300d');
+      ring(40, 39, 20, rolledMetal(c, 30, 23, 53, 55, true));
+      ring(40, 39, 15.5, '#512c14');
+      const top = c.createLinearGradient(29, 26, 52, 55);
+      top.addColorStop(0, '#fffce4'); top.addColorStop(.3, '#ffe49b');
+      top.addColorStop(.68, finish === 'start' ? '#ff9b13' : '#ad672c');
+      top.addColorStop(1, '#fbd48a');
+      ring(40, 39, 14, top);
+      c.beginPath(); c.arc(40, 39, 17, 3.25, 4.85);
+      c.strokeStyle = '#ffffec'; c.lineWidth = 3; c.stroke();
+    }
+    ctx.drawImage(img, x - 2 * r, y - 2 * r, 4 * r, 4 * r);
+  }
+
+  function drawWindmill(pw) {
+    const { x, y, r, angle } = pw;
+    contact(x, y, r);
+    ctx.save(); ctx.translate(x, y);
+    const brass = rolledMetal(ctx, 0, -4, 0, 4, true);
+    const silver = rolledMetal(ctx, 0, -4, 0, 4);
+    ctx.beginPath(); ctx.arc(0, 0, r - .5, 0, Math.PI * 2);
+    ctx.strokeStyle = silver; ctx.lineWidth = 1; ctx.stroke();
+    ctx.rotate(angle);
+    for (let blade = 0; blade < 6; blade++) {
+      ctx.rotate(Math.PI / 3);
+      const span = r - .6;
+      ctx.beginPath(); ctx.moveTo(1, -1); ctx.lineTo(r * .58, -3.3);
+      ctx.lineTo(span, -2.5); ctx.lineTo(span, 3.1);
+      ctx.lineTo(r * .6, 3.4); ctx.lineTo(1, 1); ctx.closePath();
+      ctx.fillStyle = blade % 2 ? silver : brass; ctx.fill();
+      // The folded leading lip catches the fixed overhead light as it turns.
+      const incidence = Math.sin(angle + (blade + 1) * Math.PI / 3);
+      ctx.fillStyle = incidence < 0 ? '#090d2366' : '#fffbd580';
+      ctx.beginPath(); ctx.moveTo(2, 0); ctx.lineTo(span, -2.5);
+      ctx.lineTo(span, 0); ctx.lineTo(r * .55, 1.5); ctx.fill();
+    }
+    ctx.restore(); metalPiece(x, y, 4.5, 'peg');
+  }
+
+  function drawLauncher(mild) {
+    const shot = balls.find(b => b.inLane && b.age < .12);
+    const recoil = shot && !mild ? (1 - shot.age / .12) * 10 : 0;
+    const top = 656 + recoil;
+    ctx.save(); ctx.translate(34, top);
+    ctx.fillStyle = rolledMetal(ctx, -4, 0, 4, 0); ctx.fillRect(-4, 3, 8, 680 - top);
+    // The same coils compress instead of sliding through the base casting.
+    const spring = rolledMetal(ctx, -8, 0, 8, 0, true);
+    const pitch = (673 - top) / 5;
+    for (let i = 0; i < 5; i++) {
+      ctx.beginPath(); ctx.moveTo(-7, 6 + pitch * i); ctx.lineTo(7, 6 + pitch * (i + .5));
+      ctx.lineWidth = 1.7; ctx.strokeStyle = spring; ctx.stroke();
+    }
+    ctx.fillStyle = rolledMetal(ctx, -10, 0, 10, 0);
+    drawRoundedRectPath(ctx, -10, 0, 20, 6, 1.5); ctx.fill();
+    ctx.fillStyle = '#151821'; ctx.fillRect(-8, -1, 16, 2);
+    ctx.restore();
+  }
+
+  // Sparse reflected strip lights on the FRONT pane, above pins and balls.
+  // Off-axis rays stay outside the LCD and do not track the reels or flashes.
+  function drawCoverGlass() {
+    ctx.save(); drawRoundedRectPath(ctx, 14, 14, BW - 28, BH - 28, 28); ctx.clip();
+    const glass = ctx.createLinearGradient(0, 0, 410, 84);
+    for (const [at, alpha] of [[0,.05],[.155,.04],[.156,.13],[.18,.14],[.181,.05],
+      [.205,.05],[.206,.095],[.256,.04],[.257,0],[.87,0],[1,.1]]) {
+      glass.addColorStop(at, 'rgba(218,240,255,' + alpha + ')');
+    }
+    ctx.fillStyle = glass; ctx.fillRect(14, 14, 111, 691);
+    ctx.translate(BW, BH); ctx.scale(-1, -1);
+    ctx.globalAlpha = .63; ctx.fillRect(14, 14, 111, 691);
+    ctx.restore();
   }
 
   function renderBoard() {
@@ -4300,7 +4543,7 @@
     ctx.scale(viewScale * z, viewScale * z);
     ctx.translate(-BW * 0.5, -BH * 0.5);
 
-    const t = game.time;
+    const t = game.time, style = cabinetStyle();
     const stage = STAGES[game.stageIdx];
     const isHot = game.inRush || game.zone === 'hyper' || game.zone === 'god' || game.reelState === 'bonus_rounds';
 
@@ -4318,6 +4561,7 @@
     ctx.fillStyle = bgGrad; ctx.fill();
 
     ctx.save(); ctx.clip();
+    if (!isHot) ctx.globalAlpha = .47;
     ctx.translate(BW * 0.5, 255); ctx.rotate(mild ? 0 : t * (isHot ? 1.35 : 0.16));
     for (let i = 0; i < 14; i++) {
       ctx.beginPath(); ctx.moveTo(0, 0);
@@ -4352,6 +4596,8 @@
       ctx.fillStyle = '#0a1221'; ctx.fill(); ctx.strokeStyle = '#899ab3'; ctx.lineWidth = 1; ctx.stroke();
       ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
       ctx.fillStyle = chase ? '#fff9ed' : `hsla(${hue}, ${isHot ? 100 : 65}%, ${on ? 62 : 28}%, ${on ? 0.95 : 0.35})`; ctx.fill();
+      ctx.beginPath(); ctx.ellipse(lx - .9, ly - 1.35, 1.6, .68, -.44, 0, Math.PI * 2);
+      ctx.fillStyle = on ? '#ffffffdc' : '#d4e9ff74'; ctx.fill();
     }
     ctx.restore();
 
@@ -4371,8 +4617,7 @@
     // Brass non-return flap at the launch rail.
     ctx.save(); ctx.translate(48, 178);
     if (balls.some(b => b.inLane && b.y < 209)) ctx.rotate(1.25);
-    ctx.fillStyle = '#8c4e14'; ctx.fillRect(-24,-2,24,5);
-    ctx.fillStyle = '#ffebaa'; ctx.fillRect(-24,-2,24,2);
+    ctx.fillStyle = rolledMetal(ctx, 0, -2, 0, 3, true); ctx.fillRect(-24,-2,24,5);
     metalPiece(0,0,4,'peg'); ctx.restore();
 
     renderCenterLCD(t, stage);
@@ -4390,35 +4635,26 @@
 
     for (const p of pegs) {
       if (p.glow > 0) p.glow = Math.max(0, p.glow - 0.08);
-      if (!mild && p.glow > 0.05) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3.5 * p.glow, 0, Math.PI * 2);
-        ctx.strokeStyle = `rgba(255, 221, 145, ${p.glow * 0.8})`; ctx.lineWidth = 1.8; ctx.stroke();
-      }
       metalPiece(p.x, p.y, p.r, p.kind === '命釘' ? 'start' : 'peg');
-    }
-
-    for (const pw of pinwheels) {
-      ctx.save(); ctx.translate(pw.x, pw.y); ctx.rotate(pw.angle);
-      for (let b = 0; b < 6; b++) {
-        ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(pw.r, -3.5); ctx.lineTo(pw.r, 3.5); ctx.closePath();
-        ctx.fillStyle = b % 2 === 0 ? 'rgba(255, 210, 76, 0.85)' : 'rgba(220, 232, 255, 0.72)'; ctx.fill();
+      if (!mild && p.glow > 0.05) {
+        // Existing impact envelope: the head glints, then the light fades.
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, -3.4, -.15);
+        ctx.strokeStyle = `rgba(255, 243, 190, ${p.glow})`; ctx.lineWidth = 2.2; ctx.stroke();
+        ctx.fillStyle = `rgba(255, 235, 166, ${p.glow * .32})`; ctx.fill();
       }
-      metalPiece(0, 0, 4.5, 'peg');
-      ctx.restore();
     }
 
-    // Oscillating guide flap (drawn to match physics)
+    for (const pw of pinwheels) drawWindmill(pw);
+
+    // Extruded guide bar: align its pivot and ends with the collision segment.
     {
       const flapA = Math.sin(t * 1.35) * 0.55;
-      ctx.save(); ctx.lineCap = 'round';
-      ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.moveTo(225 - Math.cos(flapA) * 46, 420 - Math.sin(flapA) * 46);
-      ctx.lineTo(225 + Math.cos(flapA) * 46, 420 + Math.sin(flapA) * 46);
-      ctx.stroke();
-      ctx.beginPath(); ctx.arc(225, 420, 8, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffd24c'; ctx.fill(); ctx.strokeStyle = '#92400e'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.save(); ctx.translate(225, 420); ctx.rotate(flapA);
+      drawRoundedRectPath(ctx, -46, -3.5, 92, 7, 3.5);
+      ctx.fillStyle = rolledMetal(ctx, 0, -3.5, 0, 3.5, true); ctx.fill();
+      ctx.strokeStyle = '#1e0b1266'; ctx.lineWidth = 1; ctx.stroke();
       ctx.restore();
+      metalPiece(225, 420, 7, 'start');
     }
     // Motorised tulip pockets with animated wings
     for (const tp of tulips) {
@@ -4434,9 +4670,11 @@
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dir * 20, -13); ctx.lineTo(dir * 20, 3); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
-      ctx.beginPath(); ctx.arc(0, 2, 11, 0, Math.PI * 2);
+      ctx.beginPath(); ctx.arc(0, 2, 12, 0, Math.PI * 2);
+      ctx.fillStyle = rolledMetal(ctx, -6, -8, 7, 12); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, 2, 9.5, 0, Math.PI * 2);
       ctx.fillStyle = open > 0.42 ? '#043d32' : '#1a2432'; ctx.fill();
-      ctx.strokeStyle = open > 0.42 ? '#68ffcc' : '#93a2b7'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = open > 0.42 ? '#68ffcc' : '#93a2b7'; ctx.lineWidth = 1.3; ctx.stroke();
       ctx.fillStyle = '#fff'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillText(tp.label, 0, 2);
       ctx.restore();
@@ -4459,20 +4697,10 @@
     drawPocket(DENCHU.x, DENCHU.y, DENCHU.w + game.denchuOpen * 14, DENCHU.h, game.denchuOpen > 0.35 ? '#e61c5d' : '#2a263b', game.denchuOpen > 0.35 ? '#fff' : '#696285', game.denchuOpen > 0.35 ? '電チュー' : 'CLOSE');
     drawPocket(ATTACKER.x, ATTACKER.y, ATTACKER.w, ATTACKER.h + game.attackerOpen * 6, game.attackerOpen > 0.35 ? '#ff9500' : '#262336', game.attackerOpen > 0.35 ? '#fff6b8' : '#655e80', game.attackerOpen > 0.35 ? '大入賞 +15' : 'ATTACKER');
 
-    for (const b of balls) {
-      // A tapered reflected streak only at speed; do not draw ghost balls.
-      if (!mild && b.trail.length && Math.abs(b.vx) + Math.abs(b.vy) > 240) {
-        const prev = b.trail[b.trail.length - 1];
-        const dx = prev.x - b.x, dy = prev.y - b.y;
-        const k = Math.min(1, 23 / Math.max(1, Math.hypot(dx, dy)));
-        ctx.beginPath(); ctx.moveTo(b.x, b.y); ctx.lineTo(b.x + dx * k, b.y + dy * k);
-        ctx.lineWidth = b.r * 0.75;
-        ctx.strokeStyle = isHot ? 'rgba(255,213,123,.28)' : 'rgba(186,225,255,.24)'; ctx.stroke();
-      }
-      metalPiece(b.x, b.y, b.r, 'ball');
-    }
-
+    drawLauncher(mild);
+    for (const b of balls) drawChromeBall(b, style, mild);
     renderVWingGimmick(t);
+    drawCoverGlass();
 
     for (const sw of shockwaves) {
       ctx.save(); ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
@@ -4496,14 +4724,6 @@
       ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
     }
 
-    ctx.save();
-    // Tie the plunger to a real launch rather than vibrating on an empty tray.
-    const launch = balls.find(b => b.inLane && b.age < 0.12);
-    const comp = launch && !mild ? (1 - launch.age / 0.12) * 10 : 0;
-    ctx.fillStyle = '#d4d8e8'; ctx.fillRect(25, 658 + comp, 18, 18 - comp * 0.5);
-    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(25, 658 + comp, 18, 18 - comp * 0.5);
-    ctx.restore();
-
     ctx.restore();
   }
 
@@ -4516,8 +4736,8 @@
       ctx.beginPath(); ctx.moveTo(0, -8); ctx.lineTo(dir * (56 + open * 68), -26); ctx.lineTo(dir * (44 + open * 52), 14); ctx.lineTo(0, 12); ctx.closePath();
       const wg = ctx.createLinearGradient(0, -24, dir * 110, 14);
       if (isSlammed || open > 0.6) { wg.addColorStop(0, '#fef08a'); wg.addColorStop(0.55, '#ff3b30'); wg.addColorStop(1, '#f97316'); }
-      else { wg.addColorStop(0, '#92400e'); wg.addColorStop(1, '#292524'); }
-      ctx.fillStyle = wg; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = isSlammed ? '#fff' : '#fde047'; ctx.stroke(); ctx.restore();
+      else { wg.addColorStop(0, '#ffcc73'); wg.addColorStop(.16, '#ad6127'); wg.addColorStop(.3, '#572619'); wg.addColorStop(.53, '#b76629'); wg.addColorStop(.62, '#7f3618'); wg.addColorStop(1, '#211826'); }
+      ctx.fillStyle = wg; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = isSlammed ? '#fff' : rolledMetal(ctx, 0, -25, 0, 12, true); ctx.stroke(); ctx.restore();
     }
     const GS = window.__JUN_GENSAN;
     if (GS && GS.drawMalletCanvas) {
@@ -4525,34 +4745,47 @@
     }
     ctx.beginPath(); ctx.moveTo(-34, -15); ctx.lineTo(34, -15); ctx.lineTo(24, 16); ctx.lineTo(0, 26); ctx.lineTo(-24, 16); ctx.closePath();
     ctx.fillStyle = isSlammed ? `hsl(${(t * 260) % 360}, 95%, 56%)` : (open > 0.3 ? '#dc2626' : '#291512'); ctx.fill();
-    ctx.lineWidth = 2.6; ctx.strokeStyle = isSlammed ? '#fff' : '#ffd24c'; ctx.stroke();
+    ctx.lineWidth = 2.6; ctx.strokeStyle = isSlammed ? '#fff' : rolledMetal(ctx, 0, -14, 0, 24, true); ctx.stroke();
     ctx.fillStyle = isSlammed ? '#0b0300' : '#ffd24c'; ctx.font = '900 20px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(isSlammed ? '極源' : '源', 0, 2);
     ctx.restore(); ctx.textBaseline = 'alphabetic';
   }
 
   function drawPocket(cx, cy, w, h, fillCol, strokeCol, label) {
-    ctx.save(); drawRoundedRectPath(ctx, cx - w * 0.5, cy - h * 0.5, w, h, 7);
-    const face = ctx.createLinearGradient(0, cy - h / 2, 0, cy + h / 2);
-    face.addColorStop(0, '#040810'); face.addColorStop(0.38, fillCol); face.addColorStop(0.87, fillCol); face.addColorStop(1, '#111c30');
-    ctx.fillStyle = face; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = strokeCol; ctx.stroke();
+    ctx.save(); ctx.translate(cx, cy);
+    const x = -w * .5, y = -h * .5;
+    // A dark throat behind the raised badge separates the opening from
+    // the lettering. Both follow the current dimensions of the actual port.
+    drawRoundedRectPath(ctx, x - 3, y - 4, w + 6, h + 9, 7);
+    ctx.fillStyle = '#03040b'; ctx.fill();
+    ctx.lineWidth = 2.5; ctx.strokeStyle = rolledMetal(ctx, 0, y - 4, 0, -y + 6); ctx.stroke();
+    drawRoundedRectPath(ctx, x, y + 2, w, h, 5);
+    const face = ctx.createLinearGradient(0, y, 0, -y + 2);
+    face.addColorStop(0, strokeCol); face.addColorStop(.28, fillCol);
+    face.addColorStop(.77, fillCol); face.addColorStop(1, '#090912');
+    ctx.fillStyle = face; ctx.fill(); ctx.lineWidth = 1.45; ctx.strokeStyle = strokeCol; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '900 9.5px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(label, cx, cy + 0.5, w - 3); ctx.restore(); ctx.textBaseline = 'alphabetic';
+    ctx.fillText(label, 0, 2, w - 3); ctx.restore(); ctx.textBaseline = 'alphabetic';
   }
 
   function drawRotor(x, y, drive, t) {
     const iris = cabinetStyle() === 1;
+    contact(x, y, 18);
     ctx.save(); ctx.translate(x, y);
     ctx.rotate((x < 225 ? 1 : -1) * (iris ? drive * .65 : t * 3 + drive));
     ctx.beginPath(); ctx.arc(0,0,18,0,Math.PI*2);
-    ctx.fillStyle = '#09081b'; ctx.fill(); ctx.strokeStyle = '#c1cce1'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#09081b'; ctx.fill(); ctx.strokeStyle = rolledMetal(ctx, -12, -14, 12, 14); ctx.lineWidth = 3; ctx.stroke();
     ctx.fillStyle = iris ? '#dfaaff' : '#fff6a3';
     ctx.beginPath(); ctx.arc(0,0,5 + drive * 8,0,Math.PI*2); ctx.fill();
+    const blade = ctx.createLinearGradient(0, -6, 0, 6);
+    blade.addColorStop(0, iris ? '#bd92e9' : '#b6faff');
+    blade.addColorStop(.36, iris ? '#402659' : '#088eaf');
+    blade.addColorStop(.75, '#140d27'); blade.addColorStop(1, '#827798');
     for (let k = 0; k < 8; k++) {
       ctx.rotate(Math.PI / 4);
       ctx.beginPath(); ctx.moveTo(iris ? 4 + drive * 9 : 4,0);
       ctx.lineTo(15,-6); ctx.lineTo(16,3); ctx.lineTo(iris ? 6 + drive * 8 : 9,6);
-      ctx.closePath(); ctx.fillStyle = iris ? '#402659' : '#088eaf'; ctx.fill();
+      ctx.closePath(); ctx.fillStyle = blade; ctx.fill();
       ctx.strokeStyle = iris ? '#cfb7ff' : '#aaffff'; ctx.lineWidth = 1; ctx.stroke();
     }
     ctx.restore();
@@ -4707,22 +4940,26 @@
   function drawFeathers(x, y, spread, length, lit) {
     for (const side of [-1, 1]) {
       ctx.save(); ctx.translate(x, y); ctx.scale(side, 1);
-      const metal = ctx.createLinearGradient(0, -length, 0, 5);
-      ['#fffad2','#b67725','#ffefaf','#805022','#fff6cf'].forEach((c,i) => metal.addColorStop(i/4,c));
+      const metal = rolledMetal(ctx, 0, -length, 0, 5, true);
+      const enamel = ctx.createLinearGradient(-5, 0, 5, 0);
+      enamel.addColorStop(0, '#0f172c'); enamel.addColorStop(.4, '#386383');
+      enamel.addColorStop(.48, '#8fb9ce'); enamel.addColorStop(.54, '#12213b');
+      enamel.addColorStop(1, '#294257');
       for (let k = 2; k >= 0; k--) {
         ctx.save(); ctx.rotate(.18 + k * .22 + spread * (.45 + k * .19));
         const tip = -length * (1 - k * .12);
         ctx.beginPath(); ctx.moveTo(0, 0); ctx.quadraticCurveTo(-9, tip * .5, 0, tip);
         ctx.quadraticCurveTo(10, tip * .55, 0, 0);
-        ctx.fillStyle = lit ? ['#ffb330','#f43c36','#962043'][k] : '#203758';
+        ctx.fillStyle = lit ? ['#ffb330','#f43c36','#962043'][k] : enamel;
         ctx.fill(); ctx.lineWidth = 1.6; ctx.strokeStyle = metal; ctx.stroke();
-        ctx.fillStyle = lit ? '#fffcca' : '#83a7c4'; ctx.fillRect(-1, tip * .7, 2, -tip * .36);
+        ctx.beginPath(); ctx.moveTo(0, tip * .84);
+        ctx.quadraticCurveTo(2.4, tip * .55, 0, tip * .16);
+        ctx.fillStyle = lit ? '#fffcca' : '#b5d2eb'; ctx.fill();
         ctx.restore();
       }
-      ctx.beginPath(); ctx.arc(0, 0, 6, 0, Math.PI * 2);
-      ctx.fillStyle = metal; ctx.fill(); ctx.fillStyle = '#342133'; ctx.fillRect(-3,-1,6,2);
       ctx.restore();
     }
+    metalPiece(x, y, 5, 'peg');
   }
 
   // Paired banks of triangular prisms. Project each face from its local axle,
