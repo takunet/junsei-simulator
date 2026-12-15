@@ -792,6 +792,11 @@
   // 1. REAL 1/319.6 LT P-MACHINE MATH, PAWN ITEMS, ENDINGS & SAVE (v4)
   // =========================================================
   const SAVE_KEY = 'dopamine_pachinko_debt_hell_v4';
+  const FREE_LIFE = new URLSearchParams(location.search).get('mode') === 'free';
+  const PLAY_MODE = FREE_LIFE ? 'free' : 'story';
+  const ACTIVE_SAVE_KEY = FREE_LIFE ? SAVE_KEY + '::free_life_v1' : SAVE_KEY;
+  const FREE_CASH = [30000, 100000, 300000];
+  const FREE_CAREERS = ['student', 'freeter', 'regular', 'halows_mgr'];
   const AUDIO_DB_NAME = 'DopaminePachinkoAudioDB';
   const AUDIO_STORE = 'customAudio';
   const BW = 450;
@@ -876,8 +881,8 @@
     { id: 'gs_enbu', name: '🔥 極源炎舞 覚醒', rarity: 'LR', desc: '師弟一体の炎のハンマー！尾道の祭りを守り抜け!!' }
   ];
 
-  function createDefaultSave(keepMeta = null) {
-    return {
+  function createDefaultSave(keepMeta = null, setup = null) {
+    const fresh = {
       version: 5,
       day: 1,
       clockMin: 600,          // 10:00 (600 min) -> 22:45 (1365 min) Closing!
@@ -937,6 +942,18 @@
       unlockedEndings: keepMeta ? { ...keepMeta.unlockedEndings } : {},
       lastSavedAt: Date.now()
     };
+    if (FREE_LIFE) {
+      fresh.gameMode = 'free';
+      fresh.walletYen = FREE_CASH.includes(setup?.cash) ? setup.cash : FREE_CASH[0];
+      fresh.startCareer = FREE_CAREERS.includes(setup?.career) ? setup.career : 'student';
+      fresh.junDebt = 0;
+      fresh.sandCreditYen = 0;
+      fresh.balls = 0;
+      fresh.totalInvestedYen = 0;
+      fresh.lifeSavings = 0;
+      fresh.clockMin = 540;
+    }
+    return fresh;
   }
 
   let saveData = createDefaultSave();
@@ -992,8 +1009,8 @@
   const SAVE_SCHEMA_VERSION = 5;
   const SAVE_BACKUP_SUFFIX = '::backup';
   const SAVE_MAX_BYTES = 2 * 1024 * 1024;
-  const SAVE_KEYS = Array.from(new Set([
-    SAVE_KEY,
+  const SAVE_KEYS = FREE_LIFE ? [ACTIVE_SAVE_KEY] : Array.from(new Set([
+    ACTIVE_SAVE_KEY,
     'junchan_gamble_rpg_v7',
     'dopamine_pachinko_debt_hell_v4'
   ]));
@@ -1027,8 +1044,12 @@
     return out;
   }
 
+  function saveMode(data) {
+    return data.gameMode === undefined ? 'story' : data.gameMode;
+  }
+
   function normalizeSaveData(parsed) {
-    if (!isPlainSaveObject(parsed)) return null;
+    if (!isPlainSaveObject(parsed) || saveMode(parsed) !== PLAY_MODE) return null;
     const hasCoreState = Object.prototype.hasOwnProperty.call(parsed, 'day') &&
       ['walletYen', 'balls', 'totalSpins'].some(key => Object.prototype.hasOwnProperty.call(parsed, key));
     if (!hasCoreState) return null;
@@ -1040,7 +1061,7 @@
     const negativeFields = ['todayBallsDelta', 'netBallDelta'];
     const limits = {
       version: [1, SAVE_SCHEMA_VERSION],
-      day: [1, 999],
+      day: [1, FREE_LIFE ? 1000000 : 999],
       clockMin: [0, 2880],
       sanity: [0, 100],
       addiction: [0, 100],
@@ -1070,6 +1091,9 @@
       );
     }
     normalized.version = SAVE_SCHEMA_VERSION;
+    if (FREE_LIFE) {
+      normalized.startCareer = FREE_CAREERS.includes(parsed.startCareer) ? parsed.startCareer : 'student';
+    }
 
     normalized.heldPrizes = { ...def.heldPrizes };
     if (isPlainSaveObject(parsed.heldPrizes)) {
@@ -1110,6 +1134,13 @@
         }))
       : [];
     normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
+    normalized.cashLedger = (Array.isArray(parsed.cashLedger) ? parsed.cashLedger : []).filter(row =>
+      row && Number.isFinite(row.day) && Number.isFinite(row.delta) && Number.isFinite(row.balance)
+    ).slice(-24).map(row => ({
+      day: clampSaveNumber(row.day, 1, 1, 1000000, true),
+      delta: clampSaveNumber(row.delta, 0, -1e12, 1e12, true),
+      balance: clampSaveNumber(row.balance, 0, 0, 1e12, true)
+    }));
     if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
     return normalized;
   }
@@ -1154,14 +1185,34 @@
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         const store = tx.objectStore(IDB_STORE);
-        const req = store.get(SAVE_KEY);
+        const req = store.get(ACTIVE_SAVE_KEY);
         req.onsuccess = () => {
           const previous = req.result;
-          if (isValidStoredSave(previous)) store.put(previous, SAVE_KEY + SAVE_BACKUP_SUFFIX);
-          store.put(jsonStr, SAVE_KEY);
+          if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+          store.put(jsonStr, ACTIVE_SAVE_KEY);
         };
       } catch (_) {}
     });
+  }
+
+  const WINDOW_PROFILES_PREFIX = '__JUN_PROFILES_V1__:';
+  function readWindowProfiles() {
+    const profiles = { story: {}, free: {} };
+    try {
+      const value = typeof window.name === 'string' ? window.name : '';
+      if (value.startsWith(WINDOW_PROFILES_PREFIX) && value.length <= 16 * SAVE_MAX_BYTES) {
+        const parsed = JSON.parse(value.slice(WINDOW_PROFILES_PREFIX.length));
+        for (const mode of ['story', 'free']) for (const key of ['latest', 'backup']) {
+          const raw = parsed?.[mode]?.[key];
+          if (typeof raw === 'string' && raw.length <= SAVE_MAX_BYTES) profiles[mode][key] = raw;
+        }
+      } else if (value.startsWith('__JUN_SAVE__:')) {
+        profiles.story.latest = value.slice('__JUN_SAVE__:'.length);
+      } else if (value.startsWith('__JUN_SAVE_BACKUP__:')) {
+        profiles.story.backup = value.slice('__JUN_SAVE_BACKUP__:'.length);
+      }
+    } catch (_) {}
+    return profiles;
   }
 
   function collectSaveCandidates() {
@@ -1178,12 +1229,9 @@
       try { add(sessionStorage.getItem(key), 'sessionStorage', key, false); } catch (_) {}
       try { add(sessionStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'sessionStorage', key, true); } catch (_) {}
     }
-    try {
-      if (typeof window.name === 'string') {
-        if (window.name.startsWith('__JUN_SAVE__:')) add(window.name.slice('__JUN_SAVE__:'.length), 'window.name', SAVE_KEY, false);
-        if (window.name.startsWith('__JUN_SAVE_BACKUP__:')) add(window.name.slice('__JUN_SAVE_BACKUP__:'.length), 'window.name', SAVE_KEY, true);
-      }
-    } catch (_) {}
+    const profile = readWindowProfiles()[PLAY_MODE];
+    add(profile.latest, 'window.name', ACTIVE_SAVE_KEY, false);
+    add(profile.backup, 'window.name', ACTIVE_SAVE_KEY, true);
     return candidates;
   }
 
@@ -1231,7 +1279,7 @@
       const selected = valid[0];
       if (mergeSaveData(selected.parsed)) {
         if (selected.backup) saveRecoveryMessage = 'バックアップから復旧しました';
-        else if (selected.key !== SAVE_KEY) saveRecoveryMessage = '旧形式のセーブを移行しました';
+        else if (selected.key !== ACTIVE_SAVE_KEY) saveRecoveryMessage = '旧形式のセーブを移行しました';
       }
     }
     if (futureExists) futureSaveBlocked = true;
@@ -1246,6 +1294,7 @@
     const normalized = normalizeSaveData(parsed);
     if (!normalized) return false;
     saveData = normalized;
+    ledgerBaseline = normalized.walletYen;
     hasLoadedSave = true;
     futureSaveBlocked = false;
     return true;
@@ -1259,6 +1308,17 @@
   }
 
   let toastTimer = null;
+  let ledgerBaseline = Number(saveData.walletYen);
+  function recordCashDelta() {
+    const now = Number(saveData.walletYen);
+    if (!Number.isFinite(now) || now === ledgerBaseline) return;
+    if (Number.isFinite(ledgerBaseline)) {
+      if (!Array.isArray(saveData.cashLedger)) saveData.cashLedger = [];
+      saveData.cashLedger.push({ day: saveData.day, delta: now - ledgerBaseline, balance: now });
+      saveData.cashLedger = saveData.cashLedger.slice(-24);
+    }
+    ledgerBaseline = now;
+  }
   function persistSave(showIndicator = false) {
     if (futureSaveBlocked) {
       if (showIndicator) {
@@ -1270,6 +1330,7 @@
       }
       return false;
     }
+    recordCashDelta();
     saveData.version = SAVE_SCHEMA_VERSION;
     saveData.lastSavedAt = Date.now();
     let jsonStr = '';
@@ -1280,23 +1341,21 @@
 
     let ok = false;
     try {
-      rotateStorageBackup(localStorage, SAVE_KEY);
-      localStorage.setItem(SAVE_KEY, jsonStr);
+      rotateStorageBackup(localStorage, ACTIVE_SAVE_KEY);
+      localStorage.setItem(ACTIVE_SAVE_KEY, jsonStr);
       ok = true;
     } catch (_) {}
     try {
-      rotateStorageBackup(sessionStorage, SAVE_KEY);
-      sessionStorage.setItem(SAVE_KEY, jsonStr);
+      rotateStorageBackup(sessionStorage, ACTIVE_SAVE_KEY);
+      sessionStorage.setItem(ACTIVE_SAVE_KEY, jsonStr);
       ok = true;
     } catch (_) {}
     try {
-      const oldName = typeof window.name === 'string' ? window.name : '';
-      const oldPrefix = '__JUN_SAVE__:';
-      if (oldName.startsWith(oldPrefix)) {
-        const previous = oldName.slice(oldPrefix.length);
-        if (isValidStoredSave(previous)) window.name = '__JUN_SAVE_BACKUP__:' + previous;
-      }
-      window.name = '__JUN_SAVE__:' + jsonStr;
+      const profiles = readWindowProfiles();
+      const slot = profiles[PLAY_MODE];
+      if (isValidStoredSave(slot.latest)) slot.backup = slot.latest;
+      slot.latest = jsonStr;
+      window.name = WINDOW_PROFILES_PREFIX + JSON.stringify(profiles);
       ok = true;
     } catch (_) {}
     writeIDB(jsonStr);
@@ -1317,7 +1376,7 @@
   window.addEventListener('beforeunload', () => persistSave(false));
 
   // Three independent manual snapshots; these never replace the live autosave.
-  const SAVE_SLOTS_KEY = 'junsei_manual_save_slots_v1';
+  const SAVE_SLOTS_KEY = 'junsei_manual_save_slots_v1' + (FREE_LIFE ? '::free_life' : '');
   const SAVE_SLOTS_BACKUP_KEY = SAVE_SLOTS_KEY + '::backup';
   const SAVE_SLOTS_MAX_BYTES = 1500000;
   const DIAGNOSTICS_KEY = 'junsei_local_diagnostics_v1';
@@ -1390,7 +1449,7 @@
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const entry = readSaveSlots().slots[index];
-    if (!entry || !mergeSaveData(entry.data)) return false;
+    if (futureSaveBlocked || !entry || !mergeSaveData(entry.data)) return false;
     resetRuntimeMachine();
     persistSave(true);
     syncAllUI();
@@ -1472,6 +1531,8 @@
     const jsonStr = trimmed.startsWith('{') ? trimmed : decodeURIComponent(escape(atob(trimmed)));
     const parsed = JSON.parse(jsonStr);
     if (!isPlainSaveObject(parsed)) throw new Error('形式が不正です');
+    if (saveMode(parsed) !== PLAY_MODE) throw new Error('セーブの生活モードが違います。タイトルで対応するモードを選んでください。');
+    if (futureSaveBlocked) throw new Error('新しい形式のセーブを保護中です');
     if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
     persistSave(true);
     syncAllUI();
@@ -2368,6 +2429,11 @@
   function markEffectSeen(id) { saveData.seenEffects[id] = (saveData.seenEffects[id] || 0) + 1; }
 
   function unlockEnding(endId, headline, narrative, boxStyle = '', allowContinue = true) {
+    if (FREE_LIFE) {
+      saveData.unlockedEndings[endId] = Date.now();
+      persistSave(false);
+      return;
+    }
     stopAllAuto();
     saveData.unlockedEndings[endId] = Date.now();
     persistSave(true);
@@ -2400,6 +2466,7 @@
     box.querySelector('#edRestartBtn').addEventListener('click', () => {
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       saveData = createDefaultSave(meta);
+      ledgerBaseline = saveData.walletYen;
       resetRuntimeMachine();
       persistSave(true);
       modal.classList.remove('open');
@@ -3042,13 +3109,18 @@
     saveData.balls = 0; saveData.sandCreditYen = 0;
     saveData.heldPrizes = { gold5000: 0, silver1000: 0, bronze200: 0 };
     saveData.walletYen = 10000;
+    if (FREE_LIFE) saveData.lifeSavings = 0;
     saveData.bankruptcyCount += 1;
     saveData.blacklistDaysLeft = 15;
     resetRuntimeMachine();
     closeDrawer();
-    playDramaticOverlay('地 方 裁 判 所', '自 己 破 産 ・ 免 責 決 定', '全借金帳消し・資産没収…そして30日後——', 'blood', 2400, () => { sfx.puchun(); setTimeout(() => sfx.gavelSlam(), 350); });
+    const recovery = FREE_LIFE
+      ? '負債を整理し、生活再建資金¥10,000で同じ日から再出発。'
+      : '全借金帳消し・資産没収…そして30日後——';
+    playDramaticOverlay('地 方 裁 判 所', '自 己 破 産 ・ 免 責 決 定', recovery, 'blood', 2400, () => { sfx.puchun(); setTimeout(() => sfx.gavelSlam(), 350); });
     persistSave(true);
-    setTimeout(() => openRecoveryBranchModal(), 2450);
+    if (!FREE_LIFE) setTimeout(() => openRecoveryBranchModal(), 2450);
+    else syncAllUI();
   }
 
   function tickDebtAndClockOnSpin() {
@@ -6204,7 +6276,7 @@
       const rBtn = resetCard.querySelector('#resetDataBtn');
       rBtn.addEventListener('click', () => {
         if (!conf) { conf = true; rBtn.textContent = '⚠️ 本当に全初期化？再タップで実行'; return; }
-        saveData = createDefaultSave(); resetRuntimeMachine(); persistSave(true); syncAllUI();
+        saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();
         rBtn.textContent = '✅ 初期化しました';
       });
       body.appendChild(resetCard);
