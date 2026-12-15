@@ -73,6 +73,39 @@ const server = http.createServer((req, res) => {
     assert.ok(uiMetrics.screenScrollWidth <= uiMetrics.screenWidth + 2,
       'title screen should not overflow horizontally at 360px');
 
+
+    // The settings panel groups only real, wired options and keeps them usable on a phone.
+    const settingsState = await page.evaluate(() => {
+      const core = window.__JUN_CORE;
+      core.openDrawer('custom');
+      const groups = Array.from(document.querySelectorAll('#drawerBody .settings-group'));
+      const labels = groups.map(group => group.querySelector('.settings-group-title')?.textContent.trim());
+      const settings = core.getSave().settings;
+      const originalSpec = settings.spec;
+      const originalAutoRight = settings.autoRightRush;
+      const targetSpec = originalSpec === 'p319' ? 'p199' : 'p319';
+      document.querySelector('.settings-group [data-key="spec"] [data-val="' + targetSpec + '"]').click();
+      const specChanged = core.getSave().settings.spec === targetSpec;
+      document.querySelector('.settings-group [data-key="spec"] [data-val="' + originalSpec + '"]').click();
+      document.querySelector('#cfgRightBtn').click();
+      const autoRightChanged = core.getSave().settings.autoRightRush !== originalAutoRight;
+      document.querySelector('#cfgRightBtn').click();
+      const buttonLabel = document.querySelector('#cfgRightBtn').textContent.trim();
+      const drawerBody = document.querySelector('#drawerBody');
+      const buttonMinHeight = parseFloat(getComputedStyle(document.querySelector('.settings-group .seg-btn')).minHeight);
+      return {
+        labels, specChanged, autoRightChanged, buttonLabel, buttonMinHeight,
+        scrollWidth: drawerBody.scrollWidth, clientWidth: drawerBody.clientWidth
+      };
+    });
+    assert.equal(settingsState.labels.length, 3, 'settings should have three clear groups');
+    assert.equal(settingsState.specChanged, true, 'machine spec selector should update the save data');
+    assert.equal(settingsState.autoRightChanged, true, 'auto-right setting should toggle the saved preference');
+    assert.ok(settingsState.buttonMinHeight >= 40, 'settings choices should be touch friendly');
+    assert.ok(settingsState.scrollWidth <= settingsState.clientWidth + 2,
+      'settings panel should not overflow horizontally at 360px');
+    await page.evaluate(() => window.__JUN_CORE.closeDrawer());
+
     await page.setViewportSize({ width: 1365, height: 900 });
 
 
