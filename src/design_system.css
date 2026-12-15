@@ -1461,11 +1461,12 @@
 .om-watch strong {font:450 clamp(46px,14vw,68px)/1.2 system-ui; letter-spacing:-.035em; font-variant-numeric:tabular-nums}
 .om-watch span {font-size:13px; color:var(--om-paper)}
 .om-apps {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:18px 4px; margin:20px 0}
-.om-app {cursor:pointer; position:relative; display:flex; gap:6px; flex-direction:column; justify-content:center; align-items:center; padding:0; background:transparent; border:0; color:var(--om-type); font:550 12px/1.45 system-ui; border-radius:10px}
-.om-app span {display:grid; place-items:center; width:52px; height:52px; border-radius:16px; background:var(--om-key); color:var(--om-mint); box-shadow:0 2px 6px #00101730,inset 0 1px #ffffff21}
-.om-app:is(#phoneFinanceBtn,#phoneSaveBtn,#phoneBagBtn) span {background:#453b2b; color:var(--om-old-gold)}
-.om-app:is(#phoneContactsBtn,#phoneMapBtn) span {background:var(--om-mint); color:var(--om-ink)}
-.om-count {position:absolute; top:-4px; left:calc(50% + 9px); background:#ffb69c; border:2px solid var(--om-deep); border-radius:14px; font:700 10px system-ui; color:#3f2314; padding:1px 6px; white-space:nowrap}
+.om-app {cursor:pointer; position:relative; display:flex; min-width:0; gap:6px; flex-direction:column; justify-content:flex-start; align-items:center; padding:0; background:transparent; border:0; color:var(--om-type); font:550 12px/1.45 system-ui; border-radius:10px}
+.om-app > .om-app-label {max-width:100%; overflow-wrap:anywhere; text-align:center}
+.om-app > .om-app-icon {display:grid; place-items:center; width:52px; height:52px; border-radius:16px; background:var(--om-key); color:var(--om-mint); box-shadow:0 2px 6px #00101730,inset 0 1px #ffffff21}
+.om-app:is(#phoneFinanceBtn,#phoneSaveBtn,#phoneBagBtn) > .om-app-icon {background:#453b2b; color:var(--om-old-gold)}
+.om-app:is(#phoneContactsBtn,#phoneMapBtn) > .om-app-icon {background:var(--om-mint); color:var(--om-ink)}
+.om-count {position:absolute; top:-4px; inset-inline-end:max(0px,calc(50% - 35px)); background:#ffb69c; border:2px solid var(--om-deep); border-radius:14px; font:700 10px system-ui; color:#3f2314; padding:1px 6px; white-space:nowrap}
 .om-notices {border-top:1px solid var(--om-line); padding:0 5px}
 .om-notices h3,.om-inventory h3 {font:650 13px system-ui; color:var(--om-old-gold); margin:16px 0 5px}
 .om-notices p,.om-inventory p {font:500 13px/1.7 system-ui; color:var(--om-muted); margin:0}
@@ -1485,8 +1486,8 @@
   .om-apps {grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 .om-apps:has(> :nth-child(10)) {grid-template-columns:repeat(4,minmax(0,1fr))}
-.om-apps:has(> :nth-child(10)) :is(#phoneSaveBtn,#phoneSettingsBtn) {grid-column:span 2; flex-direction:row; background:var(--om-panel); min-height:48px; gap:9px}
-.om-apps:has(> :nth-child(10)) :is(#phoneSaveBtn,#phoneSettingsBtn) span {width:auto; height:auto; box-shadow:none; background:none}
+.om-apps:has(> :nth-child(10)) :is(#phoneSaveBtn,#phoneSettingsBtn) {grid-column:span 2; flex-direction:row; background:var(--om-panel); min-height:48px; gap:9px; justify-content:center}
+.om-apps:has(> :nth-child(10)) :is(#phoneSaveBtn,#phoneSettingsBtn) > .om-app-icon {width:auto; height:auto; box-shadow:none; background:none}
 .om-dates {display:flex; flex-wrap:wrap; gap:4px 12px}
 .om-bank-title small {font:500 12px system-ui; color:var(--om-muted)}
 
@@ -1567,7 +1568,7 @@
 #app #drawerBody #saveCodeBox {font-size:16px; max-width:100%}
 :is(.om-app,.om-pages button,.om-back,#rpgDayBadge,#drawerBackdrop .dtab) {touch-action:manipulation}
 @media (hover:hover) {
-  :is(.om-app:hover span,.om-pages button:hover,.om-back:hover,#rpgDayBadge:hover,#rpgShell .rpg-nav-btn:hover) {filter:brightness(1.16); }
+  :is(.om-app:hover .om-app-icon,.om-pages button:hover,.om-back:hover,#rpgDayBadge:hover,#rpgShell .rpg-nav-btn:hover) {filter:brightness(1.16); }
 }
 @media (prefers-reduced-motion:reduce) {
   #app #drawerBackdrop .drawer,#rpgEventBox,#rpgShell #townEnterDoorBtn {animation:none; transition:none}

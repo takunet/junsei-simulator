@@ -105,9 +105,9 @@
       const apps = el('div', 'om-apps');
       const app = (id, name, label, click, count) => {
         const key = button('phone' + id + 'Btn', '', click, 'om-app');
-        const art = el('span');
+        const art = el('span', 'om-app-icon');
         art.append(icon(name, 25));
-        key.append(art, label);
+        key.append(art, el('span', 'om-app-label', label));
         if (count > 0) key.append(el('b', 'om-count', count + '件'));
         apps.append(key);
       };
