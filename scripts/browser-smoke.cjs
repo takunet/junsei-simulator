@@ -268,6 +268,117 @@ const server = http.createServer((req, res) => {
       window.__JUN_CORE.persist(true);
     }, originalSlotSave);
 
+    const originalRaceSave = await page.evaluate(() => JSON.stringify(window.__JUN_CORE.getSave()));
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.evaluate(() => window.__JUN_GAMBLE.openHorse());
+    await page.waitForSelector('#horseCanvas', { state: 'attached' });
+    const horse360 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const card = document.querySelector('#horseBetCard');
+      const row = document.querySelector('#horseList .racer-row');
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        rows: body.querySelectorAll('#horseList .racer-row').length,
+        rowTag: row.tagName,
+        betTabs: card.querySelectorAll('.race-bet-tab').length,
+        stakeCount: card.querySelectorAll('.race-stake-options button').length,
+        cardWidth: card.clientWidth, cardScrollWidth: card.scrollWidth,
+        targets: Array.from(card.querySelectorAll('.race-bet-tab, .race-stake-options button, #horseStartBtn')).map(el => {
+          const r = el.getBoundingClientRect(); return { width: r.width, height: r.height };
+        })
+      };
+    });
+    assert.equal(horse360.rows, 6, 'horse race should list all six runners');
+    assert.equal(horse360.rowTag, 'BUTTON', 'horse selections should be keyboard-operable native buttons');
+    assert.equal(horse360.betTabs, 6, 'horse screen should retain all six ticket types');
+    assert.equal(horse360.stakeCount, 5, 'horse screen should retain four stakes and MAX');
+    assert.ok(horse360.bodyScrollWidth <= horse360.bodyWidth + 2, 'horse screen should fit at 360px');
+    assert.ok(horse360.cardScrollWidth <= horse360.cardWidth + 2, 'horse bet card should fit at 360px');
+    assert.ok(horse360.targets.every(t => t.width >= 44 && t.height >= 44), 'horse bet and start controls should be touch friendly');
+    await page.locator('#horseList .racer-row[data-racer-index="1"]').press('Space');
+    await page.waitForFunction(() => {
+      const active = document.activeElement;
+      return active?.dataset?.racerIndex === '1' && active.getAttribute('aria-pressed') === 'true';
+    });
+    assert.equal(await page.locator('#horseBetCard .race-ticket-summary').getAttribute('aria-live'), 'polite',
+      'horse ticket summary should announce selection changes');
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    const horse320 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const card = document.querySelector('#horseBetCard');
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        cardWidth: card.clientWidth, cardScrollWidth: card.scrollWidth,
+        tabs: Array.from(card.querySelectorAll('.race-bet-tab')).map(el => {
+          const r = el.getBoundingClientRect(); return { width: r.width, height: r.height };
+        })
+      };
+    });
+    assert.ok(horse320.bodyScrollWidth <= horse320.bodyWidth + 2, 'horse screen should fit at 320px');
+    assert.ok(horse320.cardScrollWidth <= horse320.cardWidth + 2, 'horse betting controls should fit at 320px');
+    assert.ok(horse320.tabs.every(t => t.width >= 44 && t.height >= 44), 'horse ticket tabs should remain tappable at 320px');
+    await page.evaluate(() => window.__JUN_RPG.closeSubView());
+    await page.evaluate(original => {
+      window.__JUN_CORE.setSave(JSON.parse(original));
+      window.__JUN_CORE.persist(true);
+    }, originalRaceSave);
+
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.evaluate(() => window.__JUN_GAMBLE.openBoat());
+    await page.waitForSelector('#boatCanvas', { state: 'attached' });
+    const boat360 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const card = document.querySelector('#boatBetCard');
+      const row = document.querySelector('#boatList .racer-row');
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        rows: body.querySelectorAll('#boatList .racer-row').length,
+        rowTag: row.tagName,
+        betTabs: card.querySelectorAll('.race-bet-tab').length,
+        stakeCount: card.querySelectorAll('.race-stake-options button').length,
+        cardWidth: card.clientWidth, cardScrollWidth: card.scrollWidth,
+        tabSizes: Array.from(card.querySelectorAll('.race-bet-tab')).map(el => {
+          const r = el.getBoundingClientRect(); return { width: r.width, height: r.height };
+        }),
+        touchTargets: Array.from(card.querySelectorAll('.race-stake-options button, #boatStartBtn')).map(el => {
+          const r = el.getBoundingClientRect(); return { width: r.width, height: r.height };
+        })
+      };
+    });
+    assert.equal(boat360.rows, 6, 'boat race should list all six lanes');
+    assert.equal(boat360.rowTag, 'BUTTON', 'boat selections should be keyboard-operable native buttons');
+    assert.equal(boat360.betTabs, 5, 'boat screen should retain all five ticket types');
+    assert.equal(boat360.stakeCount, 5, 'boat screen should retain four stakes and MAX');
+    assert.ok(boat360.bodyScrollWidth <= boat360.bodyWidth + 2, 'boat screen should fit at 360px');
+    assert.ok(boat360.cardScrollWidth <= boat360.cardWidth + 2, 'boat betting card should fit at 360px');
+    assert.ok(boat360.tabSizes.every(t => t.width >= 44 && t.height >= 44), 'boat ticket tabs should be touch friendly');
+    assert.ok(boat360.touchTargets.every(t => t.width >= 44 && t.height >= 44), 'boat stake and start buttons should be touch friendly');
+    await page.locator('#boatList .racer-row[data-racer-index="2"]').press('Space');
+    await page.waitForFunction(() => {
+      const active = document.activeElement;
+      return active?.dataset?.racerIndex === '2' && active.getAttribute('aria-pressed') === 'true';
+    });
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    const boat320 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const card = document.querySelector('#boatBetCard');
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        cardWidth: card.clientWidth, cardScrollWidth: card.scrollWidth,
+        betColumns: getComputedStyle(card.querySelector('.boat-bet-tabs')).gridTemplateColumns
+      };
+    });
+    assert.ok(boat320.bodyScrollWidth <= boat320.bodyWidth + 2, 'boat screen should fit at 320px');
+    assert.ok(boat320.cardScrollWidth <= boat320.cardWidth + 2, 'boat betting card should fit at 320px');
+    assert.equal(boat320.betColumns.split(' ').length, 3, 'boat ticket tabs should use three columns on phones');
+    await page.evaluate(() => window.__JUN_RPG.closeSubView());
+    await page.evaluate(original => {
+      window.__JUN_CORE.setSave(JSON.parse(original));
+      window.__JUN_CORE.persist(true);
+    }, originalRaceSave);
+
     await page.setViewportSize({ width: 1365, height: 900 });
 
 
