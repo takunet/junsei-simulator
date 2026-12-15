@@ -74,3 +74,26 @@ Japanese labels and segmented controls do not compete for the same narrow row.
 Browser tests open the actual settings panel, verify its three groups, change
 and restore machine / auto-right settings, and check that the panel stays
 within the 360px viewport.
+
+## Facility workspace UX pass
+
+This batch improves the shared shell used by town facilities and game activities
+without rewriting their gameplay systems.
+
+- The activity workspace now has a programmatic dialog name and a semantic
+  level-one heading.
+- Opening a workspace moves keyboard focus to its heading; Escape closes it
+  when no event modal or text-entry control is active; closing restores focus
+  to the opening control.
+- New workspaces reset their content scroll position.
+- Safe-area insets, compact headers, minimum-height return actions, nested
+  grid sizing, canvas width constraints, and narrow-screen control wrapping
+  are handled centrally.
+- Four-column utility rows collapse to two columns on very narrow phones;
+  game-center tabs and horse/boat racer rows receive targeted compact sizing.
+- Browser smoke tests exercise the actual game-center and pachinko/slot-floor
+  screens at 360px, in addition to dialog semantics and focus restoration.
+
+This is a shared UX/accessibility and responsive-layout pass, not a redesign of
+the individual game mechanics or a claim of complete visual QA on physical
+devices.
