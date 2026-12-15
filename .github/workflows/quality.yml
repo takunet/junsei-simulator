@@ -64,3 +64,5 @@ jobs:
           CG_NO_GL=1 CG_WIDTH=320 node scripts/cg-gameplay-smoke.cjs
           node scripts/port-residents-smoke.cjs
           node scripts/life-world-smoke.cjs
+          node scripts/free-life-smoke.cjs
+          node scripts/onomichi-phone-tools.cjs
