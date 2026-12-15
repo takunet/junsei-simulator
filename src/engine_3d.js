@@ -461,7 +461,7 @@
       }
       if (arcade) {
         front(0, 2.51, .08, 3.54, 1.28, .16, frame);
-        const pixels = ['001000100','000101000','011111110','110111011','111111111','010000010','001101100'];
+        const pixels = ['001110000','001110000','000100000','000100110','011111110','111111111','100000001'];
         pixels.forEach((row, y) => [...row].forEach((cell, x) => {
           if (cell === '1') front((x - 4) * .17, 2.97 - y * .15, .19, .155, .135, .05, warm, .85);
         }));
@@ -815,7 +815,8 @@
         if (state.nearestBldg) {
           enterBtn.classList.add('show');
           const pcTag = window.innerWidth >= 900 ? '[E] ' : '';
-          enterBtn.textContent = `${pcTag}${state.nearestBldg.label} に入る`;
+          const label = state.nearestBldg.id === 'locCenter' ? 'ゲームセンター' : state.nearestBldg.label;
+          enterBtn.textContent = `${pcTag}${label}に入る`;
           enterBtn.dataset.locId = state.nearestBldg.id;
         } else {
           enterBtn.classList.remove('show');
