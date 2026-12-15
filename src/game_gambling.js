@@ -2072,6 +2072,11 @@
             <div style="font-size:9.5px;color:#93c5fd;text-align:center;font-weight:800;">${h.style}</div>
             <div style="font-weight:900;color:#ffe285;text-align:right;font-size:11px;">${orderPos >= 0 && meta.ordered ? `${orderPos + 1}着` : `${h.odds.toFixed(1)}倍`}</div>
           `;
+          row.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            row.click();
+          });
           row.addEventListener('click', () => {
             if (racing) return;
             const need = BET_META[betType].need;
@@ -2795,6 +2800,11 @@
             <div style="font-size:9.5px;color:${bt.isDash ? '#fca5a5' : '#cbd5e1'};text-align:center;font-weight:900;">${bt.approach}</div>
             <div style="font-weight:900;color:#ffe285;text-align:right;font-size:11px;">${orderPos >= 0 && meta.ordered ? `${orderPos + 1}着` : `${bt.odds.toFixed(1)}倍`}</div>
           `;
+          row.addEventListener('keydown', (event) => {
+            if (event.key !== 'Enter' && event.key !== ' ') return;
+            event.preventDefault();
+            row.click();
+          });
           row.addEventListener('click', () => {
             if (racing) return;
             const maxP = BET_META[betType].need;
