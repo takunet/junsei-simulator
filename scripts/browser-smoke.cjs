@@ -295,11 +295,17 @@ const server = http.createServer((req, res) => {
     assert.ok(horse360.bodyScrollWidth <= horse360.bodyWidth + 2, 'horse screen should fit at 360px');
     assert.ok(horse360.cardScrollWidth <= horse360.cardWidth + 2, 'horse bet card should fit at 360px');
     assert.ok(horse360.targets.every(t => t.width >= 44 && t.height >= 44), 'horse bet and start controls should be touch friendly');
-    await page.locator('#horseList .racer-row[data-racer-index="1"]').press('Space');
-    await page.waitForFunction(() => {
-      const active = document.activeElement;
-      return active?.dataset?.racerIndex === '1' && active.getAttribute('aria-pressed') === 'true';
-    });
+    await page.locator('#horseList .racer-row[data-racer-index="1"]').focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(120);
+    const horseKeyboardSelection = await page.evaluate(() => ({
+      activeIndex: document.activeElement?.dataset?.racerIndex || '',
+      activePressed: document.activeElement?.getAttribute('aria-pressed') || '',
+      selected: document.querySelector('#horseList .racer-row[data-racer-index="1"]')?.getAttribute('aria-pressed') || ''
+    }));
+    assert.equal(horseKeyboardSelection.selected, 'true', 'Enter should select the focused horse');
+    assert.equal(horseKeyboardSelection.activeIndex, '1', 'horse selection should retain keyboard focus');
+    assert.equal(horseKeyboardSelection.activePressed, 'true', 'focused horse should expose its selected state');
     assert.equal(await page.locator('#horseBetCard .race-ticket-summary').getAttribute('aria-live'), 'polite',
       'horse ticket summary should announce selection changes');
 
@@ -354,11 +360,17 @@ const server = http.createServer((req, res) => {
     assert.ok(boat360.cardScrollWidth <= boat360.cardWidth + 2, 'boat betting card should fit at 360px');
     assert.ok(boat360.tabSizes.every(t => t.width >= 44 && t.height >= 44), 'boat ticket tabs should be touch friendly');
     assert.ok(boat360.touchTargets.every(t => t.width >= 44 && t.height >= 44), 'boat stake and start buttons should be touch friendly');
-    await page.locator('#boatList .racer-row[data-racer-index="2"]').press('Space');
-    await page.waitForFunction(() => {
-      const active = document.activeElement;
-      return active?.dataset?.racerIndex === '2' && active.getAttribute('aria-pressed') === 'true';
-    });
+    await page.locator('#boatList .racer-row[data-racer-index="2"]').focus();
+    await page.keyboard.press('Space');
+    await page.waitForTimeout(120);
+    const boatKeyboardSelection = await page.evaluate(() => ({
+      activeIndex: document.activeElement?.dataset?.racerIndex || '',
+      activePressed: document.activeElement?.getAttribute('aria-pressed') || '',
+      selected: document.querySelector('#boatList .racer-row[data-racer-index="2"]')?.getAttribute('aria-pressed') || ''
+    }));
+    assert.equal(boatKeyboardSelection.selected, 'true', 'Space should select the focused boat');
+    assert.equal(boatKeyboardSelection.activeIndex, '2', 'boat selection should retain keyboard focus');
+    assert.equal(boatKeyboardSelection.activePressed, 'true', 'focused boat should expose its selected state');
 
     await page.setViewportSize({ width: 320, height: 740 });
     const boat320 = await page.evaluate(() => {
