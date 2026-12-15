@@ -399,6 +399,27 @@
       }
       c.restore();
     }
+    // Tar patches, tyre polish and dust along both gutters. Keep wear under
+    // the crossing paint and independent of the tree/shadow random stream.
+    const wear=paintRng(611);
+    for(const axis of [0,1]){
+      c.save();c.translate(0,1.2);c.rotate(axis*Math.PI*.5);
+      for(const dir of [-1,1]){
+        const edge=dir*(axis?1.86:2.03);
+        const g=c.createLinearGradient(0,0,edge,0);
+        for(const [at,col] of [[0,'#dbd1b209'],[.34,'#1417251c'],[.51,'#ece5d006'],
+          [.68,'#14172520'],[.87,'#ece5d010'],[1,'#10171ed0']])g.addColorStop(at,col);
+        for(const end of [-1,1])rect(edge/2,end*9.2,Math.abs(edge),14,g);
+        for(let i=0;i<8;i++){
+          const x=dir*(.23+wear()*1.15),z=(3.6+wear()*10)*(i%2?1:-1);
+          rect(x,z,.21+wear()*.37,.3+wear()*.74,i%3?'#29263621':'#bcbaa41a');
+          c.lineWidth=.023;c.strokeStyle='#27272c8a';c.beginPath();c.moveTo(x,z);
+          for(let k=1;k<8;k++)c.lineTo(x+(wear()-.5)*.14+k*.025,z+k*.17);
+          c.stroke();
+        }
+      }
+      c.restore();
+    }
     const chalk='#e2dfd5';
     for(const side of [-1,1]){
       for(let i=3.9;i<16;i+=2){
@@ -463,7 +484,7 @@
       c.lineTo(x1+dx,z0+dz); c.lineTo(x0+dx,z0+dz);
       if(dx>=0)c.lineTo(x0,z0);else c.lineTo(x0+dx,z1+dz);
       c.closePath();c.fill();
-      for(let r=.08;r<.58;r+=.08)rect(x,z,w+2*r,d+2*r,'#151e2211');
+      for(let r=.07;r<.64;r+=.07)rect(x,z,w+2*r,d+2*r,r<.25?'#11182120':'#151e220a');
       rect(x,z, w,d,'#786f62');
       if(night)pool(x,z+(z>1.2?-1:1)*(.6+d/2),2.08,'#ffbe70cc');
     }
@@ -519,6 +540,56 @@
       box(x,y,w,4,'#15161444'); box(x,y+h*.67,w,2,'#343c40');
       box(x,y+h+3,w,2,'#dbd0bf');
     };
+    // Light from behind the curtains, weathered cedar and anodised sashes.
+    // Moulding and sill placement correspond to the apartment geometry below.
+    const joinery=paintRng(7703);
+    const apartmentWindow=(x,drawn)=>{
+      box(x-5,29,69,69,'#251e1b6b');
+      box(x-3,30,65,63,'#463930');
+      box(x,33,59,56,grad(33,56,'#49636d','#1e333e'));
+      for(const side of [0,1]){
+        const open=side===1&&!drawn;
+        const left=x+side*30;
+        if(!open)box(left,33,28,53,grad(33,53,drawn?'#fce3b4':'#c4b49f','#857564'));
+        for(let i=0;i<28;i+=4)if(!open||i>19){
+          box(left+i,34,2,51,'#38261645');box(left+i+2,34,1,51,'#fff6d633');
+        }
+        box(left,33,2,56,'#352d27');box(left+2,33,1,56,'#d9c6a990');
+      }
+      box(x,33,59,12,grad(33,12,'#1d1616b5','#1e151000'));
+      box(x,71,59,3,'#483c36');box(x,70,59,1,'#d5c5ad');
+      box(x-4,90,67,3,'#c6b5a2');box(x-4,93,67,15,grad(93,15,'#2b1d179e','#392d1d00'));
+    };
+    // Reflect the street across several panes, not five identical flat bays.
+    const arcadeGlass=()=>{
+      const glass=grad(43,80,'#1b2930','#345462');
+      glass.addColorStop(.32,'#475461');glass.addColorStop(.72,'#271d28');
+      box(0,43,256,84,glass);
+      for(const start of [12,168]){
+        // Warm islands of machines, receding behind the glass.
+        for(let k=4;k>=0;k--){
+          const u=start+k*13,y=64+k*1.27;
+          box(u,y,13,38-k,'#171f2b');
+          box(u+1,y+1,11,3,'#ffbb64');
+          box(u+2,y+6,8,14,grad(y+6,14,k%2?'#b54052':'#e6885c','#603552'));
+          box(u+1,y+21,11,2,'#ebd9bc');
+          box(u+4,y+35,3,18,grad(y+35,18,'#ef996578','#dc4c6b00'));
+        }
+      }
+      box(94,43,68,80,grad(43,80,'#3d3032','#614541'));
+      for(let k=0;k<6;k++)box(101+k*10,54,3,54,k%2?'#cca679':'#694742');
+      box(94,77,68,43,grad(77,43,'#271f2bc4','#20192351'));
+      for(const x of [-15,26,103,161,211]){
+        c.fillStyle='#b1e5f422';c.beginPath();
+        c.moveTo(x,43);c.lineTo(x+33,43);c.lineTo(x+9,121);c.lineTo(x-9,121);c.fill();
+      }
+      box(5,45,246,5,'#ffdea2');box(3,50,250,14,grad(50,14,'#ee954573','#ee954500'));
+      box(3,94,250,4,'#b49362');box(3,94,250,1,'#f9dea5');
+      for(const x of [5,44,81,95,128,161,175,212,250]){
+        box(x-2,43,4,82,'#201e28');box(x,43,1,82,'#ebdcc3');
+      }
+      box(3,118,250,6,'#201e28');box(4,119,248,1,'#cab8ad');
+    };
     const signs=[
       ['尾 道 駅','ONOMICHI','#2b5048'],['電 脳 横 丁','DOPAMINE','#a6432b'],
       ['質　・　買取','ONOMICHI','#684637'],['潮 見 荘','SHIOMI','#395959'],
@@ -532,7 +603,7 @@
       for(let i=0;i<5;i++){
         const x=8+i*49;
         box(x,48,44,75,grad(48,75,'#344e57','#aab9b6'));
-        if(id===4||id===1||id===2||id===5) {
+        if(id===4||id===1||id===2) {
           for(let k=0;k<3;k++){
             box(x+1,81+k*15,42,3,'#524a38');
             for(let j=0;j<6;j++)box(x+2+j*7,72+k*15,5,8,['#b59b55','#4c7279','#eee1be','#bc6747'][Math.floor(rng()*4)]);
@@ -541,15 +612,41 @@
         box(x,53,44,3,'#fbddb0'); box(x,99,44,4,color);
         box(x-2,46,1,78,'#d7d3c4');box(x,62,44,2,'#364443');
       }
-      box(0,3,256,39,color);
+      if(id===5)arcadeGlass();
+      if(id===3){
+        box(0,42,256,86,'#4b3a30');
+        for(let i=0;i<43;i++)box(6*i,44,4,80,i%3?'#836042':'#946f53');
+        for(const x of [17,180]){
+          c.save();c.translate(x,19);apartmentWindow(0,x===17);c.restore();
+        }
+        box(94,47,68,71,'#372d25');
+        for(let k=0;k<12;k++)box(96+k*5.5,53,3,57,grad(53,57,'#896344','#50392c'));
+        box(94,53,68,14,grad(53,14,'#271b14a1','#3e2d1900'));
+      }
+      box(0,3,256,39,id===5?grad(3,39,'#562733','#26252e'):color);
       box(0,5,256,1,'#edd59b');box(0,39,256,1,'#edd59b');
-      label(jp,104,24,24,'#fff3db',172);label(en,213,26,12,'#ffdb90',64);
+      if(id===5)label(jp,128,23,23,'#ffe4b7',210);
+      else if(id===3)label(jp,104,24,24,'#fff3db',172);
+      else {label(jp,104,24,24,'#fff3db',172);label(en,213,26,12,'#ffdb90',64);}
     }));
     ['#77746a','#566163','#755e52','#384950'].forEach((color,id)=>tile(12+id,()=>{
       box(0,0,256,128,color);
       for(let i=0;i<16;i++) {
         box(i*16,0,2,128,'#121b2455');box(i*16+2,0,1,128,'#fffdee44');
         for(let j=0;j<16;j++)if(id>=2)box(i*16+1,j*8,14,1,'#19161c40');
+      }
+      if(id===3){
+        // Overlapping glazed pantiles. Highlights run across the rounded
+        // crowns; a little salt and moss collects below each drip edge.
+        for(let j=0;j<10;j++)for(let i=0;i<16;i++){
+          const x=3+i*15.625,y=2+j*12.4;
+          const clay=c.createLinearGradient(x,0,x+15.625,0);
+          for(const [k,v] of [[0,'#35424b'],[.18,'#54636b'],[.42,'#77848a'],
+            [.64,'#48535d'],[.85,'#293640'],[1,'#34404a']])clay.addColorStop(k,v);
+          box(x,y,16,13,clay);
+          box(x,y,16,12.4,grad(y,12.4,'#0f141ab5',joinery()>.82?'#c5ae6f33':'#73788211'));
+          box(x+1,y+10.7,12,1.3,'#e0edec6e');box(x,y+12,16,1.1,'#152229');
+        }
       }
       box(0,0,256,18,grad(0,18,'#1b212c66','#1b212c00'));
       box(0,0,256,2,'#bdb4a8');box(0,124,256,4,'#191a1a77');
@@ -560,7 +657,17 @@
         box(0,j*8,256,1,'#362f2928');
         for(let i=0;i<9;i++)box(i*32-(j%2)*16,j*8,1,8,'#4a424025');
       }
-      if(id===3)windows(4,8,248,106,8,false);
+      if(id===1){
+        box(0,0,256,128,'#c5ad8e');
+        for(let i=0;i<16;i++){
+          box(0,i*8,256,8,grad(i*8,8,'#9f886e','#cdb69a'));
+          box(0,i*8+7,256,1,'#39261c55');
+        }
+        for(let i=0;i<100;i++)box(joinery()*256,0,joinery()*3,joinery()*118,'#754e2b10');
+        for(let i=0;i<3;i++)apartmentWindow(16+i*81,i===1);
+        box(0,112,256,16,grad(112,16,'#857468','#4f4a46'));
+      }
+      else if(id===3)windows(4,8,248,106,8,false);
       else for(let i=0;i<3;i++)windows(16+i*81,33,59,56,2,id!==4);
       box(0,0,256,30,grad(0,30,'#181c26a1','#181c2600'));
       box(0,118,256,10,'#292d383d');
@@ -597,12 +704,31 @@
       label('←  海岸通り',127,45,31,'#ffffef',220);label('尾道駅　↑',127,89,26,'#ffffef',220);
     });
     tile(28,()=>{
-      box(0,0,256,128,'#383940');
-      for(let j=0;j<16;j++)for(let i=0;i<32;i++){
-        const l=rng()>.85;
-        box(8*i,8*j,7,6,l?'#ffba51':'#282933');
+      // Enamel marquee with turned-brass trim and backlit channel letters.
+      const enamel=c.createRadialGradient(103,42,4,128,55,134);
+      enamel.addColorStop(0,'#853b44');enamel.addColorStop(.64,'#592131');enamel.addColorStop(1,'#291c29');
+      box(0,0,256,128,enamel);
+      const metal=grad(6,116,'#a66032','#ab6839');
+      metal.addColorStop(.19,'#f6de9c');metal.addColorStop(.49,'#966639');metal.addColorStop(.79,'#ebbb75');
+      for(const i of [7,12]){
+        c.strokeStyle=metal;c.lineWidth=i===7?2.6:1;
+        c.beginPath();
+        if(c.roundRect)c.roundRect(i,i,256-2*i,128-2*i,14);
+        else c.rect(i,i,256-2*i,128-2*i);
+        c.stroke();
       }
-      box(7,23,242,81,'#341e2d');label('PARLOR',126,64,54,'#ffd8a1',221);
+      for(const y of [26,102]){
+        for(const x of [34,149])box(x,y,73,1,metal);
+        for(const n of [-1,0,1]){
+          c.save();c.translate(128+n*11,y);c.rotate(Math.PI*.25);
+          const r=n===0?4.4:2.2;box(-r,-r,2*r,2*r,n===0?'#ffe7a2':'#e0a469');c.restore();
+        }
+      }
+      c.save();c.font='bold 52px serif';c.textAlign='center';c.textBaseline='middle';
+      for(const [offset,col] of [[4,'#240e12'],[2,'#975320'],[0,'#ffdc94'],[-1,'#ffeabd']]){
+        c.fillStyle=col;c.fillText('PARLOR',128,66+offset,214);
+      }
+      c.restore();
     });
     tile(29,()=>{
       box(0,0,256,128,'#9a5645');box(2,2,252,124,'#f7ebd1');
@@ -634,18 +760,30 @@
 
   // The same vertex format as the existing renderer: negative emission
   // selects a painted surface, with UVs carried in the colour attribute.
-  function panel(buf,id,start,end,top,normal,glow=0) {
+  function panel(buf,id,start,end,top,normal,glow=0,left=3,right=253,upper=3,lower=125) {
     const four=[start,end,end.map((p,i)=>p+top[i]),start.map((p,i)=>p+top[i])];
     for(const i of [0,1,2,0,2,3]){
-      const u=(id%4*256+(i===1||i===2?253:3))/1024;
-      const v=(Math.floor(id/4)*128+(i<2?125:3))/1024;
+      const u=(id%4*256+(i===1||i===2?right:left))/1024;
+      const v=(Math.floor(id/4)*128+(i<2?lower:upper))/1024;
       buf.push(...four[i],...normal,u,v,glow,-3);
     }
   }
-  function gable(buf,x,y,z,w,d,rise,tile) {
+  function gable(buf,x,y,z,w,d,rise,tile,ceramic=false) {
     for(const s of [-1,1]){
       const from=x-s*w/2,to=x+s*w/2,ny=d/2;
-      panel(buf,tile,[from,y,z+s*d/2],[to,y,z+s*d/2],[0,rise,-s*d/2],[0,ny,s*rise]);
+      if(ceramic){
+        // Corrugated tile cross section, with each crest on the painted
+        // highlight. Slope normals make the two flanks catch opposite keys.
+        const edge=t=>[from+(to-from)*t,y,z+s*d/2];
+        for(let i=0;i<16;i++){
+          const l=i/16,r=(i+1)/16,m=(i+.42)/16;
+          const crown=edge(m),up=[0,rise,-s*d/2];
+          crown[1]+=.037;
+          panel(buf,tile,edge(l),crown,up,[-s*.36*ny,ny,s*rise],0,3+l*250,3+m*250);
+          panel(buf,tile,crown,edge(r),up,[s*.27*ny,ny,s*rise],0,3+m*250,3+r*250);
+        }
+        pushBox(buf,x,y-.09,z+s*(d/2-.09),w,.067,.17,[.32,.25,.19]);
+      }else panel(buf,tile,[from,y,z+s*d/2],[to,y,z+s*d/2],[0,rise,-s*d/2],[0,ny,s*rise]);
       pushBox(buf,x,y-.035,z+s*d/2,w,.078,.078,[.19,.21,.22]);
     }
     for(const p of [-1,1]){
@@ -657,17 +795,25 @@
   }
 
   // Leaf masses use perturbed rings with interpolated normals, not boxes.
-  function canopy(buf,x,y,z,r,shade,seed){
+  function canopy(buf,x,y,z,r,shade,seed,close=false){
     const rng=paintRng(seed), ring=[];
     for(let j=0;j<7;j++){
       const a=j*Math.PI*2/7, rr=.77+rng()*.35;
       ring.push([Math.cos(a)*rr,rng()*.44-.22,Math.sin(a)*rr]);
     }
+    // Only the street trees need rounded shoulders. Keep the far hillside
+    // and the small verge plants at the original two fans per crown.
+    const shoulder=close&&ring.map(([a,b,c])=>[a*.71+.11,.46+rng()*.3,b*.26+c*.74]);
     for(let j=0;j<7;j++)for(const s of [-1,1]){
       const a=ring[j],b=ring[(j+1)%7];
       const tip=[0,s*(s===1 ? .94:.58),0];
       const tint=.86+rng()*.19;
-      for(const p of s===1?[tip,b,a]:[tip,a,b]){
+      let face=s===1?[tip,b,a]:[tip,a,b];
+      if(close&&s===1){
+        const u=shoulder[j],v=shoulder[(j+1)%7];
+        face=[tip,v,u,u,v,b,u,b,a];
+      }
+      for(const p of face){
         const k=tint*(.91+p[1]*.34);
         buf.push(x+p[0]*r,y+p[1]*r,z+p[2]*r,p[0],p[1]+s*.39,p[2],
           shade[0]*k,shade[1]*k,shade[2]*k,-4);
@@ -835,14 +981,14 @@
     block(3.64,1,4.7,.44,.102,.045,iron);
     finish();
     for(const [i,[x,z]] of vergeTrees.entries()){
-      const green=i%3===1?[.48,.61,.24]:[.27,.53,.29];
+      const green=i%3===1?[.39,.52,.24]:[.23,.44,.26];
       block(x,.18,z,.9,.2,.8,concrete);block(x,.285,z,.82,.03,.73,[.29,.33,.19]);
       block(x,.91,z,.129,1.58,.122,bronze);
       for(let m=0;m<5;m++){
         const angle=(i+m)*2.24;
         const radius=m===0?0:.47;
         const y=m===0?2.32:1.79+Math.cos(angle)*.22;
-        canopy(buf,x+radius*Math.cos(angle),y,z+radius*Math.sin(angle),m===0 ? .82:.64,green,i*12+m);
+        canopy(buf,x+radius*Math.cos(angle),y,z+radius*Math.sin(angle),m===0 ? .82:.64,green,i*12+m,true);
       }
       for(let m=0;m<5;m++){
         const x0=x+(m-2)*.18;
@@ -875,18 +1021,53 @@
         panel(buf,sideTile,[x+s*w/2,lift,back-s*.014],[x-s*w/2,lift,back-s*.014],up,[0,0,-s],.17);
       }
       // One recessed storefront plus a clerestory, balcony, or advertising wall.
-      face(id,.168,.021,w-.096,1.92,.35);
-      shop(0,.87,.058,1.08,1.41,.071,iron);
-      for(const side of [-1,1]){
-        shop(side*.25,.902,.096,.458,1.25,.036,id===3?bronze:[.25,.34,.35],.08);
-        shop(side*.098,.83,.123,.025,.34,.038,porcelain);
-        shop(side*(w*.5-.068),h*.5,.03,.084,h,.14,accent);
+      if(id===3||id===5){
+        // One continuous UV layout across the recessed doors, angled
+        // reveals and display glass. The canopy overhangs the outer panes.
+        const jamb=[3,81,95,161,175,253],depth=[.2,.2,.033,.033,.2,.2];
+        const sx=u=>(u-128)*(w-.16)/250;
+        const foot=i=>[x+s*sx(jamb[i]),.168,front+s*depth[i]];
+        const metal=id===3?[.36,.24,.16]:[.55,.38,.23];
+        for(let i=0;i<5;i++){
+          const a=foot(i),b=foot(i+1);
+          panel(buf,id,a,b,[0,1.43,0],[a[2]-b[2],0,b[0]-a[0]],.46,jamb[i],jamb[i+1],43);
+        }
+        if(id===5){
+          panel(buf,id,[x-s*(w-.11)/2,1.6,front+s*.13],[x+s*(w-.11)/2,1.6,front+s*.13],
+            [0,.5,0],[0,0,s],.49,3,253,3,41);
+        }else{
+          shop(0,1.833,.078,w-.14,.463,.132,[.31,.23,.17]);
+          shop(0,2.247,.35,1.42,.387,.055,bronze);
+          panel(buf,id,[x-s*.69,2.077,front+s*.38],[x+s*.69,2.077,front+s*.38],
+            [0,.343,0],[0,0,s],.19,7,201,4,40);
+        }
+        for(const side of [-1,1]){
+          shop(side*sx(161),.888,.058,.04,1.44,.072,metal);
+          shop(side*sx(175),.888,.20,.049,1.44,.081,metal);
+          shop(side*(w*.5-.08),.888,.119,.108,1.44,.226,accent);
+          shop(side*.101,.864,.086,.028,.36,.044,porcelain);
+          shop(side*(w*.25+.32),.214,.133,w*.5-.78,.089,.224,steel);
+        }
+        shop(0,.188,.12,sx(175)*2,.039,.21,concrete);
+      }else{
+        face(id,.168,.021,w-.096,1.92,.35);
+        shop(0,.87,.058,1.08,1.41,.071,iron);
+        for(const side of [-1,1]){
+          shop(side*.25,.902,.096,.458,1.25,.036,[.25,.34,.35],.08);
+          shop(side*.098,.83,.123,.025,.34,.038,porcelain);
+        }
       }
+      for(const side of [-1,1])shop(side*(w*.5-.068),h*.5,.03,.084,h,.14,accent);
       shop(0,1.62,.201,w*.99,.11,.49,accent);
       shop(0,1.61,.45,w*.99,.033,.045,amber,.7);
-      if(h>2.18)face(id===5?28:sideTile,2.12,.017,w-.1,h-2.14,id===5 ? .61:.14);
+      if(id===5){
+        shop(0,h*.5+1.06,.077,w-.42,h-2.12,.16,iron);
+        face(28,2.15,.166,w-.52,h-2.21,.55);
+        for(const y of [2.135,h-.025])shop(0,y,.174,w-.49,.061,.082,bronze);
+        for(const m of [-1,1])shop(m*(w*.5-.25),h*.5+1.06,.178,.053,h-2.1,.091,bronze);
+      }else if(h>2.18)face(sideTile,2.12,.017,w-.1,h-2.14,.14);
       if(id===0||id===3){
-        gable(buf,x,h+.04,z,w+.45,d+.49,id===0 ? .78:.59,id===0?13:15);
+        gable(buf,x,h+.04,z,w+.45,d+.49,id===0 ? .78:.59,id===0?13:15,id===3);
         if(id===0){
           for(let i=-6;i<=6;i++)shop(i*.4,2.34,.11,.09,.49,.22,bronze);
           for(const sign of [-1,1]){
@@ -897,6 +1078,20 @@
             block(px,.44,z+.53,1.48,.127,.34,bronze);
           }
         }else{
+          // Cast-on window hoods, sills and gutter returns give the back
+          // and end walls depth when the player emerges on the side lane.
+          for(const side of [-1,1]){
+            block(x+side*(w/2-.093),h*.5,back+.069,.079,h-.08,.081,steel);
+            block(x+side*(w/2-.093),h-.068,back+.16,.085,.091,.26,steel);
+          }
+          for(let floor=0;floor<levels;floor++)for(let k=0;k<3;k++){
+            const t=(45.5+k*81-128)/250;
+            for(const edge of [.24,.75]){
+              const cy=(floor+edge)*h/levels,wood=edge>.5?iron:bronze;
+              block(x+w*t,cy,back+.066,w*.284,.05,.146,wood);
+              for(const side of [-1,1])block(x+side*(w/2+.061),cy,z+d*t,d*.044,.05,d*.281,wood);
+            }
+          }
           shop(0,2.03,.12,w*.9,.064,.35,concrete);
           for(let k=-6;k<=6;k++)shop(k*.229,2.25,.31,.032,.45,.031,steel);
           shop(0,2.46,.31,w*.87,.058,.057,steel);
@@ -1481,7 +1676,136 @@
   // =========================================================
   function createHorse3DRenderer(canvas) {
     const gl = acquireWebGL(canvas);
-    const L = gl ? createGLProgram(gl) : null;
+    // Separate track lighting: the specular lobe of a short coat moves with
+    // the broadcast camera. Local procedural textures only; no per-frame RNG.
+    function derbyLight() {
+      const prog = gl.createProgram();
+      const attach = (type, source) => {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader, source);
+        gl.compileShader(shader);
+        gl.attachShader(prog, shader);
+        gl.deleteShader(shader);
+      };
+      attach(gl.VERTEX_SHADER, `
+        attribute vec3 aPos, aNorm, aCol;
+        attribute float aEmissive;
+        attribute vec2 aSurface;
+        uniform mat4 uMVP;
+        varying vec3 pos, normal, paint;
+        varying float material, depth;
+        varying vec2 uv;
+        void main() {
+          gl_Position = uMVP * vec4(aPos, 1.);
+          pos = aPos; normal = aNorm; paint = aCol;
+          material = aEmissive; depth = gl_Position.w; uv = aSurface;
+        }
+      `);
+      attach(gl.FRAGMENT_SHADER, `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec3 pos, normal, paint;
+        varying float material, depth;
+        varying vec2 uv;
+        uniform vec3 uEye;
+        uniform float uFlash;
+        uniform sampler2D uPattern;
+        float grain(vec2 p) {
+          vec3 q = fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+          q += dot(q,q.yzx+7.31);
+          return fract((q.x+q.y)*q.z)-.5;
+        }
+        void main() {
+          if (material < -2.5) {
+            gl_FragColor=vec4(.025,.047,.052,paint.r);
+            return;
+          }
+          vec3 n=normalize(normal);
+          vec3 base=paint;
+          vec3 key=normalize(vec3(.52,.85,-.34));
+          float diffuse=max(0.,dot(n,key));
+          vec3 light=vec3(.42,.46,.53)+vec3(.13,.15,.17)*n.y
+                   +vec3(.69,.61,.49)*diffuse;
+          vec3 shine=vec3(0.);
+          if (material < -2.15) {
+            vec2 leaf=vec2(pos.x+pos.z*.42,pos.y+pos.z*.79);
+            float scatter=texture2D(uPattern,leaf*.233).r+texture2D(uPattern,leaf*.54).r;
+            base *= .76+.27*scatter;
+            base += vec3(.058,.083,.028)*smoothstep(.9,1.41,scatter);
+          } else if (material < -1.5) {
+            // Broken rows of colour and windows in the distant stands.
+            vec2 tiers=floor(vec2(pos.x*12.2+pos.y*1.15,pos.y*10.));
+            float crowd=grain(tiers);
+            base *= .88+crowd*.41;
+            base += vec3(.089,.064,.035)*step(.23,crowd);
+          } else if (material < -.5) {
+            float blade=texture2D(uPattern,pos.xz*.477).r-.5;
+            float patch=texture2D(uPattern,pos.xz*.061).r-.5;
+            base *= 1.+(.21*blade+.09*patch)*(1.-smoothstep(9.,34.,depth));
+          } else if (material > .5 && material < 1.5) {
+            vec3 hair=texture2D(uPattern,uv).rgb;
+            float dapple=step(.62,base.b)*step(.62,base.r)*hair.g;
+            base *= .991+.079*(hair.b-.5)-.153*dapple;
+            vec3 eye=normalize(uEye-pos);
+            vec3 h=normalize(eye+key);
+            float gloss=max(dot(n,h),0.);
+            float edge=1.-max(dot(n,eye),0.);
+            float g2=gloss*gloss, g4=g2*g2, g8=g4*g4, g16=g8*g8;
+            shine = vec3(1.,.89,.72)*(.16*g16+.10*g16*g16*g16*g8);
+            shine += vec3(.16,.2,.26)*edge*edge*(.55+.45*n.y);
+            light += vec3(.16,.10,.045)*(1.-abs(n.y));
+          } else if (material > 1.5) {
+            light=vec3(1.18);
+          }
+          vec3 color=base*light+shine;
+          float fog=smoothstep(9.,79.,depth)*.74;
+          color=mix(color,vec3(.76,.82,.84),fog);
+          gl_FragColor=vec4(mix(color,vec3(1.),uFlash*.25),1.);
+        }
+      `);
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        gl.deleteProgram(prog);
+        return createGLProgram(gl);
+      }
+      gl.enable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+      return {
+        prog,
+        ...Object.fromEntries(['aPos','aNorm','aCol','aEmissive','aSurface'].map(k => [k, gl.getAttribLocation(prog,k)])),
+        ...Object.fromEntries(['uMVP','uEye','uFlash','uPattern'].map(k => [k, gl.getUniformLocation(prog,k)]))
+      };
+    }
+    const L = gl ? derbyLight() : null;
+
+    // Seamless local material swatch: leaf clusters, irregular dapples and
+    // fine hair. Mips suppress shimmer as horses recede down the straight.
+    function patternTexture() {
+      const n=128, rgb=new Uint8Array(n*n*3);
+      let seed=1784;
+      for(let y=0; y<n; y++) for(let x=0; x<n; x++) {
+        const u=x*2*Math.PI/n, v=y*2*Math.PI/n;
+        const wave=Math.cos(u*5+Math.sin(v*3))+Math.sin(v*7+2*Math.cos(u*4));
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const rough=seed/4294967296-.5;
+        const k=(y*n+x)*3;
+        rgb[k]=127+wave*26+rough*125;
+        rgb[k+1]=Math.max(0,Math.min(255,(wave-.26)*130+rough*54));
+        rgb[k+2]=127+62*Math.sin(v*43+u*2+Math.cos(v*12+u*3))+rough*116;
+      }
+      const tex=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,n,n,0,gl.RGB,gl.UNSIGNED_BYTE,rgb);
+      gl.generateMipmap(gl.TEXTURE_2D);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+      return tex;
+    }
+    const pattern=L && L.uEye ? patternTexture() : null;
+    const uvVbo=pattern ? gl.createBuffer() : null;
+    const surfaceUV=new Float32Array(24000*2);
 
     // Parametric stadium oval geometry (counter-clockwise, Home Straight along +Z moving +X!)
     const HALF_STR = 26.0;
@@ -1545,9 +1869,9 @@
 
     const staticBuf = [];
     // Wide outer stadium park ground & infield emerald turf base
-    pushBox(staticBuf, 0, -0.58, 0, 148, 0.5, 96, [0.10, 0.34, 0.14], 0);
+    pushBox(staticBuf, 0, -0.58, 0, 148, 0.5, 96, [.288,.413,.229], 0);
     // Infield center meadow & inner dirt training track oval
-    pushBox(staticBuf, 0, -0.30, 0, 54, 0.42, 36, [0.15, 0.48, 0.20], 0);
+    pushBox(staticBuf, 0, -0.30, 0, 54, 0.42, 36, [.313,.452,.241], 0);
     // Sparkling infield decorative pond + central flowerbed island
     pushBox(staticBuf, -4, -0.06, 0, 22, 0.08, 12, [0.12, 0.52, 0.78], 0.12);
     pushBox(staticBuf, -4,  0.04, 0,  8, 0.16,  5, [0.22, 0.62, 0.26], 0);
@@ -1558,36 +1882,74 @@
     const segLen = (PERIM / SEG_N) * 1.16;
     for (let k = 0; k < SEG_N; k++) {
       const pMid = ((k + 0.5) / SEG_N) * 100;
-      const mid = sampleHorseOval(pMid, 2.6, 0);
-      const turfCol = (k % 2 === 0) ? [0.14, 0.54, 0.22] : [0.18, 0.63, 0.27];
-      pushRotBox(staticBuf, mid.x, -0.14, mid.z, segLen, 0.32, 10.6, mid.yaw, 0, turfCol, 0);
+      const turfCol = (k % 2 === 0) ? [.34,.488,.242] : [.385,.53,.27];
+      // Join adjacent stripes edge-to-edge. Overlapping boxes flickered
+      // along the seams, and rendered five faces for each strip of grass.
+      const edge=(n,offset)=>{
+        const pt=sampleHorseOval(n*100/SEG_N,2.6);
+        return [pt.x+Math.sin(pt.yaw)*offset,.02,pt.z+Math.cos(pt.yaw)*offset];
+      };
+      const a=edge(k,-5.3), b=edge(k,5.3), c=edge(k+1,5.3), d=edge(k+1,-5.3);
+      for (const point of [a,b,c,a,c,d]) staticBuf.push(...point,0,1,0,...turfCol,pattern ? -1 : 0);
       // Inner dirt track strip just inside inner rail
       const dirtPt = sampleHorseOval(pMid, -2.5, -0.8);
       pushRotBox(staticBuf, dirtPt.x, -0.18, dirtPt.z, segLen * 0.92, 0.26, 3.6, dirtPt.yaw, 0, [0.64, 0.50, 0.34], 0);
 
       // Continuous Inner & Outer White Running Rails + spaced posts
       const inPt = sampleHorseOval(pMid, 0, -1.75);
+      inPt.x -= Math.sin(inPt.yaw)*1.54; inPt.z -= Math.cos(inPt.yaw)*1.54;
       const outPt = sampleHorseOval(pMid, 5, 2.05);
-      pushRotBox(staticBuf, inPt.x, 0.92, inPt.z, segLen * 1.04, 0.14, 0.14, inPt.yaw, 0, [0.98, 0.99, 1.0], 0.18);
-      pushRotBox(staticBuf, outPt.x, 0.98, outPt.z, segLen * 1.04, 0.15, 0.15, outPt.yaw, 0, [0.96, 0.97, 0.99], 0.15);
+      outPt.x += Math.sin(outPt.yaw)*.77; outPt.z += Math.cos(outPt.yaw)*.77;
+      pushRotBox(staticBuf, inPt.x, 0.56, inPt.z, segLen * 1.04, 0.054, 0.055, inPt.yaw, 0, [0.98, 0.99, 1.0], 0.18);
+      pushRotBox(staticBuf, outPt.x, 0.98, outPt.z, segLen * 1.04, 0.073, 0.084, outPt.yaw, 0, [0.96, 0.97, 0.99], 0.15);
       if (k % 2 === 0) {
-        pushBox(staticBuf, inPt.x, 0.48, inPt.z, 0.16, 0.96, 0.16, [0.95, 0.96, 0.98], 0.12);
-        pushBox(staticBuf, outPt.x, 0.52, outPt.z, 0.18, 1.04, 0.18, [0.95, 0.96, 0.98], 0.10);
+        pushBox(staticBuf, inPt.x, 0.28, inPt.z, 0.057, 0.56, 0.057, [0.95, 0.96, 0.98], 0.12);
+        pushBox(staticBuf, outPt.x, 0.52, outPt.z, 0.08, 1.04, 0.08, [0.95, 0.96, 0.98], 0.10);
       }
     }
 
-    // Infield decorative cypress/park trees around the pond
-    const treeCoords = [[-19, -8], [-19, 8], [14, -9], [14, 9], [-12, -11], [6, -11], [-12, 11]];
-    for (const [tx, tz] of treeCoords) {
-      pushBox(staticBuf, tx, 1.0, tz, 0.55, 2.0, 0.55, [0.42, 0.26, 0.14], 0);
-      pushBox(staticBuf, tx, 2.8, tz, 2.6, 2.5, 2.6, [0.14, 0.52, 0.22], 0.02);
-      pushBox(staticBuf, tx, 4.1, tz, 1.7, 1.4, 1.7, [0.20, 0.64, 0.28], 0.04);
+    // Stagger smooth crowns in two layers around the far fence. Build
+    // these once, not with the moving race mesh. Trigonometric variations
+    // are deterministic and independent of the simulation random stream.
+    function crown(x,y,z,rx,ry,rz,paint) {
+      const previous=[];
+      for(let j=0;j<=5;j++) {
+        const lat=(j/5-.5)*Math.PI;
+        const row=[];
+        for(let k=0;k<9;k++) {
+          const angle=k*Math.PI*2/9;
+          const nx=Math.cos(lat)*Math.cos(angle), ny=Math.sin(lat), nz=Math.cos(lat)*Math.sin(angle);
+          const light=.92+.25*ny+.062*Math.sin(k*4.13+x);
+          row.push([x+nx*rx,y+ny*ry,z+nz*rz,nx,ny,nz,
+            paint[0]*light,paint[1]*light,paint[2]*light,pattern ? -2.25 : 0]);
+        }
+        if (j) {
+          for(let k=0;k<9;k++) {
+            const l=(k+1)%9;
+            if(j!==1) staticBuf.push(...previous[k],...row[k],...previous[l]);
+            if(j!==5) staticBuf.push(...row[k],...row[l],...previous[l]);
+          }
+        }
+        previous.splice(0,9,...row);
+      }
+    }
+    for(let k=0;k<54;k++) {
+      const pt=sampleHorseOval((k+.16*Math.cos(k*8.3))*100/54,5,2);
+      if (pt.z>28 && Math.abs(pt.x)<27) continue;
+      const outX=Math.sin(pt.yaw), outZ=Math.cos(pt.yaw);
+      const h=3.23+1.05*Math.sin(k*7.45)+.48*Math.cos(k*4.8);
+      crown(pt.x+outX*12,h*.55,pt.z+outZ*12,6,h+1.36,6,[.221,.357,.315]);
+      crown(pt.x+outX*7,h*.32,pt.z+outZ*7,4.25,h*.82,4.12,[.295,.411+.061*Math.sin(k*4.14),.235]);
+    }
+    for(const [x,z] of [[-19,-8],[-19,8],[14,-9],[14,9],[-12,-11],[6,-11],[-12,11]]) {
+      pushBox(staticBuf,x,1,z,.29,2,.29,[.32,.235,.164]);
+      crown(x,2.57,z,1.52,2.25,1.35,[.254,.418,.224]);
     }
 
     // Giant Infield Turf Vision Jumbotron facing the Home Straight & Grandstand!
     pushBox(staticBuf, 6, 4.2, 6.5, 1.1, 8.4, 1.1, [0.34, 0.38, 0.44], 0.05);
     pushBox(staticBuf, 6, 7.8, 6.5, 13.6, 5.2, 0.9, [0.10, 0.14, 0.22], 0.12);
-    pushBox(staticBuf, 6, 7.8, 7.0, 12.4, 4.3, 0.22, [0.16, 0.74, 0.98], 0.85);
+    pushBox(staticBuf, 6, 7.8, 7.0, 12.4, 4.3, 0.22, [.233,.415,.497], 0);
 
     // Furlong Distance Marker Poles along Corner 4 & Home Stretch (600m, 400m, 200m to go!)
     const fProgs = [
@@ -1596,31 +1958,29 @@
       { p: 93, col: [0.96, 0.24, 0.24] }
     ];
     for (const fp of fProgs) {
-      const pt = sampleHorseOval(fp.p, 0, -2.4);
+      const pt = sampleHorseOval(fp.p, 5, 1.8);
+      pt.x += Math.sin(pt.yaw)*1.04; pt.z += Math.cos(pt.yaw)*1.04;
       pushBox(staticBuf, pt.x, 1.7, pt.z, 0.24, 3.4, 0.24, [0.96, 0.97, 0.99], 0.22);
       pushBox(staticBuf, pt.x, 3.3, pt.z, 0.92, 0.92, 0.45, fp.col, 0.72);
     }
 
-    // Tiered 3D Spectator Grandstand + Colorful Crowd + Sweeping Stadium Canopy along Home Straight (z = +36..+43)
-    for (let sx = -26; sx <= 24; sx += 10) {
-      pushBox(staticBuf, sx, 2.8, 39.5, 9.4, 5.6, 5.6, [0.86, 0.89, 0.94], 0.04);
-      pushBox(staticBuf, sx, 1.4, 36.2, 9.1, 1.0, 1.6, [0.36, 0.46, 0.62], 0.08);
-      pushBox(staticBuf, sx, 2.7, 37.0, 9.1, 1.0, 1.6, [0.76, 0.34, 0.40], 0.08);
-      pushBox(staticBuf, sx, 4.0, 37.8, 9.1, 1.0, 1.6, [0.92, 0.74, 0.24], 0.10);
-      pushBox(staticBuf, sx, 6.2, 37.2, 9.8, 0.55, 7.8, [0.12, 0.38, 0.78], 0.18);
+    // Stagger the seating, steel canopy and glazing in depth. Keep the
+    // finish mirror on the far rail, never between the camera and runners.
+    for (let sx=-25;sx<=25;sx+=10) {
+      pushBox(staticBuf,sx,2.65,40,9.94,5.3,4.8,[.35,.389,.419]);
+      for(let k=0;k<5;k++) {
+        pushBox(staticBuf,sx,1.13+.896*k,35.9+k*.61,9.97,.844,1.54,[.42,.425,.46],L && L.uEye ? -2 : 0);
+        pushBox(staticBuf,sx,.709+.896*k,35.084+k*.61,9.98,.12,.25,[.75,.75,.7]);
+      }
+      pushBox(staticBuf,sx,5.916,39.63,9.82,.92,1.22,[.23,.331,.36]);
+      pushBox(staticBuf,sx,6.62,37.65,9.984,.161,7.85,[.86,.853,.823]);
+      pushBox(staticBuf,sx,6.46,33.77,9.984,.184,.16,[.083,.173,.174]);
+      pushBox(staticBuf,sx+4.78,3.25,35.9,.126,6.51,.206,[.42,.471,.497]);
     }
-    // Backstretch scenic hill / bleachers wall
-    for (let bx = -24; bx <= 24; bx += 16) {
-      pushBox(staticBuf, bx, 1.8, -36.5, 14.5, 3.6, 3.2, [0.22, 0.52, 0.26], 0);
-      pushBox(staticBuf, bx, 3.8, -37.2, 13.8, 0.8, 1.2, [0.88, 0.92, 0.96], 0.12);
-    }
-
-    // Authentic Red & Gold Finish Line Arch + Goal Mirror Post at x = START_X (+12) on Home Straight!
-    pushBox(staticBuf, START_X, 0.04, 25.1, 0.72, 0.06, 10.2, [1.0, 1.0, 1.0], 0.88);
-    pushBox(staticBuf, START_X, 3.2, 20.0, 0.52, 6.4, 0.52, [0.95, 0.18, 0.24], 0.65);
-    pushBox(staticBuf, START_X, 3.2, 30.4, 0.52, 6.4, 0.52, [0.95, 0.18, 0.24], 0.65);
-    pushBox(staticBuf, START_X, 3.8, 20.0, 1.15, 1.15, 0.65, [1.0, 0.88, 0.22], 0.95); // Goal mirror!
-    pushBox(staticBuf, START_X, 6.2, 25.2, 0.62, 0.82, 11.4, [1.0, 0.82, 0.20], 0.85);
+    pushBox(staticBuf,START_X,.017,25.1,.242,.016,10.2,[.945,.93,.91]);
+    pushBox(staticBuf,START_X,2.27,30.4,.24,4.54,.24,[.756,.151,.134]);
+    pushBox(staticBuf,START_X,3.88,30.4,.695,.695,.28,[.96,.737,.264]);
+    pushBox(staticBuf,START_X,4.64,30.4,1.17,.211,.76,[.22,.25,.27]);
 
     const staticMesh = new Float32Array(staticBuf);
     const staticVbo = gl ? gl.createBuffer() : null;
@@ -1633,63 +1993,370 @@
     // Realistic glossy thoroughbred coats: Bay, Dark Bay, Chestnut, Dapple Grey, Seal Brown, Liver Chestnut
     const COAT_MAIN = [[0.46,0.24,0.11],[0.18,0.13,0.11],[0.68,0.36,0.14],[0.86,0.87,0.90],[0.30,0.18,0.11],[0.54,0.23,0.12]];
     const COAT_DARK = [[0.24,0.12,0.06],[0.10,0.08,0.08],[0.46,0.22,0.09],[0.68,0.70,0.75],[0.17,0.10,0.07],[0.32,0.13,0.07]];
-    const COAT_SHEEN = [[0.62,0.36,0.18],[0.30,0.23,0.20],[0.82,0.49,0.22],[0.96,0.97,0.99],[0.44,0.28,0.18],[0.68,0.34,0.19]];
     const MANE_COL  = [[0.10,0.07,0.05],[0.07,0.06,0.06],[0.48,0.24,0.09],[0.74,0.76,0.80],[0.09,0.07,0.06],[0.16,0.08,0.05]];
 
-    const cam = { x: START_X + 7.5, y: 4.0, z: 16.2, lx: START_X + 0.5, ly: 1.4, lz: 25.0, fov: 0.62 };
+    const cam={x:0,y:0,z:0,ly:0,lz:0,fov:0};
 
-    // Helper: transform a local offset (lx, ly, lz) on the horse into world space and emit a 3-axis rotated box
-    function pushHorseLocal(dyn, hx, hy, hz, yaw, bPitch, bRoll, lx, ly, lz, sx, sy, sz, addP, addR, col, em = 0) {
-      const cp = Math.cos(bPitch), sp = Math.sin(bPitch);
-      const cr = Math.cos(bRoll), sr = Math.sin(bRoll);
-      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-      const px = lx * cp - ly * sp;
-      const py = lx * sp + ly * cp;
-      const ry = py * cr - lz * sr;
-      const rz = py * sr + lz * cr;
-      const wx = hx + (px * cyw + rz * syw);
-      const wy = hy + ry;
-      const wz = hz + (-px * syw + rz * cyw);
-      pushRot3Box(dyn, wx, wy, wz, sx, sy, sz, yaw, bPitch + addP, bRoll + addR, col, em);
+    // A reusable indexed stream for six animated rigs. A ring is
+    // [x,y,z, sagittal radius, lateral radius, optional tint]. Its normal
+    // follows both the centreline and the change of section (including caps).
+    const rigVbo = gl ? gl.createBuffer() : null;
+    const rigIbo = gl ? gl.createBuffer() : null;
+    const rig = new Float32Array(24000 * 10);
+    const faces = new Uint16Array(24000 * 6);
+    const circles = Array.from({ length: 17 }, (_, n) => Array.from({ length:n }, (_, j) =>
+      [Math.cos(j*2*Math.PI/n), Math.sin(j*2*Math.PI/n)]));
+    let vertexCount = 0, faceCount = 0, originX, originZ, cosYaw, sinYaw, lean;
+
+    function vertex(x, y, z, nx, ny, nz, color, material, tint) {
+      surfaceUV[vertexCount*2]=x*1.38+z*.345;
+      surfaceUV[vertexCount*2+1]=y*1.35+z*.48;
+      const p = vertexCount++ * 10;
+      // Apply lean around the planted foot, not the centre of the body.
+      const lateral = z + y*lean;
+      rig[p] = originX + x*cosYaw + lateral*sinYaw;
+      rig[p+1] = y;
+      rig[p+2] = originZ - x*sinYaw + lateral*cosYaw;
+      rig[p+3] = nx*cosYaw + nz*sinYaw;
+      rig[p+4] = ny - lean*nz;
+      rig[p+5] = -nx*sinYaw + nz*cosYaw;
+      rig[p+6] = color[0]*tint; rig[p+7] = color[1]*tint; rig[p+8] = color[2]*tint;
+      rig[p+9] = material;
     }
 
-    // Draw an articulated two-segment horse leg (upper + lower cannon + white sock + dark hoof)
-    function pushHorseLeg(dyn, hx, hy, hz, yaw, bPitch, bRoll, hipX, hipY, hipZ, upperAng, kneeFlex, isFront, coat, sockCol) {
-      const uLen = 0.56, lLen = 0.52;
-      const cp = Math.cos(bPitch), sp = Math.sin(bPitch);
-      const cr = Math.cos(bRoll), sr = Math.sin(bRoll);
-      const cyw = Math.cos(yaw), syw = Math.sin(yaw);
-      const toW = (lx, ly, lz) => {
-        const px = lx * cp - ly * sp, py = lx * sp + ly * cp;
-        const ry = py * cr - lz * sr, rz = py * sr + lz * cr;
-        return [hx + (px * cyw + rz * syw), hy + ry, hz + (-px * syw + rz * cyw)];
-      };
-      // Upper segment center & knee joint in horse-local coordinates
-      const uSin = Math.sin(upperAng), uCos = Math.cos(upperAng);
-      const uMidX = hipX + uSin * (uLen * 0.5);
-      const uMidY = hipY - uCos * (uLen * 0.5);
-      const kneeX = hipX + uSin * uLen;
-      const kneeY = hipY - uCos * uLen;
-      const [ux, uy, uz] = toW(uMidX, uMidY, hipZ);
-      pushRot3Box(dyn, ux, uy, uz, isFront ? 0.17 : 0.22, uLen, isFront ? 0.17 : 0.20, yaw, bPitch + upperAng, bRoll, coat, 0.02);
+    // Scale tessellation by actual projected size. Keep silhouette rings
+    // on the barrel and head; cords and the far pair of legs need less.
+    let lod=0, hiddenSide=false, profile=false;
+    function loft(path, color, sides = 8, material = 0) {
+      const keep = sides>=9 ? 1 : 0;
+      const reduction=hiddenSide ? .42 : lod===2 ? .83 : lod===1 ? .59 : .48;
+      sides=Math.max(sides<=6 && (hiddenSide || lod===0) ? 3 : 4,Math.round(sides*reduction)+keep);
+      const ring = circles[sides];
+      for (let i=0; i<path.length; i++) {
+        const here = path[i], a = path[i-1] || here, b = path[i+1] || here;
+        const dx=b[0]-a[0], dy=b[1]-a[1], dz=b[2]-a[2];
+        const length = Math.sqrt(dx*dx+dy*dy+dz*dz) || 1;
+        const span = Math.sqrt(dx*dx+dy*dy) || 1;
+        const ax = -dy/span, ay = dx/span;
+        const bx = -ay*dz/length, by = ax*dz/length, bz = span/length;
+        const r = here[3], s = here[4];
+        const da = (b[3]-a[3])/length, db = (b[4]-a[4])/length;
+        const first = vertexCount;
+        for (let j=0; j<sides; j++) {
+          const u=ring[j][0], v=ring[j][1];
+          const forward = -(da*s*u*u + db*r*v*v)/length;
+          const nx = ax*s*u + bx*r*v + dx*forward;
+          const ny = ay*s*u + by*r*v + dy*forward;
+          const nz = bz*r*v + dz*forward;
+          const inv = 1/(Math.sqrt(nx*nx+ny*ny+nz*nz) || 1);
+          const tone = (here[5] || 1)*(material === 1 ? .96+.09*ny*inv+.026*u*v : 1);
+          vertex(here[0]+ax*r*u+bx*s*v, here[1]+ay*r*u+by*s*v, here[2]+bz*s*v,
+                 nx*inv,ny*inv,nz*inv,color,material,tone);
+          if (!i) continue;
+          const k=first+j, l=j+1===sides ? first : k+1;
+          faces[faceCount++]=k-sides; faces[faceCount++]=l-sides; faces[faceCount++]=k;
+          faces[faceCount++]=l-sides; faces[faceCount++]=l; faces[faceCount++]=k;
+        }
+      }
+    }
 
-      // Lower cannon + fetlock sock + hoof
-      const lowerAng = upperAng - kneeFlex;
-      const lSin = Math.sin(lowerAng), lCos = Math.cos(lowerAng);
-      const lMidX = kneeX + lSin * (lLen * 0.5);
-      const lMidY = kneeY - lCos * (lLen * 0.5);
-      const [lx, ly, lz] = toW(lMidX, lMidY, hipZ);
-      pushRot3Box(dyn, lx, ly, lz, 0.12, lLen, 0.12, yaw, bPitch + lowerAng, bRoll, sockCol, 0.04);
+    function oval(x,y,z,rx,ry,rz,color, sides = 8, material = 0) {
+      if (lod===0 && sides<=8) {
+        loft([[x-rx,y,z,.008,.008],[x,y,z,ry,rz],[x+rx,y,z,.008,.008]],color,sides,material);
+        return;
+      }
+      if ((lod<2 || hiddenSide) && sides<=8) {
+        loft([[x-rx,y,z,.004,.004],[x-rx*.37,y,z,ry,rz],[x+rx*.43,y,z,ry*.95,rz*.95],
+              [x+rx,y,z,.004,.004]], color,sides,material);
+        return;
+      }
+      loft([[x-rx,y,z,.001,.001], [x-rx*.66,y,z,ry*.75,rz*.75], [x,y,z,ry,rz],
+            [x+rx*.66,y,z,ry*.75,rz*.75], [x+rx,y,z,.001,.001]], color,sides,material);
+    }
 
-      const hoofX = kneeX + lSin * (lLen + 0.04);
-      const hoofY = kneeY - lCos * (lLen + 0.04);
-      const [fx, fy, fz] = toW(hoofX, hoofY, hipZ);
-      pushRot3Box(dyn, fx, fy, fz, 0.15, 0.11, 0.14, yaw, bPitch + lowerAng * 0.5, bRoll, [0.10, 0.09, 0.09], 0);
+    function tether(a,b,r,color,tip = r) {
+      // One-sided ribbon for projected tack and number strokes.
+      const dx=b[0]-a[0], dy=b[1]-a[1];
+      const scale=1/(Math.sqrt(dx*dx+dy*dy) || 1);
+      const vx=-dy*scale, vy=dx*scale, facing=a[2]<0 ? -1 : 1;
+      const i=vertexCount;
+      vertex(a[0]-vx*r*facing,a[1]-vy*r*facing,a[2],0,0,facing,color,0,1);
+      vertex(b[0]-vx*tip*facing,b[1]-vy*tip*facing,b[2],0,0,facing,color,0,1);
+      vertex(b[0]+vx*tip*facing,b[1]+vy*tip*facing,b[2],0,0,facing,color,0,1);
+      vertex(a[0]+vx*r*facing,a[1]+vy*r*facing,a[2],0,0,facing,color,0,1);
+      faces[faceCount++]=i; faces[faceCount++]=i+1; faces[faceCount++]=i+2;
+      faces[faceCount++]=i; faces[faceCount++]=i+2; faces[faceCount++]=i+3;
+    }
+
+    const shade = [1,1,1];
+    function shadow(x,z,length,width,alpha) {
+      if (!L.uEye || (lod===0 && length<.4)) return;
+      const center=vertexCount;
+      vertex(x,.028,z,0,1,0,shade,-3,alpha);
+      for (let j=0;j<12;j++) {
+        const [u,v]=circles[12][j];
+        vertex(x+u*length,.028,z+v*width,0,1,0,shade,-3,0);
+        faces[faceCount++]=center; faces[faceCount++]=center+(j+1)%12+1; faces[faceCount++]=center+j+1;
+      }
+    }
+    const ivory = [.96,.93,.84], leather = [.135,.083,.052], boot = [.077,.072,.087];
+    const brass = [.9,.64,.26], bone = [.34,.28,.24], ink = [.035,.031,.032];
+    const blaze = [.95,.90,.80], skin = [.8,.53,.37], sides = [-1,1];
+
+    // Staggered hoof contacts, back pair first. The stance phase pins the toe
+    // to the turf; in recovery the carpus folds forward and the hock backward.
+    // All motion comes from the existing race phase, including slow motion.
+    function horseLeg(front, side, index, phase, drive, rise, pitch, coat, dark, detail) {
+      const sign = front ? 1 : -1;
+      const baseX = front ? .59 : -.66;
+      const z = side*(front ? .157 : .185);
+      const u = (phase/(2*Math.PI)+(front ? .59 : .02)+(side<0 ? .125 : 0))%1;
+      const stance = Math.min(1,u/.235);
+      const flight = Math.max(0,(u-.235)/.765);
+      const swing = flight*Math.PI;
+      const lift = Math.sin(swing)*(.37-.13*Math.cos(swing*2))*drive;
+      const reach = .45-.94*stance+.47*(1-Math.cos(swing))-.36*Math.sin(2*swing);
+      const toe = baseX + reach*drive + side*.055*(1-drive);
+      const y = .025+lift;
+      const rootX = baseX-.04*sign+.052*drive*Math.sin(u*2*Math.PI);
+      const rootY = 1.12+rise+pitch*rootX;
+      const ankleX = toe-.048+.085*Math.sin(swing)*drive;
+      const ankleY = y+.143;
+      const dx = ankleX-rootX, dy = ankleY-rootY;
+      const d = Math.sqrt(dx*dx+dy*dy);
+      const flex = Math.min(.34,Math.sqrt(Math.max(.001,.235-.25*d*d)));
+      const bend = sign*(.025+.044*(front?0:1)+flex*(.38+.62*drive));
+      const kx = rootX+dx*.51-bend*dy/d;
+      const ky = rootY+dy*.51+bend*dx/d;
+      const shoulderX = rootX+(front ? -.075 : .037);
+      const stifleX = rootX+dx*.23+(front ? -.034 : .116);
+      const stifleY = rootY+dy*.23;
+      const n = detail ? 9 : 6;
+      if (lod===0 || hiddenSide || (lod===1 && !front)) {
+        loft([[shoulderX,rootY+.3,z*.78,.16,.14],[rootX,rootY+.038,z,.192,.145],
+              [stifleX,stifleY,z,.095,.074],[kx,ky,z,.056,.05,.73],
+              [ankleX,ankleY,z,.04,.04,.57],[toe-.012,y+.052,z,.041,.04,.55]],coat,6,1);
+        loft([[toe-.012,y+.086,z,.045,.04],[toe,y,z,.075,.059]],boot,5);
+        return;
+      }
+      // Continuous muscle bellies over the scapula and hindquarters.
+      loft([[shoulderX,rootY+.406,z*.51,.048,.041],
+            [shoulderX,rootY+.254,z*.84,front?.205:.248,.161,1.09],
+            [rootX,rootY+.069,z*.95,front?.211:.238,.17],
+            [rootX,rootY-.053,z,front?.151:.175,.136],
+            [stifleX,stifleY,z,front?.094:.116,.083,.94],
+            [kx,ky+.06,z,.047,.045,.83],
+            [kx,ky,z,.054,.05,.78], [kx,ky-.028,z,.037,.032,.68]],coat,n,1);
+      const sock = (index===0 && side===-1) || index===2 || (index===5 && !front);
+      const stop = sock ? .58 : .9;
+      const sx = kx+(ankleX-kx)*stop, sy = ky+(ankleY-ky)*stop;
+      loft([[kx,ky+.018,z,.049,.043], [kx,ky,z,.054,.047],
+            [kx*.72+ankleX*.28,ky*.72+ankleY*.28,z,.031,.031],
+            [sx,sy,z,.033,.032]],dark,6,1);
+      loft([[sx,sy,z,.035,.034], [ankleX,ankleY,z,.047,.041],
+            [toe-.012,y+.058,z,.034,.038]],sock ? ivory : dark,6);
+      const roll = Math.sin(swing)*drive*.048;
+      loft([[toe-.012,y+.088,z,.038,.04], [toe-.012,y+.067,z,.055,.052],
+            [toe+roll,y+.014,z,.078,.064], [toe+roll,y,z,.072,.06],
+            [toe+roll,y-.002,z,.002,.002]],index===3 ? bone : boot,7,1);
+      shadow(toe,z,.24,.146,.47*(1-lift*1.8));
+    }
+
+    function horseHead(index, drive, rise, pitch, nod, phase, time, coat, dark, mane, detail) {
+      const pollX = 1.04+.116*drive+.06*nod;
+      const pollY = 1.98+rise+pitch-.105*drive+.067*nod;
+      const muzzleX = pollX+.373+.07*drive;
+      const muzzleY = pollY-.355+.034*nod;
+      const neckY = 1.54+rise+pitch*.6;
+      // Deep root at the withers, an arched taper at the poll and a
+      // separate cheek, bridge and muzzle. Leave space under the jaw.
+      loft([[.39,neckY-.35,0,.208,.20,.83], [.615,neckY-.24,0,.32,.244],
+            [.736,neckY-.064,0,.269,.203,1.06],
+            [pollX-.154,pollY-.17,0,.201,.158,1.03],
+            [pollX-.055,pollY-.05,0,.148,.129],
+            [pollX+.028,pollY,0,.098,.096]],coat,detail?13:9,1);
+      loft([[pollX-.079,pollY+.041,0,.032,.037],
+            [pollX-.016,pollY-.017,0,.141,.115],
+            [pollX+.09,pollY-.088,0,.174,.133],
+            [pollX+.18,pollY-.139,0,.139,.112,1.06],
+            [muzzleX-.084,muzzleY+.086,0,.089,.083,.96],
+            [muzzleX,muzzleY,0,.078,.08,.68]],coat,detail?12:8,1);
+      loft([[muzzleX-.069,muzzleY+.04,0,.073,.077],
+            [muzzleX-.009,muzzleY,0,.091,.093],
+            [muzzleX+.045,muzzleY-.046,0,.076,.083],
+            [muzzleX+.073,muzzleY-.057,0,.004,.007]],dark,9,1);
+      const flutter = Math.sin(time*2+index)*.041;
+      for(const side of sides) {
+        const z=side*.074;
+        loft([[pollX-.047,pollY+.047,z,.045,.033],
+              [pollX-.044,pollY+.128,z*1.12,.036,.023],
+              [pollX-.017+flutter*side,pollY+.227,z*1.29,.003,.003]],dark,6,1);
+        if (side>0 && profile) continue;
+        oval(pollX+.20,pollY-.033,.107*side,.036,.029,.014,ink,6,1);
+        if (detail) oval(pollX+.21,pollY-.024,side*.12,.008,.007,.005,ivory,5);
+        if (detail) oval(muzzleX+.04,muzzleY+.003,side*.083,.033,.021,.011,ink,6);
+        // Raised cheek pieces, bronze bit rings, noseband and reins.
+        if (detail) tether([pollX-.021,pollY+.074,.098*side],[pollX+.076,pollY-.11,.14*side],.014,leather);
+        tether([pollX+.076,pollY-.11,.14*side],[muzzleX-.062,muzzleY-.046,.09*side],.013,leather);
+        if (detail) tether([muzzleX-.104,muzzleY,.079*side],[muzzleX+.029,muzzleY+.111,.053*side],.018,ivory);
+        if (detail) oval(muzzleX-.061,muzzleY-.047,side*.091,.026,.025,.018,brass,6);
+        loft([[muzzleX-.062,muzzleY-.046,side*.092,.009,.009],
+              [1.075,neckY-.12,side*.19,.009,.009],
+              [.766,neckY+.141,side*.222,.012,.012]],leather,5);
+      }
+      if (index===0 || index===2 || index===4) {
+        loft([[pollX+.186,pollY+.038,0,.016,.042],
+              [pollX+.268,pollY-.024,0,.017,.036],
+              [muzzleX+.028,muzzleY+.106,0,.013,.021]],blaze,6);
+      }
+
+      // Tapered locks trail from staggered points on the crest.
+      loft([[.51,neckY+.048,0,.018,.022],[.697,neckY+.154,0,.062,.057],
+            [pollX-.133,pollY+.024,0,.077,.063],
+            [pollX+.028,pollY+.111,0,.033,.041]],mane,7,1);
+      for (let j=0; j<5; j+=lod===0 ? 3 : lod===1 ? 2 : 1) {
+        const f = j*.18, x=pollX-.071-(pollX-.66)*f;
+        const y=pollY+.056+(neckY+.136-pollY-.056)*f;
+        const wave = Math.sin(phase*1.3+j*.7)*drive;
+        loft([[x,y,-.026,.036,.038],[x-.096,y-.014+wave*.025,-.069,.047,.037],
+              [x-.19-.073*drive,y-.13+.081*drive+.035*wave,-.124,.003,.003]],mane,5,1);
+      }
+    }
+
+    const raceNumbers=[
+      [[-.037,.041],[0,.075],[0,-.076]],
+      [[-.043,.048],[-.022,.074],[.029,.074],[.048,.044],[.039,.015],[-.048,-.068],[.048,-.068]],
+      [[-.045,.063],[.025,.074],[.045,.045],[.011,.007],[-.018,.003],[.024,-.002],[.049,-.029],[.025,-.071],[-.044,-.066]],
+      [[.026,-.075],[.026,.073],[-.054,-.026],[.052,-.026]],
+      [[.045,.074],[-.036,.074],[-.042,.008],[.022,.013],[.048,-.018],[.042,-.051],[.013,-.076],[-.042,-.067]],
+      [[.035,.071],[-.003,.065],[-.039,.019],[-.044,-.037],[-.013,-.076],[.022,-.069],[.045,-.036],[.023,.002],[-.036,-.003]]
+    ];
+
+    function jockey(index, drive, rise, pitch, phase, detail, finalPush) {
+      const silk = SILK_MAIN[index], trim = SILK_TRIM[index];
+      const y=1.55+rise, pump=.037*drive*Math.cos(phase-.45);
+      const hip=y+.173+pump;
+      const shoulder=hip+.287-drive*.106+pitch*.41;
+      const hat=shoulder+.164, head=.489+drive*.074;
+      // Saddle pad, piping, cantle and girth wrap the ribcage.
+      oval(-.074,y-.017,0,.417,.09,.275,leather,9);
+      for (const side of sides) {
+        if (side>0 && profile) continue;
+        const z=side*.339;
+        loft([[-.489,y-.167,z*.81,.108,.042],[-.356,y-.174,z,.161,.053],
+              [-.017,y-.161,z*1.047,.184,.045],[.245,y-.145,z,.148,.03]],silk,8);
+        tether([-.41,y-.301,z*1.063],[.209,y-.281,z*1.063],.014,trim);
+        if (detail && side<0) {
+          const numeral=raceNumbers[index];
+          const digit=([dx,dy])=>[-.292-dx,y-.17+dy,z*1.201];
+          for(let k=1;k<numeral.length;k++) {
+            tether(digit(numeral[k-1]),digit(numeral[k]),.013,index===0 || index===4 ? ink : ivory);
+          }
+        }
+        tether([.199,y-.066,z],[.188,y-.58,z*.73],.033,leather);
+        // Bent jockey knee and heel held low in a glinting stirrup.
+        loft([[-.194,hip+.005,z*.39,.022,.064],[-.137,hip,z*.44,.112,.119],
+              [.06,hip-.098,z*.82,.102,.093],[.239,y-.1,z,.078,.073],
+              [.245,y-.132,z,.049,.05]],ivory,8);
+        loft([[.235,y-.089,z,.056,.066],[.187,y-.153,z*1.12,.071,.069],
+              [.056,y-.327,z*1.18,.055,.05],[.054,y-.388,z*1.17,.044,.049]],boot,7,1);
+        oval(.112,y-.381,z*1.18,.113,.049,.046,boot,6);
+        if (detail) tether([.044,y-.426,z*1.2],[.166,y-.426,z*1.2],.012,brass);
+        if (detail) tether([-.05,y-.111,z*1.19],[.044,y-.426,z*1.2],.009,leather);
+      }
+      // Curved racing silks lean forward, with a contrasting shoulder panel.
+      loft([[-.169,hip-.022,0,.049,.115],[-.083,hip+.026,0,.127,.154],
+            [.104,hip+.073,0,.133,.159],[.295,shoulder-.035,0,.161,.204],
+            [.382,shoulder,0,.125,.181],[head-.033,shoulder+.053,0,.063,.077]],silk,10);
+      loft([[.063,hip+.063,0,.139,.161],[.15,hip+.088,0,.149,.176]],trim,9);
+      for (const side of sides) {
+        if (side>0 && profile) continue;
+        const handY=y+.129+pitch*.6+pump;
+        const elbow=.285+drive*.068+pump;
+        loft([ [.287,shoulder+.025,side*.143,.078,.079],
+               [.37,shoulder-.025,side*.188,.087,.077],
+               [elbow,handY-.043,side*.249,.052,.051]],silk,7);
+        loft([[elbow-.033,handY-.046,side*.243,.051,.04],
+              [elbow+.026,handY-.035,side*.25,.062,.059],
+              [.684,handY,side*.22,.039,.04]],trim,7);
+        oval(.718,handY,side*.218,.076,.052,.047,boot,6);
+        if (side<0 && finalPush) {
+          tether([.73,handY,-.224],[.035,handY+.133+.13*Math.sin(phase*2),-.318],.009,leather);
+        }
+      }
+      // Helmet shell, rim, face and smoke-tinted goggles.
+      oval(head,hat-.058,0,.125,.142,.113,skin,9);
+      oval(head-.019,hat+.035,0,.151,.132,.142,silk,10,1);
+      oval(head+.045,hat+.006,0,.193,.023,.14,boot,9);
+      oval(head+.078,hat-.038,0,.066,.041,.119,ink,8,1);
+      if (lod===2) {
+        for (const side of sides) {
+          tether([head-.047,hat-.008,side*.11],[head+.055,hat-.15,side*.081],.012,boot);
+          tether([head-.04,hat+.16,side*.025],[head+.089,hat+.124,side*.027],.011,trim);
+        }
+      }
+    }
+
+    function racehorse(horse, i, selected, racing, time, detailed) {
+      const pt=sampleHorseOval(Math.max(0,horse.pos),i,horse.laneOffset || 0);
+      originX=pt.x; originZ=pt.z; cosYaw=Math.cos(pt.yaw); sinYaw=Math.sin(pt.yaw);
+      const drive=racing ? Math.min(1,(horse.curSpeed || 0)/1.4) : 0;
+      const phase=horse.phase || 0;
+      const breath=Math.sin(time*2.1+i*.83);
+      const rise=.016*breath*(1-drive)+drive*(.054+.063*Math.cos(phase-.84));
+      const pitch=.063*Math.sin(phase+.2)*drive;
+      const nod=breath*.42*(1-drive)+Math.sin(phase-.77)*drive;
+      const coat=COAT_MAIN[i], dark=COAT_DARK[i], mane=MANE_COL[i];
+      lean=pt.bank*drive*.7;
+      shadow(-.22,.23,1.88,.64,.56);
+      shadow(.16,.05,1.15,.42,.36);
+      for(const side of sides) {
+        hiddenSide=side>0;
+        horseLeg(false,side,i,phase,drive,rise,pitch,coat,dark,detailed);
+        horseLeg(true,side,i,phase,drive,rise,pitch,coat,dark,detailed);
+      }
+      hiddenSide=false;
+      // Rounded croup, tucked flank, deep girth, sloping shoulder and breast.
+      const y=1.208+rise;
+      loft([[-.974,y+.026-pitch,0,.048,.084,.74],[-.923,y+.061-pitch,0,.217,.244],
+            [-.796,y+.069-pitch,0,.313,.313],[-.603,y+.078-pitch*.6,0,.337,.332,1.04],
+            [-.371,y+.036-pitch*.4,0,.316,.299,.85],[-.155,y,0,.342,.318],
+            [.123,y-.024,0,.384,.354,1.04],[.387,y+pitch*.4,0,.408,.359],
+            [.603,y+.021+pitch*.6,0,.377,.312,1.03],
+            [.788,y+.031+pitch,0,.254,.226],[.872,y+.031+pitch,0,.021,.026]],coat,detailed?14:10,1);
+      horseHead(i,drive,rise,pitch,nod,phase,time,coat,dark,mane,detailed);
+      // The dock leads the motion. Separate switches lag down the tail.
+      const dock=y+.206-pitch;
+      const swish=.082*Math.sin(time*2.86+i);
+      const extent=lod<2 ? 0 : 1;
+      for(let j=-extent; j<=extent; j++) {
+        const wave=Math.sin(phase-.56*j)*drive;
+        loft([[-.817,dock,.025*j,.065,.057],
+              [-1.029,dock-.028,.035*j,.092,.066],
+              [-1.151-.207*drive,dock-.28+.202*drive,.053*j+swish,.084,.049],
+              [-1.209-.379*drive,dock-.615+.43*drive+.082*wave,.058*j+swish,.059,.042],
+              [-1.226-.592*drive+.084*j,dock-.978+.685*drive+.148*wave+.067*j,.077*j+swish,.003,.004]],mane,6,1);
+      }
+      jockey(i,drive,rise,pitch,phase,detailed,horse.skillActive || (racing && horse.pos>175));
+      if (selected) {
+        const sy=2.554+rise+.043*Math.sin(time*3+i);
+        loft([[0,sy,0,.002,.002],[0,sy+.172,0,.118,.118],[0,sy+.213,0,.001,.001]],[1,.773,.123],6,2);
+      }
+      if (racing && (horse.yajiBoost>0 || horse.skillActive)) {
+        const glow=horse.yajiBoost>0 ? [1,.41,.09] : selected ? [1,.84,.14] : [.11,.87,1];
+        for(const side of sides) {
+          loft([[-2.8,.095,side*.337,.001,.001],[-1.225,.078,side*.365,.016,.045],
+                [.52,.072,side*.39,.001,.001]],glow,5,2);
+        }
+      }
     }
 
     return {
       sampleHorseOval,
-      destroy() { releaseWebGL(gl, [staticVbo, dynVbo], L); },
+      destroy() {
+        if (pattern) gl.deleteTexture(pattern);
+        releaseWebGL(gl,[staticVbo,dynVbo,rigVbo,rigIbo,uvVbo],L);
+      },
       render(horses, picked, racing, opts = {}) {
         if (!gl || !L) return;
         const sz = syncCanvasSize(canvas);
@@ -1702,233 +2369,135 @@
         const camMode = opts.camMode || 'auto';
         const sorted = [...horses].sort((a, b) => b.pos - a.pos);
         const top1 = sorted[0] || horses[0];
-        const top2 = sorted[1] || top1;
+        if (!top1) return;
         const leadP = top1 ? top1.pos : 0;
         const tNow = performance.now() * 0.001;
 
-        const p1 = sampleHorseOval(Math.max(0, top1.pos), top1.gate - 1, top1.laneOffset || 0);
-        const p2 = sampleHorseOval(Math.max(0, top2.pos), top2.gate - 1, top2.laneOffset || 0);
-        const fx = Math.cos(p1.yaw), fz = -Math.sin(p1.yaw);
-        const outX = Math.sin(p1.yaw), outZ = Math.cos(p1.yaw); // Outward radial normal around ENTIRE oval!
-        const neckClose = Math.abs(top1.pos - top2.pos) < 1.8;
+        // Smooth camera *offsets*, not world positions. Otherwise faster race
+        // speeds leave the lens several lengths behind, especially on bends.
+        const p1=sampleHorseOval(Math.max(0,leadP),0);
+        const fx=Math.cos(p1.yaw), fz=-Math.sin(p1.yaw);
+        const lane=h=>Math.max(-.45,Math.min(7.35,(h.gate-1)*1.28+(h.laneOffset || 0)));
+        const leadLane=lane(top1);
+        // Give an inside challenger room to enter the frame without
+        // eclipsing the leader or cropping its legs under the mobile HUD.
+        const insideGap=horses.reduce((gap,h)=>Math.max(gap,leadLane-lane(h)-Math.abs(leadP-h.pos)*2),0);
+        const idle=!racing && leadP<.5;
+        const aerial=!idle && camMode==='aerial';
+        const close=!idle && !aerial && (camMode==='closeup' || leadP>=176 || (leadP>=84 && leadP<=104));
+        const narrow=aspect<1.78;
+        const ahead=idle ? (narrow?11.6:9.35) : aerial ? -7.5 : close ? 2.05 : leadP<8 ? 6.1 : 4.47;
+        const distance=idle ? 4.34 : aerial ? 14.5 : close ? (narrow?6.25:5.88)+.86*insideGap : 7.21+.48*insideGap;
+        const altitude=idle ? 2.57 : aerial ? 11.5 : close ? 1.87 : 2.97;
+        const targetY=idle ? 1.56 : aerial ? 1.03 : close ? (narrow?1.78:1.48) : (narrow?1.65:1.39);
+        const offset=idle ? -3.2 : -leadLane;
+        const lens=idle ? (narrow?.519:.476) : aerial ? .66 : close ? .625 : .537;
+        const lerp=cam.fov===0 ? 1 : .164;
+        cam.x+=(ahead-cam.x)*lerp;
+        cam.y+=(altitude-cam.y)*lerp;
+        cam.z+=(distance-cam.z)*lerp;
+        cam.fov+=(lens-cam.fov)*lerp;
+        cam.ly+=(targetY-cam.ly)*lerp;
+        cam.lz+=(offset-cam.lz)*lerp;
+        const side=cam.z+cam.lz;
+        const eye=[p1.x+fx*cam.x+fz*side,cam.y,p1.z+fz*cam.x-fx*side];
+        const look=[p1.x+fz*cam.lz,cam.ly,p1.z-fx*cam.lz];
+        const proj=mat4Persp(cam.fov,w/Math.max(1,h),.25,220);
+        const mvp=mat4Mul(proj,mat4LookAt(eye,look,[0,1,0]));
 
-        // Multi-Phase 2-Lap TV Broadcast & Uma-Style Close-Up Cinema Camera!
-        let tx, ty, tz, tlx, tly = 1.45, tlz, tfov = 0.60, shakeAmt = 0;
-        if (!racing && leadP < 0.5) {
-          const sway = Math.sin(tNow * 0.9) * 2.2;
-          tx = START_X + 6.8 + sway; ty = 3.8; tz = 15.8;
-          tlx = START_X + 0.4; tly = 1.45; tlz = 25.0; tfov = 0.60;
-        } else if (camMode === 'aerial') {
-          tx = p1.x - fx * 7.5 - outX * 14.5;
-          ty = 11.5;
-          tz = p1.z - fz * 7.5 - outZ * 14.5;
-          tlx = p1.x + fx * 1.2; tly = 1.2; tlz = p1.z + fz * 1.2; tfov = 0.66;
-        } else if (leadP < 8) {
-          // Explosive Gate Break low front-infield zoom!
-          tx = p1.x + fx * 6.8 - outX * 7.8;
-          ty = 2.8;
-          tz = p1.z + fz * 6.8 - outZ * 7.8;
-          tlx = p1.x + fx * 0.8; tlz = p1.z + fz * 0.8; tfov = 0.56; shakeAmt = 0.08;
-        } else if (leadP >= 198.5 && leadP < 204.5) {
-          // Dramatic Photo-Finish Camera right beside Goal Mirror Arch!
-          tx = START_X + 4.4; ty = 2.55; tz = 16.4;
-          tlx = START_X + 0.3; tly = 1.48; tlz = 25.0; tfov = 0.50; shakeAmt = 0.06;
-        } else if (leadP >= 204.5) {
-          // Sweeping Victory Run-Through past the Finish Arch!
-          tx = p1.x + fx * 5.2 - outX * 9.5;
-          ty = 4.0;
-          tz = p1.z + fz * 5.2 - outZ * 9.5;
-          tlx = p1.x; tlz = p1.z; tfov = 0.60;
-        } else if (camMode === 'closeup' || leadP >= 176 || (leadP >= 84 && leadP <= 104)) {
-          // Low Close-Up Duel Camera on Final Stretch (and Lap 1 Grandstand Pass)!
-          const duelX = p1.x * 0.62 + p2.x * 0.38;
-          const duelZ = p1.z * 0.62 + p2.z * 0.38;
-          const ahead = neckClose ? 4.8 : 5.8;
-          const inside = neckClose ? 6.2 : 7.6;
-          tx = duelX + fx * ahead - outX * inside;
-          ty = neckClose ? 2.25 : 2.75;
-          tz = duelZ + fz * ahead - outZ * inside;
-          tlx = duelX + fx * 0.4; tly = 1.48; tlz = duelZ + fz * 0.4;
-          tfov = neckClose ? 0.46 : 0.52;
-          shakeAmt = neckClose ? 0.12 : 0.07;
-        } else {
-          // Dynamic TV Broadcast Infield-Quarter Tracking all around the 2-Lap Oval!
-          const inCorner = p1.turnStrength > 0.35;
-          const ahead = inCorner ? 6.8 : 7.4;
-          const inside = inCorner ? 10.2 : 11.4;
-          tx = p1.x + fx * ahead - outX * inside;
-          ty = inCorner ? 4.3 : 4.8 + Math.sin(tNow * 0.8) * 0.35;
-          tz = p1.z + fz * ahead - outZ * inside;
-          tlx = p1.x * 0.72 + p2.x * 0.28 + fx * 0.8;
-          tlz = p1.z * 0.72 + p2.z * 0.28 + fz * 0.8;
-          tfov = inCorner ? 0.56 : 0.60;
-          shakeAmt = 0.04;
-        }
-
-        const lerpK = racing ? 0.11 : 0.12;
-        cam.x += (tx - cam.x) * lerpK; cam.y += (ty - cam.y) * lerpK; cam.z += (tz - cam.z) * lerpK;
-        cam.lx += (tlx - cam.lx) * lerpK; cam.ly += (tly - cam.ly) * lerpK; cam.lz += (tlz - cam.lz) * lerpK;
-        cam.fov += (tfov - cam.fov) * 0.09;
-        const sx = shakeAmt > 0 ? Math.sin(tNow * 46) * shakeAmt : 0;
-        const sy = shakeAmt > 0 ? Math.cos(tNow * 60) * shakeAmt * 0.65 : 0;
-
-        const proj = mat4Persp(cam.fov, w / Math.max(1, h), 0.5, 220);
-        const view = mat4LookAt([cam.x + sx, cam.y + sy, cam.z], [cam.lx, cam.ly, cam.lz], [0, 1, 0]);
-        const mvp = mat4Mul(proj, view);
-
-        gl.viewport(0, 0, w, h);
-        gl.clearColor(0.36 + flash * 0.55, 0.72 + flash * 0.25, 0.98, 1);
+        gl.viewport(0,0,w,h);
+        gl.clearColor(.592+flash*.3,.767+flash*.15,.86,1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(L.prog);
-        gl.uniformMatrix4fv(L.uMVP, false, mvp);
-        gl.uniform3f(L.uSunDir, 0.38, 0.86, 0.34);
-        gl.uniform3f(L.uSunCol, 1.0, 0.98, 0.90);
-        gl.uniform3f(L.uFogCol, 0.44, 0.76, 0.96);
-        gl.uniform1f(L.uAmbient, 0.66 + flash * 0.32);
-        gl.uniform1f(L.uNeonBoost, 0.68);
-        gl.uniform1f(L.uFogStart, 65.0);
-        gl.uniform1f(L.uFogSpan, 115.0);
+        gl.uniformMatrix4fv(L.uMVP,false,mvp);
+        if (L.uEye) {
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D,pattern);
+          gl.uniform1i(L.uPattern,0);
+          gl.uniform3fv(L.uEye,eye);
+          gl.uniform1f(L.uFlash,flash);
+        } else {
+          gl.uniform3f(L.uSunDir,.48,.86,-.34);
+          gl.uniform3f(L.uSunCol,1,.94,.84);
+          gl.uniform3f(L.uFogCol,.67,.78,.86);
+          gl.uniform1f(L.uAmbient,.55+flash*.24);
+          gl.uniform1f(L.uNeonBoost,.16);
+          gl.uniform1f(L.uFogStart,18);
+          gl.uniform1f(L.uFogSpan,70);
+        }
 
         bindVbo(gl, L, staticVbo);
         gl.drawArrays(gl.TRIANGLES, 0, staticMesh.length / 10);
 
         const dyn = [];
-        // Starting Gate at START_X (+12) — present at start & Lap 1 break, wheeled away before Lap 2 pass!
-        if (leadP < 36) {
-          const gateOffZ = leadP > 14 ? (leadP - 14) * 0.6 : 0;
-          pushBox(dyn, START_X, 2.75, 25.1 + gateOffZ, 1.5, 0.34, 9.2, [0.88, 0.91, 0.95], 0.22);
-          const doorAng = gateOpen * 1.45;
-          for (let g = 0; g <= 6; g++) {
-            const gz = R_INNER + 0.7 + g * 1.28 + gateOffZ;
-            pushBox(dyn, START_X, 1.32, gz, 1.75, 2.64, 0.12, [0.76, 0.80, 0.86], 0.10);
-            if (g < 6) {
-              const gMidZ = R_INNER + 1.35 + g * 1.28 + gateOffZ;
-              const dx = START_X + 0.92 + Math.sin(doorAng) * 0.36;
-              pushRotBox(dyn, dx, 1.02, gMidZ - 0.32 - gateOpen * 0.18, 0.08, 1.6, 0.58, -doorAng, 0, [0.96, 0.97, 0.99], 0.18);
-              pushRotBox(dyn, dx, 1.02, gMidZ + 0.32 + gateOpen * 0.18, 0.08, 1.6, 0.58,  doorAng, 0, [0.96, 0.97, 0.99], 0.18);
+        // Narrow powder-coated partitions and split grille doors leave
+        // the shoulders, silk colours and bridles visible before the start.
+        if (leadP<36) {
+          const shift=leadP>14 ? (leadP-14)*.6 : 0;
+          const frame=[.105,.209,.216], rail=[.72,.75,.69];
+          pushBox(dyn,START_X,2.95,25.05+shift,2.26,.159,7.96,frame);
+          const angle=gateOpen*1.45;
+          for (let g=0;g<=6;g++) {
+            const z=R_INNER+.71+g*1.28+shift;
+            for (const side of sides) {
+              pushBox(dyn,START_X+side*1.03,1.48,z,.071,2.96,.089,frame);
+            }
+            pushBox(dyn,START_X,.659,z,2.11,.936,.055,frame);
+            if (g===6) continue;
+            pushBox(dyn,START_X+1.143,2.944,z+.64,.038,.138,1.115,SILK_MAIN[g]);
+            for(const side of sides) {
+              const x=START_X+1.065+Math.sin(angle)*.315;
+              const mid=z+.64+side*(.64-.315*Math.cos(angle));
+              const yaw=side*angle;
+              pushRotBox(dyn,x,.521,mid,.052,.718,.615,yaw,0,frame);
+              for(let j=0;j<3;j++) pushRotBox(dyn,x,.9+j*.214,mid,.048,.036,.611,yaw,0,rail);
+              pushBox(dyn,x+.317*Math.sin(angle),.864,mid-side*.307*Math.cos(angle),.05,.973,.047,rail);
             }
           }
         }
 
-        // 6 Glossy Sculpted Thoroughbred Horses + Articulated 4-Beat Gallop + Crouched Jockeys!
-        horses.forEach((ho, i) => {
-          const pt = sampleHorseOval(Math.max(0, ho.pos), i, ho.laneOffset || 0);
-          const spd = ho.curSpeed || 0;
-          const moveAmp = racing ? Math.min(1.0, spd / 0.22) : 0.06;
-          const ph = ho.phase || 0;
-          // 4-Beat Rotary Gallop: Suspension heave + forward/back stride pitch + corner banking!
-          const hop = racing ? Math.max(0, Math.sin(ph)) * 0.22 * moveAmp : Math.sin(tNow * 2.4 + i) * 0.025;
-          const bPitch = racing ? Math.cos(ph) * 0.085 * moveAmp : 0;
-          const bRoll = racing ? pt.bank : 0;
-          const hx = pt.x, hy = 1.12 + hop, hz = pt.z;
-
-          const coat = COAT_MAIN[i % 6];
-          const cDark = COAT_DARK[i % 6];
-          const cSheen = COAT_SHEEN[i % 6];
-          const mane = MANE_COL[i % 6];
-          const silkM = SILK_MAIN[i % 6];
-          const silkT = SILK_TRIM[i % 6];
-          const sock = (i === 0 || i === 2 || i === 5) ? [0.95, 0.95, 0.97] : cDark;
-
-          // Blazing Skill / Yaji Boost Aura Trail!
-          if ((ho.skillActive || ho.yajiBoost > 0) && racing) {
-            const aCol = ho.yajiBoost > 0 ? [1.0, 0.45, 0.14] : picked.includes(i) ? [1.0, 0.88, 0.16] : [0.20, 0.90, 1.0];
-            pushRot3Box(dyn, hx, 0.10, hz, 2.7, 0.08, 0.95, pt.yaw, 0, 0, aCol, 1.30);
-            for (let tr = 1; tr <= 3; tr++) {
-              const tp = sampleHorseOval(Math.max(0, ho.pos - tr * 0.55), i, ho.laneOffset || 0);
-              pushRot3Box(dyn, tp.x, 0.72 + Math.sin(tNow * 18 + tr) * 0.14, tp.z, 0.78, 0.14, 0.18, tp.yaw, 0, 0, aCol, 1.2);
-            }
-          }
-
-          // --- SCULPTED EQUINE BODY (Barrel, Muscular Chest, Croup, Glossy Dorsal Sheen, Saddle) ---
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.00, 0.00, 0, 1.48, 0.62, 0.54, 0, 0, coat, 0.03);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.62, 0.05, 0, 0.56, 0.66, 0.56, 0.08, 0, cSheen, 0.04); // Muscular chest
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, -0.66, 0.06, 0, 0.64, 0.66, 0.58, -0.06, 0, coat, 0.03);  // Rounded hindquarters
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.02, 0.30, 0, 1.32, 0.09, 0.36, 0, 0, cSheen, 0.06);     // Glossy coat highlight
-          // White Saddlecloth (ゼッケン) + Gate Color Trim + Dark Leather Racing Saddle + Girth!
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.04, 0.18, 0, 0.78, 0.42, 0.60, 0, 0, [0.97, 0.98, 0.99], 0.16);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.04, 0.14, 0, 0.80, 0.12, 0.62, 0, 0, silkM, 0.25);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.06, 0.34, 0, 0.56, 0.14, 0.48, -0.05, 0, [0.16, 0.10, 0.07], 0.02);
-
-          // --- ARCHED NECK, FLOWING MANE, SCULPTED HEAD, EARS, BLAZE & BRIDLE ---
-          const neckNod = Math.sin(ph - 0.5) * 0.18 * moveAmp;
-          const neckPitch = -0.58 + neckNod; // Forward-arched athletic racehorse neck!
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, 0.92, 0.46 + neckNod * 0.25, 0, 0.42, 0.82, 0.34, neckPitch, 0, coat, 0.04);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, 0.76, 0.58 + neckNod * 0.25, 0, 0.16, 0.76, 0.12, neckPitch - 0.06, 0, mane, 0.02);
-          // Sculpted Head + Tapered Muzzle + White Blaze + Pointed Ears + Leather Bridle
-          const headX = 1.30 + neckNod * 0.18, headY = 0.78 + neckNod * 0.35;
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, headX, headY, 0, 0.52, 0.28, 0.28, -0.34 + neckNod * 0.6, 0, coat, 0.05);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, headX + 0.28, headY - 0.10, 0, 0.24, 0.19, 0.20, -0.34 + neckNod * 0.6, 0, cDark, 0.03);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, headX + 0.18, headY + 0.03, 0, 0.34, 0.06, 0.09, -0.34 + neckNod * 0.6, 0, [0.98, 0.98, 0.99], 0.20); // Blaze
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, headX - 0.10, headY + 0.20, -0.10, 0.08, 0.18, 0.07, 0.15, 0, coat, 0.04); // Left ear
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, headX - 0.10, headY + 0.20,  0.10, 0.08, 0.18, 0.07, 0.15, 0, coat, 0.04); // Right ear
-          // Leather Bridle & Reins back to Jockey's Hands
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, headX + 0.14, headY - 0.05, 0, 0.06, 0.24, 0.30, -0.34, 0, [0.14, 0.09, 0.06], 0);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, 0.90, 0.78 + neckNod * 0.18, -0.17, 0.72, 0.03, 0.03, 0.18, 0, [0.16, 0.10, 0.07], 0);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, 0.90, 0.78 + neckNod * 0.18,  0.17, 0.72, 0.03, 0.03, 0.18, 0, [0.16, 0.10, 0.07], 0);
-
-          // --- FLOWING MULTI-SEGMENT TAIL ---
-          const tailWag = Math.sin(ph * 1.2 + i) * 0.12 * moveAmp;
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, -1.06, 0.14, tailWag * 0.5, 0.48, 0.18, 0.17, 0.36, 0, mane, 0.02);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, -1.42, 0.02, tailWag,       0.46, 0.14, 0.14, 0.18, 0, mane, 0.02);
-
-          // --- 4 ARTICULATED TWO-SEGMENT GALLOPING LEGS (True 4-Beat Phase!) ---
-          const lfAng = Math.sin(ph) * 0.78 * moveAmp;
-          const rfAng = Math.sin(ph + 0.72) * 0.78 * moveAmp;
-          const lbAng = Math.sin(ph + Math.PI) * 0.82 * moveAmp;
-          const rbAng = Math.sin(ph + Math.PI + 0.78) * 0.82 * moveAmp;
-          const lfKnee = Math.max(0, Math.cos(ph - 0.3)) * 0.92 * moveAmp;
-          const rfKnee = Math.max(0, Math.cos(ph + 0.42)) * 0.92 * moveAmp;
-          const lbHock = Math.max(0, -Math.cos(ph + Math.PI)) * 0.58 * moveAmp;
-          const rbHock = Math.max(0, -Math.cos(ph + Math.PI + 0.78)) * 0.58 * moveAmp;
-
-          pushHorseLeg(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.64, -0.14, -0.20, lfAng, lfKnee, true,  coat, sock);
-          pushHorseLeg(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.64, -0.14,  0.20, rfAng, rfKnee, true,  coat, sock);
-          pushHorseLeg(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, -0.68, -0.12, -0.21, lbAng, -lbHock, false, cDark, sock);
-          pushHorseLeg(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, -0.68, -0.12,  0.21, rbAng, -rbHock, false, cDark, sock);
-
-          // --- AUTHENTIC CROUCHED JOCKEY (騎手・モンキー乗り + 勝負服 + ゴーグル + ムチ入れ!) ---
-          const jPump = Math.sin(ph - 0.3) * 0.08 * moveAmp;
-          const jCrouchY = 0.56 + jPump * 0.45;
-          // White Riding Breeches & Black Tall Boots tucked into Stirrups
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.00, 0.48, -0.26, 0.38, 0.18, 0.16, 0.45, 0, [0.97, 0.97, 0.99], 0.12);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.00, 0.48,  0.26, 0.38, 0.18, 0.16, 0.45, 0, [0.97, 0.97, 0.99], 0.12);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.14, 0.24, -0.29, 0.14, 0.36, 0.13, -0.35, 0, [0.10, 0.10, 0.13], 0.02);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.14, 0.24,  0.29, 0.14, 0.36, 0.13, -0.35, 0, [0.10, 0.10, 0.13], 0.02);
-          // Forward-Leaning Racing Silk Torso + Contrasting Sash Stripe!
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.22, jCrouchY + 0.16, 0, 0.64, 0.34, 0.42, -0.42, 0, silkM, 0.26);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.24, jCrouchY + 0.18, 0, 0.24, 0.36, 0.45, -0.42, 0, silkT, 0.32);
-          // Pumping Gloved Arms & Final-Stretch Riding Crop (ムチ入れ!)
-          const whipSwing = (ho.skillActive || (racing && ho.pos > 175)) ? Math.sin(tNow * 24 + i) * 0.75 : 0;
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.52 + jPump, jCrouchY + 0.12, -0.22, 0.44, 0.13, 0.13, -0.20, 0, silkT, 0.22);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.52 + jPump, jCrouchY + 0.12 + Math.max(0, whipSwing) * 0.18,  0.22, 0.44, 0.13, 0.13, -0.20 + whipSwing, 0, silkT, 0.22);
-          if (ho.skillActive || (racing && ho.pos > 175)) {
-            pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll, 0.28, jCrouchY + 0.34 + whipSwing * 0.22, 0.30, 0.56, 0.035, 0.035, 0.45 + whipSwing, 0, [0.12, 0.12, 0.15], 0.15);
-          }
-          // Jockey Face, Gate-Colored Racing Helmet, Visor & White Goggles!
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.58, jCrouchY + 0.34, 0, 0.24, 0.22, 0.24, -0.12, 0, [0.96, 0.78, 0.64], 0.08);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.56, jCrouchY + 0.46, 0, 0.32, 0.22, 0.30, -0.10, 0, silkM, 0.45);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.71, jCrouchY + 0.41, 0, 0.14, 0.05, 0.26, -0.10, 0, [0.12, 0.12, 0.16], 0.1);
-          pushHorseLocal(dyn, hx, hy, hz, pt.yaw, bPitch, bRoll,  0.70, jCrouchY + 0.36, 0, 0.06, 0.09, 0.24, -0.10, 0, [0.96, 0.98, 1.0], 0.55); // Goggles!
-
-          // Picked Horse Golden Broadcast Arrow Beacon!
-          if (picked.includes(i)) {
-            const by = hy + 1.56 + Math.sin(tNow * 6 + i) * 0.14;
-            pushBox(dyn, hx, by, hz, 0.34, 0.34, 0.34, [1.0, 0.88, 0.16], 1.25);
-          }
-        });
-
-        // 3D Kicked-Up Turf & Dirt Clods!
+        // The race emits the clods (including their launch and lifetime).
         for (const cl of clods) {
-          const sz = Math.max(0.08, cl.life * 0.30);
-          pushBox(dyn, cl.x, cl.y, cl.z, sz, sz, sz, cl.col, 0.08);
+          const r=Math.max(.023,cl.life*.109);
+          pushRotBox(dyn,cl.x,cl.y,cl.z,r*1.54,r*.65,r,cl.life*5,cl.y*4,cl.col,0);
+        }
+        if (dyn.length) {
+          gl.bindBuffer(gl.ARRAY_BUFFER,dynVbo);
+          gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(dyn),gl.STREAM_DRAW);
+          bindVbo(gl,L,dynVbo);
+          gl.drawArrays(gl.TRIANGLES,0,dyn.length/10);
         }
 
-        const dynArr = new Float32Array(dyn);
-        gl.bindBuffer(gl.ARRAY_BUFFER, dynVbo);
-        gl.bufferData(gl.ARRAY_BUFFER, dynArr, gl.DYNAMIC_DRAW);
-        bindVbo(gl, L, dynVbo);
-        gl.drawArrays(gl.TRIANGLES, 0, dynArr.length / 10);
+        vertexCount=faceCount=0;
+        horses.forEach((horse,i) => {
+          const pt=sampleHorseOval(Math.max(0,horse.pos),i,horse.laneOffset || 0);
+          const projected=projectToScreen(mvp,pt.x,1.32,pt.z,w,h);
+          if (!projected) return;
+          const pixels=proj[5]*h*.5/projected.d;
+          if (projected.x < -pixels*2.9 || projected.x > w+pixels*2.9) return;
+          lod=pixels>135 ? 2 : pixels>59 ? 1 : 0;
+          const eyeSide=(eye[0]-pt.x)*Math.sin(pt.yaw)+(eye[2]-pt.z)*Math.cos(pt.yaw);
+          profile=!idle && !aerial && eyeSide < -.7*projected.d;
+          racehorse(horse,i,picked.includes(i),racing,tNow,lod>0);
+        });
+        gl.bindBuffer(gl.ARRAY_BUFFER,rigVbo);
+        gl.bufferData(gl.ARRAY_BUFFER,rig.subarray(0,vertexCount*10),gl.STREAM_DRAW);
+        bindVbo(gl,L,rigVbo);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,rigIbo);
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,faces.subarray(0,faceCount),gl.STREAM_DRAW);
+        if (uvVbo) {
+          gl.bindBuffer(gl.ARRAY_BUFFER,uvVbo);
+          gl.bufferData(gl.ARRAY_BUFFER,surfaceUV.subarray(0,vertexCount*2),gl.STREAM_DRAW);
+          gl.enableVertexAttribArray(L.aSurface);
+          gl.vertexAttribPointer(L.aSurface,2,gl.FLOAT,false,0,0);
+        }
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthFunc(gl.LEQUAL);
+        gl.drawElements(gl.TRIANGLES,faceCount,gl.UNSIGNED_SHORT,0);
+        gl.depthFunc(gl.LESS);
+        gl.disable(gl.BLEND);
+        if (uvVbo) gl.disableVertexAttribArray(L.aSurface);
       }
     };
   }
@@ -1941,40 +2510,6 @@
   // =========================================================
   function createBoat3DRenderer(canvas) {
     const gl = acquireWebGL(canvas);
-    const L = gl ? createGLProgram(gl) : null;
-    const staticBuf = [];
-    // Sparkling 3D Boat Stadium Water Arena
-    pushBox(staticBuf, 0, -0.35, 0, 68, 0.7, 44, [0.04, 0.34, 0.60], 0.06);
-    // Concrete seawalls & tiered stadium spectator grandstand!
-    pushBox(staticBuf, 0, 1.3, -18.2, 60, 2.8, 2.4, [0.80, 0.86, 0.92], 0.05);
-    pushBox(staticBuf, 0, 3.3, -19.5, 54, 2.4, 3.2, [0.28, 0.36, 0.50], 0.08);
-    pushBox(staticBuf, 0, 5.0, -18.7, 56, 0.55, 5.4, [0.14, 0.62, 0.96], 0.45);
-    // Giant Stadium Start Clock (大時計) on far wall!
-    pushBox(staticBuf, -2.5, 4.2, -16.7, 3.6, 3.6, 0.5, [0.96, 0.98, 1.0], 0.65);
-    pushBox(staticBuf, -2.5, 4.2, -16.9, 4.1, 4.1, 0.4, [0.10, 0.16, 0.26], 0.2);
-    // Floating Red & White Start / Finish Line Marker Buoys (bottom straight z=+4..+13, x=0)
-    pushBox(staticBuf, 0, 0.06, 8.5, 0.40, 0.10, 10.8, [1.0, 1.0, 1.0], 0.88);
-    pushBox(staticBuf, 0, 0.65, 3.3, 0.75, 1.3, 0.75, [0.98, 0.20, 0.24], 0.88);
-    pushBox(staticBuf, 0, 0.65, 13.8, 0.75, 1.3, 0.75, [0.98, 0.20, 0.24], 0.88);
-    // Staggered Approach Distance Markers behind Start Line (Slow vs Dash zones!)
-    pushBox(staticBuf, -7.8, 0.45, 3.6, 0.55, 0.9, 0.55, [0.98, 0.84, 0.16], 0.85);
-    pushBox(staticBuf, -7.8, 0.45, 13.0, 0.55, 0.9, 0.55, [0.98, 0.84, 0.16], 0.85);
-    pushBox(staticBuf, -7.8, 0.05, 8.3, 0.18, 0.06, 9.2, [0.98, 0.84, 0.16], 0.55);
-    pushBox(staticBuf, -14.8, 0.45, 1.8, 0.55, 0.9, 0.55, [0.22, 0.78, 0.98], 0.85);
-    pushBox(staticBuf, -14.8, 0.45, 11.0, 0.55, 0.9, 0.55, [0.22, 0.78, 0.98], 0.85);
-    // 2 Giant 3D Turn Mark Buoys (第1ターンマーク x=+12.5 / 第2ターンマーク x=-12.5)
-    for (const bx of [-12.5, 12.5]) {
-      pushBox(staticBuf, bx, 0.55, 0, 1.65, 1.15, 1.65, [1.0, 0.40, 0.08], 0.88);
-      pushBox(staticBuf, bx, 1.38, 0, 0.98, 0.75, 0.98, [1.0, 0.96, 0.92], 0.65);
-      pushBox(staticBuf, bx, 1.95, 0, 0.36, 0.55, 0.36, [1.0, 0.84, 0.14], 0.95);
-    }
-
-    const staticMesh = new Float32Array(staticBuf);
-    const staticVbo = gl ? gl.createBuffer() : null;
-    const dynVbo = gl ? gl.createBuffer() : null;
-    if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, staticVbo); gl.bufferData(gl.ARRAY_BUFFER, staticMesh, gl.STATIC_DRAW); }
-    const BOAT_RGB = [[0.98,0.98,1.0],[0.12,0.14,0.20],[0.96,0.22,0.26],[0.18,0.48,0.98],[0.98,0.82,0.16],[0.16,0.78,0.34]];
-
     // Continuous 2-Lap Parametric Stadium Oval (counter-clockwise, progress 0..100 = Lap 1, 100..200 = Lap 2, >200 = run-out!)
     function sampleOval(progress, laneIdx, wideDrift = 0) {
       const lapAng = (progress / 100) * Math.PI * 2;
@@ -1989,167 +2524,583 @@
       return { x, z, yaw, turnStrength };
     }
 
-    const cam = { x: -6.2, y: 14.2, z: 22.8, lx: -5.5, ly: 0.5, lz: 4.2, fov: 0.66 };
+    // A single local-space mesh is instanced with six paint schemes. The reflection
+    // pass uses the same geometry and poses, downsampled before water refraction.
+    if (!gl) return { sampleOval, render() {}, destroy() {} };
+    const prog = gl.createProgram();
+    function shader(type, src) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src);
+      gl.compileShader(s);
+      gl.attachShader(prog, s);
+      gl.deleteShader(s);
+    }
+    shader(gl.VERTEX_SHADER, `
+      attribute vec3 aPos, aNorm, aCol;
+      attribute float aEmissive;
+      uniform mat4 uMVP;
+      uniform mat3 uBasis;
+      uniform vec3 uCenter, uPaint;
+      uniform float uLean, uMirror, uMotor;
+      varying vec3 pos, n, albedo;
+      varying vec3 marking;
+      varying float surface;
+      void main() {
+        vec3 p = aPos;
+        p.z -= uLean * max(0., p.y-.32);
+        if (p.x < -.99) p.y += uMotor * smoothstep(.99, 1.11, -p.x);
+        pos = uBasis * p + uCenter;
+        n = uBasis * aNorm;
+        albedo = aCol.x < 0. ? uPaint * (-aCol.x) : aCol;
+        // Project continuous race numbers over the vest back and outer runner.
+        vec2 label = aEmissive > 2.5
+          ? vec2((aPos.x-.238)*sign(aPos.z),.09-aPos.y)/.176
+          : vec2(aPos.z,.578-aPos.y)/.171;
+        marking = vec3(label,aNorm.x);
+        surface = aEmissive;
+        gl_Position = uMVP * vec4(pos.x, pos.y * uMirror, pos.z, 1.);
+      }`);
+    shader(gl.FRAGMENT_SHADER, `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
+      precision mediump float;
+      #endif
+      uniform sampler2D uNoise, uReflect, uDigits;
+      uniform float uLane;
+      uniform vec3 uEye;
+      uniform vec2 uViewport;
+      uniform float uTime, uFlash;
+      varying vec3 pos, n, albedo;
+      varying vec3 marking;
+      varying float surface;
+      void main() {
+        vec3 v = normalize(uEye-pos);
+        vec3 sun = normalize(vec3(.41,.78,.48));
+        vec3 color;
+        float alpha = 1.;
+        if (surface < -2.5) {
+          // Floating ribbons carry local foam coordinates in the normal slot.
+          float edge = 1. - smoothstep(.28,1.,abs(n.x));
+          vec2 st = vec2(n.y*1.5-uTime*.46, n.x*.15);
+          float fizz = texture2D(uNoise,st*1.56).r;
+          float churn = texture2D(uNoise,st*.12).g*.48 + texture2D(uNoise,st*.5).r*.32 + fizz*.20;
+          alpha = n.z * edge * smoothstep(.14,.66,churn+.1-n.y*.26) * (.74+.26*fizz);
+          color = mix(vec3(.27,.61,.69),albedo, smoothstep(.31,.72,churn));
+        } else if (surface < -1.5) {
+          alpha = n.z * (1.-smoothstep(.0,1.,length(n.xy)));
+          color = albedo;
+        } else if (surface < -.5) {
+          vec2 q = pos.xz;
+          vec2 swell = texture2D(uNoise, q*vec2(.026,.049) + uTime*vec2(.007,.013)).rg;
+          vec2 wind = texture2D(uNoise, vec2(q.x*.067+q.y*.043,q.y*.19) - uTime*vec2(.018,.036)).gb;
+          vec2 slope = (swell-.5)*.26 + (wind-.5)*.18;
+          vec3 wave = normalize(vec3(slope.x,1.,slope.y));
+          float fresnel = pow(1.-clamp(dot(v,wave),0.,1.),3.);
+          vec3 deep = mix(vec3(.025,.20,.26),vec3(.085,.46,.52),.47 + .33*sin(q.y*.23+q.x*.12));
+          vec3 sky = vec3(.62,.81,.93);
+          color = mix(deep,sky,clamp(.20 + fresnel*.72 + slope.y*.67 + slope.x*.43,.02,.94));
+          vec4 mirror = texture2D(uReflect,gl_FragCoord.xy/uViewport + slope*vec2(.036,.085));
+          color = mix(color,mirror.rgb,mirror.a*(.31+.39*fresnel));
+          float sparkle = max(dot(wave,normalize(sun+v)),0.);
+          color += vec3(1.,.96,.83) * (.42*pow(sparkle,60.)+.77*pow(sparkle,380.));
+        } else {
+          vec3 norm = normalize(n);
+          float diffuse = max(dot(norm,sun),0.);
+          vec3 base = albedo;
+          float gloss = surface;
+          if(surface > 1.9) {
+            gloss = surface > 2.5 ? .83 : .31;
+            if(abs(marking.x)<.5 && abs(marking.y)<.5 && (surface>2.5 || marking.z<0.)) {
+              vec4 badge = texture2D(uDigits,vec2((marking.x+.5+uLane)/8.,marking.y+.5));
+              base = mix(base,badge.rgb,badge.a);
+            }
+          }
+          float rim = pow(1.-clamp(abs(dot(norm,v)),0.,1.),4.);
+          float shine = pow(max(dot(norm,normalize(sun+v)),0.),42.);
+          color = base * (.55 + norm.y*.10 + diffuse*vec3(.50,.48,.44));
+          float horizon = reflect(-v, norm).y;
+          float glint = smoothstep(.05,.24,horizon) * (1.-smoothstep(.27,.78,horizon));
+          color += max(gloss-.64,0.) * glint * vec3(.28,.35,.42);
+          color += .057*max(-norm.y,0.)*vec3(.13,.65,.87);
+          color += gloss * (.43*shine + .16*rim) * vec3(.9,.96,1.);
+          color = mix(color,vec3(.65,.8,.9),smoothstep(11.,64.,distance(pos,uEye))*.62);
+        }
+        gl_FragColor = vec4(color + uFlash*vec3(.29,.24,.15),alpha);
+      }`);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      gl.deleteProgram(prog);
+      return { sampleOval, render() {}, destroy() { releaseWebGL(gl, []); } };
+    }
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.useProgram(prog);
+    const L = { prog };
+    for (const key of ['aPos','aNorm','aCol','aEmissive']) L[key] = gl.getAttribLocation(prog,key);
+    for (const key of ['uMVP','uBasis','uCenter','uPaint','uLean','uMirror','uMotor',
+      'uEye','uTime','uViewport','uFlash','uNoise','uReflect','uDigits','uLane']) L[key] = gl.getUniformLocation(prog,key);
 
+    function makeTexture(slot, loc, repeat) {
+      const tex = gl.createTexture();
+      gl.activeTexture(slot);
+      gl.bindTexture(gl.TEXTURE_2D,tex);
+      gl.uniform1i(loc,slot-gl.TEXTURE0);
+      const wrap = repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE;
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,repeat ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+      return tex;
+    }
+    const noise = makeTexture(gl.TEXTURE0,L.uNoise,true);
+    const grain = new Uint8Array(128*128*4);
+    // Fixed local sequence: drawing extra frames never consumes a race RNG call.
+    for (let k=0, seed=137; k<grain.length; ++k) {
+      seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
+      grain[k] = seed >>> 24;
+    }
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,128,128,0,gl.RGBA,gl.UNSIGNED_BYTE,grain);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    // Local vector glyphs baked at startup, with no external font dependency.
+    const digits = makeTexture(gl.TEXTURE2,L.uDigits,true);
+    const labels = document.createElement('canvas');
+    labels.width=1024; labels.height=128;
+    const ctx=labels.getContext('2d');
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.font='bold 104px sans-serif';
+    for (let i=0; i<6; ++i) {
+      const x=i*128+64;
+      ctx.fillStyle='#f8f8ee';
+      ctx.beginPath(); ctx.arc(x,64,60,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle='#132338';
+      ctx.fillText(i+1,x,70);
+    }
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,labels);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    const mirror = makeTexture(gl.TEXTURE1,L.uReflect,false);
+    let mirrorW=0, mirrorH=0;
+
+    const white=[.97,.97,.93], ink=[.034,.054,.081], gunmetal=[.14,.19,.24];
+    const metal=[.57,.65,.68], red=[.95,.13,.08], gold=[1,.76,.08], paint=[-1,0,0];
+    const liveries=[white,[.09,.11,.15],red,[.055,.36,.96],gold,[.045,.73,.35]];
+    const tau = 2*Math.PI;
+    const mesh=[];
+    function vertex(p,normal,col,gloss) { mesh.push(...p,...normal,...col,gloss); }
+    function polygon(a,b,c,d,normal,col,gloss=.7) {
+      for (const p of [a,b,c,a,c,d]) vertex(p,normal,col,gloss);
+    }
+    // Loft transverse stations (x, bottom, top, half-beam) along the bow.
+    // Narrow edge facets on both chines catch highlights even at race distance.
+    function shell(stations, offset, colors) {
+      let prev;
+      stations.forEach(([x,lo,hi,w],index) => {
+        const h=hi-lo;
+        const ring=[[lo,-.72],[lo,.72],[lo+h*.29,1],[hi-h*.18,1],[hi,.83],[hi,-.83],
+          [hi-h*.18,-1],[lo+h*.29,-1]].map(([y,z])=>[x,y,offset+z*w]);
+        for (let j=0;j<8;++j) {
+          const k=(j+1)%8;
+          if (prev) {
+            const a=prev[j], b=prev[k], d=ring[j];
+            const ny=a[2]-b[2], nz=b[1]-a[1];
+            const nx=-(ny*(d[1]-a[1])+nz*(d[2]-a[2]))/(d[0]-a[0]);
+            const len=Math.hypot(nx,ny,nz);
+            const runner=offset && Math.abs(offset)>.31 && ((j===2 && offset>0) || (j===6 && offset<0));
+            polygon(a,b,ring[k],d,[nx/len,ny/len,nz/len],colors[Math.min(j,8-j)],runner ? 3 : .95);
+          }
+          if (index===0 || index===stations.length-1) {
+            const normal=[index===0?-1:1,0,0];
+            for(const p of [ring[j],ring[k],[x,(lo+hi)/2,offset]]) vertex(p,normal,colors[2],.65);
+          }
+        }
+        prev=ring;
+      });
+    }
+    // Smooth elliptical sections around Y. Also used for layered fairings,
+    // the motor cowling, helmets and tapered floating course markers.
+    function revolve(x,z,profile,col,gloss=.7,steps=12) {
+      let prev;
+      profile.forEach(([y,rx,rz=rx,dx=0],i)=>{
+        const above=profile[Math.min(i+1,profile.length-1)], below=profile[Math.max(0,i-1)];
+        const slope=(below[1]-above[1])/Math.max(.0001,above[0]-below[0]);
+        const next=[];
+        for(let j=0;j<=steps;++j) {
+          const a=tau*j/steps, c=Math.cos(a), s=Math.sin(a);
+          const nz=s*rx/Math.max(.001,rz), size=Math.hypot(c,slope,nz);
+          next.push([[x+dx+rx*c,y,z+rz*s],[c/size,slope/size,nz/size]]);
+          if(prev && j) for (const [p,n] of [prev[j-1],prev[j],next[j],prev[j-1],next[j],next[j-1]]) vertex(p,n,col,gloss);
+        }
+        prev=next;
+      });
+    }
+    function strut(a,b,r,col) {
+      const x=b[0]-a[0], y=b[1]-a[1], z=b[2]-a[2], len=Math.hypot(x,y,z);
+      const width=Math.hypot(x,z);
+      const u=width ? [-z/width,0,x/width] : [1,0,0];
+      const v=[y*u[2]/len,(z*u[0]-x*u[2])/len,-y*u[0]/len];
+      const point=(p,n)=>p.map((e,i)=>e+r*n[i]);
+      let last=u;
+      for (let j=1;j<=6;j++) {
+        const angle=tau*j/6;
+        const n=u.map((e,i)=>e*Math.cos(angle)+v[i]*Math.sin(angle));
+        polygon(point(a,last),point(a,n),point(b,n),point(b,last),n,col);
+        last=n;
+      }
+    }
+    const deck=[ink,gunmetal,white,metal,paint];
+    shell([[-.90,-.08,.245,.32],[-.57,-.13,.255,.355],[.16,-.12,.265,.354],
+      [.69,-.03,.255,.307],[1.04,.094,.236,.231],[1.30,.197,.233,.075]],0,deck);
+    // Split planing runners with a raised inner spray rail and a recessed footwell.
+    for(const side of [-1,1]) {
+      shell([[-.78,.008,.22,.026],[-.03,-.083,.24,.081],[.56,-.092,.237,.095],
+        [.95,.018,.223,.065],[1.15,.142,.212,.021]],side*.322,[ink,metal,paint,white,white]);
+      shell([[-.82,.238,.27,.04],[-.37,.24,.327,.063],[.28,.243,.37,.064],
+        [.64,.239,.264,.041]],side*.254,[gunmetal,gunmetal,paint,white,paint]);
+      strut([-.83,.222,side*.317],[.39,.228,side*.398],.011,ink);
+    }
+    shell([[-.80,.23,.26,.13],[-.54,.24,.273,.215],[.235,.24,.274,.22]],0,[ink,ink,ink,ink,ink]);
+    shell([[.185,.258,.466,.223],[.325,.253,.437,.242],[.63,.248,.35,.204],
+      [1.2,.222,.239,.054]],0,[ink,white,paint,metal,paint]);
+    shell([[.19,.439,.521,.18],[.29,.422,.5,.192],[.49,.377,.39,.151]],0,
+      [gunmetal,ink,gunmetal,metal,ink]);
+    // Central white racing flash tapering toward the prow.
+    polygon([.43,.413,-.066],[.43,.413,.066],[.69,.345,.053],[.69,.345,-.053],[.25,.96,0],white);
+    polygon([.69,.345,-.053],[.69,.345,.053],[1.18,.246,.012],[1.18,.246,-.012],[.2,.98,0],white);
+    // Transom, tilt brackets, gear case and multi-piece outboard with heat vents.
+    shell([[-.955,.012,.32,.254],[-.886,.002,.311,.281]],0,[ink,metal,gunmetal,metal,metal]);
+    for (const s of [-1,1]) {
+      strut([-.91,.087,s*.173],[-1.1,.355,s*.095],.031,metal);
+      strut([-.89,.235,s*.225],[-1.1,.269,s*.107],.018,ink);
+    }
+    revolve(-1.074,0,[[-.19,.043,.029,-.055],[.115,.066,.043],[.19,.075,.061],
+      [.258,.12,.09],[.31,.105,.093]],gunmetal,.94);
+    revolve(-1.08,0,[[.276,.112,.11],[.32,.156,.128],[.347,.163,.13],[.35,.091,.08]],metal,1);
+    revolve(-1.08,0,[[.342,.152,.128],[.373,.179,.154],[.512,.18,.154],
+      [.553,.15,.13],[.571,.103,.094],[.574,0]],ink,1.35,16);
+    for(const [h,c] of [[.392,paint],[.419,metal],[.476,gunmetal],[.493,gunmetal]]) {
+      revolve(-1.08,0,[[h,.186,.16],[h+(c===paint ? .023:.009),.186,.16]],c,.8,16);
+    }
+    // Crouched racer: padded vest, bent sleeves, dark gloves and a wraparound visor.
+    revolve(-.38,0,[[.264,.142,.132],[.383,.187,.157],[.454,.144,.149,.043]],ink);
+    revolve(-.33,0,[[.369,.143,.153],[.461,.152,.166,.056],[.513,.169,.177,.075],
+      [.591,.173,.19,.104],[.647,.158,.186,.141],[.696,.096,.117,.181]],paint,2,16);
+    revolve(-.33,0,[[.441,.159,.173,.051],[.479,.169,.182,.061]],ink,.22);
+    revolve(-.33,0,[[.461,.165,.178,.056],[.478,.17,.184,.061]],white,.22);
+    revolve(-.14,0,[[.64,.12,.128],[.682,.127,.134],[.711,.097,.102]],ink,.41);
+    for(const s of [-1,1]) {
+      const shoulder=[-.181,.6,.15*s], elbow=[-.119,.419,.218*s], grip=[.129,.433,.133*s];
+      revolve(shoulder[0],shoulder[2],[[.548,.054],[.598,.084],[.637,.074],[.668,.041],[.674,0]],paint,.33,10);
+      strut(shoulder,elbow,.074,paint);
+      strut([-.358,.498,.108*s],[-.238,.659,.124*s],.019,gunmetal);
+      strut([-.161,.516,.182*s],[-.156,.493,.19*s],.078,ink);
+      strut(elbow,grip,.059,white);
+      strut([.052,.43,.159*s],[.082,.431,.149*s],.062,gunmetal);
+      revolve(elbow[0],elbow[2],[[.357,.025],[.408,.069],[.455,.067]],paint,.31,8);
+      revolve(.128,.133*s,[[.382,.016],[.41,.059],[.476,.044],[.481,0]],ink,.6,8);
+      strut(grip,[.212,.422,.051*s],.017,metal);
+    }
+    revolve(-.081,0,[[.674,.103,.113],[.696,.133,.13],[.762,.148,.139],
+      [.828,.153,.147],[.88,.13,.129],[.919,.079,.08],[.933,.046,.044],[.94,0]],white,1.04,20);
+    revolve(-.081,0,[[.695,.14,.135],[.734,.154,.145],[.76,.155,.146]],paint,.78,20);
+    revolve(-.081,0,[[.741,.156,.148],[.754,.157,.15]],ink,.77,20);
+    revolve(-.081,0,[[.817,.157,.151],[.845,.155,.148]],paint,.79,20);
+    revolve(-.014,0,[[.718,.079,.1],[.756,.12,.15],[.801,.119,.146],
+      [.833,.075,.119]],ink,1.65,16);
+    revolve(-.009,0,[[.792,.118,.15],[.806,.114,.148]],[.29,.52,.64],1.2,16);
+    const boatCount=mesh.length/10;
+
+    // Reflected details smaller than a texel are omitted. Keeping the same
+    // chine, paint, cowling and rider silhouette avoids a second full draw.
+    shell([[-.92,-.09,.248,.31],[.24,-.1,.26,.401],[.84,.02,.235,.35],
+      [1.28,.19,.225,.071]],0,[ink,gunmetal,paint,white,paint]);
+    revolve(-1.08,0,[[.024,.066],[.371,.183],[.533,.163],[.571,0]],ink,.67,7);
+    revolve(-.32,0,[[.263,.155],[.527,.18,.18,.079],[.685,.15,.15,.172]],paint,.31,7);
+    revolve(-.086,0,[[.676,.107],[.798,.148],[.916,.078],[.942,0]],white,.78,7);
+    const standsStart=mesh.length/10;
+
+    // White-capped quay, spectator tiers and clock tower give the water
+    // something to reflect at the lower broadcast angles.
+    for (const side of [-1,1]) {
+      pushBox(mesh,0,.28,side*16,50,.76,.52,gunmetal);
+      pushBox(mesh,0,.68,side*16,50,.12,.62,white);
+      pushBox(mesh,side*24,.41,0,.64,.94,32,gunmetal);
+      pushBox(mesh,side*24,.91,0,.72,.12,32,white);
+      for(let x=-22;x<=22;x+=2) pushBox(mesh,x,.4,side*15.71,.16,.66,.09,ink);
+    }
+    for (let row=0;row<7;row++) {
+      pushBox(mesh,0,1+row*.34,-16.72-row*.35,42,.39,.44,row%2 ? [.29,.46,.57]:metal);
+    }
+    for(let x=-20;x<=20;x+=4) {
+      strut([x,1.15,-16.97],[x,4.6,-18.14],.061,white);
+      strut([x,3.84,-17.88],[x,4.94,-15.96],.043,metal);
+    }
+    polygon([-22,4.96,-15.92],[22,4.96,-15.92],[22,4.32,-20],[-22,4.32,-20],
+      [0,.98,-.13],white);
+    pushBox(mesh,0,4.96,-15.96,44,.21,.15,[.09,.38,.54]);
+    pushBox(mesh,0,2.99,-15.49,3.96,4.38,.41,ink);
+    const dial=(a,r,z)=>[Math.sin(a)*r,3+Math.cos(a)*r,z];
+    for(let j=0;j<48;j++) {
+      const a=tau*j/48;
+      for(const p of [dial(a,1.81,-15.27),dial(a+tau/48,1.81,-15.27),dial(0,0,-15.27)]) {
+        vertex(p,[0,0,1],white,.23);
+      }
+      if(!(j%4)) strut(dial(a,1.38,-15.24),dial(a,1.7,-15.24),.046,ink);
+    }
+    const mark=(x,z,r,c)=>{
+      revolve(x,z,[[-.074,r*.84],[.06,r],[.15,r*.95],[r*1.22,r*.47]],c,.76,16);
+      revolve(x,z,[[r*1.22,r*.47],[r*1.58,r*.302],[r*1.62,0]],white,.8,16);
+    };
+    for(const x of [-12.5,12.5]) mark(x,0,.73,[1,.31,.045]);
+    for(const [x,z1,z2,c] of [[0,3.3,13.8,red],[-7.8,3.6,13,gold],[-14.8,1.8,11,[.06,.66,.91]]]) {
+      mark(x,z1,.359,c); mark(x,z2,.359,c);
+    }
+    for(let j=0;j<26;j++) {
+      pushBox(mesh,0,.009,3.47+j*.4,.075,.018,.39,j%2 ? red:white);
+    }
+    const promenadeStart=mesh.length/10;
+    // Walkway outside the retaining wall also fills the far corners of the
+    // overhead broadcast, where an unbounded sky would break the shoreline.
+    pushBox(mesh,0,-.36,0,94,.41,72,[.44,.51,.51]);
+    for(const side of [-1,1]) {
+      pushBox(mesh,side*26,.02,0,2.8,.15,34,[.74,.74,.69]);
+      pushBox(mesh,0,.02,side*18,50,.14,2.91,[.74,.74,.69]);
+      for(let x=-22;x<23;x+=3) pushBox(mesh,x,.102,side*18,.036,.01,2.91,metal);
+    }
+    const waterStart=mesh.length/10;
+    polygon([-25,0,-17],[-25,0,17],[25,0,17],[25,0,-17],[0,1,0],white,-1);
+    const clockStart=mesh.length/10;
+    strut([0,-.23,0],[0,1.46,0],.064,red);
+    const clockCount=mesh.length/10-clockStart;
+    const staticVbo=gl.createBuffer(), fxVbo=gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER,staticVbo);
+    gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh),gl.STATIC_DRAW);
+    mesh.length=0;
+    const target=gl.createFramebuffer(), depth=gl.createRenderbuffer();
+    function resizeMirror(w,h) {
+      const scale=Math.min(.56,400/w,240/h);
+      const rw=Math.max(1,Math.round(w*scale)), rh=Math.max(1,Math.round(h*scale));
+      if (rw===mirrorW && rh===mirrorH) return;
+      mirrorW=rw; mirrorH=rh;
+      gl.bindTexture(gl.TEXTURE_2D,mirror);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,rw,rh,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirror,0);
+      gl.bindRenderbuffer(gl.RENDERBUFFER,depth);
+      gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,rw,rh);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    }
+    const identity=[1,0,0,0,1,0,0,0,1];
+    function basis(yaw,pitch,roll) {
+      const c=Math.cos(yaw), s=Math.sin(yaw), u=Math.cos(pitch), v=Math.sin(pitch);
+      const a=Math.cos(roll), b=Math.sin(roll);
+      return [c*u,v,-s*u, s*b-c*v*a,u*a,c*b+s*v*a, c*v*b+s*a,-u*b,c*a-s*v*b];
+    }
+
+    // Dynamic ribbons and spray go into one reusable stream, never back into
+    // simulation data. Negative materials are foam (-3), soft contact (-2).
+    let fx=new Float32Array(8192*10), size=0;
+    function fxPoint(x,y,z,u,v,alpha,col,mat) {
+      if (size+10>fx.length) {
+        const bigger=new Float32Array(fx.length*2);
+        bigger.set(fx); fx=bigger;
+      }
+      fx[size++]=x; fx[size++]=y; fx[size++]=z;
+      fx[size++]=u; fx[size++]=v; fx[size++]=alpha;
+      fx[size++]=col[0]; fx[size++]=col[1]; fx[size++]=col[2];
+      fx[size++]=mat;
+    }
+    const froth=[.89,.97,.98], shade=[.006,.064,.09];
+    const corners=[[-1,-1],[-1,1],[1,1],[-1,-1],[1,1],[1,-1]];
+    // Two cross-sections for each of the three ribbons. Reuse them rather
+    // than allocating new vertices and arrays for every segment each frame.
+    const rows=Array.from({length:6},()=>Array.from({length:3},()=>new Float32Array(6)));
+    const weave=[0,1,4,0,4,3,1,2,5,1,5,4];
+    function trail(p,time) {
+      const {x,z,yaw,load,turn,i,progress,drift,boost}=p;
+      const c=Math.cos(yaw),s=Math.sin(yaw);
+      for (const [u,v] of corners) {
+        const along=1.53*u-.08, across=v*.63;
+        fxPoint(x+c*along+s*across,.012,z-s*along+c*across,u,v,.82,shade,-2);
+      }
+      if (load<.01) return;
+      // Re-sample the course in *arc length*, not equal increments of race
+      // progress. Each jet starts at its real attachment point, even in a turn.
+      const length=1.18+load*4.8, segments=17, step=length/segments;
+      let at=progress;
+      for (let j=0;j<=segments;j++) {
+        const t=j/segments, d=t*length;
+        const q=sampleOval(at,i,drift), co=Math.cos(q.yaw), si=Math.sin(q.yaw);
+        const phase=d*7.9-time*7.4+i*1.7;
+        const ripple=Math.sin(phase)*.039+Math.cos(phase*2.4)*.018;
+        for (let side=-1;side<=1;side++) {
+          const origin=side ? .13 : 1.09;
+          const spread=side*(.36+d*(.245+turn*.078*side)+ripple*.66);
+          const width=side ? .055+.12*load+.16*t : .11+.174*load+.57*t;
+          const crest=side ? .044+.086*turn : .237+.075*turn;
+          const y=.019+load*(crest*Math.sin(Math.min(Math.PI,d*2.91))+Math.abs(ripple))*(1-t);
+          const alpha=load*(side ? .87:1.22)*(1-t*t);
+          const row=rows[side+1+(j%2)*3], old=rows[side+1+(1-j%2)*3];
+          const col=boost && !side && d<.7 ? boost:froth;
+          for(let u=-1;u<=1;u++) {
+            const out=spread+u*width, pt=row[u+1];
+            pt[0]=q.x-origin*co+si*out;
+            pt[1]=y*(1-.61*Math.abs(u));
+            pt[2]=q.z+origin*si+co*out;
+            pt[3]=u; pt[4]=t; pt[5]=alpha;
+          }
+          if(j) for(const k of weave) {
+            const pt=k<3 ? old[k]:row[k-3];
+            fxPoint(pt[0],pt[1],pt[2],pt[3],pt[4],pt[5],col,-3);
+          }
+        }
+        const angle=at*tau/100, rx=13.6+.85*i+drift, rz=5.6+.85*i+.65*drift;
+        at-=step*100/(tau*Math.hypot(rx*Math.cos(angle),rz*Math.sin(angle)));
+      }
+      // Fine, deterministic ballistic droplets from the lower unit. The racing
+      // system's own splashes remain separate and keep their existing lifetime.
+      for(let j=0;j<34;j++) {
+        const life=(time*(.98+load*.62)+j*.618+i*.37)%1;
+        const aft=1.11+life*(1.1+load*(1.1+.57*Math.sin(j*7.2)));
+        const width=life*(.13+.48*load)*Math.sin(j*2.22);
+        const y=.057+load*life*(1-life)*(1.1+.89*Math.cos(j*3.8));
+        droplet(x-c*aft+s*width,y,z+s*aft+c*width,.046*load*(1-life),c,s);
+      }
+    }
+    function droplet(x,y,z,r,c,s) {
+      fxPoint(x,y+r,z,0,1,.82,froth,-2);
+      fxPoint(x-r*2*c,y-r,z+r*2*s,-1,-1,.58,froth,-2);
+      fxPoint(x+r*c,y-r*.4,z-r*s,1,-1,.91,froth,-2);
+    }
+    function locator(p,time) {
+      const y=1.15+Math.sin(time*3+p.i)*.045;
+      for (let j=0;j<4;j++) {
+        const color=j%2 ? gold:[1,.94,.46];
+        for(const a of [j,j+1]) fxPoint(p.x+.153*Math.cos(a*tau/4+time),y+.19,p.z+.153*Math.sin(a*tau/4+time),0,0,1,color,-2);
+        fxPoint(p.x,y,p.z,0,0,1,color,-2);
+      }
+    }
+
+    function pose(bt,i,racing,picked,time) {
+      const progress=bt.progress, drift=bt.turnDrift || 0;
+      const p=sampleOval(progress,i,drift);
+      const load=racing ? Math.min(1.16,Math.max(0,(bt.curSpeed ?? 1.9)/2.12)) : 0;
+      const turn=Math.pow(p.turnStrength,5)*load;
+      const phase=progress*4.6+i*1.3+time*2.5;
+      const wave=Math.sin(phase)*.7+Math.cos(phase*1.78)*.3;
+      const torque=Math.sin(time*51+i)*.006*load;
+      const roll=.28*turn+.022*wave+torque;
+      const pitch=.055*load+(.012+.024*load)*Math.cos(phase);
+      const matrix=basis(p.yaw,pitch,-roll);
+      const y=.009+.046*load+(.008+.019*load)*wave;
+      const boost=racing && (bt.yajiBoost>0 ? [1,.46,.12] : bt.skillActive && (picked ? gold:[.23,.91,1]));
+      return {...p,i,y,drift,progress,load,turn,torque,matrix,boost,picked};
+    }
+
+    function camera(fleet,aspect,mode,racing) {
+      // Keep the racing line stable in screen space: follow the selected
+      // driver's rear quarter in close-up and the whole field in TV mode.
+      const lead=fleet.reduce((a,b)=>a.progress>b.progress?a:b);
+      if(mode==='aerial') {
+        const d=Math.max(37,53/aspect);
+        return [[0,d*.89,d*.46],[0,0,0],.91];
+      }
+      if(mode==='closeup') {
+        const p=fleet.find(q=>q.picked)||lead, c=Math.cos(p.yaw), s=Math.sin(p.yaw);
+        const distance=Math.max(1.09,1.36/aspect);
+        const offset=canvas.clientWidth<500 ? .24 : -.16;
+        const height=canvas.clientWidth<500 ? .695 : .39;
+        return [[p.x+(-2.28*c+3.16*s)*distance,2.1*distance,p.z+(2.28*s+3.16*c)*distance],
+          [p.x+offset*c,height,p.z-offset*s],.56];
+      }
+      const x=fleet.reduce((t,p)=>t+p.x,0)/fleet.length;
+      const z=fleet.reduce((t,p)=>t+p.z,0)/fleet.length;
+      const blend=racing ? Math.min(1,Math.max(0,(lead.progress+7.8)*.125)) : 0;
+      const a=-.54 + blend*(Math.atan2(x,z*1.52)+.05);
+      const c=Math.cos(a), s=Math.sin(a);
+      let distance=9.65;
+      for(const p of fleet) {
+        const across=(p.x-x)*c-(p.z-z)*s, front=(p.x-x)*s+(p.z-z)*c;
+        const near=front*.793;
+        distance=Math.max(distance,near+(Math.abs(across)+1.49)/(.32*aspect),
+          near+(Math.abs(front)*.61+1.24)/.298);
+      }
+      return [[x+s*distance*.793,distance*.61,z+c*distance*.793],[x,canvas.clientWidth<500 ? .64 : .33,z],.72];
+    }
     return {
       sampleOval,
-      destroy() { releaseWebGL(gl, [staticVbo, dynVbo], L); },
-      render(boats, picked, opts = {}) {
-        if (!gl || !L) return;
-        const sz = syncCanvasSize(canvas);
-        if (!sz) return;
-        const { w, h } = sz;
-
-        const tNow = performance.now() * 0.001;
-        const racing = !!opts.racing;
-        const flash = opts.goalFlash || 0;
-        const sprays = opts.sprays || [];
-        const camMode = opts.camMode || 'auto';
-
-        // Dynamic Multi-Phase 2-Lap Broadcast & Low Water-Level Monkey-Turn Camera!
-        const sorted = [...boats].sort((a, b) => b.progress - a.progress);
-        const lead = sorted[0] || boats[0];
-        const second = sorted[1] || lead;
-        const lp = sampleOval(lead.progress, Math.max(0, (lead.lane || 1) - 1), lead.turnDrift || 0);
-        const sp2 = sampleOval(second.progress, Math.max(0, (second.lane || 1) - 1), second.turnDrift || 0);
-        const maxProg = lead.progress;
-        const lapMod = ((maxProg % 100) + 100) % 100;
-        const closeBattle = Math.abs(lead.progress - second.progress) < 4.5;
-
-        let tx, ty, tz, tlx, tly = 0.55, tlz, tfov = 0.64, shake = 0;
-        if (!racing) {
-          tx = -6.2 + Math.sin(tNow * 0.65) * 2.4; ty = 14.2; tz = 22.6;
-          tlx = -5.4; tlz = 4.5; tfov = 0.66;
-        } else if (camMode === 'aerial') {
-          tx = 0; ty = 19.5; tz = 24.5; tlx = 0; tlz = 1.0; tfov = 0.68;
-        } else if (maxProg < 5) {
-          // Slit Approach low waterside charge!
-          tx = -3.6 + maxProg * 0.16; ty = 5.2; tz = 18.2;
-          tlx = -1.6; tlz = 8.0; tfov = 0.56; shake = 0.07;
-        } else if (maxProg >= 205) {
-          // Victory Run-Through past the Finish Buoys!
-          tx = lp.x * 0.45 + 4.8; ty = 9.8; tz = 19.2;
-          tlx = lp.x * 0.72; tlz = lp.z * 0.55; tfov = 0.62;
-        } else if (camMode === 'closeup' || maxProg >= 166) {
-          // Final Lap Turn 2 -> Home Stretch Neck-and-Neck Low Waterline Duel!
-          const midX = lp.x * 0.62 + sp2.x * 0.38;
-          const midZ = lp.z * 0.62 + sp2.z * 0.38;
-          tx = midX * 0.58 + (closeBattle ? 4.2 : 6.0);
-          ty = closeBattle ? 3.5 : 4.8;
-          tz = Math.max(12.6, midZ + (closeBattle ? 8.2 : 10.6));
-          tlx = midX * 0.85; tly = 0.65; tlz = midZ * 0.82;
-          tfov = closeBattle ? 0.48 : 0.55;
-          shake = closeBattle ? 0.13 : 0.08;
-        } else if (lapMod >= 14 && lapMod < 38) {
-          // Turn 1 Monkey-Turn Low Action Close-Up (Both Lap 1 & Lap 2)!
-          tx = 18.8; ty = 5.0; tz = 11.8;
-          tlx = 12.0; tlz = 0.6; tfov = 0.53; shake = 0.11;
-        } else if (lapMod >= 38 && lapMod < 64) {
-          // Backstretch High-Speed Hydroplane Chase!
-          tx = lp.x * 0.62; ty = 6.2; tz = 14.8;
-          tlx = lp.x * 0.85; tlz = lp.z * 0.74; tfov = 0.58; shake = 0.07;
-        } else if (lapMod >= 64 && lapMod < 88) {
-          // Turn 2 Monkey-Turn Action Close-Up!
-          tx = -18.8; ty = 5.2; tz = 11.8;
-          tlx = -12.0; tlz = 0.6; tfov = 0.54; shake = 0.11;
-        } else {
-          // Home Straight Lap-1-to-Lap-2 Bell Pass!
-          tx = lp.x * 0.65 + 4.8; ty = 5.4; tz = 18.4;
-          tlx = lp.x * 0.85; tlz = lp.z * 0.85; tfov = 0.56; shake = 0.08;
-        }
-
-        const lk = racing ? 0.10 : 0.10;
-        cam.x += (tx - cam.x) * lk; cam.y += (ty - cam.y) * lk; cam.z += (tz - cam.z) * lk;
-        cam.lx += (tlx - cam.lx) * lk; cam.ly += (tly - cam.ly) * lk; cam.lz += (tlz - cam.lz) * lk;
-        cam.fov += (tfov - cam.fov) * 0.09;
-        const sx = shake > 0 ? Math.sin(tNow * 44) * shake : 0;
-        const sy = shake > 0 ? Math.cos(tNow * 56) * shake * 0.7 : 0;
-
-        const proj = mat4Persp(cam.fov, w / Math.max(1, h), 0.5, 170);
-        const view = mat4LookAt([cam.x + sx, cam.y + sy, cam.z], [cam.lx, cam.ly, cam.lz], [0, 1, 0]);
-        const mvp = mat4Mul(proj, view);
-
-        gl.viewport(0, 0, w, h);
-        gl.clearColor(0.07 + flash * 0.45, 0.24 + flash * 0.35, 0.46 + flash * 0.2, 1);
-        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-        gl.useProgram(L.prog);
-        gl.uniformMatrix4fv(L.uMVP, false, mvp);
-        gl.uniform3f(L.uSunDir, 0.35, 0.88, 0.4);
-        gl.uniform3f(L.uSunCol, 0.96, 0.99, 1.0);
-        gl.uniform3f(L.uFogCol, 0.08, 0.26, 0.48);
-        gl.uniform1f(L.uAmbient, 0.64 + flash * 0.3);
-        gl.uniform1f(L.uNeonBoost, 0.78);
-        gl.uniform1f(L.uFogStart, 36.0);
-        gl.uniform1f(L.uFogSpan, 66.0);
-
-        bindVbo(gl, L, staticVbo);
-        gl.drawArrays(gl.TRIANGLES, 0, staticMesh.length / 10);
-
-        const dyn = [];
-        // Rotating Giant Start Clock Hand!
-        const clockAng = tNow * 1.8;
-        pushRotBox(dyn, -2.5 + Math.sin(clockAng) * 0.6, 4.2 + Math.cos(clockAng) * 0.6, -16.35, 1.35, 0.18, 0.12, 0, 0, [0.96, 0.18, 0.22], 0.9);
-
-        // Shimmering animated water ripple glints across the pool
-        for (let r = 0; r < 14; r++) {
-          const rx = Math.sin(r * 2.1 + tNow * 0.7) * 20;
-          const rz = Math.cos(r * 1.7 + tNow * 0.9) * 12;
-          pushBox(dyn, rx, 0.02, rz, 1.4, 0.04, 0.22, [0.46, 0.82, 1.0], 0.55);
-        }
-
-        // 6 Banking 3D Racing Hydroplanes + Leaning Monkey-Turn Pilots + V-Wakes!
-        boats.forEach((bt, i) => {
-          const drift = bt.turnDrift || 0;
-          const p = sampleOval(bt.progress, i, drift);
-          const col = BOAT_RGB[i % 6];
-          const bankRoll = racing ? -p.turnStrength * 0.54 : Math.sin(tNow * 2.2 + i) * 0.05;
-          const bounceY = racing ? Math.sin(tNow * 18 + i * 2) * 0.055 : Math.sin(tNow * 2.5 + i) * 0.04;
-          const cosY = Math.cos(p.yaw), sinY = Math.sin(p.yaw);
-
-          if ((bt.skillActive || bt.yajiBoost > 0) && racing) {
-            const aCol = bt.yajiBoost > 0 ? [1.0, 0.45, 0.14] : picked.includes(i) ? [1.0, 0.88, 0.16] : [0.22, 0.92, 1.0];
-            pushRotBox(dyn, p.x, 0.12, p.z, 2.8, 0.10, 1.4, p.yaw, 0, aCol, 1.35);
+      destroy() {
+        gl.deleteFramebuffer(target);
+        gl.deleteRenderbuffer(depth);
+        gl.deleteTexture(mirror);
+        gl.deleteTexture(digits);
+        gl.deleteTexture(noise);
+        releaseWebGL(gl,[staticVbo,fxVbo],L);
+      },
+      render(boats,picked,opts={}) {
+        const sz=syncCanvasSize(canvas);
+        if (!sz || !boats.length) return;
+        const {w,h,aspect}=sz;
+        const time=performance.now()*.001;
+        const fleet=boats.map((bt,i)=>pose(bt,i,opts.racing,picked.includes(i),time));
+        const [eye,aim,fov]=camera(fleet,aspect,opts.camMode,opts.racing);
+        const mvp=mat4Mul(mat4Persp(fov,aspect,.1,130),mat4LookAt(eye,aim,[0,1,0]));
+        gl.useProgram(prog);
+        gl.uniformMatrix4fv(L.uMVP,false,mvp);
+        gl.uniform3fv(L.uEye,eye);
+        gl.uniform2f(L.uViewport,w,h);
+        gl.uniform1f(L.uTime,time%1000);
+        gl.uniform1f(L.uFlash,opts.goalFlash||0);
+        bindVbo(gl,L,staticVbo);
+        const model=(matrix,x,y,z,lean=0,motor=0)=>{
+          gl.uniformMatrix3fv(L.uBasis,false,matrix);
+          gl.uniform3f(L.uCenter,x,y,z);
+          gl.uniform1f(L.uLean,lean);
+          gl.uniform1f(L.uMotor,motor);
+        };
+        function scene(reflected) {
+          gl.uniform1f(L.uMirror,reflected ? -1:1);
+          model(identity,0,0,0);
+          gl.drawArrays(gl.TRIANGLES,standsStart,(reflected ? promenadeStart:waterStart)-standsStart);
+          model(basis(0,-time*1.8,0),0,3,-15.16);
+          gl.drawArrays(gl.TRIANGLES,clockStart,clockCount);
+          for(const p of fleet) {
+            model(p.matrix,p.x,p.y,p.z,.53*p.turn,p.torque);
+            gl.uniform3fv(L.uPaint,liveries[p.i%6]);
+            gl.uniform1f(L.uLane,p.i%6);
+            if(reflected) gl.drawArrays(gl.TRIANGLES,boatCount,standsStart-boatCount);
+            else gl.drawArrays(gl.TRIANGLES,0,boatCount);
           }
-
-          // Hull + pointed white bow + cockpit fairing + rear outboard engine
-          pushRotBox(dyn, p.x, 0.24 + bounceY, p.z, 1.92, 0.34, 0.86, p.yaw, bankRoll, col, 0.26);
-          pushRotBox(dyn, p.x + cosY * 0.96, 0.28 + bounceY, p.z - sinY * 0.96, 0.78, 0.24, 0.50, p.yaw, bankRoll, [0.98, 0.99, 1.0], 0.25);
-          pushRotBox(dyn, p.x + cosY * 0.36, 0.44 + bounceY, p.z - sinY * 0.36, 0.52, 0.18, 0.56, p.yaw, bankRoll, [0.14, 0.24, 0.36], 0.35);
-          pushRotBox(dyn, p.x - cosY * 1.02, 0.44 + bounceY, p.z + sinY * 1.02, 0.36, 0.50, 0.38, p.yaw, bankRoll, [0.16, 0.18, 0.24], 0.15);
-          // Leaning Boat Racer Pilot (Kapok racing vest + helmet leaning inward on monkey turn!)
-          const leanIn = racing ? p.turnStrength * 0.30 : 0;
-          const pilotX = p.x - cosY * 0.14 - sinY * leanIn;
-          const pilotZ = p.z + sinY * 0.14 - cosY * leanIn;
-          pushRotBox(dyn, pilotX, 0.62 + bounceY, pilotZ, 0.46, 0.38, 0.44, p.yaw, bankRoll * 1.35, col, 0.34);
-          pushRotBox(dyn, pilotX + cosY * 0.08, 0.94 + bounceY, pilotZ - sinY * 0.08, 0.32, 0.30, 0.32, p.yaw, bankRoll * 1.35, [0.98, 0.99, 1.0], 0.48);
-
-          // Rich 3D Foaming V-Wake Trail behind transom!
-          for (let k = 1; k <= 6; k++) {
-            const wp = sampleOval(bt.progress - k * 1.35, i, drift * 0.8);
-            const spread = 0.22 + k * 0.12;
-            const perpX = Math.sin(wp.yaw) * spread;
-            const perpZ = Math.cos(wp.yaw) * spread;
-            const wSz = Math.max(0.18, 0.72 - k * 0.08);
-            pushBox(dyn, wp.x + perpX, 0.06, wp.z + perpZ, wSz, 0.09, wSz, [0.88, 0.97, 1.0], 0.78);
-            pushBox(dyn, wp.x - perpX, 0.06, wp.z - perpZ, wSz, 0.09, wSz, [0.88, 0.97, 1.0], 0.78);
-          }
-
-          if (picked.includes(i)) {
-            pushBox(dyn, p.x, 1.62 + Math.sin(tNow * 6 + i) * 0.12, p.z, 0.42, 0.42, 0.42, [1.0, 0.88, 0.16], 1.25);
-          }
-        });
-
-        // 3D Monkey-Turn Water Spray Particles!
-        for (const sp of sprays) {
-          const sz = Math.max(0.08, sp.life * 0.42);
-          pushBox(dyn, sp.x, sp.y, sp.z, sz, sz, sz, [0.92, 0.98, 1.0], 0.9);
         }
-
-        const dynArr = new Float32Array(dyn);
-        gl.bindBuffer(gl.ARRAY_BUFFER, dynVbo);
-        gl.bufferData(gl.ARRAY_BUFFER, dynArr, gl.DYNAMIC_DRAW);
-        bindVbo(gl, L, dynVbo);
-        gl.drawArrays(gl.TRIANGLES, 0, dynArr.length / 10);
+        resizeMirror(w,h);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,target);
+        gl.bindTexture(gl.TEXTURE_2D,noise);
+        gl.viewport(0,0,mirrorW,mirrorH);
+        gl.clearColor(0,0,0,0);
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        scene(true);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.bindTexture(gl.TEXTURE_2D,mirror);
+        gl.viewport(0,0,w,h);
+        gl.clearColor(.67,.83,.9,1);
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        scene(false);
+        model(identity,0,0,0);
+        gl.drawArrays(gl.TRIANGLES,waterStart,6);
+        size=0;
+        for(const p of fleet) {
+          trail(p,time);
+          if (p.picked) locator(p,time);
+        }
+        for(const sp of opts.sprays || []) droplet(sp.x,sp.y*.64,sp.z,sp.life*.072,.8,.6);
+        bindVbo(gl,L,fxVbo);
+        gl.bufferData(gl.ARRAY_BUFFER,fx.subarray(0,size),gl.DYNAMIC_DRAW);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);
+        gl.drawArrays(gl.TRIANGLES,0,size/10);
+        gl.depthMask(true);
+        gl.disable(gl.BLEND);
       }
     };
   }
@@ -2644,16 +3595,65 @@
   }
 
   // =========================================================
-  // 🍄👑 3D PICTURE POKER CASINO TABLE (DS CASINO MOTIF!)
-  //    Full WebGL 3D Emerald Felt Table, Mahogany Wood Rim, Brass Inlays,
-  //    3D Animated Green-Suited Mustachioed Dealer, 3D Card Deck Shoe,
-  //    3D Flying & Flipping Cards (exact roll rotation), 3D Gold Coin Stacks,
-  //    and exact 3D-to-2D Card Face Projection!
-  // =========================================================
+  // Black Rose: offline WebGL gaming table, articulated dealer and real chips.
+  // Card projection and the existing game engine remain the source of truth.
+  // ==========================================================
   function createPoker3DRenderer(canvas) {
     const gl = acquireWebGL(canvas);
     const L = gl ? createGLProgram(gl) : null;
     const staticBuf = [];
+
+    // Cache the unit sphere topology. Smooth inverse-scaled normals preserve
+    // skin/plastic shading without turning every curved item into a flat box.
+    function sphere(rings,sides){
+      const vertices = [];
+      const point=(r,c)=>{
+        const elevation=Math.PI*r/rings, azimuth=Math.PI*2*c/sides;
+        return [Math.sin(elevation)*Math.sin(azimuth),Math.cos(elevation),Math.sin(elevation)*Math.cos(azimuth)];
+      };
+      for(let r=0;r<rings;r++)for(let c=0;c<sides;c++){
+        const a=point(r,c), b=point(r+1,c), d=point(r,c+1), e=point(r+1,c+1);
+        if(r>0)vertices.push(a,b,d);
+        if(r<rings-1)vertices.push(b,e,d);
+      }
+      return vertices;
+    }
+    const fullSphere=sphere(7,12), detailSphere=sphere(4,8);
+    function oval(buf,x,y,z,rx,ry,rz,col,em=0,yaw=0,slant=0) {
+      const co=Math.cos(yaw),si=Math.sin(yaw),cb=Math.cos(slant),sb=Math.sin(slant);
+      for(const [u,v,w] of Math.max(rx,ry,rz)>=.34?fullSphere:detailSphere){
+        const dx=u*rx,dy=v*ry,dz=w*rz;
+        const px=dx*cb-dy*sb, py=dx*sb+dy*cb;
+        const nx=u/rx,ny=v/ry,nz=w/rz;
+        const nx2=nx*cb-ny*sb,ny2=nx*sb+ny*cb;
+        const inv=1 / Math.hypot(nx2,ny2,nz);
+        buf.push(x+px*co+dz*si,y+py,z-px*si+dz*co,
+          (nx2*co+nz*si)*inv,ny2*inv,(-nx2*si+nz*co)*inv,...col,em);
+      }
+    }
+    const chipRings = [[-.069,.392],[-.05,.438],[.045,.438],[.069,.397]];
+    const rimColors = [[.27,.13,.08],[.71,.49,.19],[.86,.67,.36],[.37,.23,.09]];
+    function chip(buf,x,y,z,spin){
+      const n=20;
+      const emit=(r,theta,normal,col)=>buf.push(x+r[1]*Math.sin(theta),y+r[0],z+r[1]*Math.cos(theta),
+        normal[0],normal[1],normal[2],...col,.025);
+      for(let i=0;i<n;i++){
+        const t=spin+i*Math.PI*2/n, u=spin+(i+1)*Math.PI*2/n;
+        for(let k=0;k<3;k++){
+          const a=chipRings[k],b=chipRings[k+1];
+          const incline=k===0?-.62:k===2?.65:0;
+          const nrm=q=>[Math.sin(q),incline,Math.cos(q)];
+          const col=k===1?rimColors[i%4]:rimColors[k];
+          emit(a,t,nrm(t),col);emit(a,u,nrm(u),col);emit(b,u,nrm(u),col);
+          emit(a,t,nrm(t),col);emit(b,u,nrm(u),col);emit(b,t,nrm(t),col);
+        }
+        const top=chipRings[3], crown=[.069,.31], nup=[0,1,0];
+        emit(top,t,nup,rimColors[2]);emit(top,u,nup,rimColors[2]);emit(crown,u,nup,rimColors[2]);
+        emit(top,t,nup,rimColors[2]);emit(crown,u,nup,rimColors[2]);emit(crown,t,nup,rimColors[2]);
+        const blank=[.49,.348,.19];
+        emit(crown,t,nup,blank);emit(crown,u,nup,blank);emit([.069,0],0,nup,blank);
+      }
+    }
 
     // Warm luxury casino floor & dark velvet back wall with golden moldings
     pushBox(staticBuf, 0, -1.4, -1.0, 26, 0.5, 22, [0.10, 0.04, 0.06], 0);
@@ -2664,17 +3664,29 @@
     pushBox(staticBuf, -5.5, 4.6, -8.7, 1.4, 2.2, 0.15, [0.24, 0.08, 0.12], 0.15);
     pushBox(staticBuf,  5.5, 4.6, -8.7, 1.4, 2.2, 0.15, [0.24, 0.08, 0.12], 0.15);
 
+    for (const x of [-7.8,-4.0,4.0,7.8]) {
+      pushBox(staticBuf,x,3.70,-8.805,3.26,3.25,.12,[.095,.023,.043],.012);
+      for(const side of [-1,1]){
+        pushBox(staticBuf,x+side*1.58,3.7,-8.70,.042,3.19,.032,[.45,.255,.098],.09);
+        pushBox(staticBuf,x,3.7+side*1.58,-8.70,3.17,.042,.032,[.45,.255,.098],.09);
+      }
+    }
+    for(const x of [-5.5,5.5]){
+      oval(staticBuf,x,4.52,-8.53,.32,.54,.18,[.75,.421,.172],.36);
+      oval(staticBuf,x,4.47,-8.42,.201,.367,.091,[.96,.761,.436],.7);
+    }
+    for(const x of [-6.86,6.86])pushBox(staticBuf,x,.486,.28,.045,.026,8.86,[.56,.346,.13],.08);
     // Emerald Green Felt Tabletop (13.4 x 8.8)
-    pushBox(staticBuf, 0, -0.35, 0.3, 13.4, 0.70, 8.8, [0.06, 0.42, 0.21], 0.04);
+    pushBox(staticBuf, 0, -0.35, 0.3, 13.4, 0.70, 8.8, [0.035, 0.24, 0.143], 0.02);
     // Inner bright felt playing mat & golden betting divider line!
-    pushBox(staticBuf, 0, 0.005, 0.35, 11.4, 0.02, 7.1, [0.08, 0.50, 0.25], 0.05);
+    pushBox(staticBuf, 0, 0.005, 0.35, 11.4, 0.02, 7.1, [0.047, 0.34, 0.218], 0.02);
     pushBox(staticBuf, 0, 0.02,  0.35, 10.6, 0.015, 0.09, [0.92, 0.78, 0.24], 0.45);
 
     // Subtle Felt Card-Slot Outlines (5 Dealer slots z=-1.65, 5 Player slots z=+2.35)
     for (const rz of [-1.65, 2.35]) {
       for (let i = 0; i < 5; i++) {
         const sx = (i - 2) * 1.92;
-        pushBox(staticBuf, sx, 0.015, rz, 1.56, 0.012, 2.18, [0.05, 0.34, 0.17], 0.02);
+        pushBox(staticBuf, sx, 0.015, rz, 1.56, 0.012, 2.18, [0.034, 0.255, 0.159], 0.01);
       }
     }
 
@@ -2693,6 +3705,26 @@
     const staticMesh = new Float32Array(staticBuf);
     const staticVbo = gl ? gl.createBuffer() : null;
     const dynVbo = gl ? gl.createBuffer() : null;
+    const chipVbo = gl ? gl.createBuffer() : null;
+    let chipKey = '', chipCount = 0;
+    function drawStacks(state) {
+      const bets = Math.max(0, Math.min(10, (state && state.betCoins) || 1));
+      const wins = Math.max(0, Math.min(14, (state && state.winCoins) || 0));
+      const key = bets + ':' + wins;
+      if (key !== chipKey) {
+        const buf = [];
+        for(let n=0;n<bets;n++)chip(buf,-5.25+Math.sin(n*1.9)*.05,.12+n*.17,.35,n*.4);
+        for(let n=0;n<wins;n++)chip(buf,n<7?-5.25:-4.25,.12+(n%7)*.17,2.55,n*.5);
+        gl.bindBuffer(gl.ARRAY_BUFFER,chipVbo);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(buf),gl.STATIC_DRAW);
+        chipCount=buf.length/10;
+        chipKey=key;
+      }
+      if(chipCount){
+        bindVbo(gl,L,chipVbo);
+        gl.drawArrays(gl.TRIANGLES,0,chipCount);
+      }
+    }
     if (gl) { gl.bindBuffer(gl.ARRAY_BUFFER, staticVbo); gl.bufferData(gl.ARRAY_BUFFER, staticMesh, gl.STATIC_DRAW); }
 
     const FOV = 0.68;
@@ -2731,7 +3763,7 @@
 
     return {
       projectCard,
-      destroy() { releaseWebGL(gl, [staticVbo, dynVbo], L); },
+      destroy() { releaseWebGL(gl, [staticVbo, dynVbo, chipVbo], L); },
       render(state) {
         if (!gl || !L) return;
         const sz = syncCanvasSize(canvas);
@@ -2766,54 +3798,57 @@
         const bob = Math.sin(tNow * (mood === 'win' ? 9 : 2.6)) * (mood === 'win' ? 0.14 : 0.04);
         const dz = -5.45;
 
-        // 1. 3D Green-Suited Mustachioed Casino Dealer ("ミスター・ジュイージ")!
-        const greenSuit = [0.09, 0.62, 0.24];
-        const darkGreen = [0.05, 0.38, 0.15];
-        const skin = [0.98, 0.82, 0.68];
-        // Torso (Green Casino Vest + Crisp White Shirt + Red Bow Tie!)
-        pushBox(dyn, 0, 1.05 + bob, dz, 2.15, 1.95, 1.10, greenSuit, 0.12);
-        pushBox(dyn, 0, 1.32 + bob, dz + 0.54, 0.78, 1.32, 0.12, [0.98, 0.98, 1.0], 0.18);
-        pushBox(dyn, 0, 1.82 + bob, dz + 0.62, 0.60, 0.22, 0.12, [0.92, 0.16, 0.22], 0.35);
-        pushBox(dyn, -0.20, 1.22 + bob, dz + 0.60, 0.13, 0.13, 0.08, [1.0, 0.84, 0.18], 0.55);
-        pushBox(dyn,  0.20, 1.22 + bob, dz + 0.60, 0.13, 0.13, 0.08, [1.0, 0.84, 0.18], 0.55);
-        // Head, Expressive Nose, Eyes, Classic Dark Mustache!
-        const headYaw = mood === 'deal' ? -0.22 : mood === 'think' ? Math.sin(tNow * 3) * 0.18 : 0;
-        const headY = 2.62 + bob + (mood === 'lose' ? -0.16 : 0);
-        pushRotBox(dyn, 0, headY, dz + 0.05, 1.22, 1.32, 1.12, headYaw, 0, skin, 0.08);
-        pushRotBox(dyn, 0, headY - 0.04, dz + 0.64, 0.32, 0.34, 0.32, headYaw, 0, [0.96, 0.74, 0.58], 0.08);
-        pushRotBox(dyn, 0, headY - 0.30, dz + 0.62, 0.86, 0.20, 0.16, headYaw, 0, [0.14, 0.09, 0.06], 0.02);
-        pushRotBox(dyn, -0.26, headY + 0.18, dz + 0.59, 0.16, 0.24, 0.10, headYaw, 0, [0.08, 0.10, 0.16], 0.05);
-        pushRotBox(dyn,  0.26, headY + 0.18, dz + 0.59, 0.16, 0.24, 0.10, headYaw, 0, [0.08, 0.10, 0.16], 0.05);
-        // Iconic Green Peaked Dealer Cap with White Circular Emblem & Visor!
-        pushRotBox(dyn, 0, headY + 0.76, dz + 0.05, 1.40, 0.58, 1.32, headYaw, 0, greenSuit, 0.18);
-        pushRotBox(dyn, 0, headY + 0.52, dz + 0.74, 1.36, 0.14, 0.58, headYaw, 0, darkGreen, 0.12);
-        pushRotBox(dyn, 0, headY + 0.78, dz + 0.70, 0.42, 0.42, 0.08, headYaw, 0, [0.98, 0.99, 1.0], 0.42);
-        pushRotBox(dyn, 0, headY + 0.78, dz + 0.75, 0.19, 0.26, 0.04, headYaw, 0, [0.10, 0.72, 0.28], 0.55);
-        // Animated White-Gloved Dealer Arms & Hands!
-        const armSwingR = mood === 'deal' ? Math.sin(tNow * 16) * 0.65 + 0.65 : mood === 'win' ? 0.9 + Math.sin(tNow * 10) * 0.25 : 0;
-        const armLiftL  = mood === 'win' ? 0.9 + Math.cos(tNow * 10) * 0.25 : mood === 'lose' ? -0.35 : 0;
-        pushRotBox(dyn, -1.48, 1.25 + bob + armLiftL * 0.75, dz + 0.55, 0.44, 1.15, 0.44, 0, 0.25 + armLiftL * 0.4, greenSuit, 0.1);
-        pushBox(dyn, -1.58, 0.85 + bob + armLiftL * 1.35, dz + 1.02, 0.44, 0.40, 0.48, [0.98, 0.98, 1.0], 0.25);
-        pushRotBox(dyn,  1.48, 1.25 + bob + (mood === 'win' ? 0.65 : 0), dz + 0.55 + armSwingR * 0.65, 0.44, 1.15, 0.44, 0, -0.25, greenSuit, 0.1);
-        pushBox(dyn,  1.68 + (mood === 'deal' ? 0.55 : 0), 0.85 + bob + (mood === 'win' ? 1.1 : 0), dz + 1.02 + armSwingR * 1.15, 0.44, 0.40, 0.48, [0.98, 0.98, 1.0], 0.25);
+        // Wool jacket, cheeks, jaw, cap and bent, visible arm volumes.
+        const wool=[.046,.262,.173], lapel=[.103,.357,.247], ink=[.058,.045,.038];
+        const skin=[.80,.585,.432], cheek=[.828,.552,.399], glove=[.77,.776,.738];
+        oval(dyn,0,1.14+bob,dz,.98,1.03,.49,wool);
+        oval(dyn,0,1.55+bob,dz+.386,.475,.575,.15,[.816,.808,.745]);
+        for(const side of [-1,1]){
+          pushRot3Box(dyn,side*.42,1.58+bob,dz+.473,.35,.83,.06,side*.15,-side*.25,0,lapel);
+          oval(dyn,side*.148,1.85+bob,dz+.56,.18,.072,.044,[.46,.046,.08],.008,0,side*.28);
+        }
+        oval(dyn,0,1.85+bob,dz+.57,.067,.067,.057,[.40,.058,.094]);
+        const headYaw=mood==='deal'?-.22:mood==='think'?Math.sin(tNow*3)*.14:0;
+        const headY=2.69+bob-(mood==='lose'?.11:0);
+        const cs=Math.cos(headYaw),sn=Math.sin(headYaw);
+        function feature(x,y,z,rx,ry,rz,col,em=0,slant=0){
+          oval(dyn,x*cs+z*sn,headY+y,dz-x*sn+z*cs,rx,ry,rz,col,em,headYaw,slant);
+        }
+        feature(0,-.46,0,.22,.38,.22,[.668,.451,.327]);
+        feature(0,.02,.006,.52,.663,.435,skin);
+        feature(0,-.286,.18,.32,.30,.290,cheek);
+        feature(0,.18,-.12,.539,.525,.398,ink);
+        for(const side of [-1,1]){
+          feature(side*.487,-.035,.01,.107,.162,.106,cheek);
+          feature(side*.238,-.098,.348,.182,.141,.080,cheek);
+          feature(side*.193,.086,.403,.115,.047,.025,[.87,.817,.731]);
+          feature(side*.194+.015,.085,.426,.043,.041,.016,[.112,.129,.117]);
+          feature(side*.195,.164,.399,.126,.028,.026,ink,0,-side*.12);
+          feature(side*.135,-.233,.428,.169,.056,.048,ink,0,side*.25);
+        }
+        feature(0,-.037,.414,.083,.168,.104,skin);
+        feature(0,-.301,.428,.124,.020,.021,[.359,.17,.147]);
+        feature(0,.518,.002,.585,.198,.46,wool);
+        feature(0,.426,.099,.592,.087,.448,lapel);
+        feature(0,.402,.422,.496,.043,.258,[.099,.185,.139],0);
+        feature(0,.494,.414,.074,.064,.026,[.766,.502,.194],.028);
+        const reach=mood==='deal'?.44+.43*Math.sin(tNow*9.0):0;
+        const lift=mood==='win'?.62+.08*Math.sin(tNow*5):0;
+        for(const side of [-1,1]){
+          const out=side<0?0:reach;
+          oval(dyn,side*.917,1.55+bob+lift*.30,dz+.267+out*.24,.261,.53,.268,wool,0,0,side*.33);
+          oval(dyn,side*1.096,1.044+bob+lift*.68,dz+.61+out*.52,.214,.25,.403,wool,0,0,-side*.08);
+          oval(dyn,side*1.09,1.035+bob+lift*.72,dz+.829+out*.58,.180,.126,.196,[.815,.811,.749]);
+          oval(dyn,side*1.08,1.026+bob+lift*.73,dz+.983+out*.6,.19,.106,.215,glove,0,0,side*.12);
+        }
 
         // 2. 3D Stacked Card Deck in Shoe (x = 5.35, z = -2.2)
         pushBox(dyn, 5.35, 0.42, -2.2, 1.50, 0.54, 2.12, [0.96, 0.95, 0.90], 0.12);
         pushBox(dyn, 5.35, 0.70, -2.2, 1.46, 0.04, 2.08, [0.78, 0.10, 0.18], 0.25);
         pushBox(dyn, 5.35, 0.73, -2.2, 0.85, 0.02, 1.35, [0.98, 0.84, 0.24], 0.45);
 
-        // 3. 3D Gold Coin Stacks (Bet Pot & Win Celebration Tower!)
-        const betCoins = Math.max(0, Math.min(10, (state && state.betCoins) || 1));
-        for (let ci = 0; ci < betCoins; ci++) {
-          const wob = Math.sin(ci * 1.9) * 0.05;
-          pushRotBox(dyn, -5.25 + wob, 0.12 + ci * 0.17, 0.35, 0.88, 0.14, 0.88, ci * 0.4, 0, [1.0, 0.82, 0.16], 0.45);
-        }
-        const winCoins = Math.max(0, Math.min(14, (state && state.winCoins) || 0));
-        for (let wi = 0; wi < winCoins; wi++) {
-          const stackCol = wi < 7 ? -5.25 : -4.25;
-          const stackIdx = wi % 7;
-          pushRotBox(dyn, stackCol, 0.12 + stackIdx * 0.17, 2.55, 0.88, 0.14, 0.88, tNow * 1.2 + wi * 0.5, 0, [1.0, 0.88, 0.24], 0.72);
-        }
+        // Table chips only change when the existing UI updates its count.
+        drawStacks(state);
 
         // 4. All 10 True 3D Flying & Flipping Cards (Dealer 5 + Player 5)!
         const allCards = [...((state && state.dealerCards) || []), ...((state && state.playerCards) || [])];

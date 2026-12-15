@@ -613,47 +613,83 @@
       g.addColorStop(0, top); g.addColorStop(1, bot);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     };
-    // Render embossed chips once at high resolution, rather than constructing
-    // gradients and re-rasterising 80+ text labels every animation frame.
+    // Procedural orthographic medal meshes, cached as small sprites. Angle
+    // selects a real face/edge ratio; the milled edge keeps its thickness at
+    // ninety degrees instead of compressing the entire sprite into a line.
     const chips = new Map();
-    const chipImage = (coin, facet) => {
-      const red = coin.kind === 'red10';
-      const key = facet * 3 + (red ? 2 : coin.silver ? 1 : 0);
+    const chipImage = (coin, facet, angle = 2, shadow = false) => {
+      const material = coin.kind === 'red10' ? 2 : coin.silver ? 1 : 0;
+      const key = ((angle * 8 + facet) * 3 + material) * 2 + Number(shadow);
       if (chips.has(key)) return chips.get(key);
       const image = document.createElement('canvas');
       image.width = 96; image.height = 84;
-      const pen = image.getContext('2d');
-      pen.translate(48, 37);
-      const oval = (x, y, rx, ry, fill, edge) => {
-        pen.beginPath(); pen.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+      const pen = image.getContext('2d', { alpha: true });
+      const metal = [[176, 132, 72], [163, 171, 176], [155, 50, 33]][material];
+      const [rim, bevel, floor] = [
+        ['#d9a85e', '#ffe3ae', '#4f321c'],
+        ['#bdc6ce', '#f8faf7', '#313b43'],
+        ['#d97955', '#ffe0ba', '#492320']
+      ][material];
+      const rx = 40, ry = [3.2, 13, 22, 28, 34, 39][angle];
+      const edge = Math.round(5.8 * Math.sqrt(1 - (ry / rx) ** 2) + 1.7);
+      const cy = 36 - edge * .5;
+      pen.translate(48, cy);
+      const oval = (y, scale, fill) => {
+        pen.beginPath(); pen.ellipse(0, y, rx * scale, ry * scale, 0, 0, Math.PI * 2);
         pen.fillStyle = fill; pen.fill();
-        if (edge) { pen.strokeStyle = edge; pen.lineWidth = 2; pen.stroke(); }
       };
-      const foil = (colors, diagonal) => {
-        const slope = diagonal ? 22 * Math.cos(facet * Math.PI / 4) : 0;
-        const g = pen.createLinearGradient(-38, -slope, 38, slope);
-        colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
-        return g;
-      };
-      const [dark, metal, light] = red ? ['#711e0e', '#e24c23', '#ffd1a5']
-        : coin.silver ? ['#61594f', '#c5bfb3', '#fffcf2'] : ['#734319', '#e9b754', '#ffecac'];
-      oval(2, 12, 44, 28, '#14090099');
-      oval(0, 7, 41, 26, foil([dark, metal, light, dark, metal, dark], false), '#321809');
-      for (let i = 0; i <= 30; i++) {
-        const a = i * Math.PI / 30;
-        pen.fillStyle = '#341105aa';
-        pen.fillRect(40 * Math.cos(a), 25 * Math.sin(a), 1.6, 7);
+      const steel = pen.createLinearGradient(-rx, -4, rx, 4);
+      for (const [at, col] of [[0, floor],[.13, rim],[.29, bevel],[.43, rim],[.65, floor],[.82, rim],[1, floor]]) {
+        steel.addColorStop(at, col);
       }
-      oval(0, 0, 41, 26, foil([metal, light, dark, light, metal], true), dark);
-      oval(0, 0, 38, 24, foil([metal, light, metal, metal], true), light);
-      pen.scale(1, .64);
-      pen.rotate(facet * Math.PI / 4);
-      for (let i = 0; i < 24; i++) {
-        pen.rotate(Math.PI / 12);
-        oval(33, 1, 1.8, 1.8, light);
-        oval(33, 0, 1.6, 1.6, dark);
+      if (shadow) {
+        pen.beginPath(); pen.ellipse(3.5, edge + 6, rx * .95, ry * .69, 0, 0, Math.PI * 2);
+        pen.fillStyle = '#0f090866'; pen.fill();
       }
-      if (red) oval(0, 0, 27, 27, '#a82417', light);
+      oval(edge, 1, floor);
+      for (let height = edge; height >= 0; height--) oval(height, .997, steel);
+      // Tangential ridges are visible on the near half of the cylinder.
+      pen.lineWidth = 1;
+      for (let i = 1; i < 42; i++) {
+        const a = i * Math.PI / 42;
+        const x = Math.cos(a) * (rx - .6), y = Math.sin(a) * ry;
+        const glint = (i + facet * 2) % 7 < 2;
+        pen.strokeStyle = glint ? '#fff4d881' : '#170e0c80';
+        pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x, y + edge * .82); pen.stroke();
+      }
+      oval(0, 1, bevel);
+      oval(0, .967, floor);
+      oval(0, .935, rim);
+
+      // The reflection rolls across lathe marks on an unlettered solid face.
+      // Generate only at a cache miss; no gameplay randomness or per-frame image reads.
+      const face = document.createElement('canvas');
+      face.width = face.height = 80;
+      const brush = face.getContext('2d');
+      const layer = brush.createImageData(80, 80);
+      const theta = Math.PI * facet / 4;
+      const cx = Math.cos(theta), sx = Math.sin(theta);
+      for (let v = 0; v < 80; v++) for (let u = 0; u < 80; u++) {
+        const x = (u - 39.5) / 39.5, y = (v - 39.5) / 39.5;
+        const radius = Math.hypot(x, y);
+        if (radius > 1) continue;
+        const strip = cx * x + sx * y;
+        const sweep = .49 * Math.exp(-((strip + .35) ** 2) / .043) +
+          .24 * Math.exp(-((strip - .43) ** 2) / .095);
+        const wear = (Math.imul(u + 1, 73417) ^ Math.imul(v + 1, 113147)) & 31;
+        const turned = Math.cos(radius * 163 + wear * .025) * .034;
+        const stamping = radius > .895 ? -.19 : radius > .865 ? .21 : radius > .84 ? -.13 : 0;
+        const coloredInsert = material === 2 && radius < .76 ? -.12 : 0;
+        const ambient = .65 - y * .14 + turned + stamping + coloredInsert;
+        const index = (v * 80 + u) * 4;
+        for (let c = 0; c < 3; c++) {
+          const tint = material === 2 && radius < .76 ? [246, 160, 112][c] : 244;
+          layer.data[index + c] = metal[c] * ambient + tint * sweep + wear * .31;
+        }
+        layer.data[index + 3] = Math.min(255, (1 - radius) * 6200);
+      }
+      brush.putImageData(layer, 0, 0);
+      pen.drawImage(face, -rx * .921, -ry * .921, rx * 1.842, ry * 1.842);
       chips.set(key, image);
       return image;
     };
@@ -754,10 +790,8 @@
         const ball = ballPaint[c.kind];
         if (!ball) {
           const facet = quiet ? 0 : Math.round(c.spin * 4 / Math.PI) & 7;
-          ctx.drawImage(chipImage(c, facet), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
-          if (!quiet && Math.abs(Math.sin(c.spin + pusherT * .76)) > .994) {
-            stroke(x - radius * .72, y - radius * .33, x - radius * .24, y - radius * .54, '#ffffe5d0', 1.6);
-          }
+          const tilt = Math.round(2 * progress + (1 - progress) * (.5 + 3 * Math.abs(Math.cos(progress * 5))));
+          ctx.drawImage(chipImage(c, facet, tilt, progress > .82), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
           continue;
         }
         const [light, shade, glyph] = ball;
@@ -810,9 +844,9 @@
           } else {
             const tilt = seconds * (7 + fall.vy / fall.radius);
             ctx.rotate(Math.atan2(fall.vx, 100) * seconds * 3);
-            ctx.scale(1, .16 + .84 * Math.abs(Math.cos(tilt)));
-            const facet = Math.round(fall.spin * 4 / Math.PI) & 7;
-            ctx.drawImage(chipImage(fall, facet),
+            const angle = Math.round(5 * Math.abs(Math.cos(tilt)));
+            const facet = Math.round((fall.spin + tilt * .74) * 4 / Math.PI) & 7;
+            ctx.drawImage(chipImage(fall, facet, angle),
               -radius * 1.17, -radius * .9, radius * 2.34, radius * 2.05);
           }
           ctx.restore();
