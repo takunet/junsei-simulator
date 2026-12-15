@@ -28,6 +28,12 @@
     let orbCount = 0, jpCount = 0, jpPool = 120, feverUntil = 0, dropTotal = 0;
     let slotQueue = 0, slotSpinUntil = 0, slotReels = ['🍒', '⭐', '🪙'], slotResult = '';
     let banner = '', bannerUntil = 0, autoDrop = false, holdTimer = null, autoTimer = null;
+    const stopHold = () => { clearInterval(holdTimer); holdTimer = null; };
+    const stopDrops = () => {
+      stopHold();
+      clearInterval(autoTimer);
+      autoTimer = null; autoDrop = false;
+    };
     const floaters = []; // {x,y,text,t0,col}
     const sparkles = [];
     const showBanner = (text) => { banner = text; bannerUntil = performance.now() + 2600; };
@@ -259,6 +265,7 @@
             const prize = Math.floor(sbScore / 12);
             gainMedals(prize, `🏁 スマートボール終了 ${sbScore}点 → +${prize}メダル！`);
             rpg.addDiary(`スマートボール ${sbScore}点 (+${prize}メダル)`);
+            render();
           }
         }
       }
@@ -271,7 +278,7 @@
         if (!n.hit && t - n.t > 0.22) { n.hit = -1; rhCombo = 0; rhJudge = 'MISS'; rhJudgeT = now; }
       }
       if (t > RH_LEN) {
-        rhPlaying = false; autoDrop = false; clearInterval(holdTimer); clearInterval(autoTimer);
+        rhPlaying = false;
         const prize = Math.floor(rhScore / 350);
         gainMedals(prize, `🎵 演奏終了！ SCORE ${rhScore.toLocaleString()} / MAX ${rhMaxCombo}コンボ → +${prize}メダル`);
         rpg.addDiary(`音ゲー SCORE ${rhScore} (+${prize}メダル)`);
@@ -317,9 +324,11 @@
         if (craneY <= 46) {
           if (cranePrize) {
             cranePrize.got = true;
-            gainMedals(25, `🧸 ${cranePrize.ico} GET！景品交換 +25メダル`);
+            craneMsg = `🧸 ${cranePrize.ico} GET！景品交換 +25メダル`;
+            gainMedals(25, craneMsg);
             cranePrize = null;
           }
+          msg = craneMsg;
           craneState = 'move';
           render();
         }
@@ -354,7 +363,8 @@
       if (ah.my >= 5 || ah.cpuScore >= 5) {
         ah.over = true; ahActive = false;
         const prize = ah.my >= 5 ? 45 : 10;
-        gainMedals(prize, ah.my >= 5 ? `🏆 エアホッケー勝利！ +${prize}メダル` : `🏒 敗北…参加賞 +${prize}メダル`);
+        const result = ah.my >= 5 ? '🏆 エアホッケー勝利！' : '🏒 敗北…参加賞';
+        gainMedals(prize, `${result} ${ah.my} - ${ah.cpuScore} / +${prize}メダル`);
         render();
       }
     };
@@ -658,49 +668,26 @@
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
       ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
     ];
-    function render() {
-      if (!bodyEl) return;
-      const controls = {
-        medal: `
-          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
-            <span>◀ 狙い</span><input type="range" id="gcAim" min="60" max="300" value="${Math.round(dropX)}" style="flex:1;"><span>▶</span>
-          </div>
-          <div class="mg-row2">
-            <button class="mg-btn gold" id="gcDrop" style="padding:14px 4px;font-size:14px;">🪙 長押しで投入</button>
-            <button class="mg-btn ${autoDrop ? 'green' : 'dark'}" id="gcAuto">🤖 オート ${autoDrop ? 'ON' : 'OFF'}</button>
-          </div>
-          <div style="font-size:10px;color:#cbd5e1;text-align:center;">盤面ドラッグでも狙える / 中央チェッカーでスロット抽選</div>`,
-        smart: `
-          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
-            <span>強さ</span><input type="range" id="gcPower" min="30" max="100" value="${Math.round(sbPower * 100)}" style="flex:1;">
-            <span id="gcPowerVal">${Math.round(sbPower * 100)}%</span>
-          </div>
-          <div class="mg-row2">
-            <button class="mg-btn gold" id="gcSbStart">🎯 10球スタート (-20)</button>
-            <button class="mg-btn green" id="gcSbLaunch" ${sbActive && sbLeft > 0 ? '' : 'disabled'}>🚀 発射！ (残${sbLeft})</button>
-          </div>`,
-        rhythm: `
-          <button class="mg-btn gold" id="gcRhStart" ${rhPlaying ? 'disabled' : ''}>🎵 演奏スタート (-20メダル / 32秒)</button>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-            ${['D', 'F', 'J', 'K'].map((k, i) => `<button class="mg-btn dark gcLaneBtn" data-lane="${i}" style="padding:13px 2px;font-size:15px;">${k}</button>`).join('')}
-          </div>`,
-        crane: `
-          <div class="mg-row3">
-            <button class="mg-btn cyan" id="gcCraneL">◀ 左</button>
-            <button class="mg-btn gold" id="gcCraneDrop">🧸 アーム落下 (-15)</button>
-            <button class="mg-btn cyan" id="gcCraneR">右 ▶</button>
-          </div>`,
-        air: `
-          <button class="mg-btn gold" id="gcAirStart">🏒 対戦スタート (-20メダル / 5点先取)</button>`
-      }[tab];
+    // Keep the canvas, selected button and live region mounted for the whole visit.
+    const messages = {
+      medal: msg, smart: '強さを調整して10球を発射。合計12点ごとにメダル1枚。',
+      rhythm: '判定ラインに合わせて D・F・J・K キーかボタンを押そう。',
+      crane: '左右で景品を狙ってアームを落とそう。獲得でメダル25枚。',
+      air: '自分のパドルをドラッグ、または盤面にフォーカスして矢印キーで操作。5点先取。'
+    };
+    const on = (id, fn) => {
+      const el = bodyEl.querySelector(id);
+      if (el) el.addEventListener('click', fn);
+    };
+    function mountCenter() {
       bodyEl.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
-          ${TABS.map(([id, label]) => `<button class="mg-btn ${tab === id ? 'gold' : 'dark'} gcTabBtn" data-tab="${id}" style="padding:7px 1px;font-size:10px;">${label}</button>`).join('')}
+        <div role="group" aria-label="ゲーム選択" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;">
+          ${TABS.map(([id, label]) => `<button class="mg-btn ${tab === id ? 'gold' : 'dark'} gcTabBtn" data-tab="${id}" aria-pressed="${tab === id}" style="padding:7px 1px;font-size:10px;">${label}</button>`).join('')}
         </div>
         <div class="mg-card" style="padding:6px 10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;">
-            <span style="color:#fde047;">🪙 ${r.medals.toLocaleString()} メダル</span>
-            <span style="color:#bae6fd;">財布 ¥${core.getSave().walletYen.toLocaleString()}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-size:12px;font-weight:900;">
+            <span id="gcMedals" style="color:var(--ui-gold-strong);"></span>
+            <span id="gcWallet" style="color:var(--ui-cyan);"></span>
           </div>
           <div class="mg-row2">
             <button class="mg-btn cyan" id="gcBuy">🪙 100メダル買う (-¥1,000)</button>
@@ -708,12 +695,18 @@
           </div>
         </div>
         <canvas id="centerCanvas" class="race-canvas" width="720" height="600"
-          style="height:300px;background:#0b0620;border-color:#a78bfa;touch-action:none;"></canvas>
-        <div class="race-log" id="gcMsg">${msg}</div>
-        <div style="display:flex;flex-direction:column;gap:6px;">${controls}</div>
+          aria-describedby="gcMsg" style="height:auto!important;min-height:0!important;aspect-ratio:6/5;max-width:420px;align-self:center;background:#0b0620;border-color:#a78bfa;"></canvas>
+        <div class="race-log" id="gcMsg" tabindex="-1" role="status" aria-live="polite" aria-atomic="true" style="line-height:1.5;overflow-wrap:anywhere;"></div>
+        <div id="gcControls" role="group" style="display:flex;flex-direction:column;gap:6px;"></div>
       `;
-      const on = (id, fn) => { const el = bodyEl.querySelector(id); if (el) el.addEventListener('click', fn); };
-      bodyEl.querySelectorAll('.gcTabBtn').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
+      bodyEl.querySelectorAll('.gcTabBtn').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.tab === tab) return;
+        stopDrops();
+        messages[tab] = msg;
+        tab = b.dataset.tab;
+        msg = messages[tab];
+        mountControls();
+      }));
       on('#gcBuy', () => {
         const cur = core.getSave();
         if (cur.walletYen < 1000) { msg = '💸 財布が足りない！'; render(); return; }
@@ -728,85 +721,17 @@
         msg = `🎁 ${sets * 10}メダル → ¥${(sets * 50).toLocaleString()} の景品と交換！`;
         core.persist(true); if (refreshFn) refreshFn(); render();
       });
-      // medal
-
-      const dropCoin = () => {
-        if (closed || tab !== 'medal' || dropCd > 0 || !spendMedals(1)) return;
-        dropCd = performance.now() < feverUntil ? 0.11 : 0.22;
-        dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 5;
-        coins.push({ x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0 });
-        if (core.sfx.cashCount) core.sfx.cashCount();
-        const m = bodyEl.querySelector('#gcMsg'); if (m) m.textContent = msg;
-        renderMedalCount();
-      };
-      const aim = bodyEl.querySelector('#gcAim');
-      if (aim) aim.addEventListener('input', () => { dropX = Number(aim.value); });
-      const dropBtn = bodyEl.querySelector('#gcDrop');
-      if (dropBtn) {
-        const startHold = (e) => {
-          e.preventDefault(); dropCoin();
-          clearInterval(holdTimer);
-          holdTimer = setInterval(dropCoin, 240);
-        };
-        const stopHold = () => clearInterval(holdTimer);
-        dropBtn.addEventListener('pointerdown', startHold);
-        dropBtn.addEventListener('pointerup', stopHold);
-        dropBtn.addEventListener('pointerleave', stopHold);
-        dropBtn.addEventListener('pointercancel', stopHold);
-      }
-      on('#gcAuto', () => {
-        autoDrop = !autoDrop;
-        clearInterval(autoTimer);
-        if (autoDrop) autoTimer = setInterval(() => { if (!closed && tab === 'medal') dropCoin(); }, 300);
-        render();
-      });
-      // smart ball
-      const power = bodyEl.querySelector('#gcPower');
-      if (power) power.addEventListener('input', () => {
-        sbPower = Number(power.value) / 100;
-        const v = bodyEl.querySelector('#gcPowerVal'); if (v) v.textContent = `${power.value}%`;
-      });
-      on('#gcSbStart', () => {
-        if (!spendMedals(20)) return;
-        sbLeft = 10; sbScore = 0; sbBalls = []; sbActive = true;
-        msg = '🎯 強さを決めて発射！100点ポケットを狙え'; render();
-      });
-      on('#gcSbLaunch', () => {
-        if (!sbActive || sbLeft <= 0) return;
-        sbLeft -= 1;
-        sbBalls.push({ x: 180 + rand(-26, 26), y: 52, vx: rand(-36, 36), vy: 40 + sbPower * 120 });
-        render();
-      });
-      // rhythm
-      on('#gcRhStart', () => {
-        if (rhPlaying || !spendMedals(20)) return;
-        makeChart(); rhScore = 0; rhCombo = 0; rhMaxCombo = 0; rhJudge = '';
-        rhPlaying = true; rhStart = performance.now() + 600;
-        msg = '🎵 スタート！判定ラインでタップ！'; render();
-      });
-      bodyEl.querySelectorAll('.gcLaneBtn').forEach(b => {
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); hitLane(Number(b.dataset.lane)); });
-      });
-      // crane
-      on('#gcCraneL', () => { if (craneState === 'move') craneX = clamp(craneX - 26, 48, 312); });
-      on('#gcCraneR', () => { if (craneState === 'move') craneX = clamp(craneX + 26, 48, 312); });
-      on('#gcCraneDrop', () => {
-        if (craneState !== 'move') return;
-        if (plush.every(p => p.got)) {
-          plush.forEach((p, i) => { p.got = false; p.x = 52 + i * 43; p.y = 252 + (i % 2) * 18; });
-          craneMsg = '🧸 景品を補充したよ！'; msg = craneMsg; render(); return;
-        }
-        if (!spendMedals(15)) return;
-        craneState = 'drop'; craneMsg = '🧸 アーム降下中…'; render();
-      });
-      // air hockey
-      on('#gcAirStart', () => {
-        if (!spendMedals(20)) return;
-        resetAirHockey(); ahActive = true; msg = '🏒 対戦開始！ドラッグで守って攻めろ'; render();
-      });
       // canvas pointer: medal drop position / rhythm lanes / air hockey paddle
       const cvs = bodyEl.querySelector('#centerCanvas');
       if (cvs) {
+        cvs.addEventListener('keydown', e => {
+          if (tab !== 'air' || !ahActive) return;
+          const delta = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
+          if (!delta) return;
+          e.preventDefault();
+          ah.me.x = clamp(ah.me.x + delta[0], 45, 315);
+          ah.me.y = clamp(ah.me.y + delta[1], 168, 272);
+        });
         const toLocal = (e) => {
           const rect = cvs.getBoundingClientRect();
           return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
@@ -831,10 +756,186 @@
         });
       }
     }
+    function mountControls() {
+      const label = TABS.find(([id]) => id === tab)[1];
+      bodyEl.querySelectorAll('.gcTabBtn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('gold', active);
+        b.classList.toggle('dark', !active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      const canvas = bodyEl.querySelector('#centerCanvas');
+      canvas.setAttribute('aria-label', tab === 'air' ? 'ホッケー盤面・矢印キーで移動' : label + 'の盤面');
+      canvas.setAttribute('role', tab === 'air' ? 'group' : 'img');
+      canvas.tabIndex = tab === 'air' ? 0 : -1;
+      canvas.style.touchAction = ['medal', 'rhythm', 'air'].includes(tab) ? 'none' : 'pan-y';
+      const controls = {
+        medal: `
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
+            <span>◀ 狙い</span><input type="range" id="gcAim" aria-label="メダル投入位置" min="60" max="300" value="${Math.round(dropX)}" style="flex:1;min-width:0;min-height:44px;"><span>▶</span>
+          </div>
+          <div class="mg-row2">
+            <button class="mg-btn gold" id="gcDrop" style="padding:14px 4px;font-size:14px;">🪙 1枚投入（長押しで連続）</button>
+            <button class="mg-btn dark" id="gcAuto" aria-label="オート投入"></button>
+          </div>
+          <div style="font-size:10px;color:#cbd5e1;text-align:center;">盤面ドラッグでも狙える / 中央チェッカーでスロット抽選</div>`,
+        smart: `
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
+            <span>強さ</span><input type="range" id="gcPower" aria-label="発射の強さ" min="30" max="100" value="${Math.round(sbPower * 100)}" style="flex:1;min-width:0;min-height:44px;">
+            <span id="gcPowerVal">${Math.round(sbPower * 100)}%</span>
+          </div>
+          <div class="mg-row2">
+            <button class="mg-btn gold" id="gcSbStart">🎯 10球スタート (-20)</button>
+            <button class="mg-btn green" id="gcSbLaunch"></button>
+          </div>`,
+        rhythm: `
+          <button class="mg-btn gold" id="gcRhStart">🎵 演奏スタート (-20メダル / 32秒)</button>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+            ${['D', 'F', 'J', 'K'].map((k, i) => `<button class="mg-btn dark gcLaneBtn" data-lane="${i}" style="padding:13px 2px;font-size:15px;">${k}</button>`).join('')}
+          </div>`,
+        crane: `
+          <div class="mg-row3" style="grid-template-columns:1fr 1.8fr 1fr;">
+            <button class="mg-btn cyan" id="gcCraneL">◀ 左</button>
+            <button class="mg-btn gold" id="gcCraneDrop">🧸 アーム落下 (-15)</button>
+            <button class="mg-btn cyan" id="gcCraneR">右 ▶</button>
+          </div>`,
+        air: `
+          <button class="mg-btn gold" id="gcAirStart">🏒 対戦スタート (-20メダル / 5点先取)</button>`
+      }[tab];
+      const panel = bodyEl.querySelector('#gcControls');
+      panel.setAttribute('aria-label', label + 'の操作');
+      panel.innerHTML = controls;
+      panel.querySelectorAll('button').forEach(b => { b.style.minHeight = '48px'; });
+      render();
+
+      // Pointer actions fire on press for low latency. Keyboard and assistive
+      // activation dispatch a click with detail zero; never count both.
+      const onActivate = (button, action) => button.addEventListener('click', e => {
+        if (e.detail === 0) action();
+      });
+      // medal
+      const dropCoin = () => {
+        if (closed || tab !== 'medal' || dropCd > 0) return;
+        if (r.medals < 1) stopDrops();
+        if (!spendMedals(1)) return;
+        dropCd = performance.now() < feverUntil ? 0.11 : 0.22;
+        dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 5;
+        coins.push({ x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0 });
+        if (core.sfx.cashCount) core.sfx.cashCount();
+        renderMedalCount();
+      };
+      const aim = bodyEl.querySelector('#gcAim');
+      if (aim) aim.addEventListener('input', () => { dropX = Number(aim.value); });
+      const dropBtn = bodyEl.querySelector('#gcDrop');
+      if (dropBtn) {
+        const startHold = (e) => {
+          if (e.button !== 0) return;
+          e.preventDefault();
+          stopHold();
+          holdTimer = setInterval(dropCoin, 240);
+          dropCoin();
+        };
+        onActivate(dropBtn, dropCoin);
+        dropBtn.addEventListener('pointerdown', startHold);
+        dropBtn.addEventListener('pointerup', stopHold);
+        dropBtn.addEventListener('pointerleave', stopHold);
+        dropBtn.addEventListener('pointercancel', stopHold);
+      }
+      on('#gcAuto', () => {
+        autoDrop = !autoDrop;
+        clearInterval(autoTimer);
+        if (autoDrop) autoTimer = setInterval(() => { if (!closed && tab === 'medal') dropCoin(); }, 300);
+        render();
+      });
+      // smart ball
+      const power = bodyEl.querySelector('#gcPower');
+      if (power) power.addEventListener('input', () => {
+        sbPower = Number(power.value) / 100;
+        const v = bodyEl.querySelector('#gcPowerVal'); if (v) v.textContent = `${power.value}%`;
+      });
+      on('#gcSbStart', () => {
+        if (sbActive || !spendMedals(20)) return;
+        sbLeft = 10; sbScore = 0; sbBalls = []; sbActive = true;
+        msg = '🎯 強さを決めて発射！100点ポケットを狙え'; render();
+      });
+      on('#gcSbLaunch', () => {
+        if (!sbActive || sbLeft <= 0) return;
+        sbLeft -= 1;
+        sbBalls.push({ x: 180 + rand(-26, 26), y: 52, vx: rand(-36, 36), vy: 40 + sbPower * 120 });
+        render();
+      });
+      // rhythm
+      on('#gcRhStart', () => {
+        if (rhPlaying || !spendMedals(20)) return;
+        makeChart(); rhScore = 0; rhCombo = 0; rhMaxCombo = 0; rhJudge = '';
+        rhPlaying = true; rhStart = performance.now() + 600;
+        msg = '🎵 スタート！判定ラインでタップ！'; render();
+      });
+      bodyEl.querySelectorAll('.gcLaneBtn').forEach(b => {
+        const hit = () => hitLane(Number(b.dataset.lane));
+        onActivate(b, hit);
+        b.addEventListener('pointerdown', e => { if (e.button === 0) { e.preventDefault(); hit(); } });
+      });
+      // crane
+      on('#gcCraneL', () => { if (craneState === 'move') craneX = clamp(craneX - 26, 48, 312); });
+      on('#gcCraneR', () => { if (craneState === 'move') craneX = clamp(craneX + 26, 48, 312); });
+      on('#gcCraneDrop', () => {
+        if (craneState !== 'move') return;
+        if (plush.every(p => p.got)) {
+          plush.forEach((p, i) => { p.got = false; p.x = 52 + i * 43; p.y = 252 + (i % 2) * 18; });
+          craneMsg = '🧸 景品を補充したよ！'; msg = craneMsg; render(); return;
+        }
+        if (!spendMedals(15)) return;
+        craneState = 'drop'; msg = craneMsg = '🧸 アーム降下中…'; render();
+      });
+      // air hockey
+      on('#gcAirStart', () => {
+        if (ahActive || !spendMedals(20)) return;
+        resetAirHockey(); ahActive = true; msg = '🏒 対戦開始！ドラッグで守って攻めろ'; render();
+      });
+    }
+    // Only change state in place so keyboard focus and live announcements survive.
+    function render() {
+      renderMedalCount();
+      bodyEl.querySelector('#gcWallet').textContent = '財布 ¥' + core.getSave().walletYen.toLocaleString();
+      const status = bodyEl.querySelector('#gcMsg');
+      if (status.textContent !== msg) status.textContent = msg;
+      const focused = document.activeElement;
+      let next = null;
+      if (tab === 'medal') {
+        const auto = bodyEl.querySelector('#gcAuto');
+        auto.setAttribute('aria-pressed', String(autoDrop));
+        auto.classList.toggle('green', autoDrop);
+        auto.classList.toggle('dark', !autoDrop);
+        auto.textContent = '🤖 オート ' + (autoDrop ? 'ON' : 'OFF');
+      } else if (tab === 'smart') {
+        const start = bodyEl.querySelector('#gcSbStart');
+        const launch = bodyEl.querySelector('#gcSbLaunch');
+        start.disabled = sbActive;
+        launch.disabled = !sbActive || sbLeft <= 0;
+        launch.textContent = sbActive && !sbLeft ? '集計中…' : '🚀 発射！ (残' + sbLeft + ')';
+        if (focused === start && sbActive) next = launch;
+        if (focused === launch && launch.disabled) next = status;
+      } else if (tab === 'rhythm') {
+        const start = bodyEl.querySelector('#gcRhStart');
+        start.disabled = rhPlaying;
+        if (focused === start && rhPlaying) next = bodyEl.querySelector('.gcLaneBtn');
+      } else if (tab === 'crane') {
+        bodyEl.querySelectorAll('#gcControls button').forEach(b => { b.disabled = craneState !== 'move'; });
+        if (focused.id === 'gcCraneDrop' && craneState !== 'move') next = status;
+      } else if (tab === 'air') {
+        const start = bodyEl.querySelector('#gcAirStart');
+        start.disabled = ahActive;
+        if (focused === start && ahActive) next = bodyEl.querySelector('#centerCanvas');
+      }
+      if (next) next.focus();
+    }
+
     function renderMedalCount() {
       // light-touch count refresh without rebuilding the canvas
-      const el = bodyEl && bodyEl.querySelector('.mg-card span');
-      if (el) el.textContent = `🪙 ${r.medals.toLocaleString()} メダル`;
+      const el = bodyEl.querySelector('#gcMedals');
+      const count = `🪙 ${r.medals.toLocaleString()} メダル`;
+      if (el.textContent !== count) el.textContent = count;
     }
 
     const keyHandler = (e) => {
@@ -843,10 +944,12 @@
       if (lane != null) hitLane(lane);
     };
     window.addEventListener('keydown', keyHandler);
+    window.addEventListener('blur', stopHold);
 
     rpg.openSubView('🕹️ ドパミンゲームセンター', (body, refreshMeta) => {
       bodyEl = body; refreshFn = refreshMeta;
-      render();
+      mountCenter();
+      mountControls();
       lastT = performance.now();
       const loop = (now) => {
         const dt = Math.min(0.033, (now - lastT) / 1000);
@@ -874,6 +977,8 @@
       closed = true;
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('keydown', keyHandler);
+      window.removeEventListener('blur', stopHold);
+      stopDrops();
       rhPlaying = false;
       core.persist(true);
       if (played) {
