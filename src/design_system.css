@@ -951,6 +951,18 @@
   min-width: 0;
   width: 100%;
 }
+#rpgSubView .casino-rate-options {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+#rpgSubView .casino-rate-options .mg-btn {
+  min-width: 0;
+  min-height: 44px;
+  padding: 6px 3px;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
 #rpgSubView #casinoTable {
   gap: 10px;
   padding: 12px;
@@ -1059,6 +1071,7 @@
     padding: 6px 3px;
     font-size: clamp(9px, 2.9vw, 10.5px);
   }
+  #rpgSubView .casino-rate-options { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   #rpgSubView #casinoTable { padding: 9px; gap: 8px; }
   #rpgSubView .casino-hand-section { padding: 6px; gap: 5px; }
   #rpgSubView .casino-hand-label { font-size: 10.5px; }
