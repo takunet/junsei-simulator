@@ -30,6 +30,9 @@ const builder = fs.readFileSync(path.join(root, 'src', 'build.js'), 'utf8');
 check('design system stylesheet exists', design.includes('--ui-surface-raised') && design.includes('.rpg-nav-btn'));
 check('design system is bundled', builder.includes("design_system.css") && a.includes('--ui-surface-raised'));
 check('responsive UI tokens', design.includes('@media (max-width: 380px)') && design.includes('prefers-reduced-motion'));
+check('grouped settings UI', a.includes('MACHINE & ECONOMY') && a.includes('CONTROLS & VISUALS') && a.includes('settings-group'));
+check('settings interpolation is active', !a.includes('\\${saveData.settings.autoRightRush'));
+
 
 
 check('no duplicate END 1 label', !/END 1[^0-9]/.test(a.split('EXTRA_ENDINGS')[1] || ''));
