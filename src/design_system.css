@@ -801,3 +801,128 @@
     animation: none !important;
   }
 }
+
+
+/* Race betting UX: clear selection states, accessible controls and compact mobile grids. */
+.race-screen-layout,
+.race-screen-layout .pc-split-main,
+.race-screen-layout .pc-split-side,
+.race-screen-layout #horseBetCard,
+.race-screen-layout #boatBetCard {
+  min-width: 0;
+  max-width: 100%;
+}
+.race-screen-layout .race-bet-tab {
+  min-width: 0;
+  min-height: 44px;
+  line-height: 1.25;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.race-screen-layout .race-ctrl-pill {
+  min-height: 44px;
+  padding: 6px 9px;
+}
+.race-screen-layout .race-stake-options > button {
+  min-height: 44px;
+}
+.race-screen-layout #horseStartBtn,
+.race-screen-layout #boatStartBtn {
+  min-height: 56px;
+  line-height: 1.35;
+}
+.race-screen-layout .race-ticket-summary {
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  line-height: 1.4;
+}
+.race-screen-layout .race-ticket-summary > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.race-screen-layout .racer-row {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 6px 7px;
+  color: #e2e8f0;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.race-screen-layout .racer-row:focus-visible,
+.race-screen-layout .race-bet-tab:focus-visible,
+.race-screen-layout .race-ctrl-pill:focus-visible {
+  outline: 3px solid #fde047;
+  outline-offset: 2px;
+}
+.race-screen-layout .racer-row[aria-pressed="true"] {
+  border-color: #fde047;
+}
+.race-screen-layout .race-yaji-btn {
+  min-height: 44px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.race-screen-layout .race-yaji-input {
+  min-width: 0;
+  min-height: 44px;
+}
+.race-screen-layout #hSendYajiBtn,
+.race-screen-layout #bSendYajiBtn {
+  min-height: 44px;
+}
+
+@media (max-width: 560px) {
+  .race-screen-layout .boat-bet-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .race-screen-layout .race-stake-options {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  }
+  .race-screen-layout .race-ctrl-bar {
+    top: 38px;
+    left: 6px;
+    right: 6px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .race-screen-layout .race-ctrl-pill {
+    min-height: 44px;
+    font-size: 10px;
+  }
+  .race-screen-layout #horseDistHud,
+  .race-screen-layout #boatPhaseHud {
+    max-width: calc(100% - 12px);
+  }
+  .race-screen-layout .race-minimap {
+    width: 78px;
+    height: 44px;
+  }
+  .race-screen-layout .race-live-ranks {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .race-screen-layout .race-ticket-summary {
+    align-items: flex-start !important;
+  }
+  .race-screen-layout .race-yaji-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 380px) {
+  .race-screen-layout .race-bet-tab {
+    padding: 6px 3px;
+    font-size: 9.5px;
+  }
+  .race-screen-layout .racer-row {
+    gap: 3px;
+    padding: 6px 5px;
+  }
+  .race-screen-layout .race-ticket-summary {
+    font-size: 10px !important;
+  }
+}
