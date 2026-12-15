@@ -5080,7 +5080,13 @@
         { key: 'rushBgm', label: '🎵 RUSH / LT BGM', test: () => { sfx.setBgm('lt'); setTimeout(() => { if (!game.inRush) sfx.setBgm('none'); }, 2200); } },
         { key: 'bonusBgm', label: '🎉 BONUS消化 BGM', test: () => { sfx.setBgm('bonus'); setTimeout(() => { if (game.reelState !== 'bonus_rounds') sfx.setBgm('none'); }, 2200); } }
       ];
-      audioCard.innerHTML = `<div style="font-size:13px;font-weight:900;color:var(--gold);margin-bottom:4px;">🎧 スタジオ音源 ＆ フリー音源読込 (IndexedDB)</div><div class="guide-note" style="margin-bottom:6px;">効果音ラボ・魔王魂・DOVA-SYNDROME等のフリー音源(.mp3/.wav)を端末から読み込みローカル保存できます。</div>`;
+      audioCard.innerHTML = `
+        <header class="settings-card-heading">
+          <span class="settings-group-kicker">SOUND LIBRARY</span>
+          <div class="settings-group-title">🎧 音源スタジオ</div>
+          <div class="settings-group-description">内蔵音源の試聴や、端末内のフリー音源(.mp3/.wav)への差し替えができます。</div>
+        </header>
+      `;
       slots.forEach(sl => {
         const loadedName = sfx.customNames[sl.key];
         const row = document.createElement('div'); row.className = 'setting-row';
