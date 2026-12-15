@@ -3917,8 +3917,8 @@
           ` : `
             <div class="mg-card">
               <div style="font-size:11px;font-weight:800;color:#fda4af;">賭け金レート選択</div>
-              <div class="mg-row4">
-                ${[5000, 10000, 30000, 100000].map(v => `<button class="mg-btn ${betYen === v ? 'gold' : 'dark'} casBetBtn" data-v="${v}" aria-pressed="${betYen === v}" ${lockTabs ? 'disabled' : ''}>¥${v / 1000}k</button>`).join('')}
+              <div class="mg-row4 casino-rate-options" role="group" aria-label="賭け金レート選択">
+                ${[1000, 5000, 10000, 30000, 100000].map(v => `<button class="mg-btn ${betYen === v ? 'gold' : 'dark'} casBetBtn" data-v="${v}" aria-pressed="${betYen === v}" ${lockTabs ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
               </div>
             </div>
             <div class="casino-table" id="casinoTable"></div>
