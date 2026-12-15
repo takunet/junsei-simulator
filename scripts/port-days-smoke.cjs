@@ -140,7 +140,7 @@ const fs = require('node:fs');
     await p.reload();
     await hit('titleContinueBtn');
     assert.deepEqual(await state(),snapshot,'autosave retains room, purchases, meal and contacts');
-    for (const id of ['navWarpBtn','locHalows','port-aisle']) await hit(id);
+    for (const id of ['navWarpBtn','locHalows','junMarketWork','port-aisle']) await hit(id);
     await p.waitForSelector('#port-work');
     for (const [width,height] of [[320,640],[360,800],[390,844],[430,932],[768,1024],[1365,900]]) {
       await p.setViewportSize({width,height});
