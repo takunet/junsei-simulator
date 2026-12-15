@@ -43,7 +43,11 @@
   }
   function glow(c,x,y,r,col){
     const g=c.createRadialGradient(x,y,0,x,y,r);
-    g.addColorStop(0,col);g.addColorStop(1,'transparent');
+    const rgbStem=col.slice(0,7), alpha=parseInt(col.slice(7,9)||'ff',16);
+    g.addColorStop(0,col);
+    g.addColorStop(.42,rgbStem+Math.round(alpha*.32).toString(16).padStart(2,'0'));
+    g.addColorStop(.77,rgbStem+Math.round(alpha*.057).toString(16).padStart(2,'0'));
+    g.addColorStop(1,rgbStem+'00');
     c.fillStyle=g;c.fillRect(x-r,y-r,2*r,2*r);
   }
 
@@ -599,7 +603,7 @@
       // Motion used for particles is visual only; player logic supplies the
       // phase. Keep elapsed bounded across resumed tabs or a delayed frame.
       const t=reduced?0:clock;
-      phaseAge=reduced?Infinity:Math.min((now-activeAt)*.001,3);
+      phaseAge=reduced?3:clamp((now-activeAt)*.001,0,3);
       if(!reduced||waterStale){
         if(water)water.draw(t,active.width,active.height,w/h,p,wet,sun,maxSea>650);
         else fallbackWater(alt,w,h,t,p,wet,sun);
