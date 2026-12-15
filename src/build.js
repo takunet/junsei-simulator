@@ -236,12 +236,12 @@ const rpgMarkup = `
 </div>
 
 <!-- FULL-SCREEN SUB-ACTIVITY VIEW -->
-<div class="rpg-subview" id="rpgSubView" role="dialog" aria-modal="true">
+<div class="rpg-subview" id="rpgSubView" role="dialog" aria-modal="true" aria-labelledby="subViewTitle">
   <header class="sub-header">
-    <div class="sub-title font-pop" id="subViewTitle">施設</div>
-    <div style="display:flex;align-items:center;gap:6px;">
-      <span class="sub-meta" id="subViewMeta">¥3,500</span>
-      <button class="sub-back-btn" id="subViewBackBtn">🗺️ 街へ戻る</button>
+    <div class="sub-title font-pop" id="subViewTitle" role="heading" aria-level="1" tabindex="-1">施設</div>
+    <div class="sub-header-actions" style="display:flex;align-items:center;gap:6px;">
+      <span class="sub-meta" id="subViewMeta" aria-label="所持金">¥3,500</span>
+      <button class="sub-back-btn" id="subViewBackBtn" type="button">🗺️ 街へ戻る</button>
     </div>
   </header>
   <div id="subGuideSlot"></div>
