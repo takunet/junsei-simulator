@@ -118,3 +118,30 @@ The first individual-game screen pass targets the S-series slot cabinet.
 
 The probability tables, payouts, reel-stop ordering, audio, and animated
 cabinet loop are intentionally unchanged in this UX-only batch.
+
+## Horse and boat race UX pass
+
+This batch improves the pre-race selection and live-control surface for both
+race facilities without changing race sampling, odds, payouts, race timing,
+boat / horse movement, or finish settlement.
+
+- Runner / lane choices are native buttons with pressed state, clear group
+  names, keyboard activation, and focus restoration after the selection list
+  rerenders.
+- Ticket types and stake amounts expose selected state; the ticket / payout
+  preview is announced when the selection changes.
+- Voice, camera, and speed controls have explicit names; voice on/off state
+  stays synchronized for assistive technology.
+- The live race log is a polite status region, while high-frequency telemetry
+  is not exposed as a live announcement stream.
+- Mobile ticket controls use a three-column layout, improving the five-ticket
+  boat-race menu; stakes also reflow to three columns on narrow screens.
+- Touch targets for ticket choices, stake buttons, race start, race HUD, and
+  spectator reactions are raised to at least 44px where applicable.
+- Browser tests open real horse and boat facilities at 360px and 320px, verify
+  all runners / lanes and ticket types remain available, check no horizontal
+  overflow and minimum hit areas, and select runners with the keyboard.
+- Tests do not start a race or spend in-game money.
+
+This is a usability/accessibility pass; visual baselines, full race-result
+regressions, and physical-device testing remain later tasks.
