@@ -12636,9 +12636,16 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       style={...look};
       current=wardrobe(style);
     }
-    const calm=mild(), time=state.time;
+    const calm=mild(),time=Number.isFinite(state.time)?state.time:0;
     const {junX:x,junZ:z,heading}=state;
-    if(!gait.has(state))gait.set(state,{x,z,time,yaw:heading,phase:0,stride:0,run:0});
+    if(!gait.has(state)) {
+      // A caller may supply one snapshot per frame. Seed its first pose
+      // from the legacy phase; persistent actors then use travelled distance.
+      const walking=state.walking&&Number.isFinite(state.walkPhase);
+      const turns=walking?state.walkPhase*12/(2*PI)*(calm?.79:1):0;
+      gait.set(state,{x,z,time,yaw:heading,phase:(turns%1+1)%1,
+        stride:walking?(calm?.43:.92):0,run:walking&&state.sprinting?1:0});
+    }
     const g=gait.get(state), dt=min(.07,max(0,time-g.time));
     const travel=Math.hypot(x-g.x,z-g.z), reset=travel>2.5||time<g.time;
     const speed=reset||!dt?0:travel/dt;
