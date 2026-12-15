@@ -426,8 +426,7 @@ const server = http.createServer((req, res) => {
     assert.equal(poker360.statusLive, 'polite', 'poker result announcements should be polite');
     assert.equal(poker360.canvasRole, 'img', '3D poker canvas should have an accessible description');
 
-    await page.locator('#casTabBj').focus();
-    await page.keyboard.press('Enter');
+    await page.locator('#casTabBj').press('Enter');
     await page.waitForFunction(() => document.querySelector('#casTabBj')?.getAttribute('aria-pressed') === 'true');
     const blackjack360 = await page.evaluate(() => {
       const body = document.querySelector('#subViewBody');
@@ -435,6 +434,7 @@ const server = http.createServer((req, res) => {
       return {
         bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
         selectedTabs: Array.from(document.querySelectorAll('.casino-game-tab')).filter(el => el.getAttribute('aria-pressed') === 'true').length,
+        activeTabFocused: document.activeElement?.id === 'casTabBj',
         deal: document.querySelector('#bjDealBtn')?.getBoundingClientRect().toJSON(),
         targetSizes: targets.map(el => {
           const r = el.getBoundingClientRect();
@@ -446,6 +446,7 @@ const server = http.createServer((req, res) => {
       };
     });
     assert.equal(blackjack360.selectedTabs, 1, 'keyboard activation should update the active casino tab');
+    assert.equal(blackjack360.activeTabFocused, true, 'keyboard casino tab activation should retain focus on the selected tab');
     assert.ok(blackjack360.bodyScrollWidth <= blackjack360.bodyWidth + 2, 'blackjack should fit at 360px');
     assert.ok(blackjack360.deal.height >= 44, 'blackjack deal action should meet the touch target');
     assert.ok(blackjack360.targetSizes.every(t => t.width >= 44 && t.height >= 44), 'blackjack rate controls should be touch friendly');
@@ -663,7 +664,7 @@ const server = http.createServer((req, res) => {
     assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
 
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard state, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
+    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard activation and focus retention, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;
