@@ -583,22 +583,22 @@
     rpg.openSubView(`🍒 NIKKO十日市店 ${mach.no}番台 S大工の順源${isEv7 ? ' 🔥7の日' : ''}`, (body, refreshMeta) => {
       const initWallet = core.getSave().walletYen || 0;
       body.innerHTML = `
-        <div class="pc-split-layout">
+        <div class="pc-split-layout slot-screen-layout">
           <div class="pc-split-main">
             <div class="slot-cabinet" id="slotCabEl" style="gap:6px;padding:8px;position:relative;overflow:hidden;">
               <!-- 台上部オーバーヘッドデータカウンター (タップで詳細スランプ・履歴展開) -->
-              <div id="slotTopDataBar" role="button" tabindex="0" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #ffd24c;border-radius:9px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;">
+              <div id="slotTopDataBar" role="button" tabindex="0" aria-expanded="false" aria-controls="slotTopDataDetail" aria-label="台データの詳細を表示" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #ffd24c;border-radius:9px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
+                <div class="slot-top-data-heading" style="display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;">
                   <span style="font-size:9.5px;font-weight:900;color:#fde047;">📊 NIKKO十日市店 ${mach.no}番台｜S大工の順源</span>
                   <span id="slotTopDataCaret" style="font-size:9px;font-weight:900;color:#7dd3fc;">データ詳細 ▼</span>
                 </div>
-                <div style="display:grid;grid-template-columns:1.1fr 1.15fr 1fr auto;gap:4px;align-items:center;font-size:9.5px;font-weight:900;text-align:center;">
+                <div class="slot-top-data-metrics" style="display:grid;grid-template-columns:1.1fr 1.15fr 1fr auto;gap:4px;align-items:center;font-size:9.5px;font-weight:900;text-align:center;">
                   <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:#38bdf8;" id="slotDataG">${gSinceHit}G / 天井777</div>
                   <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:#fda4af;" id="slotDataHit">B:${bigCnt} R:${regCnt} AT:${atCnt}</div>
                   <div style="background:rgba(0,0,0,0.5);border-radius:5px;padding:2px 3px;color:${netMedals >= 0 ? '#5ef29d' : '#fda4af'};" id="slotDataDiff">${netMedals >= 0 ? '+' : ''}${netMedals}枚</div>
                   <canvas id="slotMiniSlump" width="54" height="18" style="border-radius:4px;border:1px solid #334155;background:#040712;display:block;"></canvas>
                 </div>
-                <div id="slotTopDataDetail" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.35);">
+                <div id="slotTopDataDetail" aria-hidden="true" style="display:none;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(148,163,184,0.35);">
                   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:5px;font-size:9.5px;text-align:center;" id="slotTopDataStats"></div>
                   <canvas id="slotTopSlumpCvs" width="310" height="66" style="width:100%;height:66px;border-radius:6px;border:1px solid #475569;background:#040712;display:block;"></canvas>
                 </div>
@@ -613,12 +613,12 @@
 
               <!-- 上部演出LCDモニター -->
               <div style="position:relative;">
-                <canvas id="slotLcdCanvas" width="330" height="98" style="width:100%;height:98px;border-radius:10px;background:#050816;border:2px solid #f59e0b;display:block;"></canvas>
+                <canvas id="slotLcdCanvas" width="330" height="98" aria-hidden="true" style="width:100%;height:98px;border-radius:10px;background:#050816;border:2px solid #f59e0b;display:block;"></canvas>
                 <div id="slotCutinHost" style="position:absolute;inset:0;pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;"></div>
               </div>
 
               <!-- 3D円筒ドラムリール -->
-              <canvas id="slot3dCanvas" width="330" height="126" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
+              <canvas id="slot3dCanvas" width="330" height="126" role="img" aria-label="3つの回転リール。回転中はタップで左から順番に停止できます。" aria-describedby="slotMsg" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
 
               <!-- 7セグメントLED & BETランプバー -->
               <div class="slot-bet-led-bar">
@@ -638,7 +638,7 @@
                     <span class="slot-seg-val pay" id="slotPaySeg">00</span>
                   </div>
                 </div>
-                <div id="slotMsg" style="font-size:10px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① サンドにお札投入 → ② レバーON!!</div>
+                <div id="slotMsg" role="status" aria-live="polite" aria-atomic="true" style="font-size:10px;font-weight:900;text-align:right;color:#fde68a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;">① サンドにお札投入 → ② レバーON!!</div>
               </div>
 
               <!-- 実機パチスロ筐体操作盤: 左=MAX BET / 中左=赤玉レバー / 右=丸型凹み3連ストップボタン -->
@@ -658,9 +658,9 @@
                     <span class="slot-lever-tag" id="sLeverLbl">レバーON</span>
                   </button>
                   <div class="slot-stop-deck">
-                    <button class="slot-stop-btn" id="sStop0" type="button" disabled><span>左</span><small>STOP</small></button>
-                    <button class="slot-stop-btn" id="sStop1" type="button" disabled><span>中</span><small>STOP</small></button>
-                    <button class="slot-stop-btn" id="sStop2" type="button" disabled><span>右</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop0" type="button" aria-label="左リールを停止" disabled><span>左</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop1" type="button" aria-label="中リールを停止" disabled><span>中</span><small>STOP</small></button>
+                    <button class="slot-stop-btn" id="sStop2" type="button" aria-label="右リールを停止" disabled><span>右</span><small>STOP</small></button>
                   </div>
                 </div>
                 <div class="slot-hw-subbar">
@@ -674,7 +674,7 @@
 
           <div class="pc-split-side">
             <!-- NIKKO十日市店 紙幣識別サンドユニット (お札吸引演出!) -->
-            <div class="slot-sand-unit need-cash" id="slotSandUnit">
+            <section class="slot-sand-unit need-cash" id="slotSandUnit" role="group" aria-label="紙幣投入ユニット">
               <div class="sand-head-row">
                 <span class="sand-brand-tag"><span class="sand-led-dot"></span>NIKKO 紙幣識別サンド (46枚貸)</span>
                 <span style="font-size:9px;font-weight:900;color:#64748b;">5.6枚交換</span>
@@ -708,10 +708,10 @@
                 <button class="sand-insert-btn b5k" id="sBuy5kBtn" type="button">💵 ¥5,000<small>+230枚一括</small></button>
                 <button class="sand-insert-btn b10k" id="sBuy10kBtn" type="button">💰 ¥10,000<small>+460枚諭吉</small></button>
               </div>
-            </div>
+            </section>
 
             <!-- 操作ガイド & 台パン・ゴト -->
-            <div class="mg-card" style="gap:7px;padding:9px;">
+            <div class="mg-card" id="slotRulesCard" style="gap:7px;padding:9px;">
               <div class="pc-hotkey-bar" style="margin-top:0;">
                 <span><kbd>B</kbd> MAX BET</span>
                 <span><kbd>Space</kbd>/<kbd>W</kbd> レバーON</span>
@@ -768,7 +768,12 @@
         if (mini && Array.isArray(mach.slump)) drawSlumpSparkline(mini, mach.slump, false);
         const detail = document.getElementById('slotTopDataDetail');
         const caret = document.getElementById('slotTopDataCaret');
-        if (detail) detail.style.display = slotTopDataOpen ? 'block' : 'none';
+        const dataToggle = document.getElementById('slotTopDataBar');
+        if (detail) {
+          detail.style.display = slotTopDataOpen ? 'block' : 'none';
+          detail.setAttribute('aria-hidden', String(!slotTopDataOpen));
+        }
+        if (dataToggle) dataToggle.setAttribute('aria-expanded', String(slotTopDataOpen));
         if (caret) caret.textContent = slotTopDataOpen ? '閉じる ▲' : 'データ詳細 ▼';
         if (!slotTopDataOpen) return;
         const statsEl = document.getElementById('slotTopDataStats');
