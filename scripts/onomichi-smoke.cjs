@@ -21,7 +21,7 @@ const { chromium } = require('playwright');
     await shot('title');
     await tap('titleNewGameBtn');await tap('wakeUpStartBtn');
     await page.locator('#homeQuay').waitFor();await shot('flat');
-    await tap('homeQuay');await page.locator('#castLine').waitFor();await shot('sea');
+    await tap('homeQuay');await page.locator('#quayFishing').waitFor();await page.locator('#quayQuick summary').tap();await page.locator('#castLine').waitFor();await shot('sea');
     await page.clock.install();
     await page.clock.pauseAt(new Date(Date.now()+1500));
     for(let i=0;i<2;i++){

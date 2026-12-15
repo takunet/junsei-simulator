@@ -45,6 +45,7 @@ jobs:
           node scripts/checker.cjs
           node scripts/avatar-mesh.cjs
           node scripts/town-render-quality.cjs
+          node scripts/onomichi-fishing.cjs
 
       - name: Run offline browser regressions
         run: |
@@ -66,3 +67,4 @@ jobs:
           node scripts/life-world-smoke.cjs
           node scripts/free-life-smoke.cjs
           node scripts/onomichi-phone-tools.cjs
+          node scripts/shore-fishing-smoke.cjs
