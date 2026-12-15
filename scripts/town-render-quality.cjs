@@ -5,7 +5,7 @@ const vm = require('node:vm');
 const window = { devicePixelRatio: 1 };
 const engine = fs.readFileSync(require.resolve('../src/engine_3d.js'), 'utf8');
 assert.match(engine, /window\.__JUN_3D = \{/);
-vm.runInNewContext(engine.replace('window.__JUN_3D = {','window.__JUN_3D = { streetResolution, syncCanvasSize,'), {window});
+vm.runInNewContext(engine.replace('window.__JUN_3D = {','window.__JUN_3D = { streetResolution, syncCanvasSize,'), {window, performance: {now: () => 0}});
 const {streetResolution, syncCanvasSize} = window.__JUN_3D;
 let now = 0;
 const sample = streetResolution();
