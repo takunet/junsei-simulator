@@ -1089,7 +1089,7 @@
       }
     }
     if (!['p319', 'p199'].includes(normalized.settings.spec)) normalized.settings.spec = def.settings.spec;
-    if (!['on', 'off'].includes(normalized.settings.sakibare)) normalized.settings.sakibare = def.settings.sakibare;
+    if (!['on', 'super', 'off'].includes(normalized.settings.sakibare)) normalized.settings.sakibare = def.settings.sakibare;
     if (!['mild', 'max'].includes(normalized.settings.flashLevel)) normalized.settings.flashLevel = def.settings.flashLevel;
 
     normalized.seenEffects = sanitizeSaveMap(parsed.seenEffects, 'count');
@@ -1561,9 +1561,18 @@
     }
 
     playCustomSlot(slot, loop = false, vol = 0.65) {
-      if (!this.customBuffers[slot] || !this.canPlay(true)) return false;
+      return this.playBuffer(this.customBuffers[slot], loop, vol);
+    }
+
+    playSample(name, volume, rate = 1) {
+      return this.canPlay() && this.playBuffer(this.samples?.[name], false, volume, rate);
+    }
+
+    playBuffer(buffer, loop, vol, rate = 1) {
+      if (!buffer || !this.canPlay(true)) return false;
       const src = this.ctx.createBufferSource();
-      src.buffer = this.customBuffers[slot];
+      src.buffer = buffer;
+      src.playbackRate.value = rate;
       src.loop = loop;
       const g = this.ctx.createGain();
       g.gain.value = vol;
@@ -1596,6 +1605,17 @@
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!AC) return;
         this.ctx = new AC();
+        this.samples = {};
+        // OpenGameArt CC0: BMacZero, Metal Impact Sounds and Juhani Junkala, Epic Boss Battle.
+        const bundled = /*CABINET_AUDIO*/{};
+        for (const [name, data] of Object.entries(bundled)) {
+          const binary = atob(data);
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+          this.ctx.decodeAudioData(bytes.buffer).then(buffer => {
+            this.samples[name] = buffer;
+          }).catch(() => {}); // Existing synthesized sounds remain available.
+        }
         this.compressor = this.ctx.createDynamicsCompressor();
         this.compressor.threshold.value = -14;
         this.compressor.knee.value = 18;
@@ -1853,6 +1873,7 @@
       if (saveData.settings.bgm && saveData.settings.sound) {
         if ((mode === 'rush' || mode === 'lt') && this.playCustomSlot('rushBgm', true, 0.65)) return;
         if (mode === 'bonus' && this.playCustomSlot('bonusBgm', true, 0.68)) return;
+        if (['reach','bonus','rush','lt'].includes(mode) && this.playBuffer(this.samples?.battle, true, .36)) return;
       }
 
       this.bgmStep = 0;
@@ -1915,7 +1936,7 @@
     { x1: 225, y1: 128, x2: 105, y2: 186 },
     { x1: 225, y1: 128, x2: 345, y2: 186 }
   ];
-  const HESO = { x: 200, y: 564, w: 31, h: 18 };
+  const HESO = { x: 200, y: 564, w: 35, h: 18 };
   const DENCHU = { x: 390, y: 464, w: 42, h: 18 };
   const ATTACKER = { x: 378, y: 576, w: 76, h: 22 };
 
@@ -1927,6 +1948,9 @@
   // Five event cues per cabinet, routed through the normal volume and mute controls.
   function cabinetCue(event) {
     const style = cabinetStyle();
+    const rate = [1, .8, 1.22][style];
+    if (event === 0 || event === 4) sfx.playSample('thud2', .48, rate);
+    else sfx.playSample('clink2', .41, rate * (1 + event * .08));
     const root = [440, 196, 659][style];
     const notes = [[0,7], [5], [9,12], [12,7,0], [0,7,12,16]][event];
     const gap = [.055,.085,.032][style];
@@ -1948,7 +1972,7 @@
     ];
     topPts.forEach(([x, y]) => add(x, y, 4.1));
 
-    // Severe left nail forest (no +3 side pocket, no warp gimmick!)
+    // Left approach above the single +3 pocket.
     const leftPts = [
       [76, 206], [72, 248], [94, 274], [68, 306], [96, 336],
       [72, 366], [116, 372],
@@ -1967,8 +1991,8 @@
       [151,389], [185,377], [255,381], [167,454], [245,461], [172,502], [218,490], [264,478]);
     leftPts.forEach(([x, y]) => add(x, y, 4.3));
 
-    // Real minus-EV tight Inochi-kugi on normal days (~14/1k) vs wider on 7-Event days (~19/1k)
-    const nailGap = isEventDay() ? 19.6 : 14.8;
+    // Wider start gate on event days.
+    const nailGap = isEventDay() ? 21.6 : 17.2;
     add(HESO.x - nailGap, 544, 4.7, '命釘');
     add(HESO.x + nailGap, 544, 4.7, '命釘');
 
@@ -1986,10 +2010,9 @@
     { x: 225, y: 356, r: 13, angle: 0.9, vel: -1.4 },
     { x: 386, y: 388, r: 15, angle: 0.4, vel: 1.2 }
   ];
-  // Motorised tulip pockets (+3): wings open/close on independent cycles.
+  // Single motorised +3 tulip on the left.
   const tulips = [
     { x: 84, y: 614, phase: 0.0, label: '+3' },
-    { x: 268, y: 614, phase: 2.4, label: '+3' }
   ];
   const tulipOpen = (tp) => 0.5 + 0.5 * Math.sin(game.time * 1.7 + tp.phase);
 
@@ -2014,6 +2037,7 @@
     power: 0.50,
     isHoldingShoot: false,
     autoShoot: false,
+    stockPaused: false,
     autoPausedNoBalls: false,
     shootCooldown: 0,
     stageIdx: 0,
@@ -2337,6 +2361,7 @@
 
   function stopAllAuto() {
     game.autoShoot = false;
+    game.stockPaused = false;
     game.autoPausedNoBalls = false;
     game.turboRemainingBalls = 0;
     els.autoBtn.classList.remove('on');
@@ -2801,7 +2826,7 @@
     sfx.ballCascade();
     vibrate([20, 20, 20, 20]);
     spawnFloatText(105, 86, game.autoShoot ? '🎱 玉貸 +125玉 🔒固定のまま再開!' : '🎱 玉貸 +125玉 (-¥500)', '#ffd24c', 14);
-    if (game.autoShoot) { game.autoPausedNoBalls = false; game.shootCooldown = 0; els.autoStateText.textContent = '固定 🔒'; }
+    if (game.autoShoot) { game.stockPaused = false; game.autoPausedNoBalls = false; game.shootCooldown = 0; els.autoStateText.textContent = '固定 🔒'; }
     persistSave(true);
     syncAllUI();
   }
@@ -2836,7 +2861,7 @@
       saveData.amariSnacks += 1;
       snackMsg = ` ＋ 端玉→${AMARI_SNACKS[Math.floor(Math.random() * AMARI_SNACKS.length)]}`;
     }
-    sfx.chucker();
+    if (!sfx.playSample('bing1', .46)) sfx.chucker();
     triggerCutin('🎁 特殊景品 交換完了!!', `金×${b.gold5000} / 銀×${b.silver1000} / 銅×${b.bronze200}${snackMsg}`, 'cutin-gold', 1450);
     persistSave(true);
     syncAllUI();
@@ -3101,7 +3126,7 @@
   }
 
   function stepTurbo1k(dt) {
-    if (game.turboRemainingBalls <= 0) return;
+    if (game.turboRemainingBalls <= 0 || game.horyu.length >= STOCK_LIMIT) return;
     if (game.reelState !== 'idle' || game.inRush || game.blackoutActive) {
       stopAllAuto();
       return;
@@ -3449,6 +3474,7 @@
 
   function fireSakibareFx(ticket) {
     markEffectSeen('sakibare');
+    if (!sfx.customBuffers.sakibareSe) sfx.playSample('bong1', .62, .82);
     sfx.sakibare();
     vibrate([90, 40, 150]);
     addShake(12); addZoomPunch(0.05);
@@ -3458,16 +3484,35 @@
     spawnParticles(HESO.x, HESO.y, 26, '#ff1e42', 80, 320, 2.5, 6, 160);
   }
 
+  const STOCK_LIMIT = 10;
   function queueHoryu(isRush) {
-    const ticket = rollLottery(isRush);
-    if (ticket.sakibare) fireSakibareFx(ticket);
-    if (game.horyu.length < 4 || isRush) {
-      if (game.horyu.length < 8) game.horyu.push(ticket);
+    // Overflow still earns the pocket award but must not roll or announce a lost ticket.
+    if (game.horyu.length >= STOCK_LIMIT) return;
+    // Do not create extra high-probability draws beyond the remaining ST turns.
+    if (isRush) {
+      const active = game.currentSpin?.isRush && !['idle','bonus_rounds'].includes(game.reelState);
+      const reserved = game.horyu.filter(ticket => ticket.isRush).length + Number(!!active);
+      if (!game.inRush || reserved >= game.rushSpinsLeft) return;
     }
+    const ticket = rollLottery(isRush);
+    game.horyu.push(ticket);
+    if (ticket.sakibare) fireSakibareFx(ticket);
+  }
+
+  function stepAutoShot(rawDt) {
+    const full = game.horyu.length >= STOCK_LIMIT;
+    if (game.autoShoot && full !== game.stockPaused) {
+      game.stockPaused = full;
+      els.autoStateText.textContent = full ? '保留満杯' : game.autoPausedNoBalls ? '固定 🔒 玉待ち' : '固定 🔒';
+    }
+    game.shootCooldown = Math.max(0, game.shootCooldown - rawDt);
+    if ((!game.isHoldingShoot && (!game.autoShoot || full)) || game.shootCooldown > 0 || game.turboRemainingBalls > 0) return;
+    tryShootBall();
+    game.shootCooldown = 1 / ((game.inRush || game.reelState === 'bonus_rounds' ? 3.8 : 2.6) * game.speedMult);
   }
 
   function onEnterHeso() {
-    sfx.chucker();
+    if (!sfx.playSample('bing1', .46)) sfx.chucker();
     vibrate(12);
     // Modern P-Machine: 1玉賞球!!
     awardBalls(1, HESO.x, HESO.y - 16, true);
@@ -3476,7 +3521,7 @@
   }
 
   function onEnterDenchu() {
-    sfx.chucker();
+    if (!sfx.playSample('bing1', .46)) sfx.chucker();
     awardBalls(1, DENCHU.x, DENCHU.y - 12, true);
     spawnShockwave(DENCHU.x, DENCHU.y, '#ff2a85', 42, 3);
     queueHoryu(true);
@@ -3504,7 +3549,7 @@
     }
 
     cabinetCue(0);
-    if (!game.inRush) {
+    if (!spin.isRush) {
       saveData.totalNormalSpins += 1;
       saveData.currentSpinCount += 1;
       if (window.__JUN_PACHI_MACHINE) {
@@ -3559,9 +3604,10 @@
     game.goldCutinShown = false;
 
     if (spin.reachType === 'kyuin_instant') { game.reelDuration = 0.36; return; }
-    if (spin.reachType === 'freeze3000') { startBlackoutEvent('freeze3000'); return; }
+    if (spin.reachType === 'freeze3000' && spin.isRush) { startBlackoutEvent('freeze3000'); return; }
 
-    game.reelDuration = game.inRush ? (game.rushSpinsLeft > 20 ? 0.32 : 0.56) : (spin.gijiren > 0 ? 0.72 : 0.85);
+    const hot = spin.sakibare || spin.goldCutin || spin.revabull || spin.gijiren || ['red','gold','rainbow'].includes(spin.color);
+    game.reelDuration = spin.isRush ? (game.rushSpinsLeft > 20 ? .32 : .56) : hot ? 13 : 10;
   }
 
   function startBlackoutEvent(type) {
@@ -3703,7 +3749,7 @@
         game.gsRival = false;
       }
 
-      if (game.inRush) {
+      if (game.inRush && spin.isRush) {
         game.rushSpinsLeft -= 1;
         if (game.rushSpinsLeft <= 0) endRush();
       }
@@ -3865,7 +3911,10 @@
 
     for (let i = 0; i < 3; i++) {
       if (game.reelSpinning[i]) {
-        const speed = game.reelState === 'reach' && i === 1 ? 6.5 : 22;
+        const stop = [0.30, 1, 0.65][i] * game.reelDuration;
+        const speed = game.reelState === 'reach' && i === 1 ? 6.5 :
+          game.reelState === 'spinning' && game.reelDuration >= 3 ?
+            2 + 10 * Math.max(0, Math.min(1, (stop - game.reelTimer) / 1.2)) : 22;
         game.reelOffsets[i] = (game.reelOffsets[i] + speed * dt) % 9;
         game.reels[i] = (Math.floor(game.reelOffsets[i]) % 9) + 1;
       }
@@ -3889,11 +3938,21 @@
         game.reelSpinning[0] = false;
         game.reels[0] = spin.win ? (Math.random() < 0.6 ? 7 : [3, 5, 7][Math.floor(Math.random() * 3)]) : (Math.floor(Math.random() * 9) + 1);
         sfx.reelStop(0); cabinetCue(1);
+        if (game.reelDuration >= 10) {
+          const actor = ['dan','kanna','jungen'][cabinetStyle()];
+          gsSay(actor, 'ready', '次は右だ！', 1.5);
+          game.gsHammerSwing = .8;
+        }
       }
       if (game.reelTimer > game.reelDuration * 0.65 && game.reelSpinning[2]) {
         game.reelSpinning[2] = false;
         game.reels[2] = (spin.reachType !== 'none' || game.gijirenCount < game.gijirenMax) ? game.reels[0] : ((game.reels[0] % 9) + 1);
         sfx.reelStop(2); cabinetCue(2);
+        if (game.reelDuration >= 10 && game.reels[2] === game.reels[0]) {
+          twitchVWing();
+          sfx.playSample('bong1', .45);
+          gsSay('jungen', 'ready', 'ここからが勝負だ！', 1.8);
+        }
       }
       if (game.reelTimer >= game.reelDuration) {
         if (game.gijirenCount < game.gijirenMax) {
@@ -3917,10 +3976,11 @@
           return;
         }
         if (spin.reachType === 'jikai') { startBlackoutEvent('jikai'); return; }
+        if (spin.reachType === 'freeze3000') { startBlackoutEvent('freeze3000'); return; }
         if (spin.reachType === 'heartbeat') { startBlackoutEvent('heartbeat'); return; }
         if (spin.reachType !== 'none') {
           game.reelState = 'reach'; cabinetCue(4); game.reelTimer = 0; game.reelSpinning = [false, true, false];
-          game.reachTickAcc = 0; game.reelDuration = spin.reachType === 'normal_long' ? 1.65 : 2.05;
+          game.reachTickAcc = 0; game.reelDuration = spin.isRush ? 2.05 : spin.reachType === 'normal_long' ? 4 : 7;
           if (!game.inRush) sfx.setBgm('reach');
           const sc = gsStartScenario(spin);
           if (spin.shutterEvolve) {
@@ -3950,13 +4010,13 @@
         }
         game.reelSpinning[1] = false; game.reels[1] = ((game.reels[0] + 2) % 9) + 1;
         sfx.reelStop(1); cabinetCue(3); game.reelState = 'idle';
-        if (game.inRush) { game.rushSpinsLeft -= 1; if (game.rushSpinsLeft <= 0) endRush(); }
+        if (game.inRush && spin.isRush) { game.rushSpinsLeft -= 1; if (game.rushSpinsLeft <= 0) endRush(); }
       }
       return;
     }
 
     if (game.reelState === 'gijiren') {
-      if (game.reelTimer >= game.reelDuration) { game.reelState = 'spinning'; game.reelTimer = 0; game.reelDuration = 0.6; }
+      if (game.reelTimer >= game.reelDuration) { game.reelState = 'spinning'; game.reelTimer = 0; game.reelDuration = spin?.isRush ? .6 : 3.2; }
       return;
     }
 
@@ -4447,7 +4507,8 @@
     const mild = saveData.settings.flashLevel === 'mild';
     const progress = Math.min(1, game.reelTimer / Math.max(.01, game.reelDuration));
     const phase = mild ? .35 : progress;
-    const mode = state === 'spinning' ? (saveData.totalSpins + game.gijirenCount) % 3 : 3;
+    const act = game.reelDuration >= 3 ? Number(phase >= .30) + Number(phase >= .65) : 0;
+    const mode = state === 'spinning' ? (saveData.totalSpins + game.gijirenCount + act) % 3 : 3;
     ctx.save();
     ctx.translate(LCD.x + LCD.w / 2, LCD.y + 72);
     ctx.fillStyle = ['#ffc3d9', '#9cfaff', '#ffe7aa', '#ffaf55'][mode];
@@ -4511,7 +4572,7 @@
     const GS = window.__JUN_GENSAN;
     if (!GS?.drawCharCanvas || game.reelState !== 'spinning' || game.inRush ||
         saveData.settings.flashLevel === 'mild' || game.reelDuration < .6) return;
-    const u = game.reelTimer / (game.reelDuration * .30);
+    const u = game.reelTimer / Math.min(1.55, game.reelDuration * .30);
     if (u < 0 || u >= 1) return;
     const style = cabinetStyle();
     const accent = ['#ffbf52', '#cf99ff', '#54faff'][style];
@@ -4806,6 +4867,24 @@
     }
 
     drawOpeningCutin(t);
+    if (game.reelState === 'spinning' && game.reelDuration >= 10) {
+      const progress = Math.min(1, game.reelTimer / game.reelDuration);
+      const hot = game.currentSpin?.sakibare;
+      const ink = hot ? '#ff385a' : ['#ffc160','#cf98ff','#6befff'][cabinetStyle()];
+      ctx.save();
+      ctx.translate(LCD.x + 17, LCD.y + 27);
+      ctx.fillStyle = '#0a0713'; ctx.fillRect(0,-2,192,4);
+      ctx.fillStyle = ink; ctx.fillRect(0,-1,192*progress,2);
+      for (const mark of [.30,.65,1]) {
+        ctx.beginPath(); ctx.arc(mark*192,0,3,0,Math.PI*2);
+        ctx.fillStyle = progress >= mark ? '#fff9d0' : '#69647b'; ctx.fill();
+      }
+      if (hot) {
+        ctx.strokeStyle = ink; ctx.lineWidth = 2;
+        drawRoundedRectPath(ctx, -13,-23,218,148,12); ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // Character Dialogue Caption Strip inside LCD (when a character speaks)
     if (game.gsLineTimer > 0 && game.gsLine) {
@@ -4830,10 +4909,18 @@
 
     ctx.fillStyle = 'rgba(0, 0, 0, 0.68)'; ctx.fillRect(LCD.x, LCD.y + LCD.h - 24, LCD.w, 24);
     const orbCols = { white: '#e2e8f0', blue: '#00b4ff', green: '#39ff14', red: '#ff1e42', gold: '#ffd24c', rainbow: `hsl(${(t * 360) % 360}, 100%, 60%)` };
-    for (let oi = 0; oi < 8; oi++) {
-      const ox = LCD.x + 20 + oi * 26.5, oy = LCD.y + LCD.h - 12;
+    ctx.save();
+    ctx.fillStyle = game.horyu.length === STOCK_LIMIT ? '#ffd24c' : '#eef4ff';
+    ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(game.horyu.length + '/' + STOCK_LIMIT, LCD.x + 27, LCD.y + LCD.h - 12);
+    ctx.restore();
+    for (let oi = 0; oi < STOCK_LIMIT; oi++) {
+      const ox = LCD.x + 54 + oi * 17, oy = LCD.y + LCD.h - 12;
       ctx.beginPath(); ctx.arc(ox, oy, 7.2, 0, Math.PI * 2);
       if (oi < game.horyu.length) {
+        if (game.horyu[oi].sakibare) {
+          ctx.strokeStyle = '#ff254f'; ctx.lineWidth = 4; ctx.stroke();
+        }
         const col = orbCols[game.horyu[oi].color] || '#fff';
         ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 1.8; ctx.strokeStyle = '#fff'; ctx.stroke();
       } else {
@@ -4881,12 +4968,7 @@
     // ¥1,000 Turbo Auto-Burn
     stepTurbo1k(rawDt);
 
-    const fireRate = ((game.inRush || game.reelState === 'bonus_rounds') ? 3.8 : 2.6) * game.speedMult;
-    if (game.shootCooldown > 0) game.shootCooldown -= rawDt;
-    if ((game.isHoldingShoot || game.autoShoot) && game.shootCooldown <= 0 && game.turboRemainingBalls <= 0) {
-      tryShootBall();
-      game.shootCooldown = 1 / fireRate;
-    }
+    stepAutoShot(rawDt);
 
     stepPhysics(Math.min(0.055, dt));
     stepLottery(Math.min(0.055, dt));
@@ -5201,6 +5283,7 @@
   els.autoBtn.addEventListener('click', () => {
     sfx.init();
     game.autoShoot = !game.autoShoot;
+    game.stockPaused = false;
     game.autoPausedNoBalls = false;
     game.shootCooldown = 0;
     els.autoBtn.classList.toggle('on', game.autoShoot);

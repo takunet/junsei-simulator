@@ -9,6 +9,10 @@ const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
 const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
+// Redistributable CC0 sources and conversion notes in audio/CREDITS.md.
+const cabinetAudio = Object.fromEntries(['battle', 'bing1', 'bong1', 'clink2', 'thud2'].map(name =>
+  [name, fs.readFileSync(path.join(SRC, 'audio', name + '.mp3'), 'base64')]));
+html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
 const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
 const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
 const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
