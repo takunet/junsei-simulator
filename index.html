@@ -20589,7 +20589,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     };
     const markFall = (coin, label, color) => {
       if (lastFalls.length >= 12) lastFalls.shift();
-      lastFalls.push({ x: project(coin.x, 292).x, label, color, start: performance.now() });
+      const lip = project(coin.x, 292);
+      // Keep detached bodies out of the scoring pile. Motion is in deck units / s.
+      lastFalls.push({
+        x: lip.x, radius: coin.r * lip.scale, kind: coin.kind, silver: coin.silver,
+        vx: coin.vx * lip.scale, vy: Math.max(0, coin.vy),
+        spin: coin.spin, label, color, start: performance.now()
+      });
     };
     const showerCoins = (n, kind = 'medal') => {
       for (let i = 0; i < n; i++) {
@@ -20610,7 +20616,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           coins.push({
             x: 48 + col * 24.5 + (row % 2 ? 11 : 0) + rand(-2.5, 2.5),
             y: 146 + row * 20.5 + rand(-2, 2), vx: 0, vy: 0,
-            r: rand(11, 12.5), kind: 'medal', spin: rand(0, 6.28)
+            r: rand(11, 12.5), kind: 'medal', silver: (col * 7 + row * 3) % 11 < 4, spin: rand(0, 6.28)
           });
         }
       }
@@ -20748,9 +20754,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               }
             } else if (c.kind === 'fever') {
               feverUntil = performance.now() + 20000;
-              celebrate('満潮フィーバー', '20 秒間   /   金メダルの払い出し 2 倍', '#e2b7ff');
+              celebrate('満潮フィーバー', '20 秒間   /   金・銀メダルの払い出し 2 倍', '#e2b7ff');
               cabinetCue('fever');
-              msg = '🟣 フィーバー！20秒間、投入が速く金メダル払い出し2倍！';
+              msg = '🟣 フィーバー！20秒間、投入が速く金・銀メダル払い出し2倍！';
             } else if (c.kind === 'chain') {
               celebrate('連鎖ボール', '盤面に 14 枚 ＋ 次のボール', '#ffe67e');
               cabinetCue('chain');
@@ -20780,6 +20786,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         }
       }
       const nowMs = performance.now();
+      // Settle the completed spin before a queued spin replaces its result.
+      if (slotResult && nowMs > slotSpinUntil) {
+        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; celebrate('メダルシャワー', '盤面に 12 枚追加', '#ffda84'); }
+        else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 灯台の玉が出現！手前に落として集めよう'; }
+        else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めると大漁祭'; }
+        else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
+        else if (slotResult === 'chain') { spawnSpecial('chain'); msg = '🎰 連鎖ボール出現！'; }
+        slotResult = '';
+      }
       if (slotQueue > 0 && nowMs > slotSpinUntil) {
         slotQueue -= 1; slotSpinUntil = nowMs + 1400;
         const syms = ['🍒', '⭐', '🪙', '🔔', '💎'];
@@ -20791,14 +20806,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         else if (roll < 0.74) { slotReels = ['🪙', '🪙', '🪙']; slotResult = 'chain'; }
         else { slotReels = [syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))]]; slotResult = 'miss'; }
         cabinetCue('checker', 'pokerFlip');
-      }
-      if (slotResult && nowMs > slotSpinUntil) {
-        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; celebrate('メダルシャワー', '盤面に 12 枚追加', '#ffda84'); }
-        else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 灯台の玉が出現！手前に落として集めよう'; }
-        else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めると大漁祭'; }
-        else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
-        else if (slotResult === 'chain') { spawnSpecial('chain'); msg = '🎰 連鎖ボール出現！'; }
-        slotResult = '';
       }
       if (coins.length < 52) { // attendant tops up the back rows
         for (let i = 0; i < 12; i++) coins.push({ x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 });
@@ -20953,8 +20960,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     // Render embossed chips once at high resolution, rather than constructing
     // gradients and re-rasterising 80+ text labels every animation frame.
     const chips = new Map();
-    const chipImage = red => {
-      if (chips.has(red)) return chips.get(red);
+    const chipImage = (coin, facet) => {
+      const red = coin.kind === 'red10';
+      const key = facet * 3 + (red ? 2 : coin.silver ? 1 : 0);
+      if (chips.has(key)) return chips.get(key);
       const image = document.createElement('canvas');
       image.width = 96; image.height = 84;
       const pen = image.getContext('2d');
@@ -20965,26 +20974,31 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         if (edge) { pen.strokeStyle = edge; pen.lineWidth = 2; pen.stroke(); }
       };
       const foil = (colors, diagonal) => {
-        const g = pen.createLinearGradient(-38, diagonal ? -23 : 0, 38, diagonal ? 23 : 0);
+        const slope = diagonal ? 22 * Math.cos(facet * Math.PI / 4) : 0;
+        const g = pen.createLinearGradient(-38, -slope, 38, slope);
         colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
         return g;
       };
-      const dark = red ? '#741523' : '#84400f';
-      const light = red ? '#ffceac' : '#fff2ac';
-      const metal = red ? '#de3438' : '#dfa02f';
-      oval(3, 16, 44, 27, '#0007');
-      oval(0, 10, 41, 26, foil([dark, metal, light, dark, metal, dark], false), '#321809');
-      for (let i = 0; i <= 22; i++) {
-        const a = i * Math.PI / 22;
-        pen.fillStyle = '#3411059c'; pen.fillRect(40 * Math.cos(a), 25 * Math.sin(a) + 1, 1.8, 9);
+      const [dark, metal, light] = red ? ['#711e0e', '#e24c23', '#ffd1a5']
+        : coin.silver ? ['#61594f', '#c5bfb3', '#fffcf2'] : ['#734319', '#e9b754', '#ffecac'];
+      oval(2, 12, 44, 28, '#14090099');
+      oval(0, 7, 41, 26, foil([dark, metal, light, dark, metal, dark], false), '#321809');
+      for (let i = 0; i <= 30; i++) {
+        const a = i * Math.PI / 30;
+        pen.fillStyle = '#341105aa';
+        pen.fillRect(40 * Math.cos(a), 25 * Math.sin(a), 1.6, 7);
       }
-      oval(0, 0, 41, 26, foil([metal, light, dark, light, metal], true), light);
-      oval(0, 0, 34, 21, foil([light, metal, light, metal], true), dark);
-      oval(0, 0, 29, 17, '#ffffff12', '#fff5b699');
-      pen.textBaseline = 'middle'; pen.textAlign = 'center';
-      pen.font = '1000 28px sans-serif'; pen.fillStyle = light;
-      pen.fillText(red ? '10' : '順', 0, 4); pen.fillStyle = dark; pen.fillText(red ? '10' : '順', 0, 1);
-      chips.set(red, image);
+      oval(0, 0, 41, 26, foil([metal, light, dark, light, metal], true), dark);
+      oval(0, 0, 38, 24, foil([metal, light, metal, metal], true), light);
+      pen.scale(1, .64);
+      pen.rotate(facet * Math.PI / 4);
+      for (let i = 0; i < 24; i++) {
+        pen.rotate(Math.PI / 12);
+        oval(33, 1, 1.8, 1.8, light);
+        oval(33, 0, 1.6, 1.6, dark);
+      }
+      if (red) oval(0, 0, 27, 27, '#a82417', light);
+      chips.set(key, image);
       return image;
     };
     const ballPaint = {
@@ -21002,7 +21016,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const spinning = now < slotSpinUntil, gateHit = now - lastGate < 430;
       const scene = show && now < show.until ? show : null;
       const fever = now < feverUntil;
-      const gold = '#ffe09b', mint = '#8dfff1', pale = '#fff7e3', navy = '#041829';
+      const gold = '#ffe09b', mint = '#8dfff1', pale = '#fff7e3', navy = '#211712';
       const gradient = (top, bottom, ...colors) => {
         const g = ctx.createLinearGradient(0, top, 0, bottom);
         colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
@@ -21033,34 +21047,29 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
       };
       ctx.save();
-      bgGrad(ctx, '#12223c', '#02101e');
-      // Protective glass, recessed bed and brass-lined port / starboard rails.
-      deck(26, 334, 56, 292, gradient(76, 263, '#08152c', '#167180', '#084255', '#082337'));
-      for (let y = 138; y < 292; y += 18) deck(26, 334, y, y + 1.5, '#b7fff021');
-      for (let x = 56; x < 334; x += 31) deck(x, x + 1.2, 97, 292, '#c6fff021');
+      bgGrad(ctx, '#10090a', '#38261c');
+      deck(26, 334, 56, 292, gradient(76, 263, '#24160e', '#604938', '#453426', '#302218'));
+      for (let y = 120; y < 292; y += 7) deck(26, 334, y, y + .6, '#ffebca0c');
       for (const side of [1, -1]) {
         ctx.save(); ctx.translate(180, 0); ctx.scale(side, 1);
-        stroke(115, 73, 168, 264, '#0a0d17', 19);
-        stroke(115, 73, 168, 264, '#995c34', 15);
-        stroke(115, 73, 168, 264, '#f1c47b', 12);
-        stroke(115, 73, 168, 264, '#112e42', 9);
-        stroke(109, 73, 162, 264, '#ffecb1', 1.4);
-        for (let i = 0; i < 11; i++) {
-          const x = 116 + i * 4.83, y = 78 + i * 17.4;
-          const shine = !quiet && (Math.floor(pusherT * 5) + i) % 11 === 0;
-          stroke(x, y, x + 2.8, y + 10, shine ? pale : fever ? '#ebb3ff' : '#53d8da', 3.5);
-        }
-        // Port windows and tiny warm lamps in the outboard panels.
-        for (let i = 0; i < 4; i++) {
-          const x = 155 + i * 4, y = 93 + i * 19;
-          disc(x, y, 6, '#986235'); disc(x, y, 5, '#050c19'); disc(x, y, 3, i % 2 ? '#e67a49' : gold);
+        stroke(115, 73, 168, 264, '#140b06', 18);
+        stroke(115, 73, 168, 264, '#a67943', 14);
+        stroke(115, 73, 168, 264, '#483327', 11);
+        stroke(110, 73, 163, 264, '#ffdf9f', 1.5);
+        stroke(115, 73, 168, 264, '#fbead436', 8);
+        stroke(117, 73, 170, 264, '#f7eee1', 1.4);
+        for (let i = 0; i < 5; i++) {
+          const x = 117 + i * 12, y = 81 + i * 43;
+          stroke(x, y, x - 2, y + 10, '#261812', 4);
+          stroke(x, y, x - 2, y + 10, '#e7cfa8', 1.4);
+          disc(x, y, 2, '#fff2dc');
         }
         ctx.restore();
       }
       // Pusher face uses the same sinusoidal displacement as stepMedal.
       const front = 104 + Math.sin(pusherT * 2.4) * 17;
       const left = project(28, front), right = project(332, front);
-      deck(28, 332, 56, front, gradient(76, left.y, '#182533', '#7495a2', '#bccdd0', '#517282'));
+      deck(28, 332, 56, front, gradient(76, left.y, '#70604a', '#c7bda9', '#fff3d9', '#b19d80'));
       for (let i = 0; i < 5; i++) deck(30, 330, front - 6 - i * 5, front - 5 - i * 5, '#d1ffff48');
       for (const x of [left.x + 10, right.x - 10]) {
         disc(x, left.y - 10, 4, '#e3ece9'); disc(x, left.y - 10, 3.2, '#3a5869');
@@ -21088,7 +21097,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         const x = p.x, y = 76 + (p.y - 76) * progress;
         const ball = ballPaint[c.kind];
         if (!ball) {
-          ctx.drawImage(chipImage(c.kind === 'red10'), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
+          const facet = quiet ? 0 : Math.round(c.spin * 4 / Math.PI) & 7;
+          ctx.drawImage(chipImage(c, facet), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
           if (!quiet && Math.abs(Math.sin(c.spin + pusherT * .76)) > .994) {
             stroke(x - radius * .72, y - radius * .33, x - radius * .24, y - radius * .54, '#ffffe5d0', 1.6);
           }
@@ -21110,7 +21120,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       for (const x of [gate.x, gateEnd.x]) stroke(x, gate.y + 3, x, gateEnd.y, mint, 2);
       // Pay tray reports only credited medals, never the value of items in play.
       const edge = project(52, 292).x;
-      panel(0, 263, W, 37, 0, gradient(263, 300, '#050c12', '#213647', '#071625'));
+      panel(0, 263, W, 37, 0, gradient(263, 300, '#1d120e', '#5f4734', '#281a14'));
       for (const x of [0, W - edge]) {
         panel(x, 263, edge, 31, 4, '#461c26', '#f48361');
         type('×', x + edge / 2, 278, 20, '#ff9b81');
@@ -21120,6 +21130,39 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       type('投入  ' + dropTotal, 94, 283, 11, pale, 64);
       type('▼ 獲得 +' + collected + ' ▼', 180, 283, 13, gold, 105);
       type('両端 ×' + sideFalls, 267, 283, 11, '#ffae99', 62);
+      // Recessed lip occludes falling pieces before they reach the counter.
+      if (!quiet && lastFalls.length) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 238, W, 33);
+        ctx.clip();
+        for (const fall of lastFalls) {
+          const seconds = (now - fall.start) / 1000;
+          if (seconds < 0 || seconds > .32) continue;
+          const depth = .28 * fall.vy * seconds + .5 * 780 * seconds ** 2;
+          const radius = fall.radius * (1 - depth / 145);
+          const x = fall.x + fall.vx * seconds;
+          const ball = ballPaint[fall.kind];
+          ctx.save();
+          ctx.translate(x, 263 + depth - (ball ? radius * .48 : 0));
+          if (ball) {
+            const glass = ctx.createRadialGradient(-4, -6, 0, 0, 0, radius);
+            glass.addColorStop(0, '#fff');
+            glass.addColorStop(.28, ball[0]);
+            glass.addColorStop(1, ball[1]);
+            disc(0, 0, radius, glass);
+          } else {
+            const tilt = seconds * (7 + fall.vy / fall.radius);
+            ctx.rotate(Math.atan2(fall.vx, 100) * seconds * 3);
+            ctx.scale(1, .16 + .84 * Math.abs(Math.cos(tilt)));
+            const facet = Math.round(fall.spin * 4 / Math.PI) & 7;
+            ctx.drawImage(chipImage(fall, facet),
+              -radius * 1.17, -radius * .9, radius * 2.34, radius * 2.05);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
       for (let i = lastFalls.length - 1; i >= 0; i--) {
         const f = lastFalls[i], age = (now - f.start) / 1050;
         if (age >= 1) { lastFalls.splice(i, 1); continue; }
@@ -21133,7 +21176,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
       // Enamel marquee with a miniature sunset, ferry and harbour beacons.
       panel(1, 1, 358, 64, 9, gradient(0, 65, '#c48746', '#ffeaad', '#70401e', '#e2a657'));
-      panel(4, 4, 352, 57, 7, gradient(4, 61, '#072840', '#04415a', '#071c32'), navy);
+      panel(4, 4, 352, 57, 7, gradient(4, 61, '#261312', '#48291e', '#190f0d'), navy);
       const horizon = (x, y, bright) => {
         disc(x, y - 5, 14, bright);
         for (let i = 0; i < 4; i++) stroke(x - 15, y - 6 + 3 * i, x + 15, y - 6 + 3 * i, '#78404c', .8);
@@ -21154,9 +21197,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       type('JP  ' + jpCount + ' / 7', 50, 18, 12, '#ffad98');
       type('プール ' + jpPool, 50, 33, 11, gold, 79);
       lamps(50, 7, jpCount, '#ff674a', 11);
-      panel(267, 8, 85, 49, 5, '#072139', '#3c8c9a');
+      panel(267, 8, 85, 49, 5, '#2f1b14', '#917042');
       type('灯台 ' + orbCount + ' / 3', 309, 18, 12, mint);
-      type(fever ? '金×2   ' + Math.ceil((feverUntil - now) / 1000) + '秒' : 'タワー点灯', 309, 33, 11, fever ? '#f7b9ff' : pale);
+      type(fever ? '金銀×2   ' + Math.ceil((feverUntil - now) / 1000) + '秒' : 'タワー点灯', 309, 33, 11, fever ? '#f7b9ff' : pale);
       lamps(309, 3, orbCount, mint, 16);
       if (scene) {
         const t = (now - scene.start) / (scene.until - scene.start);
@@ -21444,8 +21487,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           <details style="font-size:12px;color:var(--ui-muted);line-height:1.7;">
             <summary style="cursor:pointer;min-height:44px;line-height:44px;color:var(--ui-cyan);">順風丸の遊び方・当たりの見方</summary>
             盤面をドラッグ、または「狙い」を矢印キーで調整。投入ボタンはタップ・Enter・Spaceで1枚。オートは別の筐体に移ると停止します。<br>
-            <b>中央の抽選口（CHECKER）</b>を金メダルが通ると抽選。雨＝メダル追加、灯＝灯台の玉、JP＝赤い玉、×2＝フィーバーの玉、連＝連鎖の玉。<br>
-            手前の金色の口に落として獲得。金1枚、赤10枚、？はボーナス。両端の×は獲得なし。<br><b>灯台点灯（タワーチャンス）</b>：灯を3個集めると、赤メダル入りのタワーが出現。<br><b>大漁祭（JACKPOT）</b>：JPを7個集めると発動。プールの3分の1（切り捨て）を獲得し、別に3分の1（切り上げ、最大70枚）が盤面に降ります。<br>演出を抑える設定は今回の来店中のみ。端末の視差効果を減らす設定やゲームの光マイルド設定は常に優先します。
+            <b>中央の抽選口（CHECKER）</b>を金・銀メダルが通ると抽選。雨＝メダル追加、灯＝灯台の玉、JP＝赤い玉、×2＝フィーバーの玉、連＝連鎖の玉。<br>
+            手前の金色の口に落として獲得。金・銀各1枚、赤10枚、？はボーナス。両端の×は獲得なし。<br><b>灯台点灯（タワーチャンス）</b>：灯を3個集めると、赤メダル入りのタワーが出現。<br><b>大漁祭（JACKPOT）</b>：JPを7個集めると発動。プールの3分の1（切り捨て）を獲得し、別に3分の1（切り上げ、最大70枚）が盤面に降ります。<br>演出を抑える設定は今回の来店中のみ。端末の視差効果を減らす設定やゲームの光マイルド設定は常に優先します。
           </details>`,
         smart: `
           <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
@@ -21625,11 +21668,20 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       mountCenter();
       mountControls();
       lastT = performance.now();
+      // Keep contact iterations per simulated second consistent on 30–120 Hz displays.
+      const medalStep = 1 / 60;
+      let accumulated = 0;
       const loop = (now) => {
-        const dt = Math.min(0.033, (now - lastT) / 1000);
+        const elapsed = Math.max(0, (now - lastT) / 1000);
+        const dt = Math.min(0.033, elapsed);
         lastT = now;
-        if (tab === 'medal') stepMedal(dt);
-        else if (tab === 'smart') stepSmart(dt);
+        if (tab === 'medal') {
+          accumulated += Math.min(elapsed, 4 * medalStep);
+          while (accumulated >= medalStep) {
+            stepMedal(medalStep);
+            accumulated -= medalStep;
+          }
+        } else if (tab === 'smart') stepSmart(dt);
         else if (tab === 'rhythm') stepRhythm(now);
         else if (tab === 'crane') stepCrane(dt);
         else if (tab === 'air') stepAir(dt);
