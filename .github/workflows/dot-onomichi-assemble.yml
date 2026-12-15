@@ -29,6 +29,6 @@ jobs:
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add index.html junsei-simulator.html
-          git rm .dot-onomichi-release-sha .github/workflows/dot-onomichi-assemble.yml
+          git rm .dot-onomichi-release-sha
           git commit -m "Attach verified single-file builds for the Onomichi release"
           git push origin HEAD:refs/heads/dot/onomichi-living
