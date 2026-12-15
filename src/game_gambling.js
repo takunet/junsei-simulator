@@ -3441,7 +3441,7 @@
            <span class="pc-corner tl" aria-hidden="true">${c.rank}<br>${c.suit}</span>
            <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}" aria-hidden="true">${FACE_ART[c.rank] || c.suit}</span>
            <span class="pc-corner br" aria-hidden="true">${c.rank}<br>${c.suit}</span>
-         </div>`;"
+         </div>`;
 
     let poker3d = null;
     rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
