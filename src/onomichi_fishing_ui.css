@@ -1,0 +1,54 @@
+/* Shore instrumentation: low glare views, readable labels, consistent 44 px touch targets. */
+.shore-sim{--shore-ink:#e7eceb;--shore-muted:#c0cecc;--shore-edge:#3c5556;--shore-deep:#152627;--shore-accent:#dcebd6;width:100%;min-width:0;max-width:950px;margin:0 auto;color:var(--shore-ink);font-family:var(--font-ui,system-ui,sans-serif);line-height:1.5}
+.shore-sim *{box-sizing:border-box}
+.shore-sim [hidden]{display:none!important}
+.shore-heading{display:flex;align-items:end;justify-content:space-between;gap:8px 16px;margin:0 0 10px;flex-wrap:wrap}
+.shore-heading small,.shore-conditions{color:#b0c3c3;font-size:.76rem;font-weight:650;letter-spacing:.06em}
+.shore-heading h2{margin:0;font:700 clamp(1.15rem,3vw,1.75rem)/1.4 var(--font-ui,system-ui,sans-serif);letter-spacing:.04em}
+.shore-conditions{padding:4px 9px;background:#1c3031;border:1px solid var(--shore-edge);border-radius:4px}
+.shore-visual{position:relative;width:100%;max-width:100%;min-width:0;aspect-ratio:16/8.7;max-height:429px;min-height:256px;overflow:hidden;border:1px solid var(--shore-edge);border-radius:8px 8px 0 0;background:linear-gradient(174deg,#658490 0%,#9cacaf 42%,#648b92 43%,#274e5a 83%,#253b40 100%)}
+.shore-render{position:absolute;inset:0}
+.shore-render canvas{display:block;width:100%;height:100%;margin:0}
+.shore-view-label{position:absolute;left:8px;bottom:8px;pointer-events:none;background:#122323e8;color:#e0e9e7;font-size:.72rem;padding:4px 9px;border:1px solid #789093;border-radius:3px}
+.shore-view-label>span{display:inline-block;background:#8ebfa7;border-radius:50%;width:6px;height:6px;margin-right:3px}
+.shore-instrument{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;background:#1a2c2d;border:1px solid var(--shore-edge);border-top:0;padding:9px 12px}
+.shore-state{grid-column:1/-1}
+.shore-state b{display:block;color:var(--shore-accent);letter-spacing:.025em;font-size:.95rem}
+.shore-state p,.shore-help{margin:.22rem 0 0;color:var(--shore-muted);font-size:.83rem;text-wrap:pretty}
+.shore-state p{min-height:2.65em}
+.shore-meters{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px}
+.shore-meters label{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:0 4px;min-width:0;font-size:.745rem}
+.shore-meters meter{grid-row:2;grid-column:1/-1;width:100%;accent-color:#a9bf8d;height:10px}
+.shore-meters label span{grid-row:1;grid-column:2;font-size:.72rem;font-variant-numeric:tabular-nums}
+.shore-meters :is(meter)::-webkit-meter-bar{height:7px;background:#324c4d;border:0;border-radius:20px}
+.shore-meters :is(meter)::-webkit-meter-optimum-value{background:#a3bf94}
+.shore-meters :is(meter)::-webkit-meter-suboptimum-value{background:#dcaa70}
+.shore-sim[data-phase="bite"] .shore-state b,.shore-sim[data-tension="high"] #fishTension + span{color:#f7c481}
+.shore-sim[data-phase="bite"] .shore-instrument{border-color:#be9e72}
+.shore-controls{min-width:0;margin:12px 0;padding:9px 12px 12px;background:var(--shore-deep);border:1px solid var(--shore-edge);border-radius:6px}
+.shore-controls legend{padding:0 6px;color:#cddeda;font-weight:650;font-size:.86rem}
+.shore-picks,.shore-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.shore-picks label{display:grid;gap:2px;font-size:.77rem;color:var(--shore-muted)}
+.shore-actions{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:7px}
+.shore-play .shore-actions{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shore-sim :is(button,select){min-width:0;min-height:44px;padding:6px 7px;background:#294143;border:1px solid #638185;color:#f1f6f3;border-radius:5px;font:650 .88rem/1.25 var(--font-ui,system-ui,sans-serif);cursor:pointer}
+.shore-sim select{background:#1d3436;width:100%;font-weight:500}
+.shore-sim .shore-primary{background:#cdddc8;color:#172c2d;border-color:#d5e0d1}
+.shore-sim button[aria-pressed="true"]{background:#567360;border-color:#a3bc96;color:#fff}
+.shore-sim button:disabled{opacity:.55;cursor:not-allowed}
+.shore-sim :is(button,input,select):focus-visible{outline:2px solid #e8c890;outline-offset:2px}
+.shore-slider{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 6px;margin-top:7px;color:var(--shore-muted);font-size:.79rem}
+.shore-slider input{grid-column:1/-1;min-height:44px;width:100%;accent-color:#aec5a0;margin:0}
+.shore-slider output{font-variant-numeric:tabular-nums;color:#e7eeeb}
+.shore-check{display:flex;align-items:center;gap:7px;min-height:44px;font-size:.8rem;color:var(--shore-muted)}
+.shore-check input{width:19px;height:19px;accent-color:#aec5a0}
+.shore-foot{display:flex;flex-wrap:wrap;gap:7px}
+.shore-finish p{margin:0 0 5px;color:#e2eacc}
+.shore-sim .shore-return{color:#c1d4d1;background:transparent;margin:0 0 5px}
+.shore-quay-card{padding:14px;background:linear-gradient(132deg,#233e40,#162729);border:1px solid #527374;border-radius:7px;margin:8px 0}
+.shore-quay-card h3{font-size:1.08rem;margin:0 0 3px;color:#e5eddc}
+.shore-quay-card p{margin:0 0 8px;color:#c0d0cc;font-size:.86rem}
+.shore-quay-card button,.shore-quay-old summary{min-height:44px}
+.shore-quay-old summary{display:flex;align-items:center;cursor:pointer;color:#c2d3ce;text-decoration:underline;text-underline-offset:4px}
+@media(max-width:380px){.shore-sim :is(button,select){font-size:.78rem}.shore-controls{padding-inline:7px}.shore-instrument{padding-inline:8px}.shore-meters{gap:4px}.shore-meters label{font-size:.69rem}.shore-picks,.shore-actions{gap:4px}}
+.shore-sim[data-bite-ready="1"] #fishStrike{background:#f0c993;color:#262f29;border-color:#f0d7af}
