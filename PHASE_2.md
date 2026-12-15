@@ -152,7 +152,7 @@ This batch refines the three existing casino screens (3D Picture Poker, Blackjac
 and Baccarat) without changing deck generation, hand evaluation, betting rules,
 payout multipliers, or settlement.
 
-- Casino game navigation exposes the active game with `aria-pressed` state and remains keyboard operable.
+- Casino game navigation exposes the active game with `aria-pressed` state; Enter / Space activate tabs and keyboard focus stays on the selected tab after the screen rerenders.
 - Blackjack and Baccarat hands are named groups; individual playing cards and
   hidden cards have accessible descriptions, with decorative card artwork
   hidden from assistive technology.
