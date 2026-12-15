@@ -63,7 +63,13 @@
     };
     const markFall = (coin, label, color) => {
       if (lastFalls.length >= 12) lastFalls.shift();
-      lastFalls.push({ x: project(coin.x, 292).x, label, color, start: performance.now() });
+      const lip = project(coin.x, 292);
+      // Keep detached bodies out of the scoring pile. Motion is in deck units / s.
+      lastFalls.push({
+        x: lip.x, radius: coin.r * lip.scale, kind: coin.kind,
+        vx: coin.vx * lip.scale, vy: Math.max(0, coin.vy),
+        spin: coin.spin, label, color, start: performance.now()
+      });
     };
     const showerCoins = (n, kind = 'medal') => {
       for (let i = 0; i < n; i++) {
@@ -428,8 +434,9 @@
     // Render embossed chips once at high resolution, rather than constructing
     // gradients and re-rasterising 80+ text labels every animation frame.
     const chips = new Map();
-    const chipImage = red => {
-      if (chips.has(red)) return chips.get(red);
+    const chipImage = (red, facet = 0) => {
+      const key = facet * 2 + Number(red);
+      if (chips.has(key)) return chips.get(key);
       const image = document.createElement('canvas');
       image.width = 96; image.height = 84;
       const pen = image.getContext('2d');
@@ -440,7 +447,8 @@
         if (edge) { pen.strokeStyle = edge; pen.lineWidth = 2; pen.stroke(); }
       };
       const foil = (colors, diagonal) => {
-        const g = pen.createLinearGradient(-38, diagonal ? -23 : 0, 38, diagonal ? 23 : 0);
+        const slope = diagonal ? 22 * Math.cos(facet * Math.PI / 4) : 0;
+        const g = pen.createLinearGradient(-38, -slope, 38, slope);
         colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
         return g;
       };
@@ -453,13 +461,21 @@
         const a = i * Math.PI / 22;
         pen.fillStyle = '#3411059c'; pen.fillRect(40 * Math.cos(a), 25 * Math.sin(a) + 1, 1.8, 9);
       }
-      oval(0, 0, 41, 26, foil([metal, light, dark, light, metal], true), light);
+      oval(0, 0, 41, 26, foil([dark, metal, light, '#fffce3', metal, dark, light, metal], true), light);
       oval(0, 0, 34, 21, foil([light, metal, light, metal], true), dark);
       oval(0, 0, 29, 17, '#ffffff12', '#fff5b699');
+      pen.scale(1, .64);
+      pen.rotate(facet * Math.PI / 4);
+      for (let i = 0; i < 36; i++) {
+        pen.rotate(Math.PI / 18);
+        pen.fillStyle = i % 2 ? light : dark;
+        pen.fillRect(30, -1, 3, 2);
+      }
+      pen.scale(1, 1.35);
       pen.textBaseline = 'middle'; pen.textAlign = 'center';
       pen.font = '1000 28px sans-serif'; pen.fillStyle = light;
       pen.fillText(red ? '10' : '順', 0, 4); pen.fillStyle = dark; pen.fillText(red ? '10' : '順', 0, 1);
-      chips.set(red, image);
+      chips.set(key, image);
       return image;
     };
     const ballPaint = {
@@ -563,7 +579,8 @@
         const x = p.x, y = 76 + (p.y - 76) * progress;
         const ball = ballPaint[c.kind];
         if (!ball) {
-          ctx.drawImage(chipImage(c.kind === 'red10'), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
+          const facet = quiet ? 0 : Math.round(c.spin * 4 / Math.PI) & 7;
+          ctx.drawImage(chipImage(c.kind === 'red10', facet), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
           if (!quiet && Math.abs(Math.sin(c.spin + pusherT * .76)) > .994) {
             stroke(x - radius * .72, y - radius * .33, x - radius * .24, y - radius * .54, '#ffffe5d0', 1.6);
           }
@@ -595,6 +612,39 @@
       type('投入  ' + dropTotal, 94, 283, 11, pale, 64);
       type('▼ 獲得 +' + collected + ' ▼', 180, 283, 13, gold, 105);
       type('両端 ×' + sideFalls, 267, 283, 11, '#ffae99', 62);
+      // Recessed lip occludes falling pieces before they reach the counter.
+      if (!quiet && lastFalls.length) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 238, W, 33);
+        ctx.clip();
+        for (const fall of lastFalls) {
+          const seconds = (now - fall.start) / 1000;
+          if (seconds < 0 || seconds > .32) continue;
+          const depth = .28 * fall.vy * seconds + .5 * 780 * seconds ** 2;
+          const radius = fall.radius * (1 - depth / 145);
+          const x = fall.x + fall.vx * seconds;
+          const ball = ballPaint[fall.kind];
+          ctx.save();
+          ctx.translate(x, 263 + depth - (ball ? radius * .48 : 0));
+          if (ball) {
+            const glass = ctx.createRadialGradient(-4, -6, 0, 0, 0, radius);
+            glass.addColorStop(0, '#fff');
+            glass.addColorStop(.28, ball[0]);
+            glass.addColorStop(1, ball[1]);
+            disc(0, 0, radius, glass);
+          } else {
+            const tilt = seconds * (7 + fall.vy / fall.radius);
+            ctx.rotate(Math.atan2(fall.vx, 100) * seconds * 3);
+            ctx.scale(1, .16 + .84 * Math.abs(Math.cos(tilt)));
+            const facet = Math.round(fall.spin * 4 / Math.PI) & 7;
+            ctx.drawImage(chipImage(fall.kind === 'red10', facet),
+              -radius * 1.17, -radius * .9, radius * 2.34, radius * 2.05);
+          }
+          ctx.restore();
+        }
+        ctx.restore();
+      }
       for (let i = lastFalls.length - 1; i >= 0; i--) {
         const f = lastFalls[i], age = (now - f.start) / 1050;
         if (age >= 1) { lastFalls.splice(i, 1); continue; }
@@ -1100,11 +1150,20 @@
       mountCenter();
       mountControls();
       lastT = performance.now();
+      // Keep contact iterations per simulated second consistent on 30–120 Hz displays.
+      const medalStep = 1 / 60;
+      let accumulated = 0;
       const loop = (now) => {
-        const dt = Math.min(0.033, (now - lastT) / 1000);
+        const elapsed = Math.max(0, (now - lastT) / 1000);
+        const dt = Math.min(0.033, elapsed);
         lastT = now;
-        if (tab === 'medal') stepMedal(dt);
-        else if (tab === 'smart') stepSmart(dt);
+        if (tab === 'medal') {
+          accumulated += Math.min(elapsed, 4 * medalStep);
+          while (accumulated >= medalStep) {
+            stepMedal(medalStep);
+            accumulated -= medalStep;
+          }
+        } else if (tab === 'smart') stepSmart(dt);
         else if (tab === 'rhythm') stepRhythm(now);
         else if (tab === 'crane') stepCrane(dt);
         else if (tab === 'air') stepAir(dt);
