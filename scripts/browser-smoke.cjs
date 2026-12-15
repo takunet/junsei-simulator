@@ -42,6 +42,29 @@ const server = http.createServer((req, res) => {
     assert.equal(await page.locator('#town3dCanvas').count(), 1, 'town 3D canvas should exist');
     assert.equal(await page.locator('#hamburgerOpenBtn').count(), 1, 'main menu entry should exist');
 
+    // A wizard on either team used to throw in drawUnit3D and stop the match loop.
+    // Render both deterministically without touching the deck, RNG, or save.
+    await page.evaluate(() => {
+      const canvas = document.createElement('canvas');
+      canvas.style.cssText = 'position:fixed;visibility:hidden;width:180px;height:240px';
+      document.body.appendChild(canvas);
+      let renderer;
+      try {
+        renderer = window.__JUN_3D.createDopaRoyale3DRenderer(canvas);
+        const gl = canvas.getContext('webgl');
+        if (!gl) throw new Error('Wizard regression requires WebGL');
+        const wizard = { kind: 'wizard', hp: 135, r: 0.68, anim: 0, x: 0 };
+        renderer.render({ towers: [], units: [
+          { ...wizard, side: 'player', z: 5, yaw: 1.2 },
+          { ...wizard, side: 'enemy', z: -5, yaw: -1.2 }
+        ] });
+        if (gl.getError() !== gl.NO_ERROR) throw new Error('Wizard frame failed WebGL validation');
+      } finally {
+        renderer?.destroy();
+        canvas.remove();
+      }
+    });
+
     // Shared design system: theme tokens, touch sizes and narrow-screen containment.
     await page.setViewportSize({ width: 360, height: 740 });
     const uiMetrics = await page.evaluate(() => {
@@ -678,7 +701,7 @@ const server = http.createServer((req, res) => {
     assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
 
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard activation and focus retention, selectable default 1000 yen rate, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
+    console.log('BROWSER_SMOKE_OK: startup, wizard WebGL rendering, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard activation and focus retention, selectable default 1000 yen rate, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;

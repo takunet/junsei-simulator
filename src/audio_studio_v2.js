@@ -1,7 +1,7 @@
 /* =========================================================
    JUNCHAN AAA STUDIO AUDIO ENGINE v2 (100% Self-Contained Single-File)
    - Mastering Chain: Multi-band Presence EQ + Stereo Delay + Lush Reverb + Compressor
-   - Pre-rendered 44.1kHz PCM Percussion & Metal Ball Buffers (Punchy Kick, Crisp Snare,
+   - Procedural percussion and cached 24 kHz cabinet cues (Punchy Kick, Crisp Snare,
      Metallic Hi-Hat, Crash Cymbal, Real Coin Clink, Brass Stabs, FM Electric Piano)
    - 8 Scene-Adaptive Multi-Track BGMs (Title/Town Day, Neon Night City-Pop,
      Halows Mario-Upbeat + Fever, Racing G1 Sprint, Casino Jazz, DopaRoyale March,
@@ -11,10 +11,14 @@
 (() => {
   'use strict';
 
+  const upgradedEngines = new WeakSet();
+
   function upgradeStudioAudio() {
     const core = window.__JUN_CORE;
     if (!core || !core.sfx) return;
     const sfx = core.sfx;
+    if (upgradedEngines.has(sfx)) return;
+    upgradedEngines.add(sfx);
 
     let v2Ready = false;
     let musicBus = null;
@@ -85,6 +89,104 @@
     }
 
     function midiToHz(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+
+    // Cabinet foley: synthesise each short phrase once, then play one buffer
+    // per event. No sample downloads, setTimeout chains or game RNG draws.
+    // Strike = [delay (ms), material, Hz, peak]; tune the steel inharmonics
+    // independently of the softer, pitched glass used for feature cues.
+    const cabinetCues = new Map([
+      ['pin',     [24,  [0, 'steel', 1870, .042]]],
+      ['launch',  [55,  [0, 'body', 172, .10], [14, 'steel', 1490, .042]]],
+      ['cascade', [330, ...Array.from({ length: 12 }, (_, i) =>
+        [i * 32 + (i * 7 % 11), 'steel', 1060 + (i * 281 % 940), .067])]],
+      ['drop',    [60,  [0, 'body', 306, .097], [23, 'steel', 1380, .069]]],
+      ['collect', [80,  [0, 'steel', 1250, .088], [33, 'steel', 1640, .055]]],
+      ['checker', [100, [0, 'glass', 659, .090], [64, 'glass', 988, .080]]],
+      ['tower',   [400, [0, 'body', 147, .095], [24, 'glass', 392, .11],
+                        [108, 'glass', 494, .094], [192, 'glass', 587, .09], [276, 'glass', 784, .11]]],
+      ['fever',   [450, [0, 'glass', 784, .10], [78, 'glass', 1047, .09],
+                        [187, 'glass', 988, .09], [239, 'glass', 1319, .095]]],
+      ['chain',   [160, [0, 'glass', 587, .09], [52, 'steel', 1160, .064], [98, 'glass', 880, .089]]],
+      ['bonus',   [240, [0, 'body', 220, .08], [16, 'glass', 523, .09],
+                        [95, 'glass', 659, .105], [170, 'steel', 1640, .076]]],
+      ['jackpot', [800, [0, 'body', 147, .13], [0, 'glass', 392, .13],
+                        [92, 'glass', 587, .12], [184, 'glass', 784, .11], [276, 'glass', 988, .10],
+                        [416, 'glass', 1175, .12], [416, 'glass', 587, .085], [468, 'steel', 1720, .06],
+                        [530, 'steel', 1580, .055], [608, 'steel', 1460, .05]]]
+    ]);
+    const materials = {
+      body:  { decay: .015, attack: .0016, modes: [[1, .65], [1.48, .22], [3.21, .13]] },
+      steel: { decay: .019, attack: .0007, modes: [[1, .52], [1.63, .27], [2.58, .15], [3.73, .06]] },
+      glass: { decay: .055, attack: .0035, modes: [[1, .70], [2, .19], [3.02, .11]] }
+    };
+    const cueBuffers = new Map();
+    const lastCue = new Map();
+    const cabinetVoices = new Set();
+    let variation = 0;
+
+    function makeCabinetBuffer(strikes) {
+      const rate = 24000;
+      const end = Math.max(...strikes.map(([ms, mat]) => ms / 1000 + materials[mat].decay * 7));
+      const buffer = sfx.ctx.createBuffer(1, Math.ceil(rate * end), rate);
+      const pcm = buffer.getChannelData(0);
+      for (const [ms, mat, hz, peak] of strikes) {
+        const { decay, attack, modes } = materials[mat];
+        const offset = Math.round(ms * rate / 1000);
+        const count = Math.min(pcm.length - offset, Math.floor(decay * 7 * rate));
+        for (let i = 0; i < count; i++) {
+          const t = i / rate;
+          const phase = 2 * Math.PI * hz * t;
+          let x = 0;
+          for (const [ratio, weight] of modes) x += weight * Math.sin(phase * ratio);
+          pcm[offset + i] += peak * x * Math.min(1, t / attack) * Math.exp(-t / decay);
+        }
+      }
+      return buffer;
+    }
+
+    function silenceCabinet() {
+      for (const src of cabinetVoices) {
+        src.onended = null;
+        src.stop();
+        src.disconnect();
+      }
+      cabinetVoices.clear();
+      lastCue.clear();
+    }
+
+    function cabinetCue(event) {
+      const cue = cabinetCues.get(event);
+      if (!cue || !sfx.canPlay()) return;
+      const ctx = sfx.ctx;
+      const now = ctx.currentTime;
+      if (now - (lastCue.get(event) ?? -Infinity) < cue[0] / 1000) return;
+      // A burst from the tray must leave room for the feature melody.
+      const impact = ['pin', 'launch', 'collect', 'drop'].includes(event);
+      const limit = impact ? 6 : event === 'jackpot' ? 10 : 9;
+      if (cabinetVoices.size >= limit) return;
+      lastCue.set(event, now);
+      if (event === 'jackpot' && sfx.playCustomSlot('jackpotSe', false, .85)) return;
+      if (!cueBuffers.has(event)) cueBuffers.set(event, makeCabinetBuffer(cue.slice(1)));
+      const src = ctx.createBufferSource();
+      src.buffer = cueBuffers.get(event);
+      if (impact) src.playbackRate.value = [1, .978, 1.029, .989, 1.012][variation++ % 5];
+      src.connect(sfx.compressor);
+      cabinetVoices.add(src);
+      src.onended = () => { cabinetVoices.delete(src); src.disconnect(); };
+      src.start();
+    }
+
+    sfx.arcadeCue = cabinetCue;
+    sfx.nailClink = () => cabinetCue('pin');
+    sfx.shoot = () => cabinetCue('launch');
+    sfx.ballCascade = () => cabinetCue('cascade');
+
+    // Both blackout transitions and the cabinet's sound toggle sync ambience.
+    const syncAmbienceGain = sfx.syncAmbienceGain.bind(sfx);
+    sfx.syncAmbienceGain = function () {
+      syncAmbienceGain();
+      if (!core.getSave()?.settings?.sound || sfx.mutedForBlackout) silenceCabinet();
+    };
 
     // ===== RICH STUDIO INSTRUMENTS =====
     function playKick(t, vol = 0.55) {
@@ -252,9 +354,10 @@
     };
 
     const origJackpot = sfx.jackpotFanfare.bind(sfx);
-    sfx.jackpotFanfare = function () {
+    sfx.jackpotFanfare = function (is3000 = false) {
       if (!sfx.canPlay() || !ensureV2()) return;
-      origJackpot();
+      origJackpot(is3000);
+      if (sfx.customBuffers?.jackpotSe) return;
       const t = sfx.ctx.currentTime;
       // Add lush orchestral brass chord & sparkle arpeggio layer!
       const arp = [72, 76, 79, 84, 88, 91, 96];
@@ -1083,6 +1186,7 @@
     };
 
     sfx.stopSceneBgm = function () {
+      if (!core.getSave()?.settings?.sound) silenceCabinet();
       if (sceneTimer) { clearInterval(sceneTimer); sceneTimer = null; }
       currentScene = 'none';
     };
@@ -1313,6 +1417,7 @@
     // Hook existing setBgm so Pachinko RUSH/LT stops scene BGM cleanly
     const origSetBgm = sfx.setBgm.bind(sfx);
     sfx.setBgm = function (mode) {
+      if (!core.getSave()?.settings?.sound) silenceCabinet();
       if (mode && mode !== 'none') sfx.stopSceneBgm();
       origSetBgm(mode);
     };
@@ -1332,6 +1437,10 @@
       }
     };
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
+    window.addEventListener('keydown', e => {
+      if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'Enter' && e.key !== ' ')) return;
+      if (!sfx.ctx || sfx.ctx.state === 'suspended') unlockOnce();
+    });
   }
 
   window.__JUN_AUDIO_V2 = { upgradeStudioAudio };

@@ -19,18 +19,52 @@
     let closed = false;
     let raf = null;
     let lastT = performance.now();
-    let msg = '🕹️ ようこそ！メダルを買って筐体を選んでね（遊んで退店すると約4時間）';
+    let msg = '中央の水色ゲートで抽選。手前の金色の口に落とすと獲得、両端の赤い口は回収されます。';
 
     /* ---------- medal pusher state ---------- */
     const coins = [];
-    let pusherT = 0, dropX = 180, dropCd = 0, medalWon = 0, ballBonus = 0;
+    let pusherT = 0, dropX = 180, dropCd = 0;
     // reference-grade systems: checker slot, orbs/tower, JP balls, fever
     let orbCount = 0, jpCount = 0, jpPool = 120, feverUntil = 0, dropTotal = 0;
     let slotQueue = 0, slotSpinUntil = 0, slotReels = ['🍒', '⭐', '🪙'], slotResult = '';
-    let banner = '', bannerUntil = 0, autoDrop = false, holdTimer = null, autoTimer = null;
-    const floaters = []; // {x,y,text,t0,col}
-    const sparkles = [];
-    const showBanner = (text) => { banner = text; bannerUntil = performance.now() + 2600; };
+    let autoDrop = false, holdTimer = null, autoTimer = null;
+    const stopHold = () => { clearInterval(holdTimer); holdTimer = null; };
+    const stopDrops = () => {
+      stopHold();
+      clearInterval(autoTimer);
+      autoTimer = null; autoDrop = false;
+    };
+    // Junpu Maru: an original night-ferry cabinet. Geometry uses the same
+    // world-space edges as the solver; rendering never samples gameplay RNG.
+    const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let reduceEffects = false;
+    const quietCabinet = () => reduceEffects || motionQuery?.matches || core.getSave().settings?.flashLevel === 'mild';
+    const cabinetCue = (name, fallback) => {
+      if (core.sfx.arcadeCue) core.sfx.arcadeCue(name);
+      else if (fallback && core.sfx[fallback]) core.sfx[fallback]();
+    };
+    const project = (x, y) => {
+      const t = clamp((y - 56) / 236, 0, 1);
+      const scale = 0.70 + 0.36 * t;
+      return { x: 180 + (x - 180) * scale, y: 76 + 187 * t, scale };
+    };
+    const trackAim = (screenX) => {
+      dropX = clamp(180 + (screenX - 180) / project(180, 60).scale, 60, 300);
+      const slider = bodyEl.querySelector('#gcAim');
+      if (slider) slider.value = Math.round(dropX);
+    };
+    const lastFalls = [];
+    let collected = 0, sideFalls = 0, lastGate = -Infinity;
+    let show = null;
+    const celebrate = (title, detail, color, priority = 1) => {
+      const now = performance.now();
+      if (show && now < show.until && show.priority > priority) return;
+      show = { title, detail, color, priority, start: now, until: now + (priority > 1 ? 3800 : 2200) };
+    };
+    const markFall = (coin, label, color) => {
+      if (lastFalls.length >= 12) lastFalls.shift();
+      lastFalls.push({ x: project(coin.x, 292).x, label, color, start: performance.now() });
+    };
     const showerCoins = (n, kind = 'medal') => {
       for (let i = 0; i < n; i++) {
         coins.push({ x: rand(70, 290), y: rand(64, 96), vx: rand(-30, 30), vy: rand(20, 90),
@@ -39,7 +73,6 @@
     };
     const spawnSpecial = (kind) => {
       coins.push({ x: rand(90, 270), y: 72, vx: rand(-16, 16), vy: 40, r: 15, kind, spin: 0 });
-      sparkles.push({ x: 180, y: 90, t0: performance.now() });
     };
     const seedPile = () => {
       coins.length = 0;
@@ -108,6 +141,7 @@
 
     /* ================= physics / updates ================= */
     const stepMedal = (dt) => {
+      const balanceBefore = r.medals;
       pusherT += dt;
       dropCd = Math.max(0, dropCd - dt);
       const plateY = 104 + Math.sin(pusherT * 2.4) * 17; // pusher front edge
@@ -154,57 +188,69 @@
         if (c.y > 292) {
           coins.splice(i, 1);
           const side = c.x < 52 || c.x > 308;
-          if (!side) {
-            const fx = (text, col) => floaters.push({ x: c.x, y: 282, text, col: col || '#fde047', t0: performance.now() });
+          if (side) {
+            sideFalls++;
+            markFall(c, '×', '#ff927d');
+          } else {
+            const fx = (text, color = '#ffdf93') => markFall(c, text, color);
             if (c.kind === 'orb') {
-              orbCount += 1; fx(`オーブ ${orbCount}/3`, '#67e8f9');
-              msg = `🔵 オーブ獲得！ ${orbCount}/3`;
+              orbCount += 1; fx(`灯 ${orbCount}/3`, '#67e8f9');
+              msg = `🔵 灯台の玉を獲得！ ${orbCount}/3`;
               if (orbCount >= 3) {
-                orbCount = 0; showBanner('🗼 タワーチャンス！');
-                msg = '🗼 オーブ3個！メダルタワーが盤面に登場！崩して落とせ！';
+                orbCount = 0;
+                celebrate('順風丸  •  灯台点灯', 'タワー出現   /   赤メダルは 10 枚分', '#75f5ff', 2);
+                msg = '🗼 灯台の玉3個！メダルタワーが盤面に登場！崩して落とせ！';
                 for (let row = 0; row < 5; row++) for (let col = 0; col < 5 - (row > 2 ? 1 : 0); col++) {
                   coins.push({ x: 132 + col * 24 + row * 5, y: 196 + row * 17, vx: 0, vy: 0,
                     r: 12.5, kind: row % 2 ? 'red10' : 'medal', spin: 0 });
                 }
-                if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
+                cabinetCue('tower', 'jackpotFanfare');
               }
             } else if (c.kind === 'jp') {
               jpCount += 1; fx(`JP ${jpCount}/7`, '#fca5a5');
               msg = `🔴 JPボール獲得！ ${jpCount}/7（プール${jpPool}枚）`;
               if (jpCount >= 7) {
-                jpCount = 0; showBanner(`🏆 JACKPOT ${jpPool}枚！`);
-                msg = `🏆 ジャックポット！${jpPool}枚が盤面に降り注ぐ！`;
-                showerCoins(Math.min(70, Math.ceil(jpPool / 3)));
-                gainMedals(Math.floor(jpPool / 3));
+                jpCount = 0;
+                const direct = Math.floor(jpPool / 3);
+                const rain = Math.min(70, Math.ceil(jpPool / 3));
+                celebrate('順風丸  •  大漁祭', `JP  +${direct} 枚獲得   /   盤面に ${rain} 枚`, '#ffd379', 3);
+                msg = `🏆 大漁祭！JPで${direct}枚獲得。さらに盤面に${rain}枚追加！`;
+                showerCoins(rain);
+                gainMedals(direct);
                 jpPool = 120;
-                if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
+                cabinetCue('jackpot', 'jackpotFanfare');
               }
             } else if (c.kind === 'fever') {
               feverUntil = performance.now() + 20000;
-              showBanner('🟣 FEVER TIME!');
+              celebrate('満潮フィーバー', '20 秒間   /   金メダルの払い出し 2 倍', '#e2b7ff');
+              cabinetCue('fever');
               msg = '🟣 フィーバー！20秒間、投入が速く金メダル払い出し2倍！';
             } else if (c.kind === 'chain') {
-              showBanner('🟡 連鎖ボール！');
+              celebrate('連鎖ボール', '盤面に 14 枚 ＋ 次のボール', '#ffe67e');
+              cabinetCue('chain');
               msg = '🟡 連鎖ボール！次のボールとメダルシャワー！';
               showerCoins(14); spawnSpecial(['orb', 'jp', 'fever', 'ball'][Math.floor(Math.random() * 4)]);
             } else if (c.kind === 'ball') {
               const bonus = [15, 25, 40, 60, 100][Math.floor(Math.random() * 5)];
-              ballBonus += bonus; gainMedals(bonus); fx(`+${bonus}`);
+              gainMedals(bonus); fx(`+${bonus}`);
+              celebrate('宝玉ボーナス', `ルーレット   /   +${bonus} 枚獲得`, '#ffb5df');
               msg = `🎱 ボール落下！ルーレットで +${bonus}メダル！`;
-              if (core.sfx.jackpotFanfare) core.sfx.jackpotFanfare();
+              cabinetCue('bonus', 'jackpotFanfare');
             } else {
               const val = c.kind === 'red10' ? 10 : (performance.now() < feverUntil ? 2 : 1);
-              medalWon += val; gainMedals(val);
-              if (val > 1) fx(`+${val}`, c.kind === 'red10' ? '#fca5a5' : '#fde047');
-              if (core.sfx.cashCount && Math.random() < 0.3) core.sfx.cashCount();
+              gainMedals(val);
+              fx(`+${val}`, c.kind === 'red10' ? '#fca5a5' : '#fde047');
+              const oldChime = core.sfx.cashCount && Math.random() < 0.3;
+              if (core.sfx.arcadeCue || oldChime) cabinetCue('collect', 'cashCount');
             }
           }
         }
       }
+      collected += r.medals - balanceBefore;
       // checker gate: dropped coins passing the center gate spin the slot
       for (const c of coins) {
         if (c.kind === 'medal' && !c.checked && c.y > 112 && c.y < 132 && Math.abs(c.x - 180) < 26) {
-          c.checked = true; slotQueue += 1;
+          c.checked = true; slotQueue += 1; lastGate = performance.now();
         }
       }
       const nowMs = performance.now();
@@ -218,12 +264,12 @@
         else if (roll < 0.68) { slotReels = ['🔔', '🔔', '🔔']; slotResult = 'fever'; }
         else if (roll < 0.74) { slotReels = ['🪙', '🪙', '🪙']; slotResult = 'chain'; }
         else { slotReels = [syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))]]; slotResult = 'miss'; }
-        if (core.sfx.pokerFlip) core.sfx.pokerFlip();
+        cabinetCue('checker', 'pokerFlip');
       }
       if (slotResult && nowMs > slotSpinUntil) {
-        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; showBanner('🎰 メダルシャワー！'); }
-        else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 オーブ出現！手前に落として集めよう'; }
-        else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めるとジャックポット'; }
+        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; celebrate('メダルシャワー', '盤面に 12 枚追加', '#ffda84'); }
+        else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 灯台の玉が出現！手前に落として集めよう'; }
+        else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めると大漁祭'; }
         else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
         else if (slotResult === 'chain') { spawnSpecial('chain'); msg = '🎰 連鎖ボール出現！'; }
         slotResult = '';
@@ -259,6 +305,7 @@
             const prize = Math.floor(sbScore / 12);
             gainMedals(prize, `🏁 スマートボール終了 ${sbScore}点 → +${prize}メダル！`);
             rpg.addDiary(`スマートボール ${sbScore}点 (+${prize}メダル)`);
+            render();
           }
         }
       }
@@ -271,7 +318,7 @@
         if (!n.hit && t - n.t > 0.22) { n.hit = -1; rhCombo = 0; rhJudge = 'MISS'; rhJudgeT = now; }
       }
       if (t > RH_LEN) {
-        rhPlaying = false; autoDrop = false; clearInterval(holdTimer); clearInterval(autoTimer);
+        rhPlaying = false;
         const prize = Math.floor(rhScore / 350);
         gainMedals(prize, `🎵 演奏終了！ SCORE ${rhScore.toLocaleString()} / MAX ${rhMaxCombo}コンボ → +${prize}メダル`);
         rpg.addDiary(`音ゲー SCORE ${rhScore} (+${prize}メダル)`);
@@ -317,9 +364,11 @@
         if (craneY <= 46) {
           if (cranePrize) {
             cranePrize.got = true;
-            gainMedals(25, `🧸 ${cranePrize.ico} GET！景品交換 +25メダル`);
+            craneMsg = `🧸 ${cranePrize.ico} GET！景品交換 +25メダル`;
+            gainMedals(25, craneMsg);
             cranePrize = null;
           }
+          msg = craneMsg;
           craneState = 'move';
           render();
         }
@@ -354,7 +403,8 @@
       if (ah.my >= 5 || ah.cpuScore >= 5) {
         ah.over = true; ahActive = false;
         const prize = ah.my >= 5 ? 45 : 10;
-        gainMedals(prize, ah.my >= 5 ? `🏆 エアホッケー勝利！ +${prize}メダル` : `🏒 敗北…参加賞 +${prize}メダル`);
+        const result = ah.my >= 5 ? '🏆 エアホッケー勝利！' : '🏒 敗北…参加賞';
+        gainMedals(prize, `${result} ${ah.my} - ${ah.cpuScore} / +${prize}メダル`);
         render();
       }
     };
@@ -363,7 +413,7 @@
     const setupCanvas = (body) => {
       const cvs = body.querySelector('#centerCanvas');
       if (!cvs) return null;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = tab === 'medal' ? 2 : Math.min(window.devicePixelRatio || 1, 2);
       if (cvs.width !== W * dpr) { cvs.width = W * dpr; cvs.height = H * dpr; }
       const ctx = cvs.getContext('2d');
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -374,165 +424,258 @@
       g.addColorStop(0, top); g.addColorStop(1, bot);
       ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     };
+    // Render embossed chips once at high resolution, rather than constructing
+    // gradients and re-rasterising 80+ text labels every animation frame.
+    const chips = new Map();
+    const chipImage = red => {
+      if (chips.has(red)) return chips.get(red);
+      const image = document.createElement('canvas');
+      image.width = 96; image.height = 84;
+      const pen = image.getContext('2d');
+      pen.translate(48, 37);
+      const oval = (x, y, rx, ry, fill, edge) => {
+        pen.beginPath(); pen.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+        pen.fillStyle = fill; pen.fill();
+        if (edge) { pen.strokeStyle = edge; pen.lineWidth = 2; pen.stroke(); }
+      };
+      const foil = (colors, diagonal) => {
+        const g = pen.createLinearGradient(-38, diagonal ? -23 : 0, 38, diagonal ? 23 : 0);
+        colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+        return g;
+      };
+      const dark = red ? '#741523' : '#84400f';
+      const light = red ? '#ffceac' : '#fff2ac';
+      const metal = red ? '#de3438' : '#dfa02f';
+      oval(3, 16, 44, 27, '#0007');
+      oval(0, 10, 41, 26, foil([dark, metal, light, dark, metal, dark], false), '#321809');
+      for (let i = 0; i <= 22; i++) {
+        const a = i * Math.PI / 22;
+        pen.fillStyle = '#3411059c'; pen.fillRect(40 * Math.cos(a), 25 * Math.sin(a) + 1, 1.8, 9);
+      }
+      oval(0, 0, 41, 26, foil([metal, light, dark, light, metal], true), light);
+      oval(0, 0, 34, 21, foil([light, metal, light, metal], true), dark);
+      oval(0, 0, 29, 17, '#ffffff12', '#fff5b699');
+      pen.textBaseline = 'middle'; pen.textAlign = 'center';
+      pen.font = '1000 28px sans-serif'; pen.fillStyle = light;
+      pen.fillText(red ? '10' : '順', 0, 4); pen.fillStyle = dark; pen.fillText(red ? '10' : '順', 0, 1);
+      chips.set(red, image);
+      return image;
+    };
+    const ballPaint = {
+      ball: ['#ffa8cb', '#a80c57', '?'], orb: ['#7cecff', '#07549d', '灯'],
+      jp: ['#ff9367', '#bf1829', 'JP'], fever: ['#e7a2ff', '#6917ba', '×2'],
+      chain: ['#ffeb69', '#be5e00', '連']
+    };
+    const reelPaint = {
+      '🍒': ['雨', '#9e3654'], '⭐': ['灯', '#0a5472'], '💎': ['JP', '#a11829'],
+      '🔔': ['×2', '#6b279e'], '🪙': ['連', '#84400f']
+    };
+    const reelKeys = Object.keys(reelPaint);
     const drawMedal = (ctx) => {
-      const now = performance.now();
-      // dark casino backdrop with warm glow
-      bgGrad(ctx, '#241016', '#07040f');
-      const glow = ctx.createRadialGradient(180, 120, 20, 180, 150, 230);
-      glow.addColorStop(0, 'rgba(251,191,36,0.20)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
-      // perspective projection: physics (x,y) -> trapezoid screen space
-      const proj = (x, y) => {
-        const tt = clamp((y - 56) / 238, 0, 1);
-        const sx = 180 + (x - 180) * (0.70 + 0.42 * tt);
-        const sy = 86 + Math.pow(tt, 1.10) * 202;
-        return { x: sx, y: sy, t: tt, sc: 0.58 + 0.62 * tt };
+      const now = performance.now(), quiet = quietCabinet();
+      const spinning = now < slotSpinUntil, gateHit = now - lastGate < 430;
+      const scene = show && now < show.until ? show : null;
+      const fever = now < feverUntil;
+      const gold = '#ffe09b', mint = '#8dfff1', pale = '#fff7e3', navy = '#041829';
+      const gradient = (top, bottom, ...colors) => {
+        const g = ctx.createLinearGradient(0, top, 0, bottom);
+        colors.forEach((color, i) => g.addColorStop(i / (colors.length - 1), color));
+        return g;
       };
-      const quad = (pts, fill) => {
-        ctx.beginPath();
-        pts.forEach(([x, y], i) => { const q = proj(x, y); i ? ctx.lineTo(q.x, q.y) : ctx.moveTo(q.x, q.y); });
-        ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      const panel = (x, y, w, h, radius, fill, edge) => {
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, radius);
+        ctx.fillStyle = fill; ctx.fill();
+        if (edge) { ctx.strokeStyle = edge; ctx.lineWidth = 1; ctx.stroke(); }
       };
-      // back wall: slot reels + JP pill (kept clear of each other)
-      ctx.fillStyle = 'rgba(10,6,18,0.88)';
-      ctx.beginPath(); ctx.roundRect(58, 6, 244, 52, 10); ctx.fill();
-      ctx.strokeStyle = 'rgba(250,204,21,0.65)'; ctx.lineWidth = 1.6; ctx.stroke();
-      const spinning = now < slotSpinUntil;
-      const reelSyms = ['🍒', '⭐', '🪙', '🔔', '💎'];
-      for (let i = 0; i < 3; i++) {
-        const rx = 128 + i * 38;
-        ctx.fillStyle = '#fffbeb'; ctx.beginPath(); ctx.roundRect(rx, 12, 32, 34, 6); ctx.fill();
-        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.4; ctx.stroke();
-        ctx.font = '19px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(spinning ? reelSyms[Math.floor(now / 90 + i * 2) % 5] : slotReels[i], rx + 16, 30);
-      }
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#fde047'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(`JP ${jpPool}枚`, 66, 24);
-      for (let i = 0; i < 7; i++) {
-        ctx.beginPath(); ctx.arc(70 + i * 9, 38, 3.6, 0, 6.29);
-        ctx.fillStyle = i < jpCount ? '#ef4444' : 'rgba(255,255,255,0.22)'; ctx.fill();
-      }
-      ctx.textAlign = 'right'; ctx.fillStyle = '#67e8f9';
-      ctx.fillText(`オーブ ${orbCount}/3`, 294, 24);
-      for (let i = 0; i < 3; i++) {
-        ctx.beginPath(); ctx.arc(294 - i * 11, 38, 4.2, 0, 6.29);
-        ctx.fillStyle = i < orbCount ? '#22d3ee' : 'rgba(255,255,255,0.22)'; ctx.fill();
-      }
-      if (now < feverUntil) {
-        ctx.fillStyle = '#e9d5ff'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(`🟣 FEVER ${Math.ceil((feverUntil - now) / 1000)}秒`, 180, 72);
-      }
-      // two-tier field: white pusher shelf (back) + black main field (front)
-      quad([[24, 58], [336, 58], [336, 128], [24, 128]], '#e8e4da');
-      const fg = ctx.createLinearGradient(0, 130, 0, 292);
-      fg.addColorStop(0, '#1c1917'); fg.addColorStop(1, '#000000');
-      quad([[24, 128], [336, 128], [336, 294], [24, 294]], fg);
-      // metallic side rails
-      for (const side of [24, 336]) {
-        const a = proj(side, 56), b = proj(side, 294);
-        const rg = ctx.createLinearGradient(a.x - 7, 0, a.x + 7, 0);
-        rg.addColorStop(0, '#57534e'); rg.addColorStop(0.5, '#e7e5e4'); rg.addColorStop(1, '#44403c');
-        ctx.strokeStyle = rg; ctx.lineWidth = 7; ctx.lineCap = 'round';
-        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-      }
-      // checker gate (cyan) at center of the shelf edge
-      const cg1 = proj(152, 112), cg2 = proj(208, 132);
-      ctx.fillStyle = 'rgba(34,211,238,0.30)';
-      ctx.beginPath(); ctx.roundRect(cg1.x, cg1.y, cg2.x - cg1.x, cg2.y - cg1.y, 5); ctx.fill();
-      ctx.strokeStyle = '#22d3ee'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#a5f3fc'; ctx.font = '900 9px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('CHECKER', 180, cg1.y - 3);
-      // pusher plate with brushed-metal sheen
-      const plateY = 104 + Math.sin(pusherT * 2.4) * 17;
-      const pp1 = proj(28, plateY - 36), pp2 = proj(332, plateY);
-      const pg = ctx.createLinearGradient(0, pp1.y, 0, pp2.y);
-      pg.addColorStop(0, '#fafaf9'); pg.addColorStop(0.55, '#d6d3d1'); pg.addColorStop(1, '#78716c');
-      ctx.fillStyle = pg;
-      ctx.beginPath();
-      ctx.moveTo(pp1.x, pp1.y); ctx.lineTo(pp2.x, pp1.y); ctx.lineTo(pp2.x, pp2.y); ctx.lineTo(pp1.x, pp2.y);
-      ctx.closePath(); ctx.fill();
-      ctx.fillStyle = 'rgba(250,204,21,0.85)'; ctx.fillRect(pp1.x, pp2.y - 3, pp2.x - pp1.x, 3);
-      // drop chute marker
-      const dp = proj(dropX, 60);
-      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.roundRect(dp.x - 15, 60, 30, 9, 3); ctx.fill();
-      ctx.fillStyle = '#fde047';
-      ctx.beginPath(); ctx.moveTo(dp.x - 6, 71); ctx.lineTo(dp.x + 6, 71); ctx.lineTo(dp.x, 80); ctx.fill();
-      // coins & balls, depth-sorted, elliptical with thickness + shadow
-      const sorted = [...coins].sort((a, b) => a.y - b.y);
-      const ballCols = {
-        ball: ['#fff', '#f472b6', '#9d174d'], orb: ['#fff', '#22d3ee', '#155e75'],
-        jp: ['#fff', '#ef4444', '#7f1d1d'], fever: ['#fff', '#a855f7', '#581c87'],
-        chain: ['#fff', '#facc15', '#a16207']
+      const stroke = (x, y, x2, y2, color, width = 1) => {
+        ctx.strokeStyle = color; ctx.lineWidth = width;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x2, y2); ctx.stroke();
       };
-      for (const c of sorted) {
-        const q = proj(c.x, c.y);
-        const r = c.r * q.sc;
-        ctx.save(); ctx.translate(q.x, q.y);
-        ctx.beginPath(); ctx.ellipse(1.5, r * 0.34, r * 0.98, r * 0.42, 0, 0, 6.29);
-        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
-        if (ballCols[c.kind]) {
-          // light pillar for special balls
-          if (c.kind !== 'ball') {
-            const lg = ctx.createLinearGradient(0, -120, 0, 0);
-            lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(1, 'rgba(255,255,255,0.28)');
-            ctx.fillStyle = lg; ctx.fillRect(-r * 0.55, -120, r * 1.1, 120);
-          }
-          const [hi, mid, lo] = ballCols[c.kind];
-          const bg = ctx.createRadialGradient(-r * 0.35, -r * 0.4, 1, 0, 0, r);
-          bg.addColorStop(0, hi); bg.addColorStop(0.45, mid); bg.addColorStop(1, lo);
-          ctx.fillStyle = bg;
-          ctx.beginPath(); ctx.arc(0, -r * 0.25, r * 0.92, 0, 6.29); ctx.fill();
-          if (c.kind === 'jp') { ctx.fillStyle = '#fde047'; ctx.fillRect(-r * 0.92, -r * 0.38, r * 1.84, r * 0.24); }
-          ctx.fillStyle = 'rgba(255,255,255,0.9)';
-          ctx.beginPath(); ctx.arc(-r * 0.34, -r * 0.62, r * 0.18, 0, 6.29); ctx.fill();
-        } else {
-          const red = c.kind === 'red10';
-          // thickness edge
-          ctx.beginPath(); ctx.ellipse(0, r * 0.16, r, r * 0.60, 0, 0, Math.PI); ctx.fillStyle = red ? '#7f1d1d' : '#92400e'; ctx.fill();
-          const cg = ctx.createRadialGradient(-r * 0.35, -r * 0.3, 1, 0, 0, r);
-          if (red) { cg.addColorStop(0, '#fecaca'); cg.addColorStop(0.5, '#ef4444'); cg.addColorStop(1, '#991b1b'); }
-          else { cg.addColorStop(0, '#fffbe6'); cg.addColorStop(0.45, '#fde047'); cg.addColorStop(1, '#b45309'); }
-          ctx.fillStyle = cg;
-          ctx.beginPath(); ctx.ellipse(0, 0, r, r * 0.62, 0, 0, 6.29); ctx.fill();
-          ctx.strokeStyle = red ? '#fecaca' : '#92400e'; ctx.lineWidth = 1.1; ctx.stroke();
-          ctx.beginPath(); ctx.ellipse(0, 0, r * 0.72, r * 0.44, 0, 0, 6.29);
-          ctx.strokeStyle = red ? 'rgba(255,255,255,0.55)' : 'rgba(146,64,14,0.55)'; ctx.stroke();
-          ctx.fillStyle = red ? '#fff' : '#92400e';
-          ctx.font = `900 ${Math.max(7, r * 0.72)}px sans-serif`;
-          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(red ? '10' : '源', 0, 0.5);
-          ctx.textBaseline = 'alphabetic';
+      const disc = (x, y, r, color) => {
+        ctx.fillStyle = color; ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+      };
+      const type = (text, x, y, size, color, max = 330) => {
+        ctx.fillStyle = color; ctx.font = '900 ' + size + 'px sans-serif';
+        ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+        ctx.fillText(text, x, y, max);
+      };
+      const deck = (left, right, back, front, color) => {
+        const a = project(left, back), b = project(right, back);
+        const c = project(right, front), d = project(left, front);
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y);
+        ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
+      };
+      ctx.save();
+      bgGrad(ctx, '#12223c', '#02101e');
+      // Protective glass, recessed bed and brass-lined port / starboard rails.
+      deck(26, 334, 56, 292, gradient(76, 263, '#08152c', '#167180', '#084255', '#082337'));
+      for (let y = 138; y < 292; y += 18) deck(26, 334, y, y + 1.5, '#b7fff021');
+      for (let x = 56; x < 334; x += 31) deck(x, x + 1.2, 97, 292, '#c6fff021');
+      for (const side of [1, -1]) {
+        ctx.save(); ctx.translate(180, 0); ctx.scale(side, 1);
+        stroke(115, 73, 168, 264, '#0a0d17', 19);
+        stroke(115, 73, 168, 264, '#995c34', 15);
+        stroke(115, 73, 168, 264, '#f1c47b', 12);
+        stroke(115, 73, 168, 264, '#112e42', 9);
+        stroke(109, 73, 162, 264, '#ffecb1', 1.4);
+        for (let i = 0; i < 11; i++) {
+          const x = 116 + i * 4.83, y = 78 + i * 17.4;
+          const shine = !quiet && (Math.floor(pusherT * 5) + i) % 11 === 0;
+          stroke(x, y, x + 2.8, y + 10, shine ? pale : fever ? '#ebb3ff' : '#53d8da', 3.5);
+        }
+        // Port windows and tiny warm lamps in the outboard panels.
+        for (let i = 0; i < 4; i++) {
+          const x = 155 + i * 4, y = 93 + i * 19;
+          disc(x, y, 6, '#986235'); disc(x, y, 5, '#050c19'); disc(x, y, 3, i % 2 ? '#e67a49' : gold);
         }
         ctx.restore();
       }
-      // payout edge
-      const e1 = proj(52, 294), e2 = proj(308, 294);
-      ctx.fillStyle = '#facc15'; ctx.fillRect(e1.x, e1.y - 2, e2.x - e1.x, 4);
-      ctx.fillStyle = '#fff7cc'; ctx.font = '900 10px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('▼ PAYOUT ▼', 180, 298);
-      // floating payout numbers
-      for (let i = floaters.length - 1; i >= 0; i--) {
-        const f = floaters[i], age = (now - f.t0) / 1000;
-        if (age > 1.4) { floaters.splice(i, 1); continue; }
-        const q = proj(f.x, f.y);
-        ctx.globalAlpha = 1 - age / 1.4;
-        ctx.fillStyle = f.col; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(f.text, q.x, q.y - age * 34);
+      // Pusher face uses the same sinusoidal displacement as stepMedal.
+      const front = 104 + Math.sin(pusherT * 2.4) * 17;
+      const left = project(28, front), right = project(332, front);
+      deck(28, 332, 56, front, gradient(76, left.y, '#182533', '#7495a2', '#bccdd0', '#517282'));
+      for (let i = 0; i < 5; i++) deck(30, 330, front - 6 - i * 5, front - 5 - i * 5, '#d1ffff48');
+      for (const x of [left.x + 10, right.x - 10]) {
+        disc(x, left.y - 10, 4, '#e3ece9'); disc(x, left.y - 10, 3.2, '#3a5869');
+        stroke(x - 1.8, left.y - 8.2, x + 1.8, left.y - 11.8, '#c3d8d9', 1.5);
+      }
+      deck(28, 332, front + 5, front + 14, gradient(left.y + 5, left.y + 11, '#0009', '#0000'));
+      panel(left.x, left.y - 4, right.x - left.x, 10, 2, gradient(left.y - 4, left.y + 6, '#ffeab0', '#9b5527', '#41201c'));
+      for (let x = left.x + 7; x < right.x; x += 9) stroke(x, left.y, x + 2, left.y + 3, '#683317', 2);
+      // The physical scoring zones are x=52…308; the smaller centre checker
+      // above the pile only starts the existing reel draw, not a payout.
+      deck(26, 52, 237, 292, '#e8393466'); deck(308, 334, 237, 292, '#e8393466');
+      const gate = project(154, 112), gateEnd = project(206, 132);
+      panel(gate.x - 1, gate.y, gateEnd.x - gate.x + 2, gateEnd.y - gate.y, 4, gateHit ? '#5befce' : '#06455c', mint);
+      const chute = project(dropX, 60);
+      const aim = project(dropX, 122);
+      stroke(chute.x, chute.y, aim.x, aim.y, '#ffe7a35c', 5);
+      stroke(chute.x, chute.y, aim.x, aim.y, '#ffffd6', 1);
+      panel(chute.x - 13, 67, 26, 8, 3, '#080f1e', gold);
+      type('▼', chute.x, 79, 12, gold);
+      const sorted = [...coins].sort((a, b) => a.y - b.y);
+      for (const c of sorted) {
+        const p = project(c.x, c.y);
+        const radius = c.r * p.scale;
+        const progress = !quiet && c.launched ? clamp((now - c.launched) / 165, 0, 1) : 1;
+        const x = p.x, y = 76 + (p.y - 76) * progress;
+        const ball = ballPaint[c.kind];
+        if (!ball) {
+          ctx.drawImage(chipImage(c.kind === 'red10'), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
+          if (!quiet && Math.abs(Math.sin(c.spin + pusherT * .76)) > .994) {
+            stroke(x - radius * .72, y - radius * .33, x - radius * .24, y - radius * .54, '#ffffe5d0', 1.6);
+          }
+          continue;
+        }
+        const [light, shade, glyph] = ball;
+        ctx.fillStyle = '#0008'; ctx.beginPath(); ctx.ellipse(x + 1, y + 4, radius, radius * .44, 0, 0, 6.29); ctx.fill();
+        const cy = y - radius * .48;
+        const glass = ctx.createRadialGradient(x - radius * .38, cy - radius * .55, 0, x, cy, radius);
+        glass.addColorStop(0, '#fff'); glass.addColorStop(.3, light); glass.addColorStop(.8, shade); glass.addColorStop(1, '#281730');
+        disc(x, cy, radius, glass);
+        disc(x - radius * .4, cy - radius * .53, radius * .15, '#fff');
+        disc(x, cy + 1, radius * .61, '#07142cca');
+        type(glyph, x, cy + 1, Math.max(9, radius * .8), pale, radius * 1.2);
+      }
+      // Light over the checker remains visible even under a high pile.
+      panel(153, gate.y - 11, 54, 14, 4, gateHit ? mint : '#082b3d', mint);
+      type(gateHit ? '抽選受付' : '▼ 抽選 ▼', 180, gate.y - 4, 10, gateHit ? navy : mint);
+      for (const x of [gate.x, gateEnd.x]) stroke(x, gate.y + 3, x, gateEnd.y, mint, 2);
+      // Pay tray reports only credited medals, never the value of items in play.
+      const edge = project(52, 292).x;
+      panel(0, 263, W, 37, 0, gradient(263, 300, '#050c12', '#213647', '#071625'));
+      for (const x of [0, W - edge]) {
+        panel(x, 263, edge, 31, 4, '#461c26', '#f48361');
+        type('×', x + edge / 2, 278, 20, '#ff9b81');
+      }
+      panel(edge, 263, W - 2 * edge, 5, 2, gold);
+      panel(edge + 4, 271, W - 2 * edge - 8, 23, 5, navy, '#ab8352');
+      type('投入  ' + dropTotal, 94, 283, 11, pale, 64);
+      type('▼ 獲得 +' + collected + ' ▼', 180, 283, 13, gold, 105);
+      type('両端 ×' + sideFalls, 267, 283, 11, '#ffae99', 62);
+      for (let i = lastFalls.length - 1; i >= 0; i--) {
+        const f = lastFalls[i], age = (now - f.start) / 1050;
+        if (age >= 1) { lastFalls.splice(i, 1); continue; }
+        const width = 16 + f.label.length * 8;
+        const x = clamp(f.x, width / 2 + 2, W - width / 2 - 2);
+        const y = quiet ? 249 : 252 - age * 36;
+        ctx.globalAlpha = quiet ? 1 : Math.min(1, (1 - age) * 3);
+        panel(x - width / 2, y - 9, width, 18, 8, '#08111ef2', f.color);
+        type(f.label, x, y, 12, f.color);
         ctx.globalAlpha = 1;
       }
-      // event banner (top, does not cover the field center)
-      if (banner && now < bannerUntil) {
-        ctx.save();
-        ctx.fillStyle = 'rgba(30,16,2,0.92)';
-        ctx.beginPath(); ctx.roundRect(58, 60, 244, 30, 9); ctx.fill();
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 2; ctx.stroke();
-        ctx.fillStyle = '#fde047'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(banner, 180, 80);
-        ctx.restore();
+      // Enamel marquee with a miniature sunset, ferry and harbour beacons.
+      panel(1, 1, 358, 64, 9, gradient(0, 65, '#c48746', '#ffeaad', '#70401e', '#e2a657'));
+      panel(4, 4, 352, 57, 7, gradient(4, 61, '#072840', '#04415a', '#071c32'), navy);
+      const horizon = (x, y, bright) => {
+        disc(x, y - 5, 14, bright);
+        for (let i = 0; i < 4; i++) stroke(x - 15, y - 6 + 3 * i, x + 15, y - 6 + 3 * i, '#78404c', .8);
+        panel(x - 10, y - 4, 18, 5, 1, navy); panel(x - 6, y - 8, 9, 4, 1, navy);
+        stroke(x + 4, y - 6, x + 4, y - 16, navy, 2);
+        stroke(x + 4, y - 15, x + 9, y - 14, '#ffeeaa', 2);
+        stroke(x - 14, y, x + 13, y, navy, 5); stroke(x - 11, y + 3, x + 10, y + 3, navy, 3);
+        for (let i = 0; i < 4; i++) stroke(x - 16 + 3 * (i % 2), y + 6 + i * 3, x + 14 - 4 * (i % 3), y + 6 + i * 3, i ? '#36a2af' : gold, 1.4);
+      };
+      const lamps = (x, n, count, color, spacing) => {
+        for (let i = 0; i < n; i++) {
+          const px = x + (i - (n - 1) / 2) * spacing;
+          disc(px, 48, 4.6, '#577082'); disc(px, 48, 3.7, i < count ? color : navy);
+          if (i < count) disc(px - 1, 47, 1, pale);
+        }
+      };
+      panel(8, 8, 85, 49, 5, '#270f22', '#ad7052');
+      type('JP  ' + jpCount + ' / 7', 50, 18, 12, '#ffad98');
+      type('プール ' + jpPool, 50, 33, 11, gold, 79);
+      lamps(50, 7, jpCount, '#ff674a', 11);
+      panel(267, 8, 85, 49, 5, '#072139', '#3c8c9a');
+      type('灯台 ' + orbCount + ' / 3', 309, 18, 12, mint);
+      type(fever ? '金×2   ' + Math.ceil((feverUntil - now) / 1000) + '秒' : 'タワー点灯', 309, 33, 11, fever ? '#f7b9ff' : pale);
+      lamps(309, 3, orbCount, mint, 16);
+      if (scene) {
+        const t = (now - scene.start) / (scene.until - scene.start);
+        panel(97, 7, 166, 51, 6, '#07182d', scene.color);
+        type(scene.title, 180, 24, 17, scene.color, 154);
+        type(scene.detail, 180, 43, 11, pale, 152);
+        if (!quiet && scene.priority > 1) {
+          // A short harbour celebration confined to the outer rails.
+          for (let i = 0; i < 32; i++) {
+            const sign = i % 2 ? 1 : -1;
+            const p = (t * 1.6 + i * .091) % 1;
+            const x = 180 + sign * (123 + (i * 13) % 47 + 12 * Math.sin(p * 6.28));
+            const y = 68 + p * 164;
+            stroke(x, y, x + sign * 3, y + 4, i % 3 ? scene.color : pale, 2);
+          }
+        }
+        if (scene.priority === 2) {
+          for (const x of [22, 338]) {
+            panel(x - 6, 99, 12, 42, 2, '#dd664a');
+            for (let j = 0; j < 3; j++) panel(x - 6, 104 + j * 13, 12, 6, 0, pale);
+            disc(x, 95, 8, mint); disc(x, 95, 4, pale);
+          }
+        } else if (scene.priority === 3) {
+          horizon(27, 100, '#ff8f57'); horizon(333, 100, '#ff8f57');
+        }
+      } else {
+        horizon(117, 37, '#ff9462');
+        type(spinning ? 'ゲート抽選中' : '順 風 丸', 184, 16, 13, gold);
+        for (let i = 0; i < 3; i++) {
+          const x = 139 + i * 31;
+          const key = spinning && !quiet ? reelKeys[(Math.floor(now / 144) + i * 2) % 5] : slotReels[i];
+          const [symbol, color] = reelPaint[key];
+          panel(x, 26, 28, 27, 4, gradient(26, 53, '#ceaa80', '#fff9de', '#fff5de', '#dbba8e'), '#e6ce98');
+          type(spinning && quiet ? '·' : symbol, x + 14, 40, 15, color);
+        }
+        type('待ち', 248, 29, 9, mint);
+        type(String(slotQueue), 248, 44, 13, pale, 27);
+      }
+      ctx.restore();
+      const tally = bodyEl.querySelector('#gcTally');
+      if (tally) {
+        const text = `投入 ${dropTotal} 枚、獲得 ${collected} 枚、両端 ${sideFalls} 個。JP ${jpCount}/7、灯台 ${orbCount}/3。`;
+        if (tally.textContent !== text) tally.textContent = text;
       }
     };
-
     const drawSmart = (ctx) => {
       bgGrad(ctx, '#3b1d0a', '#170a02');
       ctx.fillStyle = '#7c4a21'; ctx.beginPath(); ctx.roundRect(16, 10, 328, 282, 16); ctx.fill();
@@ -658,49 +801,26 @@
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
       ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
     ];
-    function render() {
-      if (!bodyEl) return;
-      const controls = {
-        medal: `
-          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
-            <span>◀ 狙い</span><input type="range" id="gcAim" min="60" max="300" value="${Math.round(dropX)}" style="flex:1;"><span>▶</span>
-          </div>
-          <div class="mg-row2">
-            <button class="mg-btn gold" id="gcDrop" style="padding:14px 4px;font-size:14px;">🪙 長押しで投入</button>
-            <button class="mg-btn ${autoDrop ? 'green' : 'dark'}" id="gcAuto">🤖 オート ${autoDrop ? 'ON' : 'OFF'}</button>
-          </div>
-          <div style="font-size:10px;color:#cbd5e1;text-align:center;">盤面ドラッグでも狙える / 中央チェッカーでスロット抽選</div>`,
-        smart: `
-          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
-            <span>強さ</span><input type="range" id="gcPower" min="30" max="100" value="${Math.round(sbPower * 100)}" style="flex:1;">
-            <span id="gcPowerVal">${Math.round(sbPower * 100)}%</span>
-          </div>
-          <div class="mg-row2">
-            <button class="mg-btn gold" id="gcSbStart">🎯 10球スタート (-20)</button>
-            <button class="mg-btn green" id="gcSbLaunch" ${sbActive && sbLeft > 0 ? '' : 'disabled'}>🚀 発射！ (残${sbLeft})</button>
-          </div>`,
-        rhythm: `
-          <button class="mg-btn gold" id="gcRhStart" ${rhPlaying ? 'disabled' : ''}>🎵 演奏スタート (-20メダル / 32秒)</button>
-          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;">
-            ${['D', 'F', 'J', 'K'].map((k, i) => `<button class="mg-btn dark gcLaneBtn" data-lane="${i}" style="padding:13px 2px;font-size:15px;">${k}</button>`).join('')}
-          </div>`,
-        crane: `
-          <div class="mg-row3">
-            <button class="mg-btn cyan" id="gcCraneL">◀ 左</button>
-            <button class="mg-btn gold" id="gcCraneDrop">🧸 アーム落下 (-15)</button>
-            <button class="mg-btn cyan" id="gcCraneR">右 ▶</button>
-          </div>`,
-        air: `
-          <button class="mg-btn gold" id="gcAirStart">🏒 対戦スタート (-20メダル / 5点先取)</button>`
-      }[tab];
+    // Keep the canvas, selected button and live region mounted for the whole visit.
+    const messages = {
+      medal: msg, smart: '強さを調整して10球を発射。合計12点ごとにメダル1枚。',
+      rhythm: '判定ラインに合わせて D・F・J・K キーかボタンを押そう。',
+      crane: '左右で景品を狙ってアームを落とそう。獲得でメダル25枚。',
+      air: '自分のパドルをドラッグ、または盤面にフォーカスして矢印キーで操作。5点先取。'
+    };
+    const on = (id, fn) => {
+      const el = bodyEl.querySelector(id);
+      if (el) el.addEventListener('click', fn);
+    };
+    function mountCenter() {
       bodyEl.innerHTML = `
-        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
-          ${TABS.map(([id, label]) => `<button class="mg-btn ${tab === id ? 'gold' : 'dark'} gcTabBtn" data-tab="${id}" style="padding:7px 1px;font-size:10px;">${label}</button>`).join('')}
+        <div role="group" aria-label="ゲーム選択" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;">
+          ${TABS.map(([id, label]) => `<button class="mg-btn ${tab === id ? 'gold' : 'dark'} gcTabBtn" data-tab="${id}" aria-pressed="${tab === id}" style="padding:7px 1px;font-size:10px;">${label}</button>`).join('')}
         </div>
         <div class="mg-card" style="padding:6px 10px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;">
-            <span style="color:#fde047;">🪙 ${r.medals.toLocaleString()} メダル</span>
-            <span style="color:#bae6fd;">財布 ¥${core.getSave().walletYen.toLocaleString()}</span>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-size:12px;font-weight:900;">
+            <span id="gcMedals" style="color:var(--ui-gold-strong);"></span>
+            <span id="gcWallet" style="color:var(--ui-cyan);"></span>
           </div>
           <div class="mg-row2">
             <button class="mg-btn cyan" id="gcBuy">🪙 100メダル買う (-¥1,000)</button>
@@ -708,12 +828,18 @@
           </div>
         </div>
         <canvas id="centerCanvas" class="race-canvas" width="720" height="600"
-          style="height:300px;background:#0b0620;border-color:#a78bfa;touch-action:none;"></canvas>
-        <div class="race-log" id="gcMsg">${msg}</div>
-        <div style="display:flex;flex-direction:column;gap:6px;">${controls}</div>
+          aria-describedby="gcMsg" style="height:auto!important;min-height:0!important;aspect-ratio:6/5;max-width:420px;align-self:center;background:#0b0620;border-color:#a78bfa;"></canvas>
+        <div class="race-log" id="gcMsg" tabindex="-1" role="status" aria-live="polite" aria-atomic="true" style="line-height:1.5;overflow-wrap:anywhere;"></div>
+        <div id="gcControls" role="group" style="display:flex;flex-direction:column;gap:6px;"></div>
       `;
-      const on = (id, fn) => { const el = bodyEl.querySelector(id); if (el) el.addEventListener('click', fn); };
-      bodyEl.querySelectorAll('.gcTabBtn').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
+      bodyEl.querySelectorAll('.gcTabBtn').forEach(b => b.addEventListener('click', () => {
+        if (b.dataset.tab === tab) return;
+        stopDrops();
+        messages[tab] = msg;
+        tab = b.dataset.tab;
+        msg = messages[tab];
+        mountControls();
+      }));
       on('#gcBuy', () => {
         const cur = core.getSave();
         if (cur.walletYen < 1000) { msg = '💸 財布が足りない！'; render(); return; }
@@ -728,27 +854,136 @@
         msg = `🎁 ${sets * 10}メダル → ¥${(sets * 50).toLocaleString()} の景品と交換！`;
         core.persist(true); if (refreshFn) refreshFn(); render();
       });
-      // medal
+      // canvas pointer: medal drop position / rhythm lanes / air hockey paddle
+      const cvs = bodyEl.querySelector('#centerCanvas');
+      if (cvs) {
+        cvs.addEventListener('keydown', e => {
+          if (tab !== 'air' || !ahActive) return;
+          const delta = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
+          if (!delta) return;
+          e.preventDefault();
+          ah.me.x = clamp(ah.me.x + delta[0], 45, 315);
+          ah.me.y = clamp(ah.me.y + delta[1], 168, 272);
+        });
+        const toLocal = (e) => {
+          const rect = cvs.getBoundingClientRect();
+          return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
+        };
+        cvs.addEventListener('pointerdown', (e) => {
+          const p = toLocal(e);
+          if (tab === 'medal') trackAim(p.x);
+          else if (tab === 'rhythm') hitLane(clamp(Math.floor((p.x - 56) / 62), 0, 3));
+          else if (tab === 'air' && ah) { ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272); }
+        });
+        cvs.addEventListener('pointermove', (e) => {
+          if (e.buttons === 0) return;
+          if (tab === 'medal') {
+            trackAim(toLocal(e).x);
+            return;
+          }
+          if (tab !== 'air' || !ah) return;
+          const p = toLocal(e);
+          ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272);
+        });
+      }
+    }
+    function mountControls() {
+      const label = TABS.find(([id]) => id === tab)[1];
+      bodyEl.querySelectorAll('.gcTabBtn').forEach(b => {
+        const active = b.dataset.tab === tab;
+        b.classList.toggle('gold', active);
+        b.classList.toggle('dark', !active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      const canvas = bodyEl.querySelector('#centerCanvas');
+      canvas.setAttribute('aria-label', tab === 'medal' ? '順風丸 メダルプッシャー' : tab === 'air' ? 'ホッケー盤面・矢印キーで移動' : label + 'の盤面');
+      canvas.setAttribute('aria-describedby', tab === 'medal' ? 'gcTally gcMsg' : 'gcMsg');
+      canvas.style.borderColor = tab === 'medal' ? '#d9a55c' : '#a78bfa';
+      canvas.setAttribute('role', tab === 'air' ? 'group' : 'img');
+      canvas.tabIndex = tab === 'air' ? 0 : -1;
+      canvas.style.touchAction = ['medal', 'rhythm', 'air'].includes(tab) ? 'none' : 'pan-y';
+      const controls = {
+        medal: `
+          <div style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--ui-gold-strong);">
+            <label for="gcAim">狙い</label>
+            <input type="range" id="gcAim" aria-label="メダル投入位置" min="60" max="300" value="${Math.round(dropX)}" style="flex:1;min-width:0;min-height:44px;accent-color:var(--ui-cyan);">
+            <button class="mg-btn dark" id="gcAimCenter" style="padding:5px 12px;font-size:12px;">中央へ</button>
+          </div>
+          <div class="mg-row2" style="grid-template-columns:1.35fr 1fr;">
+            <button class="mg-btn gold" id="gcDrop" style="padding:7px 4px;font-size:14px;touch-action:none;user-select:none;">1 枚 投入 <small style="display:block;font-size:11px;">長押しで連続</small></button>
+            <button class="mg-btn dark" id="gcAuto" aria-label="オート投入"></button>
+          </div>
+          <div id="gcTally" style="font-size:12px;color:var(--ui-text);font-variant-numeric:tabular-nums;line-height:1.6;"></div>
+          <button class="mg-btn dark" id="gcCalm" aria-label="この来店中は演出を抑える" aria-pressed="${reduceEffects}">演出を抑える：${reduceEffects ? 'ON' : 'OFF'}</button>
+          <details style="font-size:12px;color:var(--ui-muted);line-height:1.7;">
+            <summary style="cursor:pointer;min-height:44px;line-height:44px;color:var(--ui-cyan);">順風丸の遊び方・当たりの見方</summary>
+            盤面をドラッグ、または「狙い」を矢印キーで調整。投入ボタンはタップ・Enter・Spaceで1枚。オートは別の筐体に移ると停止します。<br>
+            <b>中央の抽選口（CHECKER）</b>を金メダルが通ると抽選。雨＝メダル追加、灯＝灯台の玉、JP＝赤い玉、×2＝フィーバーの玉、連＝連鎖の玉。<br>
+            手前の金色の口に落として獲得。金1枚、赤10枚、？はボーナス。両端の×は獲得なし。<br><b>灯台点灯（タワーチャンス）</b>：灯を3個集めると、赤メダル入りのタワーが出現。<br><b>大漁祭（JACKPOT）</b>：JPを7個集めると発動。プールの3分の1（切り捨て）を獲得し、別に3分の1（切り上げ、最大70枚）が盤面に降ります。<br>演出を抑える設定は今回の来店中のみ。端末の視差効果を減らす設定やゲームの光マイルド設定は常に優先します。
+          </details>`,
+        smart: `
+          <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
+            <span>強さ</span><input type="range" id="gcPower" aria-label="発射の強さ" min="30" max="100" value="${Math.round(sbPower * 100)}" style="flex:1;min-width:0;min-height:44px;">
+            <span id="gcPowerVal">${Math.round(sbPower * 100)}%</span>
+          </div>
+          <div class="mg-row2">
+            <button class="mg-btn gold" id="gcSbStart">🎯 10球スタート (-20)</button>
+            <button class="mg-btn green" id="gcSbLaunch"></button>
+          </div>`,
+        rhythm: `
+          <button class="mg-btn gold" id="gcRhStart">🎵 演奏スタート (-20メダル / 32秒)</button>
+          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+            ${['D', 'F', 'J', 'K'].map((k, i) => `<button class="mg-btn dark gcLaneBtn" data-lane="${i}" style="padding:13px 2px;font-size:15px;">${k}</button>`).join('')}
+          </div>`,
+        crane: `
+          <div class="mg-row3" style="grid-template-columns:1fr 1.8fr 1fr;">
+            <button class="mg-btn cyan" id="gcCraneL">◀ 左</button>
+            <button class="mg-btn gold" id="gcCraneDrop">🧸 アーム落下 (-15)</button>
+            <button class="mg-btn cyan" id="gcCraneR">右 ▶</button>
+          </div>`,
+        air: `
+          <button class="mg-btn gold" id="gcAirStart">🏒 対戦スタート (-20メダル / 5点先取)</button>`
+      }[tab];
+      const panel = bodyEl.querySelector('#gcControls');
+      panel.setAttribute('aria-label', label + 'の操作');
+      panel.innerHTML = controls;
+      panel.querySelectorAll('button').forEach(b => { b.style.minHeight = '48px'; });
+      render();
 
+      // Pointer actions fire on press for low latency. Keyboard and assistive
+      // activation dispatch a click with detail zero; never count both.
+      const onActivate = (button, action) => button.addEventListener('click', e => {
+        if (e.detail === 0) action();
+      });
+      // medal
       const dropCoin = () => {
-        if (closed || tab !== 'medal' || dropCd > 0 || !spendMedals(1)) return;
+        if (closed || tab !== 'medal' || dropCd > 0) return;
+        if (r.medals < 1) stopDrops();
+        if (!spendMedals(1)) return;
         dropCd = performance.now() < feverUntil ? 0.11 : 0.22;
         dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 5;
-        coins.push({ x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0 });
-        if (core.sfx.cashCount) core.sfx.cashCount();
-        const m = bodyEl.querySelector('#gcMsg'); if (m) m.textContent = msg;
+        coins.push({ x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0, launched: performance.now() });
+        cabinetCue('drop', 'cashCount');
         renderMedalCount();
       };
       const aim = bodyEl.querySelector('#gcAim');
       if (aim) aim.addEventListener('input', () => { dropX = Number(aim.value); });
+      on('#gcAimCenter', () => trackAim(180));
+      on('#gcCalm', event => {
+        reduceEffects = !reduceEffects;
+        event.currentTarget.setAttribute('aria-pressed', String(reduceEffects));
+        event.currentTarget.textContent = '演出を抑える：' + (reduceEffects ? 'ON' : 'OFF');
+      });
       const dropBtn = bodyEl.querySelector('#gcDrop');
       if (dropBtn) {
         const startHold = (e) => {
-          e.preventDefault(); dropCoin();
-          clearInterval(holdTimer);
+          if (e.button !== 0) return;
+          e.preventDefault();
+          stopHold();
           holdTimer = setInterval(dropCoin, 240);
+          dropCoin();
         };
-        const stopHold = () => clearInterval(holdTimer);
+        onActivate(dropBtn, dropCoin);
         dropBtn.addEventListener('pointerdown', startHold);
         dropBtn.addEventListener('pointerup', stopHold);
         dropBtn.addEventListener('pointerleave', stopHold);
@@ -767,7 +1002,7 @@
         const v = bodyEl.querySelector('#gcPowerVal'); if (v) v.textContent = `${power.value}%`;
       });
       on('#gcSbStart', () => {
-        if (!spendMedals(20)) return;
+        if (sbActive || !spendMedals(20)) return;
         sbLeft = 10; sbScore = 0; sbBalls = []; sbActive = true;
         msg = '🎯 強さを決めて発射！100点ポケットを狙え'; render();
       });
@@ -785,7 +1020,9 @@
         msg = '🎵 スタート！判定ラインでタップ！'; render();
       });
       bodyEl.querySelectorAll('.gcLaneBtn').forEach(b => {
-        b.addEventListener('pointerdown', (e) => { e.preventDefault(); hitLane(Number(b.dataset.lane)); });
+        const hit = () => hitLane(Number(b.dataset.lane));
+        onActivate(b, hit);
+        b.addEventListener('pointerdown', e => { if (e.button === 0) { e.preventDefault(); hit(); } });
       });
       // crane
       on('#gcCraneL', () => { if (craneState === 'move') craneX = clamp(craneX - 26, 48, 312); });
@@ -797,44 +1034,56 @@
           craneMsg = '🧸 景品を補充したよ！'; msg = craneMsg; render(); return;
         }
         if (!spendMedals(15)) return;
-        craneState = 'drop'; craneMsg = '🧸 アーム降下中…'; render();
+        craneState = 'drop'; msg = craneMsg = '🧸 アーム降下中…'; render();
       });
       // air hockey
       on('#gcAirStart', () => {
-        if (!spendMedals(20)) return;
+        if (ahActive || !spendMedals(20)) return;
         resetAirHockey(); ahActive = true; msg = '🏒 対戦開始！ドラッグで守って攻めろ'; render();
       });
-      // canvas pointer: medal drop position / rhythm lanes / air hockey paddle
-      const cvs = bodyEl.querySelector('#centerCanvas');
-      if (cvs) {
-        const toLocal = (e) => {
-          const rect = cvs.getBoundingClientRect();
-          return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
-        };
-        cvs.addEventListener('pointerdown', (e) => {
-          const p = toLocal(e);
-          if (tab === 'medal') { dropX = clamp(180 + (p.x - 180) / 0.85, 60, 300); const a = bodyEl.querySelector('#gcAim'); if (a) a.value = Math.round(dropX); }
-          else if (tab === 'rhythm') hitLane(clamp(Math.floor((p.x - 56) / 62), 0, 3));
-          else if (tab === 'air' && ah) { ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272); }
-        });
-        cvs.addEventListener('pointermove', (e) => {
-          if (e.buttons === 0) return;
-          if (tab === 'medal') {
-            const p = toLocal(e);
-            dropX = clamp(180 + (p.x - 180) / 0.85, 60, 300);
-            const a = bodyEl.querySelector('#gcAim'); if (a) a.value = Math.round(dropX);
-            return;
-          }
-          if (tab !== 'air' || !ah) return;
-          const p = toLocal(e);
-          ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272);
-        });
-      }
     }
+    // Only change state in place so keyboard focus and live announcements survive.
+    function render() {
+      renderMedalCount();
+      bodyEl.querySelector('#gcWallet').textContent = '財布 ¥' + core.getSave().walletYen.toLocaleString();
+      const status = bodyEl.querySelector('#gcMsg');
+      if (status.textContent !== msg) status.textContent = msg;
+      const focused = document.activeElement;
+      let next = null;
+      if (tab === 'medal') {
+        const auto = bodyEl.querySelector('#gcAuto');
+        auto.setAttribute('aria-pressed', String(autoDrop));
+        auto.classList.toggle('green', autoDrop);
+        auto.classList.toggle('dark', !autoDrop);
+        auto.textContent = '🤖 オート ' + (autoDrop ? 'ON' : 'OFF');
+      } else if (tab === 'smart') {
+        const start = bodyEl.querySelector('#gcSbStart');
+        const launch = bodyEl.querySelector('#gcSbLaunch');
+        start.disabled = sbActive;
+        launch.disabled = !sbActive || sbLeft <= 0;
+        launch.textContent = sbActive && !sbLeft ? '集計中…' : '🚀 発射！ (残' + sbLeft + ')';
+        if (focused === start && sbActive) next = launch;
+        if (focused === launch && launch.disabled) next = status;
+      } else if (tab === 'rhythm') {
+        const start = bodyEl.querySelector('#gcRhStart');
+        start.disabled = rhPlaying;
+        if (focused === start && rhPlaying) next = bodyEl.querySelector('.gcLaneBtn');
+      } else if (tab === 'crane') {
+        bodyEl.querySelectorAll('#gcControls button').forEach(b => { b.disabled = craneState !== 'move'; });
+        if (focused.id === 'gcCraneDrop' && craneState !== 'move') next = status;
+      } else if (tab === 'air') {
+        const start = bodyEl.querySelector('#gcAirStart');
+        start.disabled = ahActive;
+        if (focused === start && ahActive) next = bodyEl.querySelector('#centerCanvas');
+      }
+      if (next) next.focus();
+    }
+
     function renderMedalCount() {
       // light-touch count refresh without rebuilding the canvas
-      const el = bodyEl && bodyEl.querySelector('.mg-card span');
-      if (el) el.textContent = `🪙 ${r.medals.toLocaleString()} メダル`;
+      const el = bodyEl.querySelector('#gcMedals');
+      const count = `🪙 ${r.medals.toLocaleString()} メダル`;
+      if (el.textContent !== count) el.textContent = count;
     }
 
     const keyHandler = (e) => {
@@ -843,10 +1092,12 @@
       if (lane != null) hitLane(lane);
     };
     window.addEventListener('keydown', keyHandler);
+    window.addEventListener('blur', stopHold);
 
     rpg.openSubView('🕹️ ドパミンゲームセンター', (body, refreshMeta) => {
       bodyEl = body; refreshFn = refreshMeta;
-      render();
+      mountCenter();
+      mountControls();
       lastT = performance.now();
       const loop = (now) => {
         const dt = Math.min(0.033, (now - lastT) / 1000);
@@ -874,6 +1125,8 @@
       closed = true;
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('keydown', keyHandler);
+      window.removeEventListener('blur', stopHold);
+      stopDrops();
       rhPlaying = false;
       core.persist(true);
       if (played) {
