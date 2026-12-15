@@ -490,6 +490,273 @@
     });
   }
 
+  // Foreground scenery for the slot LCD, over the bundled Onomichi channel.
+  function createSlotShrine(scale) {
+    const scene = document.createElement('canvas');
+    scene.width = 330 * scale; scene.height = 98 * scale;
+    const g = scene.getContext('2d');
+    g.scale(scale, scale);
+    const paint = (path, color) => { g.fillStyle = color; g.fill(new Path2D(path)); };
+    const lacquer = (x, width) => {
+      const grad = g.createLinearGradient(x, 0, x + width, 0);
+      for (const [t,col] of [[0,'#65230b'],[.17,'#f56c34'],[.35,'#c73212'],[.88,'#77160c'],[1,'#390e0a']]) grad.addColorStop(t,col);
+      return grad;
+    };
+    for (const x of [139,184]) {
+      g.fillStyle = lacquer(x,7); g.fillRect(x,19,7,68);
+      g.fillStyle = '#241611'; g.fillRect(x-1,72,9,14); g.fillRect(x-2,69,11,3);
+      g.fillStyle = '#f39047'; g.fillRect(x,69,5,1);
+    }
+    paint('M129 37H201V42H129Z M121 13 Q165 22 209 13 L205 21 Q165 28 125 21Z', '#ad210c');
+    paint('M119 10 Q165 18 211 10 L209 15 Q165 22 121 15Z M129 41H201V43H129Z', '#271916');
+    paint('M128 16 Q165 21 202 16 Q165 23 128 16Z M130 37H200V38H130Z', '#ffae5b');
+    g.fillStyle = '#4b1f12'; g.fillRect(159,21,12,19);
+    g.strokeStyle = '#d8a95f'; g.lineWidth = .8; g.strokeRect(160,22,10,17);
+    g.fillStyle = '#f2d9a4'; g.font = 'bold 7px serif'; g.textAlign = 'center';
+    g.fillText('尾',165,30); g.fillText('道',165,37);
+    g.lineWidth = 1.2;
+    g.stroke(new Path2D('M146 45 Q165 55 184 45'));
+    for (const x of [150,159,168,177]) {
+      const y = (x === 150 || x === 177) ? 47 : 50;
+      paint('M'+x+' '+y+'h3l-1 4h2l-2 6v-4h-2z', '#fff9e6');
+    }
+    // Ribbed paper lanterns at the near eaves.
+    for (const x of [16,57,273,314]) {
+      g.save(); g.translate(x,x === 16 || x === 314 ? 46 : 39);
+      if (x === 57 || x === 273) g.scale(.65,.65);
+      const glow = g.createRadialGradient(-3,0,1,0,0,16);
+      glow.addColorStop(0,'#fff4a4'); glow.addColorStop(.46,'#ff7428'); glow.addColorStop(1,'#8b0d09');
+      g.fillStyle='#2b1612'; g.fillRect(-.5,-32,1,18); g.fillRect(-6,-17,12,34);
+      g.beginPath(); g.ellipse(0,0,11,15.5,0,0,Math.PI*2); g.fillStyle=glow; g.fill(); g.clip();
+      g.fillStyle='#66150a66';
+      for (let y=-14; y<=14; y+=2) g.fillRect(-11,y,22,.55);
+      g.restore();
+    }
+    paint('M0 81 H330 V98 H0Z', '#35221a');
+    for (let y=81; y<98; y+=4) {
+      g.fillStyle='#a96939'; g.fillRect(0,y,330,2.8);
+      g.fillStyle='#dfab6e'; g.fillRect(0,y,330,.55);
+    }
+    const shade = g.createLinearGradient(0,0,0,98);
+    shade.addColorStop(0,'#130e12ad'); shade.addColorStop(.38,'#130e1200');
+    shade.addColorStop(.8,'#130e1200'); shade.addColorStop(1,'#130e12ba');
+    g.fillStyle=shade; g.fillRect(0,0,330,98);
+    return scene;
+  }
+
+  // Original die-cut artwork, drawn once per cabinet. The print order is the
+  // same SYMS order used by the machine, not a second reel/result table.
+  function printSlotSymbol(g, symbol) {
+    const ink = '#321813';
+    const gradient = (x0, y0, x1, y1, colors) => {
+      const l = g.createLinearGradient(x0, y0, x1, y1);
+      colors.forEach((col, i) => l.addColorStop(i / (colors.length - 1), col));
+      return l;
+    };
+    const gold = gradient(23, 0, 75, 7, ['#813609','#ffb014','#fff9ab','#ffa007','#a44a09','#fff270','#c05c00']);
+    const red = gradient(0, 6, 0, 55, ['#ff854d','#ff1630','#a60021','#ec0014','#700012']);
+    const leaf = gradient(45, 4, 49, 24, ['#c5e931','#44aa19','#135722']);
+    const shape = (p, fill, stroke = null, weight = 2) => {
+      const path = typeof p === 'string' ? new Path2D(p) : p;
+      if (stroke) { g.lineWidth = weight; g.strokeStyle = stroke; g.stroke(path); }
+      g.fillStyle = fill; g.fill(path);
+    };
+    const oval = (x, y, w, h, color, line, tilt = 0) => {
+      const p = new Path2D();
+      p.ellipse(x, y, w, h, tilt, 0, Math.PI * 2);
+      shape(p, color, line, 2.6);
+    };
+    const gem = (x, y, r, light, base, dark) => {
+      const fill = g.createRadialGradient(x-r*.4, y-r*.48, 0, x, y, r);
+      fill.addColorStop(0, light); fill.addColorStop(.47, base); fill.addColorStop(1, dark);
+      oval(x, y, r, r*.94, fill, ink);
+      oval(x-r*.36, y-r*.48, r*.27, r*.12, '#fff6d9', null, -.6);
+    };
+    g.lineJoin = 'round';
+    switch (symbol) {
+      case '7️⃣': {
+        const seven = 'M20 6 C41 1 55 13 78 5 L82 13 Q61 33 59 53 L32 54 Q39 35 59 20 Q34 16 28 26 L16 25 Z';
+        shape(seven, gold, '#200e1b', 6);
+        shape(seven, red, '#ffdd75', 3);
+        shape('M22 8 C38 4 61 15 76 8 C54 21 34 7 22 14 Z M39 48 Q50 27 70 18 Q49 33 46 48 Z', '#ffad7c');
+        shape('M33 52 L57 51 Q60 34 77 16 Q62 22 53 46 Z M18 23 L26 24 L31 17 Z', '#7b0923');
+        shape('M19 17 L43 18 L29 20 L25 24 L24 19 Z', '#fff6bf');
+        break;
+      }
+      case '🔔':
+        oval(50, 10, 6, 6, gold, ink);
+        shape('M18 44 Q28 40 30 26 C33 3 67 3 70 26 Q72 40 82 44 Q50 35 18 44Z', gold, ink, 4);
+        shape('M30 38 Q34 13 47 13 Q39 17 38 36 Z', '#fffbd6');
+        shape('M32 26 Q52 18 69 26 L69 29 Q48 23 32 29Z', '#a34407');
+        oval(50, 45, 32, 7.3, gold, ink);
+        oval(50, 46, 27, 4.8, '#562306');
+        gem(50, 49, 6, '#fff482', '#f6a414', '#904005');
+        break;
+      case '🍉':
+        shape('M15 13 Q30 7 50 7 L85 16 C78 71 20 66 15 13Z', leaf, ink, 4);
+        shape('M17 14 L83 16 C74 60 27 60 17 14Z', '#fff8b2');
+        shape('M20 15 L50 8 L81 16 C72 55 28 55 20 15Z', red);
+        shape('M22 16 Q45 12 78 17 L52 19 Z', '#ff9074');
+        for (const [x,y] of [[30,22],[42,24],[54,23],[68,23],[39,33],[50,36],[61,32]]) {
+          oval(x, y, 1.8, 3.2, '#2f1422', null, (50-x)*.034);
+        }
+        break;
+      case '🍒':
+        shape('M32 40 Q55 25 55 6 L61 5 Q58 20 68 42 L65 44 Q58 32 56 20 Q50 34 34 43 Z', '#629205', ink, 2.5);
+        shape('M56 11 Q35 -1 20 19 Q43 24 56 11 Z', leaf, '#173605', 2.5);
+        shape('M22 18 Q36 11 49 11 Q37 14 22 18 Z', '#edff8a');
+        gem(65, 39, 15, '#ff9e65', '#eb001f', '#73001e');
+        gem(36, 40, 16, '#ff9671', '#f00024', '#73001e');
+        break;
+      case '🍇':
+        shape('M49 25 L53 5 L58 4 L53 24 Z M53 12 Q31 -1 19 15 Q39 24 53 12 Z M54 14 Q70 3 80 18 Q68 26 54 14Z', leaf, '#153719', 2.6);
+        for (const [x,y] of [[51,49],[40,40],[61,39],[30,28],[70,26],[54,21],[41,20],[49,32]]) {
+          gem(x, y, 9, '#ffbdff', '#9d38d0', '#340c6d');
+        }
+        break;
+      case '👑':
+        shape('M23 45 L15 14 L35 29 L50 6 L64 29 L85 14 L76 45Z', gold, ink, 4);
+        for (const [x,y] of [[15,14],[50,7],[85,14]]) gem(x, y, 4.5, '#ffffe4', '#ffc200', '#ad5003');
+        shape('M23 42 Q50 37 77 42 L76 51 Q50 47 24 51 Z', gold, ink, 3);
+        gem(50, 29, 7, '#ffabb7', '#ff193e', '#73091c');
+        for (const x of [30,70]) gem(x, 34, 4, '#bbfff8', '#17cada', '#065899');
+        break;
+      case '🔨':
+        shape('M39 25 L47 19 L74 47 Q75 54 66 55 Z', gradient(49,35,57,27,['#8b300a','#ffbd5a','#641e12']), ink, 4);
+        shape('M18 25 L57 5 Q68 8 70 25 L30 45 Q20 44 18 25Z', gradient(30,14,42,39,['#743514','#ffd165','#bf5b0d','#6c1d02']), ink, 4);
+        oval(24, 35, 7, 12, gold, ink, -.55);
+        shape('M46 10 L52 7 Q62 12 65 27 L59 30 Q56 16 46 10Z', gold, ink, 1.7);
+        shape('M26 24 L49 13 L51 16 L28 26Z', '#fffbc7');
+        break;
+    }
+  }
+
+  // Project the printed film onto three drums. Reuse the film, shutter
+  // exposure and glass; no images, font glyphs or network assets at runtime.
+  function createSlotDrums(canvas, symbols, scale) {
+    const c = canvas.getContext('2d');
+    const surface = (width, height) => {
+      const el = document.createElement('canvas');
+      el.width = width * scale; el.height = height * scale;
+      const ctx = el.getContext('2d');
+      ctx.scale(scale, scale);
+      return ctx;
+    };
+    const pitch = 60;
+    const length = (symbols.length + 5) * pitch;
+    const film = surface(100, length);
+    film.fillStyle = '#fff8e8'; film.fillRect(0, 0, 100, length);
+    for (let row = 0; row < symbols.length + 5; row++) {
+      film.save(); film.translate(0, row * pitch);
+      // Registration marks and an unprinted margin either side of the ink.
+      for (const x of [6,86]) {
+        film.fillStyle = '#cab591'; film.fillRect(x, 0, 8, .7);
+        film.fillStyle = '#b73522'; film.fillRect(x, 29, 8, 1.3);
+      }
+      printSlotSymbol(film, symbols[(row + symbols.length - 2) % symbols.length]);
+      film.restore();
+    }
+    const exposure = surface(100, length);
+    // Average consecutive samples rather than repeating a sharp glyph.
+    exposure.drawImage(film.canvas, 0, 0, 100, length);
+    exposure.globalAlpha = .5;
+    for (const delta of [1, 2, 4, 8, 16]) {
+      exposure.drawImage(exposure.canvas, 0, -delta, 100, length);
+    }
+
+    // A point at y = R sin(angle) samples the film at angle / pitchAngle.
+    // At the sight line y = 0 the source is always the actual reel position.
+    const bands = [];
+    const offset = y => pitch * Math.asin((y - 54) / 55.5) * symbols.length / (2 * Math.PI);
+    for (let y = 0; y < 108; y += 3) bands.push([y, offset(y), offset(y + 3) - offset(y)]);
+
+    const glass = surface(330, 126);
+    const glaze = (x, y, w, h, stops, across = false) => {
+      const grad = glass.createLinearGradient(x, y, x + (across ? w : 0), y + (across ? 0 : h));
+      for (const [step, color] of stops) grad.addColorStop(step, color);
+      glass.fillStyle = grad; glass.fillRect(x, y, w, h);
+    };
+    const chrome = [[0,'#130f13'],[.12,'#fffbe3'],[.2,'#a38960'],[.39,'#42342a'],[.49,'#1a1819'],[.61,'#413d3a'],[.85,'#e8d3a5'],[1,'#382716']];
+    glaze(0, 0, 330, 126, [[0,'#867457'],[.04,'#393c40'],[.08,'#121315'],[.5,'#080709'],[.92,'#15151c'],[.98,'#544a39'],[1,'#0c0b0e']]);
+    for (const y of [0,121]) glaze(0,y,330,5,chrome);
+    for (const x of [4,109,213,318]) glaze(x,5,8,116,chrome,true);
+    for (let i = 0; i < 3; i++) {
+      const x = 14 + i * 104;
+      glass.clearRect(x, 9, 94, 108);
+      // Cylindrical falloff, top light bank, reflector below, edge occlusion.
+      glaze(x,9,94,108,[[0,'#080a11f7'],[.055,'#1916288f'],[.16,'#49466034'],[.23,'#f4faff29'],[.32,'#ffffff02'],[.6,'#65390700'],[.82,'#57372830'],[.95,'#12152a99'],[1,'#090912fa']]);
+      glaze(x,9,94,108,[[0,'#030616c2'],[.025,'#12081762'],[.055,'#100e1d1a'],[.19,'#8c5a1200'],[.79,'#451a0100'],[.944,'#21190012'],[.985,'#10081680'],[1,'#04040adb']],true);
+      glaze(x,29,94,9,[[0,'#ffffff00'],[.25,'#ffffff64'],[.66,'#ffffff24'],[1,'#ffffff00']]);
+      glaze(x,92,94,3,[[0,'#ffd8a800'],[.85,'#fff2be42'],[1,'#ffffff00']]);
+      glass.strokeStyle = '#000b'; glass.lineWidth = 2;
+      glass.beginPath(); glass.roundRect(x - .5, 8, 95, 110, 4); glass.stroke();
+      for (const xx of [x+3,x+91]) {
+        glass.fillStyle = '#ffffff60'; glass.fillRect(xx,13,.45,99);
+      }
+    }
+    // Shallow reflections in the protective glass span the separate drums.
+    glaze(9,6,312,1,[[0,'#ffffff15'],[.2,'#fff8dddb'],[.52,'#f3ead315'],[.81,'#fff8dd88'],[1,'#ffffff16']],true);
+    glass.fillStyle = '#f3faff1a';
+    glass.fill(new Path2D('M56 6H99L37 120H11V87Z M106 6H111L49 120H44Z M264 6H290L228 120H202Z'));
+    for (const x of [8,322]) {
+      for (const y of [16,110]) {
+        glass.fillStyle = '#111015'; glass.beginPath(); glass.arc(x, y, 3, 0, Math.PI * 2); glass.fill();
+        glass.fillStyle = '#bfab89'; glass.beginPath(); glass.arc(x, y, 2.3, 0, Math.PI * 2); glass.fill();
+        glass.fillStyle = '#2c292c'; glass.fillRect(x - 2, y - .45, 4, .9);
+      }
+      glass.save(); glass.translate(x,63); glass.scale(x === 8 ? 1 : -1, 1);
+      const index = new Path2D('M-5 -8 L8 0 L-5 8Z');
+      glass.lineWidth = 1.7; glass.strokeStyle = '#fee7a0'; glass.stroke(index);
+      glass.fillStyle = '#c91c16'; glass.fill(index); glass.restore();
+    }
+
+    let lastFrame = '';
+    const names = ['赤7','ベル','スイカ','チェリー','ブドウ','王冠','木槌'];
+    return ({reelPos, reelBounce, spinning, blackoutStep, lit, rainbow, quiet, sparks, winFlash}) => {
+      // Do not redraw a resting window or reveal the target while spinning.
+      const labels = reelPos.map((pos,i) => spinning[i] ? '回転中' : names[pos]);
+      const key = [labels.join('、'), blackoutStep, lit, rainbow, quiet].join('/');
+      const active = !quiet && (spinning.some(Boolean) || reelBounce.some(Boolean) || sparks.length || winFlash);
+      if (!active && lastFrame === key) return;
+      const description = 'リール左から ' + labels.join('、') + '。回転中はタップで左から順に停止。';
+      if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description);
+      lastFrame = active ? '' : key;
+      for (let i = 0; i < 3; i++) {
+        const x = 14 + i * 104;
+        if (quiet && spinning[i]) {
+          c.fillStyle = '#eee7d8'; c.fillRect(x, 9, 94, 108);
+          c.fillStyle = '#4b3835'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
+          c.fillText('回転中', x + 47, 68);
+        } else {
+          // The brake settles around, never past, the actual selected symbol.
+          const brake = quiet || spinning[i] ? 0 : Math.min(1, reelBounce[i] / .44);
+          const recoil = brake ? .14 * brake * brake * Math.cos(6 * Math.log(brake)) : 0;
+          const center = (reelPos[i] + 2.5 + recoil) * pitch - (spinning[i] ? 15.5 : 0);
+          const strip = spinning[i] ? exposure.canvas : film.canvas;
+          for (const [y, start, height] of bands) {
+            c.drawImage(strip, 0, (center + start) * scale, strip.width, height * scale, x, 9 + y, 94, 3);
+          }
+        }
+        if (i < blackoutStep) { c.fillStyle = '#000a'; c.fillRect(x, 9, 94, 108); }
+      }
+      c.drawImage(glass.canvas, 0, 0, 330, 126);
+      for (let i = 0; i < 3; i++) {
+        const x = 38 + i * 104;
+        c.fillStyle = '#120d0c'; c.fillRect(x - 1, 4, 48, 4);
+        c.fillStyle = rainbow ? ['#ff7a54','#fce87a','#64edff'][i]
+          : lit ? '#ffd34b' : spinning[i] ? '#68e4ff' : '#75503a';
+        c.fillRect(x, 5, 46, 2);
+      }
+      if (!quiet) {
+        for (const p of sparks) {
+          c.globalAlpha = Math.min(.83, Math.max(0, p.life * 1.8));
+          c.fillStyle = p.col; c.fillRect(p.x, p.y, .9, 2.5);
+        }
+        c.globalAlpha = 1;
+      }
+    };
+  }
+
   // =========================================================
   // 1. 🍒 REAL-SPEC PACHISLOT 『S大工の順源 〜極源BONUS〜』(尾道パーラー)
   //    Verified ~96.5% Medal RTP (Setting 1) up to ~111% (Setting 6!)
@@ -585,9 +852,11 @@
       body.innerHTML = `
         <div class="pc-split-layout slot-screen-layout">
           <div class="pc-split-main">
-            <div class="slot-cabinet" id="slotCabEl" style="gap:6px;padding:8px;position:relative;overflow:hidden;">
+            <div class="slot-cabinet" id="slotCabEl" style="gap:6px;padding:8px;position:relative;overflow:hidden;
+              background:linear-gradient(103deg,#17171b,#424245 14%,#17181c 36%,#0a0c10 77%,#2d3034 95%,#12151b);
+              border:2px solid #9d8a68;box-shadow:inset 0 1px #f8eac8,inset 0 -2px #504939,0 10px 28px #0008;">
               <!-- 台上部オーバーヘッドデータカウンター (タップで詳細スランプ・履歴展開) -->
-              <div id="slotTopDataBar" role="button" tabindex="0" aria-expanded="false" aria-controls="slotTopDataDetail" aria-label="台データの詳細を表示" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #ffd24c;border-radius:9px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
+              <div id="slotTopDataBar" role="button" tabindex="0" aria-expanded="false" aria-controls="slotTopDataDetail" aria-label="台データの詳細を表示" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #736853;border-radius:8px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
                 <div class="slot-top-data-heading" style="display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;">
                   <span style="font-size:9.5px;font-weight:900;color:#fde047;">📊 尾道パーラー ${mach.no}番台｜S大工の順源</span>
                   <span id="slotTopDataCaret" style="font-size:9px;font-weight:900;color:#7dd3fc;">データ詳細 ▼</span>
@@ -605,7 +874,7 @@
               </div>
 
               <!-- 筐体上部ランプバー -->
-              <div class="slot-lamp-bar">
+              <div class="slot-lamp-bar" style="background:#0d0e12;border-color:#57524a;">
                 <div class="slot-gogo-lamp" id="slotGogo">🔨 極源!!</div>
                 <div style="font-size:10.5px;font-weight:900;color:#ffe285;" id="slotModeTxt">🏮 尾道神社・昼 (46枚貸)</div>
                 <div style="font-size:11.5px;font-weight:900;color:#5ef29d;" id="slotMedalTxt">メダル 0枚</div>
@@ -613,12 +882,12 @@
 
               <!-- 上部演出LCDモニター -->
               <div style="position:relative;">
-                <canvas id="slotLcdCanvas" width="330" height="98" aria-hidden="true" style="width:100%;height:98px;border-radius:10px;background:#050816;border:2px solid #f59e0b;display:block;"></canvas>
+                <canvas id="slotLcdCanvas" class="om-sea" width="330" height="98" aria-hidden="true" style="width:100%;height:98px;border-radius:7px;background:#153147 var(--view,none) center 48%/cover;border:2px solid #07070b;box-shadow:0 1px #e1d2a799,0 -1px #594b3e;display:block;"></canvas>
                 <div id="slotCutinHost" style="position:absolute;inset:0;pointer-events:none;z-index:20;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:10px;"></div>
               </div>
 
               <!-- 3D円筒ドラムリール -->
-              <canvas id="slot3dCanvas" width="330" height="126" role="img" aria-label="3つの回転リール。回転中はタップで左から順番に停止できます。" aria-describedby="slotMsg" style="width:100%;height:126px;border-radius:10px;background:#07040c;border:2px solid #ffd24c;display:block;cursor:pointer;"></canvas>
+              <canvas id="slot3dCanvas" width="330" height="126" role="img" aria-label="3つの回転リール。回転中はタップで左から順番に停止できます。" aria-describedby="slotMsg" style="width:100%;height:auto!important;aspect-ratio:330/126;min-height:126px;max-height:clamp(196px,25vh,264px);border-radius:7px;background:#07040c;box-shadow:0 -1px #e9d7bb80,0 2px #020306;display:block;cursor:pointer;touch-action:manipulation;"></canvas>
 
               <!-- 7セグメントLED & BETランプバー -->
               <div class="slot-bet-led-bar">
@@ -730,9 +999,18 @@
       `;
 
       const lcdCvs = body.querySelector('#slotLcdCanvas');
-      const lc = lcdCvs.getContext('2d');
       const cvs = body.querySelector('#slot3dCanvas');
-      const c = cvs.getContext('2d');
+      // Use integer film pixels so adjacent bands meet even on fractional DPR displays.
+      const scale = Math.min(3, Math.max(2, Math.ceil(cvs.clientWidth * (window.devicePixelRatio || 1) / 330)));
+      for (const el of [lcdCvs, cvs]) {
+        el.width *= scale; el.height *= scale;
+        el.getContext('2d').scale(scale, scale);
+      }
+      const lc = lcdCvs.getContext('2d');
+      const shrine = createSlotShrine(scale);
+      const drawDrums = createSlotDrums(cvs, SYMS, scale);
+      const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+      const quietSlot = () => motion.matches || core.getSave().settings?.flashLevel === 'mild';
       const cutinHost = body.querySelector('#slotCutinHost');
 
       const triggerBanner = (txt, col = '#fde047', dur = 1.6) => {
@@ -758,6 +1036,7 @@
         el.style.padding = '5px 8px';
         el.style.width = '100%';
         el.style.animationDuration = `${Math.max(1.1, durMs / 1000)}s`;
+        if (quietSlot()) Object.assign(el.style, { animation:'none', transform:'none', opacity:'1' });
         el.innerHTML = GS.buildCutinHTML({ charId, mainText, subText, mood, badge });
         cutinHost.appendChild(el);
         _slotCutinTimer = setTimeout(() => { if (cutinHost) cutinHost.innerHTML = ''; }, durMs + 150);
@@ -1329,11 +1608,15 @@
           if (credEl) credEl.textContent = String(Math.min(999, Math.max(0, shownM))).padStart(3, '0');
         }
 
+        const quiet = quietSlot();
+        const stageTime = quiet ? 0 : lcdTick;
         const cabEl = document.getElementById('slotCabEl');
         if (cabEl) {
-          cabEl.style.transform = shakeTimer > 0
+          // Preserve the existing random draws even when motion is suppressed.
+          const shake = shakeTimer > 0
             ? `translate(${((Math.random() - 0.5) * 8).toFixed(1)}px, ${((Math.random() - 0.5) * 6).toFixed(1)}px)`
             : '';
+          cabEl.style.transform = quiet ? '' : shake;
         }
 
         // --- 1. UPPER 60FPS GEN-SAN CHARACTER LCD STAGE & EFFECTS ---
@@ -1342,10 +1625,10 @@
           lc.fillStyle = '#07030f'; lc.fillRect(0, 0, 330, 98);
           lc.strokeStyle = '#fde047'; lc.lineWidth = 3;
           lc.beginPath(); lc.moveTo(0, 49);
-          for (let lx = 20; lx <= 330; lx += 25) lc.lineTo(lx, 49 + Math.sin(lx * 0.15 + lcdTick * 40) * 18);
+          for (let lx = 20; lx <= 330; lx += 25) lc.lineTo(lx, 49 + Math.sin(lx * 0.15 + stageTime * 40) * 18);
           lc.stroke();
-          if (GS && GS.drawCharCanvas) GS.drawCharCanvas(lc, 'genzo', 48, 56, 1.05, lcdTick, 'rainbow');
-          if (GS && GS.drawMalletCanvas) GS.drawMalletCanvas(lc, 286, 52, -0.35 + Math.sin(lcdTick * 18) * 0.2, 0.9, true, lcdTick);
+          if (GS && GS.drawCharCanvas) GS.drawCharCanvas(lc, 'genzo', 48, 56, 1.05, stageTime, 'rainbow');
+          if (GS && GS.drawMalletCanvas) GS.drawMalletCanvas(lc, 286, 52, -0.35 + Math.sin(stageTime * 18) * 0.2, 0.9, true, stageTime);
           lc.fillStyle = '#fde047'; lc.font = '900 16px sans-serif'; lc.textAlign = 'center';
           lc.fillText('👑 極源炎舞フリーズ 1/8192 👑', 170, 54);
         } else {
@@ -1355,23 +1638,23 @@
           } else if (czLeft > 0) {
             bg.addColorStop(0, '#1e1b4b'); bg.addColorStop(0.6, '#581c87'); bg.addColorStop(1, '#09090b');
           } else if (highLeft > 0) {
-            bg.addColorStop(0, '#7c2d12'); bg.addColorStop(0.55, '#ea580c'); bg.addColorStop(1, '#fde047');
-          } else {
-            bg.addColorStop(0, '#0c4a6e'); bg.addColorStop(0.6, '#0284c7'); bg.addColorStop(1, '#1e293b');
+            bg.addColorStop(0, '#7c2d12bb'); bg.addColorStop(0.55, '#ea580c66'); bg.addColorStop(1, '#fde04788');
           }
-          lc.fillStyle = bg; lc.fillRect(0, 0, 330, 98);
+          if (atLeft > 0 || czLeft > 0 || highLeft > 0) {
+            lc.fillStyle = bg; lc.fillRect(0, 0, 330, 98);
+          }
 
           if (atLeft > 0) {
             // Blazing Festival 『超源RUSH』 background beams + Jungen & Genzo!
             for (let b = 0; b < 5; b++) {
-              const bx = ((lcdTick * 110 + b * 72) % 380) - 25;
-              lc.fillStyle = `hsla(${(lcdTick * 140 + b * 65) % 360}, 95%, 65%, 0.25)`;
+              const bx = ((stageTime * 110 + b * 72) % 380) - 25;
+              lc.fillStyle = `hsla(${(stageTime * 140 + b * 65) % 360}, 95%, 65%, 0.25)`;
               lc.fillRect(bx, 0, 18, 98);
             }
             lc.fillStyle = 'rgba(0,0,0,0.44)'; lc.fillRect(6, 5, 318, 88);
             if (GS && GS.drawCharCanvas) {
-              GS.drawCharCanvas(lc, atLeft >= 50 ? 'genzo' : 'jungen', 36, 54, 0.92, lcdTick, 'rainbow');
-              GS.drawMalletCanvas(lc, 62, 46, -0.4 + Math.sin(lcdTick * 14) * 0.25, 0.65, true, lcdTick);
+              GS.drawCharCanvas(lc, atLeft >= 50 ? 'genzo' : 'jungen', 36, 54, 0.92, stageTime, 'rainbow');
+              GS.drawMalletCanvas(lc, 62, 46, -0.4 + Math.sin(stageTime * 14) * 0.25, 0.65, true, stageTime);
             }
             lc.fillStyle = '#fde047'; lc.font = '900 14px sans-serif'; lc.textAlign = 'left';
             lc.fillText('🔥 AT 超源RUSH', 84, 24);
@@ -1386,7 +1669,7 @@
             }
           } else if (czLeft > 0) {
             // Gen-san VS Onigawara Dramatic Battle!
-            if (Math.sin(lcdTick * 24) > 0.7) {
+            if (Math.sin(stageTime * 24) > 0.7) {
               lc.strokeStyle = 'rgba(250,204,21,0.75)'; lc.lineWidth = 2;
               lc.beginPath(); lc.moveTo(270, 0); lc.lineTo(255, 43); lc.lineTo(275, 53); lc.lineTo(250, 98); lc.stroke();
             }
@@ -1395,9 +1678,9 @@
             const scTitle = czScenario ? `${czScenario.act}「${czScenario.title}」` : `VS ${czBoss}`;
             lc.fillText(`⚔️ ${scTitle} (残${czLeft}G)`, 165, 21);
             if (GS && GS.drawCharCanvas) {
-              GS.drawCharCanvas(lc, 'jungen', 54 + hammerSwing * 14, 58, 0.92, lcdTick, 'fire');
-              GS.drawMalletCanvas(lc, 84 + hammerSwing * 24, 48, -0.5 + hammerSwing * 1.4, 0.72, true, lcdTick);
-              GS.drawCharCanvas(lc, 'onigawara', 274, 58, 0.92, lcdTick + 1.5, 'normal');
+              GS.drawCharCanvas(lc, 'jungen', 54 + hammerSwing * 14, 58, 0.92, stageTime, 'fire');
+              GS.drawMalletCanvas(lc, 84 + hammerSwing * 24, 48, -0.5 + hammerSwing * 1.4, 0.72, true, stageTime);
+              GS.drawCharCanvas(lc, 'onigawara', 274, 58, 0.92, stageTime + 1.5, 'normal');
             }
             lc.font = '900 16px sans-serif'; lc.fillStyle = '#ff3b30'; lc.fillText('VS', 165, 58);
             // Boss HP bar
@@ -1407,31 +1690,18 @@
             lc.fillStyle = '#fde047'; lc.font = '900 10px sans-serif';
             lc.fillText(czLeft === 1 ? '🔥 最終G!! 極源ハンマーで叩き砕け!!' : '勝利でAT『超源RUSH』45G確定!!', 165, 86);
           } else {
-            // Tenkaichi Shrine & Festival Chochin Lanterns + Jungen & Kanna/Dan!
-            for (let li = 0; li < 7; li++) {
-              const lx = 24 + li * 47, ly = 16 + Math.sin(lcdTick * 4 + li) * 1.5;
-              lc.fillStyle = li % 2 === 0 ? '#ef4444' : '#fde047';
-              lc.beginPath(); lc.ellipse(lx, ly, 6, 8, 0, 0, Math.PI * 2); lc.fill();
-            }
-            lc.fillStyle = highLeft > 0 ? 'rgba(67,20,7,0.52)' : 'rgba(15,23,42,0.40)';
-            for (let i = 0; i < 8; i++) {
-              const bx = ((i * 48 - (lcdTick * 16) % 48) + 384) % 384 - 48;
-              const bh = 22 + (i % 3) * 12;
-              lc.fillRect(bx, 76 - bh, 36, bh);
-            }
-            lc.fillStyle = highLeft > 0 ? '#451a03' : '#334155';
-            lc.fillRect(0, 76, 330, 22);
-            if (GS && GS.drawCharCanvas) {
-              GS.drawCharCanvas(lc, 'jungen', 136, 62, 0.86, lcdTick, highLeft > 0 ? 'fire' : 'normal');
-              GS.drawMalletCanvas(lc, 162, 52, -0.35 + Math.sin(lcdTick * 6) * 0.16, 0.62, highLeft > 0, lcdTick);
-              GS.drawCharCanvas(lc, highLeft > 0 ? 'kanna' : 'dan', 208, 65, 0.78, lcdTick + 1, 'normal');
+            lc.drawImage(shrine, 0, 0, 330, 98);
+            if ((highLeft > 0 || slotLineTimer > 0) && GS && GS.drawCharCanvas) {
+              GS.drawCharCanvas(lc, 'jungen', 136, 62, 0.86, stageTime, highLeft > 0 ? 'fire' : 'normal');
+              GS.drawMalletCanvas(lc, 162, 52, -0.35 + Math.sin(stageTime * 6) * 0.16, 0.62, highLeft > 0, stageTime);
+              GS.drawCharCanvas(lc, highLeft > 0 ? 'kanna' : 'dan', 208, 65, 0.78, stageTime + 1, 'normal');
             }
             if (highLeft > 0) {
               lc.fillStyle = 'rgba(0,0,0,0.56)'; lc.fillRect(6, 5, 152, 20);
               lc.fillStyle = '#fde047'; lc.font = '900 10.5px sans-serif'; lc.textAlign = 'left';
               lc.fillText('🏮 尾道祭り・高確!!', 12, 19);
             } else {
-              lc.fillStyle = 'rgba(0,0,0,0.48)'; lc.fillRect(6, 5, 156, 19);
+              lc.fillStyle = '#121520d9'; lc.fillRect(6, 5, 108, 19);
               lc.fillStyle = '#e2e8f0'; lc.font = '900 10px sans-serif'; lc.textAlign = 'left';
               lc.fillText(`⛩️ 尾道神社 (${mach.no}番台)`, 12, 18);
             }
@@ -1476,75 +1746,11 @@
         sparks.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; });
         sparks = sparks.filter(p => p.life > 0);
 
-        c.clearRect(0, 0, 330, 126);
-        c.fillStyle = '#090412'; c.fillRect(0, 0, 330, 126);
-
-        for (let led = 0; led < 16; led++) {
-          const lx = 10 + led * 19.8;
-          const active = atLeft > 0 || gogoLit || winFlash > 0 || ((Math.floor(lcdTick * 12) + led) % 4 === 0);
-          c.fillStyle = gogoRainbow || atLeft > 0
-            ? `hsl(${(lcdTick * 240 + led * 22) % 360}, 95%, 60%)`
-            : active ? '#ffd24c' : '#1e293b';
-          c.fillRect(lx, 2, 13, 4);
-        }
-
-        for (let rIdx = 0; rIdx < 3; rIdx++) {
-          const rx = 14 + rIdx * 104, rw = 94, ry = 10, rh = 108;
-          const drumG = c.createLinearGradient(rx, ry, rx, ry + rh);
-          drumG.addColorStop(0, '#475569'); drumG.addColorStop(0.18, '#e2e8f0');
-          drumG.addColorStop(0.5, '#ffffff'); drumG.addColorStop(0.82, '#e2e8f0'); drumG.addColorStop(1, '#334155');
-          c.save();
-          c.beginPath(); c.roundRect(rx, ry, rw, rh, 8); c.fillStyle = drumG; c.fill(); c.clip();
-
-          const base = reelPos[rIdx] + reelBounce[rIdx];
-          for (let off = -2; off <= 2; off++) {
-            const symFloat = Math.floor(base) + off;
-            const frac = symFloat - base;
-            const ang = frac * 0.64;
-            if (Math.abs(ang) > Math.PI * 0.48) continue;
-            const py = ry + rh * 0.5 + Math.sin(ang) * 49;
-            const scaleY = Math.max(0.25, Math.cos(ang));
-            const symIdx = ((symFloat % SYMS.length) + SYMS.length) % SYMS.length;
-            c.save();
-            c.translate(rx + rw * 0.5, py);
-            c.scale(1, scaleY);
-            c.globalAlpha = spinning[rIdx] ? 0.66 : (0.35 + 0.65 * scaleY);
-            c.font = '900 29px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-            c.fillText(SYMS[symIdx], 0, 0);
-            c.restore();
-          }
-
-          if (blackoutStep > 0 && rIdx < blackoutStep) {
-            c.fillStyle = 'rgba(0,0,0,0.62)';
-            c.fillRect(rx, ry, rw, rh);
-          }
-
-          const shTop = c.createLinearGradient(rx, ry, rx, ry + 28);
-          shTop.addColorStop(0, 'rgba(0,0,0,0.72)'); shTop.addColorStop(1, 'rgba(0,0,0,0)');
-          c.fillStyle = shTop; c.fillRect(rx, ry, rw, 28);
-          const shBot = c.createLinearGradient(rx, ry + rh - 28, rx, ry + rh);
-          shBot.addColorStop(0, 'rgba(0,0,0,0)'); shBot.addColorStop(1, 'rgba(0,0,0,0.75)');
-          c.fillStyle = shBot; c.fillRect(rx, ry + rh - 28, rw, 28);
-          c.fillStyle = 'rgba(255,255,255,0.20)'; c.fillRect(rx + 6, ry + 40, rw - 12, 9);
-          c.restore();
-
-          c.strokeStyle = atLeft > 0 ? '#ffd24c' : '#64748b'; c.lineWidth = 2;
-          c.beginPath(); c.roundRect(rx, ry, rw, rh, 8); c.stroke();
-        }
-
-        c.strokeStyle = gogoLit || winFlash > 0 ? '#ff2a85' : 'rgba(225,29,72,0.52)';
-        c.lineWidth = gogoLit || winFlash > 0 ? 3 : 1.5;
-        c.beginPath(); c.moveTo(8, 64); c.lineTo(322, 64); c.stroke();
-
-        if (winFlash > 0) {
-          c.fillStyle = `rgba(255,220,76,${winFlash * 0.36})`;
-          c.fillRect(0, 0, 330, 126);
-        }
-        for (const p of sparks) {
-          c.save(); c.globalAlpha = Math.max(0, p.life * 2.2);
-          c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, 3, 0, Math.PI * 2); c.fill();
-          c.restore();
-        }
+        drawDrums({
+          reelPos, reelBounce, spinning, blackoutStep, quiet, sparks, winFlash,
+          lit: gogoLit || atLeft > 0 || winFlash > 0,
+          rainbow: gogoRainbow || atLeft > 0
+        });
         spinRaf = requestAnimationFrame(loop);
       };
       spinRaf = requestAnimationFrame(loop);
