@@ -189,6 +189,85 @@ const server = http.createServer((req, res) => {
     assert.ok(parlorMetrics.gridScrollWidth <= parlorMetrics.gridWidth + 2, 'parlor machine grid should fit its container');
     await page.evaluate(() => window.__JUN_RPG.closeSubView());
 
+    // Real slot cabinet: deposit flow order, touch targets, keyboard-operable data panel.
+    const originalSlotSave = await page.evaluate(() => JSON.stringify(window.__JUN_CORE.getSave()));
+    await page.evaluate(() => window.__JUN_GAMBLE.openSlot());
+    await page.waitForSelector('#slotCabEl', { state: 'attached' });
+    const slot360 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const sand = document.querySelector('#slotSandUnit');
+      const cabinet = document.querySelector('#slotCabEl');
+      const rules = document.querySelector('#slotRulesCard');
+      const rect = el => {
+        const r = el.getBoundingClientRect();
+        return { top: r.top, width: r.width, height: r.height };
+      };
+      const targets = [
+        ...Array.from(document.querySelectorAll('#slotCabEl .slot-stop-btn')),
+        document.querySelector('#slotCabEl #sFast10Btn'),
+        ...Array.from(document.querySelectorAll('#slotSandUnit .sand-insert-btn'))
+      ].map(el => {
+        const r = el.getBoundingClientRect();
+        return { width: r.width, height: r.height, minHeight: parseFloat(getComputedStyle(el).minHeight) };
+      });
+      return {
+        sand: rect(sand), cabinet: rect(cabinet), rules: rect(rules),
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        targets,
+        toggleRole: document.querySelector('#slotTopDataBar').getAttribute('role'),
+        stopLabels: Array.from(document.querySelectorAll('#slotCabEl .slot-stop-btn')).map(el => el.getAttribute('aria-label')),
+        statusRole: document.querySelector('#slotMsg').getAttribute('role')
+      };
+    });
+    assert.ok(slot360.sand.top < slot360.cabinet.top, 'mobile bill acceptor should appear before the slot cabinet');
+    assert.ok(slot360.cabinet.top < slot360.rules.top, 'slot cabinet should appear before its safety / shortcut panel');
+    assert.ok(slot360.bodyScrollWidth <= slot360.bodyWidth + 2, 'slot screen should not overflow at 360px');
+    assert.ok(slot360.targets.every(t => t.width >= 44 && t.height >= 44 && t.minHeight >= 44),
+      'slot stop, fast-play, and cash-in controls should meet 44px touch targets');
+    assert.equal(slot360.toggleRole, 'button', 'machine-data toggle should expose a button role');
+    assert.deepEqual(slot360.stopLabels, ['左リールを停止', '中リールを停止', '右リールを停止'],
+      'stop controls should have explicit accessible names');
+    assert.equal(slot360.statusRole, 'status', 'slot result messages should be announced as status updates');
+    await page.locator('#slotTopDataBar').press('Enter');
+    assert.equal(await page.locator('#slotTopDataBar').getAttribute('aria-expanded'), 'true',
+      'machine-data panel should expand via Enter');
+    assert.equal(await page.locator('#slotTopDataDetail').getAttribute('aria-hidden'), 'false',
+      'expanded machine-data panel should be exposed to assistive technology');
+    await page.locator('#slotTopDataBar').press('Space');
+    assert.equal(await page.locator('#slotTopDataBar').getAttribute('aria-expanded'), 'false',
+      'machine-data panel should collapse via Space');
+
+    await page.setViewportSize({ width: 320, height: 740 });
+    const slot320 = await page.evaluate(() => {
+      const body = document.querySelector('#subViewBody');
+      const deck = document.querySelector('#slotHwDeck');
+      const sand = document.querySelector('#slotSandUnit');
+      const targets = [
+        ...Array.from(document.querySelectorAll('#slotCabEl .slot-stop-btn')),
+        document.querySelector('#slotCabEl #sFast10Btn'),
+        ...Array.from(document.querySelectorAll('#slotSandUnit .sand-insert-btn'))
+      ];
+      return {
+        bodyWidth: body.clientWidth, bodyScrollWidth: body.scrollWidth,
+        deckWidth: deck.clientWidth, deckScrollWidth: deck.scrollWidth,
+        sandWidth: sand.clientWidth, sandScrollWidth: sand.scrollWidth,
+        targetSizes: targets.map(el => {
+          const r = el.getBoundingClientRect();
+          return { width: r.width, height: r.height };
+        })
+      };
+    });
+    assert.ok(slot320.bodyScrollWidth <= slot320.bodyWidth + 2, 'slot screen should not overflow at 320px');
+    assert.ok(slot320.deckScrollWidth <= slot320.deckWidth + 2, 'slot control deck should fit at 320px');
+    assert.ok(slot320.sandScrollWidth <= slot320.sandWidth + 2, 'slot bill acceptor should fit at 320px');
+    assert.ok(slot320.targetSizes.every(t => t.width >= 44 && t.height >= 44),
+      'slot touch controls should stay at least 44px at 320px');
+    await page.evaluate(original => {
+      window.__JUN_RPG.closeSubView();
+      window.__JUN_CORE.setSave(JSON.parse(original));
+      window.__JUN_CORE.persist(true);
+    }, originalSlotSave);
+
     await page.setViewportSize({ width: 1365, height: 900 });
 
 
