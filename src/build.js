@@ -75,27 +75,27 @@ const rpgMarkup = `
     </div>
     <div class="rpg-bars-row">
       <div class="rpg-stat-chip">
-        <div class="rpg-stat-head"><span>⚡体力</span><span id="rpgHpTxt">82</span></div>
+        <div class="rpg-stat-head"><span>体力</span><span id="rpgHpTxt">82</span></div>
         <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgHpBar" style="width:82%;background:#4ade80;"></div></div>
       </div>
       <div class="rpg-stat-chip">
-        <div class="rpg-stat-head"><span>🧠正気</span><span id="rpgSanityTxt">100%</span></div>
+        <div class="rpg-stat-head"><span>正気</span><span id="rpgSanityTxt">100%</span></div>
         <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgSanityBar" style="width:100%;background:#38bdf8;"></div></div>
       </div>
       <div class="rpg-stat-chip">
-        <div class="rpg-stat-head"><span>🔥依存</span><span id="rpgAddictTxt">10%</span></div>
+        <div class="rpg-stat-head"><span>依存</span><span id="rpgAddictTxt">10%</span></div>
         <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgAddictBar" style="width:10%;background:#ff2a85;"></div></div>
       </div>
       <div class="rpg-stat-chip">
-        <div class="rpg-stat-head"><span>💬コミュ</span><span id="rpgCommuTxt">12</span></div>
+        <div class="rpg-stat-head"><span>コミュ</span><span id="rpgCommuTxt">12</span></div>
         <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgCommuBar" style="width:12%;background:#fbbf24;"></div></div>
       </div>
       <div class="rpg-stat-chip">
-        <div class="rpg-stat-head"><span>👔適応</span><span id="rpgSocialTxt">15</span></div>
+        <div class="rpg-stat-head"><span>適応</span><span id="rpgSocialTxt">15</span></div>
         <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgSocialBar" style="width:15%;background:#60a5fa;"></div></div>
       </div>
       <div class="rpg-stat-chip">
-        <div class="rpg-stat-head"><span id="rpgCreditLbl">🎓単位</span><span id="rpgCreditTxt">38/50</span></div>
+        <div class="rpg-stat-head"><span id="rpgCreditLbl">単位</span><span id="rpgCreditTxt">38/50</span></div>
         <div class="rpg-bar-track"><div class="rpg-bar-fill" id="rpgCreditBar" style="width:76%;background:#a78bfa;"></div></div>
       </div>
     </div>
@@ -131,21 +131,90 @@ const rpgMarkup = `
   </main>
 
   <nav class="rpg-bottom-nav">
-    <button class="rpg-nav-btn repay font-pop" id="navWarpBtn"><span class="ico">🗺️</span><span>ワンタッチ移動</span></button>
-    <button class="rpg-nav-btn font-pop" id="navWardrobeBtn"><span class="ico">👗</span><span>着せ替え</span></button>
-    <button class="rpg-nav-btn font-pop" id="navFinanceBtn"><span class="ico">🏦</span><span>返済/金融</span></button>
-    <button class="rpg-nav-btn font-pop" id="navDiaryBtn"><span class="ico">📋</span><span>日記/ED</span></button>
+    <button class="rpg-nav-btn repay font-pop" id="navWarpBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2z M9 3v16M15 5v16"/></svg><span>ワンタッチ移動</span></button>
+    <button class="rpg-nav-btn font-pop" id="navWardrobeBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M9 5a3 3 0 1 1 3 3v3L2 18v2h20v-2l-10-7"/></svg><span>着せ替え</span></button>
+    <button class="rpg-nav-btn font-pop" id="navFinanceBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M20 8V5H5a2 2 0 0 0 0 4h16v12H5a2 2 0 0 1-2-2V7M21 13h-6v4h6"/></svg><span>返済/金融</span></button>
+    <button class="rpg-nav-btn font-pop" id="navDiaryBtn"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="M6 3h14v18H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2M8 3v18M11 8h6M11 12h4"/></svg><span>日記/ED</span></button>
   </nav>
 </div>
 
 <!-- HAMBURGER SLIDE-IN QUICK-WARP & FULL TOWN DIRECTORY -->
-<div id="hamburgerBackdrop" role="dialog" aria-modal="true">
+<div id="hamburgerBackdrop" aria-label="ワンタッチ移動" role="dialog" aria-modal="true">
   <div class="ham-panel">
     <div class="ham-head">
-      <div class="font-pop" style="font-size:13.5px;font-weight:900;color:#ffe285;">☰ ワンタッチ移動＆メニュー</div>
+      <div class="town-heading"><small>ONOMICHI　／　尾道</small>行き先を選ぶ</div>
       <button class="sub-back-btn" id="hamburgerCloseBtn">✕ 閉じる</button>
     </div>
     <div class="ham-body">
+      <div class="town-filters" role="group" aria-label="行き先の絞り込み">
+        <button aria-pressed="true">すべて</button><button aria-pressed="false">暮らし</button><button aria-pressed="false">遊び</button><button aria-pressed="false">仕事・学校</button>
+      </div>
+      <section class="town-grid" data-group="1">
+        <button class="loc-card loc-parents" id="locParents">
+          <div class="loc-head"><span class="loc-ico">🏡</span><span class="loc-tag hot">お小遣い/借入</span></div>
+          <div class="loc-title">実家へ帰省</div>
+          <div class="loc-desc">尾道駅 → 岡山駅 → 南区</div>
+        </button>
+        <button class="loc-card" id="locQuay" style="grid-column:1/-1">
+          <div class="loc-head"><span class="loc-ico">⛴</span><span class="loc-tag open">海岸通り</span></div>
+          <div class="loc-title">尾道駅前・渡船乗り場</div>
+          <div class="loc-desc">海釣り ／ 三毛猫のミカン ／ 釣り手帳</div>
+        </button>
+        <button class="loc-card loc-home" id="locHome" style="grid-column:1/-1;">
+          <div class="loc-head"><span class="loc-ico">🏠</span><span class="loc-tag open">👗着替 🧻×4</span></div>
+          <div class="loc-title">坂の上の自宅</div>
+          <div class="loc-desc">ドパロワ3D・着せ替え・賢者タイム・爆睡</div>
+        </button>
+      </section>
+      <section class="town-grid" data-group="2">
+        <button class="loc-card" id="locCenter" style="border-color:rgba(167,139,250,0.55);">
+          <div class="loc-head"><span class="loc-ico">🕹️🪙</span><span class="loc-tag open">営業中</span></div>
+          <div class="loc-title">ドパミンゲームセンター</div>
+          <div class="loc-desc">メダル/スマートボール/音ゲー/クレーン/ホッケー</div>
+        </button>
+        <button class="loc-card loc-pachi" id="locPachinko" style="grid-column:1/-1;">
+          <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">P6台/S6台 営業中</span></div>
+          <div class="loc-title">尾道パーラー</div>
+          <div class="loc-desc">P/S大工の順源(計12台)・台上部データ・台パン/ゴト</div>
+        </button>
+        <button class="loc-card loc-casino" id="locCasino">
+          <div class="loc-head"><span class="loc-ico">🃏</span><span class="loc-tag open">🍄3Dポーカー</span></div>
+          <div class="loc-title">裏カジノ『黒薔薇』</div>
+          <div class="loc-desc">3D絵合わせポーカー/BJ</div>
+        </button>
+        <button class="loc-card loc-horse" id="locHorse">
+          <div class="loc-head"><span class="loc-ico">🏇</span><span class="loc-tag open">G1発走中</span></div>
+          <div class="loc-title">3D競馬 WINS</div>
+          <div class="loc-desc">ゲーセン3D観戦</div>
+        </button>
+        <button class="loc-card loc-boat" id="locBoat">
+          <div class="loc-head"><span class="loc-ico">🚤</span><span class="loc-tag open">開催中</span></div>
+          <div class="loc-title">3D競艇</div>
+          <div class="loc-desc">3D水上万舟券</div>
+        </button>
+      </section>
+      <section class="town-grid" data-group="3">
+        <button class="loc-card loc-halows" id="locHalows">
+          <div class="loc-head"><span class="loc-ico">🛒</span><span class="loc-tag open">4種シフト</span></div>
+          <div class="loc-title">スーパー ハローズ</div>
+          <div class="loc-desc">半額シール攻防ほか</div>
+        </button>
+        <button class="loc-card loc-univ" id="locUniv">
+          <div class="loc-head"><span class="loc-ico">🏫</span><span class="loc-tag open">単位38/50</span></div>
+          <div class="loc-title">大学キャンパス</div>
+          <div class="loc-desc">講義/ケンジ</div>
+        </button>
+        <button class="loc-card loc-career" id="locCareer">
+          <div class="loc-head"><span class="loc-ico">👔</span><span class="loc-tag open">面接/中退</span></div>
+          <div class="loc-title">面接センター</div>
+          <div class="loc-desc">正社員＆中退</div>
+        </button>
+        <button class="loc-card" id="locKoban" style="border-color:rgba(248,113,113,0.45);">
+          <div class="loc-head"><span class="loc-ico">🚔</span><span class="loc-tag open">24時間警戒</span></div>
+          <div class="loc-title">ドパ交番</div>
+          <div class="loc-desc">前科・出禁確認</div>
+        </button>
+      </section>
       <section class="debt-goal-card">
         <div class="debt-goal-row">
           <span style="color:#ffe285;">🎯 借金100万円完済目標</span>
@@ -158,80 +227,13 @@ const rpgMarkup = `
         <div style="font-size:9.5px;color:#94a3b8;" id="debtGoalSub">🚨取り立てあと9日 ｜ 給料日あと15日 ｜ 家賃あと7日</div>
       </section>
 
+    </div>
       <div class="mg-row3">
-        <button class="mg-btn cyan" id="hamWardrobeBtn" style="padding:7px 3px;font-size:10.5px;">👗 着せ替え</button>
-        <button class="mg-btn dark" id="navSkipBtn" style="padding:7px 3px;font-size:10.5px;">⏰ 時間経過<br><small>約4時間進む</small></button>
-        <button class="mg-btn dark" id="navSaveBtn" style="padding:7px 3px;font-size:10.5px;">💾 保存/音源</button>
+        <button class="mg-btn cyan" id="hamWardrobeBtn" style="padding:7px 3px;font-size:10.5px;">着せ替え</button>
+        <button class="mg-btn dark" id="navSkipBtn" style="padding:7px 3px;font-size:10.5px;">4時間進める</button>
+        <button class="mg-btn dark" id="navSaveBtn" style="padding:7px 3px;font-size:10.5px;">保存・音源</button>
       </div>
 
-      <div class="town-section-title"><span>尾道駅前　／　遊びと暮らし</span></div>
-      <section class="town-grid">
-        <button class="loc-card" id="locQuay" style="grid-column:1/-1">
-          <div class="loc-head"><span class="loc-ico">⛴</span><span class="loc-tag open">海岸通り</span></div>
-          <div class="loc-title">尾道駅前・渡船乗り場</div>
-          <div class="loc-desc">海釣り ／ 三毛猫のミカン ／ 釣り手帳</div>
-        </button>
-        <button class="loc-card loc-pachi" id="locPachinko" style="grid-column:1/-1;">
-          <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">P6台/S6台 営業中</span></div>
-          <div class="loc-title">尾道パーラー</div>
-          <div class="loc-desc">P/S大工の順源(計12台)・台上部データ・台パン/ゴト</div>
-        </button>
-        <button class="loc-card loc-horse" id="locHorse">
-          <div class="loc-head"><span class="loc-ico">🏇</span><span class="loc-tag open">G1発走中</span></div>
-          <div class="loc-title">3D競馬 WINS</div>
-          <div class="loc-desc">ゲーセン3D観戦</div>
-        </button>
-        <button class="loc-card loc-boat" id="locBoat">
-          <div class="loc-head"><span class="loc-ico">🚤</span><span class="loc-tag open">開催中</span></div>
-          <div class="loc-title">3D競艇</div>
-          <div class="loc-desc">3D水上万舟券</div>
-        </button>
-        <button class="loc-card loc-casino" id="locCasino">
-          <div class="loc-head"><span class="loc-ico">🃏</span><span class="loc-tag open">🍄3Dポーカー</span></div>
-          <div class="loc-title">裏カジノ『黒薔薇』</div>
-          <div class="loc-desc">3D絵合わせポーカー/BJ</div>
-        </button>
-        <button class="loc-card" id="locCenter" style="border-color:rgba(167,139,250,0.55);">
-          <div class="loc-head"><span class="loc-ico">🕹️🪙</span><span class="loc-tag open">NEW OPEN</span></div>
-          <div class="loc-title">ドパミンゲームセンター</div>
-          <div class="loc-desc">メダル/スマートボール/音ゲー/クレーン/ホッケー</div>
-        </button>
-        <button class="loc-card" id="locKoban" style="border-color:rgba(248,113,113,0.45);">
-          <div class="loc-head"><span class="loc-ico">🚔</span><span class="loc-tag open">24時間警戒</span></div>
-          <div class="loc-title">ドパ交番</div>
-          <div class="loc-desc">前科・出禁確認</div>
-        </button>
-      </section>
-
-      <div class="town-section-title"><span>🏡 日常・バイト・社会復帰</span></div>
-      <section class="town-grid">
-        <button class="loc-card loc-halows" id="locHalows">
-          <div class="loc-head"><span class="loc-ico">🛒</span><span class="loc-tag open">4種シフト</span></div>
-          <div class="loc-title">スーパー ハローズ</div>
-          <div class="loc-desc">半額シール攻防ほか</div>
-        </button>
-        <button class="loc-card loc-parents" id="locParents">
-          <div class="loc-head"><span class="loc-ico">🏡</span><span class="loc-tag hot">お小遣い/借入</span></div>
-          <div class="loc-title">実家(親の家)</div>
-          <div class="loc-desc">手料理/親借入</div>
-        </button>
-        <button class="loc-card loc-career" id="locCareer">
-          <div class="loc-head"><span class="loc-ico">👔</span><span class="loc-tag open">面接/中退</span></div>
-          <div class="loc-title">面接センター</div>
-          <div class="loc-desc">正社員＆中退</div>
-        </button>
-        <button class="loc-card loc-univ" id="locUniv">
-          <div class="loc-head"><span class="loc-ico">🏫</span><span class="loc-tag open">単位38/50</span></div>
-          <div class="loc-title">大学キャンパス</div>
-          <div class="loc-desc">講義/ケンジ</div>
-        </button>
-        <button class="loc-card loc-home" id="locHome" style="grid-column:1/-1;">
-          <div class="loc-head"><span class="loc-ico">🏠</span><span class="loc-tag open">👗着替 🧻×4</span></div>
-          <div class="loc-title">ボロアパート (自宅)</div>
-          <div class="loc-desc">ドパロワ3D・着せ替え・賢者タイム・爆睡</div>
-        </button>
-      </section>
-    </div>
   </div>
 </div>
 
@@ -241,7 +243,7 @@ const rpgMarkup = `
     <div class="sub-title font-pop" id="subViewTitle" role="heading" aria-level="1" tabindex="-1">施設</div>
     <div class="sub-header-actions" style="display:flex;align-items:center;gap:6px;">
       <span class="sub-meta" id="subViewMeta" aria-label="所持金">¥3,500</span>
-      <button class="sub-back-btn" id="subViewBackBtn" type="button">🗺️ 街へ戻る</button>
+      <button class="sub-back-btn" id="subViewBackBtn" type="button">← 街へ戻る</button>
     </div>
   </header>
   <div id="subGuideSlot"></div>
@@ -370,7 +372,7 @@ html = html.replace(
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
-for (const scene of ['channel', 'flat']) {
+for (const scene of ['channel', 'flat', 'minami', 'platform', 'sanyo']) {
   const art = fs.readFileSync(path.join(SRC, scene + '.webp')).toString('base64');
   html = html.replace('ONOMICHI_' + scene, () => 'data:image/webp;base64,' + art);
 }

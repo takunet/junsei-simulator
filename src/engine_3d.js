@@ -14,7 +14,7 @@
     {id:'locQuay',icon:'⛴',label:'尾道駅・海岸通り',x:0,z:-11.6,w:5.6,h:2.5,d:2.1,body:[.8,.74,.63],roof:[.21,.25,.26],neon:[.32,.85,.81]},
     { id: 'locCenter', icon: '🕹️', label: 'ドパミンゲームセンター', x: -8.1, z: 12.1, w: 4.1, h: 3.35, d: 2.6, body: [.13,.17,.22], roof: [.17,.19,.23], neon: [.98,.31,.12] },
     { id: 'navFinanceBtn', icon: '🏦', label: '金融・質屋', x: 8, z: 12.1, w: 3.2, h: 3.1, d: 2.6, body: [.56,.49,.39], roof: [.23,.21,.18], neon: [.92,.69,.32] },
-    { id: 'locHome',     icon: '🏠', label: 'ボロアパート', x: -7.5, z:  4.5, w: 3.4, h: 2.8, d: 3.0, body: [0.92, 0.88, 0.78], roof: [0.58, 0.44, 0.92], neon: [0.72, 0.58, 1.00] },
+    { id: 'locHome',     icon: '🏠', label: '坂の上の自宅', x: -7.5, z:  4.5, w: 3.4, h: 2.8, d: 3.0, body: [0.92, 0.88, 0.78], roof: [0.58, 0.44, 0.92], neon: [0.72, 0.58, 1.00] },
     { id: 'locHalows',   icon: '🛒', label: 'ハローズ',     x:  7.5, z:  4.5, w: 4.2, h: 2.5, d: 3.2, body: [0.96, 0.94, 0.88], roof: [0.98, 0.48, 0.14], neon: [1.00, 0.62, 0.18] },
     { id: 'locPachinko', icon: '🎰', label: '尾道パーラー', x: -7.5, z: -2.2, w: 4.2, h: 5.0, d: 3.4, body: [0.28, 0.10, 0.28], roof: [0.98, 0.18, 0.52], neon: [1.00, 0.22, 0.58] },
     { id: 'locKoban',    icon: '🚔', label: 'ドパ交番',     x: -2.6, z: -7.0, w: 3.0, h: 3.0, d: 2.6, body: [0.94, 0.96, 0.98], roof: [0.18, 0.28, 0.46], neon: [0.98, 0.18, 0.22] },
@@ -23,7 +23,6 @@
     { id: 'locCasino',   icon: '🃏', label: '裏カジノ',     x: -8.2, z: -8.2, w: 3.2, h: 5.4, d: 2.8, body: [0.20, 0.05, 0.10], roof: [0.82, 0.08, 0.24], neon: [1.00, 0.16, 0.32] },
     { id: 'locCareer',   icon: '👔', label: '面接センター', x:  8.2, z: -8.2, w: 3.4, h: 5.0, d: 2.8, body: [0.82, 0.88, 0.96], roof: [0.28, 0.56, 0.94], neon: [0.40, 0.74, 1.00] },
     { id: 'locUniv',     icon: '🏫', label: '大学',         x: -2.8, z:  9.2, w: 4.2, h: 3.6, d: 2.8, body: [0.94, 0.90, 0.82], roof: [0.42, 0.48, 0.90], neon: [0.58, 0.66, 1.00] },
-    { id: 'locParents',  icon: '🏡', label: '実家',         x:  3.0, z:  9.2, w: 3.6, h: 2.5, d: 2.8, body: [0.95, 0.88, 0.76], roof: [0.76, 0.36, 0.22], neon: [0.98, 0.72, 0.42] }
   ];
 
   // The title keeps its original sunset key. In town the sun moves across
@@ -447,14 +446,6 @@
         pushBox(buf, b.x, b.h + 1.1, b.z, 1.45, 1.75, 1.45, [0.88, 0.82, 0.72], 0.05);
         pushBox(buf, b.x, b.h + 1.2, b.z - 0.76, 0.90, 0.90, 0.10, [0.98, 0.98, 1.0], 0.85); // Clock face!
         pushBox(buf, b.x, b.h + 2.15, b.z, 1.65, 0.45, 1.65, [0.28, 0.34, 0.68], 0.2);
-      } else if (b.id === 'locParents') {
-        // 実家: Traditional Japanese tiled pitched roof (瓦屋根) + concrete block wall (ブロック塀)!
-        pushBox(buf, b.x, b.h + 0.18, b.z, b.w + 0.46, 0.34, b.d + 0.46, [0.30, 0.32, 0.38], 0.04);
-        pushBox(buf, b.x, b.h + 0.55, b.z, b.w * 0.76, 0.42, b.d * 0.72, [0.24, 0.26, 0.32], 0.04);
-        pushBox(buf, b.x, b.h + 0.88, b.z, b.w * 0.46, 0.26, b.d * 0.40, [0.20, 0.22, 0.28], 0.04);
-        // Garden concrete block wall
-        pushBox(buf, b.x - 1.4, 0.45, b.z - b.d * 0.5 - 0.55, 1.2, 0.9, 0.16, [0.70, 0.70, 0.68], 0);
-        pushBox(buf, b.x + 1.4, 0.45, b.z - b.d * 0.5 - 0.55, 1.2, 0.9, 0.16, [0.70, 0.70, 0.68], 0);
       } else if (b.id === 'locCareer') {
         // 面接センター: Glass Curtain-Wall Office Tower + Rooftop AC Penthouse!
         pushBox(buf, b.x, b.h + 0.25, b.z, b.w * 0.55, 0.55, b.d * 0.55, [0.64, 0.68, 0.74], 0.05);
@@ -474,7 +465,7 @@
       const glass = [.18,.29,.34];
       const warm = [1,.77,.47];
       const arcade = b.id === 'locCenter';
-      const residential = b.id === 'locHome' || b.id === 'locParents';
+      const residential = b.id === 'locHome';
       const canopy = residential ? 1.35 : b.w * .96;
       front(0, 1.64, .18, canopy, .16, .62, frame);
       front(0, 1.6, .5, canopy, .042, .04, residential ? warm : b.neon, .65);
