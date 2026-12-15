@@ -1231,3 +1231,92 @@
   body:not(.reduced-motion) .om-float{animation:om-bob 1.35s ease-in-out infinite}
 }
 @keyframes om-bob{50%{transform:translateY(4px) rotate(8deg)}}
+
+/* Sanyo line. The station art is shared by the ticket and the destination list. */
+:root{--platform:url("ONOMICHI_platform")}
+.om-platform{--view:var(--platform)}
+.om-minami{--view:url("ONOMICHI_minami")}
+.rail-room{max-width:740px;margin:auto}
+.rail-ticket{padding:clamp(15px,4vw,26px);border-radius:20px;background:#fff9ed;color:#192d37;font:500 14px/1.65 system-ui}
+.rail-ticket small,.town-heading small{display:block;font:700 11px system-ui;letter-spacing:.14em;color:#297974}
+.rail-ticket>div{font:750 28px/2 system-ui;display:flex;align-items:center;justify-content:space-between;border-bottom:1px dashed #abada5}
+.rail-ticket i{color:#20746e;font-style:normal}
+.rail-ticket p{margin:12px 0}
+#rpgSubView .rail-ticket button{width:100%;min-height:50px;margin-top:8px;border:0;border-radius:12px;background:#125954;color:white;box-shadow:none;text-shadow:none;font:700 14px system-ui}
+#rpgSubView .rail-ticket .dark{background:#dceae4;color:#134943}
+.rail-ticket .rail-stops{font-size:13px;padding:18px 0;position:relative}
+.rail-stops:before{content:'';position:absolute;inset:23px 6% auto;height:3px;background:#bbc7be}
+.rail-stops span{position:relative;color:#65746e}
+.rail-stops span:before{content:'';display:block;width:12px;height:12px;border-radius:50%;margin:0 auto 5px;background:#bbc7be;box-shadow:0 0 0 3px #fff9ed}
+.rail-stops span.passed{color:#12615e}
+.rail-stops .passed:before{background:#12857c}
+#railMessage{min-height:3.4em}
+.rail-window{height:clamp(170px,32vh,350px);position:relative;overflow:hidden;border:7px solid #22343b;border-radius:24px;background:linear-gradient(#7ec7ee,#fff7d9 62%,#a6b85b 62%,#6a842b);margin:0 0 14px}
+.rail-window:is(.om-2,.om-3){filter:sepia(.4) brightness(.85)}
+.rail-window.om-3{filter:brightness(.5) hue-rotate(30deg)}
+.rail-window:after{content:'';position:absolute;inset:0;box-shadow:inset 0 0 18px #0b202967;background:linear-gradient(116deg,transparent 22%,#fff3 23% 26%,transparent 27% 31%,#fff2 32% 40%,transparent 41%)}
+.rail-window>div:not(.rail-sign){position:absolute;inset:0;background-repeat:repeat-x;animation:rail-scroll 15s linear infinite}
+.rail-window>div.rail-land:not(.rail-sign){background:url("ONOMICHI_sanyo") left center/cover;animation:landscape 5.8s ease-in-out forwards}
+@keyframes landscape{to{background-position-x:100%}}
+.at-station .rail-window .rail-land{background-position-x:100%!important}
+.rail-window .rail-posts{--distance:-360px;background:repeating-linear-gradient(90deg,#434f50 0 7px,transparent 8px 360px),linear-gradient(transparent 21%,#3c494c 21% 22%,transparent 22% 88%,#636861 88% 90%,transparent 90%);animation-duration:.77s!important}
+.rail-window .rail-sign{display:none;position:absolute;inset:50% auto auto 50%;transform:translate(-50%,-50%);background:white;color:#182936;font:800 30px system-ui;text-align:center;border:5px solid #384344;padding:6px 46px;box-shadow:0 5px 18px #18293666}
+.rail-sign small{display:block;letter-spacing:.13em;font-size:12px;border-top:5px solid #e59620}
+.at-station .rail-sign{display:block}
+:is(.at-station,.quiet) .rail-window>div{animation:none!important}
+@keyframes rail-scroll{to{background-position-x:var(--distance)}}
+
+/* Town navigation */
+#rpgShell .rpg-topbar,#rpgShell .rpg-bottom-nav,#rpgSubView .sub-header,.ham-panel{background:#0c222a!important;font-family:system-ui}
+#rpgShell .rpg-top-row1{display:grid;grid-template-columns:1fr auto 36px 36px;gap:2px 7px}
+#rpgShell .rpg-money-box{display:contents}
+#rpgShell :is(.rpg-day-badge,.rpg-cash,.rpg-debt){background:none;border:0;box-shadow:none;min-height:0;padding:0;font:650 12px system-ui;color:#fef6df;white-space:normal}
+#rpgShell .rpg-day-badge{grid-row:1/3;letter-spacing:.01em}
+#rpgShell .rpg-day-badge.event7{color:#ffba62}
+#rpgShell .rpg-cash{font-size:16px;text-align:right;color:#acf1da}
+#rpgShell .rpg-debt{grid-area:2/2;text-align:right;color:#ffb3a5;font-size:11px}
+#rpgShell :is(#rpgSoundBtn,#hamburgerOpenBtn){grid-row:1/3;min-height:36px;border:0!important;background:#ffffff12!important;color:#fff!important}
+#rpgShell #rpgSoundBtn{grid-column:3}
+#rpgShell #hamburgerOpenBtn{grid-column:4}
+#rpgShell .rpg-stat-chip{background:none;min-height:0;padding:2px 4px;border:0}
+#rpgShell .rpg-stat-head{font:550 11px system-ui;color:#cee1e3}
+#rpgShell .rpg-nav-btn{background:none;border:0;gap:5px;border-radius:14px;font:600 clamp(10px,2.9vw,13px) system-ui;white-space:nowrap;padding:6px 1px;color:#bdd7d8}
+#rpgShell #navWarpBtn,#rpgShell #townEnterDoorBtn.show{background:#abebd5;color:#092d30;border-radius:14px;border:0}
+#rpgShell .town-float-speech{border:0;background:#fffff3ed;border-radius:16px;padding:9px 12px}
+#rpgShell #junSpeechText{font:550 11px/1.55 system-ui!important}
+#rpgShell .rpg-bottom-nav{grid-template-columns:1.45fr 1fr 1fr 1fr}
+#hamburgerBackdrop .ham-panel{width:100%;max-width:570px;border:0;color:white}
+.ham-panel .ham-head{padding:14px 16px;background:none}
+.town-heading{font:700 20px system-ui}
+.town-heading small{color:#97e1c7;margin-bottom:3px}
+.ham-panel .ham-body{display:block;padding:0 14px 24px}
+.town-filters{display:grid;grid-template-columns:repeat(3,1fr) 1.35fr;position:sticky;top:0;background:#0c222a;z-index:3;padding:10px 0;gap:4px}
+.town-filters button{min-height:42px;background:#ffffff0d;border:0;border-radius:12px;color:#dcecee;font:650 12px system-ui;cursor:pointer}
+.town-filters button[aria-pressed=true]{background:#abebd5;color:#092d30}
+.ham-panel [hidden]{display:none!important}
+.ham-panel .town-grid{display:grid;grid-template-columns:1fr;gap:0;margin:0 0 12px;border-radius:16px;overflow:hidden;background:#16333c}
+.ham-panel .loc-card{padding:13px 12px;display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;min-height:72px;background:none;border:0!important;border-bottom:1px solid #ffffff17!important;border-radius:0;text-align:left}
+.ham-panel .loc-head{grid-area:1/2/3/3;max-width:105px}
+.ham-panel .loc-ico{display:none}
+.ham-panel .loc-title{font:650 15px system-ui;color:#f7f6ef}
+.ham-panel .loc-desc{font:450 11px/1.45 system-ui;color:#b0c9d1}
+.ham-panel .loc-tag{border:none;font:650 10px system-ui;white-space:normal;padding:5px 7px}
+.ham-panel #locParents{background:linear-gradient(90deg,#06191fee,#06191f60),var(--platform) center 55%/cover;min-height:104px}
+.ham-panel #locParents .loc-title{font-size:21px}
+.ham-panel #locParents .loc-desc{color:white}
+.ham-panel>.mg-row3{flex:none;margin:0;padding:10px 14px max(10px,env(safe-area-inset-bottom));border-top:1px solid #ffffff24}
+.ham-panel>.mg-row3 button{font:600 12px system-ui!important;border-radius:12px;min-height:44px;background:#21424b;border:0;color:white;box-shadow:none;text-shadow:none}
+.ham-panel .loc-card{scroll-margin-top:68px}
+#rpgSubView .sub-body:has(.om-view,.rail-room){background:#0b1e27}
+#rpgSubView .sub-body:has(.om-view)>.mg-card{background:#132d36;border:1px solid #ffffff15!important;border-radius:16px;padding:14px}
+#rpgSubView .sub-body:has(.om-view)>.mg-card .mg-btn{background:#21424b;border:none;color:#f5f9f6;min-height:48px;font:650 13px/1.55 system-ui;box-shadow:none;text-shadow:none;border-radius:12px}
+#rpgSubView .sub-body:has(.om-view)>.mg-card :is(#momDinnerBtn,#leaveRoomToTownBtn){background:#abebd5;color:#092d30}
+#rpgSubView .sub-body:has(.om-view)>.mg-card .red{background:#763740}
+#rpgSubView .sub-body:has(.om-view)>.mg-card .gold{background:#60492c}
+.rail-room{width:100%;flex:none}
+#rpgSubView .sub-title{font:650 clamp(13px,3.6vw,18px)/1.4 system-ui;letter-spacing:0}
+#rpgSubView .sub-meta{font:650 13px system-ui;color:#abebd5}
+#rpgSubView .sub-back-btn,.ham-panel .sub-back-btn{background:#ffffff12;border:1px solid #ffffff24;color:white;box-shadow:none;border-radius:12px;font:600 12px system-ui}
+#rpgSubView .om-panel,#rpgSubView .mg-card:has(#momDinnerBtn){background:#132d36;border:1px solid #ffffff15;border-radius:18px}
+#rpgSubView .om-panel button,#rpgSubView #stationRail{background:#21424b;color:#f3faf8;border:0;border-radius:12px;box-shadow:none;font:650 14px system-ui;text-shadow:none}
+#rpgSubView :is(#castLine,#homeQuay,#stationRail){background:#abebd5;color:#092d30}

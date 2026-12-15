@@ -873,12 +873,12 @@
     const nextCollector = 10 - (s.day % 10);
 
     const dayBadge = document.getElementById('rpgDayBadge');
-    dayBadge.textContent = `${slot.icon} DAY${s.day}/${DEADLINE_DAY} ${slot.label}${isEv7 ? ' 🔥7の日' : ''}`;
+    dayBadge.textContent = `DAY ${s.day}/${DEADLINE_DAY}　${slot.label}${isEv7 ? '  7の日' : ''}`;
     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
 
     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
     const debtEl = document.getElementById('rpgDebtVal');
-    debtEl.textContent = totalDebt <= 0 ? '完済🎉' : `借¥${(totalDebt / 1000).toFixed(0)}k`;
+    debtEl.textContent = totalDebt <= 0 ? '完済🎉' : `借入 ¥${totalDebt.toLocaleString()}`;
     debtEl.className = 'rpg-debt' + (totalDebt <= 0 ? ' zero' : '');
 
     document.getElementById('rpgHpTxt').textContent = `${rpg.hp}`;
@@ -896,11 +896,11 @@
 
     const credHead = document.getElementById('rpgCreditLbl');
     if (rpg.career === 'student') {
-      credHead.textContent = '🎓単位';
+      credHead.textContent = '単位';
       document.getElementById('rpgCreditTxt').textContent = `${rpg.credits}/50`;
       document.getElementById('rpgCreditBar').style.width = `${Math.min(100, (rpg.credits / 50) * 100)}%`;
     } else {
-      credHead.textContent = '💴月収';
+      credHead.textContent = '月収';
       document.getElementById('rpgCreditTxt').textContent = `¥${Math.round(careerObj.monthly / 10000)}万`;
       document.getElementById('rpgCreditBar').style.width = `${Math.min(100, (careerObj.monthly / 250000) * 100)}%`;
     }
@@ -963,7 +963,7 @@
     setLocCard('locBoat', boatOpen, boatOpen ? (rpg.timeSlot === 3 ? 'ナイター開催' : '開催中') : 'ナイター終了', boatOpen ? 'open' : 'off');
     setLocCard('locCasino', true, casinoOpen ? '🔥裏営業中' : '🍄3Dポーカー営業', casinoOpen ? 'hot' : 'open');
     setLocCard('locHalows', true, halowsNight ? '🔥夜勤1.3倍!' : '早出シフト', halowsNight ? 'hot' : 'open');
-    setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? (rpg.pocketCooldown <= 0 ? '💴お小遣い/借入' : '親借入/発掘') : '就寝中'), parentsOpen ? (rpg.pocketCooldown <= 0 ? 'hot' : 'open') : 'off');
+    setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? '岡山行き' : '就寝中'), parentsOpen ? 'open' : 'off');
     setLocCard('locCareer', careerOpen, careerOpen ? (rpg.career === 'regular' || rpg.career === 'halows_mgr' ? '🏢本業出勤' : '👔面接/中退') : '受付終了(夜)', careerOpen ? 'open' : 'off');
     setLocCard('locUniv', univOpen, rpg.expelledByCrime ? '🚨懲戒除籍済' : (rpg.career !== 'student' ? '中退済' : (univOpen ? `単位${rpg.credits}/50` : '閉門(夜)')), univOpen ? 'open' : 'off');
     setLocCard('locHome', true, `👗着替 🧻×${rpg.tissues}`, 'open');
@@ -1088,7 +1088,8 @@
       renderHub();
     });
     requestAnimationFrame(() => {
-      if (view.classList.contains('open')) {
+      // A fast keyboard action may have already moved focus into the new facility.
+      if (view.classList.contains('open') && !bodyEl.contains(document.activeElement)) {
         try { titleEl.focus({ preventScroll: true }); } catch (_) { titleEl.focus(); }
       }
     });
@@ -1216,7 +1217,8 @@
     if (rpg.parentsBanDays > 0) { showToast(`💢 お父さんに怒られて実家出禁中！（あと${rpg.parentsBanDays}日）`); return; }
     if (rpg.timeSlot > 3) { showToast('🌙 深夜の実家は両親が寝ている！朝〜夜に帰ろう。'); return; }
 
-    openSubView('🏡 実家 (懐かしい親の家)', (body, refreshMeta) => {
+    let timer, boarding=false;
+    openSubView('尾道駅 ｜ 実家へ帰省', (body, refreshMeta) => {
       let arrived = false;
       const render = () => {
         const cur = core.getSave();
@@ -1225,22 +1227,72 @@
 
         if (!arrived) {
           body.innerHTML = `
-            <div class="mg-card" style="border-color:rgba(253,186,116,0.5);">
-              <div style="font-size:13px;font-weight:900;color:#fdba74;">🚃 実家への帰り方を選ぼう</div>
-              <div style="font-size:11px;color:#cbd5e1;line-height:1.55;">
-                親の信用度: <strong style="color:#ffe285;">${r.momTrust}%</strong> ／ 親からの借入歴: <strong>${r.parentLoansTaken}回</strong><br>
-                信用度が高ければまとまった返済資金を借りられるが、信用を失うと門前払いされる！
+            <div class="rail-room">
+              <div class="om-view om-platform om-${r.timeSlot}">
+                <small>ONOMICHI　／　山陽本線</small>
+                <strong>尾道駅</strong><span>福山・倉敷・岡山方面</span>
               </div>
-              <button class="mg-btn gold" id="goParentsTrain" ${cur.walletYen < 800 ? 'disabled' : ''}>🚃 電車で普通に帰省 (-¥800${cur.walletYen < 800 ? ' / 所持金不足' : ''})</button>
-              <button class="mg-btn dark" id="goParentsWalk">🚶 金がないので徒歩で帰省 (無料 / HP-26 / 時間は進まない)</button>
-            </div>
-          `;
-          body.querySelector('#goParentsTrain').addEventListener('click', () => {
-            cur.walletYen -= 800; arrived = true; core.sfx.init(); core.sfx.nailClink(); refreshMeta(); render();
-          });
-          body.querySelector('#goParentsWalk').addEventListener('click', () => {
-            r.hp = clampHp(r.hp - 26); arrived = true; showToast('🚶 汗だくで歩いて実家へ到着…'); refreshMeta(); render();
-          });
+              <section class="rail-ticket">
+                <small>帰省きっぷ　／　普通列車</small>
+                <div>尾道 <i>→</i> 岡山</div>
+                <p>岡山駅からは家族の車で岡山市南区の実家へ。</p>
+                <button class="mg-btn gold" id="goParentsTrain" ${cur.walletYen < 800 ? 'disabled' : ''}>乗車券を買う　¥800${cur.walletYen < 800 ? '（残高不足）' : ''}</button>
+                <button class="mg-btn dark" id="helpAtStation">駅で手伝って乗車券をもらう　HP −26</button>
+              </section>
+            </div>`;
+          const board = help => {
+            if (boarding || (!help && cur.walletYen < 800)) return;
+            boarding = true;
+            const mild = cur.settings?.flashLevel === 'mild' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const stops = ['尾道', '福山', '笠岡', '倉敷', '岡山'];
+            body.innerHTML = `<div class="rail-room ${mild?'quiet':''}">
+              <div class="rail-window om-${r.timeSlot}" aria-hidden="true">
+                <div class="rail-land"></div><div class="rail-posts"></div>
+                <div class="rail-sign">岡山<small>OKAYAMA</small></div>
+              </div>
+              <section class="rail-ticket">
+                <small>山陽本線　／　岡山行き</small>
+                <div class="rail-stops">${stops.map(name=>'<span>'+name+'</span>').join('')}</div>
+                <p id="railMessage" role="status"></p>
+                <button id="skipRail" class="mg-btn dark">到着までスキップ</button>
+              </section></div>`;
+            body.scrollTop = 0;
+            const skip = body.querySelector('#skipRail');
+            skip.focus({preventScroll:true});
+            const room = body.querySelector('.rail-room');
+            const messages = ['尾道駅を出発。海沿いの線路を東へ。','福山駅。ホームの向こうに福山城が見える。','岡山県に入った。笠岡を過ぎて田園風景が続く。','倉敷駅。お母さんから「駅まで迎えに行くよ」と連絡が来た。','岡山駅に到着。改札を出て、迎えの車で南区へ。'];
+            const finish = () => {
+              if (!boarding || arrived) return;
+              clearTimeout(timer);
+              arrived = true;
+              // Commit the cost only at arrival so backing out never loses a fare.
+              if (help) r.hp = clampHp(r.hp - 26);
+              else cur.walletYen -= 800;
+              addDiary('尾道駅から岡山駅へ。岡山市南区の実家に帰省。'+(help?'駅で手伝い HP−26':'乗車券 ¥800'));
+              core.persist(false);
+              refreshMeta();
+              document.getElementById('subViewTitle').textContent='実家 ｜ 岡山市南区';
+              render();
+              body.scrollTop=0;
+              document.getElementById('subViewTitle').focus({preventScroll:true});
+            };
+            skip.onclick = finish;
+            core.sfx.init();
+            const visit = i => {
+              if (!boarding || arrived) return;
+              room.querySelectorAll('.rail-stops span').forEach((el,j)=>el.classList.toggle('passed',j<=i));
+              room.querySelector('#railMessage').textContent=messages[i];
+              document.getElementById('subViewTitle').textContent=i===4?'岡山駅 ｜ 到着':'山陽本線 ｜ 岡山行き';
+              if (i===4) room.classList.add('at-station');
+              if (i===0 || i===4) {
+                (i===0?[523,659,784]:[784,659,523]).forEach((f,j)=>core.sfx.tone(f,.32,'sine',.065,null,j*.14));
+              }
+              timer=setTimeout(i===4?finish:()=>visit(i+1),mild?650:i===4?2100:1450);
+            };
+            visit(0);
+          };
+          body.querySelector('#goParentsTrain').onclick=()=>board(false);
+          body.querySelector('#helpAtStation').onclick=()=>board(true);
           return;
         }
 
@@ -1248,6 +1300,7 @@
         const loan150Prob = Math.max(5, Math.min(85, Math.round(r.momTrust * 0.80 - r.parentLoansTaken * 28 + r.social * 0.30 - cur.addiction * 0.35 - 15)));
 
         body.innerHTML = `
+          <div class="om-view om-minami om-${r.timeSlot}"><small>OKAYAMA　／　岡山市南区</small><strong>ただいま。</strong><span>実家に到着</span></div>
           <div class="mg-card" style="border-color:rgba(253,186,116,0.5);">
             <div style="font-size:12.5px;font-weight:900;color:#fdba74;">🏡 居間 — お母さん「あら順ちゃん！ちゃんと食べてるの？」</div>
             <div style="font-size:11px;color:#cbd5e1;">
@@ -1255,8 +1308,14 @@
             </div>
           </div>
 
+          <div class="mg-card">
+            <button class="mg-btn green" id="momDinnerBtn">手料理を食べて、おかずを持ち帰る<br><small style="opacity:0.85;">HP+55 / 正気+22% / 3日間食費無料!! / 親の信用+8 / ⏰約4時間</small></button>
+            <button class="mg-btn gold" id="askPocketBtn" ${r.pocketCooldown > 0 ? 'disabled' : ''}>💴 「教科書代が…」とお小遣いをねだる (+¥5k〜20k / ⏰約4時間)</button>
+            <button class="mg-btn cyan" id="talkParentsBtn">両親と近況を話す (コミュ+5 / 適応+5 / 信用+15 / ⏰約4時間)</button>
+            <button class="mg-btn dark" id="searchOldRoomBtn" ${remainingLoots.length === 0 ? 'disabled' : ''}>🔍 昔の自分の部屋を漁る (残お宝 ${remainingLoots.length}/${ROOM_TREASURES.length} / ⏰約4時間)</button>
+          </div>
           <div class="mg-card" style="border-color:rgba(255,210,76,0.45);">
-            <div style="font-size:12px;font-weight:900;color:#ffe285;">🙏 両親にお金を借りる（借りられるか／断られるか！）</div>
+            <div style="font-size:12px;font-weight:900;color:#ffe285;">両親に借り入れを相談する</div>
             <div class="mg-row2">
               <button class="mg-btn gold" id="borrowParent50" ${r.parentLoanCooldown > 0 ? 'disabled' : ''}>🙏 ¥50,000借りる<br><small style="opacity:0.85;">成功率 約${loan50Prob}% / ⏰約4時間</small></button>
               <button class="mg-btn red" id="borrowParent150" ${r.parentLoanCooldown > 0 ? 'disabled' : ''}>🙇 ¥150,000借りる<br><small style="opacity:0.85;">成功率 約${loan150Prob}% / ⏰約4時間</small></button>
@@ -1266,12 +1325,6 @@
             </div>
           </div>
 
-          <div class="mg-card">
-            <button class="mg-btn green" id="momDinnerBtn">🍛 お母さんの手料理を食う＆タッパーをもらう<br><small style="opacity:0.85;">HP+55 / 正気+22% / 3日間食費無料!! / 親の信用+8 / ⏰約4時間</small></button>
-            <button class="mg-btn gold" id="askPocketBtn" ${r.pocketCooldown > 0 ? 'disabled' : ''}>💴 「教科書代が…」とお小遣いをねだる (+¥5k〜20k / ⏰約4時間)</button>
-            <button class="mg-btn cyan" id="talkParentsBtn">💬 親と目を見てちゃんと近況を話す (コミュ+5 / 適応+5 / 信用+15 / ⏰約4時間)</button>
-            <button class="mg-btn dark" id="searchOldRoomBtn" ${remainingLoots.length === 0 ? 'disabled' : ''}>🔍 昔の自分の部屋を漁る (残お宝 ${remainingLoots.length}/${ROOM_TREASURES.length} / ⏰約4時間)</button>
-          </div>
         `;
 
         const tryParentLoan = (amount, probPct) => {
@@ -1343,7 +1396,7 @@
         });
       };
       render();
-    });
+    }, () => { boarding=false; clearTimeout(timer); });
   }
 
   // =========================================================
@@ -1519,6 +1572,9 @@
             <span>${TIME_SLOTS[slot].label}　·　${fish}の時間</span>
           </div>
           <section class="om-panel">
+            <button class="mg-btn dark" id="stationRail">山陽本線　岡山行き　／　実家に帰る →</button>
+          </section>
+          <section class="om-panel">
             <b>防波堤の一本釣り</b>
             <p id="shoreNote" role="status">${message || '針を落とし、白い目印が水色の帯に入ったら引こう。中央の金色でマダイ。'}</p>
             <div class="om-track"><i></i><em id="shoreLine"></em></div>
@@ -1532,6 +1588,7 @@
           </section>
           <section class="om-panel"><b>尾道の釣り手帳　${life.album.length}/6</b>
           <div class="om-book">${shoreFish.map((name,i)=>`<span class="${life.album.includes(i)?'caught':''}">${life.album.includes(i)?name:'？'}<small>${i===5?'金色':TIME_SLOTS[i].label}</small></span>`).join('')}</div></section>`;
+        body.querySelector('#stationRail').onclick=openParentsView;
         const btn=body.querySelector('#castLine'), line=body.querySelector('#shoreLine'), note=body.querySelector('#shoreNote');
         let start=null, pos=0;
         const move=now=>{
@@ -1970,7 +2027,21 @@
 
     // Hamburger One-Touch Quick-Warp Menu controls
     const hamBack = document.getElementById('hamburgerBackdrop');
-    const openHam = () => { if (hamBack) { renderHub(); hamBack.classList.add('open'); } };
+    const filters = hamBack.querySelectorAll('.town-filters button');
+    const filterTown = index => {
+      filters.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
+      hamBack.querySelectorAll('[data-group]').forEach(group=>{
+        group.hidden = index!==0 && Number(group.dataset.group)!==index;
+      });
+      hamBack.querySelector('.ham-body').scrollTop=0;
+    };
+    filters.forEach((btn,i)=>btn.onclick=()=>filterTown(i));
+    const openHam = () => {
+      renderHub();
+      hamBack.classList.add('open');
+      filterTown(0);
+      filters[0].focus({preventScroll:true});
+    };
     const closeHam = () => { if (hamBack) hamBack.classList.remove('open'); };
     const hamBtn = document.getElementById('hamburgerOpenBtn');
     const hamClose = document.getElementById('hamburgerCloseBtn');
@@ -2043,7 +2114,7 @@
       closeHam();
       const r = ensureRpgState(core.getSave());
       if (r.parentsBanDays > 0 || r.timeSlot > 3) { openParentsView(); return; }
-      travelTo('🏡', '実家 (親の家)', openParentsView, 'locParents');
+      travelTo('🚃', '尾道駅', openParentsView, 'locQuay');
     });
     document.getElementById('locCareer').addEventListener('click', () => {
       closeHam();
