@@ -1621,13 +1621,23 @@
   }
 
   function openHomeView(fromPrologue = false) {
+    let apartment, roomView;
     openSubView('坂の上の自宅 ｜ 六畳一間', (body, refreshMeta) => {
       const render = () => {
+        if (apartment) {
+          roomView = apartment.snapshot();
+          apartment.dispose();
+          apartment = null;
+        }
+        const quickOpen = body.querySelector('.apt-quick')?.open;
         const s = core.getSave();
         const rpg = ensureRpgState(s);
         const slot = TIME_SLOTS[rpg.timeSlot];
         const life=shoreLife(rpg);
         body.innerHTML = `
+          <section class="apt-host" aria-label="坂の上のアパート"></section>
+          <details class="apt-quick" open>
+          <summary>クイックメニュー（料理・休養・着替え・外出）</summary>
           <div class="om-view om-flat om-${rpg.timeSlot}"><small>ONOMICHI　／　駅裏の坂道</small>
           <strong>${['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
           <span>DAY ${s.day}　·　${slot.label}</span></div>
@@ -1676,6 +1686,7 @@
             </div>
             <button class="mg-btn cyan" id="sleepNextDayBtn">🌙 朝まで一気に寝て翌日へ (HP+65 / ⏰翌朝まで)</button>
           </div>
+          </details>
         `;
 
         window.__JUN_PORT?.home(body);
@@ -1745,8 +1756,25 @@
           closeSubView();
           advanceTimeSlot(left);
         });
+
+        const direct = {
+          rest:'stayBrokeSleepBtn', next:'sleepNextDayBtn', dress:'homeWardrobeBtn',
+          mirror:'mirrorTrainBtn', town:'leaveRoomToTownBtn', ramen:'ramenSleepBtn', royale:'launchRoyaleBtn'
+        };
+        apartment = window.__JUN_APARTMENT?.mount(body.querySelector('.apt-host'), {
+          read:core.getSave, snapshot:roomView,
+          onAction(action) {
+            if (Object.hasOwn(direct, action)) body.querySelector('#' + direct[action])?.click();
+            else if (action === 'phone') window.__JUN_PORT?.open('contacts');
+            else if (action === 'kitchen' || action === 'room') window.__JUN_PORT?.open(action);
+          }
+        });
+        if (apartment) body.querySelector('.apt-quick').open = quickOpen ?? true;
       };
       render();
+    }, () => {
+      apartment?.dispose();
+      apartment = null;
     });
   }
 
@@ -2106,7 +2134,10 @@
     });
     document.getElementById('locHalows').addEventListener('click', () => {
       closeHam();
-      travelTo('🛒', 'スーパー『ハローズ』', () => { if (window.__JUN_LIFE) window.__JUN_LIFE.openHalowsShift(); }, 'locHalows');
+      travelTo('🛒', 'スーパー『ハローズ』', () => {
+        if (window.__JUN_MARKET?.open) window.__JUN_MARKET.open();
+        else window.__JUN_LIFE?.openHalowsShift();
+      }, 'locHalows');
     });
     document.getElementById('locParents').addEventListener('click', () => {
       closeHam();
