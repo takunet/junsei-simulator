@@ -397,6 +397,18 @@ const server = http.createServer((req, res) => {
     await page.setViewportSize({ width: 360, height: 740 });
     await page.evaluate(() => window.__JUN_GAMBLE.openCasino());
     await page.waitForSelector('#casinoGamePanel', { state: 'attached' });
+    // Direct facility APIs intentionally bypass the title flow. Complete the
+    // first-run wake-up prologue through its real primary action before testing
+    // pointer-based casino navigation behind modal overlays.
+    const wakeupStart = page.locator('#rpgEventModal.open #wakeUpStartBtn');
+    if (await wakeupStart.count()) {
+      await wakeupStart.click();
+      await page.waitForFunction(() => !document.querySelector('#rpgEventModal')?.classList.contains('open'));
+      await page.evaluate(() => window.__JUN_GAMBLE.openCasino());
+      await page.waitForSelector('#casinoGamePanel', { state: 'attached' });
+    }
+    assert.equal(await page.locator('#rpgEventModal.open').count(), 0,
+      'casino pointer tests should run with modal overlays dismissed through their real flow');
     const poker360 = await page.evaluate(() => {
       const body = document.querySelector('#subViewBody');
       const tabs = Array.from(document.querySelectorAll('.casino-game-tab'));
