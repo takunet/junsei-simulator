@@ -11,11 +11,12 @@
   'use strict';
 
   const BUILDINGS = [
-    { id: 'locCenter', icon: '🕹️', label: 'ドパミンゲームセンター', x: 8.1, z: 12.1, w: 4.1, h: 3.35, d: 2.6, body: [.13,.17,.22], roof: [.17,.19,.23], neon: [.98,.31,.12] },
-    { id: 'navFinanceBtn', icon: '🏦', label: '金融・質屋', x: -8, z: 12.1, w: 3.2, h: 3.1, d: 2.6, body: [.56,.49,.39], roof: [.23,.21,.18], neon: [.92,.69,.32] },
+    {id:'locQuay',icon:'⛴',label:'尾道駅・海岸通り',x:0,z:-11.6,w:5.6,h:2.5,d:2.1,body:[.8,.74,.63],roof:[.21,.25,.26],neon:[.32,.85,.81]},
+    { id: 'locCenter', icon: '🕹️', label: 'ドパミンゲームセンター', x: -8.1, z: 12.1, w: 4.1, h: 3.35, d: 2.6, body: [.13,.17,.22], roof: [.17,.19,.23], neon: [.98,.31,.12] },
+    { id: 'navFinanceBtn', icon: '🏦', label: '金融・質屋', x: 8, z: 12.1, w: 3.2, h: 3.1, d: 2.6, body: [.56,.49,.39], roof: [.23,.21,.18], neon: [.92,.69,.32] },
     { id: 'locHome',     icon: '🏠', label: 'ボロアパート', x: -7.5, z:  4.5, w: 3.4, h: 2.8, d: 3.0, body: [0.92, 0.88, 0.78], roof: [0.58, 0.44, 0.92], neon: [0.72, 0.58, 1.00] },
     { id: 'locHalows',   icon: '🛒', label: 'ハローズ',     x:  7.5, z:  4.5, w: 4.2, h: 2.5, d: 3.2, body: [0.96, 0.94, 0.88], roof: [0.98, 0.48, 0.14], neon: [1.00, 0.62, 0.18] },
-    { id: 'locPachinko', icon: '🎰', label: 'NIKKO十日市店', x: -7.5, z: -2.2, w: 4.2, h: 5.0, d: 3.4, body: [0.28, 0.10, 0.28], roof: [0.98, 0.18, 0.52], neon: [1.00, 0.22, 0.58] },
+    { id: 'locPachinko', icon: '🎰', label: '尾道パーラー', x: -7.5, z: -2.2, w: 4.2, h: 5.0, d: 3.4, body: [0.28, 0.10, 0.28], roof: [0.98, 0.18, 0.52], neon: [1.00, 0.22, 0.58] },
     { id: 'locKoban',    icon: '🚔', label: 'ドパ交番',     x: -2.6, z: -7.0, w: 3.0, h: 3.0, d: 2.6, body: [0.94, 0.96, 0.98], roof: [0.18, 0.28, 0.46], neon: [0.98, 0.18, 0.22] },
     { id: 'locHorse',    icon: '🏇', label: 'WINS競馬',    x:  2.8, z: -7.0, w: 3.6, h: 3.5, d: 2.8, body: [0.88, 0.96, 0.90], roof: [0.14, 0.76, 0.46], neon: [0.22, 0.94, 0.58] },
     { id: 'locBoat',     icon: '🚤', label: 'ボートピア',   x:  7.8, z: -2.2, w: 3.6, h: 3.4, d: 3.0, body: [0.86, 0.94, 0.98], roof: [0.14, 0.68, 0.96], neon: [0.26, 0.84, 1.00] },
@@ -361,6 +362,34 @@
       pushBox(buf, fx + 0.42, 0.14, fz + 0.32, 0.28, 0.16, 0.28, [1, 0.95, 0.5], 0.28);
     }
 
+    // Water beyond the promenade, with sun glints and the hills of Mukaishima.
+    pushBox(buf,0,.11,-22,49,.06,15,[.045,.39,.48],.15);
+    pushBox(buf,0,.095,-12.3,35,.1,4.5,[.67,.63,.55]);
+    for(let j=0;j<2;j++)pushBox(buf,0,.19,-13.3-j*.65,39,.06,.09,[.22,.25,.26]);
+    for(let i=-24;i<=24;i++) {
+      pushBox(buf,i*.8,.15,-13.6,.16,.05,1.2,[.34,.29,.24]);
+      pushBox(buf,i*.8,.18,-17-(i*i%11)*.57,.45+(i*i%5)*.32,.02,.075,[.52,.78,.77],.28);
+    }
+    for(let i=-8;i<=8;i++){
+      const h=3.8+Math.cos(i*.7)*1.7;
+      pushBox(buf,i*3,h/2,-30,3.1,h,5,[.16,.37,.29]);
+      pushBox(buf,i*3,.75,-26,2,1.5,2,[.79,.74,.61]);
+      pushBox(buf,i*3,1.56,-26,2.2,.18,2.2,[.22,.29,.32]);
+    }
+    // Terraced housing and fruit trees beyond the western and eastern lanes.
+    for(const side of [-1,1]) for(let row=0;row<3;row++){
+      const x=side*(13.8+row*3.2),y=.48+row*1.55;
+      pushBox(buf,x,y/2,0,3.18,y,26,[.31,.37,.3]);
+      for(let i=-2;i<=2;i++){
+        const z=i*4.8+row%2;
+        pushBox(buf,x,y+1,z,2.5,2,2.9,[.8,.72,.59]);
+        for(const d of [-1,1])pushRotBox(buf,x+d*.7,y+2.27,z,1.68,.16,3.3,0,-d*.38,[.18,.22,.24]);
+        pushBox(buf,x-side*1.27,y+1,z,.06,.8,1.8,[.92,.69,.38],.27);
+        pushBox(buf,x,y+.9,z+2.3,.2,1.8,.2,[.27,.18,.09]);
+        pushBox(buf,x,y+1.8,z+2.3,1.4,1.4,1.32,[.2,.44,.19]);
+        pushBox(buf,x-side*.7,y+2,z+2.1,.2,.2,.2,[1,.53,.1],.36);
+      }
+    }
     // Individually Sculpted Realistic Japanese Landmark Buildings!
     for (const b of BUILDINGS) {
       const doorZ = b.z > 1.2 ? b.z - b.d * 0.5 - 0.05 : b.z + b.d * 0.5 + 0.05;
@@ -374,7 +403,11 @@
       pushBox(buf, b.x, b.h * 0.5, b.z, b.w, b.h, b.d, b.body.map(v => v * .78), 0.02);
 
       // Unique architectural details per building!
-      if (b.id === 'locHome') {
+      if (b.id === 'locQuay') {
+        for(const side of [-1,1])pushRotBox(buf,side*1.55,2.93,b.z,3.4,.17,3.05,0,-side*.27,b.roof);
+        for(let i=-6;i<=6;i++)pushBox(buf,i*.42,2.24,doorZ,.12,.62,.15,[.52,.32,.17]);
+        pushBox(buf,0,1.85,doorZ+.1,4.9,.19,.15,[.2,.6,.63],.6);
+      } else if (b.id === 'locHome') {
         // ボロアパート: 2F balcony + laundry + AC outdoor units + exterior metal staircase!
         pushBox(buf, b.x, b.h + 0.15, b.z, b.w + 0.32, 0.28, b.d + 0.32, [0.46, 0.44, 0.52], 0.05);
         pushBox(buf, b.x, 1.55, b.z - b.d * 0.5 - 0.22, b.w * 0.88, 0.14, 0.44, [0.68, 0.68, 0.72], 0); // 2F balcony
@@ -396,7 +429,7 @@
         pushBox(buf, b.x + 1.8, 0.34, b.z + 2.6, 1.35, 0.44, 0.78, [0.94, 0.95, 0.97], 0.12);
         pushBox(buf, b.x + 1.8, 0.64, b.z + 2.6, 0.88, 0.30, 0.70, [0.64, 0.82, 0.96], 0.25);
       } else if (b.id === 'locPachinko') {
-        // NIKKO十日市店: Glitzy vertical LED marquee pillars + rooftop golden Crown & P&S neon!
+        // 尾道パーラー: Glitzy vertical LED marquee pillars + rooftop golden Crown & P&S neon!
         pushBox(buf, b.x, b.h + 0.35, b.z, b.w + 0.35, 0.65, b.d + 0.35, [0.98, 0.16, 0.52], 0.75);
         pushBox(buf, b.x, b.h + 1.05, b.z, 1.8, 0.85, 1.8, [1.0, 0.84, 0.16], 1.15); // Rooftop Crown!
         for (const px of [-b.w * 0.46, b.w * 0.46]) {
@@ -561,6 +594,20 @@
       dynBuf.length = 0;
       const t = state.time;
 
+      // Local train and the cross-channel ferry travel independently.
+      const train=(t*4.5)%55-28, ferry=Math.sin(t*.12)*12;
+      for(let car=0;car<2;car++){
+        const x=train-car*4.3;
+        pushBox(dynBuf,x,1,-13.65,4.15,1.4,1.14,[.98,.67,.12],.12);
+        pushBox(dynBuf,x,1.75,-13.65,4.18,.13,1.19,[.49,.52,.53]);
+        for(let i=-2;i<=2;i++)pushBox(dynBuf,x+i*.77,1.18,-13.06,.57,.52,.035,[.21,.35,.39],.29);
+      }
+      const tide=.52+Math.sin(t*1.5)*.045;
+      pushBox(dynBuf,ferry,tide,-18,4,.61,1.63,[.89,.9,.83]);
+      pushBox(dynBuf,ferry,tide-.21,-18,4.05,.14,1.67,[.83,.23,.1]);
+      pushBox(dynBuf,ferry,tide+.53,-18,2.2,.53,1.3,[.34,.52,.53]);
+      pushBox(dynBuf,ferry,tide+.87,-18,2.6,.15,1.47,[.99,.97,.89]);
+
       // Working 3D Japanese Traffic Lights (信号機: cycles Green -> Yellow -> Red!)
       const sigCycle = t % 9;
       const sigCol = sigCycle < 4.5 ? [0.12, 0.96, 0.45] : sigCycle < 5.8 ? [1.0, 0.84, 0.14] : [1.0, 0.18, 0.22];
@@ -624,6 +671,7 @@
       // Detailed Moving 3D Cars with Wheels, Windshield, Headlights & Red Taillights!
       for (const car of state.cars) {
         const cx = car.axis === 'x' ? car.pos : car.lane;
+        if (car.axis === 'z' && car.pos < -9.8) continue;
         const cz = car.axis === 'z' ? car.pos : car.lane;
         const dir = Math.sign(car.speed) || 1;
         const sx = car.axis === 'x' ? 1.65 : 0.90, sz = car.axis === 'z' ? 1.65 : 0.90;

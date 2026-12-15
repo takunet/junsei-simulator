@@ -1,6 +1,6 @@
 /* =========================================================
    JUNCHAN AAA GAMBLING MODULES — 3D CYLINDER REELS & DYNAMIC 2.5D RACES
-   1. 🍒 Slot『S大工の順源』(NIKKO十日市店 60fps 3D Cylindrical Canvas Drum Reels + Gen-san LCD!)
+   1. 🍒 Slot『S大工の順源』(尾道パーラー 60fps 3D Cylindrical Canvas Drum Reels + Gen-san LCD!)
    2. 🏇 Horse Racing WINS (Animated Galloping Horses + Dust Particles + Final Sprint Speedlines!)
    3. 🚤 Boat Race (Dynamic Wake Trails + Water Spray Particles + Turn-Mark Banking!)
    4. 🃏 Underground Casino『黒薔薇』(Blackjack & Baccarat)
@@ -13,7 +13,7 @@
   }
 
   // =========================================================
-  // 0. 🎰🍒 UNIFIED MEGA-PARLOR 『NIKKO十日市店』
+  // 0. 🎰🍒 UNIFIED MEGA-PARLOR 『尾道パーラー』
   //    - 6 Pachinko Machines (101〜106番台) + 6 Slot Machines (201〜206番台)
   //    - Real-style Data Lamp & Slump Graph Comparison (当日/昨日/一昨日)
   //    - Illegal Actions: 👊台パン / 🧲磁石ゴト / ⏱️体感器ゴト & Strict Arrest Penalties!
@@ -254,7 +254,7 @@
     const isRepeat = r.arrestCount >= 2;
     rpg.openEventModal('blood-box', `
       <div style="text-align:center;font-size:28px;line-height:1.1;">🚨🚔⛓️</div>
-      <div class="rpg-ev-title" style="color:#ff6b81;text-align:center;">現行犯逮捕!! NIKKO十日市店から警察へ通報</div>
+      <div class="rpg-ev-title" style="color:#ff6b81;text-align:center;">現行犯逮捕!! 尾道パーラーから警察へ通報</div>
       <div class="rpg-ev-body" style="font-size:11.5px;line-height:1.6;">
         <div style="background:rgba(220,38,38,0.22);border:1px solid #ef4444;border-radius:8px;padding:7px;margin-bottom:8px;color:#fecaca;font-weight:900;">
           容疑：${crimeLabel}<br>
@@ -265,7 +265,7 @@
           <div>⚖️ <strong>損害賠償・示談金</strong>：借金に <strong>+¥300,000</strong> 追加！</div>
           ${expelledNow ? '<div style="color:#fda4af;">🎓 <strong>大学・懲戒除籍処分!!</strong> 逮捕歴が大学に通知され即時除籍・取得単位0・フリーター転落!!</div>' : ''}
           <div>🛒 <strong>ハローズ降格</strong>：バイトランクが「見習い(Lv1)」へ降格…</div>
-          <div>🚫 <strong>顔認証ブラックリスト</strong>：NIKKO十日市店 <strong>10日間出入禁止</strong>（留置場5日経過）</div>
+          <div>🚫 <strong>顔認証ブラックリスト</strong>：尾道パーラー <strong>10日間出入禁止</strong>（留置場5日経過）</div>
           <div>🚔 <strong>前科カウント</strong>：現在 <strong>${r.arrestCount}犯</strong> ${isRepeat ? '（再犯により実刑判決確定!!）' : '（次捕まると実刑バッドEND!!）'}</div>
         </div>
       </div>
@@ -277,7 +277,7 @@
           core.unlockEnding(
             'end_prison_goto',
             '⛓️ 鉄格子の向こう側（ゴト師・器物損壊の末路）',
-            `一度目の逮捕でも懲りず、NIKKO十日市店で再び${crimeLabel}に手を染めた順ちゃん。<br>再犯として起訴され、実刑判決が下された…借金100万円の返済も、自由も、すべて鉄格子の外に消えた。`,
+            `一度目の逮捕でも懲りず、尾道パーラーで再び${crimeLabel}に手を染めた順ちゃん。<br>再犯として起訴され、実刑判決が下された…借金100万円の返済も、自由も、すべて鉄格子の外に消えた。`,
             'blood-box',
             true
           );
@@ -307,7 +307,7 @@
         return;
       }
 
-      rpg.addDiary(`👊 NIKKO十日市店で台パン!! ストレス発散(+8%)したが店員に睨まれた(警戒度${r.parlorHeat}%)`);
+      rpg.addDiary(`👊 尾道パーラーで台パン!! ストレス発散(+8%)したが店員に睨まれた(警戒度${r.parlorHeat}%)`);
       rpg.openEventModal('', `
         <div style="text-align:center;font-size:26px;">👊💢👁️</div>
         <div class="rpg-ev-title" style="color:#fbbf24;text-align:center;">ドゴォン!! 台パン炸裂!!（店員が飛んできた!）</div>
@@ -353,7 +353,7 @@
     const isEv7 = s.day % 10 === 7;
 
     if (banLeft > 0) {
-      rpg.openSubView('🚫 NIKKO十日市店【出入禁止中】', (body) => {
+      rpg.openSubView('🚫 尾道パーラー【出入禁止中】', (body) => {
         body.innerHTML = `
           <div class="mg-card" style="border-color:#ef4444;background:linear-gradient(180deg,#2a080f,#120408);text-align:center;">
             <div style="font-size:36px;">🚫👮‍♂️📸</div>
@@ -375,7 +375,7 @@
     let activeTab = initialTab === 'slot' ? 'slot' : 'pachi';
     let selectedNo = activeTab === 'pachi' ? floor.pachi[0].no : floor.slot[0].no;
 
-    rpg.openSubView(isEv7 ? '🎰🍒 NIKKO十日市店 🔥7の日特日(12台)' : '🎰🍒 NIKKO十日市店 (12台)', (body) => {
+    rpg.openSubView(isEv7 ? '🎰🍒 尾道パーラー 🔥7の日特日(12台)' : '🎰🍒 尾道パーラー (12台)', (body) => {
       const render = () => {
         const curS = core.getSave();
         const curR = rpg.ensureRpgState(curS);
@@ -491,7 +491,7 @@
   }
 
   // =========================================================
-  // 1. 🍒 REAL-SPEC PACHISLOT 『S大工の順源 〜極源BONUS〜』(NIKKO十日市店)
+  // 1. 🍒 REAL-SPEC PACHISLOT 『S大工の順源 〜極源BONUS〜』(尾道パーラー)
   //    Verified ~96.5% Medal RTP (Setting 1) up to ~111% (Setting 6!)
   //    46枚貸出 / 5.6枚交換 (¥17.85/枚) + 台上部データランプ + 60fps大工の順源LCD + キャラカットイン!
   // =========================================================
@@ -580,7 +580,7 @@
       }
     };
 
-    rpg.openSubView(`🍒 NIKKO十日市店 ${mach.no}番台 S大工の順源${isEv7 ? ' 🔥7の日' : ''}`, (body, refreshMeta) => {
+    rpg.openSubView(`🍒 尾道パーラー ${mach.no}番台 S大工の順源${isEv7 ? ' 🔥7の日' : ''}`, (body, refreshMeta) => {
       const initWallet = core.getSave().walletYen || 0;
       body.innerHTML = `
         <div class="pc-split-layout slot-screen-layout">
@@ -589,7 +589,7 @@
               <!-- 台上部オーバーヘッドデータカウンター (タップで詳細スランプ・履歴展開) -->
               <div id="slotTopDataBar" role="button" tabindex="0" aria-expanded="false" aria-controls="slotTopDataDetail" aria-label="台データの詳細を表示" style="background:linear-gradient(180deg,#0f172a,#050814);border:1.5px solid #ffd24c;border-radius:9px;padding:5px 7px;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,0.5);">
                 <div class="slot-top-data-heading" style="display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;">
-                  <span style="font-size:9.5px;font-weight:900;color:#fde047;">📊 NIKKO十日市店 ${mach.no}番台｜S大工の順源</span>
+                  <span style="font-size:9.5px;font-weight:900;color:#fde047;">📊 尾道パーラー ${mach.no}番台｜S大工の順源</span>
                   <span id="slotTopDataCaret" style="font-size:9px;font-weight:900;color:#7dd3fc;">データ詳細 ▼</span>
                 </div>
                 <div class="slot-top-data-metrics" style="display:grid;grid-template-columns:1.1fr 1.15fr 1fr auto;gap:4px;align-items:center;font-size:9.5px;font-weight:900;text-align:center;">
@@ -607,7 +607,7 @@
               <!-- 筐体上部ランプバー -->
               <div class="slot-lamp-bar">
                 <div class="slot-gogo-lamp" id="slotGogo">🔨 極源!!</div>
-                <div style="font-size:10.5px;font-weight:900;color:#ffe285;" id="slotModeTxt">🏮 十日市神社・昼 (46枚貸)</div>
+                <div style="font-size:10.5px;font-weight:900;color:#ffe285;" id="slotModeTxt">🏮 尾道神社・昼 (46枚貸)</div>
                 <div style="font-size:11.5px;font-weight:900;color:#5ef29d;" id="slotMedalTxt">メダル 0枚</div>
               </div>
 
@@ -673,10 +673,10 @@
           </div>
 
           <div class="pc-split-side">
-            <!-- NIKKO十日市店 紙幣識別サンドユニット (お札吸引演出!) -->
+            <!-- 尾道パーラー 紙幣識別サンドユニット (お札吸引演出!) -->
             <section class="slot-sand-unit need-cash" id="slotSandUnit" role="group" aria-label="紙幣投入ユニット">
               <div class="sand-head-row">
-                <span class="sand-brand-tag"><span class="sand-led-dot"></span>NIKKO 紙幣識別サンド (46枚貸)</span>
+                <span class="sand-brand-tag"><span class="sand-led-dot"></span>尾道パーラー 紙幣識別サンド (46枚貸)</span>
                 <span style="font-size:9px;font-weight:900;color:#64748b;">5.6枚交換</span>
               </div>
               <div class="sand-meters">
@@ -722,7 +722,7 @@
                 <button class="mg-btn" id="sTaikankiBtn" type="button" style="padding:6px 4px;font-size:10px;background:linear-gradient(180deg,#7e22ce,#4c1d95);border-color:#e879f9;color:#fff;">⏱️ 体感器ゴト (高リスク)</button>
               </div>
               <div style="font-size:9px;color:#94a3b8;line-height:1.4;text-align:center;">
-                NIKKO十日市店 ${mach.no}番台・46枚貸/5.6枚交換｜レバーON一発で自動3枚BET＆回転！リール面タップ停止対応
+                尾道パーラー ${mach.no}番台・46枚貸/5.6枚交換｜レバーON一発で自動3枚BET＆回転！リール面タップ停止対応
               </div>
             </div>
           </div>
@@ -825,10 +825,10 @@
           : czLeft > 0
             ? `⚔️ ${czScenario ? czScenario.act : '鬼瓦決戦'} 残${czLeft}G`
             : highLeft > 0
-              ? `🏮 十日市祭り・高確`
+              ? `🏮 尾道祭り・高確`
               : taikankiArmed
                 ? `⏱️ 体感器同期中!!`
-                : `🏮 十日市神社・昼 (46枚貸)`;
+                : `🏮 尾道神社・昼 (46枚貸)`;
         const modeEl = document.getElementById('slotModeTxt');
         if (modeEl) modeEl.textContent = stageLabel;
         const gogoEl = document.getElementById('slotGogo');
@@ -1000,7 +1000,7 @@
             return {
               type: 'CZ_LOSE', syms: [6, 4, 6], pay: 0, atAdd: 0, gogoMode: 'none',
               tell: 'normal', blackout: 0, cutin: 1, cutinChar: 'onigawara',
-              cTitle: `💨 ${czBoss}に阻まれた…`, cSub: '十日市神社ステージへ戻る…',
+              cTitle: `💨 ${czBoss}に阻まれた…`, cSub: '尾道神社ステージへ戻る…',
               msg: `💨 決戦失敗… 鬼瓦「ちっぽけな木槌で俺の重機が止められるかよ!!」`
             };
           }
@@ -1078,7 +1078,7 @@
           return {
             type: 'SUIKA', syms: [2, 2, 2], pay: 4, atAdd: 0, gogoMode: 'none',
             tell: 'notice', blackout: 2, cutin: 2, cutinChar: 'kanna',
-            cTitle: '🍉 スイカ揃い!!', cSub: '🏮 十日市・祭り高確ステージ移行!!',
+            cTitle: '🍉 スイカ揃い!!', cSub: '🏮 尾道・祭り高確ステージ移行!!',
             goHigh: 25, startCz, czWin: startCz && Math.random() < (0.32 + (setting - 1) * 0.03),
             msg: startCz ? '🍉 スイカから黒龍組・鬼瓦 決戦発展!!' : '🍉 スイカ揃い +4枚 → 祭り高確へ!'
           };
@@ -1100,7 +1100,7 @@
         return {
           type: 'MISS', syms: [a, b, cIdx], pay: 0, atAdd: 0, gogoMode: 'none',
           tell: 'normal', blackout: fakeBlackout, cutin: 0,
-          msg: highLeft > 0 ? '🏮 十日市祭り・高確滞在… (レア役で鬼瓦決戦!!)' : 'ハズレ…'
+          msg: highLeft > 0 ? '🏮 尾道祭り・高確滞在… (レア役で鬼瓦決戦!!)' : 'ハズレ…'
         };
       };
 
@@ -1121,11 +1121,11 @@
         if (o.goHigh) highLeft = Math.max(highLeft, o.goHigh);
         if (o.startCz && atLeft === 0 && czLeft === 0) {
           czLeft = 3; czWin = !!o.czWin;
-          czScenario = GS ? GS.pickScenario(o.type === 'STRONG_RARE') : { act: '第壱幕', title: '十日市神社・祭り防衛戦' };
+          czScenario = GS ? GS.pickScenario(o.type === 'STRONG_RARE') : { act: '第壱幕', title: '尾道神社・祭り防衛戦' };
           czBoss = Math.random() < 0.55 ? '黒龍組・鬼瓦' : '黒龍組・鉄球クレーン';
           if (!silentFast) {
             if (core.sfx.gensanHyoshigi) core.sfx.gensanHyoshigi();
-            triggerSlotCharCutin('onigawara', `⚔️ ${czScenario.act}「${czScenario.title}」`, '鬼瓦「十日市の祭りも商店街も更地にしてやるぜ!!」', 'cutin-sakibare', 1500, 'normal', czScenario.act);
+            triggerSlotCharCutin('onigawara', `⚔️ ${czScenario.act}「${czScenario.title}」`, '鬼瓦「尾道の祭りも商店街も更地にしてやるぜ!!」', 'cutin-sakibare', 1500, 'normal', czScenario.act);
             slotSay('onigawara', 'ready', '', 2.4);
           }
         }
@@ -1429,11 +1429,11 @@
             if (highLeft > 0) {
               lc.fillStyle = 'rgba(0,0,0,0.56)'; lc.fillRect(6, 5, 152, 20);
               lc.fillStyle = '#fde047'; lc.font = '900 10.5px sans-serif'; lc.textAlign = 'left';
-              lc.fillText('🏮 十日市祭り・高確!!', 12, 19);
+              lc.fillText('🏮 尾道祭り・高確!!', 12, 19);
             } else {
               lc.fillStyle = 'rgba(0,0,0,0.48)'; lc.fillRect(6, 5, 156, 19);
               lc.fillStyle = '#e2e8f0'; lc.font = '900 10px sans-serif'; lc.textAlign = 'left';
-              lc.fillText(`⛩️ 十日市神社 (${mach.no}番台)`, 12, 18);
+              lc.fillText(`⛩️ 尾道神社 (${mach.no}番台)`, 12, 18);
             }
             const pct = Math.min(1, gSinceHit / 777);
             lc.fillStyle = 'rgba(0,0,0,0.55)'; lc.fillRect(216, 6, 106, 15);
@@ -1710,7 +1710,7 @@
         if (payout > 0) { cur.walletYen += payout; sessionDeltaYen += payout; safeSfx(() => core.sfx.cashCount()); }
         r.slotProfit += sessionDeltaYen; r.hp = rpg.clampHp(r.hp - 12);
         syncMachineData();
-        rpg.addDiary(`NIKKO十日市店 S大工の順源 ${mach.no}番台(${sessionSpins}G / ${sessionDeltaYen >= 0 ? '+' : ''}¥${sessionDeltaYen.toLocaleString()})`);
+        rpg.addDiary(`尾道パーラー S大工の順源 ${mach.no}番台(${sessionSpins}G / ${sessionDeltaYen >= 0 ? '+' : ''}¥${sessionDeltaYen.toLocaleString()})`);
         rpg.showToast(`🧾 メダル${totalM}枚→¥${payout.toLocaleString()}換金！(5.6枚交換)`);
         medals = 0; betInserted = 0; displayMedals = 0; rpg.closeSubView(); rpg.advanceTimeSlot(1);
       });
@@ -1782,7 +1782,7 @@
     ];
     const JOCKEY_NAMES = ['武ドパ', 'ルメール順', '川田ユウ', '横山タケ', '戸崎ケイ', '坂井リュウ'];
     const RACE_TITLES = [
-      { title: 'G1 十日市ダービー', dist: '芝2400m (2周)', meters: 2400, cond: '良' },
+      { title: 'G1 尾道ダービー', dist: '芝2400m (2周)', meters: 2400, cond: '良' },
       { title: 'G1 ドパミン記念', dist: '芝2400m (2周)', meters: 2400, cond: '良' },
       { title: 'G1 借金完済グランプリ', dist: '芝2500m (2周)', meters: 2500, cond: '稍重' },
       { title: 'G1 極源ジャパンC', dist: '芝2400m (2周)', meters: 2400, cond: '重' }

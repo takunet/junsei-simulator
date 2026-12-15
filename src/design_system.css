@@ -1197,3 +1197,37 @@
   padding-inline: 10px;
   line-height: 1.4;
 }
+
+/* Onomichi — photographs sit behind the scene labels only. */
+.om-view{position:relative;isolation:isolate;display:flex;flex-direction:column;justify-content:end;align-items:start;overflow:hidden;min-height:clamp(165px,29vh,330px);padding:17px;border-radius:18px;color:#fff;background:#13364b;margin-bottom:12px}
+.om-view::before,.om-view::after{content:"";position:absolute;inset:0;z-index:-1}
+.om-view::before{background:var(--view) center/cover}
+.om-view::after{background:linear-gradient(0deg,#061927e8,transparent 70%)}
+.om-flat{--view:url("ONOMICHI_flat")}
+.om-sea{--view:url("ONOMICHI_channel")}
+.om-2::before{filter:sepia(.58) saturate(1.65) brightness(.88)}
+.om-3::before,.om-4::before{filter:brightness(.47) saturate(.7)}
+.om-3,.om-4{background:#092f5a}
+.om-3::after,.om-4::after{background:linear-gradient(#09276373,#041128c2)}
+.om-view small{font:600 10px system-ui;letter-spacing:.17em;color:#ffe3a7}
+.om-view strong{font:700 clamp(18px,5vw,27px)/1.45 'Yu Mincho',serif;margin:4px 0}
+.om-view span,.om-panel{font:500 13px/1.65 system-ui}
+.om-panel{padding:14px;background:linear-gradient(145deg,#15394a,#10202f);color:#edf6fa;border:1px solid #ffffff26;border-radius:16px;margin-bottom:12px}
+.om-panel b{color:#ffda91;font-size:15px}
+.om-panel p{margin:7px 0;color:#d2e7e9}
+.om-panel button{min-height:46px;width:100%;margin-top:5px}
+.om-track{position:relative;margin:17px 6px;height:15px;background:#061422;border-radius:9px}
+.om-track i{position:absolute;inset:0 31%;background:linear-gradient(90deg,#18a99b 39%,#ffce52 39% 61%,#18a99b 61%);border-radius:5px}
+.om-track em{position:absolute;top:-5px;bottom:-5px;width:5px;left:0;transform:translateX(-50%);border-radius:8px;background:white;box-shadow:0 1px 5px #0009}
+.om-book{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:9px}
+.om-book span{text-align:center;background:#091827;padding:8px 0;color:#bbcddf;border-radius:8px}
+.om-book small{display:block;font-size:10px}
+.om-book .caught{color:#9cffe2;background:#0b524d}
+#locQuay{background:linear-gradient(105deg,#143e57,#126960);border-color:#72d9cb}
+#titleScreen .opening-credit div{letter-spacing:.16em;color:#ffeab9}
+.om-float{position:absolute;right:19%;bottom:19%;width:7px;height:22px;border-radius:6px;background:linear-gradient(#ff4b19 47%,white 47% 84%,#152136 84%);box-shadow:0 1px 4px #000a}
+.om-float::after{content:"";position:absolute;width:32px;height:7px;border-radius:50%;border:1px solid #fff9;bottom:-4px;left:-13px}
+@media(prefers-reduced-motion:no-preference){
+  body:not(.reduced-motion) .om-float{animation:om-bob 1.35s ease-in-out infinite}
+}
+@keyframes om-bob{50%{transform:translateY(4px) rotate(8deg)}}
