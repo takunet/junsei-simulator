@@ -56,3 +56,21 @@ for features that are not implemented.
    focus/scroll behavior.
 4. Add screenshot-based visual baselines after deterministic game fixtures
    exist.
+
+## Settings screen pass
+
+The existing functional settings are now grouped into three clear sections:
+- Machine & Economy: machine specification, exchange rate, and pre-notice mode.
+- Audio: SE, BGM, and hall ambience switches.
+- Controls & Visuals: automatic right-shoot assistance and flash intensity.
+
+The custom-audio library is presented as a separate sound-library panel. The
+existing setting keys and event handlers are retained; no nonfunctional
+graphics sliders, volume mixers, remapping controls, or other placeholder
+options were added.
+
+The grouped controls use a mobile-first stacked layout below 380px so long
+Japanese labels and segmented controls do not compete for the same narrow row.
+Browser tests open the actual settings panel, verify its three groups, change
+and restore machine / auto-right settings, and check that the panel stays
+within the 360px viewport.
