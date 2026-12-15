@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
     // Expose the simulation only in this isolated, in-memory copy.
     const html = fs.readFileSync(require.resolve('../index.html'), 'utf8').replace(
       'function renderBoard() {',
-      'window.fixture = { game, balls, spawnBall, stepPhysics, buildPegs, pegs }; function renderBoard() {'
+      'window.fixture = { game, balls, spawnBall, stepPhysics, buildPegs, pegs, tulips, queueHoryu, stepLottery, stepAutoShot, sfx, saveData }; function renderBoard() {'
     );
     await page.route('http://localhost/**', route => route.fulfill({ body: html, contentType: 'text/html' }));
     await page.goto('http://localhost/');
@@ -54,6 +54,41 @@ const { chromium } = require('playwright');
       return layouts;
     });
     assert.equal(new Set(layouts).size, 3);
+    await page.evaluate(() => {
+      const { game, balls, tulips, queueHoryu, stepLottery, stepAutoShot, saveData, sfx } = window.fixture;
+      if (tulips.length !== 1) throw Error('expected one +3 pocket');
+      Object.assign(game, { autoShoot: true, shootCooldown: 0, reelState: 'idle', inRush: false });
+      saveData.balls = 100;
+      saveData.settings.sakibare = 'off';
+      for (let i = 0; i < 10; i++) queueHoryu(false);
+      const order = game.horyu.slice();
+      const rng = Math.random;
+      Math.random = () => { throw Error('overflow rolled a ticket'); };
+      try { queueHoryu(false); queueHoryu(true); } finally { Math.random = rng; }
+      stepAutoShot(.05);
+      if (game.horyu.length !== 10 || balls.length || saveData.balls !== 100 || !game.stockPaused) throw Error('full auto');
+      for (const spin of order) Object.assign(spin, {
+        win: false, color: 'white', reachType: 'none', gijiren: 0, isRevival: false,
+        revabull: false, goldCutin: false, timerSec: 0, shutterEvolve: false, horde: false
+      });
+      order[1].sakibare = true;
+      for (let i = 0; i < 10; i++) {
+        stepLottery(.01);
+        if (game.currentSpin !== order[i] || game.horyu.length !== 9-i) throw Error('ticket order');
+        if (!i) {
+          stepAutoShot(.05);
+          if (game.stockPaused || balls.length !== 1 || saveData.balls !== 99) throw Error('auto resume');
+          balls.length = 0;
+        }
+        const seconds = i === 1 ? 13 : 10;
+        for (let frame = 1; frame < seconds * 20; frame++) stepLottery(.05);
+        if (game.reelState !== 'spinning') throw Error('early stop');
+        stepLottery(.051);
+        if (game.reelState !== 'idle') throw Error('late stop');
+      }
+      sfx.init();
+    });
+    await page.waitForFunction(() => Object.keys(window.fixture.sfx.samples).length === 5);
     console.log('PACHINKO_OK');
   } finally {
     await browser.close();
