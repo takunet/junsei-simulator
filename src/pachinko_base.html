@@ -725,7 +725,7 @@
       <div class="drawer-tabs">
         <button class="dtab active" data-tab="data">📊 データ</button>
         <button class="dtab" data-tab="finance">🏦 換金/金融</button>
-        <button class="dtab" data-tab="custom">🎛 設定/音源</button>
+        <button class="dtab" data-tab="custom">⚙️ 設定・音源</button>
         <button class="dtab" data-tab="codex">🏆 図鑑/ED</button>
       </div>
       <div class="drawer-body" id="drawerBody"></div>
@@ -4990,45 +4990,73 @@
     // TAB 3: CUSTOM & STUDIO / FREE AUDIO IMPORT
     if (tab === 'custom') {
       const card = document.createElement('div'); card.className = 'card';
-      card.innerHTML = `
-        <div class="setting-row">
-          <div><div class="setting-label">🎰 実機スペック</div><div class="setting-sub">1/319.6 LT90% / 1玉返し</div></div>
-          <div class="seg-group" data-key="spec">
-            <button class="seg-btn ${saveData.settings.spec === 'p319' ? 'active' : ''}" data-val="p319">ミドル 1/319</button>
-            <button class="seg-btn ${saveData.settings.spec === 'p199' ? 'active' : ''}" data-val="p199">ライト 1/199</button>
+      card.innerHTML = \`
+        <section class="settings-group" aria-labelledby="settingsMachineTitle">
+          <header class="settings-group-head">
+            <span class="settings-group-kicker">MACHINE & ECONOMY</span>
+            <div class="settings-group-title" id="settingsMachineTitle">🎰 遊技環境</div>
+            <div class="settings-group-description">台のスペック・交換条件・予告の設定です。</div>
+          </header>
+          <div class="setting-row">
+            <div><div class="setting-label">実機スペック</div><div class="setting-sub">1/319.6 LT90% / 1玉返し</div></div>
+            <div class="seg-group" data-key="spec">
+              <button class="seg-btn \${saveData.settings.spec === 'p319' ? 'active' : ''}" data-val="p319">ミドル 1/319</button>
+              <button class="seg-btn \${saveData.settings.spec === 'p199' ? 'active' : ''}" data-val="p199">ライト 1/199</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">💱 換金レート</div><div class="setting-sub">4円等価 or 非等価28玉</div></div>
-          <div class="seg-group" data-key="exchangeRate">
-            <button class="seg-btn ${saveData.settings.exchangeRate === 4 ? 'active' : ''}" data-val="4">4円等価</button>
-            <button class="seg-btn ${saveData.settings.exchangeRate !== 4 ? 'active' : ''}" data-val="3.57">28玉(3.57円)</button>
+          <div class="setting-row">
+            <div><div class="setting-label">💱 換金レート</div><div class="setting-sub">4円等価 or 非等価28玉</div></div>
+            <div class="seg-group" data-key="exchangeRate">
+              <button class="seg-btn \${saveData.settings.exchangeRate === 4 ? 'active' : ''}" data-val="4">4円等価</button>
+              <button class="seg-btn \${saveData.settings.exchangeRate !== 4 ? 'active' : ''}" data-val="3.57">28玉(3.57円)</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">🔥 先バレ「ポキュン」</div><div class="setting-sub">ON=実機信頼度40%で普通に外れる！</div></div>
-          <div class="seg-group" data-key="sakibare">
-            <button class="seg-btn ${saveData.settings.sakibare === 'on' ? 'active' : ''}" data-val="on">ON(40%)</button>
-            <button class="seg-btn ${saveData.settings.sakibare === 'super' ? 'active' : ''}" data-val="super">激熱(70%)</button>
-            <button class="seg-btn ${saveData.settings.sakibare === 'off' ? 'active' : ''}" data-val="off">OFF</button>
+          <div class="setting-row">
+            <div><div class="setting-label">🔥 先バレ「ポキュン」</div><div class="setting-sub">ON=実機信頼度40%で普通に外れる！</div></div>
+            <div class="seg-group" data-key="sakibare">
+              <button class="seg-btn \${saveData.settings.sakibare === 'on' ? 'active' : ''}" data-val="on">ON(40%)</button>
+              <button class="seg-btn \${saveData.settings.sakibare === 'super' ? 'active' : ''}" data-val="super">激熱(70%)</button>
+              <button class="seg-btn \${saveData.settings.sakibare === 'off' ? 'active' : ''}" data-val="off">OFF</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">🔊 サウンド＆ホール環境音</div><div class="setting-sub">暗転無音の落差UP！</div></div>
-          <div class="seg-group">
-            <button class="seg-btn ${saveData.settings.sound ? 'active' : ''}" id="cfgSoundBtn">SE</button>
-            <button class="seg-btn ${saveData.settings.bgm ? 'active' : ''}" id="cfgBgmBtn">BGM</button>
-            <button class="seg-btn ${saveData.settings.ambience ? 'active' : ''}" id="cfgAmbBtn">環境音</button>
+        </section>
+
+        <section class="settings-group" aria-labelledby="settingsAudioTitle">
+          <header class="settings-group-head">
+            <span class="settings-group-kicker">AUDIO</span>
+            <div class="settings-group-title" id="settingsAudioTitle">🔊 サウンド</div>
+            <div class="settings-group-description">効果音・BGM・ホール環境音を個別に切り替えます。</div>
+          </header>
+          <div class="setting-row">
+            <div><div class="setting-label">音響レイヤー</div><div class="setting-sub">暗転無音の落差もそのまま楽しめます。</div></div>
+            <div class="seg-group">
+              <button class="seg-btn \${saveData.settings.sound ? 'active' : ''}" id="cfgSoundBtn">SE</button>
+              <button class="seg-btn \${saveData.settings.bgm ? 'active' : ''}" id="cfgBgmBtn">BGM</button>
+              <button class="seg-btn \${saveData.settings.ambience ? 'active' : ''}" id="cfgAmbBtn">環境音</button>
+            </div>
           </div>
-        </div>
-        <div class="setting-row">
-          <div><div class="setting-label">👉 自動右打ち / ✨ フラッシュ</div><div class="setting-sub">片手操作＆光量調整</div></div>
-          <div class="seg-group">
-            <button class="seg-btn ${saveData.settings.autoRightRush ? 'active' : ''}" id="cfgRightBtn">自動右打ち</button>
-            <button class="seg-btn ${saveData.settings.flashLevel === 'max' ? 'active' : ''}" id="cfgFlashBtn">${saveData.settings.flashLevel === 'max' ? '光MAX' : 'マイルド'}</button>
+        </section>
+
+        <section class="settings-group" aria-labelledby="settingsComfortTitle">
+          <header class="settings-group-head">
+            <span class="settings-group-kicker">CONTROLS & VISUALS</span>
+            <div class="settings-group-title" id="settingsComfortTitle">🎮 操作・演出</div>
+            <div class="settings-group-description">操作補助と画面の光量を調整します。</div>
+          </header>
+          <div class="setting-row">
+            <div><div class="setting-label">👉 自動右打ち</div><div class="setting-sub">RUSH中の右打ちを自動で補助します。</div></div>
+            <div class="seg-group">
+              <button class="seg-btn \${saveData.settings.autoRightRush ? 'active' : ''}" id="cfgRightBtn">\${saveData.settings.autoRightRush ? 'ON' : 'OFF'}</button>
+            </div>
           </div>
-        </div>
-      `;
+          <div class="setting-row">
+            <div><div class="setting-label">✨ フラッシュ強度</div><div class="setting-sub">強い光が苦手な場合はマイルドにできます。</div></div>
+            <div class="seg-group">
+              <button class="seg-btn \${saveData.settings.flashLevel === 'max' ? 'active' : ''}" id="cfgFlashBtn">\${saveData.settings.flashLevel === 'max' ? '光 MAX' : 'マイルド'}</button>
+            </div>
+          </div>
+        </section>
+      \`;
       card.querySelectorAll('.seg-group[data-key]').forEach(grp => {
         const key = grp.dataset.key;
         grp.querySelectorAll('.seg-btn').forEach(b => {
