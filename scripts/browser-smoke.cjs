@@ -440,6 +440,7 @@ const server = http.createServer((req, res) => {
           const r = el.getBoundingClientRect();
           return { width: r.width, height: r.height };
         }),
+        rateCount: document.querySelectorAll('.casBetBtn').length,
         handGroups: Array.from(document.querySelectorAll('#casinoTable .card-hand')).map(el => el.getAttribute('aria-label')),
         rateStateCount: document.querySelectorAll('.casBetBtn[aria-pressed="true"]').length,
         statusRole: document.querySelector('#casinoLog')?.getAttribute('role')
@@ -451,6 +452,7 @@ const server = http.createServer((req, res) => {
     assert.ok(blackjack360.deal.height >= 44, 'blackjack deal action should meet the touch target');
     assert.ok(blackjack360.targetSizes.every(t => t.width >= 44 && t.height >= 44), 'blackjack rate controls should be touch friendly');
     assert.equal(blackjack360.handGroups.length, 2, 'blackjack should expose both hands as named groups');
+    assert.equal(blackjack360.rateCount, 5, 'blackjack should expose the default 1000 yen rate plus four preset rates');
     assert.equal(blackjack360.rateStateCount, 1, 'blackjack should expose exactly one selected stake');
     assert.equal(blackjack360.statusRole, 'status', 'blackjack results should use a live status region');
 
@@ -664,7 +666,7 @@ const server = http.createServer((req, res) => {
     assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
 
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard activation and focus retention, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
+    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, 320px/360px slot cabinet and horse/boat race screens, race runner/lane keyboard selection and focus retention, Black Rose casino poker/blackjack/baccarat layouts at 320px/360px, casino tab keyboard activation and focus retention, selectable default 1000 yen rate, hand semantics, live result regions and mobile bet targets, slot data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;
