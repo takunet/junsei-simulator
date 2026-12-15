@@ -1983,23 +1983,23 @@
         const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
 
         body.innerHTML = `
-          <div class="pc-split-layout">
+          <div class="pc-split-layout race-screen-layout horse-race-layout">
             <div class="pc-split-main">
               <div class="race-stage-wrap">
-                <canvas id="horseCanvas" class="race-canvas" width="360" height="226" style="height:226px;border-color:#4ade80;"></canvas>
+                <canvas id="horseCanvas" role="img" aria-label="競馬レースの3D映像。画面上部にレース状況、右下にコース図を表示します。" class="race-canvas" width="360" height="226" style="height:226px;border-color:#4ade80;"></canvas>
                 <div class="race-speed-overlay" id="horseSpeedFx"></div>
                 <div class="race-yaji-layer" id="horseYajiLayer"></div>
                 <div id="horseDistHud" style="position:absolute;top:6px;left:6px;font-size:10px;font-weight:900;color:#fde047;background:rgba(4,10,22,0.78);border:1px solid rgba(253,224,71,0.35);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:6;">🏇 ${raceInfo.title} ${raceInfo.dist}</div>
                 <div class="race-ctrl-bar">
-                  <button class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="hVoiceBtn">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
-                  <button class="race-ctrl-pill" id="hCamBtn">${camLbl}</button>
-                  <button class="race-ctrl-pill" id="hSpdBtn">⏩${speedMult}×</button>
+                  <button type="button" class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="hVoiceBtn" aria-label="音声実況を切り替え" aria-pressed="${voiceOn}">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
+                  <button type="button" class="race-ctrl-pill" id="hCamBtn" aria-label="カメラアングルを切り替え">${camLbl}</button>
+                  <button type="button" class="race-ctrl-pill" id="hSpdBtn" aria-label="レース速度を切り替え">⏩${speedMult}×</button>
                 </div>
                 <canvas id="horseMiniMap" class="race-minimap" width="96" height="54"></canvas>
                 <div class="race-skill-banner" id="horseSkillBanner"><span id="horseSkillTxt">⚡ 固有スキル発動!!</span><span style="font-size:10px;color:#fef08a;">SPURT!</span></div>
               </div>
 
-              <div class="race-log" id="horseLog" style="font-size:11px;line-height:1.35;">🎙️ ${raceInfo.title}（${raceInfo.dist}・馬場:${raceInfo.cond}）本格2周レース！券種と馬を選んで発走しろ！</div>
+              <div class="race-log" id="horseLog" role="status" aria-live="polite" aria-atomic="true" style="font-size:11px;line-height:1.35;">🎙️ ${raceInfo.title}（${raceInfo.dist}・馬場:${raceInfo.cond}）本格2周レース！券種と馬を選んで発走しろ！</div>
 
               <div class="race-telemetry-card" id="horseTelemetry" style="${racing ? '' : 'display:none;'}">
                 <div class="race-battle-bar" id="horseBattleBar">
@@ -2033,21 +2033,21 @@
 
             <div class="pc-split-side">
               <div class="mg-card" id="horseBetCard" style="gap:6px;padding:8px;">
-                <div class="race-bet-tabs">
+                <div class="race-bet-tabs" role="group" aria-label="馬券の券種">
                   ${Object.entries(BET_META).map(([k, v]) => `
-                    <button class="race-bet-tab ${betType === k ? 'active' : ''}" data-htype="${k}" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:8px;opacity:0.85;">${v.desc}</span></button>
+                    <button type="button" class="race-bet-tab ${betType === k ? 'active' : ''}" data-htype="${k}" aria-pressed="${betType === k}" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:8px;opacity:0.85;">${v.desc}</span></button>
                   `).join('')}
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
+                <div class="race-ticket-summary" role="status" aria-live="polite" aria-atomic="true" style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
                   <span style="color:#86efac;">買い目: <strong>${picked.length ? picked.map(x => `${x + 1}番`).join(sep) : '未選択'}</strong></span>
                   <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍 → 的中¥${estPayout.toLocaleString()}!!` : `${meta.need}頭選択`}</span>
                 </div>
-                <div id="horseList" style="display:flex;flex-direction:column;gap:4px;"></div>
-                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
-                  ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
-                  <button class="mg-btn red" id="hBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
+                <div id="horseList" role="group" aria-label="出走馬を選択" style="display:flex;flex-direction:column;gap:4px;"></div>
+                <div class="race-stake-options" role="group" aria-label="馬券の購入金額" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+                  ${[500, 1000, 3000, 10000].map(v => `<button type="button" class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" aria-pressed="${betYen === v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+                  <button type="button" class="mg-btn red" id="hBetMaxBtn" aria-label="所持金から購入金額を最大にする" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
                 </div>
-                <button class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
+                <button type="button" class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
               </div>
             </div>
           </div>
@@ -2056,9 +2056,12 @@
         const list = body.querySelector('#horseList');
         horses.forEach((h, idx) => {
           const orderPos = picked.indexOf(idx);
-          const row = document.createElement('div');
+          const row = document.createElement('button');
+          row.type = 'button';
           row.className = 'racer-row' + (orderPos >= 0 ? ' picked' : '');
-          row.style.gridTemplateColumns = '24px 18px 1fr 52px 48px';
+          row.dataset.racerIndex = String(idx);
+          row.setAttribute('aria-pressed', String(orderPos >= 0));
+          row.style.gridTemplateColumns = '24px 18px minmax(0,1fr) 52px 48px';
           row.innerHTML = `
             <div class="gate-badge" style="background:${h.color};color:${h.tCol};">${h.gate}</div>
             <div style="font-size:12px;font-weight:900;color:${h.mark === '◎' ? '#f43f5e' : h.mark === '○' ? '#38bdf8' : '#fde047'};text-align:center;">${h.mark || '·'}</div>
@@ -2077,6 +2080,8 @@
             else if (picked.length < need) picked.push(idx);
             else picked = [...picked.slice(1), idx];
             render();
+            const nextRow = body.querySelector('.racer-row[data-racer-index="' + idx + '"]');
+            if (nextRow) nextRow.focus({ preventScroll: true });
           });
           list.appendChild(row);
         });
@@ -2702,23 +2707,23 @@
         const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
 
         body.innerHTML = `
-          <div class="pc-split-layout">
+          <div class="pc-split-layout race-screen-layout boat-race-layout">
             <div class="pc-split-main">
               <div class="race-stage-wrap">
-                <canvas id="boatCanvas" class="race-canvas" width="360" height="226" style="height:226px;background:#082f49;border-color:#38bdf8;"></canvas>
+                <canvas id="boatCanvas" role="img" aria-label="競艇レースの3D映像。画面上部にレース状況、右下にコース図を表示します。" class="race-canvas" width="360" height="226" style="height:226px;background:#082f49;border-color:#38bdf8;"></canvas>
                 <div class="race-speed-overlay" id="boatSpeedFx"></div>
                 <div class="race-yaji-layer" id="boatYajiLayer"></div>
                 <div id="boatPhaseHud" style="position:absolute;top:6px;left:6px;font-size:10px;font-weight:900;color:#7dd3fc;background:rgba(4,10,22,0.78);border:1px solid rgba(56,189,248,0.38);padding:2px 7px;border-radius:6px;pointer-events:none;z-index:6;">🚤 2周戦｜${formationLabel}</div>
                 <div class="race-ctrl-bar">
-                  <button class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="bVoiceBtn">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
-                  <button class="race-ctrl-pill" id="bCamBtn">${camLbl}</button>
-                  <button class="race-ctrl-pill" id="bSpdBtn">⏩${speedMult}×</button>
+                  <button type="button" class="race-ctrl-pill ${voiceOn ? 'on' : ''}" id="bVoiceBtn" aria-label="音声実況を切り替え" aria-pressed="${voiceOn}">${voiceOn ? '🎙️実況ON' : '🔇実況OFF'}</button>
+                  <button type="button" class="race-ctrl-pill" id="bCamBtn" aria-label="カメラアングルを切り替え">${camLbl}</button>
+                  <button type="button" class="race-ctrl-pill" id="bSpdBtn" aria-label="レース速度を切り替え">⏩${speedMult}×</button>
                 </div>
                 <canvas id="boatMiniMap" class="race-minimap" width="96" height="54"></canvas>
                 <div class="race-skill-banner" id="boatSkillBanner" style="background:linear-gradient(90deg,rgba(8,47,73,0.94),rgba(2,132,199,0.94),rgba(250,204,21,0.95));"><span id="boatSkillTxt">🌊 モンキーターン炸裂!!</span><span style="font-size:10px;color:#fef08a;">TURN!</span></div>
               </div>
 
-              <div class="race-log" id="boatLog" style="font-size:11px;line-height:1.35;">🎙️ 【${formationLabel}・2周レース】${windInfo.txt}！スロー逃げか、後方ダッシュのカドまくりか!?</div>
+              <div class="race-log" id="boatLog" role="status" aria-live="polite" aria-atomic="true" style="font-size:11px;line-height:1.35;">🎙️ 【${formationLabel}・2周レース】${windInfo.txt}！スロー逃げか、後方ダッシュのカドまくりか!?</div>
 
               <div class="race-telemetry-card" id="boatTelemetry" style="${racing ? '' : 'display:none;'}">
                 <div class="race-battle-bar" id="boatBattleBar">
@@ -2752,21 +2757,21 @@
 
             <div class="pc-split-side">
               <div class="mg-card" id="boatBetCard" style="gap:6px;padding:8px;">
-                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;">
+                <div class="race-bet-tabs boat-bet-tabs" role="group" aria-label="舟券の券種" style="display:grid;grid-template-columns:repeat(5,1fr);gap:3px;">
                   ${Object.entries(BET_META).map(([k, v]) => `
-                    <button class="race-bet-tab ${betType === k ? 'active' : ''}" data-btype="${k}" style="padding:5px 2px;font-size:9.8px;" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:7.5px;opacity:0.85;">${v.desc}</span></button>
+                    <button type="button" class="race-bet-tab ${betType === k ? 'active' : ''}" data-btype="${k}" aria-pressed="${betType === k}" style="padding:5px 2px;font-size:9.8px;" ${racing ? 'disabled' : ''}>${v.label}<span style="display:block;font-size:7.5px;opacity:0.85;">${v.desc}</span></button>
                   `).join('')}
                 </div>
-                <div style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
+                <div class="race-ticket-summary" role="status" aria-live="polite" aria-atomic="true" style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(56,189,248,0.4);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
                   <span style="color:#7dd3fc;">買い目: <strong>${picked.length ? picked.map(x => x + 1).join(sep) : '未選択'}</strong></span>
                   <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍${estMult >= 10 ? '🔥万舟' : ''} → ¥${estPay.toLocaleString()}` : `${meta.need}艇選択`}</span>
                 </div>
-                <div id="boatList" style="display:flex;flex-direction:column;gap:4px;"></div>
-                <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
-                  ${[500, 1000, 3000, 10000].map(v => `<button class="mg-btn ${betYen === v ? 'cyan' : 'dark'} bBetBtn" data-v="${v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
-                  <button class="mg-btn red" id="bBetMaxBtn" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
+                <div id="boatList" role="group" aria-label="出走艇を選択" style="display:flex;flex-direction:column;gap:4px;"></div>
+                <div class="race-stake-options" role="group" aria-label="舟券の購入金額" style="display:grid;grid-template-columns:repeat(5,1fr);gap:4px;">
+                  ${[500, 1000, 3000, 10000].map(v => `<button type="button" class="mg-btn ${betYen === v ? 'cyan' : 'dark'} bBetBtn" data-v="${v}" aria-pressed="${betYen === v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+                  <button type="button" class="mg-btn red" id="bBetMaxBtn" aria-label="所持金から購入金額を最大にする" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
                 </div>
-                <button class="mg-btn cyan" id="boatStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🌊 ${meta.label} 舟券購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
+                <button type="button" class="mg-btn cyan" id="boatStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🌊 ${meta.label} 舟券購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
               </div>
             </div>
           </div>
@@ -2775,9 +2780,12 @@
         const list = body.querySelector('#boatList');
         boats.forEach((bt, idx) => {
           const orderPos = picked.indexOf(idx);
-          const row = document.createElement('div');
+          const row = document.createElement('button');
+          row.type = 'button';
           row.className = 'racer-row' + (orderPos >= 0 ? ' picked' : '');
-          row.style.gridTemplateColumns = '24px 1fr 76px 46px';
+          row.dataset.racerIndex = String(idx);
+          row.setAttribute('aria-pressed', String(orderPos >= 0));
+          row.style.gridTemplateColumns = '24px minmax(0,1fr) 76px 46px';
           row.innerHTML = `
             <div class="gate-badge" style="background:${bt.color};color:${bt.tCol};">${bt.lane}</div>
             <div style="min-width:0;">
@@ -2795,6 +2803,8 @@
             else if (picked.length < maxP) picked.push(idx);
             else picked = [...picked.slice(1), idx];
             render();
+            const nextRow = body.querySelector('.racer-row[data-racer-index="' + idx + '"]');
+            if (nextRow) nextRow.focus({ preventScroll: true });
           });
           list.appendChild(row);
         });
