@@ -290,6 +290,7 @@ html = html.replace(
 // 6. Core bridge + bundle all 6 modules into ONE self-contained offline HTML!
 const bridgeSnippet = `
   window.__JUN_CORE = {
+    buildPegs,
     getSave: () => saveData,
     setSave: (s) => { saveData = s; },
     persist: (showToastFlag = false) => persistSave(showToastFlag),

@@ -383,7 +383,7 @@
           <span style="color:${daysLeft <= 10 ? '#ff4d6d' : '#ffe285'};">⏳ 期限あと${daysLeft}日</span>
         </div>
         ${notes.map(n => `<div class="phone-notif ${n.includes('給料') || n.includes('7のつく日') ? 'gold' : n.includes('食費無料') ? 'cyan' : ''}">${n}</div>`).join('')}
-        ${isEv7 ? '<div class="phone-notif gold">🔥 <strong>【速報】本日は7のつく日!!</strong> NIKKO十日市店『大工の順源』が激アツ特定日!!</div>' : ''}
+        ${isEv7 ? '<div class="phone-notif gold">🔥 <strong>【速報】本日は7のつく日!!</strong> NIKKO十日市店『P大工の順ちゃん』が激アツ特定日!!</div>' : ''}
         ${isCollectorDay ? '<div class="phone-notif">⚠️ <strong>玄関の外から重い足音とノックの音が聞こえる…!!</strong></div>' : ''}
       </div>
       <button class="mg-btn gold" id="morningRiseBtn">${isCollectorDay ? '🚪 震えながら玄関を開ける…' : '🌅 布団から起き上がる'}</button>
@@ -1122,6 +1122,7 @@
     if (rpg.timeSlot > 3) { showToast('🌙 NIKKO十日市店は22:45で閉店中！'); return; }
     core.getSave().clockMin = [600, 780, 1020, 1260][rpg.timeSlot] ?? 600;
     window.__JUN_PACHI_MACHINE = machine || null;
+    core.buildPegs();
     if (machine && core.setCurrentSpinCount) core.setCurrentSpinCount(machine.curSpin || 0);
     closeSubView();
     core.sfx.init();

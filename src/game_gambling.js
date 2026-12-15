@@ -33,15 +33,15 @@
     return arr;
   }
 
+  const series = ['P大工の順ちゃん', 'P大工の順ちゃんBLACK', 'P大工の順ちゃん　超韋駄天'];
+  const modelIndex = no => (no - 101) % series.length;
   function ensureParlorFloor(s, r) {
     if (r.parlorFloor && r.parlorFloor.day === s.day && Array.isArray(r.parlorFloor.pachi) && Array.isArray(r.parlorFloor.slot)) {
+      // Keep same-day histories and nail grades when loading an older floor.
+      for (const machine of r.parlorFloor.pachi) machine.name = series[modelIndex(machine.no)];
       return r.parlorFloor;
     }
     const isEv7 = s.day % 10 === 7;
-    const pachiModels = [
-      'P大工の順源 極源炎舞', 'P大工の順源 極源炎舞', 'P大工の順源 極源炎舞',
-      'P大工の順源 超源LT', 'P大工の順源 超源LT', 'e大工の順源 韋駄天319'
-    ];
     // Varied nail configs: 1~2 generous, 2~3 average, 2 tight (better on 7-day!)
     const nailPool = isEv7
       ? [0.36, 0.28, 0.16, 0.08, -0.05, -0.14]
@@ -67,7 +67,7 @@
               ? '⚠️ 釘ガチガチ…回らない危険台'
               : '📊 平均的な挙動・データ次第';
       return {
-        no, name: pachiModels[i], nailBonus, rpmEst, hitsToday, maxRen, curSpin, totalSpins,
+        no, name: series[modelIndex(no)], nailBonus, rpmEst, hitsToday, maxRen, curSpin, totalSpins,
         diffBalls, prevHits, slump: makeSlumpSeries(diffBalls, 2600), memo
       };
     });
@@ -420,7 +420,7 @@
                     <span>${m.no}番台</span>
                     ${badge}
                   </div>
-                  <div style="font-size:9px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${m.name}</div>
+                  <div style="font-size:9px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${activeTab === 'pachi' ? ['順ちゃん ｜ 祭', 'BLACK ｜ 月蝕', '超韋駄天 ｜ 雷光'][modelIndex(m.no)] : m.name}</div>
                   <canvas class="mini-slump-cvs" data-no="${m.no}" width="150" height="40" style="width:100%;height:40px;border-radius:5px;border:1px solid #334155;display:block;"></canvas>
                   <div style="display:flex;justify-content:space-between;font-size:9.5px;font-weight:900;">
                     <span style="color:#93c5fd;">${activeTab === 'pachi' ? `当${m.hitsToday} / ${m.curSpin}回` : `B${m.bigCnt} R${m.regCnt} / ${m.gSinceHit}G`}</span>
@@ -447,7 +447,7 @@
               <div><div style="color:#94a3b8;">一昨日</div><strong>${activeTab === 'pachi' ? `大当り ${sel.prevHits[1]}回` : `${sel.prevDiff[1] >= 0 ? '+' : ''}${sel.prevDiff[1]}枚`}</strong></div>
             </div>
             <div style="font-size:10.5px;color:#e2e8f0;background:rgba(56,189,248,0.1);border-left:3px solid #38bdf8;padding:5px 7px;border-radius:4px;">
-              ${sel.memo}
+              ${activeTab === 'pachi' ? ['扇釘・鳳凰羽根・祭囃子', '菱形釘・月蝕シャッター・低音ベル', '段違い釘・雷光タービン・高速三連音'][modelIndex(sel.no)] + '　' : ''}${sel.memo}
             </div>
             <button class="mg-btn gold" id="sitMachineBtn" style="font-size:13px;padding:10px;">
               💺 ${sel.no}番台に座って打つ!! (${activeTab === 'pachi' ? 'パチンコ実機へ' : 'スロット実機へ'})
