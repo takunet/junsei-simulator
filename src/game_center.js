@@ -131,7 +131,7 @@
     }));
     let ah = null, ahActive = false;
     const resetAirHockey = () => {
-      ah = { puck: { x: 180, y: 150, vx: rand(-90, 90), vy: 150 }, me: { x: 180, y: 262 }, cpu: { x: 180, y: 38 }, my: 0, cpuScore: 0, over: false };
+      ah = { target: { x: 180, y: 258 }, pause: .65, puck: { x: 180, y: 150, vx: rand(-90, 90), vy: 150 }, me: { x: 180, y: 262 }, cpu: { x: 180, y: 38 }, my: 0, cpuScore: 0, over: false };
     };
     resetAirHockey();
 
@@ -382,30 +382,167 @@
       }
     };
 
+    // 噴火峰: a single launch climbs three oscillating channels.
+    const peak = { time: 0, level: 0, aim: 180, x: 180, y: 274, moving: false, result: '' };
+    const gateX = (i, time = peak.time) => 180 + [92, 73, 48][i] * Math.sin(time * [1.9, -2.5, 3.4][i] + i);
+    const gateY = [208, 139, 70];
+    const widths = [48, 38, 26];
+    function stepPeak(dt) {
+      peak.time += dt;
+      if (!peak.moving) return;
+      const i = peak.level;
+      const travel = Math.min(dt, (peak.y - gateY[i]) / 124);
+      peak.y -= 124 * travel;
+      peak.x += peak.vx * travel;
+      if (peak.y > gateY[i] + .0001) return;
+      const remainder = dt - travel;
+      const passed = Math.abs(peak.x - gateX(i, peak.time - remainder)) <= widths[i] - 8;
+      if (passed && i < 2) {
+        peak.level++;
+        peak.vx = (180 - peak.x + rand(-32, 32)) * 124 / (gateY[i] - gateY[i + 1]);
+        peak.x += peak.vx * remainder;
+        peak.y -= 124 * remainder;
+        cabinetCue('checker', 'pokerFlip');
+        return;
+      }
+      peak.moving = false;
+      peak.landed = peak.time;
+      peak.won = passed;
+      const jackpot = passed && Math.random() < .125;
+      const prize = jackpot ? 80 : passed ? 20 : [1, 4, 8][i];
+      peak.result = jackpot ? 'JACKPOT' : passed ? '登頂成功' : i + 1 + '段目で落下';
+      msg = `${peak.result}　+${prize}枚（差引 ${prize - 10}枚）`;
+      gainMedals(prize);
+      cabinetCue(jackpot ? 'jackpot' : 'collect', 'cashCount');
+      render();
+    }
+
+    function drawPeak(ctx) {
+      bgGrad(ctx, '#151324', '#521e16');
+      const text = (label, x, y, size, color = '#ffe5ae') => {
+        ctx.font = `bold ${size}px sans-serif`;
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.fillText(label, x, y);
+      };
+      const metal = ctx.createLinearGradient(0, 0, W, 0);
+      ['#49231c','#db924b','#fff1c7','#a95225','#502315'].forEach((c,i) => metal.addColorStop(i/4,c));
+      ctx.beginPath();
+      ctx.moveTo(132, 44);
+      ctx.lineTo(228, 44);
+      ctx.lineTo(356, 265);
+      ctx.lineTo(4, 265);
+      ctx.fillStyle = '#1b1113';
+      ctx.fill();
+      ctx.strokeStyle = metal;
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      const age = peak.time - peak.landed;
+      const highlight = !peak.moving && age < .8;
+      if (highlight && peak.won && !quietCabinet()) {
+        const glow = ctx.createRadialGradient(180, 70, 4, 180, 70, 154);
+        glow.addColorStop(0, '#ffe994b0');
+        glow.addColorStop(1, '#ff602000');
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, W, 225);
+      }
+      text(peak.result || '噴 火 峰', 180, 24, 18);
+      text('JP 80枚', 53, 29, 14);
+      text('登頂 20枚', 305, 29, 13);
+      for (let i = 0; i < 3; i++) {
+        const y = gateY[i], x = gateX(i), w = widths[i];
+        const rail = ctx.createLinearGradient(0, y - 9, 0, y + 19);
+        rail.addColorStop(0, '#e9b77a');
+        rail.addColorStop(.25, '#51271c');
+        rail.addColorStop(.53, '#ffc789');
+        rail.addColorStop(.66, '#985223');
+        rail.addColorStop(1, '#29160e');
+        ctx.fillStyle = rail;
+        ctx.beginPath();
+        ctx.roundRect(20, y - 7, 320, 26, 9);
+        ctx.fill();
+        for (const edge of [30,330]) {
+          ctx.beginPath();
+          ctx.arc(edge, y + 6, 4, 0, 2 * Math.PI);
+          ctx.fillStyle = '#442314';
+          ctx.fill();
+        }
+        ctx.fillStyle = '#08090e';
+        ctx.fillRect(x - w, y - 3, w * 2, 19);
+        ctx.strokeStyle = peak.level > i ? '#80fcd8' : '#ff923e';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(x - w, y - 3, w * 2, 19);
+        text(`${i + 1}段`, 37, y - 13, 12);
+        text('▲', x, y + 11, 12);
+      }
+      const x = peak.moving || highlight ? peak.x : peak.aim;
+      const drop = quietCabinet() ? 0 : Math.min(200, 400 * age * age);
+      const y = peak.moving ? peak.y : highlight ? peak.y + (peak.won ? 0 : drop) : 274;
+      if (!peak.moving) {
+        ctx.fillStyle = '#ffd48380';
+        ctx.fillRect(x - 1, 224, 2, 45);
+      }
+      const ball = ctx.createRadialGradient(x - 3, y - 4, 1, x, y, 10);
+      ball.addColorStop(0, '#fff');
+      ball.addColorStop(.42, '#90ecff');
+      ball.addColorStop(1, '#155273');
+      ctx.fillStyle = ball;
+      ctx.beginPath();
+      ctx.arc(x, y, 9, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+
     const stepAir = (dt) => {
       if (!ah || !ahActive || ah.over || tab !== 'air') return;
-      const p = ah.puck;
-      p.x += p.vx * dt; p.y += p.vy * dt;
-      if (p.x < 34) { p.x = 34; p.vx = Math.abs(p.vx); }
-      if (p.x > 326) { p.x = 326; p.vx = -Math.abs(p.vx); }
-      ah.cpu.x += clamp(p.x - ah.cpu.x, -190 * dt, 190 * dt);
-      ah.cpu.y = 38 + clamp(p.y - 90, 0, 46) * 0.35;
-      const hit = (pad, dir) => {
-        const d = Math.hypot(p.x - pad.x, p.y - pad.y);
-        if (d < 30) {
-          p.vy = dir * Math.max(210, Math.abs(p.vy) * 1.04);
-          p.vx += (p.x - pad.x) * 7;
-          if (core.sfx.nailClink) core.sfx.nailClink();
-        }
-      };
-      hit(ah.me, -1); hit(ah.cpu, 1);
-      if (p.y < 14) {
-        if (p.x > 140 && p.x < 220) { ah.my += 1; msg = `🏒 ゴール！ ${ah.my} - ${ah.cpuScore}`; }
-        p.x = 180; p.y = 150; p.vx = rand(-80, 80); p.vy = 160;
+      if (ah.pause > 0) {
+        ah.pause -= dt;
+        return;
       }
-      if (p.y > 286) {
-        if (p.x > 140 && p.x < 220) { ah.cpuScore += 1; msg = `💦 失点… ${ah.my} - ${ah.cpuScore}`; }
-        p.x = 180; p.y = 150; p.vx = rand(-80, 80); p.vy = -160;
+      const p = ah.puck;
+      const move = (pad, target, speed) => {
+        const dx = target.x - pad.x, dy = target.y - pad.y;
+        const fraction = Math.min(1, speed * dt / Math.max(.01, Math.hypot(dx, dy)));
+        pad.x += dx * fraction;
+        pad.y += dy * fraction;
+      };
+      move(ah.me, ah.target, 650);
+      move(ah.cpu, { x: clamp(p.x, 48, 312), y: p.vy < 0 ? 58 : 40 }, 132);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      const hit = (pad, dir) => {
+        const dx = p.x - pad.x, dy = p.y - pad.y;
+        if (Math.hypot(dx, dy) >= 32 || p.vy * dir >= 0 || dy * dir < -4) return;
+        const angle = clamp(dx / 32, -.88, .88);
+        const speed = clamp(Math.hypot(p.vx, p.vy) * 1.06, 215, 435);
+        p.vx = speed * angle;
+        p.vy = dir * speed * Math.sqrt(1 - angle * angle);
+        p.y = pad.y + dir * Math.sqrt(32 ** 2 - dx ** 2);
+        core.sfx.nailClink?.();
+      };
+      hit(ah.me, -1);
+      hit(ah.cpu, 1);
+      if (p.x < 35 || p.x > 325) {
+        p.x = clamp(p.x, 35, 325);
+        p.vx *= -1;
+      }
+      if (p.y < 23 || p.y > 277) {
+        const top = p.y < 23;
+        p.y = top ? 23 : 277;
+        if (p.x <= 140 || p.x >= 220) {
+          p.vy *= -1;
+          return;
+        }
+        if (top) ah.my++;
+        else ah.cpuScore++;
+        msg = `${top ? 'ゴール！' : '失点'}　あなた ${ah.my} − ${ah.cpuScore} CPU`;
+        if (ah.my < 5 && ah.cpuScore < 5) {
+          ah.pause = .85;
+          p.x = 180;
+          p.y = 150;
+          p.vx = rand(-95, 95);
+          p.vy = top ? -165 : 165;
+        }
+        render();
       }
       if (ah.my >= 5 || ah.cpuScore >= 5) {
         ah.over = true; ahActive = false;
@@ -825,31 +962,54 @@
       ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(24, 150); ctx.lineTo(336, 150); ctx.stroke();
       ctx.beginPath(); ctx.arc(180, 150, 42, 0, 6.29); ctx.stroke();
-      ctx.fillStyle = '#dc2626'; ctx.fillRect(140, 12, 80, 8); ctx.fillRect(140, 280, 80, 8);
-      if (!ah) return;
-      const pad = (p, col) => {
-        ctx.fillStyle = col; ctx.beginPath(); ctx.arc(p.x, p.y, 21, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 10, 0, 6.29); ctx.fill();
+      ctx.fillStyle = '#006495';
+      ctx.fillRect(140, 10, 80, 8);
+      ctx.fillStyle = '#c52b43';
+      ctx.fillRect(140, 282, 80, 8);
+      const pad = (p, color) => {
+        const gloss = ctx.createRadialGradient(p.x - 6, p.y - 7, 1, p.x, p.y, 22);
+        gloss.addColorStop(0, '#fff');
+        gloss.addColorStop(.32, color);
+        gloss.addColorStop(1, '#122436');
+        ctx.fillStyle = gloss;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 21, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff99';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
+        ctx.stroke();
       };
-      pad(ah.cpu, '#334155'); pad(ah.me, '#dc2626');
-      ctx.fillStyle = '#111827'; ctx.beginPath(); ctx.arc(ah.puck.x, ah.puck.y, 11, 0, 6.29); ctx.fill();
-      ctx.fillStyle = '#0c4a6e'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText(`${ah.my} - ${ah.cpuScore}`, 180, 142);
-      ctx.font = '800 10.5px sans-serif'; ctx.fillText('ドラッグでパドル移動 / 5点先取', 180, 268);
+      pad(ah.cpu, '#0284c7');
+      pad(ah.me, '#fc374a');
+      ctx.fillStyle = '#0c4a6e';
+      ctx.font = 'bold 14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CPU  ' + ah.cpuScore, 72, 36);
+      ctx.fillText('YOU  ' + ah.my, 72, 272);
+      if (ahActive && ah.pause > 0) ctx.fillText(ah.my + ah.cpuScore ? '次のサーブ' : 'READY', 180, 91);
+      ctx.fillStyle = '#111827';
+      ctx.strokeStyle = '#ffbd26';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(ah.puck.x, ah.puck.y, 11, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
     };
 
     /* ================= shell ================= */
     let bodyEl = null, refreshFn = null;
     const TABS = [
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
-      ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
+      ['peak', '噴火峰'], ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
     ];
     // Keep the canvas, selected button and live region mounted for the whole visit.
     const messages = {
       medal: msg, smart: '強さを調整して10球を発射。合計12点ごとにメダル1枚。',
       rhythm: '判定ラインに合わせて D・F・J・K キーかボタンを押そう。',
       crane: '左右で景品を狙ってアームを落とそう。獲得でメダル25枚。',
-      air: '自分のパドルをドラッグ、または盤面にフォーカスして矢印キーで操作。5点先取。'
+      peak: '狙いを決め、動く穴に合わせて発射。3段通過で20枚、登頂時の1/8で代わりにJP80枚！',
+      air: '下の赤があなた。指の少し上にパドルが追従。矢印キーでも移動。上の青いゴールを狙おう。'
     };
     const on = (id, fn) => {
       const el = bodyEl.querySelector(id);
@@ -857,7 +1017,7 @@
     };
     function mountCenter() {
       bodyEl.innerHTML = `
-        <div role="group" aria-label="ゲーム選択" style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;">
+        <div role="group" aria-label="ゲーム選択" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;">
           ${TABS.map(([id, label]) => `<button class="mg-btn ${tab === id ? 'gold' : 'dark'} gcTabBtn" data-tab="${id}" aria-pressed="${tab === id}" style="padding:7px 1px;font-size:10px;">${label}</button>`).join('')}
         </div>
         <div class="mg-card" style="padding:6px 10px;">
@@ -877,11 +1037,16 @@
       `;
       bodyEl.querySelectorAll('.gcTabBtn').forEach(b => b.addEventListener('click', () => {
         if (b.dataset.tab === tab) return;
+        const guide = document.querySelector('.soft-guide[data-guide="center"]');
+        if (guide) guide.open = false;
         stopDrops();
         messages[tab] = msg;
         tab = b.dataset.tab;
         msg = messages[tab];
         mountControls();
+        if (tab === 'air' || tab === 'peak') {
+          bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
+        }
       }));
       on('#gcBuy', () => {
         const cur = core.getSave();
@@ -905,9 +1070,13 @@
           const delta = { ArrowLeft: [-14, 0], ArrowRight: [14, 0], ArrowUp: [0, -14], ArrowDown: [0, 14] }[e.key];
           if (!delta) return;
           e.preventDefault();
-          ah.me.x = clamp(ah.me.x + delta[0], 45, 315);
-          ah.me.y = clamp(ah.me.y + delta[1], 168, 272);
+          ah.target.x = clamp(ah.target.x + delta[0], 45, 315);
+          ah.target.y = clamp(ah.target.y + delta[1], 172, 266);
         });
+        const steer = (e, p) => {
+          ah.target.x = clamp(p.x, 45, 315);
+          ah.target.y = clamp(p.y - (e.pointerType === 'touch' ? 28 : 0), 172, 266);
+        };
         const toLocal = (e) => {
           const rect = cvs.getBoundingClientRect();
           return { x: (e.clientX - rect.left) / rect.width * W, y: (e.clientY - rect.top) / rect.height * H };
@@ -916,7 +1085,11 @@
           const p = toLocal(e);
           if (tab === 'medal') trackAim(p.x);
           else if (tab === 'rhythm') hitLane(clamp(Math.floor((p.x - 56) / 62), 0, 3));
-          else if (tab === 'air' && ah) { ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272); }
+          else if (tab === 'air' && ahActive) {
+            cvs.setPointerCapture(e.pointerId);
+            cvs.focus({ preventScroll: true });
+            steer(e, p);
+          }
         });
         cvs.addEventListener('pointermove', (e) => {
           if (e.buttons === 0) return;
@@ -924,9 +1097,7 @@
             trackAim(toLocal(e).x);
             return;
           }
-          if (tab !== 'air' || !ah) return;
-          const p = toLocal(e);
-          ah.me.x = clamp(p.x, 45, 315); ah.me.y = clamp(p.y, 168, 272);
+          if (tab === 'air' && ahActive) steer(e, toLocal(e));
         });
       }
     }
@@ -984,6 +1155,12 @@
             <button class="mg-btn gold" id="gcCraneDrop">🧸 アーム落下 (-15)</button>
             <button class="mg-btn cyan" id="gcCraneR">右 ▶</button>
           </div>`,
+        peak: `
+          <label style="display:flex;align-items:center;gap:10px">狙い
+            <input id="peakAim" style="flex:1;min-height:44px" type="range" min="88" max="272" value="${peak.aim}">
+          </label>
+          <button class="mg-btn gold" id="peakFire">発射（10枚）</button>
+          <small>途中で落下した場合の獲得　1段目 1枚 ／ 2段目 4枚 ／ 3段目 8枚</small>`,
         air: `
           <button class="mg-btn gold" id="gcAirStart">🏒 対戦スタート (-20メダル / 5点先取)</button>`
       }[tab];
@@ -1079,10 +1256,26 @@
         if (!spendMedals(15)) return;
         craneState = 'drop'; msg = craneMsg = '🧸 アーム降下中…'; render();
       });
+      on('#peakFire', () => {
+        if (peak.moving || !spendMedals(10)) return;
+        Object.assign(peak, { moving: true, x: peak.aim, y: 274, vx: 0, level: 0, result: '' });
+        msg = '上昇中… 3段連続で穴を通そう！';
+        bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
+        core.persist(true);
+        cabinetCue('drop', 'cashCount');
+        render();
+      });
+      bodyEl.querySelector('#peakAim')?.addEventListener('input', e => {
+        peak.aim = Number(e.target.value);
+      });
       // air hockey
       on('#gcAirStart', () => {
         if (ahActive || !spendMedals(20)) return;
-        resetAirHockey(); ahActive = true; msg = '🏒 対戦開始！ドラッグで守って攻めろ'; render();
+        resetAirHockey();
+        ahActive = true;
+        msg = '赤をドラッグ・矢印で操作。パドルの端で打つと斜めに飛びます。';
+        render();
+        bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
       });
     }
     // Only change state in place so keyboard focus and live announcements survive.
@@ -1114,9 +1307,16 @@
       } else if (tab === 'crane') {
         bodyEl.querySelectorAll('#gcControls button').forEach(b => { b.disabled = craneState !== 'move'; });
         if (focused.id === 'gcCraneDrop' && craneState !== 'move') next = status;
+      } else if (tab === 'peak') {
+        const fire = bodyEl.querySelector('#peakFire');
+        fire.disabled = peak.moving;
+        fire.textContent = peak.moving ? '上昇中…' : '発射（10枚）';
+        bodyEl.querySelector('#peakAim').disabled = peak.moving;
       } else if (tab === 'air') {
         const start = bodyEl.querySelector('#gcAirStart');
         start.disabled = ahActive;
+        start.style.opacity = '1';
+        start.textContent = ahActive ? `あなた ${ah.my} − ${ah.cpuScore} CPU　5点先取` : '対戦スタート（20枚・5点先取）';
         if (focused === start && ahActive) next = bodyEl.querySelector('#centerCanvas');
       }
       if (next) next.focus();
@@ -1158,13 +1358,18 @@
         } else if (tab === 'smart') stepSmart(dt);
         else if (tab === 'rhythm') stepRhythm(now);
         else if (tab === 'crane') stepCrane(dt);
-        else if (tab === 'air') stepAir(dt);
+        else if (tab === 'peak') stepPeak(dt);
+        else if (tab === 'air') {
+          stepAir(dt / 2);
+          stepAir(dt / 2);
+        }
         const sc = setupCanvas(body);
         if (sc) {
           if (tab === 'medal') drawMedal(sc.ctx);
           else if (tab === 'smart') drawSmart(sc.ctx);
           else if (tab === 'rhythm') drawRhythm(sc.ctx, now);
           else if (tab === 'crane') drawCrane(sc.ctx);
+          else if (tab === 'peak') drawPeak(sc.ctx);
           else drawAir(sc.ctx);
           const m = body.querySelector('#gcMsg');
           if (m && m.textContent !== msg) m.textContent = msg;

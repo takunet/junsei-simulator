@@ -3445,7 +3445,7 @@
 
     let poker3d = null;
     rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
-      let statusMsg = '🌹 ようこそ順ちゃん。今夜は3D絵合わせポーカー・バカラ・BJで一攫千金だ…（遊んで退店すると⏰約4時間・HP-10）';
+      let statusMsg = '🌹 ようこそ順ちゃん。今夜は3D絵合わせポーカー・バカラ・BJ・ルーレットで一攫千金だ…（遊んで退店すると⏰約4時間・HP-10）';
       let lastProjectedPlayer = [];
 
       const syncCasinoBgm = () => {
@@ -3863,6 +3863,103 @@
         if (drBtn) drBtn.addEventListener('click', drawAndShowdownPk);
       };
 
+      const pockets = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+      const wheelColor = i => i === 0 ? '緑' : i % 2 ? '赤' : '黒';
+      let wheelIndex = 0, wheelBet = '赤';
+      let wheelLog = '赤・黒・奇数・偶数は2倍（0は対象外）。数字1点は36倍。倍率は元金込み。';
+
+      function mountWheel(table) {
+        const choices = ['赤', '黒', '奇数', '偶数', ...Array.from({ length: 37 }, (_, i) => String(i))];
+        table.innerHTML = `
+          <div style="position:relative;width:min(100%,265px,36vh);align-self:center;margin:8px auto">
+            <canvas width="640" height="640" style="width:100%;display:block" aria-label="黒薔薇 シングルゼロ・ルーレット"></canvas>
+            <span style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);color:#fff4ac;font-size:22px;text-shadow:0 2px 4px black">▼</span>
+          </div>
+          <div class="mg-row2">
+            <select id="wheelBet" aria-label="賭け先" style="min-width:0;background:#102e28;color:white;border:1px solid #b89b60;border-radius:7px;font-size:16px">
+              ${choices.map((v,i) => `<option ${v === wheelBet ? 'selected' : ''} value="${v}">${v}　×${i < 4 ? 2 : 36}</option>`).join('')}
+            </select>
+            <button id="wheelSpin" class="mg-btn gold">回す ¥${betYen.toLocaleString()}</button>
+          </div>`;
+        const log = body.querySelector('#casinoLog');
+        log.textContent = wheelLog;
+        const canvas = table.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+        const step = 2 * Math.PI / pockets.length;
+        ctx.translate(320, 320);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        const rim = ctx.createRadialGradient(0, 0, 0, 0, 0, 320);
+        ['#edcf85','#714020','#22110a','#ab6536','#402416','#f7d692'].forEach((color,i) => rim.addColorStop(i / 5,color));
+        ctx.fillStyle = rim;
+        ctx.beginPath();
+        ctx.arc(0,0,319,0,Math.PI * 2);
+        ctx.fill();
+        ctx.font = 'bold 28px sans-serif';
+        pockets.forEach((number, i) => {
+          ctx.save();
+          ctx.rotate(i * step);
+          ctx.beginPath();
+          ctx.arc(0,0,300, -Math.PI/2-step/2, -Math.PI/2+step/2);
+          ctx.arc(0,0,208, -Math.PI/2+step/2, -Math.PI/2-step/2,true);
+          ctx.closePath();
+          ctx.fillStyle = !i ? '#08775a' : i % 2 ? '#ad2436' : '#11161e';
+          ctx.fill();
+          ctx.strokeStyle = '#e0b472';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.fillStyle = 'white';
+          ctx.fillText(number,0,-268);
+          ctx.restore();
+        });
+        ctx.fillStyle = '#ffde96';
+        ctx.font = 'bold 42px serif';
+        ctx.fillText('黒薔薇',0,0);
+        canvas.style.transform = `rotate(${-wheelIndex * step}rad)`;
+        const select = table.querySelector('select');
+        select.onchange = () => { wheelBet = select.value; };
+        const spin = table.querySelector('#wheelSpin');
+        spin.onclick = () => {
+          const save = core.getSave();
+          if (spin.disabled || !spin.isConnected) return;
+          if (save.walletYen < betYen) { log.textContent = '所持金が足りません。'; return; }
+          const start = canvas.style.transform;
+          wheelIndex = Math.floor(Math.random() * pockets.length);
+          const number = pockets[wheelIndex];
+          const color = wheelColor(wheelIndex);
+          const parity = number % 2 ? '奇数' : '偶数';
+          const straight = wheelBet === String(number);
+          const win = straight || (number !== 0 && (wheelBet === parity || wheelBet === color));
+          const net = win ? betYen * (straight ? 35 : 1) : -betYen;
+          // Commit the transaction once, even when the player exits during the spin.
+          save.walletYen += net;
+          r.casinoProfit += net;
+          r.casinoHands++;
+          sessionHands++;
+          wheelLog = `${color} ${number}　${wheelBet}に賭けて ${net > 0 ? '+' : '−'}¥${Math.abs(net).toLocaleString()}`;
+          rpg.addDiary('裏カジノ・ルーレット ' + wheelLog);
+          core.shiftPsyche(win ? 8 : -10, 8);
+          core.persist(true);
+          refreshMeta();
+          const controls = body.querySelectorAll('.casino-game-tab,.casBetBtn,#wheelBet,#wheelSpin');
+          controls.forEach(el => { el.disabled = true; });
+          log.textContent = '回転中…';
+          table.scrollIntoView({ block: 'center' });
+          const end = `rotate(${6 * Math.PI - wheelIndex * step}rad)`;
+          canvas.style.transform = end;
+          const finish = () => {
+            if (!spin.isConnected) return;
+            controls.forEach(el => { el.disabled = false; });
+            log.textContent = wheelLog;
+            if (win) core.sfx.cashCount?.();
+            spin.focus({ preventScroll: true });
+          };
+          if (matchMedia('(prefers-reduced-motion: reduce)').matches || save.settings.flashLevel === 'mild') finish();
+          else canvas.animate([{ transform: start }, { transform: end }], { duration: 2300, easing: 'cubic-bezier(.13,.6,.27,1)' }).finished.then(finish, finish);
+          rpg.checkSpecialEndings();
+        };
+      }
+
       const render = () => {
         stopPkLoop();
         const lockTabs = bjState === 'playing' || pkPhase === 'dealing' || pkPhase === 'choose' || pkPhase === 'drawing';
@@ -3871,6 +3968,7 @@
             <button class="mg-btn casino-game-tab ${tab === 'poker' ? 'gold' : 'dark'}" id="casTabPoker" aria-pressed="${tab === 'poker'}" ${lockTabs ? 'disabled' : ''}>🍄 3Dポーカー</button>
             <button class="mg-btn casino-game-tab ${tab === 'bj' ? 'red' : 'dark'}" id="casTabBj" aria-pressed="${tab === 'bj'}" ${lockTabs ? 'disabled' : ''}>🃏 ブラックジャック</button>
             <button class="mg-btn casino-game-tab ${tab === 'bac' ? 'red' : 'dark'}" id="casTabBac" aria-pressed="${tab === 'bac'}" ${lockTabs ? 'disabled' : ''}>💎 バカラ</button>
+            <button class="mg-btn casino-game-tab ${tab === 'wheel' ? 'gold' : 'dark'}" id="casTabWheel" aria-pressed="${tab === 'wheel'}" ${lockTabs ? 'disabled' : ''}>ルーレット</button>
           </div>
           <div class="casino-game-panel" id="casinoGamePanel">
           ${tab === 'poker' ? `
@@ -3931,6 +4029,8 @@
           const button = body.querySelector(selector);
           if (!button) return;
           const activate = () => {
+            const guide = document.querySelector('.soft-guide[data-guide="casino"]');
+            if (guide) guide.open = false;
             tab = nextTab;
             syncCasinoBgm();
             render();
@@ -3949,6 +4049,7 @@
         bindCasinoTab('#casTabPoker', 'poker');
         bindCasinoTab('#casTabBj', 'bj');
         bindCasinoTab('#casTabBac', 'bac');
+        bindCasinoTab('#casTabWheel', 'wheel');
 
         if (tab === 'poker') {
           body.querySelectorAll('.pkUnitBtn').forEach(b => b.addEventListener('click', () => {
@@ -3981,6 +4082,7 @@
 
         body.querySelectorAll('.casBetBtn').forEach(b => b.addEventListener('click', () => { betYen = Number(b.dataset.v); render(); }));
         const tbl = body.querySelector('#casinoTable');
+        if (tab === 'wheel') return mountWheel(tbl);
         if (tab === 'bj') {
           const dScore = bjState === 'playing' && dHand.length ? `${dHand[0].bjVal} + ?` : bjTotal(dHand);
           tbl.innerHTML = `
