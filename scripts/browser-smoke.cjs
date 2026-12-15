@@ -729,6 +729,10 @@ const server = http.createServer((req, res) => {
     await street.tap('#gcAirStart');
     await street.press('#centerCanvas', 'ArrowRight');
     await street.tap('[data-tab="peak"]');
+    await street.tap('#peakPlus');
+    assert.equal(await street.innerText('#peakBet'), 'BET 11');
+    await street.press('#peakMinus', 'Enter');
+    assert.equal(await street.innerText('#peakBet'), 'BET 10');
     await street.tap('#peakFire');
     await street.waitForFunction(() => !document.querySelector('#peakFire').disabled);
     assert.match(await street.textContent('#gcMsg'), /差引/);

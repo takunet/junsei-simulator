@@ -382,114 +382,159 @@
       }
     };
 
-    // 噴火峰: a single launch climbs three oscillating channels.
-    const peak = { time: 0, level: 0, aim: 180, x: 180, y: 274, moving: false, result: '' };
-    const gateX = (i, time = peak.time) => 180 + [92, 73, 48][i] * Math.sin(time * [1.9, -2.5, 3.4][i] + i);
-    const gateY = [208, 139, 70];
-    const widths = [48, 38, 26];
-    function stepPeak(dt) {
-      peak.time += dt;
+    // A visit owns one ball. Resolve the whole route at launch, independently of frame rate.
+    const decks = [
+      { name: '山麓', holes: 3, rate: .2 },
+      { name: '溶岩洞', holes: 4, rate: .7 },
+      { name: '火口', holes: 4, rate: 2 },
+      { name: 'JP チャンス', holes: 3, rate: 6 },
+      { name: '紅蓮 JP', holes: 3, rate: 18 },
+      { name: '白金 JP', holes: 3, rate: 54 },
+      { name: '頂上決戦', holes: 3, rate: 100 }
+    ];
+    const turn = Math.PI * 2;
+    const peak = { bet: 10, stage: 0, route: [], angle: 0, elapsed: 0, moving: false, paid: 0 };
+    function launchPeak() {
+      if (peak.moving || !spendMedals(peak.bet)) return;
+      peak.route = [];
+      peak.stage = 0;
+      peak.elapsed = 0;
+      peak.moving = true;
+      peak.paid = 0;
+      let from = peak.angle % turn;
+      for (const deck of decks) {
+        // Random release phase plus rotation at firing determines the pocket under the ball.
+        const phase = from / turn + Math.random();
+        const pocket = Math.floor((phase % 1) * deck.holes);
+        const to = turn * (2 - pocket / deck.holes);
+        peak.route.push({ from, to, pocket });
+        if (pocket !== 0) break;
+        from = 0;
+      }
+      msg = '金のUPで次の段へ。青い穴で表示枚数を獲得。';
+      core.persist(true);
+      cabinetCue('drop', 'cashCount');
+      render();
+    }
+    function settlePeak() {
       if (!peak.moving) return;
-      const i = peak.level;
-      const travel = Math.min(dt, (peak.y - gateY[i]) / 124);
-      peak.y -= 124 * travel;
-      peak.x += peak.vx * travel;
-      if (peak.y > gateY[i] + .0001) return;
-      const remainder = dt - travel;
-      const passed = Math.abs(peak.x - gateX(i, peak.time - remainder)) <= widths[i] - 8;
-      if (passed && i < 2) {
-        peak.level++;
-        peak.vx = (180 - peak.x + rand(-32, 32)) * 124 / (gateY[i] - gateY[i + 1]);
-        peak.x += peak.vx * remainder;
-        peak.y -= 124 * remainder;
-        cabinetCue('checker', 'pokerFlip');
+      peak.moving = false;
+      peak.stage = peak.route.length - 1;
+      const last = peak.route[peak.stage];
+      peak.angle = last.to;
+      const rate = last.pocket === 0 ? 300 : decks[peak.stage].rate;
+      peak.paid = Math.floor(peak.bet * rate);
+      const title = rate === 300 ? '大噴火 JP' : decks[peak.stage].name;
+      msg = `${title}　獲得 ${peak.paid}枚（差引 ${peak.paid - peak.bet}枚）`;
+      gainMedals(peak.paid);
+      if (!closed) {
+        cabinetCue(rate >= 18 ? 'jackpot' : 'collect', 'cashCount');
+        render();
+      }
+    }
+    function stepPeak(dt) {
+      if (!peak.moving) {
+        if (!peak.route.length && !quietCabinet()) peak.angle = (peak.angle + dt * .65) % turn;
         return;
       }
-      peak.moving = false;
-      peak.landed = peak.time;
-      peak.won = passed;
-      const jackpot = passed && Math.random() < .125;
-      const prize = jackpot ? 80 : passed ? 20 : [1, 4, 8][i];
-      peak.result = jackpot ? 'JACKPOT' : passed ? '登頂成功' : i + 1 + '段目で落下';
-      msg = `${peak.result}　+${prize}枚（差引 ${prize - 10}枚）`;
-      gainMedals(prize);
-      cabinetCue(jackpot ? 'jackpot' : 'collect', 'cashCount');
-      render();
+      peak.elapsed += dt;
+      const duration = quietCabinet() ? .55 : 2.25;
+      const travel = Math.min(1, peak.elapsed / (duration * .78));
+      const { from, to } = peak.route[peak.stage];
+      peak.angle = from + (to - from) * (quietCabinet() ? 1 : 1 - (1 - travel) ** 2);
+      if (peak.elapsed < duration) return;
+      if (peak.stage + 1 === peak.route.length) return settlePeak();
+      peak.stage++;
+      peak.elapsed = 0;
+      peak.angle = 0;
+      msg = `UP！ ${decks[peak.stage].name}へ　${peak.stage >= 3 ? '最低 ' + peak.bet * decks[peak.stage].rate + '枚確定' : '次の金の穴を狙え'}`;
+      cabinetCue('checker', 'pokerFlip');
     }
 
     function drawPeak(ctx) {
-      bgGrad(ctx, '#151324', '#521e16');
-      const text = (label, x, y, size, color = '#ffe5ae') => {
+      const deck = decks[peak.stage];
+      const finished = !peak.moving && peak.route.length > 0;
+      const gold = '#ffdf94';
+      const oval = (x, y, w, h, fill, edge) => {
+        ctx.beginPath();
+        ctx.ellipse(x, y, w, h, 0, 0, turn);
+        ctx.fillStyle = fill;
+        ctx.fill();
+        if (edge) {
+          ctx.strokeStyle = edge;
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+      };
+      const label = (value, x, y, size, color = gold) => {
         ctx.font = `bold ${size}px sans-serif`;
         ctx.fillStyle = color;
         ctx.textAlign = 'center';
-        ctx.fillText(label, x, y);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(value, x, y);
       };
-      const metal = ctx.createLinearGradient(0, 0, W, 0);
-      ['#49231c','#db924b','#fff1c7','#a95225','#502315'].forEach((c,i) => metal.addColorStop(i/4,c));
-      ctx.beginPath();
-      ctx.moveTo(132, 44);
-      ctx.lineTo(228, 44);
-      ctx.lineTo(356, 265);
-      ctx.lineTo(4, 265);
-      ctx.fillStyle = '#1b1113';
-      ctx.fill();
-      ctx.strokeStyle = metal;
-      ctx.lineWidth = 4;
-      ctx.stroke();
-      const age = peak.time - peak.landed;
-      const highlight = !peak.moving && age < .8;
-      if (highlight && peak.won && !quietCabinet()) {
-        const glow = ctx.createRadialGradient(180, 70, 4, 180, 70, 154);
-        glow.addColorStop(0, '#ffe994b0');
-        glow.addColorStop(1, '#ff602000');
-        ctx.fillStyle = glow;
-        ctx.fillRect(0, 0, W, 225);
+      ctx.save();
+      bgGrad(ctx, '#100e1a', '#4c2019');
+      const brass = ctx.createLinearGradient(12, 0, 348, 0);
+      ['#603418','#f7c36d','#885025','#ffedb8','#b57837','#50271e'].forEach((c,i) => brass.addColorStop(i/5,c));
+      const bed = ctx.createRadialGradient(180, 137, 8, 180, 150, 158);
+      bed.addColorStop(0, '#ffba41');
+      bed.addColorStop(.36, '#992e16');
+      bed.addColorStop(.72, '#35151b');
+      bed.addColorStop(1, '#120f17');
+      label('噴 火 峰', 51, 21, 16);
+      label(deck.name, 180, 21, 16, '#fff6e2');
+      label('最大 ×300', 306, 21, 13);
+      for (let i = 0; i < decks.length; i++) {
+        const x = 42 + i * 46;
+        ctx.fillStyle = i <= peak.stage ? '#ebac52' : '#46363a';
+        ctx.fillRect(x - 20, 39, 40, 4);
+        label(['1段','2段','3段','JP','紅蓮','白金','頂上'][i], x, 54, 10, i === peak.stage ? 'white' : '#e6b990');
       }
-      text(peak.result || '噴 火 峰', 180, 24, 18);
-      text('JP 80枚', 53, 29, 14);
-      text('登頂 20枚', 305, 29, 13);
-      for (let i = 0; i < 3; i++) {
-        const y = gateY[i], x = gateX(i), w = widths[i];
-        const rail = ctx.createLinearGradient(0, y - 9, 0, y + 19);
-        rail.addColorStop(0, '#e9b77a');
-        rail.addColorStop(.25, '#51271c');
-        rail.addColorStop(.53, '#ffc789');
-        rail.addColorStop(.66, '#985223');
-        rail.addColorStop(1, '#29160e');
-        ctx.fillStyle = rail;
-        ctx.beginPath();
-        ctx.roundRect(20, y - 7, 320, 26, 9);
-        ctx.fill();
-        for (const edge of [30,330]) {
-          ctx.beginPath();
-          ctx.arc(edge, y + 6, 4, 0, 2 * Math.PI);
-          ctx.fillStyle = '#442314';
-          ctx.fill();
-        }
-        ctx.fillStyle = '#08090e';
-        ctx.fillRect(x - w, y - 3, w * 2, 19);
-        ctx.strokeStyle = peak.level > i ? '#80fcd8' : '#ff923e';
-        ctx.lineWidth = 3;
-        ctx.strokeRect(x - w, y - 3, w * 2, 19);
-        text(`${i + 1}段`, 37, y - 13, 12);
-        text('▲', x, y + 11, 12);
+      ctx.save();
+      ctx.translate(0, 16);
+      ctx.scale(1, .94);
+      oval(180, 165, 173, 97, brass, '#ffda8f');
+      oval(180, 151, 171, 94, '#261827', gold);
+      oval(180, 150, 164, 89, bed, brass);
+      for (let i = 0; i < 48; i++) {
+        const a = peak.angle + turn * i / 48;
+        oval(180 + Math.sin(a) * 167, 150 + Math.cos(a) * 91, 1.7, 1.4, i % 3 ? '#cc843f' : '#fff6d2');
       }
-      const x = peak.moving || highlight ? peak.x : peak.aim;
-      const drop = quietCabinet() ? 0 : Math.min(200, 400 * age * age);
-      const y = peak.moving ? peak.y : highlight ? peak.y + (peak.won ? 0 : drop) : 274;
-      if (!peak.moving) {
-        ctx.fillStyle = '#ffd48380';
-        ctx.fillRect(x - 1, 224, 2, 45);
+      for (let i = 0; i < deck.holes; i++) {
+        const a = peak.angle + turn * i / deck.holes;
+        const x = 180 + Math.sin(a) * 114, y = 150 + Math.cos(a) * 60;
+        const color = i ? '#87cdda' : '#ffe982';
+        oval(x, y + 3, 39, 22, '#090811');
+        oval(x, y, 38, 21, i ? '#305563' : '#c27720', color);
+        oval(x, y, 33, 17, '#100f18', '#090508');
+        const amount = Math.floor(peak.bet * deck.rate);
+        label(i ? (amount ? amount + '枚' : 'OUT') : peak.stage === 6 ? '×300' : 'UP', x, y, 14, color);
       }
-      const ball = ctx.createRadialGradient(x - 3, y - 4, 1, x, y, 10);
-      ball.addColorStop(0, '#fff');
-      ball.addColorStop(.42, '#90ecff');
-      ball.addColorStop(1, '#155273');
-      ctx.fillStyle = ball;
-      ctx.beginPath();
-      ctx.arc(x, y, 9, 0, 2 * Math.PI);
-      ctx.fill();
+      oval(180, 150, 54, 31, brass);
+      oval(180, 147, 50, 28, '#261319');
+      label(finished ? '+' + peak.paid : '1 / ' + deck.holes, 180, 147, 20, '#fff4cc');
+      const progress = peak.moving ? Math.min(1, peak.elapsed / 1.755) : 0;
+      const orbit = quietCabinet() ? 0 : -turn * (1 - (1 - progress) ** 2);
+      const x = 180 + Math.sin(orbit) * 114;
+      const y = 150 + Math.cos(orbit) * 60;
+      if (!finished) {
+        const lift = quietCabinet() ? 0 : Math.abs(Math.sin(progress * Math.PI * 5)) * 32 * (1 - progress);
+        const cy = peak.moving ? y - lift + 42 * (1 - progress) ** 8 : 250;
+        oval(x, cy + 8 + lift, 12, 5, '#0009');
+        const steel = ctx.createRadialGradient(x - 4, cy - 6, .6, x, cy, 12);
+        ['#fff','#d6f9ff','#5181a2','#1c293f','#e0f9ff'].forEach((c,i) => steel.addColorStop(i/4,c));
+        oval(x, cy, 12, 12, steel);
+      }
+      ctx.restore();
+      if (finished) {
+        const jackpot = peak.paid === peak.bet * 300;
+        label(jackpot ? '大噴火 JP' : '獲得', 180, 177, 11);
+        oval(180, 234, 5, 5, '#fffcde', '#deac54');
+      }
+      label('BET  ' + peak.bet, 58, 279, 15);
+      label(finished ? '獲得  ' + peak.paid + ' 枚' : '最高  ' + peak.bet * 300 + ' 枚', 267, 279, 15);
+      ctx.restore();
     }
 
     const stepAir = (dt) => {
@@ -1008,7 +1053,7 @@
       medal: msg, smart: '強さを調整して10球を発射。合計12点ごとにメダル1枚。',
       rhythm: '判定ラインに合わせて D・F・J・K キーかボタンを押そう。',
       crane: '左右で景品を狙ってアームを落とそう。獲得でメダル25枚。',
-      peak: '狙いを決め、動く穴に合わせて発射。3段通過で20枚、登頂時の1/8で代わりにJP80枚！',
+      peak: '金のUPで次の段へ。3段突破でJP抽選、さらに進むと最高300倍！',
       air: '下の赤があなた。指の少し上にパドルが追従。矢印キーでも移動。上の青いゴールを狙おう。'
     };
     const on = (id, fn) => {
@@ -1156,11 +1201,17 @@
             <button class="mg-btn cyan" id="gcCraneR">右 ▶</button>
           </div>`,
         peak: `
-          <label style="display:flex;align-items:center;gap:10px">狙い
-            <input id="peakAim" style="flex:1;min-height:44px" type="range" min="88" max="272" value="${peak.aim}">
-          </label>
-          <button class="mg-btn gold" id="peakFire">発射（10枚）</button>
-          <small>途中で落下した場合の獲得　1段目 1枚 ／ 2段目 4枚 ／ 3段目 8枚</small>`,
+          <div style="display:grid;grid-template-columns:48px 1fr 48px 1.4fr;gap:6px;align-items:center;text-align:center">
+            <button class="mg-btn dark" id="peakMinus" aria-label="BETを1枚減らす">−</button>
+            <output id="peakBet"></output>
+            <button class="mg-btn dark" id="peakPlus" aria-label="BETを1枚増やす">＋</button>
+            <button class="mg-btn gold" id="peakFire">発射</button>
+          </div>
+          <details><summary style="cursor:pointer;line-height:44px">噴火峰の遊び方・配当</summary>
+            BETは1〜20枚。＋と−は長押し対応。発射時に各段の入賞先を抽選。金の穴が1つ、残りは表示枚数を獲得して終了。<br>
+            山麓・溶岩洞・火口のUPは順に1/3、1/4、1/4。突破後の4段は各1/3。最後の金で300倍。<br>
+            青い穴の倍率は順に0.2、0.7、2、6、18、54、100倍。小数点以下切り捨て、元のBETを含みます。退店時は残りを自動精算します。
+          </details>`,
         air: `
           <button class="mg-btn gold" id="gcAirStart">🏒 対戦スタート (-20メダル / 5点先取)</button>`
       }[tab];
@@ -1257,17 +1308,36 @@
         craneState = 'drop'; msg = craneMsg = '🧸 アーム降下中…'; render();
       });
       on('#peakFire', () => {
-        if (peak.moving || !spendMedals(10)) return;
-        Object.assign(peak, { moving: true, x: peak.aim, y: 274, vx: 0, level: 0, result: '' });
-        msg = '上昇中… 3段連続で穴を通そう！';
+        stopHold();
+        launchPeak();
         bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
-        core.persist(true);
-        cabinetCue('drop', 'cashCount');
-        render();
       });
-      bodyEl.querySelector('#peakAim')?.addEventListener('input', e => {
-        peak.aim = Number(e.target.value);
-      });
+      for (const delta of [-1, 1]) {
+        const button = bodyEl.querySelector(delta > 0 ? '#peakPlus' : '#peakMinus');
+        if (!button) continue;
+        const adjust = () => {
+          if (peak.moving || tab !== 'peak' || closed) return;
+          peak.bet = clamp(peak.bet + delta, 1, 20);
+          peak.route = [];
+          peak.stage = 0;
+          msg = '金のUPで昇段。青の数字は獲得枚数。';
+          render();
+          if (button.disabled) stopHold();
+        };
+        onActivate(button, adjust);
+        button.style.touchAction = 'none';
+        button.addEventListener('pointerdown', e => {
+          if (e.button !== 0 || !e.isPrimary) return;
+          e.preventDefault();
+          button.setPointerCapture(e.pointerId);
+          stopHold();
+          holdTimer = setInterval(adjust, 180);
+          adjust();
+        });
+        for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+          button.addEventListener(event, stopHold);
+        }
+      }
       // air hockey
       on('#gcAirStart', () => {
         if (ahActive || !spendMedals(20)) return;
@@ -1310,8 +1380,10 @@
       } else if (tab === 'peak') {
         const fire = bodyEl.querySelector('#peakFire');
         fire.disabled = peak.moving;
-        fire.textContent = peak.moving ? '上昇中…' : '発射（10枚）';
-        bodyEl.querySelector('#peakAim').disabled = peak.moving;
+        fire.textContent = peak.moving ? '抽選中' : '発射';
+        bodyEl.querySelector('#peakBet').textContent = 'BET ' + peak.bet;
+        bodyEl.querySelector('#peakMinus').disabled = peak.moving || peak.bet === 1;
+        bodyEl.querySelector('#peakPlus').disabled = peak.moving || peak.bet === 20;
       } else if (tab === 'air') {
         const start = bodyEl.querySelector('#gcAirStart');
         start.disabled = ahActive;
@@ -1358,7 +1430,7 @@
         } else if (tab === 'smart') stepSmart(dt);
         else if (tab === 'rhythm') stepRhythm(now);
         else if (tab === 'crane') stepCrane(dt);
-        else if (tab === 'peak') stepPeak(dt);
+        else if (tab === 'peak') stepPeak(Math.min(elapsed, .15));
         else if (tab === 'air') {
           stepAir(dt / 2);
           stepAir(dt / 2);
@@ -1380,6 +1452,7 @@
       raf = requestAnimationFrame(loop);
     }, () => {
       closed = true;
+      settlePeak();
       if (raf) cancelAnimationFrame(raf);
       window.removeEventListener('keydown', keyHandler);
       window.removeEventListener('blur', stopHold);

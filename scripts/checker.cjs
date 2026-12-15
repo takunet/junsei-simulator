@@ -9,6 +9,7 @@ const save = { medals: 100 };
 const window = {
   __JUN_CORE: { getSave: () => save, persist() {}, sfx: {} },
   __JUN_RPG: {
+    clampHp: hp => hp, addDiary() {}, advanceTimeSlot() {},
     ensureRpgState: () => save,
     openSubView(title, mount, exit) { close = exit; }
   },
@@ -20,7 +21,7 @@ vm.runInNewContext(source.replace('const stepSmart =', `
   window.board = { coins, stepMedal, pending: () => [slotQueue, slotResult] };
   const stepSmart =`).replace('function render() {', `
     window.cabinet = {
-      ah, stepAir, peak, stepPeak, gateX, gateY,
+      ah, stepAir, peak, stepPeak, launchPeak, settlePeak,
       startAir() { tab = 'air'; ahActive = true; ah.pause = 0; }
     };
     function render() { return;`), { window, performance: { now: () => now }, Math: math, clearInterval });
@@ -115,19 +116,25 @@ cabinet.stepAir(.01);
 assert.equal(save.medals, beforeMatch + 45);
 assert.equal(cabinet.ah.over, true);
 
-for (const [passes, roll, payout] of [[0,.5,1], [1,.5,4], [2,.5,8], [3,.125,20], [3,.124,80]]) {
+// One non-UP outcome at every depth, then a full climb to the top.
+for (const [passes, prize] of [2, 7, 20, 60, 180, 540, 1000, 3000].entries()) {
+  let index = 0;
+  math.random = () => index++ < passes ? 0 : .5;
   const initial = save.medals;
-  math.random = () => roll;
-  const ball = cabinet.peak;
-  Object.assign(ball, { level: 0, moving: true, time: 0 });
-  for (let i = 0; i < 3 && ball.moving; i++) {
-    ball.x = i < passes ? cabinet.gateX(i) : 20;
-    ball.y = cabinet.gateY[i];
-    ball.vx = 0;
-    cabinet.stepPeak(0);
-  }
-  cabinet.stepPeak(.02);
-  assert.equal(ball.moving, false);
-  assert.equal(save.medals, initial + payout);
+  cabinet.peak.angle = 0;
+  cabinet.launchPeak();
+  cabinet.launchPeak();
+  assert.equal(save.medals, initial - 10);
+  for (let frame = 0; frame < 1100 && cabinet.peak.moving; frame++) cabinet.stepPeak(1 / 60);
+  assert.equal(cabinet.peak.moving, false);
+  cabinet.settlePeak();
+  assert.equal(save.medals, initial - 10 + prize);
 }
+math.random = () => .5;
+cabinet.peak.angle = 0;
+const beforeExit = save.medals;
+cabinet.launchPeak();
+close();
+cabinet.settlePeak();
+assert.equal(save.medals, beforeExit - 8);
 console.log('ARCADE_OK');
