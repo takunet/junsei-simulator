@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
     await page.route('http://localhost/**', route => route.fulfill({ body: html, contentType: 'text/html' }));
     await page.goto('http://localhost/');
     const layouts = await page.evaluate(() => {
-      const { balls, spawnBall, stepPhysics, buildPegs, pegs } = window.fixture;
+      const { game, balls, spawnBall, stepPhysics, buildPegs, pegs } = window.fixture;
       const layouts = [];
       for (const name of ['P大工の順ちゃん', 'P大工の順ちゃんBLACK', 'P大工の順ちゃん　超韋駄天']) {
         window.__JUN_PACHI_MACHINE = { name };
@@ -30,6 +30,22 @@ const { chromium } = require('playwright');
           }
           balls.length = 0;
         }
+        // Start each probe with a real launch, then place it on a known path.
+        function passage(power, x, y, current = power, rush = false, bonus = false) {
+          Object.assign(game, { power, inRush: rush, reelState: bonus ? 'bonus_rounds' : 'idle', rightWarnCooldown: 0 });
+          const b = spawnBall();
+          Object.assign(b, { x, y, inLane: false, vx: 0, vy: 240 });
+          Object.assign(game, { power: current, inRush: false, reelState: 'idle' });
+          stepPhysics(1 / 60);
+          balls.length = 0;
+          return game.rightWarnCooldown > 0;
+        }
+        if (passage(.5, 312, 677)) throw Error('left OUT triggered right alarm');
+        if (passage(.69, 395, 394, 1)) throw Error('left launch deflection');
+        if (passage(1, 395, 394, .5)) throw Error('handle already corrected');
+        if (passage(1, 395, 394, 1, true) || passage(1, 395, 394, 1, false, true)) throw Error('late rush ball');
+        if (!passage(.70, 395, 394)) throw Error('right launch not detected');
+        if (passage(1, 395, 505)) throw Error('repeated warning below sensor');
         const shot = spawnBall();
         for (let frame = 0; frame < 120 && shot.inLane; frame++) stepPhysics(1 / 60);
         if (shot.inLane) throw Error(name + ' launch blocked');

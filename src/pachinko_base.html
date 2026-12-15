@@ -3039,13 +3039,18 @@
     }
   }
 
+  const RIGHT_POWER = .70;
+  function normalRightShot() {
+    return game.power >= RIGHT_POWER && !game.inRush && game.reelState !== 'bonus_rounds';
+  }
+
   function spawnBall() {
     if (balls.length >= MAX_BALLS) return null;
     const jitter = (Math.random() - 0.5) * 24;
     const p = game.power;
     const vy = -(790 + p * 375 + jitter);
     const vx = (Math.random() - 0.5) * 9;
-    const ball = { x: 34, y: 648, vx, vy, r: BALL_R, trail: [], age: 0, stallTime: 0, inLane: true };
+    const ball = { x: 34, y: 648, vx, vy, r: BALL_R, trail: [], age: 0, stallTime: 0, inLane: true, checkRight: normalRightShot() };
     balls.push(ball);
     return ball;
   }
@@ -3242,6 +3247,7 @@
           if (dist < 110 && dist > 6) b.vx += (dx / dist) * 260 * sdt;
         }
 
+        const prevY = b.y;
         b.x += b.vx * sdt; b.y += b.vy * sdt;
         // A ratchet catches a short shot. The sprung gate closes once the ball clears its lip.
         if (b.inLane && b.vy >= 0) b.vy = -Math.sqrt(2 * GRAVITY * Math.max(0, b.y - 150) + 180 ** 2);
@@ -3336,8 +3342,10 @@
           if (game.attackerOpen > 0.35 && Math.abs(b.x - ATTACKER.x) < ATTACKER.w * 0.56 && Math.abs(b.y - ATTACKER.y) < ATTACKER.h * 0.85) {
             onEnterAttacker(); removed = true; break;
           }
-          // Right-lane sensor during normal play -> IMMEDIATE piercing real-machine warning alarm!
-          if (b.x > 338 && b.y > 395 && !game.inRush && game.reelState !== 'bonus_rounds' && game.rightWarnCooldown <= 0) {
+          // Only a downward crossing counts. OUT and expired balls carry no direction information.
+          if (b.checkRight && prevY <= 395 && b.y > 395 && b.x > 338 &&
+              normalRightShot() && game.rightWarnCooldown <= 0) {
+            b.checkRight = false;
             game.rightWarnCooldown = 1.45;
             if (sfx.rightShootAlarm) sfx.rightShootAlarm();
             triggerFlash('#ff1e42', 0.42, 220);
@@ -3348,13 +3356,6 @@
         }
         // Bottom OUT holes (left out & right out)
         if (b.y > 678 || b.age > 16) {
-          if (b.x > 302 && !game.inRush && game.reelState !== 'bonus_rounds' && game.rightWarnCooldown <= 0) {
-            game.rightWarnCooldown = 1.45;
-            if (sfx.rightShootAlarm) sfx.rightShootAlarm();
-            triggerFlash('#ff1e42', 0.42, 220);
-            triggerCutin('⚠️ 左打ちに戻してください!!', '通常時の右打ちは入賞しません（実機警告）', 'cutin-dark', 1100);
-            spawnFloatText(350, 626, '⚠️ 左打ちに戻してください！', '#ff4d6d', 14);
-          }
           removed = true; break;
         }
       }
@@ -4211,6 +4212,7 @@
 
     ctx.drawImage(getCabinetTrim(), 0, 0, BW, BH);
     ctx.save();
+    drawRoundedRectPath(ctx, 0, 0, BW, BH, 30); ctx.clip();
     for (let i = 0; i < 32; i++) {
       const frac = i / 31;
       let lx, ly;
@@ -4218,12 +4220,20 @@
       else if (frac <= 0.75) { const ang = Math.PI + ((frac - 0.25) / 0.5) * Math.PI; lx = 225 + Math.cos(ang) * 209; ly = 226 + Math.sin(ang) * 209; }
       else { lx = 434; ly = 226 + ((frac - 0.75) / 0.25) * 424; }
       const wave = Math.sin((mild ? 0 : t) * (isHot ? 7 : 2.2) - i * 0.5);
-      const on = wave > (isHot ? -0.2 : 0.45);
+      const chase = !mild && game.reelState === 'spinning' &&
+        Math.abs(Math.min(i,31-i) - 16*game.reelTimer/Math.max(.01,game.reelDuration)) < 2;
+      const on = chase || wave > (isHot ? -0.2 : 0.45);
       const hue = (game.zone === 'god' || game.inLT) ? (i * 18 + t * 320) % 360 : isHot ? (i % 2 === 0 ? 45 : 345) : (saveData.yamikinDebt > 0 ? 350 : (i % 2 === 0 ? 200 : 265));
+      if (chase) {
+        const halo = ctx.createRadialGradient(lx,ly,2,lx,ly,29);
+        halo.addColorStop(0,['#ffb642dd','#d380ffdd','#45efffdd'][cabinetStyle()]);
+        halo.addColorStop(1,'#ffffff00');
+        ctx.fillStyle=halo; ctx.fillRect(lx-29,ly-29,58,58);
+      }
       ctx.beginPath(); ctx.arc(lx, ly, 4.6, 0, Math.PI * 2);
       ctx.fillStyle = '#0a1221'; ctx.fill(); ctx.strokeStyle = '#899ab3'; ctx.lineWidth = 1; ctx.stroke();
       ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = `hsla(${hue}, ${isHot ? 100 : 65}%, ${on ? 62 : 28}%, ${on ? 0.95 : 0.35})`; ctx.fill();
+      ctx.fillStyle = chase ? '#fff9ed' : `hsla(${hue}, ${isHot ? 100 : 65}%, ${on ? 62 : 28}%, ${on ? 0.95 : 0.35})`; ctx.fill();
     }
     ctx.restore();
 
@@ -4496,6 +4506,40 @@
     ctx.restore();
   }
 
+  // Opening cut-in ends before the first reel locks. Reuse the cabinet's own cast.
+  function drawOpeningCutin(t) {
+    const GS = window.__JUN_GENSAN;
+    if (!GS?.drawCharCanvas || game.reelState !== 'spinning' || game.inRush ||
+        saveData.settings.flashLevel === 'mild' || game.reelDuration < .6) return;
+    const u = game.reelTimer / (game.reelDuration * .30);
+    if (u < 0 || u >= 1) return;
+    const style = cabinetStyle();
+    const accent = ['#ffbf52', '#cf99ff', '#54faff'][style];
+    const actor = [['jungen','kanna','dan'],['onigawara','genzo','jungen'],['dan','jungen','genzo']][style][saveData.totalSpins % 3];
+    ctx.save();
+    ctx.translate(225,LCD.y+69);
+    const open = Math.min(1, u*5, (1-u)*4);
+    ctx.beginPath();
+    ctx.moveTo(-115,12-35*open); ctx.lineTo(115,-12-35*open);
+    ctx.lineTo(115,-12+35*open); ctx.lineTo(-115,12+35*open);
+    ctx.closePath(); ctx.fillStyle='#100b20'; ctx.fill();
+    ctx.strokeStyle=accent; ctx.lineWidth=3; ctx.stroke(); ctx.clip();
+    for (let k=0;k<30;k++) {
+      const x=(k*87+u*220)%300-190;
+      ctx.globalAlpha=.25+.18*(k%4);
+      ctx.fillStyle=accent;
+      ctx.fillRect(x,(k*17)%78-39,30+(k%5)*14,1+k%2);
+    }
+    ctx.globalAlpha=1;
+    GS.drawCharCanvas(ctx,actor,-68+u*40,22,1.9,t,style===0?'fire':'normal');
+    ctx.rotate(-.1);
+    ctx.font='900 23px serif'; ctx.textAlign='center'; ctx.textBaseline='middle';
+    const call = [['開幕','祭囃子','大工魂'],['夜襲','月影','静寂'],['疾風','一閃','迅雷']][style][saveData.totalSpins%3];
+    ctx.lineWidth=5; ctx.strokeStyle='#140714'; ctx.strokeText(call,56-u*18,0);
+    ctx.fillStyle='#fff3d4'; ctx.fillText(call,56-u*18,0);
+    ctx.restore();
+  }
+
   function drawReel(i, x, y, w, h) {
     const moving = game.reelSpinning[i];
     const mild = saveData.settings.flashLevel === 'mild';
@@ -4512,15 +4556,26 @@
       const n = (game.reels[i] + j - 1) % 9 + 1;
       const color = n === 7 ? '#ffb214' : n % 2 ? '#ff264b' : '#18bfff';
       ctx.save();
-      ctx.translate(0, (offset - j) * 65 + impact * 4);
-      ctx.scale(1 + impact * .12, 1 - impact * .1);
+      // Cylindrical reel: foreshorten the outgoing and approaching symbols.
+      const angle = (offset - j) * 1.32;
+      const depth = 140 / (140 + 55 * (1 - Math.cos(angle)));
+      ctx.translate(0, Math.sin(angle) * 61 * depth + impact * 4);
+      ctx.scale(depth * (1 + impact * .12), depth * Math.cos(angle) * (1 - impact * .1));
       const enamel = ctx.createLinearGradient(0, -23, 0, 19);
       enamel.addColorStop(0, '#fff'); enamel.addColorStop(.42, color);
       enamel.addColorStop(.48, '#fff'); enamel.addColorStop(.58, color); enamel.addColorStop(1, '#380f32');
-      ctx.strokeStyle = '#130c20'; ctx.lineWidth = 7; ctx.strokeText(n, 0, 2);
+      ctx.strokeStyle = '#130c20'; ctx.lineWidth = 7; ctx.strokeText(n, 1, 4);
+      ctx.strokeStyle = '#98541a'; ctx.lineWidth = 5; ctx.strokeText(n, 1, 2);
       ctx.strokeStyle = '#fff1bb'; ctx.lineWidth = 3; ctx.strokeText(n, 0, 0);
       ctx.fillStyle = enamel; ctx.fillText(n, 0, 0);
       ctx.restore();
+    }
+    if (!mild && game.reelState === 'spinning' && !moving && age >= 0 && age < .24) {
+      const sweep = -65 + age * 540;
+      ctx.transform(1,0,-.42,1,0,0);
+      ctx.fillStyle = '#fff9c944'; ctx.fillRect(sweep,-44,12,90);
+      ctx.fillStyle = '#ffffff99'; ctx.fillRect(sweep+15,-44,2,90);
+      ctx.transform(1,0,.42,1,0,0);
     }
     const glass = ctx.createLinearGradient(0, -40, 0, 37);
     glass.addColorStop(0, '#040412cf'); glass.addColorStop(.18, '#ffffff23');
@@ -4551,6 +4606,71 @@
     }
   }
 
+  // Paired banks of triangular prisms. Project each face from its local axle,
+  // cull back faces and shade the lacquer according to the face normal.
+  function drawMarquee() {
+    const style = cabinetStyle();
+    const accent = ['#ffac43','#d8a0ff','#42efff'][style];
+    const rotating = game.reelState === 'spinning';
+    const climax = ['reach','push','gijiren','bonus_rounds'].includes(game.reelState);
+    const mild = saveData.settings.flashLevel === 'mild';
+    const phase = rotating ? Math.min(1, game.reelTimer / Math.max(.01,game.reelDuration)) : 0;
+    const motion = mild ? 0 : climax ? game.time * 1.5 : phase;
+    ctx.save();
+    ctx.translate(225,155);
+    const chrome = ctx.createLinearGradient(0,-14,0,15);
+    ['#59677c','#ffefc8','#685238','#18192a','#fff5d7','#766249'].forEach((c,i)=>chrome.addColorStop(i/5,c));
+    for (const side of [-1,1]) {
+      ctx.save(); ctx.scale(side,1);
+      for (let i=0; i<6; i++) {
+        const x = 22 + i*12;
+        const radius = 16 - i*1.55;
+        const turn = Math.max(0,Math.min(1,(motion - .055*i)/.70));
+        const angle = (climax ? motion - i*.13 : turn*turn*(3-2*turn)) * Math.PI*2;
+        ctx.save(); ctx.translate(x, i*2.1);
+        const point = (dx,a) => {
+          const k = 120/(120-radius*Math.cos(a));
+          return [dx*k, radius*Math.sin(a)*k];
+        };
+        for (let f=0; f<3; f++) {
+          const a = angle + f*Math.PI*2/3;
+          if (Math.cos(a) <= radius/240) continue;
+          const u=a-Math.PI/3, v=a+Math.PI/3;
+          ctx.beginPath();
+          ctx.moveTo(...point(-5,u)); ctx.lineTo(...point(5,u));
+          ctx.lineTo(...point(5,v)); ctx.lineTo(...point(-5,v)); ctx.closePath();
+          const sheen = ctx.createLinearGradient(0,-radius,0,radius);
+          sheen.addColorStop(0,'#161424');
+          sheen.addColorStop(.43+.34*Math.sin(a),'#fffce4');
+          sheen.addColorStop(.52+.34*Math.sin(a),f===1?'#ffe999':accent);
+          sheen.addColorStop(1,'#190d25');
+          ctx.fillStyle = sheen; ctx.fill(); ctx.strokeStyle = '#291e25'; ctx.lineWidth=1; ctx.stroke();
+        }
+        ctx.restore();
+      }
+      // Light follows the stop order, mirrored down the two bezel rails.
+      ctx.fillStyle = '#0b0c16'; ctx.fillRect(113,39,6,119);
+      for (let k=0; k<17; k++) {
+        const d = Math.abs(k-16*(side<0 ? phase/.30 : (phase-.30)/.35));
+        ctx.globalAlpha = mild ? .6 : climax ? .74+.24*Math.sin(motion*7-k) :
+          rotating ? .28+.72*Math.max(0,1-d/5) : .35;
+        ctx.fillStyle = accent; ctx.fillRect(114,41+k*7,4,4);
+        ctx.fillStyle = '#fff'; ctx.fillRect(115,41+k*7,2,1);
+      }
+      ctx.restore();
+    }
+    ctx.beginPath();
+    for (let k=0;k<8;k++) {
+      const a = (k+.5)*Math.PI/4;
+      ctx.lineTo(19*Math.cos(a),17*Math.sin(a));
+    }
+    ctx.closePath(); ctx.fillStyle = '#100d1d'; ctx.fill();
+    ctx.strokeStyle = chrome; ctx.lineWidth=4; ctx.stroke();
+    ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='900 20px serif';
+    ctx.fillStyle=accent; ctx.fillText(['祭','月','雷'][style],0,1);
+    ctx.restore();
+  }
+
   function renderCenterLCD(t, stage) {
     ctx.save();
     const GS = window.__JUN_GENSAN;
@@ -4579,6 +4699,7 @@
     else if (game.inRush || game.reelState === 'reach' || game.reelState === 'bonus_rounds') { bezelG.addColorStop(0, '#ffd24c'); bezelG.addColorStop(0.5, '#e61c44'); bezelG.addColorStop(1, '#ffd24c'); }
     else { bezelG.addColorStop(0, '#64748b'); bezelG.addColorStop(0.5, '#cbd5e1'); bezelG.addColorStop(1, '#334155'); }
     ctx.fillStyle = bezelG; ctx.fill();
+    drawMarquee();
 
     drawRoundedRectPath(ctx, LCD.x, LCD.y, LCD.w, LCD.h, LCD.r); ctx.fillStyle = '#070512'; ctx.fill(); ctx.clip();
     const bg = ctx.createRadialGradient(LCD.x + LCD.w * 0.5, LCD.y + LCD.h * 0.5, 10, LCD.x + LCD.w * 0.5, LCD.y + LCD.h * 0.5, 136);
@@ -4683,6 +4804,8 @@
       }
       ctx.textBaseline = 'alphabetic';
     }
+
+    drawOpeningCutin(t);
 
     // Character Dialogue Caption Strip inside LCD (when a character speaks)
     if (game.gsLineTimer > 0 && game.gsLine) {
@@ -5006,11 +5129,11 @@
     els.powerSlider.value = String(Math.round(game.power * 100));
     const powerLabel = els.powerSlider.value + '%';
     document.getElementById('powerValue').textContent = powerLabel;
-    els.powerSlider.setAttribute('aria-valuetext', (game.power < 0.70 ? '左打ち ' : '右打ち ') + powerLabel);
-    els.leftPresetBtn.setAttribute('aria-pressed', String(game.power < 0.70));
-    els.rightPresetBtn.setAttribute('aria-pressed', String(game.power >= 0.70));
-    els.leftPresetBtn.classList.toggle('active-left', game.power < 0.70);
-    els.rightPresetBtn.classList.toggle('active-right', game.power >= 0.70);
+    els.powerSlider.setAttribute('aria-valuetext', (game.power < RIGHT_POWER ? '左打ち ' : '右打ち ') + powerLabel);
+    els.leftPresetBtn.setAttribute('aria-pressed', String(game.power < RIGHT_POWER));
+    els.rightPresetBtn.setAttribute('aria-pressed', String(game.power >= RIGHT_POWER));
+    els.leftPresetBtn.classList.toggle('active-left', game.power < RIGHT_POWER);
+    els.rightPresetBtn.classList.toggle('active-right', game.power >= RIGHT_POWER);
   }
 
   function syncAllUI() {
