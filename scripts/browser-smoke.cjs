@@ -403,7 +403,7 @@ const server = http.createServer((req, res) => {
     assert.equal(protectedRaw, futureRaw, 'future-version save must not be overwritten');
 
     assert.deepEqual(pageErrors, [], 'startup, recovery, and migration must not throw uncaught page errors');
-    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center and parlor layouts, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
+    console.log('BROWSER_SMOKE_OK: startup, responsive UI, grouped settings, facility dialog focus/keyboard behavior, game-center, parlor and 320px/360px slot cabinet layouts, slot touch targets and data-panel keyboard access, save slots, diagnostics, backup recovery, v4 migration, and future-schema protection');
   } catch (error) {
     console.error('BROWSER_SMOKE_FAIL:', error);
     process.exitCode = 1;
