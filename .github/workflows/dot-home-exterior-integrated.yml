@@ -1,0 +1,53 @@
+name: Verify the integrated Junsei apartment exterior and approach
+on:
+  push:
+    branches: [dot/junsei-home-exterior-integrated-20261216]
+    paths: [.dot-home-exterior-integrated]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [exterior, road]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build the exact combined apartment exterior
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = ee875f2aa5506dd4acbcb1c7f078cbf94b532638
+          echo "542c9897184fba0bf6bc73d85e64f95927353721ac38ad00c74f940457a2be1a  index.html" | sha256sum --check -
+          cp index.html "$RUNNER_TEMP/junsei-before.html"
+          node scripts/town-render-quality.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = bae882596752c2ae2d21a126b607e37be65f71af
+          echo "4a01a20061670fb488f18c3e29b2cab57d9bf45f28e730b05345205b1275b362  index.html" | sha256sum --check -
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Compare the same exact city with usual home entry
+        env:
+          SCENE: ${{ matrix.scene }}
+        run: |
+          set -eu
+          if [ "$SCENE" = exterior ]; then
+            node scripts/dot-integrated-stair.cjs --base "$RUNNER_TEMP/junsei-before.html" --base-sha256 542c9897184fba0bf6bc73d85e64f95927353721ac38ad00c74f940457a2be1a --candidate index.html --candidate-sha256 4a01a20061670fb488f18c3e29b2cab57d9bf45f28e730b05345205b1275b362 --output "$RUNNER_TEMP/junsei-exterior/stair"
+            node scripts/dot-integrated-service.cjs --base "$RUNNER_TEMP/junsei-before.html" --base-sha256 542c9897184fba0bf6bc73d85e64f95927353721ac38ad00c74f940457a2be1a --candidate index.html --candidate-sha256 4a01a20061670fb488f18c3e29b2cab57d9bf45f28e730b05345205b1275b362 --output "$RUNNER_TEMP/junsei-exterior/services"
+          else
+            node scripts/dot-integrated-new-road.cjs --base "$RUNNER_TEMP/junsei-before.html" --base-blob ee875f2aa5506dd4acbcb1c7f078cbf94b532638 --candidate index.html --candidate-blob bae882596752c2ae2d21a126b607e37be65f71af --condition day --output "$RUNNER_TEMP/junsei-exterior/road"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-integrated-home-${{ matrix.scene }}
+          path: ${{ runner.temp }}/junsei-exterior/
+          if-no-files-found: warn
+          retention-days: 14
