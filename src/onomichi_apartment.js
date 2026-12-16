@@ -755,7 +755,28 @@
     uniform vec3 eye,sky,sun,sundir;
     uniform float time,daylight,lamp,rain;
     float hash(vec2 v){return fract(sin(dot(v,vec2(14.853,79.223)))*1789.257);}
-    uniform vec4 uRoom;uniform float uModern;
+    uniform vec4 uRoom;uniform float uModern,uMorningFloor;
+
+    // Project the light back toward the actual sill and sash of the six-mat
+    // room. This does not alter any geometry, or produce a shadow map.
+    float throughMorningWindow(vec3 p){
+      float t=(p.z+1.94)/max(.10,-sundir.z);
+      vec2 pane=p.xy+t*sundir.xy;
+      float light=(1.-smoothstep(1.12,1.25,abs(pane.x)))*
+        smoothstep(.31,.44,pane.y)*(1.-smoothstep(1.84,1.99,pane.y));
+      float rails=smoothstep(.023,.065,abs(pane.x))*smoothstep(.021,.061,abs(pane.y-1.25));
+      return light*mix(.25,1.,max(rails,step(1.5,uMorningFloor)));
+    }
+    float morningContacts(vec2 p){
+      // The wood frame ends near these edges. Fade into the mat rather
+      // than placing opaque quads on top of the weave.
+      vec2 frame=max(abs(p-vec2(-1.23,-.66))-vec2(.405,.856),0.);
+      float bed=1.-smoothstep(.0003,.010,dot(frame,frame));
+      // Nearest of the four existing leg endpoints in build().
+      vec2 leg=min(abs(p-vec2(-.079,-.025)),abs(p-vec2(1.015,.594)));
+      float table=1.-smoothstep(.0003,.008,dot(leg,leg));
+      return max(bed*.19,table*.24);
+    }
     void main(){
       vec3 n=normalize(normal); vec3 al=albedo; float m=floor(-material+.4);
       vec2 uv = abs(n.y)>.55 ? pos.xz : abs(n.x)>.6 ? pos.zy : pos.xy;
@@ -790,7 +811,7 @@
       float base=.66+.13*n.y+.085*n.z+.055*n.x;
       vec3 amb=(vec3(.40,.46,.55)+daylight*vec3(.32,.29,.21));
       float key=max(0.,dot(sundir,n)) * (1.-rain*.46)*daylight;
-      float value=base; vec3 spec=vec3(0.);
+      float value=base,contact=0.; vec3 spec=vec3(0.);
       if(indoor>.5) {
         vec2 pane=vec2(pos.x-.35*pos.z,pos.z);
         float beam=(1.-smoothstep(.94,1.19,abs(pane.x)))*
@@ -804,6 +825,13 @@
         }
         float bars=smoothstep(.021,.046,abs(pane.x+.05));
         float floorBeam=beam*max(0.,n.y)*(1.-rain)*daylight*bars;
+        // Only the top of the original tatami receives this detail. No
+        // change to walls, furniture materials, the exterior, or the quay.
+        if(uMorningFloor>.5&&m==2.&&n.y>.95&&pos.y>-.005&&pos.y<.022&&
+          abs(pos.x)<1.83&&abs(pos.z)<1.83){
+          floorBeam+=throughMorningWindow(pos)*daylight*.49;
+          contact=morningContacts(pos.xz);
+        }
         float warm=lamp*max(0.,dot(n,normalize(vec3(.07,2.2,.3)-pos)))/
           (1.+dot(pos-vec3(.07,1.27,.3),pos-vec3(.07,1.27,.3))*.56);
         amb=vec3(.36,.40,.52)+daylight*vec3(.30,.27,.19)+warm*vec3(.72,.45,.20);
@@ -816,7 +844,7 @@
       }
       float gloss=pow(max(0.,dot(normalize(eye-pos+sundir*3.),n)),20.);
       spec+=key*gloss*float(m==0.)*.12;
-      vec3 c=al*(amb*value+key*sun*.34)+spec;
+      vec3 c=(al*(amb*value+key*sun*.34)+spec)*(1.-contact);
       if(material>.005)c=mix(c,al,min(.97,material));
       gl_FragColor=vec4(clamp(c,0.,1.),1.);
     }
@@ -1086,7 +1114,7 @@
     let furnishingCount=0;
     let capacity=0;
     const attributes=['aPos','aNormal','aColor','aMat'].map((name,i)=>[gl.getAttribLocation(prog,name),i===3?1:3,i*12]);
-    const uniforms=Object.fromEntries(['uVP','eye','sky','sun','sundir','time','daylight','lamp','rain','uRoom','uModern']
+    const uniforms=Object.fromEntries(['uVP','eye','sky','sun','sundir','time','daylight','lamp','rain','uRoom','uModern','uMorningFloor']
       .map(k=>[k,gl.getUniformLocation(prog,k)]));
     if(home)gl.uniform4f(uniforms.uRoom,home.x0,home.z0,home.x1,home.z1);
     gl.uniform1f(uniforms.uModern,home?1:0);
@@ -1106,7 +1134,7 @@
         furnishingCount=mesh.length/10;
       },
       frame(cam,options,extra){
-        const {slot,rain,lamp,cut,view,windowOpen,time}=options;
+        const {slot,rain,lamp,cut,view,windowOpen,time,morningFloor}=options;
         const p=palettes[slot]||palettes[0], sky=color(rain?(slot<3?'87999e':'303e55'):p.sky);
         gl.viewport(0,0,canvas.width,canvas.height);
         gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -1115,6 +1143,7 @@
         gl.uniform3fv(uniforms.sun,p.warm);gl.uniform3fv(uniforms.sundir,norm(p.sun));
         gl.uniform1f(uniforms.time,time);gl.uniform1f(uniforms.daylight,p.day);
         gl.uniform1f(uniforms.lamp,lamp?1:0);gl.uniform1f(uniforms.rain,rain?1:0);
+        gl.uniform1f(uniforms.uMorningFloor,morningFloor?(windowOpen?2:1):0);
         draw(...meshes.shore);if(slot>2)draw(...meshes.night);
         draw(...meshes.fixed);
         if(!windowOpen)draw(...meshes.window);
@@ -1180,6 +1209,10 @@
       box(buf,1.7,.91+i*.115,1.45,.13,.092,.03,worn,mat.wood);
       box(buf,1.702,.91+i*.115,1.467,.103,.068,.013,color(['8cb6bb','c4ae75','8e927b'][i]));
     }
+  }
+
+  function originalMorningFloor(mode,property,preview,view,slot,weatherKey) {
+    return mode==='free'&&(!property||property.id==='original')&&!preview&&!view&&slot===0&&weatherKey==='clear';
   }
 
   function mount(host,{read,onAction,snapshot,property,preview=false,onExit}={}) {
@@ -1443,7 +1476,9 @@
     }
     function draw(t){
       const s=scene(),slot=s.rpg.timeSlot,sky=readSky(s),rain=sky?.weather==='雨',lamp=state.lamp??slot>2;
-      const wx=window.__JUN_CORE?.mode==='free'?sky?.weatherKey:null;
+      const mode=window.__JUN_CORE?.mode;
+      const wx=mode==='free'?sky?.weatherKey:null;
+      const morningFloor=originalMorningFloor(mode,property,preview,state.view,slot,wx);
       const chill=useFast.matches || s.settings?.flashLevel==='mild';
       const aspect=w/h;
       const focus=home?[home.cx,.55,home.cz]:[-.08,.56,.72], yaw=state.yaw, pitch=state.pitch;
@@ -1519,7 +1554,7 @@
         }
         for(let i=0;i<avatar.length;i++)buff.push(avatar[i]);
       }
-      gfx.frame(view,{slot,rain,lamp,cut:state.cut,view:state.view,windowOpen:state.windowOpen,time},buff);
+      gfx.frame(view,{slot,rain,lamp,cut:state.cut,view:state.view,windowOpen:state.windowOpen,time,morningFloor},buff);
       if(!state.view)for(const {spot,button} of ordered){
         const p=project(view.vp,spot.ox,spot.oy,spot.oz,w,h);
         const on=p&&p[0]>22&&p[1]>16&&p[0]<w-22&&p[1]<h-16;
