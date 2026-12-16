@@ -1,0 +1,39 @@
+name: Verify Junsei apartment camera controls in the game
+on:
+  push:
+    branches: [dot/junsei-room-camera-visual-20261216]
+    paths: [.dot-room-camera-visual]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Assemble exact room camera candidate
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3
+          echo "fdcc6b0f7641c8dfa556c9992a527d5f1a5b0d4d1e8c6a1b8af97cb09670dbaf  .dot-room-camera-visual" | sha256sum --check -
+          git apply --check .dot-room-camera-visual
+          git apply .dot-room-camera-visual
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 053c12f787ecdba41efa43a2f5f0570cb5e2590b
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Check focus, wide view restore, furniture and ground clicks
+        run: node scripts/dot-room-camera-check.cjs --html index.html --blob 053c12f787ecdba41efa43a2f5f0570cb5e2590b --output "$RUNNER_TEMP/room-camera-controls"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-room-camera-actual-game
+          path: ${{ runner.temp }}/room-camera-controls/
+          if-no-files-found: warn
+          retention-days: 14
