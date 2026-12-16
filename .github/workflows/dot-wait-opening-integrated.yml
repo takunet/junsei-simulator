@@ -1,0 +1,44 @@
+name: Verify the combined Junsei first morning and exact wait UI
+on:
+  push:
+    branches: [dot/junsei-exact-wait-opening-integrated-20261216]
+    paths: [.dot-life-opening-integrated]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify the exact combined offline game
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = ee875f2aa5506dd4acbcb1c7f078cbf94b532638
+          cp index.html "$RUNNER_TEMP/opening-original.html"
+          node scripts/onomichi-wait-exact-model.cjs
+          node scripts/onomichi-town-clock-integration.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = a8591a0a2a492543fca51fdd3b96d3c3e1be98fe
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Keep normal new game, Story, Continue and waiting behavior
+        run: |
+          set -euo pipefail
+          node scripts/onomichi-town-clock-entry.cjs
+          node scripts/onomichi-wait-exact-entry.cjs
+          FREE_OPENING_STORY_ONLY=1 FREE_OPENING_HTML="$RUNNER_TEMP/opening-original.html" node scripts/dot-wait-opening-check.cjs
+          FREE_OPENING_SHOTS="$RUNNER_TEMP/junsei-life-opening" node scripts/dot-wait-opening-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-combined-life-opening
+          path: ${{ runner.temp }}/junsei-life-opening/
+          if-no-files-found: warn
+          retention-days: 14
