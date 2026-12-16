@@ -1,0 +1,46 @@
+name: Confirm and assemble Shiogane after the Free-life update
+on:
+  push:
+    branches: [dot/junsei-shiogane-after-life-proof]
+    paths: [.dot-shiogane-after-life]
+permissions:
+  contents: write
+jobs:
+  exact-candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = a7d5ddbd6bd8799d3c7bd4b442e602019ab7f4a0
+          cp index.html "$RUNNER_TEMP/shiogane-before.html"
+          node scripts/checker.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 441587d2ad876f557340325559aefee528759139
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: SHIO_BASELINE="$RUNNER_TEMP/shiogane-before.html" SHIO_SHOTS="$RUNNER_TEMP/shiogane-shots" node scripts/shiogane-name-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-shiogane-exact-preview
+          path: ${{ runner.temp }}/shiogane-shots/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Save the verified HTML twins only on the diagnostics branch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = dot/junsei-shiogane-after-life-proof
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html
+          git diff --cached --quiet && exit 0
+          git commit -m 'Assemble exact verified Shiogane HTML'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
