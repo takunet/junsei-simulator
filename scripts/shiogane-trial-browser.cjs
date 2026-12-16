@@ -1,0 +1,241 @@
+'use strict';
+// Exact bundled offline game, ordinary UI controls, fresh isolated profiles.
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const {createHash}=require('node:crypto');
+const live={ref:'fa12f40448a9f11026d0ffeb6237fc78e0668f7f',
+  blob:'469138223d63d2e188a917d23dea42eadc01c04c',
+  sha256:'632ab63ceaacaa60fac588a075a2af48a445cb89ca68fb2a93c0c0bffee57d4d'};
+const flags=new Map();
+for(let i=2;i<process.argv.length;i++){
+  const a=process.argv[i];assert.ok(['--before','--candidate','--candidate-blob','--output','--sizes','--verify-inputs'].includes(a)&&!flags.has(a));
+  const v=a==='--verify-inputs'?true:process.argv[++i];assert.ok(v&&(v===true||!v.startsWith('--')));flags.set(a,v);
+}
+function build(tag,file,want){
+  const body=fs.readFileSync(path.resolve(file));
+  const blob=createHash('sha1').update('blob '+body.length+'\0').update(body).digest('hex');
+  const sha256=createHash('sha256').update(body).digest('hex');
+  assert.match(want,/^[0-9a-f]{40}$/);assert.equal(blob,want,'Unexpected '+tag+' bundle');
+  if(tag==='before')assert.equal(sha256,live.sha256);
+  return {tag,blob,sha256,body};
+}
+const before=build('before',flags.get('--before')||path.join(__dirname,'fa12f404-live.html'),live.blob);
+const sets=[before];
+if(flags.has('--candidate')){
+  sets.push(build('candidate',flags.get('--candidate'),flags.get('--candidate-blob')||''));
+  assert.notEqual(sets[1].blob,before.blob,'Candidate must be distinct from baseline');
+}
+const widths=(flags.get('--sizes')||'390,1365').split(',').map(Number);
+assert.ok(widths.length===new Set(widths).size&&widths.every(w=>[320,390,1365].includes(w)));
+const out=path.resolve(flags.get('--output')||'bright-release-output'),origin='http://localhost/?mode=free';
+const stagingSelector='.gcTabBtn[data-tab="medal"]';
+const candidateEntryText=/潮鋼タワー.*お試し/;
+const descriptions={before:'Exact published fa12f404, old 潮鋼 only',candidate:'Integrated release build with independent trial where available'};
+const manifest={baseline:live,inputs:sets.map(({tag,blob,sha256})=>({tag,blob,sha256,flow:descriptions[tag]})),widths,results:[]};
+
+const readEconomy=p=>p.evaluate(()=>{
+  const s=__JUN_CORE.getSave(),r=s.rpg;
+  return {mode:__JUN_CORE.mode,wallet:s.walletYen,medals:r.medals??null,day:s.day,clock:s.clockMin,slot:r.timeSlot,hp:r.hp,
+    diary:r.diary?.length??0,townClock:__JUN_TOWN_CLOCK?.read(s)?.label??null};
+});
+const readSave=p=>p.evaluate(()=>{
+  const s=JSON.parse(JSON.stringify(__JUN_CORE.getSave()));
+  // The unchanged base automatically updates save timestamps during visits.
+  delete s.lastSavedAt;
+  return s;
+});
+const compare=(got,wanted,n)=>assert.deepEqual(got,wanted,n);
+const getBox=q=>q.evaluate(el=>{
+  const r=el.getBoundingClientRect(),p=el.closest('#subViewBody');
+  return {w:r.width,h:r.height,left:r.left,right:r.right,viewport:innerWidth,bodyWidth:p?.clientWidth??null,bodyScrollWidth:p?.scrollWidth??null,
+    backing:[el.width??null,el.height??null],label:el.getAttribute('aria-label')};
+});
+
+async function run(browser,w,b){
+  const touch=w<=390,h=touch?844:900;
+  const ctx=await browser.newContext({offline:true,serviceWorkers:'block',acceptDownloads:false,
+    viewport:{width:w,height:h},hasTouch:touch,deviceScaleFactor:1,locale:'ja-JP',
+    timezoneId:'Asia/Tokyo',reducedMotion:'reduce'});
+  const p=await ctx.newPage(),errors=[],network=[];
+  const r={tag:b.tag,blob:b.blob,width:w,height:h,touch,stage:'open',files:[],errors,network,state:{},layout:{},status:'failed'};
+  p.setDefaultTimeout(25000);
+  p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('renderer crash'));
+  try{
+    let served=false;
+    await ctx.route('**/*',route=>{
+      const q=route.request(),url=q.url();
+      if(!served&&url===origin&&q.isNavigationRequest()){
+        served=true;return route.fulfill({body:b.body,contentType:'text/html; charset=utf-8'});
+      }
+      if(/^https?:/.test(url))network.push(url);
+      return route.abort();
+    });
+    const q=s=>p.locator(s),hit=x=>(typeof x==='string'?q(x):x)[touch?'tap':'click']();
+    const visible=async x=>(typeof x==='string'?q(x):x).waitFor({state:'visible'});
+    const center=async()=>{await hit('#navWarpBtn');await hit('#locCenter');await visible('#centerCanvas');};
+    const close=async()=>{await hit('#subViewBackBtn');await q('#rpgSubView.open').waitFor({state:'detached'});};
+    const shot=async (name,selector=null)=>{
+      const f=b.tag+'-'+w+'-'+name+'.png',opts={path:path.join(out,f),animations:'disabled',caret:'hide',scale:'css'};
+      if(selector)await q(selector).screenshot(opts);else await p.screenshot(opts);
+      r.files.push(f);
+    };
+    await p.goto(origin,{waitUntil:'domcontentloaded',timeout:90000});
+    await p.evaluate(()=>document.fonts.ready.then(()=>true));
+    r.stage='first morning by ordinary controls';
+    await hit('#titleNewGameBtn');await visible('#wakeUpSkipBtn');await hit('#wakeUpStartBtn');
+    await hit('#leaveRoomToTownBtn');await q('#rpgSubView.open').waitFor({state:'detached'});
+    const initial=await readEconomy(p);r.state.initial=initial;
+    compare([initial.mode,initial.day,initial.clock,initial.townClock,initial.slot,initial.wallet,initial.hp],
+      ['free',1,540,'09:00',0,30000,82]);
+    r.stage='old Shiogane enter, controls, idle frame';
+    await center();
+    const old=await readEconomy(p);r.state.oldEntry=old;
+    assert.equal(old.wallet,30000);assert.equal(old.medals,100);
+    assert.equal(await q('#centerCanvas').getAttribute('aria-label'),'潮鋼 メダルプッシャー');
+    assert.equal(await q(stagingSelector).getAttribute('aria-pressed'),'true');
+    for(const id of ['#gcMedals','#gcWallet','#gcDrop','#gcAim','#gcAimCenter','#gcBuy','#gcCash'])await visible(id);
+    const rule=q('#rpgSubView summary').filter({hasText:'潮鋼（しおがね）'});
+    await visible(rule);
+    r.layout.old=await getBox(q('#centerCanvas'));
+    assert.ok(r.layout.old.w>=250&&r.layout.old.h>=195&&r.layout.old.right<=w+.5);
+    assert.ok(r.layout.old.bodyWidth>=r.layout.old.bodyScrollWidth-1);
+    await shot('old-cabinet','#centerCanvas');
+    await q('#gcDrop').scrollIntoViewIfNeeded();await shot('old-controls');
+    const aim=q('#gcAim');assert.equal(await aim.inputValue(),'180');
+    await aim[touch?'tap':'click']({position:{x:28,y:20}});
+    assert.notEqual(await aim.inputValue(),'180','Old physical aim input still works');
+    await hit('#gcAimCenter');assert.equal(await aim.inputValue(),'180');
+    const coreSave=await readSave(p);compare(await readEconomy(p),old,'aim is not a wager');
+    const trial=q('#gcShioganeTrial');
+    if(b.tag==='before'){
+      assert.equal(await trial.count(),0,'Independent trial is absent in the pinned live release');
+      assert.equal(await p.getByRole('button',{name:candidateEntryText}).count(),0);
+    }else{
+      r.stage='new independent Shiogane trial';
+      await runTrial({p,q,hit,visible,shot,trial,r,base:old,coreSave,center,close});
+    }
+    r.stage='return to street with no charged operation';
+    await close();
+    r.state.after=await readEconomy(p);compare(r.state.after,old,'No exposure to game-centre wallet/medals/time/HP effects');
+    compare(await readSave(p),coreSave,'No changed gameplay save fields (excluding automatic timestamp)');
+    compare(errors,[]);compare(network,[]);r.status='passed';
+  }catch(e){
+    r.error=e.stack||String(e);process.exitCode=1;
+    const f=b.tag+'-'+w+'-failed.png';
+    try{await p.screenshot({path:path.join(out,f),timeout:5000});r.files.push(f);}catch(_){}
+  }finally{await ctx.close();}
+  return r;
+}
+async function runTrial({p,q,hit,visible,shot,trial,r,base,coreSave,center,close}){
+  assert.equal(await trial.count(),1,'Single separate Shiogane trial entry');
+  await visible(trial);assert.match(await trial.innerText(),candidateEntryText);
+  const controls={panel:'#shioganeTrialPanel',canvas:'#shioganeTrialCanvas',insert:'#shioganeTrialInsert',
+    remaining:'#shioganeTrialRemaining',collected:'#shioganeTrialCollected',status:'#shioganeTrialStatus',
+    back:'#shioganeTrialBack',left:'#shioganeTrialAim button[data-lane="left"]',
+    center:'#shioganeTrialAim button[data-lane="center"]',right:'#shioganeTrialAim button[data-lane="right"]'};
+  const count=async selector=>{
+    const label=(await q(selector).innerText()).replace(/[,，]/g,'');
+    const m=label.match(/[0-9]+/);assert.ok(m,'Missing trial count: '+label);return +m[0];
+  };
+  const clean=async label=>{
+    compare(await readEconomy(p),base,label);
+    compare(await readSave(p),coreSave,label+' (gameplay save other than automatic timestamp)');
+  };
+  const oldVisible=async()=>{
+    for(const id of ['#centerCanvas','#gcDrop','#gcBuy','#gcCash'])await visible(id);
+    assert.equal(await q(stagingSelector).getAttribute('aria-pressed'),'true');
+    assert.equal(await q('#centerCanvas').getAttribute('aria-label'),'潮鋼 メダルプッシャー');
+    assert.equal(await q(controls.panel).isVisible(),false);
+  };
+  let initialTrialStock;
+  const localTrial=async()=>{
+    await hit(trial);
+    for(const selector of Object.values(controls))await visible(selector);
+    // No controls for spending old medals or converting cash in trial mode.
+    for(const id of ['#gcDrop','#gcBuy','#gcCash']){
+      const target=q(id);
+      assert.ok(!await target.isVisible()||await target.isDisabled(),'Old economy control still live in trial: '+id);
+    }
+    const stock=await count(controls.remaining);
+    assert.ok(Number.isInteger(stock)&&stock>=2&&stock<=512,'Finite non-empty local trial stock');
+    if(initialTrialStock===undefined)initialTrialStock=stock;
+    else assert.equal(stock,initialTrialStock,'Every new visit has the same finite trial stock');
+    assert.equal(await count(controls.collected),0,'Trial counter resets on open');
+    assert.ok(await q(controls.insert).isEnabled());
+    await clean('Opening trial does not modify live economy or save');
+  };
+  await localTrial();
+  await p.waitForFunction(sel=>{
+    const c=document.querySelector(sel);
+    return c&&c.width>=200&&c.height>=185;
+  },controls.canvas);
+  r.layout.trial=await getBox(q(controls.canvas));
+  r.layout.trialPaint=await q(controls.canvas).evaluate(canvas=>{
+    const ctx=canvas.getContext('2d'), pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const colors=new Set();let min=255,max=0,opaque=0,visited=0;
+    for(let y=10;y<canvas.height-8;y+=12)for(let x=10;x<canvas.width-8;x+=12){
+      const at=4*(y*canvas.width+x),r=pixels[at],g=pixels[at+1],b=pixels[at+2],a=pixels[at+3];
+      visited++;if(a<230)continue;
+      opaque++;colors.add((r>>3)*1024+(g>>3)*32+(b>>3));
+      const y1=.2126*r+.7152*g+.0722*b;min=Math.min(min,y1);max=Math.max(max,y1);
+    }
+    return {distinctColors:colors.size,lumaRange:max-min,opaque,visited};
+  });
+  assert.ok(r.layout.trialPaint.distinctColors>=12&&r.layout.trialPaint.lumaRange>=30&&
+    r.layout.trialPaint.opaque>=r.layout.trialPaint.visited*.5,'Trial canvas must actually paint the cabinet');
+  assert.ok(r.layout.trial.w>=240&&r.layout.trial.h>=185&&r.layout.trial.left>=-.5&&r.layout.trial.right<=r.width+.5);
+  assert.ok(r.layout.trial.bodyWidth>=r.layout.trial.bodyScrollWidth-1,'No horizontal trial overflow');
+  const keyBoxes={};
+  for(const k of ['insert','left','center','right','back']){
+    const box=await getBox(q(controls[k]));keyBoxes[k]=box;
+    assert.ok(box.w>=38&&box.h>=43.5&&box.left>=-.5&&box.right<=r.width+.5,'Unusable or clipped touch target: '+k);
+    assert.ok(await q(controls[k]).isEnabled(),'Visible trial control is disabled: '+k);
+  }
+  r.layout.trialControls=keyBoxes;
+  await shot('trial-cabinet-idle',controls.canvas);
+  r.stage='trial actual aim + single insertion';
+  await hit(controls.left);
+  assert.equal(await q(controls.left).getAttribute('aria-pressed'),'true');
+  await hit(controls.center);
+  assert.equal(await q(controls.center).getAttribute('aria-pressed'),'true');
+  await hit(controls.insert);
+  await p.waitForFunction(({sel,left})=>{
+    const text=document.querySelector(sel)?.textContent?.replace(/[,，]/g,'')||'';
+    return Number(text.match(/[0-9]+/)?.[0])===left;
+  },{sel:controls.remaining,left:initialTrialStock-1});
+  await p.waitForFunction(sel=>document.querySelector(sel)?.textContent?.includes('1枚投入しました'),controls.status);
+  // Catch a duplicate synthetic click or a delayed second debit without
+  // requiring any particular award from a single demo coin.
+  await p.waitForTimeout(400);
+  r.state.trialAfterInsert={remaining:await count(controls.remaining),collected:await count(controls.collected),
+    status:(await q(controls.status).innerText()).trim()};
+  assert.equal(r.state.trialAfterInsert.remaining,initialTrialStock-1);assert.ok(r.state.trialAfterInsert.collected>=0);
+  await clean('Trial insert changes demo tokens only');
+  await shot('trial-cabinet-after-one',controls.canvas);
+  await q(controls.insert).scrollIntoViewIfNeeded();await shot('trial-controls');
+  r.stage='trial back to old, reopen fresh, close through existing header';
+  await hit(controls.back);await oldVisible();
+  await clean('Quit trial returns to the unchanged old table');
+  assert.equal(await q('#gcAim').inputValue(),'180');
+  await localTrial();
+  r.state.trialReopen={remaining:await count(controls.remaining),collected:await count(controls.collected)};
+  await close();
+  await clean('Header exits trial to street without playing the old cabinet');
+  await center();await oldVisible();
+  await clean('Reenter game center preserves old economy');
+}
+
+(async()=>{
+  if(flags.has('--verify-inputs')){console.log(JSON.stringify({...manifest,browser:'not started'}));return;}
+  fs.mkdirSync(out,{recursive:true});assert.equal(fs.readdirSync(out).length,0,'Use an empty output directory');
+  const {chromium}=require('playwright');
+  const fallback=process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,
+    ignoreDefaultArgs:['--disable-dev-shm-usage']}:{};
+  const br=await chromium.launch({headless:true,args:['--enable-unsafe-swiftshader','--no-sandbox'],...fallback});
+  manifest.browserVersion=br.version();
+  try{
+    for(const w of widths)for(const b of sets){
+      const r=await run(br,w,b);manifest.results.push(r);console.log(JSON.stringify(r));
+      fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+    }
+  }finally{await br.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

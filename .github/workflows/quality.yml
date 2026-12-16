@@ -390,3 +390,44 @@ jobs:
           path: ${{ runner.temp }}/apartment-visual-shots/
           retention-days: 14
           if-no-files-found: warn
+
+  shiogane-trial-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        viewport: [320, 390, 1365]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify that the exact checked-in bundles rebuild
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          git diff --exit-code -- index.html junsei-simulator.html
+          node scripts/shiogane-pusher-flow.cjs
+          node scripts/shiogane-physical-tower.cjs
+          node scripts/shiogane-build-clearance.cjs
+          node scripts/shiogane-checker-burst.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Enter the old and new cabinets with ordinary controls offline
+        env:
+          TEST_WIDTH: ${{ matrix.viewport }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin fa12f40448a9f11026d0ffeb6237fc78e0668f7f
+          old="$RUNNER_TEMP/shiogane-before.html"
+          git show fa12f40448a9f11026d0ffeb6237fc78e0668f7f:index.html > "$old"
+          node scripts/shiogane-trial-browser.cjs --before "$old" --candidate index.html --candidate-blob "$(git rev-parse HEAD:index.html)" --sizes "$TEST_WIDTH" --output "$RUNNER_TEMP/shiogane-trial-evidence"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-trial-${{ matrix.viewport }}
+          path: ${{ runner.temp }}/shiogane-trial-evidence
+          retention-days: 14
+          if-no-files-found: warn
