@@ -46,10 +46,10 @@ async function test(browser,width,height,touch){
     return {same,field:[rr.width,rr.height],fg:[.17,.50,.83].map(alpha),hit:[.17,.50,.83].map(hit),
       css:getComputedStyle(el).backgroundColor,shot:el.dataset.towerShot,opaqueBack:getComputedStyle(back).pointerEvents==='none'};
   });
-  assertion.equal(fixed.same,true);assert.equal(fixed.shot,'headOn');
+  assertion.equal(fixed.same,true);assertion.equal(fixed.shot,'headOn');
   assertion.match(fixed.css,/rgba\(0, 0, 0, 0\)|transparent/);
   assertion.equal(fixed.opaqueBack,true);
-  assertion.deepEqual(fixed.fg,[0,0,0]);assert.deepEqual(fixed.hit,[true,true,true]);
+  assertion.deepEqual(fixed.fg,[0,0,0]);assertion.deepEqual(fixed.hit,[true,true,true]);
   const x=b.x+b.width*.84,y=b.y+b.height*.33;
   if(touch)await p.touchscreen.tap(x,y);else await p.mouse.click(x,y);
   assertion.equal(await q('right').getAttribute('aria-pressed'),'true');
