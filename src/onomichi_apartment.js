@@ -1267,6 +1267,45 @@
     return mode==='free'&&(!property||property.id==='original')&&!preview&&!view&&slot===0&&weatherKey==='clear';
   }
 
+  const detailTarget=[-.32,.82,-1.15];
+  const detailBounds=[
+    ...[-1.34,1.34].flatMap(x=>[.25,2.15].map(y=>[x,y,-1.93])),
+    ...[-1.75,-.71].flatMap(x=>[.18,.90].flatMap(y=>[-1.53,.35].map(z=>[x,y,z])))
+  ];
+  function windowBeddingCamera(w,h,yaw,pitch,detailZoom=1) {
+    const aspect=w/h, axes=camera(detailTarget,yaw,pitch,1,aspect);
+    // Fit the actual window and bedding (including a resting character).
+    // Leave room for the 44px camera controls above and below the picture.
+    const maxX=max(.24,1-34/w), maxY=max(.24,1-116/h);
+    let distance=1.8;
+    for(const vertex of detailBounds){
+      const delta=sub(vertex,detailTarget), ahead=dot(delta,axes.back);
+      distance=max(distance,ahead+.22,
+        ahead+abs(dot(delta,axes.right))*axes.f/(maxX*aspect),
+        ahead+abs(dot(delta,axes.up))*axes.f/maxY);
+    }
+    return camera(detailTarget,yaw,pitch,distance*detailZoom,aspect);
+  }
+  function allowWindowBeddingFrame(mode,property,preview) {
+    return mode==='free'&&!preview&&(!property||property.id==='original');
+  }
+  function windowBeddingView() {
+    let active=false, zoom=1, key, cached;
+    return {
+      get active(){return active},
+      toggle(){active=!active;zoom=1},
+      reset(){active=false;zoom=1},
+      zoomBy(factor){zoom=clamp(zoom*factor,.86,1.40)},
+      get(w,h,yaw,pitch){
+        const next=[w,h,yaw,pitch,zoom];
+        if(!key||next.some((v,i)=>v!==key[i])){
+          key=next;cached=windowBeddingCamera(w,h,yaw,pitch,zoom);
+        }
+        return cached;
+      }
+    };
+  }
+
   function mount(host,{read,onAction,snapshot,property,preview=false,onExit}={}) {
     if(!host||typeof read!=='function')return null;
     const doc=host.ownerDocument;
@@ -1274,6 +1313,7 @@
       try{property=window.__JUN_HOUSING?.current?.(read())||null;}catch(_){}
     }
     const home=roomInfo(property);
+    const detailView=allowWindowBeddingFrame(window.__JUN_CORE?.mode,property,preview)?windowBeddingView():null;
     let fixtures=installed(read(),preview),furnitureKey='';
     const usable=(x,z)=>homeWalk(home,fixtures,x,z);
     const points=homeSpots(home,usable,preview);
@@ -1287,6 +1327,7 @@
       <div class="apt-stage"><canvas class="apt-canvas" aria-label="六畳一間の3D室内。床をタップして移動。ドラッグで見回す。キーボードは矢印かWASDで移動。" tabindex="0"></canvas>
         <div class="apt-markers" aria-label="部屋の場所"></div>
         <button class="apt-over apt-backview" type="button" hidden>↶ 部屋を見渡す</button>
+        ${detailView?'<button class="apt-over apt-room-detail" type="button" data-apt="room-detail" aria-label="窓・布団に寄る" title="窓と布団に寄る">窓・布団</button>':''}
         <div class="apt-over apt-controls" aria-label="カメラ">
           <button type="button" data-apt="left" aria-label="左に回す">↶</button><button type="button" data-apt="right" aria-label="右に回す">↷</button>
           <button type="button" data-apt="closer" aria-label="近づく">＋</button><button type="button" data-apt="farther" aria-label="離れる">－</button>
@@ -1306,7 +1347,7 @@
       <p class="apt-fallback" hidden>この環境では3Dを表示できません。下のクイックメニューで、同じ暮らしの行動を選べます。</p>`;
     const $=sel=>host.querySelector(sel);
     const canvas=$('.apt-canvas'),stage=$('.apt-stage'),marks=$('.apt-markers'),note=$('.apt-note'),
-      back=$('.apt-backview'),items=$('.apt-items'),places=$('.apt-places');
+      back=$('.apt-backview'),detailButton=$('.apt-room-detail'),items=$('.apt-items'),places=$('.apt-places');
     const controller = new AbortController(), listen=(el,key,fn,opts={})=>el.addEventListener(key,fn,{signal:controller.signal,...opts});
     if(home){
       $('.apt-header small').textContent=home.kind.caption;
@@ -1419,17 +1460,29 @@
       const open=$('.apt-tools [data-apt="window"]');
       open.textContent=state.windowOpen?'窓を閉める':'窓を開ける';open.setAttribute('aria-pressed',String(state.windowOpen));
       back.hidden=!state.view;
-      const focus=state.view&&marks.contains(document.activeElement);
+      if(detailButton){
+        detailButton.hidden=state.view;
+        detailButton.textContent=detailView.active?'全景':'窓・布団';
+        detailButton.setAttribute('aria-label',detailView.active?'全景に戻す':'窓・布団に寄る');
+        detailButton.title=detailView.active?'部屋全体に戻す':'窓と布団に寄る';
+      }
+      const focus=state.view&&(marks.contains(doc.activeElement)||(detailButton&&doc.activeElement===detailButton));
       marks.hidden=state.view;
       if(focus)back.focus({preventScroll:true});
       dirty=true;kick();
     }
+    const zoomRoom=(factor,divisor=1)=>{
+      if(detailView?.active&&!state.view)detailView.zoomBy(factor/divisor);
+      else state.zoom=clamp(state.zoom*factor/divisor,.62,1.77);
+    };
     listen(host,'click',(e)=>{
       const id=e.target.closest('[data-apt]')?.dataset.apt;
       if(!id)return;
       if(id==='left'||id==='right')state.yaw+=(id==='left'?-.47:.47);
-      if(id==='closer'||id==='farther')state.zoom=clamp(state.zoom*(id==='closer'?.86:1.16),.62,1.77);
+      if(id==='closer'||id==='farther')zoomRoom(id==='closer'?.86:1.16);
+      if(id==='room-detail'&&!state.view)detailView?.toggle();
       if(id==='reset'){
+        detailView?.reset();
         Object.assign(state,{yaw:startYaw,pitch:.90,zoom:1,view:false});
       }
       if(id==='cut')state.cut=!state.cut;
@@ -1462,7 +1515,7 @@
       const other=[...pointers.values()].find(o=>o!==p);
       if(other){
         const old=hypot(p.x-other.x,p.y-other.y),cur=hypot(e.clientX-other.x,e.clientY-other.y);
-        if(old>0&&cur>0)state.zoom=clamp(state.zoom*old/cur,.62,1.77);
+        if(old>0&&cur>0)zoomRoom(old,cur);
         p.drag=other.drag=true;
       } else if(p.drag||hypot(e.clientX-p.ox,e.clientY-p.oy)>6) {
         if(!state.view) {
@@ -1480,7 +1533,7 @@
     });
     listen(canvas,'pointercancel',(e)=>pointers.delete(e.pointerId));
     listen(canvas,'wheel',(e)=>{
-      e.preventDefault();state.zoom=clamp(state.zoom*Math.exp(clamp(e.deltaY,-100,100)*.003),.62,1.77);dirty=true;kick();
+      e.preventDefault();zoomRoom(Math.exp(clamp(e.deltaY,-100,100)*.003));dirty=true;kick();
     },{passive:false});
     const dirs=new Map([['ArrowUp',[0,-1]],['ArrowDown',[0,1]],['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],
       ['w',[0,-1]],['s',[0,1]],['a',[-1,0]],['d',[1,0]]]);
@@ -1540,7 +1593,7 @@
       if(key!==furnitureKey){
         gfx.furnish(geometryOf(list));fixtures=list;furnitureKey=key;
       }
-      if(!state.view&&state.zoom===1){
+      if(!state.view&&!detailView?.active&&state.zoom===1){
         // Fit the cutaway on narrow screens, allowing fingertips the space
         // to reach even the frontmost marker without panning.
         const envelope=home?[[home.x0,0,home.z1],[home.x1,0,home.z1],[home.x0,home.high,home.z0],[home.x1,home.high,home.z0]]:
@@ -1556,6 +1609,7 @@
       }
       view=state.view?(home?camera([home.middle,.56,home.z0-4.78],-.02,.097,5.14*clamp(state.zoom,.92,1.15),aspect,.71):
         camera([-.53,.25,-6.8],.04,.138,5.69*clamp(state.zoom,.95,1.10),aspect,.69)):
+        detailView?.active?detailView.get(w,h,yaw,pitch):
         camera(focus,yaw,pitch,dist*state.zoom,aspect);
       const buff=[];
       const time=chill?0:t;
