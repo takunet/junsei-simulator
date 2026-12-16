@@ -1,0 +1,37 @@
+name: Capture exact Junsei visual baseline
+on:
+  push:
+    branches: [dot/junsei-visual-baseline-20261216]
+    paths: [.dot-visual-baseline]
+permissions:
+  contents: read
+jobs:
+  captures:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Prepare Chromium and the exact published build
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          git fetch --no-tags --depth=1 origin ef63499f7785d34fe878ab773751604e8c9e1146
+          mkdir -p "$RUNNER_TEMP/visual-baseline"
+          git show ef63499f7785d34fe878ab773751604e8c9e1146:index.html > "$RUNNER_TEMP/visual-baseline/base.html"
+          test "$(git hash-object "$RUNNER_TEMP/visual-baseline/base.html")" = 49a6f6da805c6a85db63f9a3b73782fb7c48a24f
+      - name: Capture the same-size mobile and desktop scenes in fresh isolated contexts
+        run: |
+          node scripts/junsei-visual-audit.cjs --base "$RUNNER_TEMP/visual-baseline/base.html" --base-blob 49a6f6da805c6a85db63f9a3b73782fb7c48a24f --output "$RUNNER_TEMP/visual-baseline/screens"
+      - name: Preserve screenshots and capture manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junsei-ef63499-visual-baseline
+          path: ${{ runner.temp }}/visual-baseline/screens/
+          retention-days: 14
+          if-no-files-found: warn
