@@ -276,3 +276,26 @@ jobs:
         run: |
           node scripts/onomichi-roof-smoke.cjs
           ROOF_WIDTH=320 ROOF_REDUCED=1 node scripts/onomichi-roof-smoke.cjs
+
+  free-life-routine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node src/build.js
+      - name: Retrieve the verified pre-change cooking build
+        run: |
+          git fetch --no-tags --depth=1 origin 30dd9d1e84eb22237b30cfbeacf55d3152de38f2
+          git show FETCH_HEAD:index.html > "$RUNNER_TEMP/cooking-before.html"
+          test "$(git hash-object "$RUNNER_TEMP/cooking-before.html")" = c91a08a62c2c06a18781672cdd71f8b77ea40372
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Work reservations, home return, breakfast and dinner
+        run: |
+          node scripts/onomichi-career-wait.cjs
+          node scripts/home-morning-return.cjs
+          COOK_LEGACY_HTML="$RUNNER_TEMP/cooking-before.html" node scripts/onomichi-cook-windows-entry.cjs
