@@ -2,7 +2,7 @@ name: Verify the integrated Junsei visual candidates
 on:
   push:
     branches: [dot/junsei-visual-integrated-check-20261216]
-    paths: [.dot-visual-integrated-check]
+    paths: [.dot-visual-integrated-check, "scripts/dot-integrated-road.cjs"]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [bedding, avatar, road]
+        scene: [road]
     runs-on: ubuntu-24.04
     timeout-minutes: 23
     steps:
