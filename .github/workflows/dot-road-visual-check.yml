@@ -2,7 +2,7 @@ name: Compare Junsei Onomichi road repairs in the actual game
 on:
   push:
     branches: [dot/junsei-road-visual-check-20261216]
-    paths: [.dot-road-visual-check]
+    paths: [.dot-road-visual-check, "scripts/dot-road-capture.cjs"]
 permissions:
   contents: read
 jobs:

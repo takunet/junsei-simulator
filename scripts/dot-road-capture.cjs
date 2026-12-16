@@ -51,8 +51,80 @@ const builds=['base','candidate'].map(load);
 assert.notEqual(builds[0].blob,builds[1].blob,'Before and after must be distinct HTML');
 const inputs=builds.map(({bytes,...summary})=>summary);
 const ready={inputs,profiles,conditions,places:PLACES};
+// These functions are passed to Playwright by value and have no module-scope dependencies.
+function installCaptureDriver() {
+  const nativeRaf=window.requestAnimationFrame.bind(window);
+  const driver={
+    frames:0, paused:false, time:null, view:null,
+    prepare(wx,save) {
+      // No alias with live saveData: saving during this scenario must still write 09:00.
+      const view=structuredClone(save);
+      view.day=wx.day;
+      view.rpg.timeSlot=wx.slot;
+      view.rpg.townClockAt=(wx.day-1)*1440+wx.sinceWake;
+      this.view=view;
+    },
+    withView(callback) {
+      if(!this.view)return callback();
+      const core=window.__JUN_CORE, liveGetter=core.getSave, view=this.view;
+      core.getSave=()=>view;
+      // Only synchronous rendering can access the scene date. No timers, event-loop wait,
+      // saveData replacement, storage interception or writes through the fixture.
+      try{return callback();}
+      finally{core.getSave=liveGetter;}
+    }
+  };
+  window.__roadCaptureDriver=driver;
+  const frames=new WeakMap();
+  window.requestAnimationFrame=callback=>{
+    if(!frames.has(callback))frames.set(callback,callback.name==='loop'&&
+      Function.prototype.toString.call(callback).includes('townRenderer.render(dt, now)'));
+    if(!frames.get(callback))return nativeRaf(callback);
+    return nativeRaf(now=>{
+      driver.time=driver.time===null?now:driver.time+(driver.paused?0:1000/60);
+      driver.frames++;
+      driver.withView(()=>callback(driver.time));
+    });
+  };
+}
+function verifyDriverWithoutBrowser() {
+  const pending=[];
+  const save={day:1,walletYen:30000,rpg:{timeSlot:0,townClockAt:0}};
+  let persisted=null;
+  const core={getSave:()=>save,persist:()=>{persisted=JSON.parse(JSON.stringify(save));}};
+  const window={__JUN_CORE:core,requestAnimationFrame:callback=>pending.push(callback)};
+  const context=require('node:vm').createContext({window,structuredClone});
+  require('node:vm').runInContext('('+installCaptureDriver.toString()+')()',context);
+  const d=window.__roadCaptureDriver, originalGetter=core.getSave;
+  d.prepare({day:49,slot:3,sinceWake:720},save);
+  assert.equal(d.view.day,49);
+  assert.equal(d.view.rpg.townClockAt,69840);
+  assert.notEqual(d.view,save);
+  assert.notEqual(d.view.rpg,save.rpg);
+  const townRenderer={render:(_dt,now)=>{
+    assert.equal(now,100);
+    assert.equal(core.getSave().day,49);
+    assert.equal(core.getSave().rpg.timeSlot,3);
+    core.persist(); // Models the real lexical save path even when the renderer owns getSave.
+  }};
+  const loop=now=>{const dt=0;townRenderer.render(dt, now);};
+  window.requestAnimationFrame(loop);
+  pending.shift()(100);
+  assert.equal(d.frames,1);
+  assert.equal(core.getSave,originalGetter);
+  window.requestAnimationFrame(now=>{
+    assert.equal(now,117);
+    assert.equal(core.getSave().day,1);
+  });
+  pending.shift()(117);
+  assert.throws(()=>d.withView(()=>{throw new Error('render exception');}),/render exception/);
+  assert.equal(core.getSave,originalGetter);
+  assert.deepEqual(persisted,save);
+}
+
 if(opts['verify-inputs']) {
-  console.log(JSON.stringify({...ready,browser:'not started'},null,2));
+  verifyDriverWithoutBrowser();
+  console.log(JSON.stringify({...ready,captureDriver:'isolated view verified',browser:'not started'},null,2));
   process.exit(0);
 }
 
@@ -75,25 +147,8 @@ async function open(browser, build, profile, fixture, result, work) {
       result.blocked.push(request.url());
       return route.abort();
     });
-    // Fixture contexts only. Drive just the actual stock town frame loop at 60 Hz,
-    // independent of hosted software GL timing, and then pause its scenery on command.
-    // Ordinary verification below has no init script and changes no state directly.
-    if(fixture) await context.addInitScript(()=>{
-      const nativeRaf=window.requestAnimationFrame.bind(window);
-      const driver={frames:0,paused:false,time:null};
-      window.__roadCaptureDriver=driver;
-      const frames=new WeakMap();
-      window.requestAnimationFrame=callback=>{
-        if(!frames.has(callback)) frames.set(callback,callback.name==='loop'&&
-          Function.prototype.toString.call(callback).includes('townRenderer.render(dt, now)'));
-        if(!frames.get(callback))return nativeRaf(callback);
-        return nativeRaf(now=>{
-          driver.time=driver.time===null?now:driver.time+(driver.paused?0:1000/60);
-          driver.frames++;
-          callback(driver.time);
-        });
-      };
-    });
+    // No init script, renderer override, storage inspection or seeding in an ordinary run.
+    if(fixture)await context.addInitScript(installCaptureDriver);
     page.setDefaultTimeout(24000);
     page.on('pageerror',e=>result.errors.push(e.message));
     page.on('crash',()=>result.errors.push('page crashed'));
@@ -175,7 +230,7 @@ async function normal({page,context,hit,visible,close},profile,result) {
   result.normal={begin,afterWalk,atQuay,atHome,input:profile==='mobile'?'real touch joystick':'arrow key plus wheel'};
 }
 const rendered=page=>page.evaluate(()=>{
-  const s=window.__JUN_CORE.getSave(),t=window.__JUN_3D.getTownState();
+  const s=window.__roadCaptureDriver.view,t=window.__JUN_3D.getTownState();
   const c=document.querySelector('#town3dCanvas'),r=c.getBoundingClientRect();
   return {day:s.day,slot:t.timeSlot,clock:window.__JUN_TOWN_CLOCK.read(s).label,
     cabinetClock:s.clockMin,wallet:s.walletYen,season:t.season,weather:c.dataset.townWeather,
@@ -185,22 +240,25 @@ const rendered=page=>page.evaluate(()=>{
 });
 async function capture({page,close},condition,result,dir) {
   const wx=CONDITIONS[condition];
-  const storage=()=>page.evaluate(()=>JSON.stringify(Object.keys(localStorage).sort().map(k=>[k,localStorage.getItem(k)])));
-  const initialStorage=await storage();
-  // Only the in-memory save of this fresh offline screenshot context gets a date.
-  // Seed while the starting home panel is open so ordinary close renders matching HUD.
-  await page.evaluate(wx=>{
-    const s=window.__JUN_CORE.getSave();
+  await close(); // Real UI takes us outside; the true save stays at DAY 1 / 09:00.
+  const trueClock=await page.evaluate(wx=>{
+    const core=window.__JUN_CORE, live=core.getSave(), driver=window.__roadCaptureDriver;
     const calendar=window.__JUN_LIFE_CALENDAR.weather(wx.day);
     if(calendar.id!==wx.weather)throw new Error('Unexpected fixture weather: '+calendar.id);
-    s.day=wx.day;
-    s.rpg.timeSlot=wx.slot;
-    s.rpg.townClockAt=(wx.day-1)*1440+wx.sinceWake;
+    driver.prepare(wx,live);
+    driver.withView(()=>window.__JUN_RPG.renderHub()); // Stock HUD, using the same isolated view.
+    if(core.getSave()!==live)throw new Error('Fixture replaced live save');
+    const clock=window.__JUN_TOWN_CLOCK.read(live);
+    return [clock.day,clock.slot,clock.label,clock.stamp,live.clockMin];
   },wx);
-  await close();
-  await page.waitForFunction(()=>window.__roadCaptureDriver.frames>=3);
+  assert.deepEqual(trueClock,[1,0,'09:00',0,540],'camera fixture modified the live timeline');
+  await page.waitForFunction(wx=>{
+    const t=window.__JUN_3D.getTownState();
+    const c=document.querySelector('#town3dCanvas');
+    return window.__roadCaptureDriver.frames>=3&&t.timeSlot===wx.slot&&c.dataset.townWeather===wx.weather;
+  },wx);
   const hud=await page.locator('#rpgDayBadge').textContent();
-  assert.ok(hud.includes(wx.clock),'Town time badge did not update: '+hud);
+  assert.ok(hud.includes('DAY '+wx.day+'　')&&hud.includes(wx.clock),'Fixture HUD did not update: '+hud);
   await page.evaluate(()=>{window.__roadCaptureDriver.paused=true;});
   for(const [name,p] of Object.entries(PLACES)){
     const frame=await page.evaluate(({x,z,yaw,zoom,heading})=>{
@@ -225,8 +283,43 @@ async function capture({page,close},condition,result,dir) {
     assert.deepEqual(await rendered(page),state,'scene moved during a comparison capture');
     result.screens.push({name,file,state,sha256:createHash('sha256').update(fs.readFileSync(file)).digest('hex')});
   }
-  // Check without ever including storage values in diagnostics or the manifest.
-  assert.ok((await storage())===initialStorage,'fixture comparison must not write localStorage');
+  // Deliberately exercise the same normal autosave while the fixture is armed.
+  // It may update bookkeeping timestamps; it must never serialize the scene clock.
+  assert.equal(await page.evaluate(()=>window.__JUN_CORE.persist(false)),true,'normal persistence unavailable');
+  const proof=await page.evaluate(async()=>{
+    const key='junchan_gamble_rpg_v7::free_life_v1', backup=key+'::backup';
+    const prefix='__JUN_PROFILES_V1__:';
+    const clockOf=save=>{
+      if(!save)return null;
+      const c=window.__JUN_TOWN_CLOCK.read(save);
+      return c?[c.day,c.slot,c.label,c.stamp,save.clockMin]:null;
+    };
+    const fromJson=raw=>raw==null?null:clockOf(JSON.parse(raw));
+    const fromStorage=store=>[key,backup].map(k=>fromJson(store.getItem(k)));
+    const windowSaves=window.name.startsWith(prefix)?JSON.parse(window.name.slice(prefix.length)).free:null;
+    // Chrome's existing save database is read-only here, without creating another store.
+    const idb=await new Promise((resolve,reject)=>{
+      const op=indexedDB.open('JunchanAutoSaveDB',1);
+      op.onupgradeneeded=()=>op.transaction.abort();
+      op.onerror=()=>reject(Error('Unable to inspect the autosave database'));
+      op.onblocked=()=>reject(Error('Autosave database is blocked'));
+      op.onsuccess=()=>{
+        const db=op.result, tx=db.transaction('saves','readonly'), store=tx.objectStore('saves');
+        const requests=[store.get(key),store.get(backup)];
+        tx.onabort=tx.onerror=()=>{db.close();reject(Error('Autosave transaction read failed'));};
+        tx.oncomplete=()=>{db.close();try{resolve(requests.map(req=>fromJson(req.result)));}catch(e){reject(e);}};
+      };
+    });
+    return {live:clockOf(window.__JUN_CORE.getSave()),local:fromStorage(localStorage),
+      session:fromStorage(sessionStorage),windowName:windowSaves?[fromJson(windowSaves.latest),fromJson(windowSaves.backup)]:[],idb};
+  });
+  assert.deepEqual(proof.live,trueClock,'live save date advanced during visual capture');
+  for(const [medium,clocks] of Object.entries(proof)){
+    if(medium==='live')continue;
+    assert.deepEqual(clocks[0],trueClock,'Primary autosave must use the live clock: '+medium);
+    if(clocks[1]!=null)assert.deepEqual(clocks[1],trueClock,'Backup autosave must use the live clock: '+medium);
+  }
+  result.saveProof={clock:proof.live,media:Object.keys(proof).filter(k=>k!=='live')};
 }
 
 async function main() {
@@ -235,7 +328,7 @@ async function main() {
   fs.mkdirSync(output,{recursive:true});
   assert.deepEqual(fs.readdirSync(output),[],'Output must be empty; no overwriting visual evidence');
   const manifest={...ready,scope:SCOPE,scenario:CONDITIONS,startedAt:new Date().toISOString(),
-    note:'normal uses only UI; capture uses synthetic in-memory date and camera in separate offline contexts',
+    note:'normal uses only UI; capture uses a cloned date for rendering while real autosaves still write 09:00',
     runs:[],comparisons:[]};
   const write=()=>fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
   const record=async(browser,build,profile,condition)=>{
