@@ -1,0 +1,108 @@
+diff --git a/src/engine_3d.js b/src/engine_3d.js
+index 627a6f2..c2a3ca7 100644
+--- a/src/engine_3d.js
++++ b/src/engine_3d.js
+@@ -676,6 +676,95 @@
+       }
+       box(3,118,250,6,'#201e28');box(4,119,248,1,'#cab8ad');
+     };
++    // One existing DOPAMINE tile: baked showroom depth, not a new light,
++    // mesh, asset or interactive machine. Keep the shared atlas RNG intact.
++    const arcadeFront=()=>{
++      const polygon=(fill,points)=>{
++        c.fillStyle=fill;c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
++        c.closePath();c.fill();
++      };
++      const oval=(x,y,rx,ry,fill)=>{
++        c.fillStyle=fill;c.beginPath();c.ellipse(x,y,rx,ry,0,0,Math.PI*2);c.fill();
++      };
++      const claw=(x,y,size,ink)=>{
++        c.save();c.translate(x,y);c.scale(size,size);
++        c.strokeStyle=ink;c.lineWidth=1.55;c.lineCap='round';c.lineJoin='round';
++        c.beginPath();c.moveTo(0,-11);c.lineTo(0,-4);
++        c.moveTo(-5,-3);c.lineTo(5,-3);
++        for(const side of [-1,1]){
++          c.moveTo(side*4,-2);c.quadraticCurveTo(side*10,4,side*3.8,7);
++        }
++        c.moveTo(0,0);c.lineTo(0,5);c.stroke();c.restore();
++      };
++      const prize=(x,y,s,body,ear)=>{
++        oval(x,y+1,s*.83,s*.62,body);
++        oval(x-s*.46,y-s*.47,s*.29,s*.49,ear);
++        oval(x+s*.46,y-s*.47,s*.29,s*.49,ear);
++        oval(x,y-s*.21,s*.75,s*.59,body);
++        oval(x-s*.242,y-s*.27,s*.084,s*.103,'#30343b');
++        oval(x+s*.242,y-s*.27,s*.084,s*.103,'#30343b');
++        oval(x,y+s*.035,s*.104,s*.075,'#534455');
++      };
++      const cabinet=(x,paint,edge,side,sign)=>{
++        c.save();c.translate(x,52);
++        oval(29,67,32,4,'#10151ac4');
++        polygon(side,[[3,4],[11,0],[56,1],[62,5],[62,61],[53,66],[3,65]]);
++        polygon(grad(3,61,edge,side),[[53,4],[62,5],[62,61],[53,66]]);
++        box(2,4,52,62,paint);
++        box(3,5,50,8,grad(5,8,'#ffe8ba','#c59872'));
++        label(sign,28,9,5.7,'#302a33',42);
++        box(7,15,42,34,grad(15,34,'#253e48','#6b7980'));
++        polygon('#94a2a4',[[7,45],[16,39],[41,39],[49,45],[49,49],[7,49]]);
++        polygon('#213642',[[7,15],[15,19],[15,39],[7,46]]);
++        polygon('#495c64',[[49,15],[41,19],[41,39],[49,46]]);
++        box(10,16,35,1.6,'#fcecc6'); box(12,19,32,1.5,'#71858d');
++        box(27,17,5,3.8,'#c6c5af');
++        claw(29.5,29,.66,'#fff0d4');
++        prize(20,42,6.2,'#e7c891','#ac8b62');
++        prize(38,42.5,6.7,'#83b7ab','#5a867f');
++        prize(29,44,5.7,'#e4a48e','#ae746f');
++        polygon('#a4dce43b',[[12,16],[18,16],[11,44],[8,44]]);
++        box(6,15,1,34,edge);box(49,15,1,34,edge);
++        polygon(edge,[[7,49],[48,49],[52,54],[4,54]]);
++        oval(17,52,2.5,1.4,'#f4e1b2');oval(17,49.6,1.8,1.9,'#492d3b');
++        oval(40,52.2,2.6,1.4,'#a7384e');
++        box(23,56,11,5,'#302c37');box(24,56,8,1,'#c8b5a2');
++        box(5,63,46,1,'#bf9a806d');
++        c.restore();
++      };
++      // Enamel on a flush sign. Both names sit above the old canopy's
++      // sightline, with the local nickname set as a smaller end label.
++      box(7,6,242,34,grad(6,34,'#6e3138','#3b252f'));
++      box(11,8,234,30,grad(8,30,'#5e2c39','#29252f'));
++      box(11,8,234,1,'#e6b887');box(11,37,234,1,'#b3836f');
++      box(11,9,1,28,'#aa7969');box(244,9,1,28,'#79535d');
++      for(const x of [16,240])for(const y of [12,34])oval(x,y,1.3,1.05,'#edc69a');
++      box(66,10,1,20,'#ba8667');
++      oval(44,18,11,9,'#1d2a38');
++      claw(44,19,.85,'#f5d6a5');
++      label('DOPAMINE',122,16,16.5,'#fff1d4',104);
++      box(180,11,1,13,'#aa7866');
++      c.font='bold 9.2px "Noto Sans CJK JP", "Yu Gothic", "Hiragino Kaku Gothic ProN", sans-serif';
++      c.fillStyle='#eecbb0';c.fillText('電脳横丁',211,16.5,43);
++
++      // Cabinets sit inside the two vitrines; keep the existing door and
++      // handles in the central opening. The last layer is street reflection.
++      for(const x of [4,165]){
++        box(x,44,87,79,'#211e26');
++        box(x+2,46,83,72,grad(46,72,'#656469','#2a3339'));
++        box(x+5,49,77,3,'#a58f78');
++        box(x+3,53,79,8,grad(53,8,'#23272f65','#25222b00'));
++      }
++      cabinet(15,'#496973','#99b2a9','#2a414e','MINATO');
++      cabinet(178,'#8c504e','#c78d75','#553843','KOMACHI');
++      for(const x of [4,165]){
++        box(x+2,46,83,70,grad(46,70,'#b7d6df15','#83b9d622'));
++        polygon('#dbedeb22',[[x+6,46],[x+12,46],[x+5,111],[x+2,111]]);
++        polygon('#d4e7e923',[[x+77,47],[x+82,47],[x+63,108],[x+58,108]]);
++        box(x+1,118,85,2,'#bea18d');box(x+1,120,85,2,'#473941');
++        box(x+1,46,1,72,'#a8968b');box(x+85,46,1,72,'#161c29');
++      }
++    };
+     const signs=[
+       ['尾 道 駅','ONOMICHI','#2b5048'],['電 脳 横 丁','DOPAMINE','#a6432b'],
+       ['質　・　買取','ONOMICHI','#684637'],['潮 見 荘','SHIOMI','#395959'],
+@@ -714,6 +803,7 @@
+       if(id===5)label(jp,128,23,23,'#ffe4b7',210);
+       else if(id===3)label(jp,104,24,24,'#fff3db',172);
+       else {label(jp,104,24,24,'#fff3db',172);label(en,213,26,12,'#ffdb90',64);}
++      if(id===1)arcadeFront();
+     }));
+     ['#77746a','#566163','#755e52','#384950'].forEach((color,id)=>tile(12+id,()=>{
+       box(0,0,256,128,color);
