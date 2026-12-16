@@ -19,6 +19,72 @@ const target='http://localhost/?mode=free';
 const story=['free',1,0,540,30000,82];
 const results={blob,scope:'natural first-day controls, isolated offline page, state reads only',order,results:[]};
 
+// Observes trusted browser input and existing engine state only. The event is
+// not canceled, intercepted, redispatched, nor set on the production renderer.
+function watchGroundTap(){
+  const canvas=document.querySelector('#town3dCanvas'), started=performance.now(), points=[];
+  const sample=()=>{
+    const s=__JUN_3D.getTownState();
+    return {at:+(performance.now()-started).toFixed(1),tick:s.time,x:s.junX,z:s.junZ,
+      targetX:s.targetX,targetZ:s.targetZ,walking:s.walking,yaw:s.camYaw,zoom:s.camZoom,
+      riding:__JUN_3D.getBicycle?.()?.mounted??null,hidden:document.hidden,subViewOpen:!!document.querySelector('#rpgSubView.open')};
+  };
+  const rect=()=>{
+    const {left,top,width,height}=canvas.getBoundingClientRect();
+    return {left,top,width,height};
+  };
+  const d=window.__HALOWS_TAP_DIAGNOSTIC={before:sample(),rect:rect(),points,pointer:null,afterPointer:null,
+    contact:null,firstMovement:null,maxZ:null,insidePhysical:null,stop:null,done:false,cancel:null,
+    viewport:[innerWidth,innerHeight,visualViewport?.offsetLeft??0,visualViewport?.offsetTop??0,visualViewport?.scale??1]};
+  const element=e=>e&&{id:e.id,node:e.tagName,cls:e.getAttribute?.('class')};
+  window.addEventListener('pointerdown',e=>{
+    const r=rect(), u=(e.clientX-r.left)/r.width,v=(e.clientY-r.top)/r.height;
+    const before=sample(), sx=(u-.5)*16*before.zoom, sz=(v-.5)*16*before.zoom;
+    const co=Math.cos(before.yaw),si=Math.sin(before.yaw);
+    const project={x:Math.max(-11.2,Math.min(11.2,before.x+sx*co-sz*si)),
+      z:Math.max(-10.2,Math.min(11.2,before.z+sx*si+sz*co))};
+    d.pointer={trusted:e.isTrusted,type:e.pointerType,button:e.button,id:e.pointerId,element:element(e.target),
+      hitTest:element(document.elementFromPoint(e.clientX,e.clientY)),x:e.clientX,y:e.clientY,u,v,rect:r,project,before};
+    setTimeout(()=>{d.afterEventTask=sample();},0);
+  },{capture:true,once:true,passive:true});
+  window.addEventListener('pointerdown',e=>{
+    d.afterPointer={...sample(),defaultPrevented:e.defaultPrevented};
+  },{once:true,passive:true});
+  window.addEventListener('pointercancel',e=>{
+    d.cancel={at:+(performance.now()-started).toFixed(1),target:element(e.target)};
+  },{once:true,passive:true});
+  let sampled=-Infinity;
+  function trace(){
+    if(d.done)return;
+    const q=sample();d.last=q;
+    if(d.pointer){
+      d.maxZ=d.maxZ===null?q.z:Math.max(d.maxZ,q.z);
+      if(!d.insidePhysical&&q.x>5.4&&q.x<9.6&&q.z>2.9&&q.z<6.1)d.insidePhysical=q;
+      if(!d.firstMovement&&Math.hypot(q.x-d.before.x,q.z-d.before.z)>.01)d.firstMovement=q;
+      if(!d.contact&&q.z>=2.645&&q.z<=2.662)d.contact=q;
+      if(d.contact&&!d.stop&&!q.walking&&Math.abs(q.z-q.targetZ)<.02)d.stop=q;
+      if(q.tick-sampled>=.10){
+        points.push(q);sampled=q.tick;if(points.length>40)points.shift();
+      }
+    }
+    requestAnimationFrame(trace);
+  }
+  requestAnimationFrame(trace);
+}
+function classifyGroundTap(d){
+  if(!d?.pointer)return 'no-pointerdown-observed';
+  if(d.pointer.element?.id!=='town3dCanvas')return 'pointer-diverted-from-canvas';
+  if(d.pointer.type!=='touch'||!d.pointer.trusted)return 'unexpected-input-path';
+  const {x,z}=d.pointer.project;
+  if(!(z>2.86&&x>5.4&&x<9.6))return 'test-coordinate-does-not-aim-through-front';
+  const first=d.afterPointer||d.afterEventTask;
+  if(!first||Math.hypot(first.targetX-x,first.targetZ-z)>.025)return 'canvas-input-did-not-set-expected-target';
+  if(d.insidePhysical)return 'avatar-crossed-physical-front-after-target-accepted';
+  if(d.contact&&!d.stop)return 'wall-held-but-stride-did-not-settle';
+  if(!d.contact)return 'target-accepted-but-face-not-reached';
+  return 'face-reached-and-steady';
+}
+
 async function run(browser,width){
   const touch=width===390,height=touch?844:900;
   const ctx=await browser.newContext({offline:true,serviceWorkers:'block',acceptDownloads:false,
@@ -93,20 +159,55 @@ async function run(browser,width){
     }else{
       // Find an exposed point on the canvas rather than clicking a DOM label.
       // These normalized points all aim through the front within the shop width.
-      const point=await p.locator(canvas).evaluate(el=>{
-        const r=el.getBoundingClientRect();
-        for(const y of [.25,.33,.2,.38])for(const x of [.5,.46,.54]){
-          const p={x:r.left+x*r.width,y:r.top+y*r.height};
-          if(document.elementFromPoint(p.x,p.y)===el)return p;
+      const chosen=await p.locator(canvas).evaluate(el=>{
+        const r=el.getBoundingClientRect(), tried=[];
+        let point=null;
+        for(const y of [.25,.33,.2,.38]){
+          for(const x of [.5,.46,.54]){
+            const p={x:r.left+x*r.width,y:r.top+y*r.height};
+            const hit=document.elementFromPoint(p.x,p.y);
+            tried.push({...p,fx:x,fy:y,hit:hit?.id||hit?.getAttribute?.('class')||hit?.tagName||null});
+            if(hit===el){point=p;break;}
+          }
+          if(point)break;
         }
-        return null;
+        return {point,tried};
       });
-      assert.ok(point,'No exposed ground-tap point at the selected mobile angle');
-      await p.touchscreen.tap(point.x,point.y);
-      await p.waitForFunction(()=>{
-        const s=__JUN_3D.getTownState();return s.junZ>2.64&&!s.walking&&Math.abs(s.junZ-s.targetZ)<.02;
+      rec.observed.tapping={...chosen};
+      assert.ok(chosen.point,'No exposed ground-tap point at the selected mobile angle');
+      await p.evaluate(watchGroundTap);
+      let failure=null;
+      try{
+        await p.touchscreen.tap(chosen.point.x,chosen.point.y);
+        // The same time limit and terminal predicate as the original gate.
+        await p.waitForFunction(()=>{
+          const s=__JUN_3D.getTownState();return s.junZ>2.64&&!s.walking&&Math.abs(s.junZ-s.targetZ)<.02;
+        });
+      }catch(e){failure=e;}
+      const diag=await p.evaluate(()=>{
+        const d=window.__HALOWS_TAP_DIAGNOSTIC,s=__JUN_3D.getTownState();d.done=true;
+        d.terminal={x:s.junX,z:s.junZ,targetX:s.targetX,targetZ:s.targetZ,
+          walking:s.walking,tick:s.time,hidden:document.hidden,subViewOpen:!!document.querySelector('#rpgSubView.open')};
+        // Sample once after the assertion as well: adjacent rAF callbacks can
+        // observe a different frame order. This does not change the old gate.
+        if(!d.stop&&d.terminal.z>=2.645&&d.terminal.z<=2.662&&!d.terminal.walking&&
+            Math.abs(d.terminal.z-d.terminal.targetZ)<.02)d.stop=d.terminal;
+        if(!d.contact&&d.stop)d.contact=d.stop;
+        return d;
       });
+      rec.observed.tapping.trace=diag;
+      rec.observed.tapping.classification=classifyGroundTap(diag);
       rec.observed.groundTap=await state();
+      if(failure){
+        const file=width+'-touch-diagnostic-failed.png';
+        try{
+          await p.screenshot({path:path.join(out,file),animations:'disabled',caret:'hide',scale:'css',timeout:6000});
+          rec.files.push(file);
+        }catch(e){rec.observed.tapping.failureScreenshot=String(e);}
+        throw failure;
+      }
+      assert.equal(rec.observed.tapping.classification,'face-reached-and-steady',
+        'Original position must have come from the intended touch/target route');
       assert.ok(isAtFace(rec.observed.groundTap)&&Math.abs(rec.observed.groundTap.x-7.5)<1.02);
       await snap('touch-front-stop');
       await doorIsHalows();await hit(door);rec.observed.followupEntryAndExit=await leaveShop();
