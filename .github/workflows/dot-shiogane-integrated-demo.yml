@@ -1,0 +1,36 @@
+name: Test the integrated Shiogane tower prototype
+on:
+  push:
+    branches: [dot/junsei-shiogane-tower-integrated-demo-20261216]
+    paths: [.dot-shiogane-integrated-demo]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+        shell: ['0','1']
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          cd docs/visual-overhaul/shiogane-tower/integrated-prototype
+          echo '344ae5a84fa4e40742611ba04875fd06ffcb592d2e153d60f1cd100855ad9b33  with-cabinet.html' | sha256sum -c -
+          echo 'b8ffae463120f86b9468485c8ff30d605d8a4208a2ff78a605b9f48ce38a9cca  index.html' | sha256sum -c -
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: TOWER_WIDTH=${{ matrix.width }} TOWER_SHELL=${{ matrix.shell }} TOWER_SHOTS="$RUNNER_TEMP/shiogane-integrated" node docs/visual-overhaul/shiogane-tower/integrated-prototype/physics-entry.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-shiogane-integrated-${{ matrix.width }}-shell-${{ matrix.shell }}
+          path: ${{ runner.temp }}/shiogane-integrated/
+          if-no-files-found: warn
+          retention-days: 14
