@@ -65,7 +65,7 @@ async function inspect(browser, width) {
     });
     assert.equal(await view(), '正面');
     assert.equal(await page.locator(frame('full')).getAttribute('aria-pressed'), 'true');
-    const defaultBox = (await page.locator('#avModel svg').getAttribute('viewBox')).split(/s+/).map(Number);
+    const defaultBox = (await page.locator('#avModel svg').getAttribute('viewBox')).trim().split(/\s+/).map(Number);
     const idle = await art();
     await size();
     await shot('full-front');
@@ -88,8 +88,9 @@ async function inspect(browser, width) {
     assert.equal(await page.locator(frame('face')).getAttribute('aria-pressed'), 'true');
     assert.equal(await page.locator('#avPoseSelect').isDisabled(), true);
     assert.equal(await art(), idle, 'face crop uses the standing figure and existing raster cache');
-    const closeBox = (await page.locator('#avModel svg').getAttribute('viewBox')).split(/s+/).map(Number);
-    assert.ok(closeBox[0] > 0 && closeBox[1] > 0 && defaultBox[2] / closeBox[2] > 2);
+    const closeBox = (await page.locator('#avModel svg').getAttribute('viewBox')).trim().split(/\s+/).map(Number);
+    assert.ok(defaultBox.length === 4 && closeBox.length === 4 && [...defaultBox, ...closeBox].every(Number.isFinite), 'four finite SVG viewBox values');
+    assert.ok(closeBox[0] > 0 && closeBox[1] > 0 && defaultBox[2] / closeBox[2] > 2, 'face crop is more than twice as close');
     await size();
     await shot('face-front');
     await press(angle(2));

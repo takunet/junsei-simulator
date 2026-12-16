@@ -2,7 +2,7 @@ name: Verify Junsei avatar creator camera controls
 on:
   push:
     branches: [dot/junsei-creator-visual-test-20261216]
-    paths: [.dot-creator-visual]
+    paths: [.dot-creator-visual, "scripts/dot-avatar-creator-check.cjs"]
 permissions:
   contents: read
 jobs:
