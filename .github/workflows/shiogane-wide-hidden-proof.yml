@@ -1,0 +1,32 @@
+name: Verify wide single-carriage medal cabinet
+on:
+  push:
+    branches: [dot/junsei-shiogane-wide-hidden-proof]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Drive the real controls and record uninterrupted video
+        run: node docs/visual-overhaul/shiogane-tower/wide-hidden-proof/witness.cjs
+        env:
+          VIEWPORT: ${{ matrix.width }}
+          EVIDENCE: evidence
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: wide-hidden-cabinet-${{ matrix.width }}
+          path: evidence
+          if-no-files-found: error
