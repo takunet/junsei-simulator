@@ -1,8 +1,8 @@
-name: Trace the isolated Halows touch response without changing pass criteria
+name: Verify the Halows wall with normal mobile joystick and entrance pins
 on:
   push:
-    branches: [dot/junsei-halows-walk-mobile-diag-exact]
-    paths: [.dot-halows-diag-v3]
+    branches: [dot/junsei-halows-walk-mobile-joystick]
+    paths: [.dot-halows-joystick-v4]
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 4
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 24
