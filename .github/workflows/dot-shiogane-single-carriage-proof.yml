@@ -1,0 +1,55 @@
+name: Verify the single-carriage Shiogane mechanism in actual browsers
+on:
+  push:
+    branches: [dot/junsei-shiogane-single-carriage-physical-browser]
+    paths: [.dot-shiogane-single-carriage]
+permissions:
+  contents: read
+jobs:
+  route:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - width: 390
+            mode: physical
+          - width: 1365
+            mode: physical
+          - width: 390
+            mode: cabinet
+          - width: 1365
+            mode: cabinet
+          - width: 390
+            mode: recorded
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          cd docs/visual-overhaul/shiogane-tower/single-carriage-proof
+          echo '8fb5d6f060ca41e63e1053148a421b8350a7443020798b8bfecf5dc8eca89772  index.html' | sha256sum -c -
+          echo 'e995fa7f014f382b7cfec32b4d981e47a954a4b46e8dbfc191d34ee819b6d13c  one-carriage-cabinet.html' | sha256sum -c -
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Observe real buttons, one carriage and a fixed lower bed
+        run: |
+          set -euo pipefail
+          case '${{ matrix.mode }}' in
+            physical)
+              TOWER_HTML=docs/visual-overhaul/shiogane-tower/single-carriage-proof/index.html TOWER_WIDTH=${{ matrix.width }} TOWER_SHOTS="$RUNNER_TEMP/single-carriage/photos" node docs/visual-overhaul/shiogane-tower/single-carriage-proof/physical-entry.cjs ;;
+            cabinet)
+              SINGLE_HTML=docs/visual-overhaul/shiogane-tower/single-carriage-proof/one-carriage-cabinet.html SINGLE_WIDTH=${{ matrix.width }} SINGLE_SHOTS="$RUNNER_TEMP/single-carriage/photos" node docs/visual-overhaul/shiogane-tower/single-carriage-proof/cabinet-entry.cjs ;;
+            recorded)
+              SHIO_SINGLE_HTML=docs/visual-overhaul/shiogane-tower/single-carriage-proof/index.html SHIO_SINGLE_WIDTH=${{ matrix.width }} SHIO_SINGLE_SHOTS="$RUNNER_TEMP/single-carriage/photos" SHIO_SINGLE_VIDEO="$RUNNER_TEMP/single-carriage/video" node docs/visual-overhaul/shiogane-tower/single-carriage-proof/normal-speed-record.cjs ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: single-carriage-${{ matrix.mode }}-${{ matrix.width }}
+          path: ${{ runner.temp }}/single-carriage/
+          if-no-files-found: warn
+          retention-days: 14
