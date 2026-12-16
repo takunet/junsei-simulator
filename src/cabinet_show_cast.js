@@ -4,10 +4,10 @@
   'use strict';
   const WEBP='data:image/webp;base64,{{CABINET_CAST_WEBP}}';
   const cast=Object.freeze({
-    akari:{name:'灯里',group:'主人公',u:0,v:0,face:.508,eye:.222,stance:.435,accent:'#bb7f4e'},
-    ren:{name:'蓮',group:'相棒',u:1,v:0,face:.516,eye:.154,stance:.508,accent:'#719989'},
-    shino:{name:'志乃',group:'ライバル',u:0,v:1,face:.527,eye:.172,stance:.409,accent:'#889abf'},
-    kurogane:{name:'黒鉄',group:'監督',u:1,v:1,face:.493,eye:.157,stance:.505,accent:'#a28a67'}
+    akari:{name:'灯里',group:'主人公',u:0,v:0,face:.508,eye:.222,stance:.435,workX:.54,workEye:.247,accent:'#bb7f4e',rig:[[[260,113,13.7,6.1,-.09],[302,109,14.5,6.5,-.14]],[273,149,17.3,3.9,-.04]],idx:0},
+    ren:{name:'蓮',group:'相棒',u:1,v:0,face:.516,eye:.154,stance:.508,workX:.50,workEye:.161,accent:'#719989',rig:[[[247,85,7.7,4.05,-.24],[278,78,10.4,3.9,-.26]],[268,116,16.2,4.4,-.25]],idx:1},
+    shino:{name:'志乃',group:'ライバル',u:0,v:1,face:.527,eye:.172,stance:.409,workX:.43,workEye:.180,accent:'#889abf',rig:[[[286,85,11.5,4.35,.17],[315,86,7.9,3.6,.04]],[304,121,15.1,4.13,.04]],idx:2},
+    kurogane:{name:'黒鉄',group:'監督',u:1,v:1,face:.493,eye:.157,stance:.505,workX:.55,workEye:.137,accent:'#a28a67',rig:[[[239,80,6.6,3.9,-.13],[269,76,10.7,4.2,-.14]],[264,114,16.5,4.4,-.05]],idx:3}
   });
   const moods={
     normal:{label:'予兆',color:'#9dc2ba',shadow:'#16313b',notches:1},
@@ -27,6 +27,8 @@
     loss:{name:'静かな引き波',place:'夜の水際',skin:'rest',col:'#3b535f'}
   };
   const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+  const smooth=x=>{const t=clamp(x);return t*t*(3-2*t);};
+  const lerp=(a,b,t)=>a+(b-a)*t;
   const num=(x,f=0)=>typeof x==='number'&&Number.isFinite(x)?x:f;
   const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
   const rgb=(r,g,b,a)=>'rgba('+[r,g,b,a].join(',')+')';
@@ -220,11 +222,106 @@
     c.fillText(person.group,w*.5,h*.71,w*.89);
   }
 
+  const durations=[560,900,1240,1400];
+  const rows=()=>photo&&photo.naturalWidth?clamp(Math.round(photo.naturalHeight/photo.naturalWidth*2),2,6):0;
+  const cellH=()=>rows()?photo.naturalHeight/rows():0;
+  function actAt(p,opt,listener=false){
+    if(opt.reduced)return null;
+    const time=opt.time, whole=opt.progress*durations[opt.level-1];
+    const seek=smooth(time/185);
+    const drawBreath=Math.sin(whole*.0061+p.idx*.52);
+    // Asymmetrical blink: 34ms down, 15ms closed, 68ms back up. Each
+    // actor blinks once per cut, at different offsets, not on every beat.
+    const blinkAt=durations[opt.level-1]*(.50+.032*p.idx);
+    const b=whole-blinkAt;
+    const blink=b<0?smooth((b+34)/34):1-smooth((b-15)/68);
+    const working=(opt.local==='story'&&opt.gimmick)||opt.local==='impact'||opt.motion==='brake'||opt.motion==='crest';
+    const anticipation=working?Math.sin(Math.PI*smooth(time/197)):0;
+    const applying=working?smooth((time-12)/92)*(1-smooth((time-295)/181)):0;
+    const react=listener?smooth(time/153)*(1-smooth((time-279)/155))*.69:0;
+    const mouth=!listener&&opt.voice?smooth(time/30)*(1-smooth((time-465)/115))*(.22+.78*Math.abs(Math.sin(time*.021+p.idx))):0;
+    return {blink, breath:drawBreath, reach:applying, wind:anticipation, react,
+      look:(listener?-1:1)*(seek-.42)*(p.idx===2?.74:1),mouth};
+  }
+
+  // Rocking the drawn torso uses a continuous strip deformation rather than
+  // translating the full image. The head remains a rigid island; shoulder
+  // and working elbow load at distinct timings; the hips stay put.
+  function film(c,m,w,h,act,work){
+    const {sx,sy,sw,sh,top,cell}=m;
+    const map=t=>{
+      if(!act)return [0,t*h];
+      const full=top+t*sh/cell;
+      const head=1-smooth((full-.25)/.16);
+      const body=smooth((full-.20)/.15)*(1-smooth((full-.64)/.24));
+      const arm=smooth((full-.39)/.17)*(1-smooth((full-.77)/.17));
+      const shoulder=act.breath*.005+act.wind*.014-act.react*.009;
+      const torque=work?act.reach*.069-act.wind*.021:act.reach*.020;
+      const dx=w*(head*(act.look*.012-act.react*.015)+body*shoulder+arm*torque);
+      const dy=h*(head*(-act.breath*.004+act.react*.010)-body*act.breath*.008+arm*act.reach*(work?.036:.011));
+      return [dx,t*h+dy];
+    };
+    if(!act){c.drawImage(photo,sx,sy,sw,sh,0,0,w,h);return map;}
+    // Horizontal overlap of sub-pixel-scaled strips prevents transparent
+    // seams in Canvas2D (even on a canvas without device pixel ratio scaling).
+    const n=work?(h<70?8:11):(h<88?5:8);
+    for(let i=0;i<n;i++){
+      const a=i/n,b=(i+1)/n,y0=a*h,y1=b*h;
+      const [x0,d0]=map(a),[x1,d1]=map(b),shear=(x1-x0)/(y1-y0),ys=(d1-d0)/(y1-y0);
+      const bleed0=i>0?Math.min(3,a*sh):0,bleed1=i+1<n?Math.min(3,(1-b)*sh):0;
+      c.save();c.transform(1,0,shear,ys,x0-shear*y0,d0-ys*y0);
+      c.drawImage(photo,sx,sy+sh*a-bleed0,sw,sh*(b-a)+bleed0+bleed1,
+        0,y0-bleed0*h/sh,w,y1-y0+(bleed0+bleed1)*h/sh);
+      c.restore();
+    }
+    return map;
+  }
+
+  function features(c,p,m,map,w,h,act){
+    if(!act||h<45)return;
+    const {oneW,oneH,dx,top,fw,fh}=m;
+    const kx=w/(fw*540),ky=h/(fh*540);
+    const al=p.u*oneW,at=p.v*oneH;
+    const source=(ux,uy,uw,uh,tx,ty,tw,th)=>{
+      if(!(uw>.05&&uh>.05&&tw>.05&&th>.05))return;
+      c.drawImage(photo,al+ux*oneW/540,at+uy*oneH/540,uw*oneW/540,uh*oneH/540,tx,ty,tw,th);
+    };
+    function patch(a,eye){
+      const [px,py,rx,ry,tilt]=a;
+      const u=(px/540-dx)/fw,v=(py/540-top)/fh;
+      if(u<-.18||u>1.18||v<-.14||v>1.14)return;
+      const [shift,y]=map(v),x=u*w+shift;
+      const halfX=rx*kx,halfY=ry*ky;
+      if(halfX<1.75||halfY<.87)return;
+      const movement=eye?act.blink:act.mouth;
+      const drift=eye?act.look*1.14*kx:0;
+      if(movement<.015&&Math.abs(drift)<.05)return;
+      // Clip to the existing inked lids/lips so untouched cheeks and
+      // fringe retain their original paint. Squeezing the eye samples the
+      // artist's own lid, iris and highlights, not a synthetic black bar.
+      c.save();c.translate(x,y);
+      c.beginPath();c.ellipse(0,0,halfX*1.035,halfY*1.22,tilt,0,Math.PI*2);c.clip();
+      if(eye){
+        const compressed=halfY*(1-.88*movement);
+        const lineY=halfY*.27*movement;
+        source(px-rx,py-ry*2.13,rx*2,ry*1.19,-halfX,-halfY*1.38,halfX*2,halfY*1.38+lineY-compressed*.90);
+        source(px-rx,py-ry,rx*2,ry*2,-halfX+drift,lineY-compressed,halfX*2,compressed*2+1.1);
+        source(px-rx,py+ry*.90,rx*2,ry*1.0,-halfX,lineY+compressed*.86,halfX*2,Math.max(.1,halfY*1.35-lineY-compressed*.86));
+      }else{
+        const a=halfY*(1+.31*movement);
+        source(px-rx,py-ry,rx*2,ry*2,-halfX,-a,halfX*2,a*2);
+      }
+      c.restore();
+    }
+    for(const x of p.rig[0])patch(x,true);
+    patch(p.rig[1],false);
+  }
+
   function portrait(c,p,x,y,w,h,opt){
     if(w<8||h<8)return;
     const {close,left,accent,offset=0}=opt;
     const oneW=photo?.naturalWidth/2||0;
-    const oneH=photo?photo.naturalHeight/(photo.naturalHeight>photo.naturalWidth*1.7?4:2):0;
+    const oneH=cellH();
     const slant=clamp(w*.104,1,15);
     c.save();c.translate(x,y);
     const edge=left?[[0,0],[w,0],[w-slant,h],[0,h]]:[[slant,0],[w,0],[w,h],[0,h]];
@@ -238,7 +335,9 @@
       const finalH=Math.min(.98,trueH),finalW=Math.min(.98,finalH*ratio);
       const dx=clamp(p.face-finalW*.5+offset,.004,.996-finalW);
       const top=clamp(p.eye-finalH*(close?.41:.33),.006,.994-finalH);
-      c.drawImage(photo,(p.u+dx)*oneW,(p.v+top)*oneH,finalW*oneW,finalH*oneH,0,0,w,h);
+      const sample={sx:(p.u+dx)*oneW,sy:(p.v+top)*oneH,sw:finalW*oneW,sh:finalH*oneH,top,cell:oneH};
+      const deformation=film(c,sample,w,h,opt.action,false);
+      features(c,p,{oneW,oneH,dx,top,fw:finalW,fh:finalH},deformation,w,h,opt.action);
       const glaze=grad(c,0,0,0,h,[[0,'#0f1d3433'],[.35,'#18222b00'],[.65,'#14222a00'],[1,'#0c151fb3']]);
       rect(c,0,0,w,h,glaze);
       if(opt.light){
@@ -257,11 +356,11 @@
   // than bending a static face or faking lip sync.
   function wide(c,p,x,y,w,h,opt){
     if(w<12||h<16)return false;
-    const ok=photo&&photo.naturalWidth>4&&photo.naturalHeight>photo.naturalWidth*1.7;
+    const ok=rows()>=4;
     if(!ok)return false;
     const {progress,reduced,accent}=opt;
     const edge=Math.max(1,Math.min(12,w*.09));
-    const cellW=photo.naturalWidth*.5,cellH=photo.naturalHeight*.25;
+    const cellW=photo.naturalWidth*.5,ch=cellH();
     const zoom=reduced?1:1+progress*.027;
     const unit=h*zoom;
     const center=w*.49+(reduced?0:Math.sin(progress*Math.PI)*w*.042);
@@ -269,7 +368,9 @@
     c.save();c.translate(x,y);
     path(c,[[0,0],[w,0],[w-edge,h],[0,h]]);c.clip();
     rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#16232e'],[.45,'#2d4145'],[1,'#17282f']]));
-    c.drawImage(photo,p.u*cellW+2,(p.v+2)*cellH+2,cellW-4,cellH-4,left,top,unit,unit);
+    c.save();c.translate(left,top);c.beginPath();c.rect(-1,-1,unit+2,unit+2);c.clip();
+    film(c,{sx:p.u*cellW+2,sy:(p.v+2)*ch+2,sw:cellW-4,sh:ch-4,top:0,cell:ch},unit,unit,opt.action,false);
+    c.restore();
     if(left>0)rect(c,left,0,Math.min(left,unit*.22),h,
       grad(c,left,0,left+Math.min(left,unit*.22),0,[[0,'#1c3038'],[1,'#1c303800']]));
     if(w-left-unit>0)rect(c,left+unit*.84,0,unit*.161,h,
@@ -279,6 +380,37 @@
     c.restore();
     line(c,x+w,y,x+w-edge,y+h,accent+'86',.89);
     return true;
+  }
+  // Third pair of rows: figures really commit to the work. A masked
+  // continuity cut reveals a different, grip-specific key pose, then
+  // shoulder/elbow arcs keep moving while the tool takes load.
+  function workingShot(c,p,x,y,w,h,opt){
+    if(rows()<6||w<42||h<36||!opt.action)return false;
+    const {time,accent,action}=opt;
+    const inK=smooth((time-13)/91),outK=1-smooth((time-371)/174);
+    const open=inK*outK;
+    if(open<.035)return false;
+    const oneW=photo.naturalWidth*.5,oneH=cellH();
+    // Preserve head and grip in the same shot. For a long slim slot LCD,
+    // keep the image's aspect and let a dark steel border fill the sides.
+    const fh=.784,fw=Math.min(.974,(w/h)*fh);
+    const span=h*fw/fh, left=(w-span)*.52;
+    const dx=clamp(p.workX-fw*.51,.010,.990-fw);
+    const top=clamp(p.workEye-fh*.228,.007,.994-fh);
+    c.save();c.translate(x,y);
+    path(c,[[w*(1-open),0],[w,0],[w-4,h],[w*(1-open)-w*.06,h]]);c.clip();
+    rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#142630'],[.5,'#2c4246'],[1,'#263337']]));
+    c.save();c.translate(left,0);
+    c.beginPath();c.rect(-.5,0,span+1,h);c.clip();
+    film(c,{sx:(p.u+dx)*oneW,sy:(4+p.v+top)*oneH,sw:fw*oneW,sh:fh*oneH,top,cell:oneH},span,h,action,true);
+    c.restore();
+    if(left>2){
+      rect(c,left,0,span*.12,h,grad(c,left,0,left+span*.12,0,[[0,'#26393eea'],[1,'#26393e00']]));
+      rect(c,left+span*.88,0,span*.12,h,grad(c,left+span*.88,0,left+span,0,[[0,'#25363e00'],[1,'#25363eea']]));
+    }
+    rect(c,0,0,w,h,grad(c,0,h*.6,0,h,[[0,'#0c1b2200'],[1,'#10222b98']]));
+    line(c,w*(1-open)+.4,0,w*(1-open)-w*.06+.4,h,accent+'7d',1);
+    c.restore();return true;
   }
   function legend(c,w,h,layout,rank,accent){
     const sky=accent+'b5';
@@ -310,7 +442,7 @@
     c.fillStyle='#f0e7d1';c.fillText(story.name,x,y+Math.min(15,h*.18),w);
   }
 
-  function draw(c,opt={}){
+  function drawFilm(c,opt={}){
     if(!c||typeof c.drawImage!=='function'||!opt||typeof opt!=='object')return false;
     const w=num(opt.w),h=num(opt.h),x=num(opt.x),y=num(opt.y);
     if(w<24||h<24)return false;
@@ -326,6 +458,11 @@
     const background=texture(story);
     const level=rank.notches;
     const style=opt.variant==='slot'?1:0;
+    const statedTime=num(opt.beatElapsed,-1);
+    const time=clamp(statedTime>=0?statedTime:(progress-({intro:0,story:.26,impact:.43,settle:.46}[phase]))*durations[level-1],0,1500);
+    const shot={reduced,local:phase,time,progress,level,motion:opt.motion,voice:opt.voice,gimmick:opt.gimmick};
+    const actorMove=actAt(actor,shot),otherMove=other?actAt(other,shot,true):null;
+    const working=!reduced&&(phase==='impact'||(phase==='story'||phase==='settle')&&opt.gimmick);
     const breadth=isDuo?(level>=3?.55:.52):(isPanoramic?.64:.64);
     const boundary=w*breadth, strip=Math.max(3,Math.min(11,h*.059));
     const motion=reduced?0:Math.sin(progress*Math.PI*.86);
@@ -346,11 +483,12 @@
       if(isDuo){
         const gap=level===4?Math.min(14,w*.053):Math.min(6,w*.032);
         const cut=reduced?boundary:boundary+w*(Math.sin(progress*Math.PI)*.055-(phase==='impact'?.031:0));
-        portrait(c,other,cut-gap,0,w-cut+gap,h,{close:level>=3,left:false,accent:rank.color,offset:-offset,light:true});
+        portrait(c,other,cut-gap,0,w-cut+gap,h,{close:level>=3,left:false,accent:rank.color,offset:-offset,light:true,action:otherMove});
         const fromWide=phase==='intro'&&(reduced||progress<.43);
-        if(!fromWide||!wide(c,actor,0,0,cut+gap,h,{progress,reduced,accent:rank.color})){
-          portrait(c,actor,0,0,cut+gap,h,{close,left:true,accent:rank.color,offset,light:true});
+        if(!fromWide||!wide(c,actor,0,0,cut+gap,h,{progress,reduced,accent:rank.color,action:actorMove})){
+          portrait(c,actor,0,0,cut+gap,h,{close,left:true,accent:rank.color,offset,light:true,action:actorMove});
         }
+        if(working)workingShot(c,actor,0,0,cut-gap*.45,h,{time,accent:rank.color,action:actorMove});
         fill(c,[[cut-3,0],[cut+2,0],[cut-gap+1,h],[cut-gap-2,h]],rank.color+'60');
         if(level>=3){
           const y0=phase==='impact'?h*.61:h*.745;
@@ -358,11 +496,12 @@
         }
       }else{
         const establish=phase==='intro'&&(reduced||progress<.5);
-        if(establish&&isPanoramic&&wide(c,actor,0,0,boundary*.59,h,{progress,reduced,accent:rank.color})){
-          portrait(c,actor,boundary*.58,0,boundary*.42+2,h,{close:true,left:false,accent:rank.color,offset,light:level>1});
-        }else if(!establish||!wide(c,actor,0,0,boundary+2,h,{progress,reduced,accent:rank.color})){
-          portrait(c,actor,0,0,boundary+2,h,{close,left:true,accent:rank.color,offset,light:level>1,overview:level===1});
+        if(establish&&isPanoramic&&wide(c,actor,0,0,boundary*.59,h,{progress,reduced,accent:rank.color,action:actorMove})){
+          portrait(c,actor,boundary*.58,0,boundary*.42+2,h,{close:true,left:false,accent:rank.color,offset,light:level>1,action:actorMove});
+        }else if(!establish||!wide(c,actor,0,0,boundary+2,h,{progress,reduced,accent:rank.color,action:actorMove})){
+          portrait(c,actor,0,0,boundary+2,h,{close,left:true,accent:rank.color,offset,light:level>1,overview:level===1,action:actorMove});
         }
+        if(working)workingShot(c,actor,0,0,boundary-1,h,{time,accent:rank.color,action:actorMove});
         const right=Math.max(w*.62,boundary-2);
         const rightW=w-right;
         machine(c,[right-w*.006,h*(level===1?.245:.288)],rightW*.94,h*.73,{...story,color:rank.color},progress,reduced);
@@ -393,6 +532,40 @@
       }
       legend(c,w,h,level===4?'crest':'story',rank,rank.color);
     } finally{c.restore();}
+    return true;
+  }
+
+  // Adapt only the composited story film. The cabinet clock, physical
+  // mechanisms and reels continue at their own resolution and cadence.
+  const filmCache=new WeakMap();
+  function draw(c,opt={}){
+    if(!c||typeof c.drawImage!=='function'||!opt||typeof opt!=='object')return false;
+    const w=num(opt.w),h=num(opt.h),x=num(opt.x),y=num(opt.y);
+    if(w<24||h<24)return false;
+    if(typeof document==='undefined'||typeof c.getTransform!=='function')return drawFilm(c,opt);
+    let pass=filmCache.get(c);
+    if(!pass){
+      const buffer=document.createElement('canvas'),context=buffer.getContext('2d',{alpha:false});
+      if(!context)return drawFilm(c,opt);
+      pass={buffer,context,key:''};filmCache.set(c,pass);
+    }
+    const matrix=c.getTransform(), quality=Math.min(2,Math.max(1,Math.hypot(matrix.a,matrix.b,matrix.c,matrix.d)*Math.SQRT1_2),1080/w,480/h);
+    const pixelsW=Math.max(1,Math.round(w*quality)),pixelsH=Math.max(1,Math.round(h*quality));
+    const quiet=opt.reduced===true||opt.motion==='still';
+    const beat=num(opt.beatElapsed,-1),p=num(opt.progress);
+    // Cache at most one picture for each ~30ms. Break on an actor, beat or
+    // event change so a line or result can never inherit a previous frame.
+    const bucket=quiet?0:Math.floor(Math.max(0,beat>=0?beat:p*1200)/30);
+    const key=[opt.actor,opt.opponent,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
+      opt.gimmick,quiet,bucket,w,h,pixelsW,pixelsH,photo?.naturalWidth||0].join('|');
+    if(pass.key!==key){
+      const {buffer,context}=pass;
+      if(buffer.width!==pixelsW||buffer.height!==pixelsH){buffer.width=pixelsW;buffer.height=pixelsH;}
+      context.setTransform(pixelsW/w,0,0,pixelsH/h,0,0);
+      if(!drawFilm(context,{...opt,x:0,y:0}))return false;
+      pass.key=key;
+    }
+    c.drawImage(pass.buffer,x,y,w,h);
     return true;
   }
 
