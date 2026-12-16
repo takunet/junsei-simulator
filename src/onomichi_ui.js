@@ -170,8 +170,9 @@
       const main = el('div', 'om-phone');
       main.dataset.wallpaper = ['bay','dusk','night'].includes(s.rpg.phoneWallpaper) ? s.rpg.phoneWallpaper : 'bay';
       const clock = el('header', 'om-watch om-' + slot);
+      const townClock=core.mode==='free'?window.__JUN_TOWN_CLOCK?.read(s):null;
       clock.append(el('small', '', '尾道市　／　'+(date?.date ? date.date.label : 'DAY '+s.day+(date?'（'+date.weekday+'）':''))),
-        el('strong', '', rpg.TIME_SLOTS[slot].label.split(' ').pop()),
+        el('strong', '', townClock?.label??rpg.TIME_SLOTS[slot].label.split(' ').pop()),
         el('span', '', date ? date.season+'　'+(date.weatherLabel || date.weather) : '坂の上から、尾道水道を望む'));
       const apps = el('div', 'om-apps');
       const app = (id, name, label, click, count) => {
