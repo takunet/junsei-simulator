@@ -2,7 +2,7 @@ name: Follow the complete available Junsei morning and bicycle route
 on:
   push:
     branches: [dot/junsei-morning-ride-integrated-20261216]
-    paths: [.dot-morning-ride-integration, "scripts/dot-morning-ride.cjs"]
+    paths: [.dot-morning-ride-integration, "scripts/dot-morning-ride.cjs", ".github/workflows/dot-morning-ride-integrated.yml"]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variant: [published, integrated]
+        variant: [integrated]
+        camera: [390-default, 1365-default]
     runs-on: ubuntu-24.04
     timeout-minutes: 26
     steps:
@@ -34,10 +35,13 @@ jobs:
           test "$(git hash-object index.html)" = 6946b6ebbfe2ad3256f5c9d1abcc796847289805
           cmp index.html junsei-simulator.html
       - run: npm install --no-save --no-package-lock playwright@1.62.1
-      - run: npx --no-install playwright install --only-shell chromium
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Require Japanese visual fonts for screenshots
+        run: test -n "$(fc-list :lang=ja family)"
       - name: Use ordinary home, wardrobe, doorway, bicycle and shop controls
         env:
           VARIANT: ${{ matrix.variant }}
+          MORNING_RIDE_CASE: ${{ matrix.camera }}
         run: |
           set -eu
           export MORNING_RIDE_SHOTS="$RUNNER_TEMP/junsei-morning"
@@ -50,7 +54,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: junsei-morning-sequence-${{ matrix.variant }}
+          name: junsei-morning-legible-${{ matrix.camera }}
           path: ${{ runner.temp }}/junsei-morning/
           if-no-files-found: warn
           retention-days: 14
