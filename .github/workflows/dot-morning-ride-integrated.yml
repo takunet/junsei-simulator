@@ -2,7 +2,7 @@ name: Follow the complete available Junsei morning and bicycle route
 on:
   push:
     branches: [dot/junsei-morning-ride-integrated-20261216]
-    paths: [.dot-morning-ride-integration]
+    paths: [.dot-morning-ride-integration, "scripts/dot-morning-ride.cjs"]
 permissions:
   contents: read
 jobs:
@@ -26,7 +26,7 @@ jobs:
           git show cbac5fea7ce8e2353333f8eb7aca837a03004b6f:index.html > "$RUNNER_TEMP/junsei-old-morning.html"
           test "$(git hash-object "$RUNNER_TEMP/junsei-old-morning.html")" = ee875f2aa5506dd4acbcb1c7f078cbf94b532638
           test "$(git hash-object index.html)" = e404ba8c0996a2a4fe48922b0939a7d38dd0079b
-          echo "aa0f63434537bd20eae92f1ce67b0e76b48523405d3c15ece5e7a412e2d59c58  scripts/dot-morning-ride.cjs" | sha256sum --check -
+          echo "96a866a9c340b0521ee330f6e5717ac4176cc3952b1ccfc1f14addd9eb7d4781  scripts/dot-morning-ride.cjs" | sha256sum --check -
           node scripts/town-render-quality.cjs
           node scripts/avatar-mesh.cjs
           node src/build.js

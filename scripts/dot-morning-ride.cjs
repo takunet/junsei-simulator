@@ -25,6 +25,17 @@ const own=[root,root+'?mode=free'];
 const shots=process.env.MORNING_RIDE_SHOTS;
 if(shots)fs.mkdirSync(shots,{recursive:true});
 
+// Small, user-like pedal strokes and deliberate stops. The control is
+// never left down while Playwright waits for the rider to reach a position.
+function pedalPlan(x, touch){
+ if(x<-.8)return touch?[715,18]:[660,30];
+ if(x<2.5)return touch?[500,16]:[415,30];
+ if(x<3.8)return touch?[365,13]:[310,30];
+ return touch?[250,11]:[205,30];
+}
+const stopTarget=4.62;
+const pulseLimit=64;
+
 async function run(browser,test){
  const {width,reducedMotion,day2=false,key}=test;
  const touch=width===390;
@@ -179,38 +190,53 @@ async function run(browser,test){
    assert.equal(await hud.getAttribute('data-riding'),'true');
    await photograph('bike-mounted');
 
-   phase='pedal continuously east and brake';
-   let moving, stopped;
-   await beginEast(touch?15:30);
-   try{
-     await p.waitForFunction(x=>{const b=window.__JUN_3D.getBicycle();return b?.mounted&&b.x>x+1.05&&b.speed>2;},start.x);
-     moving=await bike();
-     assert.ok(moving.spin>0&&moving.crank>0,'physical ride advances wheel and pedals');
-     assert.ok(await p.evaluate(()=>{
-      const b=window.__JUN_3D.getBicycle(),s=window.__JUN_3D.getTownState();
-      return b.x===s.junX&&b.z===s.junZ;
-     }),'rider position is the bicycle, not a fake camera move');
-     await p.waitForFunction(x=>window.__JUN_3D.getBicycle()?.x>=x,touch?4.95:2);
-     if(touch){
-       const box=await id('junBikeBrake').boundingBox();
-       assert.ok(box?.height>=44&&box.width>=44,'visible touch brake');
-       const lever={x:box.x+box.width/2,y:box.y+box.height/2,id:12};
-       await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger,lever]});
-       try{
-         await p.locator('#junBikeBrake[aria-pressed="true"]').waitFor({state:'visible'});
-         await p.waitForFunction(()=>window.__JUN_3D.getBicycle()?.speed===0);
-         stopped=await bike();
-       }finally{await stopEast();}
-     }else{
-       await p.keyboard.down('Space');
-       try{
-         await stopEast();
-         await p.waitForFunction(()=>window.__JUN_3D.getBicycle()?.speed===0);
-         stopped=await bike();
-       }finally{await p.keyboard.up('Space');}
+   phase='pedal and slow for the actual eastern rack';
+   // The stored bike dock is still "home" until the user parks. Validate
+   // physical travel while moving separately from the player-visible rack
+   // check at zero speed; no sets/teleports or app-method calls for movement.
+   const witness=p.waitForFunction(from=>{
+     const b=window.__JUN_3D.getBicycle(),s=window.__JUN_3D.getTownState();
+     if(b?.mounted&&b.x>from+1.05&&b.speed>2&&b.spin>0&&b.crank>0){
+       return {x:b.x,z:b.z,speed:b.speed,spin:b.spin,crank:b.crank,synced:b.x===s.junX&&b.z===s.junZ};
      }
-   }finally{await stopEast();}
-   assert.ok(stopped.x>4.3&&stopped.x<7.38&&stopped.x-moving.x>2,'stopped at the eastern rack: '+JSON.stringify(stopped));
+   },start.x,{timeout:24000}).then(async h=>{
+     try{return {moving:await h.jsonValue()};}finally{await h.dispose();}
+   }).catch(error=>({error}));
+   let stopped=start;
+   const pulsePositions=[];
+   const brakeBox=touch?await id('junBikeBrake').boundingBox():null;
+   if(touch)assert.ok(brakeBox?.height>=44&&brakeBox.width>=44,'visible touch brake');
+   const lever=touch?{x:brakeBox.x+brakeBox.width/2,y:brakeBox.y+brakeBox.height/2,id:12}:null;
+   for(let i=0;i<pulseLimit&&stopped.x<stopTarget;i++){
+     const [hold,throttle]=pedalPlan(stopped.x,touch);
+     await beginEast(throttle);
+     let keyBrake=false;
+     try{
+       // The only timed hold in the path. No screenshot, state query or
+       // position wait may extend it before asking the browser to brake.
+       await new Promise(done=>setTimeout(done,hold));
+       if(touch){
+         await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[finger,lever]});
+       }else{
+         await p.keyboard.down('Space');keyBrake=true;
+         await stopEast();
+       }
+       await p.locator('#junBikeBrake[aria-pressed="true"]').waitFor({state:'visible'});
+       await p.waitForFunction(()=>window.__JUN_3D.getBicycle()?.speed===0);
+       stopped=await bike();
+       pulsePositions.push(Number(stopped.x.toFixed(3)));
+     }finally{
+       await stopEast();
+       if(keyBrake)await p.keyboard.up('Space');
+     }
+   }
+   const movingResult=await witness;
+   if(movingResult.error)throw movingResult.error;
+   const {moving}=movingResult;
+   assert.ok(moving.synced&&moving.spin>0&&moving.crank>0,'rider, wheel and pedals are physically synced');
+   assert.ok(stopped.x>4.3&&stopped.x<7.38&&stopped.x-moving.x>2,
+     'stopped at the eastern rack: '+JSON.stringify({stopped,pulsePositions}));
+   assert.ok(Math.hypot(stopped.x-5.84,stopped.z-2.30)<1.54,'inside the actual shops rack approach radius');
    assert.equal(await hud.getAttribute('data-dock'),'shops');
    assert.match(await hud.locator('[role="status"]').innerText(),/商店街の駐輪場/);
    assert.match(await mount.innerText(),/降りて駐輪/);
@@ -239,7 +265,7 @@ async function run(browser,test){
    assert.deepEqual(await storyStorage(),storyBefore,'separate Story stores are unchanged');
    assert.deepEqual(errors,[]);assert.deepEqual(external,[]);
    console.log('MORNING_RIDE_BROWSER_OK',JSON.stringify({key,day,movement:touch?'joystick+touch-brake':'WASD+Space',
-      x:[start.x,moving.x,stopped.x],district:'商店街・ハローズ',blob:sha,notes}));
+      x:[start.x,moving.x,stopped.x],pulsePositions,district:'商店街・ハローズ',blob:sha,notes}));
  }catch(error){
    if(shots)await p.screenshot({path:path.join(shots,key+'-FAILED.jpg'),type:'jpeg',quality:83}).catch(()=>{});
    error.message=key+' / '+phase+': '+error.message;
