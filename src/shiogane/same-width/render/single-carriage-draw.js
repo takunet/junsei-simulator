@@ -269,6 +269,7 @@
         Object.hasOwn(scene.geometry||{},'passiveGuide')?scene.geometry.passiveGuide:undefined;
       const guide=source===undefined?baseGuide:passiveGuideGeometry(source,g);
       const opening=lift?.intake(scene,g,core.geometry.liftAperture);
+      const sweep=lift?.sweepPose?.(scene,g,m.front);
       // This can remove only an authoritative construction medal below the
       // floor plane. Real recirculating medals, checkers, and orbs keep their pass.
       const mix=lift?.parts(scene.coins||[],opening,t,g.mainY)??{above:scene.coins||[],below:[],hidden:0};
@@ -296,6 +297,9 @@
         carriageBody(p,g,m);
         shadows(c,p,[...b.onCarriage,...partlyOccluded],{...upper,z0:exposed.back});
         fixedCover(p,g,scene.mechanism);
+        // The physical rake is in front of the travelling carriage, but
+        // ordinary moving medals and standing towers keep their depth pass.
+        lift?.drawSweep?.(p,sweep);
         // Each straddling medal keeps exactly its supplied center and tilt.
         // Draw only the visible sector past the hood, never on top of it.
         let atCover=0;

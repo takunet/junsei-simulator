@@ -40,7 +40,7 @@
       checker:checker?{hits:number(checker.hits),left:number(checker.left),right:number(checker.right),pending:number(checker.pending),awaitingSupply:number(checker.awaitingSupply)+(checker.activeSupply?1:0)}:null,
       after777:raw.challengeTrigger==='checker-777',
       result:raw.result==='queued'&&riseView?.phase==='waiting'&&riseView.index>1?'次の塔が建つまで、今ある塔を押せます。':Object.hasOwn(RESULT,raw.result)?RESULT[raw.result]:'',
-      title:constructing?'タワー建設中':PHASE[raw.phase],canFeed:raw.phase==='field'&&!constructing};
+      title:raw.preparingLift===true?'建設口を整えています':constructing?'タワー建設中':PHASE[raw.phase],canFeed:raw.phase==='field'&&!constructing};
   }
   function receivedAmount(event,session){
     if(event?.type!=='outlet'||event.session!==session||event.support!=='receiver'||event.lane!=='center'||

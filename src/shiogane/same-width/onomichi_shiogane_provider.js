@@ -375,7 +375,7 @@
         const geo=f.geometry??g;
         const geometry=Object.fromEntries(['entryHalf','safeEntryHalf','mainHalf','mainLip','carriageHalf'].filter(k=>Number.isFinite(geo[k])).map(k=>[k,geo[k]]));
         return {session,tick:f.tick,geometry,mechanism:{...f.mechanism},coins:copyRows(f.coins),lastOutlet:copyRows(f.lastOutlet),
-          orbs:copyRows(f.orbs),assemblies:copyRows(f.assemblies??f.towers),construction:f.construction?{...f.construction}:null,liftAperture:f.liftAperture?{...f.liftAperture}:null,checkers:copyRows(f.checkers)};
+          orbs:copyRows(f.orbs),assemblies:copyRows(f.assemblies??f.towers),construction:f.construction?{...f.construction}:null,liftSweep:f.liftSweep?{...f.liftSweep}:null,liftSafetyHold:!!f.liftSafetyHold,liftAperture:f.liftAperture?{...f.liftAperture}:null,checkers:copyRows(f.checkers)};
       }
       function progress(){
         if(closed)return null;
@@ -386,7 +386,8 @@
           pendingDraw:!failed&&draw?Object.freeze({kind:draw.kind,id:draw.id,pockets:publicPockets(draw.pockets)}):null,
           satellitePockets:publicPockets(s.satellitePockets),lastDraw,
           // A blocked slot must not freeze the older playable physical tower.
-          constructing:!!(snapshot?.assemblies??snapshot?.towers)?.some(x=>x.status==='building'||x.phase==='building'),
+          preparingLift:!!snapshot?.liftSweep?.active||!!(snapshot?.liftSafetyHold&&!snapshot.construction?.shutter),
+          constructing:!!snapshot?.liftSweep?.active||!!snapshot?.liftSafetyHold||!!(snapshot?.construction&&snapshot.construction.shutter>0)||!!(snapshot?.assemblies??snapshot?.towers)?.some(x=>x.status==='building'||x.phase==='building'),
           towerRise:riseLink?.progress()??null,
           checker:checkerLink?Object.freeze({...checkerLink.progress(),...checkerSides,activeSupply:supplyLink?.progress()??null}):null,
           result,awaitingBuild:requests.length,physicallyBuilt:manifest.size,settled:completed.size,

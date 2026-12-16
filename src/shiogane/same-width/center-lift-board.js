@@ -19,6 +19,9 @@
     !Number.isInteger(openingSteps)||openingSteps<4||openingSteps>120)throw Error('exact same-width geometry and lift required');
   let board,lift=null,group=null,shutter=0,closed=false,lastBuilt=0;
   const messages=[],protectedIds=new Set(),applied=new Set(),handoff=new Map();
+  const clearance=Core.geometry.liftSweep;
+  let blade=null,clearAgain=0,secured=false,settleUntil=0,assistCount=0,inputsSinceAssist=0;
+  const ASSIST_LIMIT=4,ASSIST_RETRY_INPUTS=4;
   const aperture=Object.freeze({...Core.geometry.liftAperture,x:X,z:Z});
   function strataAdapter(cfg){
     const use=handoff.get(cfg.id);
@@ -77,16 +80,56 @@
     return {ok:true,status:'queued',session,awardId:r.awardId,tick:s.tick,towers};
   }
   function planState(){return lift?.inspect().states[group?.index||0];}
+  function mobileBlocker(s,block,active){
+    if(!clearance||!['medal-occupies-space','orb-occupies-space'].includes(block.reason))return false;
+    if(s.coins.some(p=>p.towerId&&Math.hypot(p.x-X,p.z-Z)<active.radius+.16&&!['lower-air','checker-air'].includes(p.stage)))return false;
+    if(block.reason==='orb-occupies-space')return s.orbs?.some(p=>p.orbId===block.key&&p.phase==='main');
+    return s.coins.some(p=>p.key===block.key&&!p.towerId&&['main','upper-air'].includes(p.stage));
+  }
+  function advanceBlade(){
+    if(!blade)return;
+    const C=clearance;
+    if(blade.mode==='clearing'){
+      const oldZ=blade.z;
+      blade.t++;
+      const u=blade.t/C.steps,p=u*u*(3-2*u);
+      blade.z=C.rearZ+(C.frontZ-C.rearZ)*p;
+      if(!board.setLiftSweep(oldZ,blade.z))throw Error('invalid lift blade motion');
+      return;
+    }
+    blade.t++;
+    blade.z=C.frontZ-(C.frontZ-C.rearZ)*blade.t/C.resetSteps;
+  }
   function raise(s){
     if(!group)return;
     const active=group.plan.towers[group.index], before=planState();
     if(!active||!before)throw Error('invalid active stage tower');
+    if(blade){
+      if(blade.mode==='clearing'&&blade.t>=clearance.steps){blade.mode='returning';blade.t=0;}
+      if(blade.mode==='returning'&&blade.t>=clearance.resetSteps){blade=null;clearAgain=s.tick+50;}
+      if(blade)return;
+    }
     const body={x:X,y:0,z:Z,height:active.height,radius:active.radius};
     const space=(w,operation)=>Space.checkSpace({snapshot:s,from:w.from,to:w.to,shutter,operation}).ok;
     if(before.phase==='await-receipt')shutter=Math.max(0,shutter-1/openingSteps);
     else if(shutter<1){
-      const verified=Space.checkSpace({snapshot:s,from:body,to:body,shutter:1,operation:'lift'}).ok;
-      if(!verified){group.blocked=true;return;}
+      const verified=Space.checkSpace({snapshot:s,from:body,to:body,shutter:1,operation:'lift'});
+      if(!secured){
+        group.blocked=!verified.ok;
+        if(s.mechanism.carriageZ<=2.895&&s.mechanism.velocity<=0&&(verified.ok||assistCount<ASSIST_LIMIT&&mobileBlocker(s,verified,active))){
+          secured=true;settleUntil=s.tick+84;board.setLiftSafetyHold(true);
+        }
+        return;
+      }
+      if(s.tick<settleUntil)return;
+      if(!verified.ok){
+        group.blocked=true;
+        if(s.tick>=clearAgain&&assistCount<ASSIST_LIMIT&&mobileBlocker(s,verified,active)){
+          assistCount++;blade={mode:'clearing',t:0,z:clearance.rearZ};
+        }
+        else if(s.tick>=clearAgain){secured=false;board.setLiftSafetyHold(false);}
+        return;
+      }
       group.blocked=false;shutter=Math.min(1,shutter+1/openingSteps);
     }
     lift.tick({
@@ -103,7 +146,12 @@
         const r=board.buildTower({session,towerId:tower.towerId,pieces:approved.pieces,supports,layout,x:X,z:Z});
         handoff.delete(tower.towerId);
         if(r?.ok!==true){
-          if(['capacity','blocked-placement'].includes(r.reason))return false;
+          if(['capacity','blocked-placement'].includes(r.reason)){
+            // The closed hatch supports the exact completed stack. A full
+            // physical inventory must be movable so room can actually open.
+            if(r.reason==='capacity'){secured=false;board.setLiftSafetyHold(false);}
+            return false;
+          }
           throw Error('standing tower admission rejected: '+r.reason);
         }
         if(r.session!==session||r.tick!==s.tick||r.towerId!==tower.towerId||!exact(r.pieces.map(p=>p.medalId),approved.pieces.map(p=>p.medalId)))
@@ -125,7 +173,7 @@
       }else if(e.type==='parked'){
         const q=group.towers[group.index];
         messages.push({type:'tower-built',session,awardId:group.awardId,towerId:q.towerId,tick:s.tick,phase:'standing',pieces:q.pieces});
-        group.index++;shutter=0;group.lastRow=0;group.assembly=false;
+        group.index++;shutter=0;group.lastRow=0;group.assembly=false;secured=false;assistCount=0;inputsSinceAssist=0;board.setLiftSafetyHold(false);
         if(group.index===group.towers.length){group=null;lift=null;}
       }
     }
@@ -140,15 +188,22 @@
     if(lift&&(shutter>0||state?.phase==='await-receipt'))lift.visitPoses((ordinal,x,y,z,p,yaw)=>segments.push({key:p.medalId,x,y,z,spin:yaw??0,yaw:yaw??0,tilt:0,bank:0,
       tone:3,finish:'silver',stage:'lift',support:'lift',towerId:state?.towerId}),{includeUnder:true});
     if(construction)construction.pieceIds=segments.map(o=>o.key);
-    return {...s,liftAperture:aperture,construction,coins:s.coins.concat(segments)};
+    return {...s,liftAperture:aperture,construction,liftSafetyHold:secured,liftSweep:blade?{active:true,x:clearance.x,z:blade.z,halfWidth:clearance.halfWidth,y0:clearance.y0,y1:clearance.y1,mode:blade.mode}:null,coins:s.coins.concat(segments)};
   }
   return Object.freeze({
     inspect,reserveRise,spawnOrb:req=>board.spawnOrb(req),spawnMedals:req=>board.spawnMedals(req),
-    tick(dt){if(closed)return 0;const elapsed=board.tick(dt);if(elapsed>1&&group)throw Error('lift requires one real physical step');
+    tick(dt){if(closed)return 0;if(blade)advanceBlade();const elapsed=board.tick(dt);if(elapsed>1&&group)throw Error('lift requires one real physical step');
       if(elapsed===1&&group)raise(board.inspect());return elapsed;},
-    insert(req){return shutter>0&&shutter<1?code(false,'lift-moving'):board.insert(req);},
+    insert(req){
+      if(secured||blade||shutter>0)return code(false,'lift-moving');
+      const e=board.insert(req);
+      if(e?.ok&&assistCount>=ASSIST_LIMIT&&++inputsSinceAssist>=ASSIST_RETRY_INPUTS){
+        assistCount=0;inputsSinceAssist=0;
+      }
+      return e;
+    },
     drain(){const a=board.drain().filter(e=>e.type!=='tower-built'||e.tick!==lastBuilt);return a.concat(messages.splice(0));},
-    close(s){if(closed||s!==session)return false;closed=true;lift=null;group=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
+    close(s){if(closed||s!==session)return false;closed=true;lift=null;group=null;blade=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
   });
  }
  return Object.freeze({create,core:Core,aperture:Object.freeze({...Core?.geometry?.liftAperture,x:X,z:Z})});
