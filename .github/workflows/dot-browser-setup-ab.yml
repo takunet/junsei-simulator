@@ -1,0 +1,69 @@
+name: Compare Junsei Chromium install setups on the unchanged full suite
+on:
+  push:
+    branches: [dot/junsei-browser-setup-ab-20261216]
+    paths: [.dot-browser-setup-ab]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        setup: [current, headless-shell-only]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Use the exact published Junsei Simulator bundle
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3
+          cmp index.html junsei-simulator.html
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright --version
+      - name: Install Chromium and standard dependencies
+        if: matrix.setup == 'current'
+        run: npx --no-install playwright install --with-deps chromium
+      - name: Install the same headless executable without apt
+        if: matrix.setup == 'headless-shell-only'
+        run: npx --no-install playwright install --only-shell chromium
+      - name: Run offline browser regressions
+        run: |
+          node scripts/browser-smoke.cjs
+          node scripts/onomichi-smoke.cjs
+          node scripts/rail-smoke.cjs
+          node scripts/pachinko-smoke.cjs
+          node scripts/playlist-smoke.cjs
+          node scripts/sound-check-smoke.cjs
+          node scripts/onomichi-map-smoke.cjs
+          node scripts/onomichi-ui-smoke.cjs
+          node scripts/port-days-smoke.cjs
+          node scripts/soundscape-smoke.cjs
+          node scripts/onomichi-journey.cjs
+          node scripts/onomichi-economy.cjs
+          node scripts/cg-gameplay-smoke.cjs
+          CG_NO_GL=1 CG_WIDTH=320 node scripts/cg-gameplay-smoke.cjs
+          node scripts/port-residents-smoke.cjs
+          node scripts/life-world-smoke.cjs
+          node scripts/free-life-smoke.cjs
+          node scripts/onomichi-phone-tools.cjs
+          node scripts/shore-fishing-smoke.cjs
+          node scripts/town-shore-boundary.cjs
+      - name: Run touch navigation, save reload and matched camera capture
+        run: |
+          set -euo pipefail
+          node scripts/onomichi-town-clock-entry.cjs
+          node scripts/market-price-layout.cjs
+          node scripts/apartment-visual-comparison.cjs --base index.html --base-blob 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3 --scene home --output "$RUNNER_TEMP/junsei-installed-browser"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-setup-${{ matrix.setup }}
+          path: ${{ runner.temp }}/junsei-installed-browser/
+          retention-days: 14
+          if-no-files-found: warn
