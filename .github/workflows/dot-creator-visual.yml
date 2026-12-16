@@ -1,0 +1,40 @@
+name: Verify Junsei avatar creator camera controls
+on:
+  push:
+    branches: [dot/junsei-creator-visual-test-20261216]
+    paths: [.dot-creator-visual]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Assemble the exact creator controls candidate
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3
+          echo "6c92d83723680f668eea63d223de3a6ffa5236d11ac2afa584f6e6cfbe51024c  .dot-creator-visual" | sha256sum --check -
+          git apply --check .dot-creator-visual
+          git apply .dot-creator-visual
+          node src/build.js
+          node scripts/verify.js
+          node scripts/avatar-mesh.cjs
+          test "$(git hash-object index.html)" = 3f2cae9bc601a711ca4b1b21f173c95dd5f1a05e
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Check creator touch controls, direction, pose and persistence
+        run: AVATAR_SHOTS="$RUNNER_TEMP/junsei-creator" node scripts/dot-avatar-creator-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-avatar-creator-real-game
+          path: ${{ runner.temp }}/junsei-creator/
+          if-no-files-found: warn
+          retention-days: 14
