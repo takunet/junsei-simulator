@@ -1,0 +1,320 @@
+'use strict';
+// Private visual capture harness. No browser installation, live website, or game source edits.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { createHash } = require('node:crypto');
+
+const HOST = 'http://localhost';
+const PROFILES = {
+  mobile: {width:390,height:844,touch:true},
+  desktop: {width:1365,height:900,touch:false}
+};
+const SCENES = ['title','home','coast','market','ferry','fireworks','avatar'];
+const SCOPE = {locale:'ja-JP',timezoneId:'Asia/Tokyo',deviceScaleFactor:1,colorScheme:'dark',
+  reducedMotion:'reduce',serviceWorkers:'block',offline:true,acceptDownloads:false};
+const FIREWORKS = {version:5,gameMode:'free',day:195,walletYen:30000,lifeSavings:0,
+  settings:{sound:false,ambience:false,bgm:false,flashLevel:'max'},
+  rpg:{career:'student',timeSlot:3,hp:82,prologueSeen:true,diary:[]}};
+const SAVE_KEY = 'junchan_gamble_rpg_v7::free_life_v1';
+const argv = process.argv.slice(2);
+const flags = new Map();
+const allowed = new Set(['base','base-blob','candidate','candidate-blob','output','profile','scene','executable','verify-inputs']);
+while (argv.length) {
+  const key=argv.shift().replace(/^--/,'');
+  assert.ok(allowed.has(key)&&!flags.has(key),'Unknown/duplicate option: '+key);
+  if (key==='verify-inputs') flags.set(key,true);
+  else { const val=argv.shift(); assert.ok(val&&!val.startsWith('--'),'Missing value: '+key); flags.set(key,val); }
+}
+const val = k => flags.get(k);
+const profile = val('profile') || 'all', scene = val('scene') || 'avatar';
+assert.ok(profile==='all'||Object.hasOwn(PROFILES,profile),'profile: mobile/desktop/all');
+assert.ok(scene==='all'||SCENES.includes(scene),'scene: '+SCENES.join('/')+'/all');
+const chosenProfiles=profile==='all'?Object.keys(PROFILES):[profile];
+const chosenScenes=scene==='all'?SCENES:[scene];
+const out=path.resolve(val('output')||'visual-captures');
+
+function load(tag) {
+  const input=val(tag), want=val(tag+'-blob');
+  if (tag==='candidate'&&!input&&!want) return null;
+  assert.ok(input&&/^[0-9a-f]{40}$/i.test(want||''),'Supply --'+tag+' and --'+tag+'-blob (Git blob, not commit SHA)');
+  const file=path.resolve(input), bytes=fs.readFileSync(file);
+  assert.ok(bytes.length<=64*1024*1024,'Expected standalone HTML under 64 MiB');
+  const blob=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+  assert.equal(blob,want.toLowerCase(),tag+' HTML Git blob (refusing unpinned input)');
+  assert.ok(bytes.includes(Buffer.from('titleNewGameBtn'))&&bytes.includes(Buffer.from('__JUN_CORE')),'Missing gameplay markers');
+  return {tag,file,bytes,blob,sha256:createHash('sha256').update(bytes).digest('hex')};
+}
+const variants=[load('base'),load('candidate')].filter(Boolean);
+if (chosenScenes.includes('avatar')) assert.equal(variants.length,2,'Pin both HTML builds for avatar A/B');
+const { chromium }=val('verify-inputs')?{}:require('playwright');
+const launch={headless:true,args:['--enable-unsafe-swiftshader','--disable-accelerated-2d-canvas']};
+if(val('executable')) launch.executablePath=path.resolve(val('executable'));
+
+async function run(browser,built,profileName,place,dir) {
+  const spec=PROFILES[profileName], {width,height}=spec;
+  const ctx=await browser.newContext({...SCOPE,viewport:{width,height},hasTouch:spec.touch});
+  const result={variant:built.tag,profile:profileName,scene:place,status:'failed',screens:[],blocked:[],pageErrors:[]};
+  let granted=false;
+  const target=HOST+'/?mode=free';
+  try {
+    // Fail closed: serve only the exact top-level HTML bytes. No localhost daemon,
+    // credentials, persistent profiles, service worker, import, or external fetches.
+    await ctx.route('**/*',r=>{
+      const req=r.request();
+      if(!granted&&req.isNavigationRequest()&&req.method()==='GET'&&req.url()===target) {
+        granted=true;
+        return r.fulfill({status:200,body:built.bytes,contentType:'text/html; charset=utf-8'});
+      }
+      result.blocked.push(req.url());return r.abort();
+    });
+    if(place==='fireworks')await ctx.addInitScript(({url,key,fixture})=>{
+      if(location.href===url&&window===window.top&&!localStorage.getItem(key)){
+        localStorage.setItem(key,JSON.stringify(fixture));
+      }
+    },{url:target,key:SAVE_KEY,fixture:FIREWORKS});
+    const p=await ctx.newPage();
+    p.setDefaultTimeout(20000);
+    p.on('pageerror',e=>result.pageErrors.push(e.message));
+    p.on('crash',()=>result.pageErrors.push('page crashed'));
+    const q=id=>p.locator('#'+id);
+    const tap=loc=>spec.touch?loc.tap():loc.click();
+    const hit=id=>tap(q(id));
+    const visible=selector=>p.locator(selector).waitFor({state:'visible'});
+    const close=async()=>{await hit('subViewBackBtn');await p.locator('#rpgSubView.open').waitFor({state:'detached'});};
+    const warp=async id=>{await hit('navWarpBtn');await hit(id);};
+    const paint=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
+    const top=()=>p.locator('#subViewBody').evaluate(e=>{e.scrollTop=0;});
+    const snapshot=()=>p.evaluate(()=>{
+      const c=window.__JUN_CORE,s=c?.getSave(),t=window.__JUN_3D?.getTownState?.();
+      const cal=window.__JUN_PORT?.calendar?.(s?.day);
+      return {mode:c?.mode,day:s?.day,slot:s?.rpg?.timeSlot,clock:s?.clockMin,wallet:s?.walletYen,
+        weather:cal?.weatherKey||cal?.weatherLabel||cal?.weather,room:document.querySelector('#rpgSubView.open .sub-title')?.textContent,
+        town:t&&[t.junX,t.junZ,t.camYaw,t.camZoom],townWebgl:document.querySelector('#town3dCanvas')?.dataset.townWebgl};
+    });
+    const shot=async(name,selector,clip)=>{
+      await paint();
+      const source=selector?p.locator(selector):p;
+      const file=name+'.png';
+      await source.screenshot({path:path.join(dir,file),animations:'disabled',caret:'hide',scale:'css',...(clip?{clip}:{})});
+      result.screens.push({file,selector:selector||null,...(clip?{clip}:{}),state:await snapshot()});
+    };
+    // Inspect the current camera and UI, without controlling them from evaluate().
+    // Include full street context and a native-pixel crop of the same settled pose.
+    const streetFrame=()=>p.evaluate(()=>{
+      const t=window.__JUN_3D.getTownState();
+      const canvas=document.querySelector('#town3dCanvas'), r=canvas.getBoundingClientRect(), m=t.lastMVP;
+      const project=(x,y,z)=>{
+        const w=m[3]*x+m[7]*y+m[11]*z+m[15];
+        return [r.left+(.5+.5*(m[0]*x+m[4]*y+m[8]*z+m[12])/w)*r.width,
+          r.top+(.5-.5*(m[1]*x+m[5]*y+m[9]*z+m[13])/w)*r.height];
+      };
+      const points=[];
+      for(const x of [-.62,.62]) for(const y of [.05,2.40]) for(const z of [-.30,.30])
+        points.push(project(t.junX+x,y,t.junZ+z));
+      const left=Math.max(0,Math.floor(Math.min(...points.map(a=>a[0]))-10));
+      const top=Math.max(0,Math.floor(Math.min(...points.map(a=>a[1]))-10));
+      const right=Math.min(innerWidth,Math.ceil(Math.max(...points.map(a=>a[0]))+10));
+      const bottom=Math.min(innerHeight,Math.ceil(Math.max(...points.map(a=>a[1]))+10));
+      return {size:[innerWidth,innerHeight],
+        pose:[t.junX,t.junZ,t.heading,t.camYaw,t.camZoom,t.smoothX,t.smoothZ].map(x=>Number(x.toFixed(4))),
+        clip:{x:left,y:top,width:right-left,height:bottom-top}};
+    });
+    const portraitInfo=async(name)=>{
+      const info=await p.evaluate(async()=>{
+        const direction=document.getElementById('avFacing').textContent;
+        const pose=document.getElementById('avPoseSelect').value;
+        const node=document.querySelector('#avModel svg image');
+        const uri=node?.href?.baseVal;
+        if(!uri?.startsWith('data:image/png;base64,')) throw Error('production 3D wardrobe preview not active');
+        const image=new Image();
+        image.src=uri;
+        await image.decode();
+        const b=document.querySelector('#avModel').getBoundingClientRect();
+        return {direction,pose,width:b.width,height:b.height,native:[image.naturalWidth,image.naturalHeight],uri};
+      });
+      const {uri,...layout}=info;
+      const png=Buffer.from(uri.split(',')[1],'base64');
+      if(name)fs.writeFileSync(path.join(dir,'studio-'+name+'-native-model.png'),png);
+      return {...layout,sha256:createHash('sha256').update(png).digest('hex')};
+    };
+    const ferryPhase=value=>visible('.ferry-local[data-still="1"][data-phase="'+value+'"]');
+    await p.goto(target,{waitUntil:'domcontentloaded'});
+    await visible('#titleScreen:not(.hidden)');
+    await p.evaluate(()=>document.fonts?.ready);
+    if(place==='title') {
+      await visible('#modeFreeLink[aria-current="page"]');
+      await shot('title-free-start');
+    } else if(place==='fireworks') {
+      await hit('titleContinueBtn');
+      await hit('navPhoneBtn');await hit('phoneCalendarBtn');
+      await visible('#phoneCalendarVisitBtn');
+      await hit('phoneCalendarVisitBtn');
+      await visible('#quayFireworks');
+      const s=await snapshot();
+      assert.deepEqual([s.mode,s.day,s.slot],['free',195,3],'fireworks fixture must be calendar day 195, 21:00');
+      await hit('quayFireworks');
+      await visible('.channel-fireworks[data-fireworks-state="still"]');
+      await top();await shot('fireworks-first-still');
+      await shot('fireworks-first-canvas','.channel-fireworks canvas');
+      await hit('channelFireworksPlay'); // official reduced-motion still selector
+      await top();await shot('fireworks-second-canvas','.channel-fireworks canvas');
+    } else {
+      await hit('titleNewGameBtn');await hit('wakeUpStartBtn');
+      await visible('#homeCookingQuickBtn');
+      const begin=await snapshot();
+      assert.deepEqual([begin.mode,begin.day,begin.slot,begin.wallet],['free',1,0,30000]);
+      if(place==='home') {
+        await visible('.apt-host[data-mode="webgl"] canvas');
+        await top();await shot('home-day01-room');
+        await hit('homeCookingQuickBtn');await visible('#port-kitchen[aria-current="page"]');
+        await top();await shot('home-day01-kitchen');
+      } else {
+        await close();
+        if(place==='market') {
+          await warp('locHalows');await visible('#junMarketCanvas');await visible('#junMarketBuy');
+          assert.equal(await p.locator('.jun-market-fallback').count(),0,'Halows WebGL required for this comparison');
+          await top();await shot('halows-entrance');await shot('halows-entrance-canvas','#junMarketCanvas');
+          await tap(p.locator('[data-station="produce"]'));
+          await visible('[data-station="produce"][aria-pressed="true"]');
+          await top();await shot('halows-produce');await shot('halows-produce-canvas','#junMarketCanvas');
+        } else {
+          await warp('locQuay');await visible('#quayFishing');await top();
+          if(place==='coast'||place==='avatar') {
+            await shot('station-quay-panel');
+            await close();await visible('#town3dCanvas[data-town-webgl="active"]');
+            await p.waitForFunction(()=>{
+              const t=window.__JUN_3D?.getTownState?.();
+              return !!t&&!t.walking&&Math.hypot(t.junX-t.smoothX,t.junZ-t.smoothZ)<.03;
+            });
+            await shot('station-coast-approach');
+            if(place==='avatar'){
+              await p.waitForFunction(()=>{
+                const t=window.__JUN_3D?.getTownState?.();
+                return t?.lastMVP && !t.walking && !t.sprinting && !t.onArrive
+                  && Math.hypot(t.junX-t.smoothX,t.junZ-t.smoothZ)<.00005;
+              });
+              // Allow render-only gait to settle in addition to reaching the exact anchor.
+              await p.evaluate(()=>new Promise(resolve=>{
+                let n=12; const frame=()=>--n?requestAnimationFrame(frame):resolve();
+                requestAnimationFrame(frame);
+              }));
+              const beforeWardrobe=await p.evaluate(()=>({
+                ...(window.__JUN_CORE.getSave().avatar||window.__JUN_AVATAR.DEFAULT_AVATAR)
+              }));
+              assert.equal(beforeWardrobe.topStyle,'hoodie','fresh profile should use the stock hoodie');
+              result.outfit=beforeWardrobe;
+              result.street=await streetFrame();
+              assert.deepEqual(result.street.size,[width,height]);
+              assert(result.street.clip.width>25&&result.street.clip.height>70,'character crop covers native detail');
+              await shot('station-avatar-in-context');
+              await shot('station-avatar-native-crop',null,result.street.clip);
+              assert.deepEqual(await streetFrame(),result.street,'street angle moved during capture');
+              await hit('navWardrobeBtn');
+              await visible('#avModel svg image');await visible('#avRotateBtn');
+              result.portraits={};
+              async function capturePortrait(name,direction,pose='idle'){
+                const info=await portraitInfo(name);
+                assert.equal(info.direction,direction);
+                assert.equal(info.pose,pose);
+                assert.deepEqual(info.native,[264,360]);
+                result.portraits[name]=info;
+                await shot('studio-'+name,'#avModel');
+              }
+              await capturePortrait('front','正面');
+              await hit('avRotateBtn');await capturePortrait('right','右向き');
+              await hit('avRotateBtn');await capturePortrait('back','後ろ姿');
+              await q('avPoseSelect').selectOption('walk');
+              await capturePortrait('back-walk-pose','後ろ姿','walk');
+              await q('avPoseSelect').selectOption('idle');
+              const reset=await portraitInfo();
+              assert.equal(reset.sha256,result.portraits.back.sha256,'returning to idle selects identical fixed pose');
+              await shot('studio-back-in-context');
+              await hit('avRotateBtn');await capturePortrait('left','左向き');
+              await close();await visible('#town3dCanvas[data-town-webgl="active"]');
+              assert.deepEqual(await streetFrame(),result.street,'return to the same street anchor without a move');
+              const afterWardrobe=await p.evaluate(()=>({...window.__JUN_CORE.getSave().avatar}));
+              assert.deepEqual(afterWardrobe,beforeWardrobe,'pose preview did not change clothes');
+            }
+          } else {
+            await hit('quayFerry');await ferryPhase('pier');
+            await top();await shot('ferry-onomichi-pier');
+            await hit('ferryPrimary');await ferryPhase('aboard');
+            await hit('ferryPrimary');await ferryPhase('sailing');
+            await top();await shot('ferry-channel-44percent');
+            await shot('ferry-channel-canvas','.ferry-canvas');
+            await hit('ferryPrimary');await ferryPhase('moored');
+            await hit('ferryPrimary');await visible('.ferry-local[data-phase="pier"][data-side="1"]');
+            await top();await shot('ferry-mukaishima-pier');
+          }
+        }
+      }
+      const end=await snapshot();
+      assert.deepEqual([end.mode,end.day,end.slot,end.wallet],[begin.mode,begin.day,begin.slot,begin.wallet],
+        'pure visual capture must not change money or advance time');
+    }
+    assert.deepEqual(result.pageErrors,[]);
+    result.status='captured';
+  } catch(error) {
+    result.error=String(error.stack||error);
+  } finally {
+    await ctx.close();
+  }
+  return result;
+}
+(async()=>{
+  const provenance=variants.map(({tag,file,bytes,blob,sha256})=>({tag,file,size:bytes.length,blob,sha256}));
+  if(val('verify-inputs')){
+    console.log(JSON.stringify({verified:provenance,profiles:chosenProfiles,scenes:chosenScenes,browser:'not started'},null,2));
+    return;
+  }
+  fs.mkdirSync(out,{recursive:true});
+  assert.equal(fs.readdirSync(out).length,0,'Use an empty output folder; no overwriting evidence');
+  const manifest={startedAt:new Date().toISOString(),nodes:process.version,provenance,scope:SCOPE,
+    profiles:PROFILES,fireworksFixture:{day:195,slot:3,source:'existing event test'},results:[]};
+  let browser;
+  const save=()=>fs.writeFileSync(path.join(out,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+  try {
+    save();
+    browser=await chromium.launch(launch);
+    manifest.chromium=browser.version();
+    for(const p of chosenProfiles)for(const place of chosenScenes)for(const built of variants){
+      const dir=path.join(out,built.tag,p,place);
+      fs.mkdirSync(dir,{recursive:true});
+      const result=await run(browser,built,p,place,dir);
+      manifest.results.push(result);save();
+      console.log(result.status,built.tag,p,place,result.screens.length);
+      if(result.status==='failed') {console.error(result.error);process.exitCode=1;}
+    }
+    if(chosenScenes.includes('avatar')){
+      manifest.avatarComparison=[];
+      for(const profile of chosenProfiles){
+        const rows=manifest.results.filter(x=>x.scene==='avatar'&&x.profile===profile);
+        assert.equal(rows.length,2);
+        const [base,candidate]=rows;
+        assert.equal(base.status,'captured',profile+' base did not capture');
+        assert.equal(candidate.status,'captured',profile+' candidate did not capture');
+        assert.deepEqual(base.outfit,candidate.outfit,profile+' wardrobe mismatch');
+        assert.deepEqual(base.street,candidate.street,profile+' camera/anchor mismatch');
+        const settings=x=>[x.mode,x.day,x.slot,x.clock,x.wallet,x.weather,x.townWebgl];
+        assert.deepEqual(settings(base.screens.find(s=>s.file==='station-avatar-native-crop.png').state),
+          settings(candidate.screens.find(s=>s.file==='station-avatar-native-crop.png').state),profile+' time/weather mismatch');
+        const poses={};
+        for(const name of ['front','right','back','back-walk-pose','left']){
+          const {sha256:a,...aLayout}=base.portraits[name];
+          const {sha256:b,...bLayout}=candidate.portraits[name];
+          assert.deepEqual(aLayout,bLayout,profile+' studio pose or view disagrees: '+name);
+          poses[name]={base:a,candidate:b,different:a!==b};
+        }
+        assert(poses.front.different&&poses.right.different&&poses.back.different,profile+' face/hair not visibly different in studio preview');
+        manifest.avatarComparison.push({profile, street:base.street, poses});
+        console.log('AVATAR_VISUAL_AB_OK',profile);
+      }
+    }
+  } catch(e) {
+    manifest.runnerError=String(e.stack||e);console.error(e);process.exitCode=1;
+  } finally {
+    if(browser)await browser.close();
+    manifest.endedAt=new Date().toISOString();save();
+  }
+})();

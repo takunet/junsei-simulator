@@ -17,6 +17,7 @@
 .apt-host button[aria-pressed="true"] {border-color:#f0d296;background:#695539;color:#fff6e6}
 .apt-over {position:absolute;z-index:1}
 .apt-backview {top:8px;left:8px;padding:0 10px}
+.apt-room-detail {top:8px;left:8px;min-width:44px;padding:0 7px;white-space:nowrap}
 .apt-controls {display:flex;right:7px;bottom:7px;gap:3px}
 .apt-controls>button {font-size:16px;padding:0;width:44px;min-width:44px;text-align:center;background:#233830eb}
 .apt-actions {min-height:68px;padding:7px 8px;background:#1c2d29;border:1px solid #4a5f51;border-radius:7px;margin-top:6px;

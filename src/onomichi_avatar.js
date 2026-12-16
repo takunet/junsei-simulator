@@ -52,18 +52,32 @@
       patch(buf,col,[x-dx,y-dy,z],[x+dx,y+dy,z],[u+dx,v+dy,w],[u-dx,v-dy,w]);
     }
   }
+  const faceRings=[[-.267,0,0,.045],[-.242,.098,.124,.042],[-.215,.149,.165,.04],
+    [-.169,.187,.186,.028],[-.103,.217,.207,.013],[-.038,.229,.212,.01],
+    [.025,.224,.211,.009],[.112,.217,.204,.004],[.188,.184,.175,-.007],[.239,.113,.115,-.018],[.268,0,0,-.018]];
+  function faceSection(y) {
+    let i=1;
+    while(i<faceRings.length-1&&faceRings[i][0]<y)i++;
+    const lo=faceRings[i-1],hi=faceRings[i], t=(y-lo[0])/(hi[0]-lo[0]);
+    return [lo[1]+(hi[1]-lo[1])*t,lo[2]+(hi[2]-lo[2])*t,lo[3]+(hi[3]-lo[3])*t];
+  }
   function face(b, a, skin, hair, mood) {
-    const rings=[[-.267,0,0,.05],[-.242,.088,.13,.046],[-.215,.149,.165,.04],
-      [-.169,.187,.186,.028],[-.103,.217,.207,.013],[-.038,.229,.212,.01],
-      [.025,.224,.211,.009],[.112,.217,.204,.004],[.188,.184,.175,-.007],[.239,.113,.115,-.018],[.268,0,0,-.018]];
-    shape(b,skin,rings,18);
+    const cheekStart=b.length;
+    shape(b,skin,faceRings,18);
+    // A diffuse cheek tint lives in the sculpted surface. The selected blush
+    // accessory still adds its own, brighter accent.
+    for(let i=cheekStart;i<b.length;i+=10) {
+      const [x,y,z]=[b[i],b[i+1],b[i+2]];
+      const glow=max(0,1-((Math.abs(x)-.141)/.081)**2-((y+.108)/.083)**2)
+        *min(1,max(0,(z-.055)/.136));
+      b[i+6]=min(1,b[i+6]+.048*glow);
+      b[i+7]*=1-.075*glow;
+      b[i+8]*=1-.052*glow;
+    }
     // Curved decals remain seated on the cheek and eyelids as the body turns.
     const profile=(x,y)=>{
-      let i=1;
-      while(i<rings.length-1&&rings[i][0]<y)i++;
-      const lo=rings[i-1],hi=rings[i], t=(y-lo[0])/(hi[0]-lo[0]);
-      const w=lo[1]+(hi[1]-lo[1])*t, d=lo[2]+(hi[2]-lo[2])*t;
-      return lo[3]+(hi[3]-lo[3])*t+d*sqrt(max(0,1-(x/w)**2));
+      const [w,d,z]=faceSection(y);
+      return z+d*sqrt(max(0,1-(x/w)**2));
     };
     const p=(x,y,depth=.005)=>[x,y,profile(x,y)+depth];
     const ovalPatch=(color,cx,cy,w,h,tilt=0,z=.006)=>{
@@ -74,22 +88,26 @@
       }
       for(let i=0;i<edge.length-1;i++)patch(b,color,center,edge[i],edge[i+1]);
     };
-    const shadowTone=mix(skin,[.29,.14,.16],.44);
+    const shadowTone=mix(skin,[.29,.14,.16],.29);
     const upper=mix(hair,[.084,.045,.042],.58), lower=mix(skin,[.36,.14,.13],.46);
     for(const s of [-1,1]){
       const x=s*.102, y=-.034, tired=mood==='tired';
-      oval(b,skin,s*.223,-.077,-.01,.037,.061,.047,10);
-      oval(b,mix(skin,[.56,.26,.17],.28),s*.247,-.076,.023,.015,.035,.008,8);
-      ovalPatch(mix(skin,[.8,.4,.33],a.faceAcc==='blush'?.49:.20),s*.147,-.108,.046,.026,s*.14);
+      // Upper helix arches back toward the scalp; the lobe meets the jaw.
+      shape(b,skin,[[-.135,0,0,-.038,s*.221],[-.116,.025,.024,-.035,s*.229],
+        [-.080,.030,.035,-.044,s*.235],[-.043,.023,.031,-.054,s*.229],
+        [-.021,0,0,-.057,s*.219]],8);
+      oval(b,mix(skin,[.48,.23,.19],.33),s*.249,-.074,-.016,.012,.025,.008,7);
+      if(a.faceAcc==='blush')ovalPatch(mix(skin,[.8,.4,.33],.46),s*.147,-.108,.046,.026,s*.14);
       if(a.faceAcc==='bags')ovalPatch(mix(skin,[.35,.23,.27],.32),x,-.076,.041,.011,s*.10);
-      ovalPatch(shadowTone,x,y,.047,tired?.017:.024,s*.08);
-      ovalPatch([.88,.864,.816],x,y-.002,.038,tired?.010:.016,s*.08,.008);
-      const iris=mood==='dopa'?coral:[.232,.144,.102];
-      ovalPatch(iris,x-s*.003,y-.001,.014,tired?.010:.017,0,.010);
-      ovalPatch([.06,.043,.041],x-s*.003,y-.001,.008,.012,0,.013);
-      ovalPatch([.96,.95,.88],x-.007,y+.004,.0049,.0049,0,.015);
-      line(b,upper,.0037,p(s*.057,y+.002,.011),p(s*.080,y+.015,.011),
-        p(s*.109,y+(tired?.010:.018),.01),p(s*.144,y+.005,.01));
+      // The lid, iris and small glint sit close to the face rather than above it.
+      ovalPatch(shadowTone,x,y,.045,tired?.015:.021,s*.075);
+      ovalPatch([.77,.754,.717],x,y-.002,.036,tired?.009:.014,s*.075,.007);
+      const iris=mood==='dopa'?coral:[.247,.151,.108], pupilX=x-s*.003;
+      ovalPatch(iris,pupilX,y-.001,.013,tired?.0085:.013,0,.0088);
+      ovalPatch([.06,.043,.041],pupilX,y-.001,.0074,tired?.007:.010,0,.0105);
+      ovalPatch([.97,.95,.90],pupilX-.003,y+.003,.0037,.0037,0,.0119);
+      line(b,upper,.0036,p(s*.058,y+.001,.010),p(s*.081,y+(tired?.007:.012),.010),
+        p(s*.109,y+(tired?.007:.015),.010),p(s*.144,y+.002,.009));
       line(b,upper,.007,p(s*.055,.031),p(s*.094,.046),p(s*.124,.043),p(s*.153,.028));
       if(a.faceAcc==='glass'||a.faceAcc==='shades'){
         const ends=[[.037,.005],[.069,.018],[.136,.014],[.176,-.008],[.169,-.065],[.141,-.081],[.067,-.078],[.046,-.057]];
@@ -100,11 +118,11 @@
       }
     }
     // Small sculpted planes, not a sphere pasted to the face.
-    const tip=p(0,-.097,.034), bridge=p(0,-.015,.006);
-    const left=p(-.032,-.104,.009), right=p(.032,-.104,.009), bottom=p(0,-.122,.011);
-    patch(b,mix(skin,[1,.83,.69],.30),bridge,left,tip);
-    patch(b,mix(skin,[.61,.31,.22],.24),bridge,tip,right);
-    patch(b,mix(skin,[.49,.21,.16],.29),left,bottom,right,tip);
+    const tip=p(0,-.097,.027), bridge=p(0,-.015,.006);
+    const left=p(-.030,-.104,.009), right=p(.030,-.104,.009), bottom=p(0,-.122,.011);
+    patch(b,mix(skin,[1,.83,.69],.24),bridge,left,tip);
+    patch(b,mix(skin,[.61,.31,.22],.18),bridge,tip,right);
+    patch(b,mix(skin,[.49,.21,.16],.22),left,bottom,right,tip);
     if(a.faceAcc==='band'){
       line(b,[.94,.77,.56],.012,p(-.056,-.099,.018),p(0,-.092,.040),p(.056,-.099,.018));
       line(b,[.77,.49,.32],.008,p(-.014,-.092,.039),p(0,-.092,.043),p(.014,-.092,.039));
@@ -121,6 +139,7 @@
     const style=a.hairStyle, hat=a.hat, covered=['cap','beanie','halows'].includes(hat);
     const long=style==='long', buzz=style==='buzz', center=style==='center';
     const spiky=style==='spiky', messy=style==='messy', mash=style==='mash';
+    const loose=messy&&!covered;
     // Continuous scalp with a shaped hairline and raised sections around its part.
     // The section ends match at the nape, so there is no separate helmet layer.
     const n=20, rows=7;
@@ -130,19 +149,28 @@
       const fringe=sin(3*u+.25)*sin(4*u-.18);
       const low=-.159-.043*back+(buzz?.332:center?.287:mash?.217:.263)*front**2.4
         +front*(buzz?0:messy?.037*fringe:center?.057*max(0,cos(5*u))**4:-.018*sin(u*5))
-        -(long?.27*back+.13*absSin(u):0);
+        -(long?.27*back+.13*absSin(u):0)
+        +(loose ? back*(.013*sin(3*u+.8)-.018*cos(5*u-.7))
+          +.020*max(0,1-Math.abs(cos(u))/.43)**2 : 0);
       const t=j/rows, crown=covered?.279:buzz?.276:spiky?.348:.315;
       const y=low+(crown-low)*t;
       const spread=[.93,1.006,1.023,.94,.77,.60,.375,0][j];
-      const ridge=(sin(5*u+t*.92)*.015+cos(8*u-t)*.009)*(buzz?.27:1);
-      // Keep the shell outside the forehead as the ring radius tapers.
+      const ridge=loose ? .011*sin(4*u-2.2*t)+.018*cos(3*u+2*t-.9)
+        : (sin(5*u+t*.92)*.015+cos(8*u-t)*.009)*(buzz?.27:1);
       const skull=.25*sqrt(max(0,1-(max(0,y)/.289)**2));
-      const w=max((base+ridge)*spread,skull), z=(-.024+.018*front)*t;
-
-      const col=mix(shade(c,.73+.31*t),paper,(buzz?.046:.076)*(.5+.5*sin(7*u+3*t)));
+      const z=(-.024+.018*front*(loose?1-t**4:1))*t, drop=(!buzz&&!center?.015:0)*t;
+      let w=max((base+ridge)*spread,skull), d=w*.993+.016*(1-t);
+      // Stay outside the sculpted temples as the local shell tapers. A broad
+      // rear ridge and broken nape show locks without adding a helmet layer.
+      if(loose&&y<.268) {
+        const [sw,sd,sz]=faceSection(y);
+        w=max(w,sw+.014+drop*.6);
+        d=max(d,sd+.012+(sz-z)*cos(u));
+      }
+      const lobe=loose?.47+.39*cos(3*u+2*t-.9)+.10*sin(6*u-2*t):.5+.5*sin(7*u+3*t);
+      const col=mix(shade(c,.73+.31*t),paper,(loose?.053:buzz?.046:.076)*lobe);
       const nx=sin(u)*cos(PI*.5*t),nz=cos(u)*cos(PI*.5*t),ny=sin(PI*.5*t);
-      const drop=(!buzz&&!center?.015:0)*t;
-      return [sin(u)*w+drop,y,z+cos(u)*(w*.993+.016*(1-t)),nx,ny,nz,...col,.025];
+      return [sin(u)*w+drop,y,z+cos(u)*d,nx,ny,nz,...col,.025];
     };
     const absSin=u=>Math.abs(sin(u));
     for(let j=1;j<=rows;j++)for(let i=0;i<n;i++) {

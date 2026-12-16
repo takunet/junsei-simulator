@@ -1,0 +1,59 @@
+name: Verify the combined Junsei character and room view candidates
+on:
+  push:
+    branches: [dot/junsei-character-room-integrated-20261216]
+    paths: [.dot-character-room-integrated]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [face, creator, room]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the exact combined offline game
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = ee875f2aa5506dd4acbcb1c7f078cbf94b532638
+          cp index.html "$RUNNER_TEMP/junsei-old.html"
+          node scripts/avatar-mesh.cjs
+          node scripts/apartment-soft-bedding.cjs
+          node scripts/apartment-window-bedding-camera.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = e404ba8c0996a2a4fe48922b0939a7d38dd0079b
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Check each real scene in the exact combined candidate
+        env:
+          SCENE: ${{ matrix.scene }}
+        run: |
+          set -euo pipefail
+          case "$SCENE" in
+            face)
+              node scripts/dot-character-face.cjs --base "$RUNNER_TEMP/junsei-old.html" --base-blob ee875f2aa5506dd4acbcb1c7f078cbf94b532638 --candidate index.html --candidate-blob e404ba8c0996a2a4fe48922b0939a7d38dd0079b --output "$RUNNER_TEMP/junsei-view"
+              ;;
+            creator)
+              AVATAR_SHOTS="$RUNNER_TEMP/junsei-view" node scripts/dot-character-creator.cjs
+              ;;
+            room)
+              node scripts/dot-character-camera.cjs --html index.html --blob e404ba8c0996a2a4fe48922b0939a7d38dd0079b --output "$RUNNER_TEMP/junsei-view"
+              ;;
+            *) exit 2 ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-combined-character-view-${{ matrix.scene }}
+          path: ${{ runner.temp }}/junsei-view/
+          if-no-files-found: warn
+          retention-days: 14
