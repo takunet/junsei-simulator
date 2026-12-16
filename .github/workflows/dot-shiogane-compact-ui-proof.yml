@@ -1,8 +1,8 @@
 name: Test compact Shiogane cabinet inputs and output lanes
 on:
   push:
-    branches: [dot/junsei-shiogane-compact-ui-proof]
-    paths: [.dot-shiogane-compact-proof]
+    branches: [dot/junsei-shiogane-compact-ui-exact]
+    paths: [.dot-compact-ui-sha-retry]
 permissions:
   contents: read
 jobs:
@@ -19,10 +19,10 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - run: echo 'a8fe8e16330616fddde5468214329ec01790f1fa9e2519de4dbc08a2546  docs/visual-overhaul/shiogane-tower/compact-ui-proof/index.html' | sha256sum -c -
+      - run: echo 'a8fe8e16330616fddde5468214329ec01790f1fa9e2519a2951de4dbc08a2546  docs/visual-overhaul/shiogane-tower/compact-ui-proof/index.html' | sha256sum -c -
       - run: npm install --no-save --no-package-lock playwright@1.62.1
       - run: npx --no-install playwright install --with-deps chromium
-      - run: TOWER_UI_HTML=docs/visual-overhaul/shiogane-tower/compact-ui-proof/index.html TOWER_UI_SHA=a8fe8e16330616fddde5468214329ec01790f1fa9e2519de4dbc08a2546 TOWER_UI_WIDTH=${{ matrix.width }} TOWER_UI_MODE=framed TOWER_UI_RESULTS="$RUNNER_TEMP/compact-ui" node docs/visual-overhaul/shiogane-tower/compact-ui-proof/mobile-ui-playwright.cjs
+      - run: TOWER_UI_HTML=docs/visual-overhaul/shiogane-tower/compact-ui-proof/index.html TOWER_UI_SHA=a8fe8e16330616fddde5468214329ec01790f1fa9e2519a2951de4dbc08a2546 TOWER_UI_WIDTH=${{ matrix.width }} TOWER_UI_MODE=framed TOWER_UI_RESULTS="$RUNNER_TEMP/compact-ui" node docs/visual-overhaul/shiogane-tower/compact-ui-proof/mobile-ui-playwright.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
