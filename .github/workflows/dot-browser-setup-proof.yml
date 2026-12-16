@@ -1,0 +1,29 @@
+name: Check the pinned Chromium on hosted runner images without apt
+on:
+  push:
+    branches: [dot/junsei-browser-setup-proof-20261216]
+    paths: [.dot-browser-setup-proof]
+permissions:
+  contents: read
+jobs:
+  same-assertions:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - name: Install only the pinned headless browser; do not change system sources
+        run: npx playwright install --only-shell chromium
+      - name: Run the unchanged offline Halows browser test at all four widths
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = ac79915003c6cabffde8eb33c0f9180b28fff474
+          node scripts/market-price-layout.cjs
