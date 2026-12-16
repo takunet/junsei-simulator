@@ -1,0 +1,30 @@
+/* Scope the route instrument and action controls to the existing harbor view. */
+.ferry-local{width:min(100%,980px);margin:0 auto;padding:clamp(8px,2vw,21px);box-sizing:border-box;color:#e8eee9;min-width:0}
+.ferry-local [hidden]{display:none!important}
+.ferry-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:10px}
+.ferry-head p,.ferry-head h2{margin:0}
+.ferry-head p{font-size:.73rem;font-weight:700;letter-spacing:.13em;color:#a8cfcb}
+.ferry-head h2{font-size:clamp(1.35rem,3vw,2.2rem);margin-top:.19rem;line-height:1.25;font-weight:790}
+.ferry-tag{font-size:.75rem;padding:.42em .72em;font-weight:730;color:#ceeee5;border:1px solid #587c70;border-radius:5px;background:#142c2b}
+.ferry-view{position:relative;margin:0;overflow:hidden;border:1px solid #395762;border-radius:10px;background:#1d3441}
+.ferry-canvas{display:block;width:100%;height:clamp(181px,34vw,390px)}
+.ferry-local[data-no-canvas] .ferry-canvas{display:none}
+.ferry-local[data-no-canvas] .ferry-view{height:72px;background:#223f4c}
+.ferry-caption{position:absolute;left:.7rem;bottom:.65rem;max-width:calc(100% - 1.4rem);padding:.32rem .55rem;background:rgba(13,30,38,.92);color:#edf2ed;border-radius:4px;font-size:.77rem;font-weight:730}
+.ferry-terms,.ferry-ports{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.ferry-terms{font-size:.7rem;color:#bdcdc8;padding:.42rem .05rem .18rem}
+.ferry-itinerary{padding:.49rem .56rem .73rem}
+.ferry-ports{font-size:.77rem;letter-spacing:.065em;color:#cbe0dc;font-weight:800}
+.ferry-line{position:relative;height:4px;margin:.45rem .35rem 0;border-radius:20px;background:repeating-linear-gradient(90deg,#86a7a9 0 7px,#42646b 7px 12px)}
+.ferry-line i{position:absolute;top:50%;left:0;width:12px;height:12px;transform:translate(-50%,-50%);border:2px solid #173b43;border-radius:50%;background:#eac486;box-shadow:0 0 0 1px #eac486}
+.ferry-controls{padding:.63rem .72rem;border:1px solid #395660;border-radius:8px;background:#182934}
+.ferry-controls strong{font-size:1.02rem;color:#f1e6d1}
+.ferry-controls p,.ferry-exit{margin:.29rem 0;color:#c0d3d2;font-size:.79rem;line-height:1.5}
+.ferry-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
+.ferry-actions button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
+.ferry-actions button+button{color:#e1efd9;background:#243f48;border-color:#647d7f}
+.ferry-actions button:hover{filter:brightness(1.12)}
+.ferry-actions button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
+.ferry-exit{margin-top:.52rem;color:#a9bdc0;font-size:.72rem}
+#quayFerry{width:100%;min-height:46px}
+@media (max-height:630px){.ferry-canvas{height:clamp(152px,29vh,226px)}}

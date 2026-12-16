@@ -242,7 +242,7 @@
           const event=date.event;
           const card=fact(detail,'季節の一景｜'+event.title,
             event.description+' 見ごろ '+event.slots.map(i=>rpg.TIME_SLOTS[i].label.split(' ').pop()).join('・'));
-          card.append(button('phoneCalendarVisitBtn','自宅の窓辺へ',()=>launch(event.locId),'om-back'));
+          card.append(button('phoneCalendarVisitBtn',event.locId==='locQuay'?'尾道駅前・海岸通りへ':'自宅の窓辺へ',()=>launch(event.locId),'om-back'));
         }
       }));
       app('Weather','weather','天気',()=>panel('phoneWeatherBtn','尾道の天気予報',detail=>{

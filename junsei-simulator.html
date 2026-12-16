@@ -5311,6 +5311,42 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   #rpgSubView .port-npc-grid {grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
+/* Harbor concert presentation, scoped to the Free-life card and scene. */
+.channel-fireworks-card,.channel-fireworks {
+  width:min(100%,870px);margin:12px auto;color:#d9e5ef;
+}
+#rpgSubView .sub-body > :is(.channel-fireworks,.channel-fireworks-card) {
+  max-width:min(100%,870px);
+}
+@media(min-width:720px) and (max-height:760px) {
+  #rpgSubView .sub-body > .channel-fireworks {max-width:min(100%,540px)}
+}
+.channel-fireworks-card {
+  display:grid;gap:8px;box-sizing:border-box;padding:14px 16px;border-radius:14px;
+  background:linear-gradient(120deg,#17283b,#18232f);border:1px solid #46607a;
+}
+.channel-fireworks-card h3,.channel-fireworks-card p,.channel-fireworks h2,.channel-fireworks p {
+  margin:0;
+}
+.channel-fireworks-heading {display:flex;align-items:flex-end;justify-content:space-between;gap:9px;flex-wrap:wrap;padding:5px 1px 10px}
+.channel-fireworks-heading small {font-size:.77rem;letter-spacing:.14em;color:#b7c9df}
+.channel-fireworks-heading h2 {font-size:clamp(1.35rem,3.2vw,1.9rem);color:#f3e9da;line-height:1.22;font-weight:700}
+.channel-fireworks-time {font-size:.81rem;color:#c5d1e0}
+.channel-fireworks-figure {margin:0;border-radius:13px;background:#101a28;overflow:hidden;border:1px solid #445b73}
+.channel-fireworks-figure canvas {
+  display:block;width:100%;height:auto;aspect-ratio:8/5;
+  background:linear-gradient(#0a1628 8%,#36415b 66%,#162a3c 67%,#07101e 99%);
+}
+.channel-fireworks-figure figcaption {padding:6px 10px;color:#bacadd;font-size:.77rem}
+.channel-fireworks #channelFireworksState {margin:12px 1px 9px;color:#f0e7d7;font-size:.91rem}
+.channel-fireworks-controls {display:flex;flex-wrap:wrap;gap:7px;margin-bottom:10px}
+.channel-fireworks .mg-btn,.channel-fireworks-card .mg-btn {min-height:44px;font-size:.84rem;margin:0}
+.channel-fireworks .channel-fireworks-note {color:#b6c5d7;font-size:.78rem;line-height:1.5}
+@media(max-width:420px) {
+  .channel-fireworks-controls button {flex:1 0 auto}
+  .channel-fireworks-figure figcaption {font-size:.72rem}
+}
+
 /* Free Life kitchen, scoped away from Story and the rest of the hub. */
 #rpgSubView .port-cookbook {
   --cook-paper:#fff2d6;
@@ -5685,6 +5721,37 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 @media(max-width:380px){.shore-sim :is(button,select){font-size:.78rem}.shore-controls{padding-inline:7px}.shore-instrument{padding-inline:8px}.shore-meters{gap:4px}.shore-meters label{font-size:.69rem}.shore-picks,.shore-actions{gap:4px}}
 .shore-sim[data-bite-ready="1"] #fishStrike{background:#f0c993;color:#262f29;border-color:#f0d7af}
 
+
+/* Scope the route instrument and action controls to the existing harbor view. */
+.ferry-local{width:min(100%,980px);margin:0 auto;padding:clamp(8px,2vw,21px);box-sizing:border-box;color:#e8eee9;min-width:0}
+.ferry-local [hidden]{display:none!important}
+.ferry-head{display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex-wrap:wrap;margin-bottom:10px}
+.ferry-head p,.ferry-head h2{margin:0}
+.ferry-head p{font-size:.73rem;font-weight:700;letter-spacing:.13em;color:#a8cfcb}
+.ferry-head h2{font-size:clamp(1.35rem,3vw,2.2rem);margin-top:.19rem;line-height:1.25;font-weight:790}
+.ferry-tag{font-size:.75rem;padding:.42em .72em;font-weight:730;color:#ceeee5;border:1px solid #587c70;border-radius:5px;background:#142c2b}
+.ferry-view{position:relative;margin:0;overflow:hidden;border:1px solid #395762;border-radius:10px;background:#1d3441}
+.ferry-canvas{display:block;width:100%;height:clamp(181px,34vw,390px)}
+.ferry-local[data-no-canvas] .ferry-canvas{display:none}
+.ferry-local[data-no-canvas] .ferry-view{height:72px;background:#223f4c}
+.ferry-caption{position:absolute;left:.7rem;bottom:.65rem;max-width:calc(100% - 1.4rem);padding:.32rem .55rem;background:rgba(13,30,38,.92);color:#edf2ed;border-radius:4px;font-size:.77rem;font-weight:730}
+.ferry-terms,.ferry-ports{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+.ferry-terms{font-size:.7rem;color:#bdcdc8;padding:.42rem .05rem .18rem}
+.ferry-itinerary{padding:.49rem .56rem .73rem}
+.ferry-ports{font-size:.77rem;letter-spacing:.065em;color:#cbe0dc;font-weight:800}
+.ferry-line{position:relative;height:4px;margin:.45rem .35rem 0;border-radius:20px;background:repeating-linear-gradient(90deg,#86a7a9 0 7px,#42646b 7px 12px)}
+.ferry-line i{position:absolute;top:50%;left:0;width:12px;height:12px;transform:translate(-50%,-50%);border:2px solid #173b43;border-radius:50%;background:#eac486;box-shadow:0 0 0 1px #eac486}
+.ferry-controls{padding:.63rem .72rem;border:1px solid #395660;border-radius:8px;background:#182934}
+.ferry-controls strong{font-size:1.02rem;color:#f1e6d1}
+.ferry-controls p,.ferry-exit{margin:.29rem 0;color:#c0d3d2;font-size:.79rem;line-height:1.5}
+.ferry-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
+.ferry-actions button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
+.ferry-actions button+button{color:#e1efd9;background:#243f48;border-color:#647d7f}
+.ferry-actions button:hover{filter:brightness(1.12)}
+.ferry-actions button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
+.ferry-exit{margin-top:.52rem;color:#a9bdc0;font-size:.72rem}
+#quayFerry{width:100%;min-height:46px}
+@media (max-height:630px){.ferry-canvas{height:clamp(152px,29vh,226px)}}
 
 </style>
 </head>
@@ -22123,6 +22190,35 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     },()=>session?.dispose());
   }
 
+  function openChannelFireworks() {
+    const fireworks=window.__JUN_CHANNEL_FIREWORKS, calendar=window.__JUN_LIFE_CALENDAR;
+    if(!fireworks?.availability(core,calendar)?.ready)return;
+    let session;
+    openSubView('尾道駅前 ｜ 尾道水道の花火大会',body=>{
+      const host=document.createElement('section');body.append(host);
+      session=fireworks.mount(host,{core,calendar,onBack:()=>{
+        openQuay();
+        document.getElementById('quayFireworks')?.focus({preventScroll:true});
+      }});
+    },()=>session?.dispose());
+  }
+
+  function openQuayFerry() {
+    if (!freeLife() || !window.__JUN_FERRY) return;
+    let scene;
+    openSubView('尾道駅前 ｜ 向島への渡船', (body) => {
+      const save = core.getSave(), slot = ensureRpgState(save).timeSlot;
+      const sky = window.__JUN_PORT?.calendar(save.day);
+      const host = document.createElement('section');
+      body.append(host);
+      scene = window.__JUN_FERRY.mount(host, {
+        slot, timeLabel:TIME_SLOTS[slot]?.label, weather:sky?.weather, weatherKey:sky?.weatherKey,
+        weatherLabel:sky?.weatherLabel, mild:save.settings?.flashLevel==='mild',
+        onBack:()=>{openQuay();document.getElementById('quayFerry')?.focus({preventScroll:true});}
+      });
+    }, ()=>scene?.dispose());
+  }
+
   function openQuay() {
     let frame = 0, live = true;
     openSubView('尾道駅前 ｜ 海岸通り', (body, refresh) => {
@@ -22141,6 +22237,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           <section class="om-panel">
             <button class="mg-btn dark" id="stationRail">山陽本線　岡山行き　／　実家に帰る →</button>
           </section>
+          ${freeLife() && window.__JUN_FERRY ? `<section class="shore-quay-card">
+            <h3>渡船で向島へ</h3>
+            <p>尾道水道を渡り、向島側の桟橋から港を眺める。無料の往復体験。</p>
+            <button class="mg-btn cyan" type="button" id="quayFerry">向島行き渡船の桟橋へ</button>
+          </section>` : ''}
           <section class="shore-quay-card">
             <h3>岸壁で竿を出す</h3>
             <p>座った目線で潮を見て、仕掛け選びからタモ網での取り込みまで。</p>
@@ -22160,8 +22261,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           </section>
           <section class="om-panel"><b>尾道の釣り手帳　${life.album.length}/6</b>
           <div class="om-book">${shoreFish.map((name,i)=>`<span class="${life.album.includes(i)?'caught':''}">${life.album.includes(i)?name:'？'}<small>${i===5?'金色':TIME_SLOTS[i].label}</small></span>`).join('')}</div></section>`;
+        if (freeLife()) window.__JUN_CHANNEL_FIREWORKS?.install(body.querySelector('.om-sea'),{
+          core,calendar:window.__JUN_LIFE_CALENDAR,onEnter:openChannelFireworks
+        });
         body.querySelector('#stationRail').onclick=openParentsView;
         body.querySelector('#quayFishing').onclick=openShoreFishing;
+        body.querySelector('#quayFerry')?.addEventListener('click',openQuayFerry);
         const btn=body.querySelector('#castLine'), line=body.querySelector('#shoreLine'), note=body.querySelector('#shoreNote');
         let start=null, pos=0;
         const move=now=>{
@@ -30929,6 +31034,16 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       description:'日暮れが早い坂。家々にともる窓の色を数えてみる。',scene:'夕闇で窓の色だけが残った。古い硝子の向こうに湯気が見えた。',shelter:'曇った窓を拭くと、向こうの家の小さな灯りが戻った。',accent:'#edbe8c'}
   ].map(x=>Object.freeze({...x,slots:Object.freeze(x.slots)}));
 
+  // Fictional game schedule, not the dates of the real-world festival.
+  const FIREWORKS=Object.freeze({id:'channel-fireworks',title:'尾道水道の花火大会',month:7,
+    location:'尾道駅前・海岸通り',locId:'locQuay',slots:Object.freeze([3]),
+    description:'7月第2土曜の夜、向島の向こうに菊や柳の花火がひらく。大雨・雷雨・濃霧の場合は翌日に順延。',
+    accent:'#efbf9a'});
+  const FIREWORKS_POSTPONED=Object.freeze({...FIREWORKS,title:'尾道水道の花火大会（翌日に順延）',
+    description:'悪天候のため、打ち上げは明日の夜21:00。明日も荒天なら今年は中止。'});
+  const FIREWORKS_CANCELLED=Object.freeze({...FIREWORKS,title:'尾道水道の花火大会（中止）',
+    description:'順延日も悪天候のため、今年の打ち上げは中止。'});
+
   const positiveDay=day=>Number.isSafeInteger(day) && day>0 ? Math.min(day,100000000) : 1;
   const hash=(n,salt)=>{
     let x=(n^salt)>>>0;
@@ -30973,10 +31088,26 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return FORECAST.fog;
   }
 
+  function fireworks(day=1,mode='free') {
+    if(mode==='story') return null;
+    const d=date(day);
+    if(d.month!==7||d.date<8||d.date>15)return null;
+    const first=monthStart(d.year,7);
+    const scheduled=first+(5-date(first).weekdayIndex+7)%7+7;
+    const blocked=x=>['rain','thunder','fog'].includes(weather(x).id);
+    if(d.day===scheduled) {
+      return blocked(scheduled)?{status:'postponed',event:FIREWORKS_POSTPONED}:{status:'open',event:FIREWORKS};
+    }
+    if(d.day===scheduled+1&&blocked(scheduled)) {
+      return blocked(d.day)?{status:'cancelled',event:FIREWORKS_CANCELLED}:{status:'open',event:FIREWORKS};
+    }
+    return null;
+  }
+
   function event(day=1,mode='free') {
     if (mode==='story') return null;
     const d=date(day);
-    return STORIES.find(x=>x.month===d.month && d.date>=x.startDate && d.date<=x.endDate) || null;
+    return fireworks(day,mode)?.event || STORIES.find(x=>x.month===d.month && d.date>=x.startDate && d.date<=x.endDate) || null;
   }
 
   function forecast(day=1, count=4, mode='free') {
@@ -30994,7 +31125,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return Number.isSafeInteger(day) ? positiveDay(day) : null;
   }
 
-  globalThis.__JUN_LIFE_CALENDAR=Object.freeze({date,weather,event,forecast,monthStart,daysInMonth:LENGTHS});
+  globalThis.__JUN_LIFE_CALENDAR=Object.freeze({date,weather,event,fireworks,forecast,monthStart,daysInMonth:LENGTHS});
 })();
 
 
@@ -32422,6 +32553,421 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   // expanded ingredients live at their existing checkout, not in that atlas.
   const catalog=()=>originalPantry.map(row=>({...row}));
   window.__JUN_PORT={calendar,neighbors,summary,open,home,feed,catalog,syncFood};
+})();
+
+
+/* Original offline illustration and animation. No images, network, save
+ * accesses beyond settings/availability, or game RNG. Visual units only. */
+(() => {
+  'use strict';
+  const ID='channel-fireworks', W=864, H=540, BANK=361, END=19.4;
+  const clamp=(n,lo=0,hi=1)=>Math.min(hi,Math.max(lo,n));
+  const lerp=(a,b,t)=>a+(b-a)*t;
+  const ease=n=>{const x=clamp(n);return x*x*(3-2*x);};
+  const tau=Math.PI*2;
+  const smooth=(a,b,t)=>ease((t-a)/(b-a));
+  function rng(seed) {
+    let n=seed>>>0;
+    return ()=>{n=(n+0x6d2b79f5)>>>0;let t=Math.imul(n^(n>>>15),n|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};
+  }
+  const palettes=[
+    ['#ffecc6','#ffc879','#f39b57','#ffe2a5'],
+    ['#ffdfbd','#ff9c82','#fe8c86','#ffc6a0'],
+    ['#d7e6ff','#9aafff','#e2c3ff','#fddad5'],
+    ['#eaffdb','#a5d8bb','#d0e6ae','#ffe9b9'],
+  ];
+  const pattern=[
+    [1.50,.35,.34,0,'chrysanthemum',1.18],
+    [4.54,.67,.33,1,'ring',1.02],
+    [7.48,.48,.46,3,'peony',.78],
+    [10.62,.70,.34,2,'chrysanthemum',1.00],
+    [13.45,.29,.28,0,'willow',1.31],
+    [15.07,.62,.33,0,'willow',1.24],
+  ];
+  function show(seed,wind=.25) {
+    const rand=rng((seed^0x97a0e77b)>>>0);
+    return pattern.map(([time,cx,cy,palette,kind,size],j)=>{
+      const x=(cx+(rand()-.5)*.045)*W, y=(cy+(rand()-.5)*.045)*H;
+      const bursts=[]; const n=kind==='ring'?94:kind==='peony'?116:kind==='willow'?126:151;
+      const turn=rand()*tau, colors=palettes[palette], drift=(8+wind*22)*(j<2?.93:1.15);
+      for(let i=0;i<n;i++){
+        // Spherical projection for chrysanthemums; hollow tilted plane for ring.
+        const depth=kind==='ring'?(rand()-.5)*.16:(i+.5)/n*2-1;
+        const a=kind==='ring'?turn+i/n*tau+(rand()-.5)*.08:i*2.39996323+turn+(rand()-.5)*.15;
+        const spread=kind==='ring'?1:Math.sqrt(1-depth*depth);
+        const speed=size*(kind==='willow'?86+rand()*44:kind==='ring'?109+rand()*15:103+rand()*65);
+        const zpersp=1+depth*.18;
+        const ringTilt=kind==='ring'?.64:1;
+        let dx=Math.cos(a)*spread*speed*zpersp, dy=Math.sin(a)*spread*speed*zpersp*ringTilt;
+        if(kind==='ring'){const rot=.31, u=dx;dx=u*Math.cos(rot)-dy*Math.sin(rot);dy=u*Math.sin(rot)+dy*Math.cos(rot);}
+        const life=kind==='willow'?2.75+rand()*1.60:kind==='peony'?1.18+rand()*.94:1.56+rand()*1.12;
+        bursts.push({vx:dx,vy:dy,d:.48+rand()*.72,g:kind==='willow'?30+rand()*10:24+rand()*9,
+          w:drift,life,lit:rand(),size:(.6+rand()*.72)*zpersp,color:colors[i%4],tail:kind==='peony'?.087:kind==='willow'?.24:.15});
+      }
+      return {time,x,y,kind,palette,bursts,tint:colors[1],supply:j%2===0?.39*W:.61*W,drift,seed:j*.923+rand(),soundAt:time+.71+j%3*.12};
+    });
+  }
+  // Exact solution of dv/dt = external acceleration - drag * velocity.
+  function point(p,t) {
+    t=Math.max(0,t);
+    const f=-Math.expm1(-p.d*t)/p.d;
+    return [p.vx*f+p.w*(t-f),p.vy*f+(p.g/p.d)*(t-f)];
+  }
+
+  function sky(scene,wet,fog) {
+    const grad=scene.createLinearGradient(0,0,0,BANK+24);
+    for(const [stop,color] of [[0,'#050e1e'],[.58,'#152b42'],[.85,wet?'#445266':'#374760'],[1,'#625d69']])grad.addColorStop(stop,color);
+    scene.fillStyle=grad;scene.fillRect(0,0,W,H);
+    const haze=scene.createRadialGradient(417,356,7,417,356,290);
+    haze.addColorStop(0,wet?'#836e73aa':'#ae776c57');haze.addColorStop(1,'#82606a00');
+    scene.fillStyle=haze;scene.fillRect(0,95,W,BANK-95);
+    const rand=rng(0x1bc030b3);
+    for(let i=0;i<103;i++){
+      const x=rand()*W,y=22+rand()*260;
+      if(rand()<(wet?.56:.15))continue;
+      scene.globalAlpha=(.1+rand()*.35)*(1-y/BANK)*(1-fog*.88);
+      scene.fillStyle=i%5?'#beceee':'#ffe4be';
+      scene.beginPath();scene.arc(x,y,.31+rand()*.68,0,tau);scene.fill();
+    }
+    scene.globalAlpha=1;
+    // Broad, translucent cloud paths: no white flash nor rectangular texture.
+    for(let i=0;i<11;i++){
+      const x=rand()*W, y=47+rand()*260,width=98+rand()*205;
+      const cloud=scene.createRadialGradient(x,y,2,x,y,Math.max(32,width*.49));
+      cloud.addColorStop(0,wet?'#75738428':'#6e748b19');cloud.addColorStop(1,'#75738400');
+      scene.save();scene.translate(x,y);scene.scale(1,.16+rand()*.1);scene.translate(-x,-y);
+      scene.fillStyle=cloud;scene.fillRect(x-width/2,y-width/2,width,width);scene.restore();
+    }
+  }
+
+  const far=[[0,274],[49,260],[103,276],[161,248],[232,268],[282,259],[357,286],[427,267],[488,265],[527,281],[606,254],[670,225],[740,245],[794,229],[864,249]];
+  const near=[[0,276],[44,278],[85,298],[122,287],[173,309],[214,305],[252,320],[324,336],[382,328],[455,349],[493,343],[548,335],[608,309],[666,324],[720,300],[769,302],[811,283],[864,289]];
+  function outline(ctx,points,fill,bottom) {
+    ctx.beginPath();ctx.moveTo(...points[0]);
+    for(let i=1;i<points.length;i++){
+      const [x,y]=points[i], [px,py]=points[i-1];
+      ctx.bezierCurveTo(lerp(px,x,.36),py,lerp(px,x,.65),y,x,y);
+    }
+    ctx.lineTo(W,bottom);ctx.lineTo(0,bottom);ctx.closePath();
+    ctx.fillStyle=fill;ctx.fill();
+  }
+  function box(ctx,x,y,w,h,fill) {ctx.fillStyle=fill;ctx.fillRect(x,y,w,h);}
+  function glow(ctx,x,y,r,rgb,a) {
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,'rgba('+rgb+','+a+')');g.addColorStop(1,'rgba('+rgb+',0)');
+    ctx.fillStyle=g;ctx.fillRect(x-r,y-r,r*2,r*2);
+  }
+  function shore(ctx,fog,wet) {
+    const farTone=ctx.createLinearGradient(0,220,0,BANK);
+    farTone.addColorStop(0,fog>.5?'#394456':'#27374b');farTone.addColorStop(1,'#233346');
+    outline(ctx,far,farTone,BANK);
+    const nearTone=ctx.createLinearGradient(0,275,0,BANK);
+    nearTone.addColorStop(0,'#182637');nearTone.addColorStop(1,'#0c1925');
+    outline(ctx,near,nearTone,BANK+1);
+    const sea=ctx.createLinearGradient(0,BANK,0,H);
+    sea.addColorStop(0,'#202c3e');sea.addColorStop(.15,'#122433');sea.addColorStop(1,'#050f1b');
+    ctx.fillStyle=sea;ctx.fillRect(0,BANK,W,H-BANK);
+    const rand=rng(55801),lamps=[];
+    // Fixed clusters of pitched roofs, boat sheds and warm windows along the
+    // far bank. Floating lights and water move separately from the shoreline.
+    for(let i=0;i<150;i++){
+      const x=rand()*W, depth=rand();
+      if(x>325 && x<569 && depth>.56)continue;
+      const w=2+rand()*11, h=2+rand()*10, y=BANK-3-depth*(x<230||x>691?53:19);
+      const tint=i%3?'#13202b':'#25303a';
+      if(i%4){
+        box(ctx,x,y-h,w,h,tint);
+        ctx.fillStyle=i%7?'#111b27':'#303038';
+        ctx.beginPath();ctx.moveTo(x-1,y-h+.4);ctx.lineTo(x+w*.47,y-h-1.8-h*.2);ctx.lineTo(x+w+1,y-h+.3);ctx.fill();
+      }
+      const lit=rand();
+      if(lit>.26){
+        const color=lit>.92?'#f5a586':lit>.72?'#ffd291':lit>.52?'#efd6b1':'#9cbfd3';
+        ctx.globalAlpha=(.46+rand()*.53)*(1-fog*.49);
+        box(ctx,x+1,y-1,1.1+rand()*1.7,.8+rand()*.64,color);
+        if(lit>.78){glow(ctx,x+1,y,4.8,'248,183,111',.17);if(y>BANK-12)lamps.push([x+1,color,2+rand()*7,rand()*tau]);}
+      }
+      ctx.globalAlpha=1;
+    }
+    // Distant cable-stayed silhouette at the channel entrance, not a geospatial replica.
+    ctx.save();ctx.translate(631,349);
+    ctx.strokeStyle='#141d2c';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(99,-8,233,-3);ctx.stroke();
+    ctx.strokeStyle=fog>.5?'#526179':'#3d4c62';ctx.lineWidth=1.2;
+    for(const [cx,he] of [[71,44],[164,52]]){
+      ctx.beginPath();ctx.moveTo(cx-2,12);ctx.lineTo(cx-2,-he);ctx.lineTo(cx+2,-he);ctx.lineTo(cx+2,12);ctx.stroke();
+      ctx.lineWidth=.55;
+      for(let n=1;n<=5;n++){
+        ctx.beginPath();ctx.moveTo(cx,-he+n*4);ctx.lineTo(cx-7-n*6,-4);ctx.moveTo(cx,-he+n*4);ctx.lineTo(cx+7+n*6,-4);ctx.stroke();
+      }
+      ctx.lineWidth=1.2;box(ctx,cx-1,-he-.5,1.6,1.3,'#f49978');
+    }
+    for(let x=9;x<235;x+=17){box(ctx,x,-5,1.35,1,'#e9ba82');lamps.push([631+x,'#ffc688',2,x*.012]);}
+    ctx.restore();
+    box(ctx,0,BANK-1,W,1,'#536471');
+    ctx.globalAlpha=wet?.11:.055;
+    for(let i=0;i<320;i++){
+      const y=BANK+rand()*(H-BANK),x=rand()*W,w=4+rand()*63*(y-BANK)/(H-BANK);
+      box(ctx,x,y,w,(y-BANK)*.013+.32,i%4?'#7b97a5':'#020e17');
+    }
+    ctx.globalAlpha=1;
+    return lamps;
+  }
+  function foreground(ctx) {
+    const stone=ctx.createLinearGradient(0,H-44,0,H);
+    stone.addColorStop(0,'#1c2730');stone.addColorStop(1,'#0a1019');
+    ctx.fillStyle=stone;ctx.beginPath();ctx.moveTo(0,H-32);ctx.lineTo(W,H-4);ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.fill();
+    ctx.strokeStyle='#4d5258';ctx.lineWidth=1;ctx.stroke();
+    for(const [x,y,w] of [[33,H-37,15],[184,H-29,12],[766,H-16,9]]){
+      const metal=ctx.createLinearGradient(x-w,y,x+w,y);
+      for(const [t,c] of [[0,'#0a1018'],[.35,'#303d45'],[.65,'#1e2a34'],[1,'#070d15']])metal.addColorStop(t,c);
+      ctx.fillStyle=metal;ctx.fillRect(x-w/2,y-4,w,29);
+      ctx.beginPath();ctx.ellipse(x,y-5,w*.62,w*.23,0,0,tau);ctx.fill();
+    }
+    ctx.strokeStyle='#1d2833';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(39,H-32);ctx.quadraticCurveTo(105,H-9,184,H-23);ctx.stroke();
+  }
+  function smokeSprite() {
+    const c=document.createElement('canvas');c.width=c.height=96;const p=c.getContext('2d');
+    if(!p)return c;
+    const rand=rng(579024);
+    for(let i=0;i<22;i++){
+      const x=27+rand()*44,y=26+rand()*46,r=8+rand()*16;
+      glow(p,x,y,r,i%4?'132,145,168':'197,171,151',.11+rand()*.13);
+    }
+    return c;
+  }
+
+  function createRenderer(canvas,options) {
+    const ctx=canvas.getContext('2d',{alpha:false});if(!ctx)return null;
+    const bg=document.createElement('canvas');const base=bg.getContext('2d',{alpha:false});if(!base)return null;
+    const fore=document.createElement('canvas');const near=fore.getContext('2d');if(!near)return null;
+    const smoke=smokeSprite();let lamps=[], lastDpr=0;
+    const halos=['255,164,90','255,113,89','141,165,255','152,238,189'].map(rgb=>{
+      const c=document.createElement('canvas');c.width=c.height=24;
+      const g=c.getContext('2d');if(g)glow(g,12,12,12,rgb,.78);return c;
+    });
+    const data=show(options.day,options.weather?.wind), wet=options.weather?.wet||0, fog=options.weather?.fog||0;
+    const ripples=Array.from({length:31},(_,i)=>{const rnd=rng(17891*i+4100);return [rnd()*W,rnd(),rnd()*tau,.3+rnd()*.8];});
+    function size() {
+      const rect=canvas.getBoundingClientRect();
+      const quarter=options.lite?.()?1.05:1.65;
+      const density=Math.min(quarter,window.devicePixelRatio||1),dpr=clamp(rect.width*density/W,.36,1.45);
+      if(Math.abs(dpr-lastDpr)<.02)return;
+      lastDpr=dpr;canvas.width=bg.width=fore.width=Math.round(W*dpr);canvas.height=bg.height=fore.height=Math.round(H*dpr);
+      base.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+      near.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+      sky(base,wet,fog);lamps=shore(base,fog,wet);foreground(near);
+    }
+    function reflection(x,y,glowPower,color,t) {
+      const count=18, center=BANK+Math.min(126,(BANK-y)*.47);
+      for(let i=0;i<count;i++){
+        const p=i/(count-1),rowY=lerp(BANK+3,center+35,p);
+        const size=(10+76*p)*(1+.53*Math.sin(p*57+t*5));
+        const jitter=(2+21*p)*Math.sin(i*2.6+t*(2+p));
+        ctx.globalAlpha=glowPower*(1-p*.78)*(.32+.64*Math.pow(Math.sin(t*4+i*2.2),2));
+        box(ctx,x-size/2+jitter,rowY,size,.7+p*1.85,color);
+        ctx.globalAlpha*=.82;
+        box(ctx,x-size*.17-jitter*.49,rowY+1.4,size*.32,.55+p*.97,'#fff0c9');
+      }
+      ctx.globalAlpha=1;
+    }
+    function paintState(t,still=false) {
+      size();
+      ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(bg,0,0);
+      ctx.setTransform(canvas.width/W,0,0,canvas.height/H,0,0);
+      const seaTime=still?0:t;
+      for(const [x,color,size,q] of lamps)for(let j=0;j<5;j++){
+        const sway=Math.sin(q+j*2.4+seaTime*(2+j*.21));
+        ctx.globalAlpha=(.092-j*.012)*(.7+.3*sway);
+        box(ctx,x-(size+j*2)/2+sway*(j+1.5),BANK+3+j*(3+j*.52),size+j*2,.65,color);
+      }
+      for(const [x,v,q,s] of ripples){
+        const y=BANK+8+v*v*(H-BANK-7), fade=(1-v)*.095;
+        ctx.globalAlpha=fade*(.45+.55*Math.sin(q+t*.8)**2);
+        box(ctx,x+Math.sin(t*.7+q)*13,y,8+51*v*s,.42+v*.91,'#899daf');
+      }
+      ctx.globalAlpha=1;
+      for(const shot of data){
+        const age=t-shot.time;
+        if(age< -1.05||age>7.4)continue;
+        if(age<0){
+          const u=clamp((age+1.05)/1.05), e=1-(1-u)**1.64, x=lerp(shot.supply,shot.x,u), y=lerp(BANK-4,shot.y,e);
+          const v=clamp(u-.075), xp=lerp(shot.supply,shot.x,v), yp=lerp(BANK-4,shot.y,1-(1-v)**1.64);
+          ctx.lineCap='round';ctx.strokeStyle=shot.tint;ctx.globalAlpha=.32+.23*u;ctx.lineWidth=1.15;
+          ctx.beginPath();ctx.moveTo(xp,yp);ctx.lineTo(x,y);ctx.stroke();
+          ctx.globalAlpha=.78;box(ctx,x-.7,y-.7,1.4,1.4,'#ffebd3');ctx.globalAlpha=1;continue;
+        }
+        const cloudFade=smooth(.13,.74,age)*(1-smooth(2.7,7.4,age))*(wet?.78:1);
+        if(cloudFade>.02){
+          const r=37+Math.min(age,6)*25, dx=shot.drift*age*.69;
+          ctx.globalAlpha=cloudFade*.44;
+          ctx.drawImage(smoke,shot.x-r/2+dx,shot.y-r/2-9*age,r,r*.62);
+          ctx.globalAlpha=cloudFade*.27;
+          ctx.drawImage(smoke,shot.x-r*.34+dx+25,shot.y-r*.39-8*age,r*.84,r*.52);
+        }
+        ctx.globalAlpha=1;
+        const power=smooth(0,.14,age)*(1-smooth(.47,3.8,age));
+        if(power>.012){
+          reflection(shot.x+shot.drift*age*.5,shot.y,power*.38,shot.tint,seaTime);
+          const bloom=20+34*age;
+          ctx.globalAlpha=power*.11;ctx.drawImage(smoke,shot.x-bloom/2,shot.y-bloom/2,bloom,bloom);ctx.globalAlpha=1;
+        }
+        if(age>4.35)continue;
+        ctx.lineCap='round';
+        const step=options.lite?.()?2:1;
+        for(let i=0;i<shot.bursts.length;i+=step){
+          const p=shot.bursts[i];
+          if(age>p.life)continue;
+          const [x,y]=point(p,age), [u,v]=point(p,age-p.tail);
+          if(shot.y+y>BANK-3)continue;
+          const ember=(1-smooth(.22,1,age/p.life))*(.78+.22*Math.sin(age*(9+9*p.lit)+p.lit*7)**2);
+          if(i%6===0){
+            const r=5+p.size*4;
+            ctx.globalAlpha=ember*.59;
+            ctx.drawImage(halos[shot.palette],shot.x+x-r/2,shot.y+y-r/2,r,r);
+          }
+          ctx.globalAlpha=ember*(still?.79:.94);
+          ctx.strokeStyle=p.color;
+          ctx.lineWidth=(.69+p.size*.85)*(1-.43*age/p.life);
+          ctx.beginPath();ctx.moveTo(shot.x+u,shot.y+v);ctx.lineTo(shot.x+x,shot.y+y);ctx.stroke();
+          if(p.lit>.32){
+            ctx.globalAlpha=ember*.81;const r=p.size*.84;
+            box(ctx,shot.x+x-r/2,shot.y+y-r/2,r,r,'#fff3cf');
+          }
+        }
+        ctx.globalAlpha=1;
+      }
+      ctx.setTransform(1,0,0,1,0,0);ctx.drawImage(fore,0,0);
+    }
+    return {paint:paintState,data};
+  }
+
+  function availability(core, calendar) {
+    const s=core?.getSave?.();
+    if(core?.mode!=='free'||!s||!calendar)return null;
+    const event=calendar.event(s.day);
+    if(event?.id!==ID)return null;
+    const weather=calendar.weather(s.day), schedule=calendar.fireworks(s.day);
+    return {day:s.day,date:calendar.date(s.day),slot:s.rpg?.timeSlot,weather,status:schedule.status,
+      ready:s.rpg?.timeSlot===3&&schedule.status==='open'};
+  }
+  function install(scene,{core,calendar,onEnter}) {
+    const now=availability(core,calendar);
+    if(!scene||!now)return;
+    const card=document.createElement('section');
+    card.className='channel-fireworks-card';
+    const h=document.createElement('h3');h.textContent='尾道水道の花火大会';
+    const p=document.createElement('p');
+    p.textContent=now.status==='postponed'?'悪天候のため明日21:00に順延します。'
+      :now.status==='cancelled'?'順延日も悪天候のため今年は中止です。'
+      :now.ready?'岸壁から眺める、年に一度の打ち上げ。無料、時間消費なし。'
+      :'見ごろは夜21:00。この時間には打ち上がりません。';
+    card.dataset.fireworksAvailability=now.ready?'ready':now.status;
+    card.append(h,p);
+    if(now.ready){
+      const b=document.createElement('button');
+      b.type='button';b.className='mg-btn cyan';b.id='quayFireworks';b.textContent='岸壁で花火を見る';
+      b.onclick=()=>{if(b.isConnected&&availability(core,calendar)?.ready)onEnter();};
+      card.append(b);
+    }
+    scene.after(card);
+  }
+  function mount(host,{core,calendar,onBack}) {
+    const now=availability(core,calendar);
+    if(!now?.ready)return null;
+    host.className='channel-fireworks';
+    host.innerHTML=`
+      <div class="channel-fireworks-heading"><div><small>尾道水道 ／ 夜の岸壁</small><h2>花がひらく、水道の夜。</h2></div><span class="channel-fireworks-time"></span></div>
+      <figure class="channel-fireworks-figure">
+        <canvas role="img" aria-label="陸の灯りが映る尾道水道に、菊や柳の花火が開く夜景"></canvas>
+        <figcaption>向島をのぞむ岸壁から。火花のあとに、煙が風に流れます。</figcaption>
+      </figure>
+      <p id="channelFireworksState" role="status" aria-atomic="true"></p>
+      <div class="channel-fireworks-controls">
+        <button class="mg-btn cyan" id="channelFireworksPlay" type="button">花火を再生</button>
+        <button class="mg-btn dark" id="channelFireworksAudio" type="button" aria-pressed="false">花火の音：なし</button>
+        <button class="mg-btn dark" id="channelFireworksBack" type="button">海岸通りに戻る</button>
+      </div>
+      <p class="channel-fireworks-note">約20秒。鑑賞で時刻や所持金は変わりません。演出を軽減している場合は、静止画で鑑賞できます。</p>`;
+    host.querySelector('.channel-fireworks-time').textContent=now.date.shortLabel+' · 21:00 · '+now.weather.label;
+    const canvas=host.querySelector('canvas'), state=host.querySelector('#channelFireworksState');
+    const play=host.querySelector('#channelFireworksPlay'), audio=host.querySelector('#channelFireworksAudio'), back=host.querySelector('#channelFireworksBack');
+    const media=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const mild=()=>Boolean(media?.matches||core.getSave().settings?.flashLevel==='mild');
+    const soundAllowed=()=>!mild()&&Boolean(core.getSave().settings?.sound)&&core.getSave().settings?.ambience!==false;
+    let renderer=null;
+    try{renderer=createRenderer(canvas,{...now,lite:()=>canvas.clientWidth<500});}catch(_){}
+    let t=0, last=null, frame=0, playing=false, disposed=false, withSound=false;
+    let poster=2.37; const stills=[2.37,5.48,8.32,11.61,15.95];
+    const detachFrame=()=>{if(frame)cancelAnimationFrame(frame);frame=0;last=null;};
+    function draw() {if(renderer)renderer.paint(mild()?poster:t,!playing);}
+    function sync() {
+      const mode=!renderer?'fallback':mild()?'still':playing?'playing':t>=END?'ended':t>0?'paused':'ready';
+      host.dataset.fireworksState=mode;
+      play.disabled=!renderer;
+      play.textContent=mild()?'次の花火の静止画':playing?'一時停止':t>0&&t<END?'再開する':t>=END?'もう一度見る':'花火を再生';
+      audio.disabled=!renderer||!soundAllowed();
+      if(audio.disabled)withSound=false;
+      audio.setAttribute('aria-pressed',String(withSound));
+      audio.title=audio.disabled?'動きの軽減、無音または環境音の設定に合わせています。':'小さな遠い打ち上げ音を鳴らします。';
+      audio.textContent=withSound?'花火の音：あり':'花火の音：なし';
+      state.textContent=!renderer?'夜景を表示できません。海岸を照らす灯りの向こうで、菊、輪、柳の花火が上がります。'
+        :mode==='still'?'静止画で鑑賞中。菊、輪、柳の花火を切り替えられます。'
+        :mode==='playing'?'上がった火花と、水面の光をお楽しみください。'
+        :mode==='ended'?'打ち上げが終わり、港に静けさが戻りました。'
+        :mode==='paused'?'花火を一時停止しました。':'遠くから引いて見る夜景。準備ができたら再生してください。';
+    }
+    function step(ms) {
+      frame=0;
+      if(disposed||!playing||document.hidden)return;
+      if(mild()){syncMotion();return;}
+      const prior=t;
+      if(last!==null)t=Math.min(END,t+Math.min(.055,(ms-last)/1000));
+      last=ms;
+      if(withSound&&soundAllowed())for(const [i,shot] of renderer.data.entries()){
+        // Only four quiet distant reports; no queued or looping sound.
+        if(i!==2&&i!==5&&prior<shot.soundAt&&t>=shot.soundAt){
+          core.sfx?.tone?.(71+i*4,.23,'sine',.035,37,0,.07);
+        }
+      }
+      draw();
+      if(t<END)frame=requestAnimationFrame(step);
+      else{playing=false;last=null;sync();}
+    }
+    function syncMotion(){
+      if(mild()){playing=false;detachFrame();}
+      draw();sync();
+    }
+    function visibility(){
+      detachFrame();
+      if(document.hidden){if(playing){playing=false;sync();}}
+    }
+    play.onclick=()=>{
+      if(!renderer||disposed)return;
+      if(mild()){
+        poster=stills[(stills.indexOf(poster)+1)%stills.length];draw();return;
+      }
+      if(playing){playing=false;detachFrame();sync();return;}
+      if(t>=END)t=0;
+      playing=true;sync();frame=requestAnimationFrame(step);
+    };
+    audio.onclick=()=>{
+      if(!soundAllowed()||disposed||!renderer)return;
+      withSound=!withSound;if(withSound)core.sfx?.init?.();sync();
+    };
+    back.onclick=()=>{if(!disposed)onBack();};
+    const resize=()=>{if(!playing)draw();};
+    const ro=window.ResizeObserver?new ResizeObserver(resize):null;
+    ro?.observe(canvas);window.addEventListener('resize',resize);
+    media?.addEventListener?.('change',syncMotion);
+    document.addEventListener('visibilitychange',visibility);
+    // Even with motion enabled, the first impression is a calm, still harbor.
+    draw();sync();
+    return {dispose(){
+      disposed=true;playing=false;detachFrame();ro?.disconnect();window.removeEventListener('resize',resize);
+      media?.removeEventListener?.('change',syncMotion);document.removeEventListener('visibilitychange',visibility);
+    }};
+  }
+  globalThis.__JUN_CHANNEL_FIREWORKS=Object.freeze({ID,show,point,availability,install,mount});
 })();
 
 
@@ -39719,6 +40265,481 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 })();
 
 
+/* Free-life demonstration ferry. Original procedural geometry; no network, save,
+ * fares or time progression. This local scene is not part of the town collider. */
+(() => {
+  'use strict';
+  const SIDES = ['尾道','向島'], DIST = 22, ROUTE_MS = 8600;
+  const ss = x => x*x*(3-2*x);
+  const cap = (x,a=0,b=1) => Math.max(a,Math.min(b,x));
+  const lerp = (a,b,t) => a+(b-a)*t;
+  const TAU = Math.PI*2;
+  function createTrip() {
+    let phase='pier', side=0, elapsed=0, observation=false, sequence=0;
+    return Object.freeze({
+      input(action) {
+        if (phase==='pier' && action==='board' && !observation) { phase='aboard'; elapsed=0; sequence++; }
+        else if (phase==='pier' && action==='look' && side===1) observation=!observation;
+        else if (phase==='aboard' && action==='cancel') phase='pier';
+        else if (phase==='aboard' && action==='depart') phase='sailing';
+        else if (phase==='sailing' && action==='skip') { elapsed=ROUTE_MS; phase='moored'; }
+        else if (phase==='moored' && action==='land') { side=1-side; elapsed=0; phase='pier'; }
+        else return false;
+        return true;
+      },
+      advance(ms) {
+        if (phase!=='sailing' || !Number.isFinite(ms) || ms<=0) return false;
+        elapsed=Math.min(ROUTE_MS,elapsed+ms);
+        if (elapsed<ROUTE_MS) return false;
+        phase='moored';
+        return true;
+      },
+      snapshot() {
+        const dest=1-side, dir=side===0 ? 1 : -1;
+        const progress=elapsed/ROUTE_MS, position=ss(progress);
+        const speed=phase==='sailing' ? 4*progress*(1-progress) : 0;
+        return {phase,side,dest,dir,progress,speed,sequence,observation,z:dir*lerp(-DIST,DIST,position)};
+      }
+    });
+  }
+
+  const palette = [
+    ['#b3ced6','#dce4d9','#6f98aa','#24586c','#9ed1ce','#546d64','#f3ddaf','#8d7d54','#4d5c6a'],
+    ['#82b3cf','#d3ddd6','#5b91aa','#235a72','#80bebb','#4b6756','#e2cfa3','#87724d','#4c5d69'],
+    ['#716d8c','#f2b091','#827483','#31475e','#bca198','#645968','#f5c098','#a4795c','#4f5163'],
+    ['#263b59','#827284','#4a6579','#152936','#638c9a','#435363','#c2ac8d','#5a5345','#3d5264'],
+    ['#18263b','#616978','#374c59','#101f30','#567482','#3c4e58','#aaa7a3','#554e43','#384856']
+  ];
+  const rgba=(hex,a)=>{
+    const k=parseInt(hex.slice(1),16);
+    return 'rgba('+[k>>16,(k>>8)&255,k&255,a].join(',')+')';
+  };
+  const fade=(hex,d,tone,alpha) => {
+    const code=parseInt(hex.slice(1),16), m=parseInt(tone.slice(1),16);
+    const channel=i=>Math.round(lerp(((code>>i)&255)*d,(m>>i)&255,.06)).toString(16).padStart(2,'0');
+    return '#'+channel(16)+channel(8)+channel(0)+(alpha===undefined?'':Math.round(alpha*255).toString(16).padStart(2,'0'));
+  };
+  function quad(out,a,b,c,d,paint) { out.push([[a,b,c,d],paint]); }
+  function box(out,x,y,z,w,h,l,col,m,shade=1) {
+    const q=[[-1,0,-1],[1,0,-1],[1,0,1],[-1,0,1],[-1,1,-1],[1,1,-1],[1,1,1],[-1,1,1]]
+      .map(p=>[x+p[0]*w*.5,y+p[1]*h,z+p[2]*l*.5]).map(m||((p)=>p));
+    for (const [a,b,c,d,lamp] of [[0,1,5,4,.79],[3,7,6,2,.93],[0,4,7,3,.85],[1,2,6,5,.68],[4,5,6,7,1]])
+      quad(out,q[a],q[b],q[c],q[d],shade===0?col:fade(col,lamp*shade,'#b1baae'));
+  }
+  // Six transverse stations loft a displacement hull, rather than a box or a race hydroplane.
+  function buildBoat() {
+    const out=[];
+    const stations=[[-2.75,.61],[-2.43,.94],[-1.65,1.01],[.35,.98],[1.42,.86],[2.15,.58],[2.65,.13]];
+    const rows=stations.map(([z,w],i)=>{
+      const lift=i===6?.17:i===0?.06:0;
+      return [[-w*.72,.025,z],[-w,-.09+.29+lift,z],[-w,.51+lift,z],[w,.51+lift,z],[w,.20+lift,z],[w*.72,.025,z]];
+    });
+    for(let j=0;j<rows.length-1;j++) {
+      const a=rows[j], b=rows[j+1];
+      for(let k=0;k<5;k++) quad(out,a[k],b[k],b[k+1],a[k+1],
+        ['#783a31','#e6dfcb','#9f9d87','#c5c4b2','#963f36'][k]);
+      for(const sign of [-1,1]){
+        const w0=stations[j][1],w1=stations[j+1][1],z0=stations[j][0],z1=stations[j+1][0];
+        const high0=a[2][1],high1=b[2][1];
+        quad(out,[sign*(w0+.006),high0-.08,z0],[sign*(w1+.006),high1-.08,z1],
+          [sign*(w1+.006),high1-.03,z1],[sign*(w0+.006),high0-.03,z0],'#2f5d64');
+      }
+    }
+    for(const j of [0,rows.length-1])quad(out,rows[j][0],rows[j][2],rows[j][3],rows[j][5],'#7e4037');
+    const add=(x,y,z,w,h,d,paint)=>box(out,x,y,z,w,h,d,paint);
+    add(0,.51,-.11,1.62,.19,2.62,'#dddac7');
+    add(0,1.10,-.37,1.62,.15,2.35,'#f1e6d2'); // cambered roof, rain gutter and brow
+    add(0,1.25,-.37,1.43,.055,2.18,'#c9c4b4');
+    add(0,1.175,-.37,1.67,.05,2.37,'#a29e8e');
+    for(const sign of [-1,1]) {
+      add(sign*.779,.70,-.37,.045,.395,2.20,'#244b59');
+      for(let i=0;i<4;i++) {
+        const z=-1.42+.70*i;
+        add(sign*.808,.70,z,.046,.412,.058,'#ddd9c6');
+        if(i<3) {
+          const x=sign*.808;
+          quad(out,[x,.74,z+.11],[x,1.06,z+.32],[x,1.06,z+.47],[x,.74,z+.26],'#3c6470');
+        }
+      }
+      add(sign*.794,.695,-.37,.080,.055,2.21,'#e0dec7');
+      add(sign*.843,.26,-1.03,.18,.24,.22,'#282b2b');
+      add(sign*.882,.26,.44,.19,.24,.22,'#262a2a');
+      for(const z of [-2.55,-1.96,1.11,1.58,1.98]){
+        const w=z>1.45 ? (z>1.80?.48:.66) : z<-2.40 ? .69 : .88;
+        add(sign*w,.53+(z>1.8?.06:0),z,.039,.36,.042,'#9caaa3');
+      }
+      add(sign*.78,.852,-2.19,.046,.039,.70,'#c9d1c3');
+      add(sign*.80,.848,1.14,.048,.045,.62,'#dbe0c8');
+      add(sign*.58,.899,1.78,.044,.042,.52,'#c2d0c6');
+      add(sign*.35,.58,-2.03,.30,.12,.45,'#795f49');
+      add(sign*.59,1.16,.82,.16,.12,.16,sign>0?'#b65a41':'#65a99a');
+    }
+    for(const z of [-1.48,.755]) {
+      add(0,.69,z,1.45,.401,.075,'#315663');
+      add(0,.69,z,.045,.411,.09,'#e5dfcc');
+    }
+    add(0,1.28,.37,.06,.82,.063,'#b3c0be');
+    add(0,1.93,.37,.45,.041,.055,'#d1d2be');
+    add(0,2.08,.37,.112,.075,.085,'#efd1a7');
+    add(0,1.48,.42,.22,.045,.21,'#b9c8c8');
+    add(-.41,1.279,-1.04,.224,.317,.27,'#52676d');
+    add(-.41,1.553,-1.04,.242,.058,.29,'#a5aba4');
+    add(.47,1.28,-.95,.23,.07,.31,'#b64f39'); // stowed safety equipment
+    add(.42,1.35,-.95,.041,.044,.31,'#ece0c7');
+    add(.52,1.35,-.95,.041,.044,.31,'#ece0c7');
+    add(0,.59,-2.44,.61,.077,.24,'#9d9a79'); // boarding plate
+    add(0,.59,2.06,.43,.057,.20,'#6c797c');
+    return out;
+  }
+  const hull=buildBoat();
+  function buildPier(side) {
+    const out=[], d=side===0?-1:1, land=side===0?'#7f8580':'#747e6c';
+    const put=(x,y,z,w,h,l,c)=>box(out,x,y,d*z,w,h,l,c);
+    for(let i=-5;i<=5;i++) {
+      put(i*4,-.55,31,4,.89,6.35,'#5e6e6c');
+      put(i*4,.34,31,4,.13,6.30,(i&1)?land:'#77837a');
+      for(const py of [.14,.27])put(i*4,py,27.82,3.9,.037,.055,'#8b9385');
+    }
+    put(.48,.36,26.0,6.6,.19,4.1,'#858a7d');
+    put(2.23,-.16,22.78,2.07,.59,5.44,'#647b7c');
+    put(2.23,.39,22.78,2.10,.13,5.50,'#a4a89a');
+    put(1.32,.49,22.78,.095,.037,5.32,'#e0b355');
+    put(2.98,.49,22.78,.069,.036,5.32,'#dcb561');
+    for(let k=0;k<10;k++){
+      put(2.22,.527,20.32+k*.535,1.75,.011,.027,'#7a8077');
+      if(k%3===0)put(1.17,.001,20.34+k*.54,.31,.37,.28,'#303f41');
+    }
+    for(const z of [20.55,24.6,26.9]) {
+      put(3.14,.50,z,.144,.91,.144,'#607b79');
+      put(3.14,1.41,z,.184,.046,.184,'#bdc1a7');
+    }
+    put(3.14,1.296,23.69,.065,.047,6.35,'#b4b9a5');
+    put(3.14,1.00,23.69,.035,.041,6.35,'#b0b7a3');
+    for(const z of [20.5,22.7,24.65]){
+      put(1.38,.52,z,.19,.14,.21,'#445b5b'); put(1.38,.66,z,.26,.039,.29,'#344949');
+    }
+    for(const x of [1.10,4.7])for(const z of [25.53,27.05]){
+      put(x,.51,z,.087,1.92,.087,'#547471');
+      put(x,2.403,z,.13,.057,.13,'#678984');
+    }
+    put(2.88,2.446,26.28,3.89,.106,1.96,side===0?'#41646c':'#4b675e');
+    put(2.88,2.56,26.29,3.72,.043,1.87,'#899b8a');
+    put(2.60,.58,27.03,2.63,.20,.405,'#766656');
+    put(2.60,.88,27.19,2.6,.242,.068,'#7b6d58');
+    put(4.45,1.38,25.51,.742,.51,.048,'#d4ceaf');
+    for(let i=0;i<2;i++)put(4.45,1.57+i*.15,25.475,.514,.036,.022,'#566d68');
+    // A pair of aids to navigation, visible above the roof of the waiting shelter.
+    const lighthouse=side===0?-6.2:7.3;
+    put(lighthouse,.46,27.5,.43,2.74,.45,side===0?'#d1cbbc':'#9c433b');
+    put(lighthouse,3.2,27.5,.61,.21,.58,'#b0a188');
+    put(lighthouse,3.42,27.5,.42,.29,.41,side===0?'#efe4a9':'#e4765e');
+    put(lighthouse,3.70,27.5,.61,.13,.58,side===0?'#ded6bb':'#844d43');
+    for(let i=0;i<9;i++){
+      const x=-18+i*4.56,z=31.85+Math.sin(i*1.85)*1.15,h=1.1+((i*31+side*17)%7)*.38;
+      put(x,.44,z,2.52,h,2.39,side===0?['#b8a99a','#a0a9a1','#c3b7a2'][i%3]:['#7b8679','#a7ac90','#a5a18e'][i%3]);
+      put(x,h+.44,z,2.69,.16,2.55,i%3===0?'#6d6e67':'#4f6769');
+      for(let j=-1;j<=1;j++) {
+        put(x+j*.53,.88,z-1.205,.32,.37,.049,'#525f5d');
+        if(h>1.7)put(x+j*.53,1.77,z-1.205,.32,.39,.049,i%3===0?'#aa9169':'#607574');
+      }
+    }
+    return out;
+  }
+  const pier=[buildPier(0),buildPier(1)];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const unit=a=>{const m=Math.hypot(...a)||1;return a.map(n=>n/m)};
+  const minus=(a,b)=>a.map((n,i)=>n-b[i]);
+  function projector(w,h,eye,target){
+    const f=unit(minus(target,eye)), x=unit(cross(f,[0,1,0])), y=cross(x,f);
+    const focal=Math.max(w*.61,h*1.02);
+    return point=>{
+      const v=minus(point,eye), z=dot(f,v);
+      if(z<.27)return null;
+      return [w*.50+focal*dot(x,v)/z,h*.47-focal*dot(y,v)/z,z];
+    };
+  }
+  function paintPolygon(c,p,col) {
+    c.fillStyle=col; c.beginPath(); c.moveTo(p[0][0],p[0][1]);
+    for(let i=1;i<p.length;i++)c.lineTo(p[i][0],p[i][1]);
+    c.closePath(); c.fill();
+  }
+  function layer(c,w,h,phase,base,amp,paint) {
+    const points=[[0,h]];
+    for(let i=0;i<=42;i++){
+      const wave=(Math.sin(i*.17+phase)*.64+Math.cos(i*.30+phase)*.27+Math.sin(i*.72+.5)*.08);
+      points.push([w*i/42,h*(base-amp*wave)]);
+    }
+    points.push([w,h]); paintPolygon(c,points,paint);
+  }
+  function shadeScene(c,w,h,opts,trip,t) {
+    const paletteId=opts.slot, [sky,haze,sea,deep,glint,rock,sand,lamp,concrete]=palette[paletteId];
+    let wet=['rain','storm','drizzle','thunder','light-rain','heavy-rain'].includes(opts.weatherKey);
+    if(/雨/.test(opts.weather||''))wet=true;
+    const dusk=paletteId>=2;
+    const g=c.createLinearGradient(0,0,0,h*.46);
+    g.addColorStop(0,wet?fade(sky,.82,rock):sky);g.addColorStop(1,haze);
+    c.fillStyle=g;c.fillRect(0,0,w,h*.48);
+    if(!wet) {
+      const cx=w*(.78+(trip.dir<0?-.53:0)),cy=h*(dusk?.19:.07),r=Math.max(w,h)*.45;
+      const glow=c.createRadialGradient(cx,cy,0,cx,cy,r);
+      glow.addColorStop(0,rgba(sand,dusk?.74:.43));glow.addColorStop(1,rgba(sand,0));
+      c.fillStyle=glow;c.fillRect(0,0,w,h*.45);
+      const sun=Math.max(7,h*(dusk?.026:.019));
+      c.beginPath();c.arc(cx,cy,sun,0,TAU);c.fillStyle=rgba(sand,dusk?.91:.78);c.fill();
+    }
+    layer(c,w,h,trip.dir*.8+t*.008,.352,.085,fade(rock,.88,haze,.58));
+    layer(c,w,h,trip.dir*1.35+t*.012,.367,.057,fade(rock,.96,haze,.92));
+    const horizon=h*.376;
+    c.fillStyle=fade(concrete,.87,rock); c.fillRect(0,horizon-h*.017,w,h*.024);
+    const water=c.createLinearGradient(0,horizon,0,h);
+    water.addColorStop(0,sea);water.addColorStop(.40,fade(sea,.77,deep));water.addColorStop(1,deep);
+    c.fillStyle=water;c.fillRect(0,horizon,w,h-horizon);
+    // Fixed-length list of capillary facets, progressively longer towards the observer.
+    c.lineWidth=1;
+    for(let i=0;i<84;i++){
+      const v=((i*47)%97)/97, y=horizon+(h-horizon)*v*v;
+      const wave=(Math.sin(i*5.94+t*.76+trip.z*.095)*.5+.5);
+      const lng=(.012+.054*v*v)*w*(.5+wave*.75), x=(i*.618034+wave*.031)%1*w;
+      c.strokeStyle=rgba(glint,(.04+wave*.15)*(.33+v*.67));c.lineWidth=.48+v*1.27;
+      c.beginPath();c.moveTo(x,y);c.lineTo(x+lng,y+v*.95);c.stroke();
+    }
+    for(let i=0;i<22;i++){
+      const x=w*(.04+i*.042+Math.sin(i*4.5)*.012), y=horizon-(Math.sin(i*.31)**2)*h*.036;
+      c.fillStyle=rgba(dusk?sand:haze,dusk?.61:.43);
+      c.fillRect(x,y,1.3+(i%3)*.87,1.15);
+      if(dusk){
+        c.fillStyle=rgba(sand,.17);c.fillRect(x+.4,horizon+2,1.4,h*.012+(i%4)*1.1);
+      }
+    }
+    const nearing=trip.progress>.5;
+    const docked=trip.phase!=='sailing';
+    const shore=trip.phase==='moored'||nearing?trip.dest:trip.side;
+    const onPier=trip.phase==='pier', observation=trip.observation;
+    const sign=shore===0?-1:1;
+    const direction=trip.dir;
+    const z=trip.z, px=trip.phase==='sailing'?ss(cap(trip.progress*3))*ss(cap((1-trip.progress)*3))*.35:0;
+    const turn = trip.dir===1?0:Math.PI;
+    const boatX=-.16-px;
+    const target = onPier ? [.52,.62,z+sign*1.72] : [0,.63,z+direction*.34];
+    const eye = onPier ?
+      [observation?-6.7:4.9,observation?4.8:4.3,z+(observation?-sign*3.4:-sign*5.9)] :
+      [5.1,4.15,z-direction*8.0];
+    const proj=projector(w,h,eye,target);
+    const speed=trip.speed;
+    const roll=Math.sin(t*.86+z*.18)*(.026+.043*speed);
+    const pitch=Math.cos(t*.96+z*.22)*(.018+.025*speed);
+    const bob=Math.sin(t*1.25+z*.078)*(.044+.051*speed);
+    const yaw=turn+(docked?0:Math.sin(trip.progress*TAU)*.05);
+    const sy=Math.sin(yaw),cy=Math.cos(yaw),sr=Math.sin(roll),cr=Math.cos(roll),sp=Math.sin(pitch),cp=Math.cos(pitch);
+    const part=p=>{
+      const xx=p[0]*cr-p[1]*sr, yy=p[0]*sr+p[1]*cr;
+      const y=yy*cp-p[2]*sp,zr=yy*sp+p[2]*cp;
+      return [boatX+xx*cy+zr*sy,y+bob,z-xx*sy+zr*cy];
+    };
+    const paintWorld=(pts,col)=>{
+      const p=pts.map(proj);
+      if(p.every(Boolean))paintPolygon(c,p,col);
+    };
+    // The short contact shadow is feathered rather than a painted hull rectangle.
+    for(let i=4;i>0;i--){
+      const radius=.80+i*.12,seam=[];
+      for(let j=0;j<20;j++){
+        const t=TAU*j/20;
+        seam.push([boatX+Math.cos(t)*radius,.013,z+Math.sin(t)*(2.35+i*.14)]);
+      }
+      paintWorld(seam,rgba(deep,.12));
+    }
+    const foam=dusk?'#b7dedb':'#dce8d8';
+    const end=-direction;
+    const wash=.55+speed*6.2;
+    // Two continuous tapered pressure ridges and shorter irregular patches inside.
+    if(speed>.04) for(const side of [-1,1]) for(let i=0;i<24;i++){
+      const a=i/24,b=(i+1)/24;
+      const w0=.55+a*(.55+speed*.90), w1=.55+b*(.55+speed*.90);
+      const za=z+end*(2.37+a*wash),zb=z+end*(2.37+b*wash);
+      if(Math.abs(zb)>26.8)continue;
+      const airy=.23+Math.sin(i*.93+side+t*4.2)**2*.57;
+      const band=.04+.056*airy;
+      paintWorld([[boatX+side*w0,0,za],[boatX+side*w1,0,zb],
+        [boatX+side*(w1+band),0,zb],[boatX+side*(w0+band),0,za]],rgba(foam,speed*airy*(1-a)**1.05*.74));
+    }
+    for(let i=0;i<45;i++) {
+      const k=(i*.618034)%1;
+      const phase=(k+(opts.still?0:t*.37*speed))%1;
+      const sgn=i%2===0?1:-1;
+      const lateral=k<.62?k*.67:k*.96;
+      const width=.4+phase*(speed+.23);
+      const x=boatX+sgn*lateral*width;
+      const za=z+end*(2.41+phase*wash);
+      if(Math.abs(za)>26.8)continue;
+      const span=.036+(i%7)*.016, streak=.09+phase*.19;
+      const a=(1-phase)**1.63*speed*(.48+lateral*.46);
+      const patch=[];
+      for(let j=0;j<7;j++){
+        const angle=TAU*j/7;
+        const wiggle=.73+.27*Math.sin(i*1.8+j*3.1+t*2.4)**2;
+        patch.push([x+Math.cos(angle)*span*wiggle,0,za+Math.sin(angle)*streak*wiggle]);
+      }
+      paintWorld(patch,rgba(foam,a*.72));
+    }
+    const list=[];
+    const gather=(pts,col,alpha=1)=>{
+      const p=pts.map(proj);
+      if(p.some(q=>!q))return;
+      const avg=p.reduce((sum,e)=>sum+e[2]/p.length,0);
+      if(p.every(q=>q[0]<-8)||p.every(q=>q[0]>w+8)||p.every(q=>q[1]<-8)||p.every(q=>q[1]>h+8))return;
+      list.push([avg,p,col,alpha]);
+    };
+    for(const idx of [0,1]){
+      const shoreZ=idx===0?-DIST:DIST;
+      const alpha=ss(cap((16-Math.abs(z-shoreZ))/6));
+      if(alpha>0)for(const [ps,col] of pier[idx])gather(ps,col,alpha);
+    }
+    for(const [ps,col] of hull)gather(ps.map(part),col);
+    // Gangway is aligned only when stationary against a terminal.
+    if(docked) {
+      const dz=z+(shore===0?-1:1)*1.1;
+      gather([[.76,.56,dz-.37],[1.34,.55,dz-.37],[1.34,.55,dz+.37],[.76,.56,dz+.37]],'#b6b79e');
+    }
+    list.sort((a,b)=>b[0]-a[0]);
+    for(const [depth,screen,col,alpha] of list)
+      paintPolygon(c,screen,fade(col,paletteId>=3?.79:1,depth>24?sea:glint,alpha));
+    if(wet&&!opts.still){
+      c.strokeStyle=rgba('#cce8e9',.19);c.lineWidth=.65;c.beginPath();
+      for(let i=0;i<28;i++){
+        const x=((i*.38197+t*.11)%1)*w,y=((i*.61803+t*.65)%1)*h;
+        c.moveTo(x,y);c.lineTo(x-4,y+9+i%5);
+      }
+      c.stroke();
+    }
+  }
+  const ui=(s)=>{
+    const a=SIDES[s.side],b=SIDES[s.dest];
+    if(s.phase==='pier') return s.observation ?
+      ['向島側・海峡の見晴らし','尾道の山並みと街灯が水道の向こうに見えます。ここから広域の移動はできません。','向島側の桟橋へ戻る','look','',null] :
+      [a+'側の桟橋',s.side?'向島に上陸しました。見晴らしへ歩くか、折り返し便で尾道へ。':'係留中。案内に沿って、船が動く前に乗り込みます。',b+'行きに乗船','board',s.side?'海峡の見晴らしまで歩く':'海岸通りに戻る',s.side?'look':'back'];
+    if(s.phase==='aboard')return ['乗船済み',b+'行き。出航前ならそのまま桟橋へ戻れます。','出航する','depart','乗船を取りやめる','cancel'];
+    if(s.phase==='sailing')return ['航行中',a+'を出航しました。'+b+'側の桟橋へ向かいます。','到着まで進める','skip','',null];
+    return [b+'側に着岸',b+'側の桟橋に着岸しました。足元の渡り板から下船できます。',b+'側の桟橋に降りる','land','',null];
+  };
+  function mount(host,{slot,weather,weatherKey,timeLabel,weatherLabel,mild=false,onBack}={}) {
+    const initial=Number(slot)||0;
+    const conditions={slot:Math.trunc(cap(initial,0,4)),weather,weatherKey,still:false};
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const trip=createTrip();
+    let frame=0, disposed=false, prevTime=0, visualAge=0, painted=-Infinity, dirty=true;
+    let scale=1,w=640,h=315,lastText='';
+    host.className='ferry-local';
+    host.innerHTML='<header class="ferry-head"><div><p>尾道水道 <span aria-hidden="true">／</span> 生活航路</p><h2>向島行きの渡し</h2></div><span class="ferry-tag">無料の体験便</span></header>'+
+      '<figure class="ferry-view"><canvas class="ferry-canvas" aria-hidden="true"></canvas><figcaption class="ferry-caption"></figcaption></figure>'+
+      '<div class="ferry-terms"><span id="ferryConditions"></span><span>所持金・ゲーム内時刻は変わりません</span></div>'+
+      '<section class="ferry-itinerary" aria-label="渡船の行程"><div class="ferry-ports"><span>尾道</span><span>向島</span></div><div class="ferry-line" aria-hidden="true"><i></i></div></section>'+
+      '<section class="ferry-controls"><div id="ferryState" role="status" aria-atomic="true"><strong></strong><p></p></div><div class="ferry-actions">'+
+      '<button type="button" id="ferryPrimary"></button><button type="button" id="ferrySecondary"></button></div></section>'+
+      '<p class="ferry-exit">渡船画面を閉じると、この体験を終えて尾道の街へ戻ります。</p>';
+    const Q=sel=>host.querySelector(sel);
+    const canvas=Q('canvas'), primary=Q('#ferryPrimary'),secondary=Q('#ferrySecondary'),line=Q('.ferry-line i');
+    let context=null;
+    try {context=canvas.getContext('2d',{alpha:false});} catch (_) {}
+    if(!context)host.dataset.noCanvas='true';
+    Q('#ferryConditions').textContent=[timeLabel,weatherLabel||weather].filter(Boolean).join(' ・ ');
+    const caption=Q('.ferry-caption'), box=Q('#ferryState'), title=box.querySelector('strong'), desc=box.querySelector('p');
+    function update(s=trip.snapshot()) {
+      const [name,note,label,action,alt,altAction]=ui(s);
+      host.dataset.phase=s.phase;
+      host.dataset.side=String(s.side);
+      host.dataset.observation=s.observation?'1':'0';
+      host.dataset.still=conditions.still?'1':'0';
+      primary.textContent=label;
+      primary.dataset.action=action;
+      secondary.hidden=!altAction;
+      secondary.textContent=alt;
+      secondary.dataset.action=altAction||'';
+      if(lastText!==name){
+        title.textContent=name; desc.textContent=note;
+        caption.textContent=s.observation?'向島側・見晴らし':s.phase==='sailing'?'尾道水道・航行中':name;
+        lastText=name;
+      }
+      route(s);
+      dirty=true;
+    }
+    function route(s) {
+      const pos=s.side===0?s.progress:1-s.progress;
+      line.style.left=(100*pos).toFixed(1)+'%';
+    }
+    function resize() {
+      if(!context)return;
+      const rect=canvas.getBoundingClientRect(), width=Math.max(2,rect.width), height=Math.max(2,rect.height);
+      scale=Math.min(1.7,window.devicePixelRatio||1,Math.sqrt(790000/(width*height)));
+      w=width;h=height;
+      canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
+      dirty=true;
+    }
+    const draw = (s) => {
+      if(!context)return;
+      context.setTransform(scale,0,0,scale,0,0);
+      // Reduction mode draws only one still per phase, never pans or bobs on successive frames.
+      const still=s.phase==='sailing'?{...s,progress:.44,z:-s.dir*3.82,speed:.68}:s;
+      shadeScene(context,w,h,conditions,conditions.still?still:s,conditions.still?0:visualAge);
+    };
+    function settings(){
+      conditions.still=Boolean(mild||motion.matches);
+      host.dataset.still=conditions.still?'1':'0';
+      dirty=true;
+    }
+    function tick(now){
+      if(disposed)return;
+      const dt=prevTime?cap(now-prevTime,0,100):0;
+      prevTime=now;
+      if (document.visibilityState!=='hidden') {
+        visualAge+=dt/1000;
+        if(trip.advance(dt))update();
+        const s=trip.snapshot();
+        if(s.phase==='sailing'&&!conditions.still)route(s);
+        if(context&&(dirty||(!conditions.still&&now-painted>31))){
+          draw(s); dirty=false; painted=now;
+        }
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    function click(event) {
+      const control=event.currentTarget,action=control.dataset.action;
+      if(action==='back')return onBack?.();
+      if(trip.input(action)) {
+        update();
+        if(document.activeElement===secondary && secondary.hidden)
+          primary.focus({preventScroll:true});
+      }
+    }
+    function visibility(){prevTime=0;dirty=true;}
+    function hold(e){if(e.repeat&&(e.key==='Enter'||e.key===' '))e.preventDefault();}
+    const ro = typeof ResizeObserver==='function'?new ResizeObserver(resize):null;
+    if(ro)ro.observe(canvas); else window.addEventListener('resize',resize);
+    motion.addEventListener?.('change',settings);
+    document.addEventListener('visibilitychange',visibility);
+    primary.addEventListener('click',click);secondary.addEventListener('click',click);
+    host.addEventListener('keydown',hold);
+    settings();resize();update();draw(trip.snapshot());frame=requestAnimationFrame(tick);
+    return Object.freeze({
+      dispose(){
+        if(disposed)return;
+        disposed=true; cancelAnimationFrame(frame); ro?.disconnect();
+        if(!ro)window.removeEventListener('resize',resize);
+        motion.removeEventListener?.('change',settings);
+        document.removeEventListener('visibilitychange',visibility);
+        primary.removeEventListener('click',click);secondary.removeEventListener('click',click);
+        host.removeEventListener('keydown',hold);
+      },
+      snapshot:trip.snapshot
+    });
+  }
+  const api=Object.freeze({createTrip,mount,ROUTE_MS});
+  if(typeof window!=='undefined') window.__JUN_FERRY=api;
+  if(typeof module!=='undefined' && module.exports) module.exports=api;
+})();
+
+
 window.__JUN_RPG.initHub();
 
 /* Onomichi pocket guide. Presentation only: all transactions stay with their owning screens. */
@@ -39965,7 +40986,7 @@ window.__JUN_RPG.initHub();
           const event=date.event;
           const card=fact(detail,'季節の一景｜'+event.title,
             event.description+' 見ごろ '+event.slots.map(i=>rpg.TIME_SLOTS[i].label.split(' ').pop()).join('・'));
-          card.append(button('phoneCalendarVisitBtn','自宅の窓辺へ',()=>launch(event.locId),'om-back'));
+          card.append(button('phoneCalendarVisitBtn',event.locId==='locQuay'?'尾道駅前・海岸通りへ':'自宅の窓辺へ',()=>launch(event.locId),'om-back'));
         }
       }));
       app('Weather','weather','天気',()=>panel('phoneWeatherBtn','尾道の天気予報',detail=>{

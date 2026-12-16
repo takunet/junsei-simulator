@@ -50,6 +50,16 @@
       description:'日暮れが早い坂。家々にともる窓の色を数えてみる。',scene:'夕闇で窓の色だけが残った。古い硝子の向こうに湯気が見えた。',shelter:'曇った窓を拭くと、向こうの家の小さな灯りが戻った。',accent:'#edbe8c'}
   ].map(x=>Object.freeze({...x,slots:Object.freeze(x.slots)}));
 
+  // Fictional game schedule, not the dates of the real-world festival.
+  const FIREWORKS=Object.freeze({id:'channel-fireworks',title:'尾道水道の花火大会',month:7,
+    location:'尾道駅前・海岸通り',locId:'locQuay',slots:Object.freeze([3]),
+    description:'7月第2土曜の夜、向島の向こうに菊や柳の花火がひらく。大雨・雷雨・濃霧の場合は翌日に順延。',
+    accent:'#efbf9a'});
+  const FIREWORKS_POSTPONED=Object.freeze({...FIREWORKS,title:'尾道水道の花火大会（翌日に順延）',
+    description:'悪天候のため、打ち上げは明日の夜21:00。明日も荒天なら今年は中止。'});
+  const FIREWORKS_CANCELLED=Object.freeze({...FIREWORKS,title:'尾道水道の花火大会（中止）',
+    description:'順延日も悪天候のため、今年の打ち上げは中止。'});
+
   const positiveDay=day=>Number.isSafeInteger(day) && day>0 ? Math.min(day,100000000) : 1;
   const hash=(n,salt)=>{
     let x=(n^salt)>>>0;
@@ -94,10 +104,26 @@
     return FORECAST.fog;
   }
 
+  function fireworks(day=1,mode='free') {
+    if(mode==='story') return null;
+    const d=date(day);
+    if(d.month!==7||d.date<8||d.date>15)return null;
+    const first=monthStart(d.year,7);
+    const scheduled=first+(5-date(first).weekdayIndex+7)%7+7;
+    const blocked=x=>['rain','thunder','fog'].includes(weather(x).id);
+    if(d.day===scheduled) {
+      return blocked(scheduled)?{status:'postponed',event:FIREWORKS_POSTPONED}:{status:'open',event:FIREWORKS};
+    }
+    if(d.day===scheduled+1&&blocked(scheduled)) {
+      return blocked(d.day)?{status:'cancelled',event:FIREWORKS_CANCELLED}:{status:'open',event:FIREWORKS};
+    }
+    return null;
+  }
+
   function event(day=1,mode='free') {
     if (mode==='story') return null;
     const d=date(day);
-    return STORIES.find(x=>x.month===d.month && d.date>=x.startDate && d.date<=x.endDate) || null;
+    return fireworks(day,mode)?.event || STORIES.find(x=>x.month===d.month && d.date>=x.startDate && d.date<=x.endDate) || null;
   }
 
   function forecast(day=1, count=4, mode='free') {
@@ -115,5 +141,5 @@
     return Number.isSafeInteger(day) ? positiveDay(day) : null;
   }
 
-  globalThis.__JUN_LIFE_CALENDAR=Object.freeze({date,weather,event,forecast,monthStart,daysInMonth:LENGTHS});
+  globalThis.__JUN_LIFE_CALENDAR=Object.freeze({date,weather,event,fireworks,forecast,monthStart,daysInMonth:LENGTHS});
 })();
