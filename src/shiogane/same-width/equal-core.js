@@ -42,6 +42,7 @@
     const sources={initial:0,inserted:0},lanes={left:0,center:0,right:0};
     let frame=0,credit=0,phase=((phaseOffset%1)+1)%1,carriageZ=faceAt(phase),velocity=0,closed=false;
     let nextFeedTick=0,supplyUsed=false,sweepStep=null,motorTicks=0,liftSafetyHold=false;
+    let liftPadRigs=null,liftSweepHolds=null;
     let turn=0,contacts=0,travel=0,next=0,transfers=0,shaftCount=0;
     const forceLinks=[],seenLinks=new Set(),towerContacts=new Map(),peaks={lowerDirect:0,lowerChain:0,pairImpulse:0,
       projectedPairOffset:0,stationaryPlaneCorrection:0,maxResidualBelowPlane:0,deepOcclusionCorrections:0};
@@ -220,7 +221,7 @@
         reference:Object.freeze({radius:R,diameter:D,thickness:T,gravity:G0}),geometry:F,seed});
       const adapter=makeTower(config);
       if(!adapter||typeof adapter.tick!=='function')throw Error('bad tower assembly adapter');
-      rigs.push({id,base,parts,ids:new Set(assigned),adapter,released:0,phase:'standing',lastTipped:null});
+      registerRig({id,base,parts,ids:new Set(assigned),adapter,released:0,phase:'standing',lastTipped:null});
     }
     function insert({session:epoch,activation,x=0}={}){
       if(!requireSession(epoch))return {ok:false,reason:'not-this-visit'};
@@ -285,7 +286,7 @@
         {towerBase:towerId,tone:3,finish:'silver'},assigned[i]));
       const base=bases[0];
       const manifest=Object.freeze(order.map(medalId=>Object.freeze({medalId,amount:1})));
-      rigs.push({id:towerId,base,bases,parts,ids:new Set(assigned),adapter,released:0,phase:'standing',lastTipped:null});
+      registerRig({id:towerId,base,bases,parts,ids:new Set(assigned),adapter,released:0,phase:'standing',lastTipped:null});
       record('tower-built',base,{id:'tower-built:'+towerId,towerId,pieces:manifest});
       return Object.freeze({ok:true,status:'registered',session,tick:frame,towerId,pieces:manifest});
     }
@@ -407,6 +408,40 @@
         fixedImpactFraction:best.t,verticalBeforeImpact:incoming,ceilingY:best.y});
       return true;
     }
+    function registerRig(rig){
+      rigs.push(rig);
+      // Read physical ownership, not tower provenance. Once released, the
+      // upper medals keep their original ID and tower attribution forever.
+      const pads=liftPadRigs??=new WeakMap();
+      if(rig.bases)for(const base of rig.bases)pads.set(base,rig);
+      else pads.set(rig.base,rig);
+    }
+    function protectedFromLiftSweep(p){
+      if(!shaftCount)return false;
+      while(p){
+        // Pending packets still belong to the shaft until actual free-body
+        // admission. Only live load-bearing pads protect free bodies.
+        if(p.stage==='shaft')return true;
+        if(p.stage!=='main'&&p.stage!=='carrier')return false;
+        const rig=liftPadRigs?.get(p);
+        if(rig?.ids.size){
+          const n=rig.lastAudit?.rigged;
+          if(!Number.isSafeInteger(n)||n!==0)return true;
+        }
+        // A currently verified stack can pass support up from a live pad.
+        // A historical priorStack (or a moved-away neighbour) cannot.
+        const q=p.support==='stack'?registry.get(p.stackKey):null;
+        if(!q||q.stage!==p.stage||q.y>=p.y||
+          Math.hypot(p.x-q.x,p.z-q.z)>D*.74||
+          Math.abs(p.y-(q.y+(radiusY(p)+radiusY(q))*.995))>.007)return false;
+        p=q;
+      }
+      return false;
+    }
+    function liftSweepProtected(key){
+      const p=!closed?registry.get(key):null;
+      return p?protectedFromLiftSweep(p):undefined;
+    }
     // Signed one-sided collision against the real low lift clearance blade.
     // Bounds come from cabinet geometry; never teleports or credits bodies.
     function setLiftSafetyHold(active){liftSafetyHold=active===true;}
@@ -415,9 +450,9 @@
       if(!Number.isFinite(oldZ)||!Number.isFinite(z)||oldZ<q.rearZ-1e-8||z>q.frontZ+1e-8||d<0||d>.009)return false;
       sweepStep={...q,oldZ,z,vz:d/H};return true;
     }
-    function clearanceContact(p,oldZ){
+    function clearanceContact(p,oldZ,held){
       const q=sweepStep;
-      if(!q||p.towerBase||p.stage!=='main'&&p.stage!=='upper-air'||p.y-radiusY(p)>q.y1||
+      if(!q||held?.has(p)||p.stage!=='main'&&p.stage!=='upper-air'||p.y-radiusY(p)>q.y1||
         p.y+radiusY(p)<q.y0)return;
       const x=Math.max(0,Math.abs(p.x-q.x)-q.halfWidth);
       if(x>=R)return;
@@ -646,13 +681,51 @@
         const bucket=z*GRID_X+x;nextSlot[i]=heads[bucket];heads[bucket]=i;
       }
     }
+    function liftProjectionFraction(p,x,z,xx,zz){
+      const blade=sweepStep,L=blade.halfWidth;
+      const u=x-blade.x,v=z-blade.z,dx=xx-x,dz=zz-z;
+      // This one-sided solid is active only in the already-authorized
+      // forward blade step. Never recover bodies that started behind it.
+      if(v<0||Math.min(v,v+dz)>=R||
+        Math.min(u,u+dx)>L+R||Math.max(u,u+dx)<-L-R||
+        liftSweepHolds?.has(p))return 1;
+      const vertical=radiusY(p);
+      if(p.y-vertical>blade.y1||p.y+vertical<blade.y0)return 1;
+      const epsilon=1e-12;
+      const over=Math.max(0,Math.abs(u)-L);
+      if(over<R&&v<Math.sqrt(R*R-over*over)-epsilon)return 1;
+      if(shaftCount&&protectedFromLiftSweep(p))return 1;
+      const magnitude=dx*dx+dz*dz;
+      if(!magnitude)return 1;
+      let first=1;
+      // Straight section, then the two rounded medal-center envelopes.
+      // Return a fraction of the requested separation, never a new push.
+      if(dz<0&&v>=R-epsilon){
+        const t=v<R?0:(R-v)/dz;
+        if(t>=0&&t<first&&Math.abs(u+dx*t)<=L+epsilon)first=Math.max(0,t);
+      }
+      for(let side=-1;side<=1;side+=2){
+        const sx=u-side*L,along=sx*dx+v*dz;
+        const disc=along*along-magnitude*(sx*sx+v*v-R*R);
+        if(along>=0||disc<=0)continue;
+        let t=(-along-Math.sqrt(disc))/magnitude;
+        if(t<0&&Math.abs(sx*sx+v*v-R*R)<=2*R*epsilon)t=0;
+        if(t<0||t>=first||side*(u+dx*t)<L-epsilon||v+dz*t<-epsilon)continue;
+        first=Math.max(0,t);
+      }
+      return first;
+    }
     function shiftLimited(p,dx,dz){
       const x=p.x,z=p.z,stage=p.stage,half=stage==='main'?F.mainHalf:F.carriageHalf;
-      const xx=clamp(x+dx,-half+R,half-R);
+      let xx=clamp(x+dx,-half+R,half-R);
       let back=stage==='main'?F.mainBack+R:carriageZ-F.carriageDepth+R;
       if(stage==='main'&&Math.abs(x)<=F.carriageHalf&&z>=carriageZ+R-.012&&z<carriageZ+2*R)
         back=Math.max(back,carriageZ+R-.003);
-      const zz=Math.max(Math.min(z,back),z+dz);
+      let zz=Math.max(Math.min(z,back),z+dz);
+      if(sweepStep&&stage==='main'){
+        const fraction=liftProjectionFraction(p,x,z,xx,zz);
+        if(fraction<1){xx=x+(xx-x)*fraction;zz=z+(zz-z)*fraction;}
+      }
       const moved=Math.hypot(xx-x,zz-z);
       if(p.asleep&&moved<.00007)return 0; // leave sleeping coordinates exactly unchanged
       p.x=xx;p.z=zz;return moved;
@@ -790,7 +863,14 @@
       carriageZ=faceAt(phase);velocity=(carriageZ-old)/H;
       const reversal=sign(prev)!==0&&sign(velocity)!==0&&sign(prev)!==sign(velocity);
       if(reversal)turn++;
-      for(const p of coins)if(p.stage!=='outlet'){const before=p.z;move(p,old,reversal);clearanceContact(p,before);}
+      // Movement clears stackKey before recreating contacts. The blade
+      // must respect the same live support witness that admitted this step.
+      let held=null;
+      if(sweepStep&&shaftCount){
+        held=liftSweepHolds??=new Set();
+        for(const p of coins)if(protectedFromLiftSweep(p))held.add(p);
+      }
+      for(const p of coins)if(p.stage!=='outlet'){const before=p.z;move(p,old,reversal);clearanceContact(p,before,held);}
       if(coins.length>1)contactPairs();
       for(const p of coins){
         const w=p.stage==='carrier'||p.stage==='entry'?F.carriageHalf:F.mainHalf;
@@ -801,6 +881,7 @@
         supportAuditAndSleep(p);
       }
       solveSameLayer();
+      held?.clear();
       startCheckerFalls();
       // The orb consumes the exact same end-of-step velocities as the
       // original independent bridge. Its actual impulses are applied to
@@ -870,7 +951,7 @@
       supplyStats.pendingMedals=supplyStats.pendingOrbs=0;pending.length=0;reserved.clear();
       return true;
     }
-    return Object.freeze({insert,tick,inspect,drain,close,buildTower,spawnOrb,spawnMedals,setLiftSweep,setLiftSafetyHold});
+    return Object.freeze({insert,tick,inspect,drain,close,buildTower,spawnOrb,spawnMedals,setLiftSweep,setLiftSafetyHold,liftSweepProtected});
   }
   const api=Object.freeze({create,geometry:F,step:H,gravity:G0,radius:R,diameter:D,thickness:T,supply:SUPPLY});
   if(typeof module==='object'&&module.exports)module.exports=api;
