@@ -200,16 +200,18 @@ const rpgMarkup = `
       <div class="town-filters" role="group" aria-label="行き先の絞り込み">
         <button aria-pressed="true">すべて</button><button aria-pressed="false">暮らし</button><button aria-pressed="false">遊び</button><button aria-pressed="false">仕事・学校</button>
       </div>
+      <section class="town-grid" data-group="1 2">
+        <button class="loc-card" id="locQuay" style="grid-column:1/-1">
+          <div class="loc-head"><span class="loc-ico">⛴</span><span class="loc-tag open">海岸通り</span></div>
+          <div class="loc-title">尾道駅前・海岸通り</div>
+          <div class="loc-desc">海釣り・渡船 ／ 三毛猫のミカン ／ 釣り手帳</div>
+        </button>
+      </section>
       <section class="town-grid" data-group="1">
         <button class="loc-card loc-parents" id="locParents">
           <div class="loc-head"><span class="loc-ico">🏡</span><span class="loc-tag hot">お小遣い/借入</span></div>
           <div class="loc-title">実家へ帰省</div>
           <div class="loc-desc">尾道駅 → 岡山駅 → 南区</div>
-        </button>
-        <button class="loc-card" id="locQuay" style="grid-column:1/-1">
-          <div class="loc-head"><span class="loc-ico">⛴</span><span class="loc-tag open">海岸通り</span></div>
-          <div class="loc-title">尾道駅前・渡船乗り場</div>
-          <div class="loc-desc">海釣り ／ 三毛猫のミカン ／ 釣り手帳</div>
         </button>
         <button class="loc-card loc-home" id="locHome" style="grid-column:1/-1;">
           <div class="loc-head"><span class="loc-ico">🏠</span><span class="loc-tag open">👗着替 🧻×4</span></div>

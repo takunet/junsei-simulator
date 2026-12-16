@@ -43,3 +43,11 @@
 .apt-host .apt-marker {background:transparent;border-color:transparent;box-shadow:none;padding:0 3px}
 .apt-marker>span {display:block;padding:5px 7px;background:#293731ed;border:1px solid #b9b89b;border-radius:4px;box-shadow:0 1px 4px #16241d85}
 .apt-marker[aria-pressed="true"]>span {background:#695539;border-color:#f0d296}
+
+.apt-first-actions{
+  margin:0 0 .5rem;padding:.52rem .58rem;
+  border:1px solid #829aa246;border-radius:.65rem;background:#14252d;
+}
+.apt-first-actions p{margin:.02rem 0 .5rem;color:#ebf3f1;font-size:.82rem;line-height:1.35}
+.apt-first-actions>div{display:grid;grid-template-columns:1fr 1.3fr 1.15fr;gap:.36rem}
+.apt-first-actions .mg-btn{min-width:0;min-height:44px;padding:.32rem .22rem;font-size:clamp(.68rem,2.8vmin,.91rem);line-height:1.18;margin:0}
