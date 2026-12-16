@@ -116,19 +116,27 @@
   function actuated(state) {
     const p=clamp((state.height-122)/132),going=state.targetY>176;
     const preview=!going&&state.targetY>124;
-    // Carriage slows as it loads up. Main hinge opens before its shorter tip
-    // slides out; the latch only becomes visible at the end of actual travel.
+    // This small decorative counterweight follows the actor even if the
+    // game never commands a full V-wing drop. It never touches that command.
+    const perf=state.mild ? null : state.performance;
+    const pre=clamp(perf?.drive || 0)*(1-smooth(.47,.91,p));
+    const rebound=(perf?.recoil || 0)*(1-smooth(.79,.99,p));
     const drive=smooth(.19,.82,p), extension=smooth(.58,.982,p), lock=smooth(.91,.996,p);
     const hints=clamp(state.open)*.67;
     const a=state.mild?drive*.56:drive, b=state.mild?extension*.57:extension;
-    const swing = state.mild ? 0 : .023*sin(PI*clamp((p-.80)/.17));
-    const charge=state.mild ? 0 : (going?(1-a)*smooth(.02,.40,state.open):preview?hints:0);
+    // Let a real falling carriage ease onto a hard stop. On the return trip
+    // it folds the lighter tip first, then takes up the main hinge backlash.
+    const brake=state.mild ? 0 : going ? .052*sin(PI*smooth(.76,.997,p))
+      : -.065*sin(PI*smooth(.05,.37,p));
+    const charge=state.mild ? 0 : going ? (1-a)*smooth(.02,.40,state.open) : preview?hints:0;
     return {
       drive,extension,lock,p,preview,charge,
-      angle:1.34-a*1.49-hints*.20+swing,outer:1.19-b*1.5-charge*.17,
-      height:122+(state.mild?68:109)*smooth(.04,.984,p)-(state.mild?2:7)*charge,
-      aperture:17+6*drive+4*lock, spread:31+19*a,
-      active:p>.012||hints>.014
+      angle:1.34-a*1.49-hints*.20+brake-pre*.25+rebound*.08,
+      outer:1.19-b*1.5-charge*.17-pre*.44-rebound*.16,
+      height:122+(state.mild?68:109)*smooth(.04,.984,p)-(state.mild?2:7)*charge+
+        pre*11+rebound*3.5,
+      aperture:17+6*drive+4*lock+pre*1.5, spread:31+19*a+pre*6,
+      active:p>.012||hints>.014||pre>.013
     };
   }
 
@@ -282,6 +290,29 @@
     ctx.restore();
   }
 
+  function reflectedStory(ctx,state,pose,theme){
+    if(state.mild||!state.performance)return;
+    const {flare=0,drive=0}=state.performance;
+    const power=Math.max(flare,drive*.53);
+    if(power<.016)return;
+    const color=state.tier==='gold'?honey:theme.glow;
+    ctx.save();ctx.lineCap='round';
+    // Two real-world reflection cues in the sightglass: rail glints chase
+    // the brace, and the latch receives a short specular kick. Not a flash.
+    for(const side of [-1,1]){
+      const x=225+side*67, y=pose.height-10*Math.max(.12,drive);
+      const roll=ctx.createLinearGradient(0,y-24,0,y+17);
+      roll.addColorStop(0,ink(color,0));
+      roll.addColorStop(.56,ink(color,power*.84));
+      roll.addColorStop(1,ink(color,0));
+      beam(ctx,x,y-22,x,y+17,2.3,roll);
+    }
+    const r=pose.aperture+5;
+    ctx.beginPath();ctx.ellipse(225,pose.height,r,r*.942,0,-2.6+flare*.23,-.54+flare*.21);
+    ctx.strokeStyle=ink(color,power*.69);ctx.lineWidth=2;ctx.stroke();
+    ctx.restore();
+  }
+
   function draw(ctx, state) {
     const style=Number.isInteger(state.style) && styles[state.style]?state.style:0;
     const theme=styles[style];
@@ -317,6 +348,7 @@
       }
       held.set(key,c);ctx.drawImage(c,62,73,326,257);
     } else drawAt(ctx,{...state,style},pose,theme);
+    reflectedStory(ctx,state,pose,theme);
     ctx.restore();
   }
 

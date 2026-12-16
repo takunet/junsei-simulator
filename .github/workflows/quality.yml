@@ -86,6 +86,7 @@ jobs:
         run: |
           node src/build.js
           node scripts/cabinet-show-director.cjs
+          # The in-browser cast check runs below, after Playwright is installed.
 
       - name: Retrieve the verified pre-change cabinet bundle
         run: |
@@ -101,6 +102,8 @@ jobs:
 
       - name: Compare cabinet draws, payouts and presentation paths
         run: CABINET_BASE="$RUNNER_TEMP/cabinet-base.html" CABINET_NO_GL=1 node scripts/cabinet-show-smoke.cjs
+      - name: Verify cast motion and exact reduction in Canvas2D
+        run: node scripts/cabinet-cast-motion.cjs
 
   annual-life:
     runs-on: ubuntu-latest
