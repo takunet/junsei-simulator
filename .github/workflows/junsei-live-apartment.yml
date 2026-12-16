@@ -20,6 +20,7 @@ jobs:
       - name: Verify exact served HTML and enter the actual apartment
         run: SHOTS="$RUNNER_TEMP/live-apartment-shots" node scripts/junsei-live-apartment.cjs
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: junsei-live-apartment-morning
           path: ${{ runner.temp }}/live-apartment-shots

@@ -32,10 +32,18 @@ async function waitForDeploy(){
    try {
     const p=await ctx.newPage(),errors=[];
     p.on('pageerror',e=>errors.push(e.message));p.on('crash',()=>errors.push('page crashed'));p.setDefaultTimeout(25000);
-    const res=await p.goto(base+'?v='+ref+'&mode=free&test=apartment-'+width,{waitUntil:'domcontentloaded',timeout:90000});
-    assert.equal(res.status(),200);
-    const bytes=await res.body();
+    const target=base+'?v='+ref+'&mode=free&test=apartment-'+width;
+    // Check the served bytes via the context request API: Chromium inspector's
+    // response cache cannot retain this 22 MB embedded game for Response.body.
+    const checked=await ctx.request.get(target,{timeout:90000});
+    assert.equal(checked.status(),200);
+    const bytes=await checked.body();
     assert.equal(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex'),wanted);
+    const expectedTag=checked.headers().etag;await checked.dispose();
+    const res=await p.goto(target,{waitUntil:'domcontentloaded',timeout:90000});
+    assert.equal(res.status(),200);
+    if(expectedTag)assert.equal(res.headers().etag,expectedTag);
+    assert.equal(new URL(p.url()).origin,new URL(base).origin);
     const hit=async id=>{const q=p.locator('#'+id);await (width===390?q.tap():q.click());};
     await hit('titleNewGameBtn');await hit('wakeUpStartBtn');
     const canvas=p.locator('.apt-host[data-mode="webgl"] canvas');await canvas.waitFor({state:'visible'});
