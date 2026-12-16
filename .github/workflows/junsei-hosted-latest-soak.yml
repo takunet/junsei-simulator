@@ -1,0 +1,47 @@
+name: Isolated Junsei 30-minute release comparison
+on:
+  push:
+    branches: [dot/junsei-soak-latest-20261216]
+    paths: [.dot-hosted-soak-latest]
+permissions:
+  contents: read
+concurrency:
+  group: junsei-isolated-soak
+  cancel-in-progress: false
+jobs:
+  soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Prepare the same browser and exact published baseline
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          git fetch --no-tags --depth=1 origin ef63499f7785d34fe878ab773751604e8c9e1146
+          mkdir -p "$RUNNER_TEMP/junsei-soak"
+          git show ef63499f7785d34fe878ab773751604e8c9e1146:index.html > "$RUNNER_TEMP/junsei-soak/latest.html"
+          test "$(git hash-object "$RUNNER_TEMP/junsei-soak/latest.html")" = 49a6f6da805c6a85db63f9a3b73782fb7c48a24f
+      - name: Run the release for 30 actual minutes in an isolated browser
+        run: |
+          set -uo pipefail
+          p="$RUNNER_TEMP/junsei-soak"
+          rc=0
+          SOAK_RELEASE=ef63499 SOAK_BLOB=49a6f6da805c6a85db63f9a3b73782fb7c48a24f SOAK_HTML="$p/latest.html" SOAK_RESULTS="$p/latest" DEBUG=pw:browser node scripts/junsei-hosted-soak.cjs > "$p/latest.log" 2>&1 || rc=1
+          if [ -f "$p/latest/summary.json" ]; then cat "$p/latest/summary.json"; fi
+          exit "$rc"
+      - name: Preserve diagnostic results even if a browser stops
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junsei-soak-latest-results
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/junsei-soak/latest/*.json*
+            ${{ runner.temp }}/junsei-soak/*.log
