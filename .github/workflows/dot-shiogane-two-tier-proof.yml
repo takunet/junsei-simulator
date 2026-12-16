@@ -1,0 +1,34 @@
+name: Verify Shiogane's two-tier small medal path
+on:
+  push:
+    branches: [dot/junsei-shiogane-two-tier-mechanics-proof]
+    paths: [.dot-shiogane-two-tier-proof]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          echo 'b4825fd51b1fe6049ac96ca65ab82fc1efed1c811120639d00f62b2ab42ca8c6  docs/visual-overhaul/shiogane-tower/two-tier-proof/index.html' | sha256sum -c -
+          node docs/visual-overhaul/shiogane-tower/two-tier-proof/two-tier-pusher.test.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: TOWER_WIDTH=${{ matrix.width }} TOWER_SHOTS="$RUNNER_TEMP/shiogane-two-tier" node docs/visual-overhaul/shiogane-tower/two-tier-proof/browser-entry.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shiogane-two-tier-${{ matrix.width }}
+          path: ${{ runner.temp }}/shiogane-two-tier/
+          if-no-files-found: warn
+          retention-days: 14
