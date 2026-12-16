@@ -21,7 +21,9 @@
   const messages=[],protectedIds=new Set(),applied=new Set(),handoff=new Map();
   const clearance=Core.geometry.liftSweep;
   let blade=null,clearAgain=0,secured=false,settleUntil=0,assistCount=0,inputsSinceAssist=0;
-  const ASSIST_LIMIT=4,ASSIST_RETRY_INPUTS=4;
+  const ASSIST_LIMIT=4,ASSIST_RETRY_INPUTS=4,END_SWEEP_LIMIT=3,END_SETTLE_TICKS=180,END_SWEEP_GAP=420;
+  let finalSweepAt=Infinity,finalSweeps=0,finalSweepWitness=null;
+  const finalSweepResults=[];
   const aperture=Object.freeze({...Core.geometry.liftAperture,x:X,z:Z});
   function strataAdapter(cfg){
     const use=handoff.get(cfg.id);
@@ -81,11 +83,53 @@
     return {ok:true,status:'queued',session,awardId:r.awardId,tick:s.tick,towers};
   }
   function planState(){return lift?.inspectState(group?.index||0);}
-  function mobileBlocker(s,block,active){
+  function sweepProtected(p){
+    // Origin is used for settlement. The real board owns structural support.
+    const protectedNow=board.liftSweepProtected?.(p.key);
+    return typeof protectedNow==='boolean'?protectedNow:!!p.towerId;
+  }
+  function touchesBladeEnvelope(p){
+    if(['outlet','checker-received','checker-air','lower-air'].includes(p.stage))return false;
+    const {radius,thickness}=Core,C=clearance;
+    if(Math.abs(p.x-C.x)>C.halfWidth+radius||p.z<C.rearZ-radius||p.z>C.frontZ+radius)return false;
+    const n=Math.abs(Math.cos(p.tilt||0)*Math.cos(p.bank||0));
+    const half=thickness*.5*n+radius*Math.sqrt(Math.max(0,1-n*n));
+    return p.y+half>=C.y0&&p.y-half<=C.y1;
+  }
+  function mobileBlocker(s,block){
     if(!clearance||!['medal-occupies-space','orb-occupies-space'].includes(block.reason))return false;
-    if(s.coins.some(p=>p.towerId&&Math.hypot(p.x-X,p.z-Z)<active.radius+.16&&!['lower-air','checker-air'].includes(p.stage)))return false;
+    // Don't start a sweep that can meet a live supporting body. Detached
+    // medals outside the actual sweep do not veto clearing the opening.
+    if(s.coins.some(p=>touchesBladeEnvelope(p)&&sweepProtected(p)))return false;
     if(block.reason==='orb-occupies-space')return s.orbs?.some(p=>p.orbId===block.key&&p.phase==='main');
-    return s.coins.some(p=>p.key===block.key&&!p.towerId&&['main','upper-air'].includes(p.stage));
+    return s.coins.some(p=>p.key===block.key&&!sweepProtected(p)&&['main','upper-air'].includes(p.stage));
+  }
+  function finishInputs(scope){
+    if(closed||scope!==session||Number.isFinite(finalSweepAt))return false;
+    // Let the last legally inserted medal land before any final sweep.
+    finalSweepAt=board.inspect({diagnostics:false}).tick+END_SETTLE_TICKS;
+    return true;
+  }
+  function finalBlocker(s,block){
+    if(lastBuilt===0||finalSweeps>=END_SWEEP_LIMIT||s.tick<finalSweepAt||
+       block.reason!=='medal-occupies-space'||(s.supply?.pendingMedals??0)>0||
+       s.coins.some(p=>p.stage==='entry'||p.stage==='upper-air'))return null;
+    const p=s.coins.find(x=>x.key===block.key);
+    // Only a settled, free member on the fixed deck. Use the leading
+    // circular envelope, not merely a box around the entire blade stroke.
+    if(!p||p.stage!=='main'||p.asleep!==true||!touchesBladeEnvelope(p)||sweepProtected(p))return null;
+    const C=clearance,r=Core.radius,dx=Math.max(0,Math.abs(p.x-C.x)-C.halfWidth);
+    if(dx>=r)return null;
+    const reach=Math.sqrt(r*r-dx*dx);
+    return p.z>=C.rearZ+reach-.005&&p.z<=C.frontZ+reach?p:null;
+  }
+  function assistAvailable(s,block){return assistCount<ASSIST_LIMIT||!!finalBlocker(s,block);}
+  function logFinalSweep(s){
+    if(!finalSweepWitness)return;
+    const w=finalSweepWitness,p=s.coins.find(x=>x.key===w.key);
+    const distance=p?Math.hypot(p.x-w.x,p.y-w.y,p.z-w.z):null;
+    finalSweepResults.push({...w,endTick:s.tick,distance,result:!p?'left-live-deck':distance<.001?'unchanged':'moved'});
+    finalSweepWitness=null;
   }
   function advanceBlade(){
     if(!blade)return;
@@ -107,7 +151,9 @@
     if(!active||!before)throw Error('invalid active stage tower');
     if(blade){
       if(blade.mode==='clearing'&&blade.t>=clearance.steps){blade.mode='returning';blade.t=0;}
-      if(blade.mode==='returning'&&blade.t>=clearance.resetSteps){blade=null;clearAgain=s.tick+50;}
+      if(blade.mode==='returning'&&blade.t>=clearance.resetSteps){
+        logFinalSweep(s);blade=null;clearAgain=s.tick+50;
+      }
       if(blade)return;
     }
     const body={x:X,y:0,z:Z,height:active.height,radius:active.radius};
@@ -117,7 +163,7 @@
       const verified=Space.checkSpace({snapshot:s,from:body,to:body,shutter:1,operation:'lift'});
       if(!secured){
         group.blocked=!verified.ok;
-        if(s.mechanism.carriageZ<=2.895&&s.mechanism.velocity<=0&&(verified.ok||assistCount<ASSIST_LIMIT&&mobileBlocker(s,verified,active))){
+        if(s.mechanism.carriageZ<=2.895&&s.mechanism.velocity<=0&&(verified.ok||assistAvailable(s,verified)&&mobileBlocker(s,verified))){
           secured=true;settleUntil=s.tick+84;board.setLiftSafetyHold(true);
         }
         return;
@@ -125,8 +171,14 @@
       if(s.tick<settleUntil)return;
       if(!verified.ok){
         group.blocked=true;
-        if(s.tick>=clearAgain&&assistCount<ASSIST_LIMIT&&mobileBlocker(s,verified,active)){
-          assistCount++;blade={mode:'clearing',t:0,z:clearance.rearZ};
+        if(s.tick>=clearAgain&&assistAvailable(s,verified)&&mobileBlocker(s,verified)){
+          if(assistCount<ASSIST_LIMIT)assistCount++;
+          else{
+            const target=finalBlocker(s,verified);
+            finalSweepWitness={towerId:active.towerId,key:target.key,startTick:s.tick,x:target.x,y:target.y,z:target.z};
+            finalSweeps++;finalSweepAt=s.tick+END_SWEEP_GAP;
+          }
+          blade={mode:'clearing',t:0,z:clearance.rearZ};
         }
         else if(s.tick>=clearAgain){secured=false;board.setLiftSafetyHold(false);}
         return;
@@ -174,7 +226,7 @@
       }else if(e.type==='parked'){
         const q=group.towers[group.index];
         messages.push({type:'tower-built',session,awardId:group.awardId,towerId:q.towerId,tick:s.tick,phase:'standing',pieces:q.pieces});
-        group.index++;shutter=0;group.lastRow=0;group.assembly=false;secured=false;assistCount=0;inputsSinceAssist=0;board.setLiftSafetyHold(false);
+        group.index++;shutter=0;group.lastRow=0;group.assembly=false;secured=false;assistCount=0;inputsSinceAssist=0;finalSweeps=0;board.setLiftSafetyHold(false);
         if(group.index===group.towers.length){group=null;lift=null;}
       }
     }
@@ -190,10 +242,10 @@
     if(lift&&(shutter>0||state?.phase==='await-receipt'))lift.visitPoses((ordinal,x,y,z,p,yaw)=>segments.push({key:p.medalId,x,y,z,spin:yaw??0,yaw:yaw??0,tilt:0,bank:0,
       tone:3,finish:'silver',stage:'lift',support:'lift',towerId:state?.towerId}),{includeUnder:true});
     if(construction)construction.pieceIds=segments.map(o=>o.key);
-    return {...s,liftAperture:aperture,construction,liftSafetyHold:secured,liftSweep:blade?{active:true,x:clearance.x,z:blade.z,halfWidth:clearance.halfWidth,y0:clearance.y0,y1:clearance.y1,mode:blade.mode}:null,coins:s.coins.concat(segments)};
+    return {...s,...(diagnostics&&finalSweepResults.length?{finalSweepResults:finalSweepResults.map(e=>({...e}))}:{}),liftAperture:aperture,construction,liftSafetyHold:secured,liftSweep:blade?{active:true,x:clearance.x,z:blade.z,halfWidth:clearance.halfWidth,y0:clearance.y0,y1:clearance.y1,mode:blade.mode}:null,coins:s.coins.concat(segments)};
   }
   return Object.freeze({
-    inspect,reserveRise,spawnOrb(req){compactAfterStep=null;return board.spawnOrb(req);},
+    inspect,reserveRise,finishInputs,spawnOrb(req){compactAfterStep=null;return board.spawnOrb(req);},
     spawnMedals(req){compactAfterStep=null;return board.spawnMedals(req);},
     tick(dt){
       compactAfterStep=null;

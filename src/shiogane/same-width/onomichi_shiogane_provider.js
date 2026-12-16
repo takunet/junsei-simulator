@@ -353,7 +353,10 @@
         if(rules.snapshot().phase!=='field'||inputs.has(activation)||phaseActivations.has(activation))return response(false,'wrong-stage-or-duplicate');
         try{
           const accepted=board.insert({session,activation,x});
-          if(accepted?.ok===true){spent++;inputs.add(activation);}
+          if(accepted?.ok===true){
+            spent++;inputs.add(activation);
+            if(spent===trialTokens)board.finishInputs?.(session);
+          }
           return response(accepted?.ok===true,accepted?.ok===true?null:'board-refused-input');
         }catch(_){return abort('board-input-error');}
       }
