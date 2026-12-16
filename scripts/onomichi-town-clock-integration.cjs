@@ -68,6 +68,24 @@ function dontUseCabinet(s){
   assert.equal(clock.read(w.writes[0]).label,'00:10','serialized data restores the same readout');
 }
 {
+  const s=fixture(), w=rig(s);dontUseCabinet(s);
+  for (const invalid of [0, 5, 16, 61, '30', NaN, Infinity, null]) assert.equal(w.wait(invalid),false);
+  assert.equal(w.writes.length,0);
+  assert.equal(w.wait(30),true);assert.equal(clock.read(s).label,'09:30');
+  assert.equal(w.wait(60),true);assert.equal(clock.read(s).label,'10:30');
+  assert.deepEqual([s.day,s.rpg.timeSlot,s.walletYen,s.rpg.hp],[1,0,50000,67]);
+  assert.equal(effects(w.log,'legacy-event'),0);
+}
+{
+  const s=fixture({day:7,slot:4,stamp:6*1440+1410,debt:600000}),w=rig(s);dontUseCabinet(s);
+  assert.equal(w.wait(60),true);
+  assert.deepEqual([s.day,s.rpg.timeSlot,clock.read(s).label,s.walletYen],[8,0,'09:00',21000]);
+  assert.equal(effects(w.log,'food'),1);
+  assert.equal(effects(w.log,'wakeup'),1);
+  assert.equal(w.writes.length,1);
+}
+
+{
   const s=fixture({slot:3,stamp:950}), w=rig(s);dontUseCabinet(s);
   assert.equal(w.wait(),true);
   assert.equal(clock.read(s).label,'01:00','short wait stops at the next boundary');

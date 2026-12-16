@@ -721,20 +721,22 @@
   // The optional town stamp describes the Free-life town only. The
   // cabinet's clockMin still belongs to its existing session/settlement.
   const TOWN_SHORT_WAIT=15;
+  const TOWN_WAIT_CHOICES=Object.freeze([15,30,60]);
   const TOWN_MINUTE_BOUNDARY=Symbol('free-life town boundary');
   const readTownClock=s=>freeLife()?window.__JUN_TOWN_CLOCK?.read(s):null;
 
-  function waitTownMinutes() {
+  function waitTownMinutes(request=TOWN_SHORT_WAIT) {
+    if (!TOWN_WAIT_CHOICES.includes(request)) return false;
     if (!freeLife() || core.canReplaceSave?.()===false) return false;
     const s=core.getSave(), now=readTownClock(s);
     if (!now) return false;
-    const minutes=Math.min(TOWN_SHORT_WAIT,now.minutesToNextBoundary);
+    const minutes=Math.min(request,now.minutesToNextBoundary);
     const route=window.__JUN_TOWN_CLOCK.plan(s,minutes);
     if (!route) {
       showToast('これ以上、生活の時刻を進められません。');
       return false;
     }
-    // The short wait always stops at the *first* boundary. Its one
+    // A timed wait always stops at the *first* boundary. Its one
     // transition already handles the morning and any existing town event.
     if (route.boundaries.length) {
       advanceTimeSlot(1,{[TOWN_MINUTE_BOUNDARY]:route.boundaries[0]});
@@ -939,6 +941,16 @@
     return `「返済期限あと${daysLeft}日（10日ごとに鬼頭の取り立てあり）。まずは街のどこへ移動しようか…」`;
   }
 
+  function updateTownWaitControl(button,select,clock) {
+    const request=Number(select?.value||TOWN_SHORT_WAIT);
+    const canWait=!!clock&&core.canReplaceSave?.()!==false;
+    const effective=clock?Math.min(request,clock.minutesToNextBoundary):request;
+    button.disabled=!canWait;
+    if (select) select.disabled=!canWait;
+    button.textContent=effective+'分待つ';
+    button.title=effective<request?'次の時間帯で止まります':'';
+  }
+
   function renderHub() {
     if (!core) return;
     const s = core.getSave();
@@ -955,10 +967,7 @@
     const nowLabel=townClock ? slot.label.split(' ')[0]+' '+townClock.label : slot.label;
     dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${nowLabel}${isEv7 ? '  7の日' : ''}`;
     const shortWait=document.getElementById('navTownWaitBtn');
-    if (shortWait) {
-      shortWait.disabled=!townClock||core.canReplaceSave?.()===false;
-      shortWait.textContent=townClock ? Math.min(TOWN_SHORT_WAIT,townClock.minutesToNextBoundary)+'分待つ' : '少し待つ';
-    }
+    if (shortWait) updateTownWaitControl(shortWait,document.getElementById('navTownWaitDuration'),townClock);
     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
 
     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
@@ -2443,16 +2452,30 @@
       navSkip.textContent='次の時間帯へ';
       const shortWait=document.createElement('button');
       shortWait.type='button';shortWait.id='navTownWaitBtn';shortWait.className='mg-btn dark';
-      // Keep the existing sticky footer and safe-area padding. Two
-      // columns leave the four controls readable at narrow widths.
+      const controls=document.createElement('div');
+      controls.style.cssText='display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px;min-width:0';
+      const duration=document.createElement('select');
+      duration.id='navTownWaitDuration';
+      duration.setAttribute('aria-label','待つ長さ');
+      duration.title='選んだ長さを上限に、次の時間帯で止まります';
+      duration.style.cssText='min-height:44px;min-width:0;font-size:12px;padding:3px;color:#f1f5f9;background:#151b2b;border:1px solid #657189;border-radius:7px;color-scheme:dark';
+      for (const minutes of TOWN_WAIT_CHOICES) {
+        const option=document.createElement('option');
+        option.value=minutes;option.textContent=minutes+'分';duration.append(option);
+      }
+      shortWait.style.cssText='min-height:44px;font-size:11px;padding:4px 1px;white-space:nowrap';
+      // Keep the existing sticky footer and safe-area padding.
       navSkip.parentElement.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
-      shortWait.textContent=TOWN_SHORT_WAIT+'分待つ';
+      controls.append(duration,shortWait);
+      navSkip.after(controls);
+      const refresh=()=>updateTownWaitControl(shortWait,duration,readTownClock(core.getSave()));
+      duration.addEventListener('change',refresh);
       shortWait.addEventListener('click',()=>{
         if (!hamBack.classList.contains('open')) return;
         closeHam();
-        waitTownMinutes();
+        waitTownMinutes(Number(duration.value));
       });
-      navSkip.after(shortWait);
+      refresh();
     }
     if (navSkip) navSkip.addEventListener('click', () => {
       if (freeLife() && !hamBack.classList.contains('open')) return;
