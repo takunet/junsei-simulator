@@ -3465,6 +3465,34 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .ds-mini-card.paired { opacity: 1; border-color: #facc15; box-shadow: inset 0 0 0 2.5px #fff, 0 0 12px rgba(250,204,21,0.75); transform: translateY(-2px); }
 .ds-vs { text-align: center; font-size: 13.5px; font-weight: 900; color: #fff7cc; text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
 
+/* One short light pass at the first wake-up of the new day. The existing
+   Continue button is usable from the first frame; nothing blocks input. */
+.shore-morning-window{
+  --morning-sky:#77a9bc;--morning-haze:#edc8ac;--morning-hill:#435b58;
+  position:relative;color:#f9f7ed;isolation:isolate;overflow:hidden;min-height:53px;
+  display:flex;align-items:flex-end;justify-content:flex-start;margin:9px 0 12px;
+  border:1px solid #c2a68278;border-radius:7px;
+  background:linear-gradient(172deg,var(--morning-sky) 0%,var(--morning-haze) 58%,#496372 60%,#314450 100%)
+}
+.shore-morning-window[data-season="夏"]{--morning-sky:#5594bc;--morning-haze:#c7d6be;--morning-hill:#364e43}
+.shore-morning-window[data-season="秋"]{--morning-sky:#8ba3b7;--morning-haze:#eabe90;--morning-hill:#61544a}
+.shore-morning-window[data-season="冬"]{--morning-sky:#95aebb;--morning-haze:#d3d8d1;--morning-hill:#465862}
+.shore-morning-window[data-weather="fog"]{--morning-sky:#a1afb3;--morning-haze:#cdd2cf;--morning-hill:#7b8b8b}
+.shore-morning-window:is([data-weather="drizzle"],[data-weather="rain"],[data-weather="thunder"]){--morning-sky:#647d8b;--morning-haze:#a3b2af;--morning-hill:#43535b}
+.shore-morning-window::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--morning-hill);
+  clip-path:polygon(0 58%,9% 44%,18% 49%,34% 28%,45% 33%,58% 50%,72% 39%,90% 20%,100% 36%,100% 72%,0 70%)
+}
+.shore-morning-window i{
+  position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,transparent 12%,#ffe6b842 37%,#fff4ce84 52%,transparent 76%);
+  transform:translateX(49%);animation:shore-morning-light 570ms cubic-bezier(.2,.58,.38,1) both
+}
+.shore-morning-date{font-weight:750;font-size:.81rem;letter-spacing:.032em;background:#112333dd;padding:4px 9px;text-shadow:0 1px #0f1f27}
+@keyframes shore-morning-light{from{transform:translateX(-47%);opacity:.35}to{transform:translateX(49%);opacity:.80}}
+.shore-morning-window[data-still="1"] i{animation:none}
+@media(prefers-reduced-motion:reduce){.shore-morning-window i{animation:none}}
+
 
 .drawer-backdrop { z-index: 132 !important; }
 .story-modal { z-index: 136 !important; }
@@ -13212,7 +13240,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (el('goParentsTrain')) return 'platform';
     if (el('railMessage')) return document.querySelector('.rail-room.at-station') ? 'arrival' : 'train';
     if (el('momDinnerBtn')) return 'family';
-    if (el('castLine')) return 'quay';
+    if (el('castLine') || el('fishCast')) return 'quay';
     const title = el('subViewTitle')?.textContent || '';
     if (/アパート|坂の上の自宅/.test(title)) return 'home';
     if (/ゲームセンター/.test(title)) return 'arcade';
@@ -13251,6 +13279,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     drop(p, n) {
       n(0, .04, 5400, .8);
       p(.002, .046, 880, 1720, .26);
+    },
+    thunder(p, n) {
+      n(0, 1.78, 106, .76); n(.31, 1.49, 71, .43);
+      p(.1, 1.6, 70, 38, .17, .20, .50);
     },
     stone(p, n) {
       n(0, .059, 1300, .65);
@@ -13316,7 +13348,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const end = Math.max(...parts.map(p => p.at + p.duration));
     // Low-pitched horns and bells need fewer samples. Keep the high
     // frequencies of insects, stone and small metal contacts at 24 kHz.
-    const rate = ['ferry', 'pa', 'crossing', 'attract'].includes(id) ? 12000 : RATE;
+    const rate = ['ferry', 'pa', 'crossing', 'attract', 'thunder'].includes(id) ? 12000 : RATE;
     const buffer = ctx.createBuffer(1, Math.ceil(rate * end), rate);
     const pcm = buffer.getChannelData(0);
     for (const { at, duration, a, b, gain, rise, tail, noise } of parts) {
@@ -13517,6 +13549,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const s = core.getSave(), slot = s.rpg?.timeSlot || 0;
       const calendar = window.__JUN_PORT?.calendar?.(s.day);
       const rain = calendar?.weather === '雨';
+      const weatherKey=core.mode==='free'?calendar?.weatherKey:null;
+      const rainLevel=weatherKey==='drizzle'?.48:weatherKey==='thunder'?1.24:1;
       const family = place === 'family';
       const flat = place === 'home' || place === 'wake';
       const outside = ['street', 'platform', 'arrival', 'quay', 'waterfront', 'title'].includes(place);
@@ -13537,8 +13571,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         const room = !outside;
         bed('air', room ? 174 : 314, room ? .025 : .036 + .01 * Math.sin(t * .52));
         if (rain) {
-          bed('rain', room ? 685 : 2230, room ? .036 : .064, .18);
-          if (due('drop', .15, .14, .52)) cue('drop', room ? .011 : .026, random() - .5, 0, .65 + random());
+          bed('rain', room ? 685 : 2230, (room ? .036 : .064)*rainLevel, .18);
+          if (due('drop', .15, .14, .52)) cue('drop', (room ? .011 : .026)*rainLevel, random() - .5, 0, .65 + random());
+          if(weatherKey==='thunder'&&due('thunder',6,12,14)) {
+            const mild=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || s.settings?.flashLevel==='mild';
+            cue('thunder',(room||mild)?.022:.053,-.28);
+          }
         } else if (slot >= 3 && calendar?.season !== '冬') {
           if (due('cricket', 1.4, .84, 2.9)) cue('cricket', room ? .002 : .009, random() - .5, 0, .92 + random() * .1);
         } else if (slot < 3) {
@@ -15188,6 +15226,37 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     { sky: [0.04, 0.03, 0.12], fog: [0.05, 0.04, 0.14], sun: [0.36, 0.44, 0.80], dir: [0.32, 0.88, 0.35], amb: 0.37, neon: 0.92 }  // 深夜
   ];
 
+  // Offline look-up only: one update when the day or light slot changes.
+  // Storm darkens damp surfaces; mist pulls the distance plane in without
+  // painting rain where there is none. Legacy story lighting stays intact.
+  const TOWN_WX = {
+    clear:   {storm:0,    drops:0,  mist:0,    shade:0},
+    cloudy:  {storm:.49, drops:0,  mist:.08,  shade:.24},
+    drizzle: {storm:.68, drops:25, mist:.145, shade:.31},
+    rain:    {storm:1,   drops:52, mist:.34,  shade:.48},
+    thunder: {storm:1,   drops:60, mist:.42,  shade:.62},
+    fog:     {storm:.29, drops:0,  mist:.78,  shade:.34}
+  };
+  const SEASON_AIR = {
+    春:[.51,.66,.75],夏:[.47,.65,.68],秋:[.65,.59,.47],冬:[.59,.69,.76]
+  };
+  const AUTUMN_LEAVES=[[.89,.52,.16],[.69,.27,.12],[.86,.65,.23]];
+  const RAIN_INK=[.64,.75,.89];
+  function townLight(slot, season, weatherKey, newCalendar) {
+    const base=SKY_THEMES[slot], wx=TOWN_WX[weatherKey] || TOWN_WX.clear;
+    if(!newCalendar)return {sky:base.sky,sun:base.sun,amb:base.amb,
+      fog:wx.storm ? base.fog.map((v,i)=>v*(1-wx.storm*.5)+[.28,.32,.34][i]*wx.storm*base.amb) : base.fog};
+    const skyMix=slot<3?wx.shade:wx.shade*.22, air=SEASON_AIR[season]||SEASON_AIR.春;
+    const tint=wx.mist>.6?[.65,.74,.75]:weatherKey==='thunder'?[.29,.36,.45]:[.45,.55,.61];
+    const cold=season==='冬'&&slot<3;
+    const chroma=slot<3?.072+wx.mist*.1:.016+wx.mist*.024;
+    function grade(rgb, n) {
+      return rgb.map((v,i)=>(v*(1-chroma)+air[i]*chroma)*(1-n)+tint[i]*n);
+    }
+    return {sky:grade(base.sky,skyMix),fog:grade(base.fog,Math.min(.85,skyMix+wx.mist*.46)),
+      sun:base.sun.map((v,i)=>v*(1-skyMix*.42)+(i===2&&cold?.045:0)),amb:base.amb*(1-skyMix*.25)};
+  }
+
   // 4x4 Matrix Math
   function mat4Persp(fovRad, aspect, near, far) {
     const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
@@ -16713,7 +16782,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       time: 0,
       timeSlot: 0,
       sceneryTime: 0, trainX: -28,
-      season: '春', weather: '晴れ', subdued: false,
+      season: '春', weather: '晴れ', weatherKey:'clear', yearlyClimate:false, light:null, subdued: false,
       junX: -4.6,
       junZ: 4.0,
       targetX: -4.6,
@@ -16748,7 +16817,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
     function syncCalendar(save) {
       const day = save?.day || 1;
-      const key = day * 5 + state.timeSlot;
+      const modeKey=window.__JUN_CORE?.mode==='free'?1:0;
+      const key = day * 10 + state.timeSlot * 2 + modeKey;
       if (calendarKey === key) return;
       const port = window.__JUN_PORT;
       if (!port) return;
@@ -16756,6 +16826,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const calendar = port.calendar(day);
       state.weather = calendar.weather;
       state.season = calendar.season;
+      state.yearlyClimate=modeKey===1&&typeof calendar.weatherKey==='string';
+      state.weatherKey=state.yearlyClimate?calendar.weatherKey : calendar.weather==='雨'?'rain':calendar.weather==='くもり'?'cloudy':'clear';
+      state.light=townLight(state.timeSlot % SKY_THEMES.length,state.season,state.weatherKey,state.yearlyClimate);
+      canvas.dataset.townWeather=state.weatherKey;
+      canvas.dataset.townSeason=calendar.season;
       neighbors = [];
       const counts = {};
       for (const visitor of port.neighbors(day,state.timeSlot)) {
@@ -16825,16 +16900,27 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         pushRotBox(dynBuf,x+.22,1.38,z,.44,1.09,.023,Math.sin(t*2.5)*.18,0,x<0?[.64,.18,.28]:[.89,.46,.21],.13);
       }
 
-      if(!state.subdued && state.weather==='雨'){
-        for(let i=0;i<99;i++){
-          const x=state.junX-9+(i*1.796)%18,z=state.junZ-10+(i*7.37)%20;
-          const y=6-((t*7.1+i*3.73)%6);
-          pushBox(dynBuf,x,y,z,.018,.251,.014,[.64,.75,.89],.16);
+      const drops=state.yearlyClimate?(TOWN_WX[state.weatherKey]?.drops||0):state.weather==='雨'?99:0;
+      if(!state.subdued && drops>0){
+        const intensity=state.yearlyClimate?drops/60:1;
+        for(let i=0;i<drops;i++){
+          const drift=state.yearlyClimate?(t*(.16+intensity*.46))%18:0;
+          const x=state.junX-9+(i*1.796+drift)%18,z=state.junZ-10+(i*7.37)%20;
+          const y=6-((t*(4+intensity*3.1)+i*3.73)%6);
+          pushBox(dynBuf,x,y,z,.013+.005*intensity,.12+.131*intensity,.014,RAIN_INK,.16);
         }
       }else if(!state.subdued && state.season==='春' && slot<3){
         for(let i=0;i<16;i++){
           const x=-11+((i*29+t*.61)%22),z=-9+((i*17)%19);
           pushRotBox(dynBuf,x,1.2+Math.sin(t*1.73+i)*.76,z,.108,.021,.064,t*.8+i,Math.sin(t*2+i)*.62,[1,.71,.68],.18);
+        }
+      }else if(!state.subdued && state.yearlyClimate && state.season==='秋' && slot<3){
+        // Local leaf planes roll, settle and lift again in the sheltered lane.
+        for(let i=0;i<14;i++){
+          const u=((t*(.19+(i%4)*.029)+i*.381)%1);
+          const x=-8+(i*4.37)%16+1.12*u,z=-7+(i*5.21)%15+Math.sin(u*6.28+i)*.23;
+          const y=.052+1.55*(1-u)*(1-u);
+          pushRotBox(dynBuf,x,y,z,.126,.018,.069,t*.62+i,Math.sin(t*1.9+i)*.79,AUTUMN_LEAVES[i%3],.115);
         }
       }
 
@@ -17020,7 +17106,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
       const slot = mode === 'title' ? 2 : state.timeSlot % SKY_THEMES.length;
       const theme = SKY_THEMES[slot];
-      const wet = state.weather === '雨' ? 1 : state.weather === 'くもり' ? .49 : 0;
+      const profile=TOWN_WX[state.weatherKey]||TOWN_WX.clear;
+      const wet=profile.storm, mist=state.yearlyClimate?profile.mist:0;
+      const light=state.light&&mode==='town'?state.light:theme;
       const fov = isWide ? 0.66 : 0.76;
       const proj = mat4Persp(fov, aspect, 0.5, 130);
       let view, streetEye;
@@ -17055,17 +17143,17 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
       if (gl && L) {
         gl.viewport(0, 0, w, h);
-        gl.clearColor(theme.sky[0], theme.sky[1], theme.sky[2], 1);
+        gl.clearColor(light.sky[0], light.sky[1], light.sky[2], 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(L.prog);
         gl.uniformMatrix4fv(L.uMVP, false, mvp);
         gl.uniform3fv(L.uSunDir, mode === 'title' ? TITLE_KEY : theme.dir);
-        gl.uniform3fv(L.uSunCol, theme.sun);
-        gl.uniform3fv(L.uFogCol, wet ? theme.fog.map((v,i) => v*(1-wet*.5)+[.28,.32,.34][i]*wet*theme.amb) : theme.fog);
-        gl.uniform1f(L.uAmbient, theme.amb);
+        gl.uniform3fv(L.uSunCol, light.sun);
+        gl.uniform3fv(L.uFogCol, light.fog);
+        gl.uniform1f(L.uAmbient, light.amb);
         gl.uniform1f(L.uNeonBoost, theme.neon);
-        gl.uniform1f(L.uFogStart, isWide ? 28.0 : 18.0);
-        gl.uniform1f(L.uFogSpan, isWide ? 54.0 : 30.0);
+        gl.uniform1f(L.uFogStart, (isWide?28:18)*(1-mist*.61));
+        gl.uniform1f(L.uFogSpan, (isWide?54:30)*(1-mist*.56));
 
         const key = slot + state.weather + state.season;
         if (pavementKey !== key) {
@@ -17096,7 +17184,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         bindVbo(gl, L, dynVbo);
         gl.drawArrays(gl.TRIANGLES, 0, dyn.length / 10);
       } else if (ctx2d) {
-        ctx2d.fillStyle = `rgb(${Math.round(theme.sky[0] * 255)},${Math.round(theme.sky[1] * 255)},${Math.round(theme.sky[2] * 255)})`;
+        ctx2d.fillStyle = `rgb(${Math.round(light.sky[0] * 255)},${Math.round(light.sky[1] * 255)},${Math.round(light.sky[2] * 255)})`;
         ctx2d.fillRect(0, 0, w, h);
       }
 
@@ -19876,9 +19964,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const isEv7 = s.day % 10 === 7;
     const isCollectorDay = !freeLife() && totalDebt > 0 && s.day < DEADLINE_DAY && s.day % 10 === 0;
 
+    const morningSky=freeLife()?window.__JUN_PORT?.calendar(s.day):null;
     openEventModal('morning', `
       <div class="rpg-ev-kicker">🌅 MORNING WAKE-UP ／ 午前 09:00</div>
       <div class="rpg-ev-title">DAY ${s.day} の朝、布団から目を覚ました</div>
+      ${morningSky?.date?'<div class="shore-morning-window"><i aria-hidden="true"></i><span class="shore-morning-date"></span></div>':''}
       <div class="rpg-ev-body">
         <div style="display:flex;justify-content:space-between;font-weight:900;margin-bottom:6px;">
           <span style="color:#5ef29d;">👛 財布 ¥${s.walletYen.toLocaleString()}</span>
@@ -19890,6 +19980,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       </div>
       <button class="mg-btn gold" id="morningRiseBtn">${isCollectorDay ? '🚪 震えながら玄関を開ける…' : '🌅 布団から起き上がる'}</button>
     `, (box, close) => {
+      const windowView=box.querySelector('.shore-morning-window');
+      if(windowView && morningSky?.date){
+        windowView.dataset.season=morningSky.season;
+        windowView.dataset.weather=morningSky.weatherKey||'clear';
+        windowView.dataset.still=s.settings?.flashLevel==='mild'?'1':'0';
+        const d=morningSky.date;
+        windowView.lastElementChild.textContent=
+          d.month+'月'+d.date+'日　'+(d.weekdayLabel||morningSky.weekday)+'　'+(morningSky.weatherLabel||morningSky.weather);
+      }
       box.querySelector('#morningRiseBtn').addEventListener('click', () => {
         close();
         if (onDone) onDone();
@@ -20217,6 +20316,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         if (rpg.parlorHeat > 0) rpg.parlorHeat = Math.max(0, rpg.parlorHeat - 6);
 
         morningNotes = [];
+        if (freeLife()) {
+          const foodNotice = window.__JUN_PORT?.syncFood?.(s);
+          if (foodNotice) morningNotes.push(foodNotice);
+        }
         if (rpg.momFoodDays > 0) {
           rpg.momFoodDays -= 1;
           rpg.hp = clampHp(rpg.hp + 8);
@@ -21075,8 +21178,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const fresh=()=>core.getSave()===save&&save.day===day&&rpg.timeSlot===slot;
       const host=document.createElement('section');
       body.append(host);
+      const sky=window.__JUN_PORT?.calendar(day);
       session=window.__JUN_SHORE_UI.mount(host,{
-        core,slot,weather:window.__JUN_PORT?.calendar(day).weather||'晴れ',
+        core,slot,weather:sky?.weather||'晴れ',weatherKey:sky?.weatherKey,weatherLabel:sky?.weatherLabel,
+        season:freeLife()?sky?.season:null,
         timeLabel:TIME_SLOTS[slot].label,fishNames:shoreFish,
         canCast:()=>fresh()&&life.basket.length<6,
         onBack:openQuay,onAgain:openShoreFishing,
@@ -29720,6 +29825,127 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 })();
 
 
+/* Fixed 365-day in-game calendar. No wall clock, storage or gameplay RNG.
+ * Seasonal tendencies are stylized, not a real-world forecast: compare the
+ * JMA Fukuyama normals (wet early summer; dry winters, no permanent snow).
+ * https://www.data.jma.go.jp/stats/etrn/view/nml_sfc_ym.php?block_no=47767&prec_no=67
+ */
+(() => {
+  'use strict';
+
+  const WEEK='月火水木金土日';
+  const LENGTHS=Object.freeze([31,28,31,30,31,30,31,31,30,31,30,31]);
+  const YEAR=365;
+  const SEASONS=['春','夏','秋','冬'];
+  const SEASON_KEYS=['spring','summer','autumn','winter'];
+  const STORY_SKY=['晴れ','晴れ','雨','くもり','晴れ','くもり','晴れ','雨','晴れ','晴れ','くもり','晴れ','雨','くもり','晴れ'];
+  const MODES=['clear','cloudy','drizzle','rain','thunder','fog'];
+  const FORECAST={
+    clear:   {label:'晴れ',legacyLabel:'晴れ',description:'対岸の輪郭がくっきり。水面に光が戻る。',wet:0,fog:0,cloud:.07,wind:.13},
+    cloudy:  {label:'くもり',legacyLabel:'くもり',description:'雲が広がり、柔らかな光が坂を包む。',wet:0,fog:.06,cloud:.71,wind:.25},
+    drizzle: {label:'小雨',legacyLabel:'雨',description:'細かな雨。石畳と船の手すりが少しずつ濡れる。',wet:.35,fog:.16,cloud:.87,wind:.34},
+    rain:    {label:'大雨',legacyLabel:'雨',description:'雨脚が強い。軒下の音が水道まで響く。',wet:.83,fog:.25,cloud:.98,wind:.64},
+    thunder: {label:'雷雨',legacyLabel:'雨',description:'雨雲に雷。港の灯りがにじんで見える。',wet:1,fog:.32,cloud:1,wind:.85},
+    fog:     {label:'霧',legacyLabel:'くもり',description:'水道から白い霧。対岸が少しずつ遠ざかる。',wet:0,fog:.85,cloud:.58,wind:.08}
+  };
+  for (const id of MODES) FORECAST[id]=Object.freeze({...FORECAST[id],id});
+  const STORY_WEATHER={
+    '晴れ':FORECAST.clear,
+    'くもり':FORECAST.cloudy,
+    '雨':Object.freeze({...FORECAST.rain,label:'雨'})
+  };
+
+  // Relative weights, ordered like MODES. These tune game variety, not
+  // frequencies taken from the meteorological observation table.
+  const MONTH_SKY=[
+    [61,25, 8, 3, 1, 2], [56,28, 9, 3, 1, 3], [53,27,11, 5, 1, 3],
+    [54,25,12, 6, 1, 2], [55,23,12, 7, 1, 2], [31,32,23,10, 2, 2],
+    [38,27,17,12, 4, 2], [56,22,10, 6, 5, 1], [49,24,13, 9, 3, 2],
+    [57,24,11, 5, 1, 2], [60,23, 9, 4, 1, 3], [62,24, 8, 3, 1, 2]
+  ];
+
+  const STORIES=[
+    {id:'first-ferry',title:'初渡しの朝',month:1,startDate:1,endDate:3,location:'窓辺から尾道水道',locId:'locHome',slots:[0,1],
+      description:'年が明けた水道を、小さな船がいつも通り渡っていく。',scene:'朝いちばんの船が、冷えた水面に白い航跡を残した。',shelter:'かすむ対岸の手前で、船の灯りがゆっくり横切った。',accent:'#9dc8d8'},
+    {id:'sakura',title:'花の坂道',month:4,startDate:1,endDate:10,location:'窓辺から坂の並木',locId:'locHome',slots:[0,1,2],
+      description:'坂の並木が淡い色に変わる。窓辺から風の向きがよく見える。',scene:'窓を少し開けると、一枚の花びらが電線を越えてきた。',shelter:'雨に濡れた石段に、花びらが一枚ずつ貼りついていた。',accent:'#eeabc0'},
+    {id:'summer-lanterns',title:'宵の灯籠',month:8,startDate:7,endDate:12,location:'窓辺から港の灯り',locId:'locHome',slots:[2,3],
+      description:'夕涼みの時刻。港の手すりに、小さな夏の灯りが並ぶ。',scene:'港で一つずつ灯った明かりが、水面を細い線に分けていった。',shelter:'窓の雨粒を通すと、軒下の灯りがまるい輪ににじんだ。',accent:'#f2bd77'},
+    {id:'autumn-leaves',title:'秋色の石段',month:11,startDate:12,endDate:20,location:'窓辺から坂の石段',locId:'locHome',slots:[0,1,2],
+      description:'石段の角に赤や黄の落ち葉がたまり、いつもの坂が少し違って見える。',scene:'黄葉が風に巻かれ、石段を一段ずつのぼるように跳ねていった。',shelter:'霧の中、濡れた石段の黄葉だけが明るく残っていた。',accent:'#dba25a'},
+    {id:'winter-hours',title:'冬の窓灯り',month:12,startDate:24,endDate:31,location:'窓辺から坂の家々',locId:'locHome',slots:[2,3,4],
+      description:'日暮れが早い坂。家々にともる窓の色を数えてみる。',scene:'夕闇で窓の色だけが残った。古い硝子の向こうに湯気が見えた。',shelter:'曇った窓を拭くと、向こうの家の小さな灯りが戻った。',accent:'#edbe8c'}
+  ].map(x=>Object.freeze({...x,slots:Object.freeze(x.slots)}));
+
+  const positiveDay=day=>Number.isSafeInteger(day) && day>0 ? Math.min(day,100000000) : 1;
+  const hash=(n,salt)=>{
+    let x=(n^salt)>>>0;
+    x=Math.imul(x^(x>>>16),0x7feb352d);
+    x=Math.imul(x^(x>>>15),0x846ca68b);
+    return ((x^(x>>>16))>>>0)/4294967296;
+  };
+
+  function date(day=1, mode='free') {
+    day=positiveDay(day);
+    const zero=day-1;
+    const year=1+Math.floor(zero/YEAR);
+    const dayOfYear=zero%YEAR+1;
+    let dayInMonth=dayOfYear, month=1;
+    while (dayInMonth>LENGTHS[month-1]) dayInMonth-=LENGTHS[month++-1];
+    const weekdayIndex=zero%7;
+    const weekday=WEEK[weekdayIndex];
+    const seasonIndex=mode==='story' ? Math.floor(zero/15)%4 : (Math.floor((month%12)/3)+3)%4;
+    const holiday=mode!=='story' && month===1 && dayInMonth===1 ? '年始' : null;
+    const shortLabel=month+'月'+dayInMonth+'日（'+weekday+'）';
+    return {day,year,dayOfYear,month,date:dayInMonth,weekday,weekdayIndex,weekdayLabel:weekday+'曜日',
+      season:SEASONS[seasonIndex],seasonId:SEASON_KEYS[seasonIndex],weekend:weekdayIndex>=5,holiday,shortLabel,
+      label:mode==='story'?'DAY '+day+'（'+weekday+'）':year+'年目 '+shortLabel};
+  }
+
+  function weather(day=1, mode='free') {
+    const d=positiveDay(day);
+    if (mode==='story') {
+      const n=d-1;
+      return STORY_WEATHER[STORY_SKY[(n+Math.floor(n/15)*4)%STORY_SKY.length]];
+    }
+    const front=hash(Math.floor((d-1)/3)+1,0xb88541c7);
+    const local=hash(d,0xa43173ad);
+    // Several consecutive days can share a front. A second seeded sample
+    // (independent of iteration order) sometimes breaks the local pattern.
+    let roll=(hash(d,0x8bc16d63)<.57 ? front : local)*100;
+    const weights=MONTH_SKY[date(d).month-1];
+    for (let i=0;i<weights.length;i++) {
+      roll-=weights[i];
+      if (roll<0) return FORECAST[MODES[i]];
+    }
+    return FORECAST.fog;
+  }
+
+  function event(day=1,mode='free') {
+    if (mode==='story') return null;
+    const d=date(day);
+    return STORIES.find(x=>x.month===d.month && d.date>=x.startDate && d.date<=x.endDate) || null;
+  }
+
+  function forecast(day=1, count=4, mode='free') {
+    const base=positiveDay(day);
+    const size=Number.isSafeInteger(count)?Math.max(0,Math.min(14,count)):4;
+    return Array.from({length:size},(_,offset)=>{
+      const current=positiveDay(base+offset);
+      return {day:current,date:date(current,mode),weather:weather(current,mode),event:event(current,mode)};
+    });
+  }
+
+  function monthStart(year,month) {
+    if (!Number.isSafeInteger(year)||!Number.isSafeInteger(month)||year<1||month<1||month>12) return null;
+    const day=1+(year-1)*YEAR+LENGTHS.slice(0,month-1).reduce((sum,len)=>sum+len,0);
+    return Number.isSafeInteger(day) ? positiveDay(day) : null;
+  }
+
+  globalThis.__JUN_LIFE_CALENDAR=Object.freeze({date,weather,event,forecast,monthStart,daysInMonth:LENGTHS});
+})();
+
+
 /* Everyday life in Onomichi. Original dialogue and vector art, no external assets.
    Only explicit purchases debit the wallet. Meetings use the hub's existing
    clock; the optional calendar and residents never consume the game's RNG. */
@@ -29732,6 +29958,21 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     {id:'lemon', name:'瀬戸田レモン', unit:'一個', price:150, color:'#fbe564'},
     {id:'greens', name:'わけぎ', unit:'一束', price:110, color:'#84d7ad'}
   ];
+  // Game balance only: these are not real-world food storage recommendations.
+  // All three counters divide the same point budget, so changing shelves
+  // cannot erase elapsed use-by time or extend freshness by rounding.
+  const storageLabels={room:'常温',chill:'冷蔵',freeze:'冷凍'};
+  const shelfLife=[
+    {room:1,chill:2,freeze:14},
+    {room:2,chill:7,freeze:14},
+    {room:4,chill:9,freeze:18},
+    {room:1,chill:3,freeze:12}
+  ];
+  const freshness=2520;
+  const isFreeFood=()=>window.__JUN_CORE?.mode==='free';
+  const costPerDay=(kind,mode)=>freshness/shelfLife[kind][mode];
+  const lifeAt=(lot,day)=>lot.remaining-(day-lot.at)*costPerDay(lot.kind,lot.mode);
+  const expires=(lot,mode=lot.mode,day=lot.at)=>day+Math.ceil(lifeAt(lot,day)/costPerDay(lot.kind,mode))-1;
   const recipes = [
     {name:'ふわとろ玉子丼', needs:[0,1], hp:9, note:'湯気の向こうで、渡し船の汽笛が鳴った。'},
     {name:'わけぎの玉子焼き', needs:[1,3], hp:8, note:'刻んだわけぎの香りが、狭い台所に広がる。'},
@@ -29878,6 +30119,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const clock = (s) => (s.day-1)*5 + s.rpg.timeSlot + 1;
   const sky = ['晴れ','晴れ','雨','くもり','晴れ','くもり','晴れ','雨','晴れ','晴れ','くもり','晴れ','雨','くもり','晴れ'];
   function calendar(day=1) {
+    const annual=window.__JUN_LIFE_CALENDAR;
+    if (window.__JUN_CORE?.mode==='free' && annual) {
+      const date=annual.date(day), visualWeather=annual.weather(day);
+      // Existing NPC/shore clients still read only 晴れ, くもり, or 雨.
+      return {season:date.season,weekday:date.weekday,weather:visualWeather.legacyLabel,
+        weatherId:visualWeather.id,weatherKey:visualWeather.id,weatherLabel:visualWeather.label,
+        visualWeather,date,event:annual.event(day)};
+    }
     const n = Math.max(1,int(day,1e8))-1;
     return {season:['春','夏','秋','冬'][Math.floor(n/15)%4], weekday:'月火水木金土日'[n%7],
       weather:sky[(n+Math.floor(n/15)*4)%sky.length]};
@@ -29950,12 +30199,84 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       residentLocation(p,i,s.day,s.rpg.timeSlot)!==null;
   }
 
-  // Build a bounded copy every time the player enters or acts; legacy saves
-  // are untouched just by looking. No save-provided strings become markup.
+  function foodStock(lots) {
+    const stock=pantry.map(()=>0);
+    for (const lot of lots) stock[lot.kind]+=lot.qty;
+    return stock;
+  }
+  function legacyStock(src) {
+    let left=marketCapacity;
+    return pantry.map((_,i)=>{const n=int(src.stock?.[i],left);left-=n;return n;});
+  }
+  function newLot(kind,qty,bought,day) {
+    return {kind,qty,bought,at:day,mode:'chill',remaining:freshness};
+  }
+  function foodSnapshot(src,day) {
+    const raw=src.food, legacy=raw?.version!==1 || !Array.isArray(raw.lots);
+    const expired=pantry.map(()=>0), lots=[];
+    let space=marketCapacity;
+    const input=legacy ? legacyStock(src).flatMap((qty,i)=>qty?[newLot(i,qty,null,day)]:[]) : raw.lots.slice(0,marketCapacity);
+    for (const row of input) {
+      const kind=row?.kind, qty=int(row?.qty,space);
+      if (!Number.isInteger(kind) || !pantry[kind] || !qty) continue;
+      space-=qty;
+      const at=int(row.at,day)||day;
+      const mode=typeof row.mode==='string'&&Object.hasOwn(storageLabels,row.mode)?row.mode:'chill';
+      const bought=int(row.bought,at)||null;
+      const lot={kind,qty,bought,at,mode,remaining:int(row.remaining,freshness)};
+      if (lifeAt(lot,day)<=0) expired[kind]+=qty;
+      else lots.push(lot);
+    }
+    const wasteDay=int(raw?.waste?.day,day);
+    let waste=wasteDay ? {day:wasteDay,amounts:pantry.map((_,i)=>int(raw.waste.amounts?.[i],marketCapacity))} : null;
+    if (sum(expired)) {
+      const amounts=waste?.day===day ? expired.map((n,i)=>Math.min(marketCapacity,n+waste.amounts[i])) : expired;
+      waste={day,amounts};
+    }
+    return {food:{version:1,lots,waste},expired,migrate:legacy&&input.length>0};
+  }
+  function reconcileFood(s) {
+    if (!isFreeFood()) return null;
+    const {expired,migrate}=foodSnapshot(s.rpg?.portDays||{},s.day);
+    if (!migrate && !sum(expired)) return null;
+    s.rpg.portDays=read(s);
+    const named=pantry.map(({name},i)=>expired[i]?name+' '+expired[i]+'点':'').filter(Boolean).join('、');
+    return {message:named?'消費期限切れの食材を処分しました：'+named+'。':''};
+  }
+  // Called at the beginning of the game's next morning, before its normal
+  // persistence. Neither this hook nor its migration touches coins or HP.
+  const syncFood=s=>reconcileFood(s)?.message||'';
+  function pickFood(d,kind) {
+    return d.food.lots.filter(lot=>lot.kind===kind).sort((a,b)=>expires(a)-expires(b)||
+      (a.bought||0)-(b.bought||0))[0];
+  }
+  function removeFood(d,kind,lot=undefined) {
+    if (!d.stock[kind]) return false;
+    if (d.food) {
+      lot=lot||pickFood(d,kind);
+      if (!lot || lot.kind!==kind || !lot.qty || !d.food.lots.includes(lot)) return false;
+      lot.qty--;
+      if (!lot.qty) d.food.lots=d.food.lots.filter(other=>other!==lot);
+    }
+    d.stock[kind]--;
+    return true;
+  }
+  function addFood(s,d,kind) {
+    if (d.food) {
+      const next=newLot(kind,1,s.day,s.day);
+      const lot=d.food.lots.find(x=>x.kind===kind&&x.bought===next.bought&&x.at===next.at&&x.mode===next.mode&&x.remaining===next.remaining);
+      if (lot) lot.qty++;
+      else d.food.lots.push(next);
+    }
+    d.stock[kind]++;
+  }
+
+  // Build a bounded copy every time the player enters or acts. No save
+  // strings become markup; the Story shape and buying flow stay unchanged.
   function read(s) {
     const src = s.rpg?.portDays || {};
-    let left = marketCapacity;
-    const stock = pantry.map((_,i)=>{const n=int(src.stock?.[i],left);left-=n;return n});
+    const food=isFreeFood()?foodSnapshot(src,s.day).food:null;
+    const stock = food?foodStock(food.lots):legacyStock(src);
     const owned = goods.map((_,i)=>src.owned?.[i]===true);
     const spots = zones.map((_,i)=>{
       const id=src.spots?.[i];
@@ -29965,7 +30286,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const contacts = people.slice(0,legacyPeople).map((_,i)=>relation(src.contacts?.[i],s.day));
     return { stock,owned,spots,contacts, clean:int(src.clean,s.day), cooked:int(src.cooked,s.day),
       lastMeal:int(src.lastMeal,clock(s)), meals:src.mealDay===s.day?int(src.meals,99):0,
-      mealDay:s.day, spent:int(src.spent,1e9) };
+      mealDay:s.day, spent:int(src.spent,1e9), ...(food?{food}:{}) };
   }
   function feed(s,d=read(s)) {
     d.lastMeal=clock(s);
@@ -30013,9 +30334,52 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const s=window.__JUN_CORE.getSave(), c=calendar(s.day), v=summary();
     const section=document.createElement('section');
     section.className='port-home';
-    section.innerHTML=`<div><b>${c.season}・${c.weekday}曜　${c.weather}</b><span>冷蔵庫 ${v.stock}　／　便り ${v.unread}件</span></div>${nav()}`;
+    section.innerHTML=`<div><b>${c.date ? c.date.label+'　' : ''}${c.season}・${c.weekday}曜　${c.weatherLabel || c.weather}</b><span>${c.date?'食材':'冷蔵庫'} ${v.stock}　／　便り ${v.unread}件</span></div>${nav()}`;
     wire(section);
     body.querySelector('.om-flat').after(section);
+    if (c.event?.locId==='locHome') installSeasonalWindow(section,c);
+  }
+
+  function installSeasonalWindow(host,current) {
+    const core=window.__JUN_CORE, hub=window.__JUN_RPG;
+    const place=document.createElement('section');
+    place.className='om-panel om-season-window';
+    place.dataset.seasonalEvent=current.event.id;
+    const h=document.createElement('h3');
+    h.textContent='窓辺の季節 ｜ '+current.event.title;
+    const d=document.createElement('p');
+    d.textContent=current.event.description;
+    const view=document.createElement('button');
+    view.type='button';
+    view.id='port-season-window';
+    view.className='mg-btn cyan';
+    const result=document.createElement('p');
+    result.setAttribute('role','status');
+    const s=core.getSave();
+    const available=current.event.slots.includes(s.rpg.timeSlot);
+    const heading='季節の一景「'+current.event.title+'」';
+    const observedDay=s.day;
+    const marker='DAY'+observedDay+' ';
+    const recorded=()=>core.getSave().rpg.diary?.some(line=>line.startsWith(marker) && line.includes(heading));
+    const time=current.event.slots.map(slot=>timeLabels[slot]).join('・');
+    const sync=()=>{
+      view.disabled=!available || recorded();
+      view.textContent=recorded()?'今日の景色は日記に記録済み':'窓から眺める ／ 時間消費なし';
+      if (!available) result.textContent='見ごろ：'+time;
+    };
+    view.addEventListener('click',()=>{
+      const live=core.getSave(), card=calendar(live.day);
+      if (live.day!==observedDay || card.event?.id!==current.event.id || !card.event.slots.includes(live.rpg.timeSlot) || recorded()) return;
+      const sheltered=card.visualWeather.wet>.2 || card.visualWeather.fog>.5;
+      const text=card.event[sheltered?'shelter':'scene'];
+      hub.addDiary(heading+'。'+text);
+      core.persist(false);
+      result.textContent=text+'　日記に残した。';
+      sync();
+    });
+    sync();
+    place.append(h,d,view,result);
+    host.after(place);
   }
 
 
@@ -30087,13 +30451,42 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const fishCount = s => Array.isArray(s.rpg.onomichi?.basket)?s.rpg.onomichi.basket.length:0;
   const canCook = (s,d,m) => d.cooked!==s.day && m.needs.every(i=>d.stock[i]>0) && (!m.fish||fishCount(s)>0);
   const available = (s,d,id) => id<pantry.length ? sum(d.stock)<marketCapacity : !d.owned[id-pantry.length];
+  function foodDate(day) {
+    const date=window.__JUN_LIFE_CALENDAR?.date(day);
+    return Number.isInteger(date?.month)&&Number.isInteger(date?.date) ?
+      `DAY ${day}（${date.month}/${date.date}）` : `DAY ${day}`;
+  }
+  function pantryRows(s,d) {
+    const {lots,waste}=d.food;
+    const discarded=pantry.map(({name},i)=>waste?.amounts[i]?name+' '+waste.amounts[i]+'点':'').filter(Boolean).join('、');
+    const order=lots.map((lot,index)=>({lot,index})).sort((a,b)=>expires(a.lot)-expires(b.lot)||a.index-b.index);
+    return `<p>冷蔵・冷凍・常温で合計${marketCapacity}点。期限日の夜まで使えます。料理は同じ食材の期限が近いものから。魚かごは別です。</p>
+      ${discarded?`<p id="port-waste-line">${foodDate(waste.day)}に期限切れで処分：${discarded}。</p>`:''}
+      ${order.length?order.map(({lot,index})=>`<div class="port-row" data-port-food-lot="${index}">
+        <div><b>${pantry[lot.kind].name}　残り${lot.qty}点</b>
+          <small>${storageLabels[lot.mode]} ／ ${lot.bought?'購入 '+foodDate(lot.bought):'購入日不明（以前の在庫）'}<br>
+          消費期限 ${foodDate(expires(lot))}${expires(lot)===s.day?'（今日まで）':''}</small></div>
+        <button id="port-lot-${index}" aria-label="${pantry[lot.kind].name}の保管先・廃棄を確認">管理</button>
+      </div>`).join(''):`<p>食材はありません。「買い物」から補充できます。</p>`}
+      <p>期限はゲーム内の目安です。</p>`;
+  }
+  function foodManage(s,lot) {
+    return `<section class="port-board port-confirm" aria-labelledby="port-quote">
+      <h3 id="port-quote" tabindex="-1">${pantry[lot.kind].name}の保管</h3>
+      <p>残り${lot.qty}点 ／ ${storageLabels[lot.mode]} ／ 消費期限 ${foodDate(expires(lot))}まで</p>
+      <p>保管先の変更は無料。移動するまでに減った鮮度は戻りません。</p>
+      ${Object.entries(storageLabels).map(([mode,label])=>`<button id="port-keep-${mode}" ${lot.mode===mode?'disabled':''}>
+        ${label}${lot.mode===mode?'（現在）':`に移す ／ ${foodDate(expires(lot,mode,s.day))}まで`}</button>`).join('')}
+      <button id="port-lot-drop">1点廃棄する（確認へ）</button>
+      <button id="port-cancel">戻る</button></section>`;
+  }
   function panel(s,d,id,focus) {
     const v=describe(s,d);
     switch (id) {
       case 'kitchen': return `
-        <section class="port-board"><div class="port-title"><b>冷蔵庫　${v.stock}/${marketCapacity}</b><span>魚かご ${fishCount(s)}/6</span></div>
+        <section class="port-board"><div class="port-title"><b>${d.food?'食材の保管':'冷蔵庫'}　${v.stock}/${marketCapacity}</b><span>魚かご ${fishCount(s)}/6</span></div>
           <div class="port-shelf">${pantry.map((p,i)=>`<span style="--food:${p.color}">${['ご飯','たまご','レモン','わけぎ'][i]} <b>${d.stock[i]}</b></span>`).join('')}</div>
-          ${v.stock===marketCapacity?`<p>冷蔵庫が満杯です。料理するか、食材を1点手放すと空きができます。</p>
+          ${d.food?pantryRows(s,d):v.stock===marketCapacity?`<p>冷蔵庫が満杯です。料理するか、食材を1点手放すと空きができます。</p>
             ${pantry.map((item,i)=>d.stock[i]?`<button id="port-drop-${i}">${item.name}を1点手放す（確認へ）</button>`:'').join('')}`
             :`<p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p>`}</section>
         <section class="port-board"><div class="port-title"><b>今日の一皿</b><span>HP ${int(s.rpg.hp,100)}　・　${v.hunger}</span></div>
@@ -30104,11 +30497,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           </div>`).join('')}</section>
         <button id="port-fish">海岸通りに出かける　→</button>`;
       case 'store': return `
-        <section class="port-board"><div class="port-title"><b>食品売場</b><span>冷蔵庫 ${v.stock}/${marketCapacity}</span></div>
+        <section class="port-board"><div class="port-title"><b>食品売場</b><span>${d.food?'食材':'冷蔵庫'} ${v.stock}/${marketCapacity}</span></div>
           <p>お買い物は時間経過なし。翌朝の食費・雑費とは別のお支払いです。</p>
           ${pantry.map((p,i)=>`<div class="port-row">
             <svg class="port-produce" aria-hidden="true" viewBox="0 0 42 42">${groceryArt[i]}</svg>
-            <div><b>${p.name}　${money(p.price)}</b><small>${p.unit}　／　冷蔵庫に${d.stock[i]}点</small></div>
+            <div><b>${p.name}　${money(p.price)}</b><small>${p.unit}　／　${d.food?'保管中':'冷蔵庫に'}${d.stock[i]}点${d.food?`<br>冷蔵の消費期限 ${foodDate(expires(newLot(i,1,s.day,s.day)))}まで`:''}</small></div>
             ${buyButton(s,d,i,p)}
           </div>`).join('')}</section>
         <button id="port-work">ハローズのシフト選択へ　→</button>`;
@@ -30236,27 +30629,34 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       body.append(el);
       const paint=(status='', prompt=null, restoreId='')=>{
         if (!live || !el.isConnected) return;
-        const s=core.getSave(), d=read(s), c=calendar(s.day), wallet=s.walletYen;
+        const s=core.getSave();
+        const changed=(id==='kitchen'||id==='store')&&reconcileFood(s);
+        if (changed) {
+          const persisted=core.persist(false);
+          status=[status,changed.message,persisted?'':'保存できませんでした。'].filter(Boolean).join('　');
+        }
+        const d=read(s), c=calendar(s.day), wallet=s.walletYen;
         const rent=7-((s.day-1)%7);
         const quote=prompt?.item;
         const move=prompt?.move;
-        const drop=prompt?.drop;
+        const drop=prompt?.drop, managed=d.food?.lots[prompt?.manage], dropLot=d.food?.lots[prompt?.lot];
         const event=prompt?.event;
         el.innerHTML=`
           ${nav(id)}
-          <div class="port-date"><b>DAY ${int(s.day,1e8)}　${c.season}・${c.weekday}曜　${c.weather}</b><span>${hub.TIME_SLOTS[s.rpg.timeSlot].label}</span></div>
+          <div class="port-date"><b>DAY ${int(s.day,1e8)}　${c.date ? c.date.label : c.season+'・'+c.weekday+'曜'}　${c.weatherLabel || c.weather}</b><span>${hub.TIME_SLOTS[s.rpg.timeSlot].label}</span></div>
           <p id="port-result" role="status" tabindex="-1"></p>
           ${quote?`<section class="port-board port-confirm" aria-labelledby="port-quote">
             <h3 id="port-quote" tabindex="-1">${quote.name}を購入</h3><p>お支払い：${money(quote.price)}</p>
             <div>財布　${money(wallet)} → <b>${money(wallet-quote.price)}</b></div>
-            <p>${quote.unit?'冷蔵庫に'+quote.unit+'分入ります。':'購入後に置く場所を選べます。'}購入後の返品はできません。</p>
+            <p>${quote.unit?'冷蔵庫に'+quote.unit+'分入ります。'+(d.food?'消費期限は '+foodDate(expires(newLot(prompt.i,1,s.day,s.day)))+' まで。':''):'購入後に置く場所を選べます。'}購入後の返品はできません。</p>
             <button class="port-yes" id="port-confirm">${money(quote.price)}で購入する</button>
             <button id="port-cancel">やめる</button></section>`
             :drop!==undefined?`<section class="port-board port-confirm" aria-labelledby="port-quote">
               <h3 id="port-quote" tabindex="-1" aria-describedby="port-drop-warning">${pantry[drop].name}を1点手放しますか？</h3>
-              <p id="port-drop-warning">残り${d.stock[drop]-1}点になります。元に戻せません。返金はありません。</p>
+              <p id="port-drop-warning">${dropLot?storageLabels[dropLot.mode]+'のこの分は残り'+(dropLot.qty-1):'残り'+(d.stock[drop]-1)}点になります。元に戻せません。返金はありません。</p>
               <button id="port-cancel">やめる</button>
               <button id="port-drop-confirm" aria-describedby="port-drop-warning">1点手放す（返金なし）</button></section>`
+            :managed?foodManage(s,managed)
             :event?`<section class="port-board port-confirm" aria-labelledby="port-quote">
               <h3 id="port-quote" tabindex="-1">${event.title}</h3><p>${event.note}</p>
               <p>約4時間。参加費・報酬なし。まちの記録に残ります。</p>
@@ -30305,15 +30705,28 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         bind('home',()=>go('locHome'));
         bind('fish',()=>go('locQuay'));
         bind('work',()=>window.__JUN_LIFE.openHalowsShift());
-        bind('cancel',()=>paint('',null,prompt.origin));
+        bind('cancel',()=>dropLot ? paint('',{manage:prompt.lot,origin:'port-lot-'+prompt.lot},'port-lot-drop') : paint('',null,prompt.origin));
         pantry.forEach((item,i)=>bind('drop-'+i,()=>{
           if (sum(d.stock)===marketCapacity && d.stock[i]) paint('',{drop:i,origin:'port-drop-'+i});
         }));
+        if (d.food) {
+          d.food.lots.forEach((lot,i)=>bind('lot-'+i,()=>paint('',{manage:i,origin:'port-lot-'+i})));
+          for(const mode of Object.keys(storageLabels)) bind('keep-'+mode,()=>{
+            if (!managed || managed.mode===mode) return;
+            managed.remaining=lifeAt(managed,s.day);
+            managed.at=s.day;
+            managed.mode=mode;
+            save(pantry[managed.kind].name+'を'+storageLabels[mode]+'へ。消費期限は '+foodDate(expires(managed))+' まで。');
+          });
+          bind('lot-drop',()=>{
+            if (managed) paint('',{drop:managed.kind,lot:prompt.manage,origin:'port-lot-drop'});
+          });
+        }
         bind('drop-confirm',()=>{
-          if (sum(d.stock)!==marketCapacity || !d.stock[drop]) return;
-          d.stock[drop]--;
+          if (d.food ? !dropLot : sum(d.stock)!==marketCapacity) return;
+          if (!removeFood(d,drop,dropLot)) return;
           const note=pantry[drop].name+'を1点手放した。';
-          save(note+'冷蔵庫に空きができました。',note);
+          save(note+(d.food?'返金はありません。':'冷蔵庫に空きができました。'),note);
         });
         const catalog=[...pantry,...goods];
         catalog.forEach((item,i)=>bind('buy-'+i,()=>{
@@ -30325,7 +30738,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           const furniture=i-pantry.length;
           s.walletYen-=quote.price;
           d.spent+=quote.price;
-          if (furniture<0) d.stock[i]++;
+          if (furniture<0) addFood(s,d,i);
           else d.owned[furniture]=true;
           const receipt=quote.name+'を購入。残高 '+money(s.walletYen);
           save(receipt,quote.name+'を購入（−'+money(quote.price)+'）',
@@ -30334,7 +30747,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         });
         recipes.forEach((m,i)=>bind('cook-'+i,()=>{
           if (!canCook(s,d,m)) return;
-          for (const n of m.needs) d.stock[n]--;
+          for (const n of m.needs) removeFood(d,n);
           if (m.fish) s.rpg.onomichi.basket.shift();
           d.cooked=s.day;
           feed(s,d);
@@ -30417,7 +30830,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     },()=>{live=false});
   }
   const catalog=()=>pantry.map(row=>({...row}));
-  window.__JUN_PORT={calendar,neighbors,summary,open,home,feed,catalog};
+  window.__JUN_PORT={calendar,neighbors,summary,open,home,feed,catalog,syncFood};
 })();
 
 
@@ -31168,9 +31581,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       for(const el of [b,c]) listen(el,'click',()=>choose(spot));
       return {spot,button:b,alternate:c};
     });
+    let skyDay=-1,sky=null;
+    function readSky(s){
+      if(skyDay!==s.day){skyDay=s.day;sky=window.__JUN_PORT?.calendar(s.day)||null;}
+      return sky;
+    }
     function display(){
       const stateSave=scene();
-      const wet=window.__JUN_PORT?.calendar(stateSave.day).weather;
+      const sky=readSky(stateSave);
+      const wet=sky?.weatherLabel||sky?.weather;
       const list=['朝','昼','夕方','夜','深夜'];
       $('.apt-date').textContent='DAY '+stateSave.day+'　'+(list[stateSave.rpg.timeSlot]||list[0])+(wet?' ・ '+wet:'');
       const p=state.picked;
@@ -31317,7 +31736,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       return walking;
     }
     function draw(t){
-      const s=scene(),slot=s.rpg.timeSlot,rain=window.__JUN_PORT?.calendar(s.day).weather==='雨',lamp=state.lamp??slot>2;
+      const s=scene(),slot=s.rpg.timeSlot,sky=readSky(s),rain=sky?.weather==='雨',lamp=state.lamp??slot>2;
+      const wx=window.__JUN_CORE?.mode==='free'?sky?.weatherKey:null;
       const chill=useFast.matches || s.settings?.flashLevel==='mild';
       const aspect=w/h;
       const focus=[-.08,.56,.72], yaw=state.yaw, pitch=state.pitch;
@@ -31349,8 +31769,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         const x=fx-.43-j*.081,z=fz+sin(j*.83)*.16;
         box(buff,x,-.668,z,.117,.012,.014,color('a8c1b5'),.21);
       }
-      if(rain)for(let j=0;j<28;j++){
-        const x= -1.15+(j*43%233)/100,y=.33+((j*.431-time*.68+2500)%1.65);
+      const drops=wx==='drizzle'?10:wx==='thunder'?36:28;
+      if(rain)for(let j=0;j<drops;j++){
+        const x= -1.15+(j*43%233)/100,y=.33+((j*.431-time*(wx==='drizzle'?.39:.68)+2500)%1.65);
         rod(buff,[x,y,-2.036],[x-.026,y-.101,-2.036],.0025,color('9ebcbd'),3,.28);
       }
       furniture(buff,s,lamp);
@@ -33009,8 +33430,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     let slot=clamp(Math.trunc(num(options.slot)),0,4), rain=options.weather==='雨'||options.weather==='rain';
     let cloud=options.weather==='くもり'||options.weather==='曇り'||options.weather==='cloudy';
     let reduced=Boolean(options.reducedMotion)||Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    let wet=rain?1:cloud?.48:0;
-    const tone=()=>rain?(slot>=3?{...palette[slot],lamp:.99}:rainy):cloud&&slot<3?rainy:palette[slot];
+    const wx=options.weatherKey;
+    const mist=wx==='fog';
+    let wet=mist?.37:wx==='drizzle'?.67:rain?1:cloud?.48:0;
+    const foggy={...rainy,sky:['#617786','#a2b1b3','#c8d2cb'],hills:['#9baaaa','#97a5a3','#8c9f9e']};
+    const tone=()=>mist&&slot<3?foggy:rain?(slot>=3?{...palette[slot],lamp:.99}:rainy):cloud&&slot<3?rainy:palette[slot];
     let p=tone(), sun=slot===2?.72:slot>=3?.22:.30;
     const root=doc.createElement('div');
     root.className='onomichi-fishing-scene';
@@ -33132,7 +33556,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
       if(rain){
         const random=seedRng(365);
-        const count=reduced?20:54;
+        const count=reduced?0:wx==='drizzle'?24:wx==='thunder'?62:54;
         for(let i=0;i<count;i++){
           const x0=random()*w,yy=((random()+t*(.49+random()*.17))%1)*h;
           const ll=(.009+random()*.027)*h;
@@ -33469,7 +33893,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
 
   function mount(host, options) {
-    const {slot, weather, timeLabel, fishNames, core, canCast, onFinish, onBack, onAgain} = options;
+    const {slot, weather, weatherKey, weatherLabel, season, timeLabel, fishNames, core, canCast, onFinish, onBack, onAgain} = options;
     const rules=window.__JUN_FISHING;
     if (!rules) throw new Error('Fishing controls are unavailable.');
     const lighter=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33524,7 +33948,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const controls=Object.fromEntries(Array.from(host.querySelectorAll('[id]'),el=>[el.id,el]));
     const $=id=>controls[id];
     const conditions=host.querySelector('.shore-conditions');
-    conditions.textContent=[timeLabel,weather].filter(Boolean).join(' ・ ');
+    conditions.textContent=[season,timeLabel,weatherLabel||weather].filter(Boolean).join(' ・ ');
     const resultPanel=host.querySelector('.shore-finish'), setupPanel=host.querySelector('.shore-rig');
     const playPanel=host.querySelector('.shore-play'), meters=host.querySelector('.shore-meters');
     const shownMetrics=Object.fromEntries(Array.from(host.querySelectorAll('[data-fish-metric]'),el=>[el.dataset.fishMetric,el]));
@@ -33532,7 +33956,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const configured=()=>sim.configure({rig:$('fishRig').value,bait:$('fishBait').value,
       depth:$('fishDepth').value,assisted:$('fishAssist').checked});
     let visual;
-    try { visual=window.__JUN_FISH_SCENE?.mount(host.querySelector('.shore-render'),{slot,weather,reducedMotion:lighter}); }
+    try { visual=window.__JUN_FISH_SCENE?.mount(host.querySelector('.shore-render'),{slot,weather,weatherKey,reducedMotion:lighter}); }
     catch (_) { host.querySelector('.shore-render').classList.add('shore-render-static'); }
     let audio, disposed=false, committed=false, frame=0, prevTime=null, lastPhase='', lastWords='', notice='', noticeUntil=0, chumPulse=0;
     function sound(name, s=sim.snapshot()) {
@@ -34966,19 +35390,84 @@ window.__JUN_RPG.initHub();
     back.focus();
   }
 
+  function annualMonth(target, model, day, tagsFor) {
+    const now=model.date(day);
+    let monthKey=(now.year-1)*12+now.month-1;
+    const shell=el('section','om-pocket-card om-annual-month');
+    const nav=el('div','');
+    Object.assign(nav.style,{display:'flex',gap:'.4rem',margin:'.55rem 0',flexWrap:'wrap'});
+    const head=el('h3','','');
+    head.setAttribute('aria-live','polite');
+    const grid=el('table','');
+    Object.assign(grid.style,{width:'100%',tableLayout:'fixed',borderSpacing:'2px',textAlign:'center',fontVariantNumeric:'tabular-nums'});
+    const marks=el('small','','季＝季節の一景 ／ ・＝予定あり');
+    marks.style.display='block';
+    const prev=button('phoneCalendarPrev','← 前月',()=>{if(monthKey>0){monthKey--; paint()}},'om-back');
+    const next=button('phoneCalendarNext','次月 →',()=>{monthKey++;paint()},'om-back');
+    const today=button('phoneCalendarToday','今月',()=>{
+      monthKey=(now.year-1)*12+now.month-1;paint();
+    },'om-back');
+    nav.append(prev,next,today);
+    shell.append(head,nav,grid,marks);
+    target.append(shell);
+    function paint() {
+      const year=Math.floor(monthKey/12)+1, month=monthKey%12+1;
+      const first=model.monthStart(year,month);
+      if (first===null) return;
+      const start=model.date(first);
+      const days=model.daysInMonth[month-1];
+      shell.dataset.calendarMonth=month;
+      shell.dataset.calendarYear=year;
+      head.textContent=year+'年目 '+month+'月';
+      grid.setAttribute('aria-label',head.textContent);
+      prev.disabled=monthKey===0;
+      next.disabled=first>=100000000;
+      const headRow=el('tr','');
+      for (const weekday of '月火水木金土日') {
+        const th=el('th','',weekday);
+        th.scope='col';headRow.append(th);
+      }
+      const tbody=el('tbody','');
+      for (let pos=0;pos<start.weekdayIndex+days; ) {
+        const row=el('tr','');
+        for (let week=0;week<7;week++,pos++) {
+          const cell=el('td','');
+          const n=pos-start.weekdayIndex+1;
+          if (n>=1 && n<=days) {
+            const index=first+n-1, selected=index===day;
+            const event=model.event(index);
+            const tags=tagsFor(index);
+            cell.dataset.day=index;
+            cell.textContent=String(n)+(event?' 季':tags.length?' ・':'');
+            cell.setAttribute('title',[model.date(index).label,event?.title,...tags].filter(Boolean).join(' ／ '));
+            Object.assign(cell.style,{padding:'3px 0',fontSize:'11px',lineHeight:'1.35',background:selected?'#226575':'#14243a',borderRadius:'4px'});
+            if (selected) cell.setAttribute('aria-current','date');
+          }
+          row.append(cell);
+        }
+        tbody.append(row);
+      }
+      const thead=el('thead','');
+      thead.append(headRow);
+      grid.replaceChildren(thead,tbody);
+    }
+    paint();
+  }
+
   function openPhone() {
     rpg.openSubView('順ちゃんのスマホ', body => {
       const s = core.getSave();
       const port = window.__JUN_PORT;
       const date = port?.calendar?.(s.day);
+      const annual=core.mode==='free'?window.__JUN_LIFE_CALENDAR:null;
       const summary = port?.summary?.();
       const slot = s.rpg.timeSlot;
       const main = el('div', 'om-phone');
       main.dataset.wallpaper = ['bay','dusk','night'].includes(s.rpg.phoneWallpaper) ? s.rpg.phoneWallpaper : 'bay';
       const clock = el('header', 'om-watch om-' + slot);
-      clock.append(el('small', '', '尾道市　／　DAY ' + s.day + (date ? '（' + date.weekday + '）' : '')),
+      clock.append(el('small', '', '尾道市　／　'+(date?.date ? date.date.label : 'DAY '+s.day+(date?'（'+date.weekday+'）':''))),
         el('strong', '', rpg.TIME_SLOTS[slot].label.split(' ').pop()),
-        el('span', '', date ? date.season + '　' + date.weather : '坂の上から、尾道水道を望む'));
+        el('span', '', date ? date.season+'　'+(date.weatherLabel || date.weather) : '坂の上から、尾道水道を望む'));
       const apps = el('div', 'om-apps');
       const app = (id, name, label, click, count) => {
         const key = button('phone' + id + 'Btn', '', click, 'om-app');
@@ -35019,22 +35508,46 @@ window.__JUN_RPG.initHub();
         rpg.closeSubView();
         setTimeout(() => byId(id)?.click(), 35);
       };
+      const dayTags=day=>{
+        const tags=[];
+        if(day>1 && (day-1)%7===0)tags.push('家賃');
+        if(day>1 && (day-1)%15===0)tags.push('給料日');
+        if(day%10===7)tags.push('パーラー特定日');
+        if(core.mode!=='free' && day===60)tags.push('返済期限');
+        return tags;
+      };
       app('Calendar','calendar','予定',()=>panel('phoneCalendarBtn','尾道の予定表',detail=>{
-        const rows = [];
+        if(annual) annualMonth(detail,annual,s.day,dayTags);
+        const rows=[];
         for(let offset=0;offset<8;offset++){
-          const day=s.day+offset;
-          const d=port?.calendar?.(day);
-          const tags=[];
-          if(day>1 && (day-1)%7===0)tags.push('家賃');
-          if(day>1 && (day-1)%15===0)tags.push('給料日');
-          if(day%10===7)tags.push('パーラー特定日');
-          if(core.mode!=='free' && day===60)tags.push('返済期限');
-          rows.push([(offset===0?'今日 · ':'')+'DAY '+day+(d?'・'+d.weekday+'曜':''),
-            tags.join(' ／ ')||'予定なし']);
+          const day=s.day+offset, d=port?.calendar?.(day);
+          const tags=dayTags(day);
+          const seasonEvent=d?.event;
+          if(d?.date?.holiday)tags.unshift(d.date.holiday);
+          if(seasonEvent)tags.push(seasonEvent.title);
+          const label=d?.date ? d.date.shortLabel+' · DAY '+day : 'DAY '+day+(d?'・'+d.weekday+'曜':'');
+          rows.push([(offset===0?'今日 · ':'')+label,tags.join(' ／ ')||'予定なし']);
         }
+        if(annual)detail.append(el('h3','','これから8日間'));
         detail.append(statement(rows));
+        if(date?.event) {
+          const event=date.event;
+          const card=fact(detail,'季節の一景｜'+event.title,
+            event.description+' 見ごろ '+event.slots.map(i=>rpg.TIME_SLOTS[i].label.split(' ').pop()).join('・'));
+          card.append(button('phoneCalendarVisitBtn','自宅の窓辺へ',()=>launch(event.locId),'om-back'));
+        }
       }));
       app('Weather','weather','天気',()=>panel('phoneWeatherBtn','尾道の天気予報',detail=>{
+        if(annual) {
+          detail.append(el('p','','ゲーム内の日別予報です。同じ日の天気は時刻や再開で変わりません。'));
+          for(const [offset,d] of annual.forecast(s.day,4).entries()){
+            const card=fact(detail,(offset===0?'今日 · ':'')+d.date.shortLabel+'　'+d.weather.label,
+              d.date.season+'　'+d.weather.description);
+            card.dataset.forecastDay=d.day;
+            card.dataset.weatherId=d.weather.id;
+          }
+          return;
+        }
         for(let offset=0;offset<4;offset++){
           const d=port?.calendar?.(s.day+offset);
           fact(detail,offset===0?'今日':'DAY '+(s.day+offset),

@@ -101,3 +101,33 @@ jobs:
 
       - name: Compare cabinet draws, payouts and presentation paths
         run: CABINET_BASE="$RUNNER_TEMP/cabinet-base.html" CABINET_NO_GL=1 node scripts/cabinet-show-smoke.cjs
+
+  annual-life:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify the annual simulation
+        run: |
+          node src/build.js
+          node scripts/onomichi-calendar.cjs
+      - name: Install browser test dependency
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify the New Year, season view and pantry
+        run: |
+          node scripts/onomichi-calendar-entry.cjs
+          node scripts/onomichi-food-smoke.cjs
+      - name: Compare a full game year and legacy repayment mode
+        run: |
+          git fetch --no-tags --depth=1 origin 0598757cf4060f2aa4c0ebca421894682287be81
+          git show FETCH_HEAD:index.html > "$RUNNER_TEMP/annual-life-base.html"
+          test "$(git hash-object "$RUNNER_TEMP/annual-life-base.html")" = 5cfe213646d9151dd1d9182eb23033f383861269
+          WAVE6_TASK=calendar WAVE6_NO_GL=1 WAVE6_BASE="$RUNNER_TEMP/annual-life-base.html" node scripts/life-calendar-food.cjs

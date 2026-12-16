@@ -384,9 +384,11 @@
     const isEv7 = s.day % 10 === 7;
     const isCollectorDay = !freeLife() && totalDebt > 0 && s.day < DEADLINE_DAY && s.day % 10 === 0;
 
+    const morningSky=freeLife()?window.__JUN_PORT?.calendar(s.day):null;
     openEventModal('morning', `
       <div class="rpg-ev-kicker">🌅 MORNING WAKE-UP ／ 午前 09:00</div>
       <div class="rpg-ev-title">DAY ${s.day} の朝、布団から目を覚ました</div>
+      ${morningSky?.date?'<div class="shore-morning-window"><i aria-hidden="true"></i><span class="shore-morning-date"></span></div>':''}
       <div class="rpg-ev-body">
         <div style="display:flex;justify-content:space-between;font-weight:900;margin-bottom:6px;">
           <span style="color:#5ef29d;">👛 財布 ¥${s.walletYen.toLocaleString()}</span>
@@ -398,6 +400,15 @@
       </div>
       <button class="mg-btn gold" id="morningRiseBtn">${isCollectorDay ? '🚪 震えながら玄関を開ける…' : '🌅 布団から起き上がる'}</button>
     `, (box, close) => {
+      const windowView=box.querySelector('.shore-morning-window');
+      if(windowView && morningSky?.date){
+        windowView.dataset.season=morningSky.season;
+        windowView.dataset.weather=morningSky.weatherKey||'clear';
+        windowView.dataset.still=s.settings?.flashLevel==='mild'?'1':'0';
+        const d=morningSky.date;
+        windowView.lastElementChild.textContent=
+          d.month+'月'+d.date+'日　'+(d.weekdayLabel||morningSky.weekday)+'　'+(morningSky.weatherLabel||morningSky.weather);
+      }
       box.querySelector('#morningRiseBtn').addEventListener('click', () => {
         close();
         if (onDone) onDone();
@@ -725,6 +736,10 @@
         if (rpg.parlorHeat > 0) rpg.parlorHeat = Math.max(0, rpg.parlorHeat - 6);
 
         morningNotes = [];
+        if (freeLife()) {
+          const foodNotice = window.__JUN_PORT?.syncFood?.(s);
+          if (foodNotice) morningNotes.push(foodNotice);
+        }
         if (rpg.momFoodDays > 0) {
           rpg.momFoodDays -= 1;
           rpg.hp = clampHp(rpg.hp + 8);
@@ -1583,8 +1598,10 @@
       const fresh=()=>core.getSave()===save&&save.day===day&&rpg.timeSlot===slot;
       const host=document.createElement('section');
       body.append(host);
+      const sky=window.__JUN_PORT?.calendar(day);
       session=window.__JUN_SHORE_UI.mount(host,{
-        core,slot,weather:window.__JUN_PORT?.calendar(day).weather||'晴れ',
+        core,slot,weather:sky?.weather||'晴れ',weatherKey:sky?.weatherKey,weatherLabel:sky?.weatherLabel,
+        season:freeLife()?sky?.season:null,
         timeLabel:TIME_SLOTS[slot].label,fishNames:shoreFish,
         canCast:()=>fresh()&&life.basket.length<6,
         onBack:openQuay,onAgain:openShoreFishing,

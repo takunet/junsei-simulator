@@ -14,7 +14,7 @@
   const clamp01 = value => Math.max(0, Math.min(1, Number(value) || 0));
 
   function mount(host, options) {
-    const {slot, weather, timeLabel, fishNames, core, canCast, onFinish, onBack, onAgain} = options;
+    const {slot, weather, weatherKey, weatherLabel, season, timeLabel, fishNames, core, canCast, onFinish, onBack, onAgain} = options;
     const rules=window.__JUN_FISHING;
     if (!rules) throw new Error('Fishing controls are unavailable.');
     const lighter=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -69,7 +69,7 @@
     const controls=Object.fromEntries(Array.from(host.querySelectorAll('[id]'),el=>[el.id,el]));
     const $=id=>controls[id];
     const conditions=host.querySelector('.shore-conditions');
-    conditions.textContent=[timeLabel,weather].filter(Boolean).join(' ・ ');
+    conditions.textContent=[season,timeLabel,weatherLabel||weather].filter(Boolean).join(' ・ ');
     const resultPanel=host.querySelector('.shore-finish'), setupPanel=host.querySelector('.shore-rig');
     const playPanel=host.querySelector('.shore-play'), meters=host.querySelector('.shore-meters');
     const shownMetrics=Object.fromEntries(Array.from(host.querySelectorAll('[data-fish-metric]'),el=>[el.dataset.fishMetric,el]));
@@ -77,7 +77,7 @@
     const configured=()=>sim.configure({rig:$('fishRig').value,bait:$('fishBait').value,
       depth:$('fishDepth').value,assisted:$('fishAssist').checked});
     let visual;
-    try { visual=window.__JUN_FISH_SCENE?.mount(host.querySelector('.shore-render'),{slot,weather,reducedMotion:lighter}); }
+    try { visual=window.__JUN_FISH_SCENE?.mount(host.querySelector('.shore-render'),{slot,weather,weatherKey,reducedMotion:lighter}); }
     catch (_) { host.querySelector('.shore-render').classList.add('shore-render-static'); }
     let audio, disposed=false, committed=false, frame=0, prevTime=null, lastPhase='', lastWords='', notice='', noticeUntil=0, chumPulse=0;
     function sound(name, s=sim.snapshot()) {
