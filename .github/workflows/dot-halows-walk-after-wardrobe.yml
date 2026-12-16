@@ -1,0 +1,65 @@
+name: Verify Halows walking guard on the wardrobe release tree
+on:
+  push:
+    branches: [dot/junsei-halows-walk-proof-after-wardrobe]
+    paths: [.dot-halows-walk-after-wardrobe]
+permissions:
+  contents: read
+jobs:
+  normal-inputs:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390,1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          set -euo pipefail
+          git worktree add --detach "$RUNNER_TEMP/halows-candidate" 896a50a1efe783d8b3cdfa9b6c02c5df480e0456
+          test "$(git -C "$RUNNER_TEMP/halows-candidate" hash-object "$RUNNER_TEMP/halows-candidate/index.html")" = 964b5390fbffcf5859dc975daebf347e291a1191
+          git -C "$RUNNER_TEMP/halows-candidate" apply "$GITHUB_WORKSPACE/scripts/dot-halows-walk-after-wardrobe.patch"
+          (cd "$RUNNER_TEMP/halows-candidate"; node src/build.js; node scripts/verify.js; test "$(git hash-object index.html)" = 469138223d63d2e188a917d23dea42eadc01c04c; cmp index.html junsei-simulator.html)
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node scripts/dot-halows-walk-hosted.cjs --baseline 51 --html "$RUNNER_TEMP/halows-candidate/index.html" --sizes ${{ matrix.width }} --output "$RUNNER_TEMP/halows-proof"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: halows-wardrobe-baseline-${{ matrix.width }}
+          path: ${{ runner.temp }}/halows-proof
+          if-no-files-found: warn
+          retention-days: 14
+  assemble:
+    needs: normal-inputs
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = dot/junsei-halows-walk-proof-after-wardrobe
+          test "$(git hash-object index.html)" = 964b5390fbffcf5859dc975daebf347e291a1191
+          git apply scripts/dot-halows-walk-after-wardrobe.patch
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 469138223d63d2e188a917d23dea42eadc01c04c
+          cmp index.html junsei-simulator.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Assemble exact verified Halows walking guard HTML'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

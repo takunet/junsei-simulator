@@ -1,0 +1,54 @@
+{
+  "50": {
+    "release": "50",
+    "baseRef": "4ae79ceae0ba38e2f5408825f1844de83371ad8e",
+    "status": "published reference",
+    "before": {
+      "blob": "441587d2ad876f557340325559aefee528759139",
+      "sha256": "92fc9526a8d67bbd02499384ff3a00b3bc39cd84af60bcd6460da7efbadc1d0c",
+      "bytes": 22116893
+    },
+    "after": {
+      "blob": "4e7f9471c285f06ba13500d684d98ac5eda21bc8",
+      "sha256": "87b066512ee8dee0aa0134f6c24d041410236aee1e039cb3f2e2706576ca3436",
+      "bytes": 22119441
+    },
+    "bothHtml": "index.html and junsei-simulator.html byte-identical per build",
+    "engineBefore": "7e89ebddfb93b8bda6ec0a8c0e6e739e296d457d",
+    "engineAfter": "d8ee3407b0a25c6bcae4f10b935cec6929eb714b",
+    "unchangedSource": {
+      "src/game_center.js": "3f5f6b9add122e722d6a4e4c922c77f8f0cb2562",
+      "src/onomichi_bicycle.js": "c17199d275564d33821b0b36d440d3a3834ff0ed",
+      "src/onomichi_apartment.js": "29b142512b28f6a23165ad2215ffde9b8919f8b1",
+      "src/rpg_hub.js": "4e81c54a1f21dfa3cd1e4b1b595adda533b46398"
+    },
+    "cwd": "/workspace/scratch/4984088a8017/junsei-halows-walk-on-50",
+    "patchSha256": "be628f837d779106e2657affc3b23924f6f743ef6a4c68abc7a80b2679c96dfb"
+  },
+  "51": {
+    "release": "51",
+    "baseRef": "896a50a1efe783d8b3cdfa9b6c02c5df480e0456",
+    "status": "independent PR candidate, not published by this task",
+    "before": {
+      "blob": "964b5390fbffcf5859dc975daebf347e291a1191",
+      "sha256": "62d76b978fc5404cddc39cc6a3e1bdbd1a5ba90120ec407380df1c23becf8679",
+      "bytes": 22118691
+    },
+    "after": {
+      "blob": "469138223d63d2e188a917d23dea42eadc01c04c",
+      "sha256": "632ab63ceaacaa60fac588a075a2af48a445cb89ca68fb2a93c0c0bffee57d4d",
+      "bytes": 22121239
+    },
+    "bothHtml": "index.html and junsei-simulator.html byte-identical per build",
+    "engineBefore": "7e89ebddfb93b8bda6ec0a8c0e6e739e296d457d",
+    "engineAfter": "d8ee3407b0a25c6bcae4f10b935cec6929eb714b",
+    "unchangedSource": {
+      "src/game_center.js": "3f5f6b9add122e722d6a4e4c922c77f8f0cb2562",
+      "src/onomichi_bicycle.js": "c17199d275564d33821b0b36d440d3a3834ff0ed",
+      "src/onomichi_apartment.js": "29b142512b28f6a23165ad2215ffde9b8919f8b1",
+      "src/rpg_hub.js": "3c4e28e563bea04a1291400f20b8591e66deac7e"
+    },
+    "cwd": "/workspace/scratch/4984088a8017/junsei-halows-walk-on-51",
+    "patchSha256": "be628f837d779106e2657affc3b23924f6f743ef6a4c68abc7a80b2679c96dfb"
+  }
+}
