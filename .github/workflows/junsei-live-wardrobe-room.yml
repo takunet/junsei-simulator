@@ -1,0 +1,24 @@
+name: Confirm published wardrobe return and geometry on Pages
+on:
+  push:
+    branches: [dot/junsei-wardrobe-room-live-20261216]
+    paths: [.dot-wardrobe-room-live]
+permissions:
+  contents: read
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        route: [confirm, legacy]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1 pngjs@7.0.0
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: WARDROBE_RETURN_CASE=${{ matrix.route }} node scripts/junsei-live-wardrobe-room.cjs
