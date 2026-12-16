@@ -38,6 +38,34 @@ const portSoundJs = fs.readFileSync(path.join(SRC, 'onomichi_soundscape.js'), 'u
 const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
 const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
 const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
+// The local Shiogane trial is bundled before the game-center entry point.
+const shioganeTrialCss = optionalSource('onomichi_shiogane_trial.css');
+const shioganeTrialJs = [
+  'shiogane/same-width/equal-orbs.js',
+  'shiogane/same-width/equal-core.js',
+  'shiogane/same-width/floor-rise.js',
+  'shiogane/same-width/strata-spill.js',
+  'shiogane/same-width/lift-space.js',
+  'shiogane/same-width/center-lift-board.js',
+  'shiogane/same-width/scene-seed.js',
+  'shiogane/same-width/rising-award.js',
+  'shiogane/same-width/checker-slot.js',
+  'shiogane/same-width/tower-w-rules.js',
+  'shiogane/same-width/onomichi_shiogane_checker_link.js',
+  'shiogane/same-width/onomichi_shiogane_supply_link.js',
+  'shiogane/same-width/onomichi_shiogane_rise_link.js',
+  'shiogane/same-width/onomichi_shiogane_provider.js',
+  'shiogane/same-width/render/tower-view.js',
+  'shiogane/same-width/render/shiogane_cabinet_frame.js',
+  'shiogane/same-width/render/onomichi_tower_medal_art.js',
+  'shiogane/same-width/render/floor-lift-view.js',
+  'shiogane/same-width/render/single-carriage-draw.js',
+  'shiogane/same-width/shiogane-reel-show.js',
+  'shiogane/same-width/supply-flap.js',
+  'shiogane/same-width/integrated-view.js',
+  'shiogane/same-width/trial-policy.js',
+  'onomichi_shiogane_trial.js'
+].map(optionalSource).filter(Boolean).join('\n');
 const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
 const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
 const careerJs = optionalSource('onomichi_career.js');
@@ -68,7 +96,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${fireworksCss}\n${kitchenCss}\n${furnitureCss}\n${lettersCss}\n${apartmentCss}\n${bikeCss}\n${marketCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${fireworksCss}\n${kitchenCss}\n${furnitureCss}\n${lettersCss}\n${apartmentCss}\n${bikeCss}\n${marketCss}\n${shioganeTrialCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
@@ -435,7 +463,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
