@@ -38,6 +38,10 @@ const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
 const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
 const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
 const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
+const careerJs = optionalSource('onomichi_career.js');
+const campusJs = optionalSource('onomichi_campus.js');
+const lettersJs = optionalSource('onomichi_letters.js');
+const lettersCss = optionalSource('onomichi_letters.css');
 const housingJs = optionalSource('onomichi_housing.js');
 const furnitureJs = optionalSource('onomichi_furniture.js');
 const furnitureCss = optionalSource('onomichi_furniture.css');
@@ -59,7 +63,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${kitchenCss}\n${furnitureCss}\n${apartmentCss}\n${marketCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${kitchenCss}\n${furnitureCss}\n${lettersCss}\n${apartmentCss}\n${marketCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
@@ -422,7 +426,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${portDaysJs}\n\n${housingJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));

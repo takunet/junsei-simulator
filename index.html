@@ -5408,6 +5408,49 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .furn-selected svg {width:65px;height:61px;border:1px solid #637569;background:#243630;border-radius:5px}
 @media (max-width:560px){.furn-arrange{grid-template-columns:1fr}.furn-arrange>#furn-plan{max-width:460px}}
 
+/* Styles are confined to the Free Life mailbox and its threads. */
+#rpgSubView .port-letter-launch {
+  flex-direction:row;align-items:center;justify-content:space-between;
+  border-color:#96bcb77a;background:#10363a;padding-bottom:12px;
+}
+#rpgSubView .port-letter-launch b,
+#rpgSubView .port-letter-launch small,
+#rpgSubView .port-letter-inbox small,
+#rpgSubView .port-letter-thread small {display:block}
+#rpgSubView .port-letter-launch small,
+#rpgSubView .port-letter-inbox small,
+#rpgSubView .port-letter-thread small {color:#bad6d5;font-size:12px}
+#rpgSubView .port-letter-list {display:grid;gap:6px}
+#rpgSubView .port-letter-list button,
+#rpgSubView .port-letter-thread header {display:flex;align-items:center;text-align:left;gap:11px}
+#rpgSubView .port-letter-list button {padding-block:8px}
+#rpgSubView .port-letter-list [data-letter-phase=new],
+#rpgSubView .port-letter-list [data-letter-phase=follow] {
+  border-color:#f1d7a992;background:linear-gradient(120deg,#264b4c,#333443)
+}
+#rpgSubView .port-letter-sender {
+  display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;
+  border:1px solid var(--letter-color);color:var(--letter-color);background:#172d35;font-weight:800;font-size:15px
+}
+#rpgSubView .port-letter-thread small {margin-bottom:3px}
+#rpgSubView .port-letter-thread .port-letter-bubble {
+  padding:9px 11px;border-radius:12px 14px 14px 4px;background:#20434a;color:#e8f1ed;
+  max-width:92%;align-self:flex-start;overflow-wrap:anywhere
+}
+#rpgSubView .port-letter-thread .port-letter-mine {
+  align-self:flex-end;border-radius:14px 12px 4px 14px;background:#a8d9c8;color:#14322f
+}
+#rpgSubView .port-letter-mine small {color:#2d5350}
+#rpgSubView .port-letter-plan {
+  padding:9px 11px;border:1px solid #e1c89f55;border-radius:10px;background:#263639
+}
+#rpgSubView .port-letter-plan b {color:#edcf9f;font-size:14px}
+#rpgSubView .port-letter-actions {display:grid;gap:5px}
+#rpgSubView .port-letter-actions>button {text-align:left}
+@media (min-width:620px) {
+  #rpgSubView .port-letter-actions {grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+}
+
 /* A subdued architectural view, with the existing quick menu underneath. */
 .apt-host {color:#f4e7cb;min-width:0}
 .apt-host [hidden]{display:none !important}
@@ -20956,7 +20999,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
 
     const pachiOpen = rpg.timeSlot <= 3;
-    const univOpen = rpg.timeSlot <= 2 && rpg.career === 'student';
+    const campus=freeLife()?window.__JUN_CAMPUS:null;
+    const univOpen = campus ? campus.canVisit(s) : rpg.timeSlot <= 2 && rpg.career === 'student';
     const horseOpen = rpg.timeSlot <= 2;
     const boatOpen = rpg.timeSlot <= 3;
     const casinoOpen = rpg.timeSlot >= 3;
@@ -20985,7 +21029,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     setLocCard('locHalows', true, halowsNight ? '🔥夜勤1.3倍!' : '早出シフト', halowsNight ? 'hot' : 'open');
     setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? '岡山行き' : '就寝中'), parentsOpen ? 'open' : 'off');
     setLocCard('locCareer', careerOpen, careerOpen ? (rpg.career === 'regular' || rpg.career === 'halows_mgr' ? '🏢本業出勤' : '👔面接/中退') : '受付終了(夜)', careerOpen ? 'open' : 'off');
-    setLocCard('locUniv', univOpen, rpg.expelledByCrime ? '🚨懲戒除籍済' : (rpg.career !== 'student' ? '中退済' : (univOpen ? `単位${rpg.credits}/50` : '閉門(夜)')), univOpen ? 'open' : 'off');
+    if (campus) setLocCard('locUniv', true, campus.label(s), univOpen?'open':'off');
+    else setLocCard('locUniv', univOpen, rpg.expelledByCrime ? '🚨懲戒除籍済' : (rpg.career !== 'student' ? '中退済' : (univOpen ? `単位${rpg.credits}/50` : '閉門(夜)')), univOpen ? 'open' : 'off');
     setLocCard('locHome', true, `👗着替 🧻×${rpg.tissues}`, 'open');
   }
 
@@ -21030,7 +21075,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (!slot) return;
     const hit = SOFT_GUIDES.find(([re]) => re.test(title));
     if (!hit) { slot.innerHTML = ''; return; }
-    const [, id, head, bodyHtml] = hit;
+    const [, id, head, legacyGuide] = hit;
+    const bodyHtml = id==='univ' && freeLife() && window.__JUN_CAMPUS
+      ? '時間割を確認して講義に2回出席し、課題に合格すると2単位。50単位で卒業を申請できます。自由生活の除籍期限はありません。'
+      : legacyGuide;
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
     const first = !seen[id];
@@ -21523,7 +21571,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             <div style="font-size:12px;font-weight:900;color:#ffe285;">🎯 キャリアチェンジ＆面接チャレンジ</div>
             <button class="mg-btn gold" id="tryRegularIv">👔 中小企業の正社員面接を受ける (月収22万円!!)<br><small style="opacity:0.88;">合格ライン 8点 / 推奨 コミュ45・適応40以上 / ⏰約4時間</small></button>
             <button class="mg-btn cyan" id="tryHalowsIv" ${r.halowsShifts < 3 ? 'disabled' : ''}>🛒 ハローズ正社員副店長試験 (月収24万円!! / 要夜勤${r.halowsShifts}/3回)<br><small style="opacity:0.88;">合格ライン 7点 / 推奨 コミュ45・適応40以上 / ⏰約4時間</small></button>
-            ${r.career === 'student' ? `<button class="mg-btn red" id="dropoutBtn">📝 大学を自主中退してフリーターになる (月収10万→12万)<br><small style="opacity:0.88;">⚠️ 取り消し不可。もう一度押すと確定</small></button>` : ''}
+            ${r.career === 'student' && !(freeLife() && window.__JUN_CAMPUS?.status(cur).mode==='graduated') ? `<button class="mg-btn red" id="dropoutBtn">📝 大学を自主中退してフリーターになる (月収10万→12万)<br><small style="opacity:0.88;">⚠️ 取り消し不可。もう一度押すと確定</small></button>` : ''}
           </div>`}
 
           <div class="mg-card">
@@ -21557,6 +21605,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           showToast('🧢 大学を中退してフリーターに！月収12万円へUP！');
           core.persist(true); refreshMeta(); render();
         });
+        if (freeLife()) window.__JUN_CAREER?.appendEntry(body);
         body.querySelector('#helloWorkSeminar').addEventListener('click', () => {
           r.hp = clampHp(r.hp - 15); shiftSocialStats(6, 7); core.shiftPsyche(4, -5); core.sfx.chucker();
           addDiary('ハローワーク模擬面接＆マナー講座に参加（コミュ+6 / 適応+7）');
@@ -21858,6 +21907,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   // 🏫 UNIVERSITY CAMPUS
   // =========================================================
   function openUnivView() {
+    if (freeLife() && window.__JUN_CAMPUS?.open()) return;
     const rpg = ensureRpgState(core.getSave());
     if (rpg.career !== 'student') { showToast('🎓 大学はすでに中退済み！'); return; }
     if (rpg.timeSlot > 2) { showToast('🏫 夜の大学は閉門中！朝〜夕方に登校しよう。'); return; }
@@ -22290,6 +22340,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     document.getElementById('locUniv').addEventListener('click', () => {
       closeHam();
       const r = ensureRpgState(core.getSave());
+      if (freeLife() && window.__JUN_CAMPUS) {
+        if (window.__JUN_CAMPUS.canVisit(core.getSave())) travelTo('🏫', '大学キャンパス', openUnivView, 'locUniv');
+        else openUnivView();
+        return;
+      }
       if (r.career !== 'student' || r.timeSlot > 2) { openUnivView(); return; }
       travelTo('🏫', '大学キャンパス', openUnivView, 'locUniv');
     });
@@ -30668,6 +30723,205 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 })();
 
 
+/* Offline Free Life letters from three fictional, existing residents.
+ * Deterministic schedules and authored conversations. No save writes, random
+ * numbers, tracking, or network calls; the hub owns the actual clock and diary. */
+(() => {
+  'use strict';
+
+  const mail=[
+    {
+      id:'mio-ferry', name:'澪', initial:'澪', accent:'#9cdcdf', title:'渡船の音、聞いてみない？', firstDay:1, firstSlot:0,
+      seasons:{
+        春:'待合の窓に、海から戻ってきたツバメが止まっとったよ。',
+        夏:'早い便だけは、風がまだぬるくなる前に向島へ出るんよ。',
+        秋:'渡し船の窓で、傾いた日の光が二度揺れたよ。',
+        冬:'窓の曇りに指で航路を描いたら、乗った子が続きを描いたんよ。'
+      },
+      intro:'始発のあとって、波だけが少し遅れて届くんよ。休憩に、よかったら一緒に聞いてみん？',
+      dry:{place:'渡船場のベンチ',slots:[1,2]},rain:{place:'渡船の屋根付き待合',slots:[0,1]},
+      options:[
+        {id:'listen',say:'船の音を聞きたい。',then:'なら、人が降りたあとに待とう。橋板が閉じる音と、船が離れる音は別なんよ。',
+          moment:'客の足音が止んでから、橋板の金具と、岸を離れる船の音を聞き分けた。',
+          after:'音のこと覚えとる？ 今日も橋板が先に鳴って、そのあと波がベンチの下まで来た。'},
+        {id:'map',say:'船の行き来を地図で見てみたい。',then:'古い時刻表の裏が空いとる。ぐるっと回る便は、鉛筆で別に描こうね。',
+          moment:'古い時刻表の裏に、向島へ渡る線を澪と鉛筆で描いた。船のすれ違う所だけ二重線になった。',
+          after:'あの地図、待合に置いてみたよ。今日は新しい鉛筆で、すれ違いの線を引き直した。'}
+      ],
+      skyLine:{fair:'風の向こうからもう一隻、ゆっくり渡ってきた。',rain:'屋根に落ちる雨と波の音が、重なっては離れた。'}
+    },
+    {
+      id:'makoto-stall', name:'誠', initial:'誠', accent:'#f2bf8f', title:'店先の小さな札', firstDay:2, firstSlot:0,
+      seasons:{
+        春:'わけぎの箱を開けたとこじゃ。春は青いものを手前に置きたくなる。',
+        夏:'暑いから、今日は涼しげな青い札と白い札を出してみたよ。',
+        秋:'今朝はしめじの箱が届いた。茶色い札が、色でまぎれてしまうな。',
+        冬:'土の付いた箱に、黄色いレモンが混じっとった。店先が少し明るくなる。'
+      },
+      intro:'店を開ける前に、札を並べ替えたい。買い物じゃないから、手ぶらで顔を出してくれればええよ。',
+      dry:{place:'商店街の店先',slots:[0,1]},rain:{place:'商店街の屋根の下',slots:[0,1]},closed:'火',
+      options:[
+        {id:'sign',say:'手描きの札を見せてください。',then:'字を書く人より、遠くから読む人を考えるんじゃ。いっぺん向かいまで離れて見てくれるか。',
+          moment:'通りの向かいまで下がり、字が埋もれる札を一枚だけ差し替えた。',
+          after:'昨日見てもろた札、遠くから見えたよ。いつも値段を聞いてくれるお客さんが、そのまま品を選んでくれた。'},
+        {id:'crate',say:'木箱を並べるのを手伝います。',then:'奥の小さい木箱から頼む。古い印が底にあるんじゃ。向きだけ、そろえんでもええよ。',
+          moment:'底の印を見ながら木箱を組み替え、霧の中でも迷わないよう通り道を一本空けた。',
+          after:'通りの空け方を覚えとったよ。今朝は空いた所をミカンが一番に横切った。'}
+      ],
+      skyLine:{fair:'店先の影が細い間に、最初の客が来た。',rain:'飛び石を踏んで、雨を避けながら一つずつ置き直した。'}
+    },
+    {
+      id:'ritsu-photo', name:'律', initial:'律', accent:'#f0a9b5', title:'写真の余白、どっちがいい？', firstDay:3, firstSlot:2,
+      seasons:{
+        春:'坂の端に花びらが一列だけ残ってた。撮ったら線路みたいに見えたよ。',
+        夏:'日が長いと、坂の影は遅くまで帰ってこない。今日は少し待ってみる。',
+        秋:'夕方の線路に、橙色と青が向かい合う時間があった。',
+        冬:'坂の窓が早く灯るようになった。ガラスに、まだ海の色がうっすら残る。'
+      },
+      intro:'同じ坂なのに、何を残すかで全然違う写真になる。暗くなる前に、二枚だけ一緒に選んでくれない？',
+      dry:{place:'坂の途中の踊り場',slots:[2,3]},rain:{place:'地域文庫の窓辺',slots:[1,2]},
+      options:[
+        {id:'light',say:'窓の明かりを残したい。',then:'うん、消えそうなほうから見よう。ガラスの端に映る灯りも一枚に入れてみる。',
+          moment:'雨戸の縁に残る灯りとガラスへ映った灯りを見比べ、一枚を選んだ。',
+          after:'余白に窓の灯りがある方を一枚目にしたよ。写真を並べると、最初にあの窓を見るんだ。'},
+        {id:'line',say:'線路の伸びる方を選びたい。',then:'じゃあ目線を少し下げよう。柵の隙間を通して、曲がる手前まで入れてみる。',
+          moment:'律が構える高さを変え、線路の先が一度だけ見えるところでシャッターを切った。',
+          after:'線路の写真を入口に置いたよ。柵のあいだから少しだけ見えたあの先、別の日にも見てみたいな。'}
+      ],
+      skyLine:{fair:'カメラをしまってから、坂の上まで歩いて戻った。',rain:'濡れた通りがガラスに映って、写真がもう一枚あるようだった。'}
+    }
+  ];
+  const threads=Object.freeze(mail.map(m=>Object.freeze({
+    ...m,seasons:Object.freeze(m.seasons),dry:Object.freeze({...m.dry,slots:Object.freeze(m.dry.slots)}),
+    rain:Object.freeze({...m.rain,slots:Object.freeze(m.rain.slots)}),options:Object.freeze(m.options.map(Object.freeze)),
+    skyLine:Object.freeze(m.skyLine)
+  })));
+  const lookup=id=>typeof id==='string'?threads.find(v=>v.id===id)||null:null;
+  const daysToMeet=3;
+  const labels=['09:00','13:00','17:00','21:00'];
+  const states={
+    new:'新着',read:'既読・未返信',invited:'返信済み・待ち合わせ',declined:'今回は見送り',
+    expired:'予定期間終了',met:'会いました',follow:'追伸・新着',archived:'交流の記録'
+  };
+  const dayGuard=(value,min,max)=>Number.isSafeInteger(value) && value>=min&&value<=max?value:0;
+  function read(raw,day) {
+    const items=Object.create(null);
+    for (const msg of threads) {
+      const r=raw?.items?.[msg.id];
+      const seen=dayGuard(r?.seen,msg.firstDay,day);
+      if (!seen) continue;
+      const reply=msg.options.find(o=>o.id===r.reply)?.id||null;
+      const replied=reply?dayGuard(r.replied,seen,day):0;
+      const done=replied?dayGuard(r.done,replied,Math.min(day,replied+daysToMeet)):0;
+      const decline=done?0:dayGuard(r.decline,replied||seen,day);
+      const after=done?dayGuard(r.after,done+1,day):0;
+      items[msg.id]={seen,reply:replied?reply:null,replied,done,decline,after,rain:Boolean(done&&r.rain===true)};
+    }
+    return {version:1,items};
+  }
+  const arrived=(m,ctx)=>ctx.day>m.firstDay||(ctx.day===m.firstDay&&ctx.slot>=m.firstSlot);
+  function phase(m,ctx) {
+    const row=ctx.state.items[m.id];
+    if(!row)return arrived(m,ctx)?'new':null;
+    if(row.done)return ctx.day===row.done?'met':row.after?'archived':'follow';
+    if(row.decline)return 'declined';
+    if(row.replied)return ctx.day>row.replied+daysToMeet?'expired':'invited';
+    return 'read';
+  }
+  function unseen(ctx) { return threads.filter(m=>['new','follow'].includes(phase(m,ctx))).length; }
+  const weather=(v,d)=>String(v.calendar(d)?.weather||'').includes('雨');
+  const dated=(v,d)=>v.calendar(d)?.date?.label||'DAY '+d;
+  function meeting(m,ctx) {
+    const row=ctx.state.items[m.id];
+    const rain=weather(ctx,ctx.day), today=m[rain?'rain':'dry'];
+    const closed=ctx.calendar(ctx.day)?.weekday===m.closed&&!!m.closed;
+    const deadline=row.replied+daysToMeet;
+    let next=null;
+    for(let day=ctx.day;day<=deadline&&!next;day++){
+      const c=ctx.calendar(day);
+      if(m.closed && c?.weekday===m.closed)continue;
+      const plan=m[weather(ctx,day)?'rain':'dry'];
+      const slot=plan.slots.find(i=>day>ctx.day||i>=ctx.slot);
+      if(slot!==undefined)next={day,slot,place:plan.place};
+    }
+    return {place:today.place,slots:today.slots,deadline,closed,next,
+      ok:!closed&&today.slots.includes(ctx.slot)&&phase(m,ctx)==='invited'};
+  }
+  function step(ctx,id,action,replyId) {
+    const msg=lookup(id);
+    if(!msg)return null;
+    const status=phase(msg,ctx), prior=ctx.state.items[id];
+    let result, diary='', spendsTime=false;
+    if(action==='open'&&status==='new'){
+      result={seen:ctx.day,reply:null,replied:0,done:0,decline:0,after:0,rain:false};
+    }else if(action==='open'&&status==='follow'){
+      result={...prior,after:ctx.day};
+    }else if(action==='reply'&&status==='read'&&msg.options.some(o=>o.id===replyId)){
+      result={...prior,reply:replyId,replied:ctx.day};
+    }else if(action==='decline'&&['read','invited'].includes(status)){
+      result={...prior,decline:ctx.day};
+    }else if(action==='visit'&&status==='invited'&&meeting(msg,ctx).ok){
+      const choice=msg.options.find(o=>o.id===prior.reply);
+      const rain=weather(ctx,ctx.day);
+      result={...prior,done:ctx.day,rain};
+      diary='まちの受信箱｜'+msg.name+'：'+choice.moment+msg.skyLine[rain?'rain':'fair'];
+      spendsTime=true;
+    }else return null;
+    return {state:{version:1,items:{...ctx.state.items,[id]:result}},diary,spendsTime};
+  }
+  function preview(ctx) {
+    const fresh=unseen(ctx);
+    return `<section class="port-board port-letter-launch" aria-label="まちの受信箱">
+      <div><b>まちの受信箱</b><small>${fresh?fresh+'件の新着':'新着なし'}　／　待ち合わせと追伸</small></div>
+      <button id="port-letter-inbox">開く</button></section>`;
+  }
+  const mark=m=>`<span class="port-letter-sender" style="--letter-color:${m.accent}" aria-hidden="true">${m.initial}</span>`;
+  function inbox(ctx) {
+    const rows=threads.map(m=>({m,status:phase(m,ctx)})).filter(v=>v.status)
+      .sort((a,b)=>Number(['new','follow'].includes(b.status))-Number(['new','follow'].includes(a.status)));
+    return `<section class="port-board port-letter-inbox" aria-labelledby="port-letter-title">
+      <div class="port-title"><h3 id="port-letter-title" tabindex="-1">まちの受信箱</h3><span>${unseen(ctx)}件の新着</span></div>
+      <p>季節や時間で届く便りです。いつもの住民名簿や会話は下のボタンから開けます。</p>
+      <div class="port-letter-list">${rows.map(({m,status})=>`<button id="port-letter-thread-${m.id}" data-letter-phase="${status}">
+        ${mark(m)}<span><b>${m.title}</b><small>${m.name} ／ ${states[status]}</small></span></button>`).join('')||'<p>今は便りがありません。朝や夕方に、またのぞいてください。</p>'}</div>
+      <button id="port-letter-contacts">住民名簿へ戻る</button></section>`;
+  }
+  function thread(ctx,m) {
+    const status=phase(m,ctx), row=ctx.state.items[m.id];
+    if(!row||!status)return inbox(ctx);
+    const choice=m.options.find(o=>o.id===row.reply);
+    const season=ctx.calendar(row.seen)?.season;
+    const detail=choice?`<p class="port-letter-bubble port-letter-mine"><small>あなたの返信 ／ ${dated(ctx,row.replied)}</small>${choice.say}</p>
+      <p class="port-letter-bubble"><small>${m.name}</small>${choice.then}</p>`:'';
+    let action='';
+    if(status==='read') action=`<div class="port-letter-actions">
+      ${m.options.map(o=>`<button id="port-letter-reply-${o.id}">${o.say}</button>`).join('')}
+      <button id="port-letter-decline">今回は見送る</button></div>`;
+    if(status==='invited'){
+      const a=meeting(m,ctx);
+      action=`<div class="port-letter-plan" role="status"><b>${a.ok?'今、会えます':'今の時間は待ち合わせできません'}</b>
+        <p>${a.closed?'今日はお休みです。':a.place+' ／ '+a.slots.map(i=>labels[i]).join('・')}</p>
+        <p>${a.next&&!a.ok?'次の候補：'+dated(ctx,a.next.day)+' '+labels[a.next.slot]+'　'+a.next.place:'予定は '+dated(ctx,a.deadline)+' まで。'}</p></div>
+        <div class="port-letter-actions"><button id="port-letter-visit" class="port-yes" ${a.ok?'':'disabled'}>会いに行く（約4時間）</button>
+        <button id="port-letter-decline">今回は見送る</button></div>`;
+    }
+    if(status==='expired')action='<p class="port-letter-plan">予定の期間が終わりました。前の返信は残っています。</p>';
+    if(status==='declined')action='<p class="port-letter-plan">今回は見送りました。既存の関係や会話の記録には影響しません。</p>';
+    if(row.done&&choice)action=`<p class="port-letter-plan"><b>${dated(ctx,row.done)}の記録</b><br>${choice.moment}${m.skyLine[row.rain?'rain':'fair']}</p>
+      ${status==='met'?'<p>次の朝には、新しい便りが届くことがあります。</p>':
+        `<p class="port-letter-bubble"><small>${m.name}の追伸 ／ ${dated(ctx,row.done+1)}${row.after?'（既読）':''}</small>${choice.after}</p>`}`;
+    return `<section class="port-board port-letter-thread" data-letter-phase="${status}" aria-labelledby="port-letter-title">
+      <header>${mark(m)}<div><h3 id="port-letter-title" tabindex="-1">${m.title}</h3>
+        <small>${m.name} ／ ${states[status]}</small></div></header>
+      <p class="port-letter-bubble"><small>${m.name} ／ ${dated(ctx,row.seen)}</small>${m.seasons[season]||m.seasons.春}${m.intro}</p>
+      ${detail}${action}
+      <button id="port-letter-inbox">受信箱へ戻る</button>
+    </section>`;
+  }
+  window.__JUN_LETTERS=Object.freeze({threads,lookup,read,phase,unseen,step,preview,inbox,thread});
+})();
+
+
 /* Everyday life in Onomichi. Original dialogue and vector art, no external assets.
    Only explicit purchases debit the wallet. Meetings use the hub's existing
    clock; the optional calendar and residents never consume the game's RNG. */
@@ -30676,6 +30930,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   const isFreeFood=()=>window.__JUN_CORE?.mode==='free';
   const kitchen=isFreeFood()?window.__JUN_KITCHEN:null;
+  const letters=isFreeFood()?window.__JUN_LETTERS:null;
   const originalPantry = [
     {id:'rice', name:'炊きたてご飯', unit:'一膳', price:120, color:'#fff3d1'},
     {id:'egg', name:'たまご', unit:'二個', price:90, color:'#ffc781'},
@@ -31043,9 +31298,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       cleanliness:d.clean===s.day?'掃除済み':s.day-(d.clean||1)<2?'整っている':'ほこり気味',
       fatigue:s.rpg.hp<30?'へとへと':s.rpg.hp<65?'ひと休み':'元気'};
   }
+  const letterView=s=>({day:s.day,slot:s.rpg.timeSlot,calendar,state:letters.read(s.rpg.portLetters,s.day)});
   function summary() {
     const s=window.__JUN_CORE.getSave();
-    return describe(s,read(s));
+    const result=describe(s,read(s));
+    return letters?{...result,letterUnread:letters.unseen(letterView(s))}:result;
   }
 
   const iconPaths = {
@@ -31341,7 +31598,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const available=events.filter(note=>storyAvailable(note,s,d,m,p,focus));
     const done=stories.filter(note=>m.events[note.id]);
     const openNote=sent || getsLetter(p,focus,s.day);
-    return `<section class="port-board port-npc-directory" aria-label="住民名簿">
+    return `${letters?letters.preview(letterView(s)):''}<section class="port-board port-npc-directory" aria-label="住民名簿">
       <div class="port-title"><b>坂と港の顔なじみ</b><span>住民 ${people.length}人</span></div>
       <p>ここなら、いつでも便りを送れます。その日の会話や一緒に過ごしたことは記録に残ります。</p>
       <div class="port-npc-grid">${people.map((person,i)=>{
@@ -31410,6 +31667,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         const quote=prompt?.item, offer=quote?offers.get(prompt.i):null;
         const view=kitchen?kitchenView(s,d):null, openedRecipe=kitchen?.lookup(prompt?.recipe);
         const selectedTool=kitchen?.utensils.find(u=>u.id===prompt?.tool);
+        const letter=letters&&id==='contacts'&&letters.lookup(prompt?.letter);
+        const mailbox=letters&&id==='contacts'&&(letter||prompt?.inbox);
         const kitchenRaw=s.rpg.portKitchen, pantryRaw=s.rpg.portDays;
         const move=prompt?.move;
         const drop=prompt?.drop, managed=d.food?.lots[prompt?.manage], dropLot=d.food?.lots[prompt?.lot];
@@ -31445,6 +31704,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             :selectedTool?kitchen.toolQuote(selectedTool,wallet)
             :prompt?.tools&&kitchen?kitchen.toolShop(view,wallet)
             :prompt?.memo&&kitchen?kitchen.memo(view,id)
+            :mailbox?(letter?letters.thread(letterView(s),letter):letters.inbox(letterView(s)))
             :panel(s,d,id,focus,cookGroup)}
           <details class="port-ledger"><summary>家計メモ　／　${rentName}まであと${rent}日</summary>
           <p>${rentName} ${money(rentAmount)} は DAY ${s.day+rent} の朝。今の財布だけで${wallet>=rentAmount?'払えます。':money(rentAmount-wallet)+'足りません。'}<br>
@@ -31461,7 +31721,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         }
         else {
           body.scrollTop=0;
-          if (prompt) el.querySelector('#port-quote').focus({preventScroll:true});
+          if (prompt) el.querySelector('#port-quote, #port-letter-title')?.focus({preventScroll:true});
           else if (status) result.focus({preventScroll:true});
         }
         function bind(key,fn) {
@@ -31612,6 +31872,32 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         }
         zones.forEach((z,i)=>bind('spot-'+i,()=>position(i)));
         bind('pack',()=>position(-1));
+        if (letters&&id==='contacts') {
+          const displayLetter=(key,status='')=>paint(status,{letter:key});
+          function letterAction(key,action,reply) {
+            const current=letters.step(letterView(s),key,action,reply);
+            if (current) {
+              s.rpg.portLetters=current.state;
+              if (current.diary) hub.addDiary(current.diary);
+              if (current.spendsTime) hub.advanceTimeSlot(1,{skipHappening:true});
+              else if (!core.persist(false)) {
+                displayLetter(key,'保存できませんでした。');
+                return;
+              }
+              refresh();
+            }
+            displayLetter(key,action==='open'?'':!current?'今の便りの状態を確認してください。':
+              action==='visit'?'日記に残しました。':action==='decline'?'今回は見送りました。':'返信しました。');
+          }
+          bind('letter-inbox',()=>paint('',{inbox:true}));
+          bind('letter-contacts',()=>paint('',null,'port-letter-inbox'));
+          for (const msg of letters.threads)bind('letter-thread-'+msg.id,()=>letterAction(msg.id,'open'));
+          if (letter) {
+            for (const option of letter.options)bind('letter-reply-'+option.id,()=>letterAction(letter.id,'reply',option.id));
+            bind('letter-decline',()=>letterAction(letter.id,'decline'));
+            bind('letter-visit',()=>letterAction(letter.id,'visit'));
+          }
+        }
         if (id==='contacts') {
           const m=readResidentMemory(s);
           const p=people[focus], i=focus;
@@ -32037,6 +32323,821 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   globalThis.__JUN_HOUSING=Object.freeze({catalog,current,layout,weeklyRent,dueDay,state,quote,commit,open});
+})();
+
+
+/* Optional Free Life neighbourhood work: local, deterministic and self-contained.
+ * Integration: bundle this module, then call appendEntry(body) from the career
+ * centre, or appendEntry(detail,{compact:true}) from the pocket jobs app.
+ * Primary careers, tuition, scheduled salary and the Story save are not ours.
+ */
+(() => {
+  'use strict';
+  const KEY='neighborhoodWork';
+  const CLOCK=['09:00','13:00','17:00','21:00','01:00'];
+  const LIMIT=1000000;
+  const yen=n=>'¥'+n.toLocaleString('ja-JP');
+  const obj=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+  const int=(x,min=0,max=LIMIT)=>Number.isSafeInteger(x)?Math.max(min,Math.min(max,x)):min;
+  const shops=Object.freeze({
+    corner:{
+      name:'坂道コンビニ', lane:'コンビニ', motif:'窓口・レジ', ink:'#16685d',
+      slots:[0,2,3], pay:4200, hp:14, note:'個数をレジに通し、釣銭を渡してから、温めた商品を分けて袋に入れる。',
+      quiz:[
+        ['同じおにぎりが2個。バーコードを1個しか通していないときは？',
+          ['袋に入れてから伝えずに金額を足す','2個目をスキャンし、個数と合計をお客様に確認する','1個分で精算してあとで修正する'],1],
+        ['冷たい飲み物と温めた弁当。袋分けを頼まれたら？',
+          ['袋を分け、向きを安定させて渡す','先に飲み物の袋へ温かい弁当を入れる','袋を閉じてからどちらか分からなくする'],0],
+        ['受け取った現金が商品の合計より少ないときは？',
+          ['先に釣銭を出す','そのままレシートを確定する','不足額を読み上げ、残りの支払いを待つ'],2]
+      ]
+    },
+    cafe:{
+      name:'波止場喫茶', lane:'喫茶店', motif:'カウンター・配膳', ink:'#7d492f',
+      slots:[0,1], pay:4600, hp:16, note:'席と注文を照合し、店の抽出手順を守り、別卓への取り違えをせずに運ぶ。',
+      quiz:[
+        ['違う席から同じタイミングで注文が入った。最初に何をする？',
+          ['席番号と注文を伝票で一組にする','空いているトレーに適当に載せる','一番近い席に両方の飲み物を運ぶ'],0],
+        ['温かい飲み物を運ぶ準備。安全な渡し方は？',
+          ['カップの縁をつかむ','受け皿を添え、自分で倒れないことを確かめてから運ぶ','ソーサーを使わずに2品を片手で積む'],1],
+        ['アレルギーを聞かれたが、自分では原材料を確かめられない。どうする？',
+          ['入っていないと思うと伝える','注文を受けてから考える','店長と原材料表で確認するまで提供しない'],2]
+      ]
+    }
+  });
+  const keys=Object.keys(shops);
+  const validShop=id=>Object.prototype.hasOwnProperty.call(shops,id);
+  const slotText=i=>CLOCK[i]+'〜'+(CLOCK[i+1]||'09:00');
+  const point=(day,slot)=>day*5+slot;
+  const shiftText=b=>'DAY '+b.day+'　'+slotText(b.slot);
+  const rank=n=>n>=7?'時間帯担当':n>=3?'ひとり立ち':'研修中';
+  const ok=v=>({ok:true,value:v});
+  const no=message=>({ok:false,message});
+
+  function context() {
+    const core=window.__JUN_CORE, hub=window.__JUN_RPG;
+    if(core?.mode!=='free'||!hub?.openSubView)return null;
+    const save=core.getSave();
+    if(!obj(save)||!obj(save.rpg))return null;
+    const rpg=save.rpg,raw=rpg[KEY];
+    if(core.canReplaceSave?.()===false)return {error:'新しい形式のセーブを保護中です。求人を変更できません。'};
+    if(obj(raw)&&Number.isSafeInteger(raw.v)&&raw.v>1)return {error:'求人の保存形式が新しいため、既存の記録を保護しています。'};
+    const day=int(save.day,1),slot=int(rpg.timeSlot,0,4);
+    // An old or malformed record is never mutated just by opening the board.
+    const record={v:1,next:int(raw?.next,0,Number.MAX_SAFE_INTEGER-8),lastDay:int(raw?.lastDay,0,day),shops:{},booking:null,recent:[]};
+    keys.forEach(k=>{
+      const entry=raw?.shops?.[k];
+      record.shops[k]={hired:entry?.hired===true,attemptDay:int(entry?.attemptDay,0,day),shifts:int(entry?.shifts),
+        earnings:int(entry?.earnings,0,1e12)};
+    });
+    const b=raw?.booking;
+    if(obj(b)&&validShop(b.id)&&record.shops[b.id].hired&&Number.isSafeInteger(b.day)&&b.day>0&&b.day<=Math.min(LIMIT,day+1)
+      &&shops[b.id].slots.includes(b.slot)&&Number.isSafeInteger(b.n)&&b.n>0&&b.n<=record.next) {
+      record.booking={id:b.id,day:b.day,slot:b.slot,n:b.n};
+    }
+    if(Array.isArray(raw?.recent))record.recent=raw.recent.filter(e=>obj(e)&&validShop(e.id)&&Number.isSafeInteger(e.day)
+      &&e.day>0&&e.day<=day&&shops[e.id].slots.includes(e.slot)).slice(0,12).map(e=>({
+      id:e.id,day:e.day,slot:e.slot,earned:int(e.earned,0,6000),grade:int(e.grade,0,3)
+    }));
+    return {core,hub,save,rpg,record,day,slot};
+  }
+  const isPast=(c,b)=>b&&point(b.day,b.slot)<point(c.day,c.slot);
+  function options(c,id) {
+    const times=[];
+    for(const day of [c.day,c.day+1]) {
+      if(day>LIMIT||day===c.record.lastDay)continue;
+      for(const slot of shops[id].slots) {
+        if(point(day,slot)>=point(c.day,c.slot))times.push({id,day,slot});
+      }
+    }
+    return times.slice(0,3);
+  }
+  function put(c) {
+    const previous=c.rpg[KEY];
+    c.rpg[KEY]=c.record;
+    if(c.core.persist(false)!==false)return ok(null);
+    if(previous===undefined)delete c.rpg[KEY];else c.rpg[KEY]=previous;
+    return no('保存先に書き込めません。記録を変更していません。');
+  }
+  function same(booking,b) {
+    return booking?.id===b?.id&&booking?.n===b?.n&&booking?.day===b?.day&&booking?.slot===b?.slot;
+  }
+  function begin(c,id) {
+    const b=c.record.booking,job=shops[id];
+    if(!b||b.id!==id||b.day!==c.day||b.slot!==c.slot)return no('予約した時刻に出勤してください。');
+    if(c.record.lastDay===c.day)return no('本日の短時間勤務は終了しました。');
+    if(Number(c.rpg.hp)<=job.hp)return no('体力が不足しています。先に休んでください。');
+    return ok({b,save:c.save,id,steps:createTasks(id,c.day,c.slot)});
+  }
+  function settle(work,points) {
+    const c=context();
+    if(!c||c.error||c.save!==work.save||!same(c.record.booking,work.b)||c.day!==work.b.day||c.slot!==work.b.slot
+       ||c.record.lastDay===c.day||Number(c.rpg.hp)<=shops[work.id].hp) {
+      return no('予約・体力・時刻が変わったため、この勤務は精算できません。');
+    }
+    const job=shops[work.id],entry=c.record.shops[work.id];
+    const score=int(points,0,3),wage=job.pay+score*200;
+    // Update booking and payment together before advancing one existing slot.
+    // No random events or extra salary entry are added for this local job.
+    c.record.booking=null;c.record.lastDay=c.day;
+    entry.shifts=int(entry.shifts+1);entry.earnings=int(entry.earnings+wage,0,1e12);
+    c.record.recent.unshift({id:work.id,day:c.day,slot:c.slot,earned:wage,grade:score});
+    c.record.recent=c.record.recent.slice(0,12);
+    c.rpg[KEY]=c.record;
+    c.rpg.hp=c.hub.clampHp(c.rpg.hp-job.hp);
+    c.save.walletYen+=wage;
+    c.hub.addDiary(job.name+'で勤務／確認 '+score+'/3（+'+yen(wage)+'）');
+    c.hub.advanceTimeSlot(1,{skipHappening:true});
+    return ok({job,score,wage,cash:c.save.walletYen,day:c.save.day,slot:c.rpg.timeSlot,shifts:entry.shifts});
+  }
+
+  const SKU={
+    rice:{name:'鮭おにぎり',mark:'△',price:160,color:'#dcac86'},
+    tea:{name:'無糖茶',mark:'茶',price:138,color:'#93b291'},
+    cake:{name:'米粉どら焼き',mark:'○',price:218,color:'#c99469'},
+    bento:{name:'温めた弁当',mark:'□',price:530,color:'#cc8a71'},
+    water:{name:'冷たい水',mark:'水',price:108,color:'#88b5c1'}
+  };
+  const carts=[{rice:2,tea:1,cake:1},{bento:1,water:1,rice:1},{rice:1,tea:2,bento:1}];
+  const tips=[
+    {drink:'ハンドドリップ',spec:'粉16g・湯240ml',first:'B席',side:'バタートースト'},
+    {drink:'濃いめのドリップ',spec:'粉18g・湯210ml',first:'A席',side:'はちみつトースト'},
+    {drink:'軽めのドリップ',spec:'粉14g・湯260ml',first:'B席',side:'チーズトースト'}
+  ];
+  function createTasks(id,day,slot) {
+    const seed=(day+slot)%3;
+    if(id==='corner'){
+      const list=carts[seed],total=Object.keys(list).reduce((a,k)=>a+SKU[k].price*list[k],0);
+      const tender=1000,change=tender-total;
+      const changeAnswers=[change,change+30,Math.max(0,change-18)];
+      const order=[1,0,2].map(i=>changeAnswers[(i+seed)%3]);
+      return [
+        {title:'01　レジに商品を通す',type:'scan',text:'伝票の個数どおり、商品を一つずつスキャンします。',
+          list,total,caption:'伝票：'+Object.entries(list).map(([k,n])=>SKU[k].name+' × '+n).join(' ／ '),
+          good:'商品・個数・合計が一致しました。',bad:'伝票とスキャンが一致しなかったため、先輩が数量を訂正しました。'},
+        {title:'02　釣銭を渡す',type:'choose',text:'お預かり '+yen(tender)+' ／ 伝票の合計 '+yen(total)+'。釣銭を選んでレシートを渡します。',
+          answers:order.map(yen),correct:order.indexOf(change),good:'不足なく釣銭を渡せました。',bad:'先輩が釣銭 '+yen(change)+' を確認して渡しました。'},
+        {title:'03　袋を分ける',type:'choose',text:'次のお客様は、温めた弁当と冷たい飲み物を別の袋に入れてほしいそうです。',
+          answers:['弁当と飲み物を別の袋に入れる','飲み物の上に弁当を重ねて一つの袋へ','温めた弁当だけ渡す'],correct:0,
+          good:'温度の違う商品を分けて、向きも確かめました。',bad:'先輩が袋を分け直しました。'}
+      ];
+    }
+    const ticket=tips[seed], other=ticket.first==='A席'?'B席':'A席';
+    const recipes=tips.map(x=>x.spec);
+    return [
+      {title:'01　注文伝票を通す',type:'choose',text:ticket.first+'のお客様から「'+ticket.drink+'と'+ticket.side+'」のご注文です。',
+        answers:[other+'：'+ticket.drink+'と'+ticket.side,ticket.first+'：'+ticket.drink+'と'+ticket.side,ticket.first+'：アイスティーと'+ticket.side],
+        correct:1,good:'席と注文を一組にして厨房に伝えました。',bad:'先輩が席番号と注文を確認し直しました。'},
+      {title:'02　抽出する',type:'choose',text:'店の抽出カード：'+ticket.drink+'は '+ticket.spec+'。カードと同じ計量セットを選びます。',
+        answers:recipes,correct:recipes.indexOf(ticket.spec),good:'計量を確認してから蒸らし、ゆっくり抽出しました。',bad:'先輩が計量を調整し直しました。'},
+      {title:'03　トレーで順に運ぶ',type:'serve',text:'先にお冷を渡してから、温かいコーヒーと焼きたてのトーストを '+ticket.first+' へ運びます。',
+        answers:['お冷','コーヒー','トースト'],correct:[0,1,2],good:'お冷から順に、受け皿と伝票を確認して提供しました。',bad:'先輩が伝票を見直し、出す順番を整えました。'}
+    ];
+  }
+
+  const node=(type,text,css)=>{
+    const n=document.createElement(type);
+    if(text!==undefined)n.textContent=text;
+    if(css)n.style.cssText=css;
+    return n;
+  };
+  const grid='display:grid;gap:10px;min-width:0;';
+  const notes='font-size:13px;line-height:1.55;margin:0;color:#cbd8df;overflow-wrap:anywhere;';
+  const heading='margin:0;font-size:17px;line-height:1.3;color:#f7faf0;letter-spacing:.025em;';
+  const chip='font-size:11px;font-weight:750;letter-spacing:.09em;border-radius:4px;align-self:flex-start;padding:4px 7px;';
+  const panel=(title,detail,accent='#34ab9b')=>{
+    const e=node('section',undefined,grid+'padding:14px;border:1px solid #304653;border-top:3px solid '+accent+
+      ';border-radius:11px;background:linear-gradient(142deg,#182d35,#122029 75%);box-shadow:inset 0 1px #ffffff10;');
+    if(title)e.append(node('h3',title,heading));
+    if(detail)e.append(node('p',detail,notes));
+    return e;
+  };
+  function button(text,fn,primary=false,disabled=false,attr) {
+    const b=node('button',text,'display:block;min-height:44px;min-width:44px;max-width:100%;padding:8px 10px;'+
+      'border-radius:8px;border:1px solid '+(primary?'#7ce0c6':'#5a7180')+';'+
+      'background:'+(primary?'#a7e9d7':'#233d49')+';color:'+(primary?'#102524':'#eff4f3')+
+      ';text-align:left;line-height:1.32;font-size:14px;font-weight:730;white-space:normal;overflow-wrap:anywhere;');
+    b.type='button';b.disabled=disabled;
+    if(disabled)b.style.opacity='.48';else b.style.cursor='pointer';
+    if(attr)b.dataset.careerAction=attr;
+    if(fn)b.addEventListener('click',()=>{if(!b.disabled&&b.isConnected)fn();});
+    return b;
+  }
+  const formGrid=(min=108)=>node('div',undefined,'display:grid;gap:7px;min-width:0;grid-template-columns:repeat(auto-fit,minmax(min(100%,'+min+'px),1fr));');
+  const headline=(text)=>node('p',text,notes+'font-weight:760;color:#f8e1ae;');
+  function appendEntry(target,{compact=false}={}) {
+    if(window.__JUN_CORE?.mode!=='free'||!target?.append||target.querySelector('[data-career-entry]'))return false;
+    const e=compact?node('div',undefined,grid):panel('まちの短時間求人','坂道コンビニと波止場喫茶。面談からシフト予約、仕事まで、自由生活専用の窓口です。');
+    e.dataset.careerEntry='';
+    e.append(button('近所の求人・シフトを開く',openBoard,true,false,'board'));
+    target.append(e);
+    return true;
+  }
+
+  function openBoard() {
+    const first=context();
+    if(!first)return false;
+    window.__JUN_RPG.openSubView('尾道｜まちの短時間求人',(body,refreshMeta)=>{
+      let view='board',shop=null,interview=null,work=null,feedback='',result=null,step=0,score=0,selection={};
+      const clearEntry=()=>{
+        interview=null;work=null;result=null;step=0;score=0;selection={};
+      };
+      const focus=()=>{
+        body.scrollTop=0;
+        body.querySelector('[data-career-heading]')?.focus({preventScroll:true});
+      };
+      const go=(dest,id=shop,message='')=>{
+        clearEntry();view=dest;shop=id;feedback=message;render(true);
+      };
+      function render(moveFocus=false) {
+        const c=context();
+        if(!c)return;
+        const top=node('div',undefined,grid+'width:100%;max-width:780px;margin-inline:auto;');
+        let title='まちの短時間求人';
+        if(view==='job'||view==='interview'||view==='work')title=shops[shop].name;
+        if(view==='done')title='勤務の精算';
+        const h=node('h2',title,heading+'font-size:20px;');h.tabIndex=-1;h.dataset.careerHeading='';
+        const hero=panel();hero.append(node('span','ONOMICHI  /  FREE LIFE',chip+'background:#29474e;color:#dbf4e8;'),h);
+        if(!c.error)hero.append(node('p','DAY '+c.day+'　'+CLOCK[c.slot]+'／ 体力 '+c.rpg.hp+' ／ 財布 '+yen(c.save.walletYen),notes));
+        const status=node('p',feedback,notes+'color:#e8d5ab;');status.setAttribute('role','status');
+        status.hidden=!feedback;
+        hero.append(status);top.append(hero);
+        if(c.error){
+          top.append(panel('求人は読み取り専用',c.error));body.replaceChildren(top);if(moveFocus)focus();return;
+        }
+        const job=shop?shops[shop]:null;
+        if(view==='board') {
+          const entry=c.record.booking;
+          const summary=panel('出勤予定',entry
+            ? shops[entry.id].name+' ／ '+shiftText(entry)+(isPast(c,entry)?'（時刻を過ぎました）':'')
+            : c.record.lastDay===c.day?'今日は勤務済み。次は明日以降に働けます。':'予約はまだありません。短時間の仕事は1日1回まで。');
+          summary.append(node('p','面接センターが閉まったあとは、スマホの「求人」から予約の確認・出勤ができます。',notes));
+          if(entry&&!isPast(c,entry))summary.append(button('予約した店を開く',()=>go('job',entry.id),true,false,'reserved'));
+          top.append(summary);
+          const cards=formGrid(244);
+          for(const id of keys) {
+            const place=shops[id], p=c.record.shops[id];
+            const e=panel(place.name,place.note,place.ink);
+            e.append(headline('基本 '+yen(place.pay)+' ＋ 確認手当 最大¥600'),
+              node('p',p.hired?rank(p.shifts)+' ｜ 勤務 '+p.shifts+'回・累計 '+yen(p.earnings):'未採用 ｜ 無料の面談から',notes),
+              button(place.name+'の求人を見る',()=>go('job',id),true,false,'open-'+id));
+            cards.append(e);
+          }
+          top.append(cards);
+          const archive=panel('この窓口での給与明細','月給・ハローズとは別枠です。給与は完了時に財布へ入ります。');
+          if(c.record.recent.length){
+            const list=node('ul',undefined,'margin:0;padding-left:20px;color:#e2eaec;font-size:13px;line-height:1.5;');
+            for(const row of c.record.recent)list.append(node('li',shiftText(row)+'　'+shops[row.id].name+' ＋'+yen(row.earned)+'（確認 '+row.grade+'/3）'));
+            archive.append(list);
+          }
+          top.append(archive);
+          if(c.rpg.career==='student'){
+            const school=panel('大学との両立','取得単位 '+c.rpg.credits+'。短時間の仕事は1枠（約4時間）を使い、大学の単位や既存給与は変わりません。');
+            school.append(button('大学キャンパスへ',()=>document.getElementById('locUniv')?.click(),false,false,'university'));
+            top.append(school);
+          }
+        } else if(view==='job') {
+          const p=c.record.shops[shop],b=c.record.booking,due=b?.id===shop&&b.day===c.day&&b.slot===c.slot;
+          const card=panel('求人票｜'+job.motif,job.note,job.ink);
+          card.append(headline('基本 '+yen(job.pay)+' ＋ 確認手当（0〜¥600）／ 体力 −'+job.hp+' ／ 1枠（約4時間）'),
+            node('p','勤務枠：'+job.slots.map(slotText).join('・'),notes));
+          if(!p.hired){
+            const again=p.attemptDay===c.day;
+            card.append(node('p',again?'本日の面談は終了しました。明日もう一度受けられます。':'3問のうち2問で採用。面談では時間・体力・お金を消費しません。',notes),
+              button('面談を受ける',()=>{interview={save:c.save,day:c.day,index:0,good:0};view='interview';feedback='';render(true);},true,again,'interview'));
+          }else{
+            card.append(node('p','採用済み｜'+rank(p.shifts)+'（勤務 '+p.shifts+'回）',notes));
+            if(b&&!isPast(c,b)){
+              const canWork=due&&c.record.lastDay!==c.day&&Number(c.rpg.hp)>job.hp;
+              card.append(headline('予約：'+shops[b.id].name+' ／ '+shiftText(b)),
+                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'指定の時刻に出勤できます。シフトは同時に1件まで予約できます。',notes));
+              if(due)card.append(button('出勤する',()=>{
+                const live=context(),started=live&&!live.error?begin(live,shop):no('出勤できません。');
+                if(started.ok){work=started.value;view='work';feedback='';step=score=0;selection={};render(true);}
+                else{feedback=started.message;render();}
+              },true,!canWork,'start'));
+              card.append(button('予約を取り消す',()=>{
+                const live=context();
+                if(!live||live.error||!same(live.record.booking,b))return;
+                live.record.booking=null;const saved=put(live);
+                feedback=saved.ok?'予約を取り消しました。費用はかかりません。':saved.message;render(true);
+              },false,false,'cancel'));
+            }else{
+              if(b)card.append(node('p','前回の予約は時刻を過ぎています。無断勤務・給与は発生しません。',notes));
+              const choices=options(c,shop);
+              if(!choices.length)card.append(node('p','現在選べる枠はありません。',notes));
+              for(const t of choices)card.append(button(shiftText(t)+' を予約する',()=>{
+                const live=context();
+                if(!live||live.error||!live.record.shops[t.id].hired||(live.record.booking&&!isPast(live,live.record.booking))
+                   ||!options(live,t.id).some(s=>s.slot===t.slot&&s.day===t.day))return;
+                live.record.booking={...t,n:++live.record.next};
+                const res=put(live);feedback=res.ok?'予約しました。勤務枠になったら、スマホの「求人」でも出勤できます。':res.message;render(true);
+              },true,false,'reserve-'+t.day+'-'+t.slot));
+            }
+          }
+          top.append(card,button('求人一覧へ戻る',()=>go('board')));
+        } else if(view==='interview') {
+          const q=job.quiz[interview.index],card=panel('面談　'+(interview.index+1)+' / '+job.quiz.length,q[0],job.ink);
+          card.append(node('p','合格ライン：2問正解。当日の再受験はできません。',notes));
+          q[1].forEach((answer,i)=>card.append(button(answer,()=>{
+            const live=context();
+            if(!live||live.error||live.save!==interview.save||live.day!==interview.day
+              ||live.record.shops[shop].hired||live.record.shops[shop].attemptDay===live.day) {
+              go('job',shop,'時刻・保存状態が変わったため、面談を終了しました。');return;
+            }
+            const right=i===q[2];
+            interview.good+=+right;interview.index++;
+            if(interview.index===job.quiz.length){
+              const p=live.record.shops[shop];p.attemptDay=live.day;p.hired=interview.good>=2;
+              const saved=put(live), detail='（'+interview.good+' / '+job.quiz.length+'問）';
+              go('job',shop,saved.ok?(p.hired?'採用されました '+detail+'。勤務枠を予約できます。':'今回は不採用 '+detail+'。次の日に再応募できます。'):saved.message);
+            } else {
+              feedback=right?'現場の手順と合っています。':'この店では「'+q[1][q[2]]+'」が手順です。';
+              render(true);
+            }
+          },false,false,'answer-'+i)));
+          top.append(card,button('面談を中止する',()=>go('job',shop,'面談を中止しました。記録は残りません。')));
+        } else if(view==='work') {
+          const task=work.steps[step],card=panel(task.title,task.text,job.ink);
+          card.append(node('p','勤務中　'+(step+1)+' / '+work.steps.length+'　｜　確認 '+score+'/3',notes));
+          function complete(right){
+            score+=+right;feedback=right?task.good:task.bad;
+            step++;selection={};
+            if(step<work.steps.length)render(true);
+            else{
+              const done=settle(work,score);
+              if(!done.ok){go('job',shop,done.message);return;}
+              work=null;result=done.value;view='done';render(true);refreshMeta?.();
+            }
+          }
+          if(task.type==='scan'){
+            card.append(headline(task.caption));
+            const retail=formGrid(102);
+            for(const [id,item] of Object.entries(SKU)){
+              const qty=selection[id]||0;
+              const add=button(item.mark+'　'+item.name+'　×'+qty+
+                ' ／ '+yen(item.price),()=>{selection[id]=Math.min(8,qty+1);render();
+                body.querySelector(selection[id]>=8?'[data-career-action="scan-done"]':'[data-career-action="scan-'+id+'"]')?.focus({preventScroll:true});},false,qty>=8,'scan-'+id);
+              add.style.borderTopColor=item.color;retail.append(add);
+            }
+            card.append(retail,headline('レジの合計　'+yen(Object.keys(selection).reduce((sum,k)=>sum+selection[k]*SKU[k].price,0))),
+              button('スキャンを取り消して最初から',()=>{selection={};render(true);}),
+              button('商品を確定する',()=>complete(Object.keys(SKU).every(k=>(selection[k]||0)===(task.list[k]||0))),true,!Object.keys(selection).length,'scan-done'));
+          } else if(task.type==='serve'){
+            const tray=selection.tray||[];
+            const grid=formGrid(92);
+            task.answers.forEach((food,i)=>grid.append(button(food,()=>{
+              if(tray.includes(i))return;
+              selection.tray=[...tray,i];render();
+              body.querySelector(selection.tray.length===3?'[data-career-action="serve-next"]':'[data-career-action^="tray-"]:not(:disabled)')?.focus({preventScroll:true});
+            },false,tray.includes(i),'tray-'+i)));
+            card.append(grid,headline('トレー：'+(tray.map(i=>task.answers[i]).join(' → ')||'空')),
+              button('トレーを組み直す',()=>{selection={};render(true);}),
+              button('選んだ順に運ぶ',()=>complete(tray.every((answer,i)=>answer===task.correct[i])),true,tray.length!==3,'serve-next'));
+          } else task.answers.forEach((answer,i)=>card.append(button(answer,()=>complete(i===task.correct),false,false,'task-'+i)));
+          top.append(card,button('仕事を中止する（給与なし）',()=>go('job',shop,'途中で中止しました。予約と時刻はそのままです。')));
+        } else if(view==='done') {
+          const d=result,card=panel('お疲れさまでした',d.job.name+' ／ '+rank(d.shifts)+' ／ 確認 '+d.score+' / 3',d.job.ink);
+          card.append(headline('給与 ＋'+yen(d.wage)+'（基本 '+yen(d.job.pay)+' ＋ 確認手当 '+yen(d.score*200)+'）'),
+            node('p','財布残高 '+yen(d.cash)+' ・ 体力 −'+d.job.hp+' ・ 終了 DAY '+d.day+' '+CLOCK[d.slot],notes),
+            button('求人一覧へ戻る',()=>go('board'),true,false,'finished'));
+          top.append(card);
+        }
+        body.replaceChildren(top);
+        if(moveFocus)focus();
+      }
+      render(true);
+    });
+    return true;
+  }
+  window.__JUN_CAREER=Object.freeze({appendEntry,openBoard});
+})();
+
+
+/* Onomichi free-life campus. No tuition, scenario endings, job changes
+ * or random grade rolls. Studies use the existing five-slot life clock.
+ */
+(() => {
+  'use strict';
+  const DEGREE=50;
+  const WEEK='月火水木金土日';
+  const HOURS=['09:00','13:00','17:00'];
+  const LESSON_HP=10, ASSESS_HP=8;
+  const ENROLLMENT={
+    active:'在学中', graduated:'卒業済み', former:'在籍なし', blocked:'懲戒除籍', story:'ストーリー側の大学'
+  };
+  const courses=Object.freeze([
+    {
+      id:'hillside',title:'坂のまち地誌',room:'歴史資料室',meetings:[[0,0],[3,1]],credits:2,
+      notes:['地誌は土地の形と暮らしを合わせて見る。上り坂では同じ距離でも移動時間が長くなりやすい。',
+        '地図の縮尺が1:1,000なら、地図の1cmは現地の10m。比較するときは測定の始点と終点をそろえる。'],
+      questions:[
+        ['坂道を比較するときに補っておきたい情報は？',['歩く向きと高低差','標識の色だけ','日付を消した写真'],0],
+        ['1:1,000の地図で3cm。実際は何m？',['3m','30m','300m'],1],
+        ['二つの歩行経路を比較する前に、そろえる条件は？',['建物の色','測定者の靴の色','出発点と到着点'],2]
+      ]
+    },
+    {
+      id:'household',title:'暮らしの家計学',room:'演習室B',meetings:[[1,0],[4,1]],credits:2,
+      notes:['月や週で繰り返す支出は、支払日と金額を先に見ると残る予算が分かる。',
+        '財布と積立は別の残高。出ていくお金は引き、入ってくるお金は足して計算する。'],
+      questions:[
+        ['毎週の決まった支出を忘れない準備は？',['支払日と金額を控える','毎週の金額をばらばらに書く','支払日をすべて消す'],0],
+        ['財布2,000円から600円払った。残りは？',['2,600円','1,400円','600円'],1],
+        ['積立から財布へ移したとき、二つを合わせた額は？',['必ず増える','必ず半分になる','手数料がなければ同じ'],2]
+      ]
+    },
+    {
+      id:'tides',title:'尾道水道と船の往来',room:'港湾実習室',meetings:[[0,1],[2,2]],credits:2,
+      notes:['潮位は水面の高さ、潮流は水の流れ。水面が高いからといって、いつも強く流れているわけではない。',
+        '船の記録では観察した日時、場所、進む向きを分ける。'],
+      questions:[
+        ['「潮位」が表すものは？',['船の速さ','水面の高さ','風の方角'],1],
+        ['写真と観察記録をつき合わせる手がかりは？',['日時・場所・進行方向','ファイル名の長さ','写っている色の数だけ'],0],
+        ['水面が高いときの潮流は？',['常に強い','必ず止まる','高さだけでは決まらない'],2]
+      ]
+    },
+    {
+      id:'design',title:'案内のデザイン',room:'制作室',meetings:[[1,2],[5,0]],credits:2,
+      notes:['案内は色の違いだけに頼らず、文字や形でも意味を伝える。初めて来る人が入口から読める順序を試す。',
+        '案内に必要なのは次の操作を選ぶ情報。重要な文字は背景との明暗差を確保する。'],
+      questions:[
+        ['色を区別しにくい人にも案内する方法は？',['形と文字を併用する','似た色だけを増やす','文字をすべて隠す'],0],
+        ['読みやすい文字を作る基本は？',['背景と文字を同じ明るさに','背景との明暗差をとる','文章をできるだけ小さくする'],1],
+        ['通路の案内を試すとき、どこから見る？',['図面の裏側','案内の上からだけ','実際に人が入ってくる側'],2]
+      ]
+    },
+    {
+      id:'logistics',title:'商店街の流通',room:'流通実習室',meetings:[[2,0],[4,2]],credits:2,
+      notes:['日持ちしない商品は期限の近い品から確かめる。必要数を数え、足りない数だけ発注する。',
+        '在庫は当初の数に入荷を足し、売れた数や処分した数を引く。'],
+      questions:[
+        ['期限のある在庫を確かめる順番は？',['期限の近い品から','大きい品から','棚の色が濃い順'],0],
+        ['在庫10、入荷4、販売3。残りはいくつ？',['7','11','17'],1],
+        ['必要数12に対して在庫9。過不足なしにする発注数は？',['12','9','3'],2]
+      ]
+    },
+    {
+      id:'archive',title:'まちの記録法ゼミ',room:'図書閲覧室',meetings:[[3,0],[5,1]],credits:2,
+      notes:['その場で見たことと、あとから考えた推測を分けて書く。',
+        '資料には入手先や日付を添える。異なる資料で記述が違ったら、発行時期や目的を比べる。'],
+      questions:[
+        ['「赤い船が西へ進んだ」を自分で見た。これは？',['観察記録','未確認の推測','発行元不明の引用'],0],
+        ['資料を再確認しやすくする記載は？',['自分の感想のみ','入手先と日付','書体の大きさだけ'],1],
+        ['資料の記述が違うときの確認は？',['いつも短い方を採用','違う箇所を消す','それぞれの発行時期と目的を比べる'],2]
+      ]
+    }
+  ].map(c=>Object.freeze({...c,meetings:Object.freeze(c.meetings.map(Object.freeze)),
+    notes:Object.freeze(c.notes),questions:Object.freeze(c.questions.map(([q,a,i])=>Object.freeze([q,Object.freeze(a),i])))})));
+  const byId=new Map(courses.map(c=>[c.id,c]));
+  const weekGrid=Array.from({length:7},(_,weekday)=>HOURS.map((_,slot)=>
+    courses.find(c=>c.meetings.some(([wd,ts])=>wd===weekday&&ts===slot)) || null));
+  const tokens=new WeakMap();
+  const number=(x,f=0,max=100000000)=>Number.isSafeInteger(x) && x>=0 ? Math.min(x,max) : f;
+  const currentDay=s=>Math.max(1,number(s?.day,1));
+  const slotOf=s=>number(s?.rpg?.timeSlot,0,4);
+  const stamp=(day,slot)=>(day-1)*5+slot;
+  const weekDay=day=>(Math.max(1,number(day,1))-1)%7;
+
+  function schedule(day=1) {
+    const weekday=weekDay(day);
+    return HOURS.map((time,slot)=>{
+      const course=weekGrid[weekday][slot];
+      return {day,weekday,slot,time,courseId:course?.id||null,title:course?.title||null,room:course?.room||null};
+    });
+  }
+  const classAt=(day,slot,id)=>weekGrid[weekDay(day)][slot]?.id===id;
+  const historyDay=(n,last)=>Number.isSafeInteger(n)&&n>0&&n<=last?n:0;
+  const physicalDay=(n)=>Math.floor(n/5)+1;
+
+  function read(s) {
+    if(s?.gameMode!=='free')return {recognized:0,earned:0,credits:0,records:{},lastAction:-1,graduatedOn:0};
+    const r=s.rpg || {}, d=currentDay(s), todayStamp=stamp(d,slotOf(s));
+    const raw=r.campus?.v===1 ? r.campus : null;
+    const records={};
+    let earned=0;
+    for(const course of courses){
+      const old=raw?.records?.[course.id];
+      if(!old || typeof old!=='object')continue;
+      const meetings=(Array.isArray(old.meetings)?old.meetings.slice(0,24):[]).filter(n=>
+        Number.isSafeInteger(n) && n>=0 && n<=todayStamp && classAt(physicalDay(n),n%5,course.id));
+      const unique=[...new Set(meetings)].sort((a,b)=>a-b).slice(0,2);
+      const attempts=number(old.attempts,0,1000);
+      const lastTry=attempts ? historyDay(old.lastTry,d) : 0;
+      const score=attempts ? number(old.score,0,3) : 0;
+      let passed=historyDay(old.passed,d);
+      if(!lastTry || passed!==lastTry || score<2 || unique.length<2 || passed<physicalDay(unique.at(-1)))passed=0;
+      if(passed)earned+=course.credits;
+      if(unique.length || attempts)records[course.id]={meetings:unique,attempts,lastTry,score,passed};
+    }
+    const existing=number(r.credits,38,10000);
+    const recognized=Math.max(number(raw?.recognized,0,10000),existing-earned);
+    const credits=recognized+earned;
+    const graduatedOn=credits>=DEGREE?historyDay(raw?.graduatedOn,d):0;
+    const lastAction=Number.isSafeInteger(raw?.lastAction)&&raw.lastAction>=0&&raw.lastAction<=todayStamp ? raw.lastAction : -1;
+    return {recognized,earned,credits,records,lastAction,graduatedOn};
+  }
+
+  function status(s) {
+    const data=read(s);
+    const day=currentDay(s),slot=slotOf(s);
+    const mode=s?.gameMode!=='free'?'story':data.graduatedOn?'graduated':s.rpg?.expelledByCrime?'blocked'
+      :s.rpg?.career==='student'?'active':'former';
+    const office=slot<=2 && weekDay(day)!==6;
+    return {...data,day,slot,timetable:schedule(day),regLabel:ENROLLMENT[mode],mode,office,target:DEGREE,
+      needs:Math.max(0,DEGREE-data.credits),
+      canGraduate:mode==='active'&&data.credits>=DEGREE&&slot<=1&&weekDay(day)<5};
+  }
+  const canVisit=s=>status(s).office;
+  const label=s=>{
+    const c=status(s);
+    return c.mode==='active' ? (c.office ? '在学・'+c.credits+'単位' : '閉講・時間割のみ') : c.regLabel;
+  };
+
+  function assessEligibility(c,course,hp) {
+    const r=c.records[course.id];
+    if(!r || r.meetings.length<2)return '講義の出席が2回必要です。';
+    if(r.passed)return 'この科目は修了済みです。';
+    if(r.lastTry===c.day)return '同じ科目の課題は明日以降に再提出できます。';
+    if(hp<ASSESS_HP)return '提出にはHPが '+ASSESS_HP+' 必要です。';
+    return '';
+  }
+  function fingerprint(s) {
+    const c=status(s);
+    return JSON.stringify([s.gameMode,s.rpg.career,!!s.rpg.expelledByCrime,s.rpg.hp,c.day,c.slot,c.credits,c.records,c.lastAction,c.graduatedOn]);
+  }
+  const deny=message=>Object.freeze({ok:false,message});
+
+  function quote(s,action={}) {
+    if(!s?.rpg || !action)return deny('大学の情報を確認できません。');
+    const c=status(s);
+    if(c.mode!=='active')return deny('この操作は在学生のみ利用できます。');
+    const type=action.type;
+    const today=stamp(c.day,c.slot);
+    const hp=number(s.rpg.hp);
+    if(type==='graduate') {
+      if(!c.canGraduate)return deny(c.credits<DEGREE?'卒業には50単位が必要です。':'教務窓口は平日の朝・昼に開きます。');
+      const q=Object.freeze({ok:true,type,hpCost:0,slots:0});
+      tokens.set(q,{save:s,stamp:fingerprint(s)});
+      return q;
+    }
+    if(!c.office)return deny('いまは閉講時間です。朝・昼・夕方の開講時刻に来てください。');
+    if(c.lastAction>=today)return deny('この時間帯の大学行動は済んでいます。');
+    const course=byId.get(action.courseId);
+    if(!course)return deny('履修する科目が見つかりません。');
+    const record=c.records[course.id];
+    if(type==='attend') {
+      if(!classAt(c.day,c.slot,course.id))return deny('この時間の講義ではありません。');
+      if(record?.passed)return deny('この科目は修了済みです。');
+      if(record?.meetings.length>=2)return deny('出席は満たしています。課題を提出してください。');
+      if(hp<LESSON_HP)return deny('出席にはHPが '+LESSON_HP+' 必要です。');
+      const q=Object.freeze({ok:true,type,courseId:course.id,hpCost:LESSON_HP,slots:1});
+      tokens.set(q,{save:s,stamp:fingerprint(s)});
+      return q;
+    }
+    if(type==='assessment'){
+      const why=assessEligibility(c,course,hp);
+      if(why)return deny(why);
+      const answers=action.answers;
+      if(!Array.isArray(answers)||answers.length!==course.questions.length ||
+        answers.some((n,i)=>!Number.isInteger(n)||n<0||n>=course.questions[i][1].length))return deny('すべての設問に答えてください。');
+      const score=answers.reduce((n,x,i)=>n+Number(x===course.questions[i][2]),0);
+      const q=Object.freeze({ok:true,type,courseId:course.id,score,pass:score>=2,hpCost:ASSESS_HP,slots:1});
+      tokens.set(q,{save:s,stamp:fingerprint(s)});
+      return q;
+    }
+    return deny('大学行動を選んでください。');
+  }
+
+  function commit(core,q,advance,diary) {
+    const token=q&&tokens.get(q);
+    if(!token)return deny('その操作はすでに実行済みか無効です。');
+    tokens.delete(q);
+    if(core?.mode!=='free'||core.canReplaceSave?.()===false)return deny('この状態では大学の記録を変更できません。');
+    const s=core.getSave();
+    if(s!==token.save||fingerprint(s)!==token.stamp)return deny('日時・体力・就学状況が変わりました。内容を確認し直してください。');
+    if(q.slots && typeof advance!=='function')return deny('生活時計を利用できません。');
+    const c=status(s);
+    if(c.mode!=='active')return deny('この操作は在学生のみ利用できます。');
+    const next={v:1,recognized:c.recognized,records:c.records,lastAction:c.lastAction,graduatedOn:0};
+    let added=0, message='';
+    if(q.type==='graduate'){
+      next.graduatedOn=c.day;
+      message='卒業が認定された。自由生活はそのまま続きます。仕事・給与・財布は変わりません。';
+    }else{
+      const course=byId.get(q.courseId);
+      const row=next.records[q.courseId] || {meetings:[],attempts:0,lastTry:0,score:0,passed:0};
+      next.records[q.courseId]=row;
+      next.lastAction=stamp(c.day,c.slot);
+      s.rpg.hp=Math.max(0,s.rpg.hp-q.hpCost);
+      if(q.type==='attend'){
+        row.meetings.push(next.lastAction);
+        message=course.title+'に出席（'+row.meetings.length+'/2回）。';
+      }else{
+        row.attempts=Math.min(1000,row.attempts+1);row.lastTry=c.day;row.score=q.score;
+        if(q.pass){row.passed=c.day;added=course.credits;}
+        message=course.title+'の課題 '+q.score+'/3問。'+(q.pass ? added+'単位を取得。' : '不合格。明日から再提出できます。');
+      }
+    }
+    s.rpg.campus=next;
+    s.rpg.credits=c.credits+added;
+    diary?.('大学｜'+message);
+    if(q.slots)advance(q.slots);
+    core.persist?.(false);
+    return {ok:true,message,slots:q.slots,added};
+  }
+
+  function node(tag,cls,text) {
+    const n=document.createElement(tag);
+    if(cls)n.className=cls;
+    if(text!==undefined)n.textContent=text;
+    return n;
+  }
+  function btn(id,text,fn,tone='dark') {
+    const b=node('button','mg-btn '+tone,text);
+    b.id=id;b.type='button';
+    b.onclick=event=>{if(b.isConnected&&!b.disabled)fn(event);};
+    return b;
+  }
+  const dayText=day=>window.__JUN_LIFE_CALENDAR?.date(day,'free')?.label || ('DAY '+day+'（'+WEEK[weekDay(day)]+'）');
+
+  function open(core=window.__JUN_CORE,hub=window.__JUN_RPG) {
+    if(core?.mode!=='free'||!hub?.openSubView)return false;
+    let alive=true,busy=false;
+    hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
+      let notice='', listedDay=currentDay(core.getSave()), view='overview', topic=null;
+      function run(action) {
+        if(!alive||busy)return;
+        busy=true;
+        try {
+          const q=quote(core.getSave(),action);
+          const outcome=q.ok ? commit(core,q,n=>hub.advanceTimeSlot(n),text=>hub.addDiary(text)) : q;
+          notice=outcome.message || '';
+          if(outcome.ok){
+            listedDay=currentDay(core.getSave());view='overview';topic=null;
+            refresh?.();
+          }
+        } finally {
+          busy=false;
+        }
+        if(alive&&body.isConnected){
+          paint();
+          body.querySelector('#campusStatus')?.focus();
+        }
+      }
+
+      function paint() {
+        const save=core.getSave(), c=status(save);
+        const shell=node('section','om-pocket-sheet om-campus');
+        shell.dataset.campusStatus=c.mode;
+        shell.dataset.campusDay=c.day;
+        const header=node('h2','','大学生活 ｜ '+c.regLabel);
+        const announce=node('p','',notice);
+        announce.id='campusStatus';announce.tabIndex=-1;
+        announce.setAttribute('role','status');announce.setAttribute('aria-live','polite');
+        shell.append(header,announce);
+        if(c.mode==='graduated'){
+          const medal=node('section','om-pocket-card');
+          medal.id='campusDiploma';
+          medal.append(node('h3','','卒業認定 ｜ '+dayText(c.graduatedOn)),
+            node('p','',c.credits+'単位で卒業しました。自由生活は続きます。仕事・給与は自動で変わりません。'),
+            btn('campusCareerBtn','仕事の窓口を見に行く',()=>{
+              hub.closeSubView();
+              setTimeout(()=>document.getElementById('locCareer')?.click(),45);
+            },'cyan'));
+          shell.append(medal);
+        }else if(c.mode!=='active'){
+          shell.append(node('p','',c.mode==='blocked'?'懲戒除籍のため、新しい履修や提出はできません。':
+            '現在は在籍していません。時間割と過去の学修記録は確認できます。授業を受けたり単位を得たりはできません。'));
+        }else{
+          const progress=node('section','om-pocket-card');
+          progress.append(node('h3','','取得単位 '+c.credits+' / '+DEGREE),
+            node('p','','既修認定 '+c.recognized+'単位 ／ 大学生活で取得 '+c.earned+'単位'),
+            node('p','',c.needs ? '各科目は講義に2回出席し、課題に合格すると2単位。自由生活には除籍期限がありません。'
+              : '卒業の必要単位を満たしました。平日09:00・13:00に教務窓口で申請できます。'));
+          if(c.credits>=DEGREE){
+            const finish=btn('campusGraduationReviewBtn','卒業手続きへ',()=>{view='graduate';paint();body.querySelector('#campusGraduateHeading')?.focus();},'gold');
+            finish.disabled=!c.canGraduate;
+            progress.append(finish);
+          }
+          shell.append(progress);
+        }
+
+        if(view==='graduate'&&c.canGraduate){
+          const panel=node('section','om-pocket-card');
+          const title=node('h3','','卒業申請を確認');
+          title.id='campusGraduateHeading';title.tabIndex=-1;
+          panel.append(title,node('p','','卒業後は履修できません。自由生活・仕事・給与・残高に変更はありません。提出で時間は進みません。'),
+            btn('campusGraduateCancelBtn','やめる',()=>{view='overview';paint();} ),
+            btn('campusGraduateBtn','卒業を申請する',()=>run({type:'graduate'}),'gold'));
+          shell.append(panel);
+          body.replaceChildren(shell);
+          return;
+        }
+        if(view==='assessment'&&topic&&c.mode==='active'){
+          const p=node('section','om-pocket-card');
+          const title=node('h3','',topic.title+' ｜ 提出課題');
+          title.id='campusAssessmentHeading';title.tabIndex=-1;
+          p.append(title,node('p','','2問以上で合格。提出はHP−'+ASSESS_HP+'、時間1枠（約4時間）。不合格でも課題は翌日からやり直せます。'));
+          const form=node('form','');
+          form.id='campusAssessmentForm';
+          for(const [i,[question,choices]] of topic.questions.entries()){
+            const group=node('fieldset','om-pocket-card');
+            const legend=node('legend','',(i+1)+'. '+question);
+            group.append(legend);
+            choices.forEach((answer,j)=>{
+              const line=node('label','');
+              line.style.cssText='display:flex;gap:.5rem;align-items:center;min-height:42px';
+              const inp=node('input','');
+              inp.type='radio';inp.name='campus-answer-'+i;inp.value=String(j);inp.required=true;
+              line.append(inp,node('span','',answer));group.append(line);
+            });
+            form.append(group);
+          }
+          const send=btn('campusSubmitBtn','課題を提出する',()=>{},'gold');send.type='submit';
+          const back=btn('campusAssessmentBackBtn','提出せず戻る',()=>{view='overview';paint();});
+          form.append(back,send);
+          form.onsubmit=e=>{
+            e.preventDefault();
+            if(!form.isConnected)return;
+            const fields=new FormData(form);
+            const answers=topic.questions.map((_,i)=>{
+              const value=fields.get('campus-answer-'+i);
+              return value===null ? -1 : Number(value);
+            });
+            run({type:'assessment',courseId:topic.id,answers});
+          };
+          p.append(form);shell.append(p);
+          body.replaceChildren(shell);return;
+        }
+
+        const scheduleCard=node('section','om-pocket-card');
+        const scheduleTitle=node('h3','',dayText(listedDay)+'の時間割');
+        scheduleTitle.id='campusScheduleHeading';scheduleTitle.setAttribute('aria-live','polite');
+        const shift=n=>{listedDay=Math.max(c.day,Math.min(c.day+6,listedDay+n));paint();
+          (body.querySelector(n>0?'#campusTomorrowBtn:not(:disabled)':'#campusYesterdayBtn:not(:disabled)')
+            || body.querySelector(n>0?'#campusYesterdayBtn:not(:disabled)':'#campusTomorrowBtn:not(:disabled)'))?.focus();};
+        const prev=btn('campusYesterdayBtn','← 前の日',()=>shift(-1));
+        const next=btn('campusTomorrowBtn','翌日 →',()=>shift(1));
+        prev.disabled=listedDay<=c.day;next.disabled=listedDay>=c.day+6;
+        scheduleCard.append(scheduleTitle,prev,next);
+        if(!c.office&&listedDay===c.day)scheduleCard.append(node('p','','いまは閉講中です。時間割だけ確認できます。'));
+        scheduleCard.append(node('p','','時刻が合う講義に出席できます。講義はHP−'+LESSON_HP+'、1枠（約4時間）。'));
+        for(const row of schedule(listedDay)){
+          const line=node('div','om-campus-slot');
+          line.dataset.slot=row.slot;
+          const time=node('strong','',row.time+'　'+(row.title||'講義なし'));
+          if(listedDay===c.day&&row.slot===c.slot)time.setAttribute('aria-current','time');
+          line.append(time);
+          if(row.title)line.append(node('p','',row.room));
+          if(row.courseId && listedDay===c.day && row.slot===c.slot && c.mode==='active'){
+            const action={type:'attend',courseId:row.courseId};
+            // To paint a button use the same availability conditions but
+            // don't retain a quote or submit anything until the user acts.
+            const availability=quote(save,action);
+            const attend=btn('campusAttendBtn','この講義に出席',()=>run(action),'cyan');
+            attend.disabled=!availability.ok;
+            line.append(attend);
+            if(!availability.ok)line.append(node('p','',availability.message));
+          }
+          scheduleCard.append(line);
+        }
+        shell.append(scheduleCard);
+
+        const studies=node('section','om-campus-records');
+        studies.append(node('h3','','履修記録と課題'));
+        for(const course of courses){
+          const record=c.records[course.id];
+          const card=node('section','om-pocket-card');
+          card.dataset.campusCourse=course.id;
+          const stateText=record?.passed
+            ? '修了・'+course.credits+'単位／課題 '+record.score+'/3'
+            : '出席 '+(record?.meetings.length||0)+'/2回'+(record?.attempts?' ／ 直近課題 '+record.score+'/3':'');
+          card.append(node('h3','',course.title),node('p','',stateText));
+          if(c.mode==='active'){
+            const notes=node('details','');
+            notes.append(node('summary','','講義ノートを読む'));
+            for(const text of course.notes)notes.append(node('p','',text));
+            const ask=btn('campusAssessment-'+course.id,'提出課題を開く',()=>{
+              view='assessment';topic=course;notice='';paint();
+              body.querySelector('#campusAssessmentHeading')?.focus();
+            },'cyan');
+            const why=!c.office ? '閉講中は提出できません。' : assessEligibility(c,course,number(save.rpg.hp));
+            ask.disabled=!!why || c.lastAction>=stamp(c.day,c.slot);
+            if(why)card.append(node('small','',why));
+            card.append(notes,ask);
+          }
+          studies.append(card);
+        }
+        shell.append(studies);
+        body.replaceChildren(shell);
+      }
+      paint();
+    },()=>{alive=false;});
+    return true;
+  }
+
+  globalThis.__JUN_CAMPUS=Object.freeze({courses,status,schedule,quote,commit,canVisit,label,open});
 })();
 
 
@@ -38262,7 +39363,7 @@ window.__JUN_RPG.initHub();
         if (count > 0) key.append(el('b', 'om-count', count + '件'));
         apps.append(key);
       };
-      if (port?.open) app('Contacts', 'message', 'メッセージ', () => port.open('contacts'), summary?.unread);
+      if (port?.open) app('Contacts', 'message', 'メッセージ', () => port.open('contacts'), (summary?.unread||0)+(summary?.letterUnread||0));
       app('Bag', 'bag', '持ち物', () => showBag(main));
       if (window.__JUN_MAP?.open) app('Map', 'map', '地図', () => window.__JUN_MAP.open());
       if (port?.open) {
@@ -38353,6 +39454,7 @@ window.__JUN_RPG.initHub();
           (row.delta>=0?'+':'−')+money(Math.abs(row.delta))])));
       }));
       app('Jobs','job','求人',()=>panel('phoneJobsBtn','近所の仕事',detail=>{
+        if (window.__JUN_CORE?.mode==='free') window.__JUN_CAREER?.appendEntry(detail,{compact:true});
         const shop=fact(detail,'ハローズ','店内でシフトを選び、品出しやレジなどの仕事へ。');
         shop.append(button('pocketJobMarket','ハローズへ移動',()=>launch('locHalows'),'om-back'));
         const desk=fact(detail,'面接センター','働き方を変えたいときは、面接センターで応募条件を確認できます。');

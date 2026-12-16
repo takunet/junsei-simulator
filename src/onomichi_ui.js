@@ -182,7 +182,7 @@
         if (count > 0) key.append(el('b', 'om-count', count + '件'));
         apps.append(key);
       };
-      if (port?.open) app('Contacts', 'message', 'メッセージ', () => port.open('contacts'), summary?.unread);
+      if (port?.open) app('Contacts', 'message', 'メッセージ', () => port.open('contacts'), (summary?.unread||0)+(summary?.letterUnread||0));
       app('Bag', 'bag', '持ち物', () => showBag(main));
       if (window.__JUN_MAP?.open) app('Map', 'map', '地図', () => window.__JUN_MAP.open());
       if (port?.open) {
@@ -273,6 +273,7 @@
           (row.delta>=0?'+':'−')+money(Math.abs(row.delta))])));
       }));
       app('Jobs','job','求人',()=>panel('phoneJobsBtn','近所の仕事',detail=>{
+        if (window.__JUN_CORE?.mode==='free') window.__JUN_CAREER?.appendEntry(detail,{compact:true});
         const shop=fact(detail,'ハローズ','店内でシフトを選び、品出しやレジなどの仕事へ。');
         shop.append(button('pocketJobMarket','ハローズへ移動',()=>launch('locHalows'),'om-back'));
         const desk=fact(detail,'面接センター','働き方を変えたいときは、面接センターで応募条件を確認できます。');
