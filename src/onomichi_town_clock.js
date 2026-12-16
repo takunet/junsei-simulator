@@ -64,5 +64,17 @@
       boundaries:Object.freeze(boundaries)});
   }
 
-  globalThis.__JUN_TOWN_CLOCK=Object.freeze({read,plan,maxPlanMinutes:MAX_PLAN_MINUTES});
+  // An explicit wall time is available only strictly inside the current slot.
+  // Modulo handles 23:xx -> 00:xx without treating midnight as a new game day.
+  function planInSlot(save,wallMinute) {
+    if (!inRange(wallMinute,0,DAY_MINUTES-1)) return null;
+    const from=read(save);
+    if (!from) return null;
+    const minutes=(wallMinute-from.wallMinute+DAY_MINUTES)%DAY_MINUTES;
+    if (minutes===0||minutes>=from.minutesToNextBoundary) return null;
+    const route=plan(save,minutes);
+    return route&&route.boundaries.length===0 ? route : null;
+  }
+
+  globalThis.__JUN_TOWN_CLOCK=Object.freeze({read,plan,planInSlot,maxPlanMinutes:MAX_PLAN_MINUTES});
 })();
