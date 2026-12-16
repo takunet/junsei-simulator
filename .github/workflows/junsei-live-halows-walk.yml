@@ -1,0 +1,31 @@
+name: Confirm real Halows exterior wall and entry on the published site
+on:
+  push:
+    branches: [dot/junsei-halows-walk-live-20261216]
+    paths: [.dot-halows-walk-live]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 19
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node scripts/junsei-live-halows-walk.cjs --baseline 51 --html index.html --sizes ${{ matrix.width }} --output "$RUNNER_TEMP/halows-live"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: halows-live-${{ matrix.width }}
+          path: ${{ runner.temp }}/halows-live/
+          if-no-files-found: warn
+          retention-days: 14
