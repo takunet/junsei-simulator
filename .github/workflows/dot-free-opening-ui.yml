@@ -1,0 +1,39 @@
+name: Verify Junsei first Free Life morning choices
+on:
+  push:
+    branches: [dot/junsei-free-opening-ui-probe-20261216]
+    paths: [.dot-first-morning-patch]
+permissions:
+  contents: read
+jobs:
+  opening:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build the exact Free Life first-morning candidate
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = ff4b3545d27233e1f9a173ae800f8894eb2befc5
+          echo "840c103f351a85543b64717d8d954ce3feb245f3e695f8ed6a6063fe4603261b  .dot-first-morning-patch" | sha256sum --check -
+          git apply --check .dot-first-morning-patch
+          git apply .dot-first-morning-patch
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = fad06b833a1fbd33ae2c49928a53defddb7c0bb7
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Normal game entry, quick open town, Story and Continue routes
+        run: FREE_OPENING_SHOTS="$RUNNER_TEMP/junsei-opening" node scripts/dot-free-opening-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-junsei-free-opening
+          path: ${{ runner.temp }}/junsei-opening/
+          if-no-files-found: warn
+          retention-days: 14
