@@ -1,8 +1,8 @@
 name: Verify head-on Shiogane cabinet and actual two-tier motion
 on:
   push:
-    branches: [dot/junsei-shiogane-headon-two-tier-proof-retry]
-    paths: [.dot-headon-two-tier-harness-fix]
+    branches: [dot/junsei-shiogane-headon-normal-disclosure]
+    paths: [.dot-headon-normal-disclosure]
 permissions:
   contents: read
 jobs:

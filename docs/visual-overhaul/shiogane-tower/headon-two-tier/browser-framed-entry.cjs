@@ -65,6 +65,9 @@ async function test(browser,width,height,touch){
   await p.waitForTimeout(230);assertion.equal(await q('demo').getAttribute('data-tick'),t);
   await hit('pause');await goal('paused','false');
   stage='decorative preview does not advance real physics';
+  assertion.equal(await q('diagnostics').evaluate(e=>e.open),false,'debug disclosure is closed by default');
+  const summary=q('diagnostics').locator('summary');await (touch?summary.tap():summary.click());
+  assertion.equal(await q('diagnostics').evaluate(e=>e.open),true,'open optional diagnostics through its normal summary');
   await hit('decor');
   const decotick=await q('demo').getAttribute('data-tick'),beforeDecor=await metrics();
   assertion.equal(await vp.getAttribute('data-tower-mode'),'decor');
@@ -73,7 +76,6 @@ async function test(browser,width,height,touch){
   await hit('decor');
   assertion.equal(await vp.getAttribute('data-tower-mode'),'physics');
   stage='fixed reproduction from public debug controls';
-  await q('diagnostics').locator('summary').click();
   await hit('speed');assertion.equal(await q('speed').getAttribute('aria-pressed'),'true');
   await p.evaluate(capture=>{
     const el=document.getElementById('demo'),canvas=document.getElementById('deck');
