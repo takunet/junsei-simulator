@@ -714,6 +714,10 @@
     return false;
   }
 
+  function housingRent(s) {
+    return freeLife() ? (window.__JUN_HOUSING?.weeklyRent(s) ?? 28000) : 28000;
+  }
+
   function advanceTimeSlot(steps = 1, options = {}) {
     const s = core.getSave();
     const rpg = ensureRpgState(s);
@@ -764,10 +768,13 @@
         }
 
         if (s.day > 1 && (s.day - 1) % 7 === 0) {
-          const rent = 28000;
+          const rent = housingRent(s);
+          const home=freeLife()?window.__JUN_HOUSING?.current(s):null;
           if (s.walletYen >= rent) {
             s.walletYen -= rent;
-            morningNotes.push(`🏠 ボロアパート家賃支払い -¥${rent.toLocaleString()}`);
+            morningNotes.push(home && home.id!=='original'
+              ? `🏠 ${home.title} ${home.kind==='sale'?'維持費':'家賃'} -¥${rent.toLocaleString()}`
+              : `🏠 ボロアパート家賃支払い -¥${rent.toLocaleString()}`);
           } else {
             const lack = rent - s.walletYen;
             s.walletYen = 0;
@@ -953,14 +960,18 @@
     const dgFill = document.getElementById('debtGoalFill');
     if (dgFill) dgFill.style.width = `${paidRatio}%`;
     const daysRent = 7 - ((s.day - 1) % 7);
+    const homeDue=housingRent(s);
+    const activeHome=freeLife()?window.__JUN_HOUSING?.current(s):null;
     const daysPay = 15 - ((s.day - 1) % 15);
     const dgSub = document.getElementById('debtGoalSub');
-    if (dgSub) dgSub.textContent = `${freeLife() ? '' : `🚨取り立てあと${nextCollector}日 ｜ `}給料日あと${daysPay}日 ｜ 家賃あと${daysRent}日${rpg.momFoodDays > 0 ? ` ｜ 🍱食費無料${rpg.momFoodDays}日` : ''}`;
+    if (dgSub) dgSub.textContent = `${freeLife() ? '' : `🚨取り立てあと${nextCollector}日 ｜ `}給料日あと${daysPay}日 ｜ ${activeHome?.kind==='sale'?'住居維持費':'家賃'}あと${daysRent}日${rpg.momFoodDays > 0 ? ` ｜ 🍱食費無料${rpg.momFoodDays}日` : ''}`;
     const hintEl = document.getElementById('nextActionHint');
     if (hintEl) {
       const demandSoon = s.day >= 30 ? 40000 : 25000;
       let hint;
-      if (freeLife() && rpg.hp > 25) hint = '💡 部屋を整えたり、街を歩いたり。今日は何をしようか。';
+      if (freeLife() && rpg.hp > 25) hint = activeHome?.id!=='original' && daysRent<=2 && s.walletYen<homeDue
+        ? `💡 住居費¥${homeDue.toLocaleString()}まで${daysRent}日。財布が足りません。`
+        : '💡 部屋を整えたり、街を歩いたり。今日は何をしようか。';
       else if (!freeLife() && totalDebt <= 0) hint = '💡 借金完済！あとは好きな人生をどうぞ。';
       else if (rpg.hp <= 25) hint = '💡 体力が危険域。自宅で寝るか実家で手料理を食べよう。';
       else if (nextCollector <= 2 && s.walletYen < demandSoon) hint = `💡 取り立てまで${nextCollector}日。最低返済¥${demandSoon.toLocaleString()}を確保しよう（バイト／実家）。`;
@@ -994,6 +1005,12 @@
     setLocCard('locHorse', horseOpen, horseOpen ? 'G1発走中' : 'レース終了', horseOpen ? 'open' : 'off');
     setLocCard('locBoat', boatOpen, boatOpen ? (rpg.timeSlot === 3 ? 'ナイター開催' : '開催中') : 'ナイター終了', boatOpen ? 'open' : 'off');
     setLocCard('locCasino', true, casinoOpen ? '🔥裏営業中' : '🍄3Dポーカー営業', casinoOpen ? 'hot' : 'open');
+    const furnitureCard=document.getElementById('locFurniture');
+    if(furnitureCard){
+      const showFurniture=freeLife()&&!!window.__JUN_FURNITURE;
+      furnitureCard.hidden=!showFurniture;
+      furnitureCard.style.display=showFurniture?'':'none';
+    }
     setLocCard('locHalows', true, halowsNight ? '🔥夜勤1.3倍!' : '早出シフト', halowsNight ? 'hot' : 'open');
     setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? '岡山行き' : '就寝中'), parentsOpen ? 'open' : 'off');
     setLocCard('locCareer', careerOpen, careerOpen ? (rpg.career === 'regular' || rpg.career === 'halows_mgr' ? '🏢本業出勤' : '👔面接/中退') : '受付終了(夜)', careerOpen ? 'open' : 'off');
@@ -1707,7 +1724,9 @@
 
   function openHomeView(fromPrologue = false) {
     let apartment, roomView;
-    openSubView('坂の上の自宅 ｜ 六畳一間', (body, refreshMeta) => {
+    const home=freeLife()?window.__JUN_HOUSING?.current(core.getSave()):null;
+    const property=home?.id!=='original'?home:null;
+    openSubView(property ? '自宅 ｜ '+property.title : '坂の上の自宅 ｜ 六畳一間', (body, refreshMeta) => {
       const render = () => {
         if (apartment) {
           roomView = apartment.snapshot();
@@ -1724,7 +1743,7 @@
           <details class="apt-quick" open>
           <summary>クイックメニュー（料理・休養・着替え・外出）</summary>
           <div class="om-view om-flat om-${rpg.timeSlot}"><small>ONOMICHI　／　駅裏の坂道</small>
-          <strong>${['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
+          <strong>${property?.title || ['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
           <span>DAY ${s.day}　·　${slot.label}</span></div>
           <div class="om-panel">
             <b>尾道水道の魚かご　${life.basket.length}/6</b>
@@ -1733,7 +1752,7 @@
             <button class="mg-btn dark" id="cookFish" ${life.basket.length?'':'disabled'}>${life.basket.length?shoreFish[life.basket[0]]+'を料理 ・ HP+15':'魚かごは空'}</button></div>
           </div>
           <div class="mg-card">
-            <div style="font-size:12px;font-weight:900;color:#c4b5fd;">${slot.icon} 坂の上のアパート</div>
+            <div style="font-size:12px;font-weight:900;color:#c4b5fd;">${slot.icon} ${property?.title || '坂の上のアパート'}</div>
             <div style="font-size:11px;color:#cbd5e1;line-height:1.55;">
               ${fromPrologue ? '<strong style="color:#ffe285;">まずは部屋で準備するか、「🚪 玄関から街へ出る」で行動開始しよう！</strong><br>' : ''}
               ティッシュ残 <strong>${rpg.tissues}箱</strong> ／ HP <strong>${rpg.hp}</strong> ／ 正気 <strong>${s.sanity}%</strong> ／ コミュ力 <strong>${rpg.commu}</strong>
@@ -1775,6 +1794,7 @@
         `;
 
         window.__JUN_PORT?.home(body);
+        if(freeLife())window.__JUN_FURNITURE?.mountNav(body);
         body.querySelector('#homeQuay').onclick=()=>{closeSubView();document.getElementById('locQuay').click()};
         body.querySelector('#cookFish').onclick=()=>{
           if(!life.basket.length)return;
@@ -1847,7 +1867,7 @@
           mirror:'mirrorTrainBtn', town:'leaveRoomToTownBtn', ramen:'ramenSleepBtn', royale:'launchRoyaleBtn'
         };
         apartment = window.__JUN_APARTMENT?.mount(body.querySelector('.apt-host'), {
-          read:core.getSave, snapshot:roomView,
+          read:core.getSave, snapshot:roomView, property:property || undefined,
           onAction(action) {
             if (Object.hasOwn(direct, action)) body.querySelector('#' + direct[action])?.click();
             else if (action === 'phone') window.__JUN_PORT?.open('contacts');
@@ -2272,6 +2292,11 @@
     if (locCenter) locCenter.addEventListener('click', () => {
       closeHam();
       travelTo('🕹️', 'ドパミンゲームセンター', () => { if (window.__JUN_CENTER) window.__JUN_CENTER.openCenter(); }, 'locCenter');
+    });
+    document.getElementById('locFurniture')?.addEventListener('click', () => {
+      if(!freeLife()||!window.__JUN_FURNITURE)return;
+      closeHam();
+      window.__JUN_FURNITURE.open('shop');
     });
     document.getElementById('locHalows').addEventListener('click', () => {
       closeHam();

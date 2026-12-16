@@ -1217,7 +1217,7 @@
     return idbPromise;
   }
 
-  function writeIDB(jsonStr) {
+  function writeIDB(jsonStr,protectFuture=false) {
     openAutoSaveDB().then((db) => {
       if (!db) return;
       try {
@@ -1226,6 +1226,16 @@
         const req = store.get(ACTIVE_SAVE_KEY);
         req.onsuccess = () => {
           const previous = req.result;
+          if (protectFuture) {
+            if (rawFutureSave(previous)) return;
+            const backup=store.get(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+            backup.onsuccess=()=>{
+              if (rawFutureSave(backup.result)) return;
+              if (isValidStoredSave(previous)) store.put(previous,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+              store.put(jsonStr,ACTIVE_SAVE_KEY);
+            };
+            return;
+          }
           if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
           store.put(jsonStr, ACTIVE_SAVE_KEY);
         };
@@ -1357,7 +1367,136 @@
     }
     ledgerBaseline = now;
   }
+  // The free-life housing desk can stage a wallet + deed together. Regular
+  // saves keep their existing path; only an outstanding IDB-only commit
+  // holds off autosaves until its success or rollback.
+  let housingSaveInFlight = false;
+  const housingMatch = (expected,verify) => {
+    try { return FREE_LIFE && !futureSaveBlocked && saveData===expected && verify(); }
+    catch (_) { return false; }
+  };
+  const rawFutureSave = raw => {
+    if (typeof raw !== 'string') return false;
+    try { return Number(JSON.parse(raw).version)>SAVE_SCHEMA_VERSION; }
+    catch (_) { return false; }
+  };
+
+  async function persistHousingReplacement(expected,next,verify) {
+    if (housingSaveInFlight || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
+    function snapshot(s,stamp) {
+      const raw=JSON.stringify({...s,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
+      if (!raw || raw.length>SAVE_MAX_BYTES) throw Error('Save data too large');
+      return raw;
+    }
+    let raw, before;
+    const stamp=Math.max(Date.now(),(Number(expected.lastSavedAt)||0)+1);
+    try {
+      raw=snapshot(next,stamp);
+      before=JSON.stringify(expected);
+    } catch (_) {
+      return false;
+    }
+    const adopt=()=>{
+      saveData={...next,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp};
+      ledgerBaseline=Number(saveData.walletYen);
+    };
+    const walletStable=()=>{
+      if (!housingMatch(expected,verify)) return false;
+      try { return JSON.stringify(saveData)===before; }
+      catch (_) { return false; }
+    };
+    const putSync=[];
+    for (const get of [()=>localStorage,()=>sessionStorage]) {
+      try {
+        const store=get(), previous=store.getItem(ACTIVE_SAVE_KEY);
+        if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX))) return false;
+        putSync.push(()=>{
+          rotateStorageBackup(store,ACTIVE_SAVE_KEY);
+          store.setItem(ACTIVE_SAVE_KEY,raw);
+          return store.getItem(ACTIVE_SAVE_KEY)===raw;
+        });
+      } catch (_) {}
+    }
+    try {
+      const profiles=readWindowProfiles(), p=profiles[PLAY_MODE];
+      if (rawFutureSave(p.latest) || rawFutureSave(p.backup)) return false;
+      putSync.push(()=>{
+        if (isValidStoredSave(p.latest)) p.backup=p.latest;
+        p.latest=raw;
+        const value=WINDOW_PROFILES_PREFIX+JSON.stringify(profiles);
+        window.name=value;
+        return window.name===value;
+      });
+    } catch (_) {}
+    if (!walletStable()) return false;
+    let stored=false;
+    for (const put of putSync) {
+      try { if(put()) stored=true; } catch (_) {}
+    }
+    if (stored) {
+      adopt();
+      // A backup must never overwrite a newer-format save.
+      writeIDB(raw,true);
+      storageAvailable=true;
+      return true;
+    }
+
+    const db=await openAutoSaveDB();
+    if (!db || housingSaveInFlight || !walletStable()) return false;
+    housingSaveInFlight=true;
+    try {
+      const result=await new Promise(resolve=>{
+        let tx;
+        try {
+          tx=db.transaction(IDB_STORE,'readwrite');
+          const store=tx.objectStore(IDB_STORE);
+          const req=store.get(ACTIVE_SAVE_KEY);
+          const backup=store.get(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+          let read=0;
+          const stage=()=>{
+            if (++read<2) return;
+            if (!walletStable() || rawFutureSave(req.result) || rawFutureSave(backup.result)) {tx.abort();return;}
+            try {
+              if (isValidStoredSave(req.result)) store.put(req.result,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+              store.put(raw,ACTIVE_SAVE_KEY);
+            } catch (_) { try {tx.abort();} catch (_) {} }
+          };
+          req.onsuccess=backup.onsuccess=stage;
+          tx.oncomplete=()=>resolve(true);
+          tx.onabort=tx.onerror=()=>resolve(false);
+        } catch (_) {
+          try {tx?.abort();} catch (_) {}
+          resolve(false);
+        }
+      });
+      if (!result) return false;
+      if (walletStable()) {
+        adopt();
+        storageAvailable=true;
+        return true;
+      }
+
+      // Wallet/date or the form changed during the durable transaction.
+      // Keep the live state and repair our record only if it still matches
+      // the provisional replacement; don't overwrite a separate save.
+      await new Promise(resolve=>{
+        try {
+          const restored=snapshot(saveData,Math.max(Date.now(),stamp+1));
+          const tx=db.transaction(IDB_STORE,'readwrite');
+          const store=tx.objectStore(IDB_STORE);
+          const check=store.get(ACTIVE_SAVE_KEY);
+          check.onsuccess=()=>{if(check.result===raw)store.put(restored,ACTIVE_SAVE_KEY);};
+          tx.oncomplete=tx.onabort=tx.onerror=()=>resolve();
+        } catch (_) {resolve();}
+      });
+      return false;
+    } finally {
+      housingSaveInFlight=false;
+    }
+  }
+
   function persistSave(showIndicator = false) {
+    if (housingSaveInFlight) return false;
     if (futureSaveBlocked) {
       if (showIndicator) {
         const warning = document.getElementById('saveToast');
@@ -2676,7 +2815,19 @@
 
     // 2. Rent Day (every 7 days!)
     if (saveData.day % 7 === 0) {
-      if (saveData.walletYen >= 65000) {
+      const home=FREE_LIFE ? window.__JUN_HOUSING?.current(saveData) : null;
+      if (home && home.id!=='original') {
+        const cost=home.weekly;
+        const type=home.kind==='sale'?'維持費':'家賃';
+        const paid=Math.min(cost,saveData.walletYen);
+        saveData.walletYen-=paid;
+        if (paid===cost) events.push(`🏠 ${home.title} ${type} -¥${cost.toLocaleString()}`);
+        else {
+          saveData.rentArrears+=cost-paid;
+          shiftPsyche(-14,0);
+          events.push(`🚨 ${type}の不足が滞納に +¥${(cost-paid).toLocaleString()}`);
+        }
+      } else if (saveData.walletYen >= 65000) {
         saveData.walletYen -= 65000;
         events.push('🏠 家賃・光熱費 ¥65,000 を無事支払い！');
       } else {
@@ -2714,6 +2865,10 @@
 
     // Advance to next morning
     saveData.day = nextDay;
+    if (FREE_LIFE) {
+      const foodNotice=window.__JUN_PORT?.syncFood?.(saveData);
+      if(foodNotice)events.push(foodNotice);
+    }
     saveData.clockMin = 600;
     saveData.todayBallsDelta = 0;
     game.closingWarned = false;
@@ -5909,7 +6064,10 @@
       els.dayStatusPill.textContent = `🔥 DAY${saveData.day} 特日イベント(甘釘)`;
     } else {
       els.dayStatusPill.className = daysToRent <= 1 ? 'psyche-pill danger' : 'psyche-pill';
-      els.dayStatusPill.textContent = `📅 DAY${saveData.day} ${daysToRent === 0 ? '🚨本日家賃¥2.8万!' : `(家賃あと${daysToRent}日)`}`;
+      const home=FREE_LIFE?window.__JUN_HOUSING?.current(saveData):null;
+      const housingLabel=home?.kind==='sale'?'住居維持費':'家賃';
+      const dueText=home && home.id!=='original' ? `🚨本日${housingLabel}¥${home.weekly.toLocaleString()}!` : '🚨本日家賃¥2.8万!';
+      els.dayStatusPill.textContent = `📅 DAY${saveData.day} ${daysToRent === 0 ? dueText : `(${housingLabel}あと${daysToRent}日)`}`;
     }
 
     els.psychePill.className = saveData.addiction >= 70 || saveData.sanity <= 30 ? 'psyche-pill danger' : 'psyche-pill';

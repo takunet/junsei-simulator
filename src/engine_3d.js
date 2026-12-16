@@ -1835,12 +1835,15 @@
 
       // Detect nearest building entrance for Animal-Crossing "🚪 Enter!" prompt!
       let near = null, nearD = 3.2;
+      const frontDoor=alternateHome();
       for (const b of BUILDINGS) {
-        const doorZ = b.z > 1.2 ? b.z - b.d * 0.5 - 0.8 : b.z + b.d * 0.5 + 0.8;
-        const d = Math.hypot(state.junX - b.x, state.junZ - doorZ);
+        const custom=b.id==='locHome'?frontDoor:null;
+        const doorZ=custom ? custom.z : b.z > 1.2 ? b.z - b.d * 0.5 - 0.8 : b.z + b.d * 0.5 + 0.8;
+        const d = Math.hypot(state.junX-(custom?.x??b.x), state.junZ-doorZ);
         if (d < nearD) { nearD = d; near = b; }
       }
       state.nearestBldg = near;
+      state.homeDoor=frontDoor;
     }
 
     function updateFloatingLabels(mvp, cssW, cssH, streetEye) {
@@ -1867,10 +1870,13 @@
       for (let i = 0; i < BUILDINGS.length; i++) {
         const b = BUILDINGS[i];
         const isNear = state.nearestBldg === b;
-        const height = cutaway(b,state,streetEye) ? .17 : b.h + .3;
-        const pt = projectToScreen(mvp, b.x, height, b.z, cssW, cssH);
+        const custom=b.id==='locHome'?state.homeDoor:null;
+        const height = custom?1.7:cutaway(b,state,streetEye) ? .17 : b.h + .3;
+        const pt = projectToScreen(mvp,custom?.x??b.x,height,custom?.z??b.z,cssW,cssH);
         const el = kids[i];
-        const half = Math.min(82, b.label.length * 6 + 13);
+        const label=custom?(custom.ferry?'渡船口・自宅へ':'自宅・'+custom.label):b.label;
+        if(el.textContent!==label)el.textContent=label;
+        const half = Math.min(82, label.length * 6 + 13);
         const lx = pt && Math.max(half, Math.min(cssW - half, pt.x));
         const ly = pt && Math.max(90, Math.min(cssH - 56, pt.y));
         // The complete directory remains available through one-touch travel.
@@ -2005,17 +2011,19 @@
       walkToBuilding(locId, cb) {
         const b = BUILDINGS.find(x => x.id === locId);
         if (!b) { if (cb) cb(); return; }
-        const doorZ = b.z > 1.2 ? b.z - b.d * 0.5 - 0.85 : b.z + b.d * 0.5 + 0.85;
-        state.targetX = b.x;
+        const custom=locId==='locHome'?alternateHome():null;
+        const doorX=custom?Math.max(-11.3,Math.min(11.3,custom.x)):b.x;
+        const doorZ=custom?Math.max(-10.5,Math.min(11.3,custom.z)):b.z > 1.2 ? b.z - b.d * 0.5 - 0.85 : b.z + b.d * 0.5 + 0.85;
+        state.targetX = doorX;
         state.targetZ = doorZ;
         // Finish long warps under the travel overlay even on a slow device.
         const arrive = () => {
           if (state.onArrive !== arrive) return;
           state.onArrive = null;
-          state.junX = state.smoothX = b.x;
+          state.junX = state.smoothX = doorX;
           state.junZ = state.smoothZ = doorZ;
-          state.camYaw = b.z > 1.2 ? Math.PI : 0;
-          state.heading = b.z > 1.2 ? 0 : Math.PI;
+          state.camYaw = (custom?.z??b.z)>1.2?Math.PI:0;
+          state.heading = (custom?.z??b.z)>1.2?0:Math.PI;
           cb?.();
         };
         state.onArrive = arrive;
@@ -4083,6 +4091,19 @@
     }
   }
 
+  let homeRaw, homeId, homePoint=null;
+  function alternateHome() {
+    const core=window.__JUN_CORE;
+    if(core?.mode!=='free'||!window.__JUN_HOUSING)return null;
+    const save=core.getSave(),raw=save?.rpg?.housing;
+    if(raw===homeRaw&&raw?.active===homeId)return homePoint;
+    homeRaw=raw; homeId=raw?.active;
+    const house=window.__JUN_HOUSING.current(save);
+    const point=house?.id&&house.id!=='original'?house.anchor:null;
+    homePoint=point&&Number.isFinite(point.x)&&Number.isFinite(point.z)?point:null;
+    return homePoint;
+  }
+
   function walkAndEnter(locId, cb) {
     if (!townRenderer) { cb(); return; }
     townRenderer.walkToBuilding(locId, cb);
@@ -4376,7 +4397,10 @@
     boot3D,
     getTownState: () => townRenderer?.state,
     takeTownPhoto,
-    getTownMap: () => BUILDINGS.map(({id,label,x,z})=>({id,label,x,z})),
+    getTownMap: () => {
+      const door=alternateHome();
+      return BUILDINGS.map(({id,label,x,z})=>id==='locHome'&&door?{id,label:door.label,x:door.x,z:door.z}:{id,label,x,z});
+    },
     walkAndEnter,
     createHorse3DRenderer,
     createBoat3DRenderer,
