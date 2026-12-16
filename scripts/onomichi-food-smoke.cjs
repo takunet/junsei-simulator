@@ -34,6 +34,8 @@ async function open(browser,initial,width=320){
     await L('morningRiseBtn').waitFor();
     const note=await page.locator('.rpg-ev-body').last().innerText();
     await tap('morningRiseBtn');
+    await page.locator('#rpgSubView.open .apt-first-actions').waitFor({state:'visible'});
+    await tap('subViewBackBtn');
     return note;
   };
   const purchase=async(k,double=false)=>{

@@ -182,6 +182,9 @@ async function longRun(browser,file,modern=false){
         if((await state()).day===366)await shot('new-year-morning','#rpgEventModal');
       }
       await hit('morningRiseBtn');
+      // The new Free-at-home wake opens the apartment; original baseline
+      // remains outside. Keep the yearly comparison on the same next route.
+      if(await page.locator('#rpgSubView.open .apt-first-actions').isVisible())await leave();
     };
     await advance(58*5);
     assert.equal((await state()).day,59);
