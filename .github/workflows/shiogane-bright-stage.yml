@@ -1,0 +1,47 @@
+name: Rebuild the exact Shiogane Tower release candidate
+on:
+  push:
+    branches: [dot/junsei-shiogane-bright-stage]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      BASE_SHA: fa12f40448a9f11026d0ffeb6237fc78e0668f7f
+      BLOB_SHA: e54e00ae9d1b644684dc4f3e1f62a61fcfa60961
+      OUTPUT_REF: refs/heads/dot/junsei-shiogane-bright-release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Rebuild and verify both offline distributions
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/junsei-shiogane-bright-stage
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          node src/build.js
+          node scripts/verify.js
+          node scripts/shiogane-checker-burst.cjs
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "$BLOB_SHA"
+      - name: Write only the isolated pull request branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- .github/workflows/shiogane-bright-stage.yml
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          test "$(git rev-parse "$tree:index.html")" = "$BLOB_SHA"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$BLOB_SHA"
+          git diff --quiet "$BASE_SHA" "$tree" -- src/game_gambling.js src/game_life.js src/pachinko_base.html manifest.webmanifest
+          commit=$(printf '%s\n' 'Add the isolated Shiogane Tower physical medal trial' | git commit-tree "$tree" -p "$BASE_SHA")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SHIOGANE_CANDIDATE_READY commit=$commit blob=$BLOB_SHA"

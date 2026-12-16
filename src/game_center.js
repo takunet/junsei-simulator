@@ -1078,6 +1078,9 @@
 
     /* ================= shell ================= */
     let bodyEl = null, refreshFn = null;
+    const trialApi = window.__JUN_SHIOGANE_TRIAL;
+    const hasTrial = trialApi?.ready() === true, trialTab = 'shiogane-trial';
+    let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0;
     const TABS = [
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
       ['peak', '噴火峰'], ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
@@ -1092,14 +1095,15 @@
     };
     const on = (id, fn) => {
       const el = bodyEl.querySelector(id);
-      if (el) el.addEventListener('click', fn);
+      if (el) el.addEventListener('click', e => { if (tab !== trialTab) fn.call(el, e); });
     };
     function mountCenter() {
       bodyEl.innerHTML = `
-        <div role="group" aria-label="ゲーム選択" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;">
+        <div data-shiogane-legacy role="group" aria-label="ゲーム選択" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;">
           ${TABS.map(([id, label]) => `<button class="mg-btn ${tab === id ? 'gold' : 'dark'} gcTabBtn" data-tab="${id}" aria-pressed="${tab === id}" style="padding:7px 1px;font-size:10px;">${label}</button>`).join('')}
         </div>
-        <div class="mg-card" style="padding:6px 10px;">
+        ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button><div id="shioganeTrialHost" hidden></div>' : ''}
+        <div data-shiogane-legacy class="mg-card" style="padding:6px 10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-size:12px;font-weight:900;">
             <span id="gcMedals" style="color:var(--ui-gold-strong);"></span>
             <span id="gcWallet" style="color:var(--ui-cyan);"></span>
@@ -1109,13 +1113,13 @@
             <button class="mg-btn green" id="gcCash">🎁 景品交換 (10枚=¥50)</button>
           </div>
         </div>
-        <canvas id="centerCanvas" class="race-canvas" width="720" height="600"
+        <canvas data-shiogane-legacy id="centerCanvas" class="race-canvas" width="720" height="600"
           aria-describedby="gcMsg" style="height:auto!important;min-height:0!important;aspect-ratio:6/5;max-width:420px;align-self:center;background:#0b0620;border-color:#a78bfa;"></canvas>
-        <div class="race-log" id="gcMsg" tabindex="-1" role="status" aria-live="polite" aria-atomic="true" style="line-height:1.5;overflow-wrap:anywhere;"></div>
-        <div id="gcControls" role="group" style="display:flex;flex-direction:column;gap:6px;"></div>
+        <div data-shiogane-legacy class="race-log" id="gcMsg" tabindex="-1" role="status" aria-live="polite" aria-atomic="true" style="line-height:1.5;overflow-wrap:anywhere;"></div>
+        <div data-shiogane-legacy id="gcControls" role="group" style="display:flex;flex-direction:column;gap:6px;"></div>
       `;
       bodyEl.querySelectorAll('.gcTabBtn').forEach(b => b.addEventListener('click', () => {
-        if (b.dataset.tab === tab) return;
+        if (b.dataset.tab === tab || tab === trialTab) return;
         const guide = document.querySelector('.soft-guide[data-guide="center"]');
         if (guide) guide.open = false;
         stopDrops();
@@ -1127,13 +1131,16 @@
           bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
         }
       }));
+      on('#gcShioganeTrial', openTrial);
       on('#gcBuy', () => {
+        if (tab === trialTab) return;
         const cur = core.getSave();
         if (cur.walletYen < 1000) { msg = '💸 財布が足りない！'; render(); return; }
         cur.walletYen -= 1000; r.medals += 100; played = true;
         msg = '🪙 100メダル購入！'; core.persist(true); if (refreshFn) refreshFn(); render();
       });
       on('#gcCash', () => {
+        if (tab === trialTab) return;
         const sets = Math.floor(r.medals / 10);
         if (!sets) { msg = '🎁 交換は10メダルから'; render(); return; }
         r.medals -= sets * 10;
@@ -1178,6 +1185,59 @@
           }
           if (tab === 'air' && ahActive) steer(e, toLocal(e));
         });
+      }
+    }
+    function setTrialSurface(active) {
+      bodyEl.closest('#rpgSubView')?.classList.toggle('shiogane-trial-active', active);
+      bodyEl.querySelectorAll('[data-shiogane-legacy]').forEach(el => {
+        el.hidden = active;
+        el.inert = active;
+      });
+      bodyEl.querySelector('#gcShioganeTrial').hidden = active;
+      bodyEl.querySelector('#shioganeTrialHost').hidden = !active;
+    }
+    function finishTrial(restore = true) {
+      const running = trialView;
+      trialView = null;
+      running?.dispose();
+      if (!restore || tab !== trialTab) {
+        if (tab === trialTab) bodyEl.closest('#rpgSubView')?.classList.remove('shiogane-trial-active');
+        return;
+      }
+      tab = priorTrialTab;
+      msg = messages[tab];
+      setTrialSurface(false);
+      render();
+      bodyEl.scrollTop = priorTrialScroll;
+      bodyEl.querySelector('#gcShioganeTrial').focus({ preventScroll: true });
+    }
+    function openTrial() {
+      if (closed || !hasTrial || tab === trialTab || !trialApi.ready()) return;
+      // Legacy rounds finish on their own tab. The trial cannot pause one
+      // mid-result or make its ordinary payout look like a trial action.
+      const inProgress = [
+        (slotQueue > 0 || slotResult) && 'メダル台の抽選', sbActive && 'スマートボール',
+        rhPlaying && '音ゲー', craneState !== 'move' && 'クレーン', peak.moving && '噴火峰', ahActive && 'ホッケー'
+      ].find(Boolean);
+      if (inProgress) {
+        rpg.showToast?.(inProgress+'のプレイを終えてから、試遊台を開けます。');
+        return;
+      }
+      priorTrialTab = tab;
+      priorTrialScroll = bodyEl.scrollTop;
+      messages[tab] = msg;
+      stopDrops();
+      const guide = document.querySelector('.soft-guide[data-guide="center"]');
+      if (guide) guide.open = false;
+      tab = trialTab;
+      setTrialSurface(true);
+      bodyEl.scrollTop = 0;
+      try {
+        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet });
+      } catch (_) {}
+      if (!trialView) {
+        finishTrial();
+        rpg.showToast?.('試遊台を開けませんでした。');
       }
     }
     function mountControls() {
@@ -1455,7 +1515,8 @@
         const elapsed = Math.max(0, (now - lastT) / 1000);
         const dt = Math.min(0.033, elapsed);
         lastT = now;
-        if (tab === 'medal') {
+        if (tab === trialTab) trialView?.frame(now);
+        else if (tab === 'medal') {
           accumulated += Math.min(elapsed, 4 * medalStep);
           while (accumulated >= medalStep) {
             stepMedal(medalStep);
@@ -1469,7 +1530,7 @@
           stepAir(dt / 2);
           stepAir(dt / 2);
         }
-        const sc = setupCanvas(body);
+        const sc = tab === trialTab ? null : setupCanvas(body);
         if (sc) {
           if (tab === 'medal') drawMedal(sc.ctx);
           else if (tab === 'smart') drawSmart(sc.ctx);
@@ -1488,6 +1549,7 @@
       closed = true;
       settlePeak();
       if (raf) cancelAnimationFrame(raf);
+      finishTrial(false);
       window.removeEventListener('keydown', keyHandler);
       window.removeEventListener('blur', stopHold);
       stopDrops();

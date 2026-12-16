@@ -1,0 +1,53 @@
+/* Series finish: dark lacquer, warm light and brass. Only the trial is styled. */
+#gcShioganeTrial{min-height:48px;width:100%;font-size:1rem;color:#ffe8b8;background:#4c2528;border-color:#b08252;font-weight:800}
+#gcShioganeTrial:focus-visible,.shiogane-trial :focus-visible{outline:3px solid #ffd494;outline-offset:3px}
+[data-shiogane-legacy][hidden],#shioganeTrialHost[hidden],#gcShioganeTrial[hidden]{display:none!important}
+.shiogane-trial{
+  --trial-ink:#f7dfb4;--trial-paper:#2d1b1d;--trial-mute:#ead0bd;
+  color:var(--trial-ink);background:var(--trial-paper);border:1px solid #795643;border-radius:16px;
+  box-sizing:border-box;display:grid;gap:.65rem;width:min(100%,35rem);margin:auto;padding:clamp(.65rem,2vw,1rem);
+}
+.shiogane-trial h2{font-size:clamp(1.2rem,3.1vw,1.6rem);line-height:1.24;margin:.1rem 0 .3rem;color:#ffe5b2}
+.shiogane-trial p{margin:0;color:var(--trial-mute);line-height:1.48;font-size:.87rem;overflow-wrap:anywhere}
+.shiogane-trial-kicker{font-size:.75rem;font-weight:800;color:#e3b982;letter-spacing:.04em}
+.shiogane-trial-canvas{
+  display:block;box-sizing:border-box;width:min(100%,29rem);height:auto;aspect-ratio:1.04;
+  margin:auto;border-radius:10px;border:1px solid #ac8157;background:#3f2422;touch-action:pan-y
+}
+.shiogane-trial-meters{display:flex;justify-content:space-between;gap:.25rem .7rem;flex-wrap:wrap;
+  color:#e4cfb9;font-size:.82rem;font-weight:750}
+.shiogane-trial-meters output{color:#ffd58b;font-size:1.01rem;font-variant-numeric:tabular-nums}
+.shiogane-trial-aim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
+.shiogane-trial button{box-sizing:border-box;min-height:48px;min-width:0;border:1px solid #916a51;border-radius:9px;
+  font:inherit;font-weight:800;color:#ffe5bd;background:#43282b;cursor:pointer;touch-action:manipulation;padding:.35rem}
+.shiogane-trial-aim button[aria-pressed="true"]{background:#6b3433;color:#fff0c8;border-color:#d8a96d;
+  box-shadow:inset 0 -2px #b77b50}
+.shiogane-trial .shiogane-trial-primary{color:#291b17;background:#deb57a;border-color:#b08651}
+.shiogane-trial .shiogane-trial-primary[aria-disabled="true"]{cursor:default;background:#594337;color:#f5dfc2;border-color:#96735b}
+.shiogane-trial .shiogane-trial-status{min-height:2.65em;font-weight:700}
+.shiogane-trial .shiogane-trial-note{font-size:.79rem}
+.shiogane-trial .shiogane-trial-back{background:#4d2b2c;border-color:#a15146}
+
+.shiogane-trial-progress{display:grid;grid-template-columns:1fr 1fr;gap:.3rem .55rem;align-items:center;
+  border-top:1px solid #755141;padding-top:.35rem;color:#f1ce91;font-size:.85rem;font-weight:750}
+.shiogane-trial-progress [role="status"]:nth-child(2){text-align:right}
+.shiogane-trial-progress button,.shiogane-trial-progress .shiogane-trial-result{grid-column:1/-1}
+.shiogane-trial-progress button{background:#6c3532;border-color:#ca965a}
+.shiogane-trial-progress [hidden]{display:none!important}
+
+#rpgSubView.shiogane-trial-active #subViewMeta,
+#rpgSubView.shiogane-trial-active .soft-guide[data-guide="center"]{display:none!important}
+.shiogane-trial-top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
+.shiogane-trial-top .shiogane-trial-back{font-size:.82rem;padding-inline:.65rem}
+
+.shiogane-trial-machine{position:relative;width:min(100%,29rem);min-width:0;margin:auto}
+.shiogane-trial-machine .shiogane-trial-canvas{width:100%}
+#shioganeTrialReels{position:absolute;z-index:1;pointer-events:none;contain:layout paint}
+.shiogane-trial [hidden]{display:none!important}
+.shiogane-trial-fine{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.05rem .4rem;align-items:center;
+  padding:.2rem .55rem .4rem;background:#382126;border:1px solid #775345;border-radius:9px;font-size:.83rem}
+.shiogane-trial-fine label{font-weight:750}
+.shiogane-trial-fine output{color:#ffe2a6;font-weight:800;font-variant-numeric:tabular-nums}
+.shiogane-trial-fine input{box-sizing:border-box;display:block;grid-column:1/-1;width:100%;height:44px;min-width:0;margin:0;
+  accent-color:#e8bc77;touch-action:pan-y;cursor:pointer}
+.shiogane-trial-fine p{grid-column:1/-1;color:#dfc8b6;font-size:.73rem}
