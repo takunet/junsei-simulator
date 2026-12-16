@@ -259,3 +259,20 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Test homes and the shoreline under ordinary mobile input
         run: node scripts/home-first-actions.cjs
+
+  shoreline-visibility:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node src/build.js
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Test station sightline, restoration and reduced motion
+        run: |
+          node scripts/onomichi-roof-smoke.cjs
+          ROOF_WIDTH=320 ROOF_REDUCED=1 node scripts/onomichi-roof-smoke.cjs
