@@ -2,7 +2,7 @@ name: Isolated Junsei short facility resource observations
 on:
   push:
     branches: [dot/junsei-ffc23bb-short-resource-probe]
-    paths: [.dot-short-memory-probe]
+    paths: [.dot-short-memory-probe, ".github/workflows/dot-junsei-short-resource.yml"]
 permissions:
   contents: read
 concurrency:
@@ -27,7 +27,7 @@ jobs:
           set -euo pipefail
           test "$(git hash-object index.html)" = e404ba8c0996a2a4fe48922b0939a7d38dd0079b
           echo "adc1417a384fac0317355da9c7be5d5cda712b5dc169822fe4a734cbdd99c20a  scripts/memory-probe/short-facility-memory.cjs" | sha256sum -c -
-          node scripts/memory-probe/check-short-memory.cjs
+          node scripts/memory-probe/check-short-memory.cjs index.html
           node scripts/memory-probe/short-facility-memory.cjs --html index.html --verify-inputs
       - run: npm install --no-save --no-package-lock playwright@1.62.1
       - run: npx --no-install playwright install --with-deps chromium
