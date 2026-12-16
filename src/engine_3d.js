@@ -1813,12 +1813,16 @@
           const wz = nx * sy + ny * cy;
           state.heading = Math.atan2(wx, wz);
           state.onArrive = null;
-          state.walking = true;
           const sprintMult = state.sprinting ? 1.52 : 1.0;
-          state.walkPhase += dt * sprintMult;
           const spd = 7.6 * sprintMult * dt;
-          state.junX = Math.max(-11.5, Math.min(11.5, state.junX + wx * spd));
-          state.junZ = Math.max(-10.5, Math.min(11.5, state.junZ + wz * spd));
+          const startX=state.junX, startZ=state.junZ;
+          state.junX = Math.max(-11.5, Math.min(11.5, startX + wx * spd));
+          state.junZ = Math.max(-10.5, Math.min(11.5, startZ + wz * spd));
+          // A held direction is not a footstep when we meet the shore.
+          // When sliding along the edge, count only that actual travel.
+          const covered=Math.hypot(state.junX-startX,state.junZ-startZ);
+          state.walking=covered>1e-5;
+          if(state.walking)state.walkPhase+=covered/7.6;
           state.targetX = state.junX; state.targetZ = state.junZ;
         } else {
           // Priority 2: Click/Tap-to-walk / Auto-dash to target building
