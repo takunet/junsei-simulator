@@ -24,6 +24,37 @@
     { id: 'locUniv',     icon: '🏫', label: '大学',         x: -2.8, z:  9.2, w: 4.2, h: 3.6, d: 2.8, body: [0.94, 0.90, 0.82], roof: [0.42, 0.48, 0.90], neon: [0.58, 0.66, 1.00] },
   ];
 
+  // On-foot collision for the Halows shop only. The entrance prompt sits
+  // on the street, not inside the building; scripted travel still owns it.
+  const halowsBody=BUILDINGS.find(b=>b.id==='locHalows'), walkRadius=.24;
+  const halowsWalk={
+    left:halowsBody.x-halowsBody.w*.5-walkRadius,right:halowsBody.x+halowsBody.w*.5+walkRadius,
+    front:halowsBody.z-halowsBody.d*.5-walkRadius,back:halowsBody.z+halowsBody.d*.5+walkRadius
+  };
+  function avoidHalowsOnFoot(x,z,nx,nz) {
+    const {left,right,front,back}=halowsWalk;
+    if(Math.max(x,nx)<=left||Math.min(x,nx)>=right||Math.max(z,nz)<=front||Math.min(z,nz)>=back)return null;
+    // If steering interrupts an existing scripted warp from inside the
+    // footprint, don't eject or trap the walker. Let them walk out.
+    if(x>left&&x<right&&z>front&&z<back)return null;
+    const dx=nx-x,dz=nz-z,wallX=dx>0?left:right,wallZ=dz>0?front:back;
+    const x0=dx?(wallX-x)/dx:-Infinity,x1=dx?((dx>0?right:left)-x)/dx:Infinity;
+    const z0=dz?(wallZ-z)/dz:-Infinity,z1=dz?((dz>0?back:front)-z)/dz:Infinity;
+    const hit=Math.max(0,x0,z0);
+    if(hit>=Math.min(1,x1,z1))return null;
+    const skin=.0001;
+    // Retain the tangent. If this same step clears the end of that face,
+    // also use the remaining normal motion. No large-frame tunneling.
+    if(x0>z0||(x0===z0&&Math.abs(dz)>Math.abs(dx))){
+      const end=dz>0?back:front;
+      const remaining=dz&&(nz-end)*dz>0?(nz-end)/dz:0;
+      return [wallX-Math.sign(dx)*skin+dx*remaining,nz];
+    }
+    const end=dx>0?right:left;
+    const remaining=dx&&(nx-end)*dx>0?(nx-end)/dx:0;
+    return [nx,wallZ-Math.sign(dz)*skin+dz*remaining];
+  }
+
   // The title keeps its original sunset key. In town the sun moves across
   // the street; at night the cooler key leaves room for warm entrance lights.
   const TITLE_KEY = [0.48, 0.84, 0.36];
@@ -2048,24 +2079,44 @@
           const sprintMult = state.sprinting ? 1.52 : 1.0;
           const spd = 7.6 * sprintMult * dt;
           const startX=state.junX, startZ=state.junZ;
-          state.junX = Math.max(-11.5, Math.min(11.5, startX + wx * spd));
-          state.junZ = Math.max(-10.5, Math.min(11.5, startZ + wz * spd));
+          const nxWorld=Math.max(-11.5,Math.min(11.5,startX+wx*spd));
+          const nzWorld=Math.max(-10.5,Math.min(11.5,startZ+wz*spd));
+          const slide=mode==='town'?avoidHalowsOnFoot(startX,startZ,nxWorld,nzWorld):null;
+          state.junX=slide?slide[0]:nxWorld;
+          state.junZ=slide?slide[1]:nzWorld;
           // A held direction is not a footstep when we meet the shore.
           // When sliding along the edge, count only that actual travel.
           const covered=Math.hypot(state.junX-startX,state.junZ-startZ);
           state.walking=covered>1e-5;
-          if(state.walking)state.walkPhase+=covered/7.6;
+          if(state.walking){
+            if(slide)state.heading=Math.atan2(state.junX-startX,state.junZ-startZ);
+            state.walkPhase+=covered/7.6;
+          }
           state.targetX = state.junX; state.targetZ = state.junZ;
         } else {
           // Priority 2: Click/Tap-to-walk / Auto-dash to target building
           const dx = state.targetX - state.junX, dz = state.targetZ - state.junZ;
           const dist = Math.hypot(dx, dz);
           if (dist > 0.2) {
-            state.heading = Math.atan2(dx, dz);
-            state.walking = true;
-            state.walkPhase += dt;
             const r = Math.min(1, (9.8 * dt) / dist);
-            state.junX += dx * r; state.junZ += dz * r;
+            const x=state.junX,z=state.junZ,nx=x+dx*r,nz=z+dz*r;
+            const slide=mode==='town'&&!state.onArrive?avoidHalowsOnFoot(x,z,nx,nz):null;
+            if(slide){
+              state.junX=slide[0];state.junZ=slide[1];
+              const covered=Math.hypot(state.junX-x,state.junZ-z);
+              state.walking=covered>1e-5;
+              if(state.walking){
+                state.heading=Math.atan2(state.junX-x,state.junZ-z);
+                state.walkPhase+=covered/9.8;
+              }else{
+                state.targetX=state.junX;state.targetZ=state.junZ;
+              }
+            }else{
+              state.heading=Math.atan2(dx,dz);
+              state.walking=true;
+              state.walkPhase+=dt;
+              state.junX=nx;state.junZ=nz;
+            }
           } else {
             state.walking = false;
             state.onArrive?.();
