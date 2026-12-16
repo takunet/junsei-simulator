@@ -1,0 +1,42 @@
+name: Compare Junsei avatar hood in the actual game
+on:
+  push:
+    branches: [dot/junsei-avatar-visual-check-20261216]
+    paths: [".dot-avatar-visual-check"]
+permissions:
+  contents: read
+jobs:
+  compare-avatar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify the two pinned standalone game versions
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4774e72ca9181746bad8810c12e901c4a1d43b4a
+          cp index.html "$RUNNER_TEMP/avatar-base.html"
+          echo "3b135b7ad6070f786afa225a430d9cbf811f13b1f8e06557373a8004aefa2e79  .dot-avatar-visual-check" | sha256sum --check -
+          git apply --check .dot-avatar-visual-check
+          git apply .dot-avatar-visual-check
+          node scripts/avatar-mesh.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 76b8c47831bd23c271102dbf0ffcaeea868f2141
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Compare ordinary avatar and outfit controls at the same view
+        run: |
+          node scripts/dot-capture-avatar-ab.cjs --base "$RUNNER_TEMP/avatar-base.html" --base-blob 4774e72ca9181746bad8810c12e901c4a1d43b4a --candidate index.html --candidate-blob 76b8c47831bd23c271102dbf0ffcaeea868f2141 --output "$RUNNER_TEMP/junsei-avatar-ab"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-game-avatar-before-after
+          path: ${{ runner.temp }}/junsei-avatar-ab/
+          if-no-files-found: warn
+          retention-days: 14
