@@ -1,0 +1,32 @@
+name: Verify returning home from the contextual Junsei wardrobe
+on:
+  push:
+    branches: [dot/junsei-wardrobe-return-ui-proof-20261216]
+    paths: [.dot-wardrobe-return.patch]
+permissions:
+  contents: read
+jobs:
+  wardrobe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build the exact home-return candidate
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = ee875f2aa5506dd4acbcb1c7f078cbf94b532638
+          echo "be890408b2609f8484424a9c723084266a0ad7c4dfe02454461655298d55f929  .dot-wardrobe-return.patch" | sha256sum --check -
+          git apply --check .dot-wardrobe-return.patch
+          git apply .dot-wardrobe-return.patch
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = b67037f44daa2433cb9dea5c40a49020c4238273
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1 pngjs@7.0.0
+      - run: npx --no-install playwright install --only-shell chromium
+      - name: Return, cancel and preserve save, wardrobe, camera and Story
+        run: WARDROBE_RETURN_HTML=index.html node scripts/dot-home-wardrobe-return.cjs
