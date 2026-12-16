@@ -1,0 +1,25 @@
+{
+  "release": "ffc23bbfeb56a6b4cad355023f9b243bd3366966",
+  "blob": "e404ba8c0996a2a4fe48922b0939a7d38dd0079b",
+  "file": "/workspace/scratch/4984088a8017/junsei-face-preview-room-integrated/index.html",
+  "size": 22097905,
+  "sha256": "f8dbf3f285f3a5d5b27310eca3bc1958b26f3baa67ef66a58c12301c2e06dfff",
+  "view": {
+    "width": 390,
+    "height": 844
+  },
+  "dprs": [
+    1,
+    2
+  ],
+  "rounds": 3,
+  "scenario": "fish-town-market-town",
+  "diagnosticProbe": true,
+  "closeMs": [
+    0,
+    2000,
+    15000
+  ],
+  "isolation": "one fresh offline Chromium/profile per DPR",
+  "browser": "not started"
+}

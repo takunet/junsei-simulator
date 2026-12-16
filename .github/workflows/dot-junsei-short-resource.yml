@@ -1,0 +1,52 @@
+name: Isolated Junsei short facility resource observations
+on:
+  push:
+    branches: [dot/junsei-ffc23bb-short-resource-probe]
+    paths: [.dot-short-memory-probe]
+permissions:
+  contents: read
+concurrency:
+  group: junsei-isolated-short-resource
+  cancel-in-progress: false
+jobs:
+  memory:
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [probe, stock, audio]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate the exact offline graphics build and apparatus
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = e404ba8c0996a2a4fe48922b0939a7d38dd0079b
+          echo "adc1417a384fac0317355da9c7be5d5cda712b5dc169822fe4a734cbdd99c20a  scripts/memory-probe/short-facility-memory.cjs" | sha256sum -c -
+          node scripts/memory-probe/check-short-memory.cjs
+          node scripts/memory-probe/short-facility-memory.cjs --html index.html --verify-inputs
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Observe normal visit and exit paths in disposable profiles
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          set -eu
+          case "$KIND" in
+            probe) set -- ;;
+            stock) set -- --stock ;;
+            audio) set -- --audio --dpr 1 ;;
+            *) exit 2 ;;
+          esac
+          node scripts/memory-probe/short-facility-memory.cjs --html index.html --output "$RUNNER_TEMP/junsei-short-probe" "$@"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-short-resource-${{ matrix.kind }}
+          path: ${{ runner.temp }}/junsei-short-probe/
+          if-no-files-found: warn
+          retention-days: 14
