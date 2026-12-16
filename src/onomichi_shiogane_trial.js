@@ -86,29 +86,21 @@
       <section class="shiogane-trial" id="shioganeTrialPanel" aria-labelledby="shioganeTrialHeading">
         <header class="shiogane-trial-head">
           <div class="shiogane-trial-top">
-            <span class="shiogane-trial-kicker">無料の試遊</span>
+            <span class="shiogane-trial-kicker">無料<span class="shiogane-trial-desktop">の試遊</span></span>
+            <h2 id="shioganeTrialHeading" tabindex="-1">潮鋼タワー<span class="shiogane-trial-desktop">（お試し）</span></h2>
             <button type="button" class="shiogane-trial-back" id="shioganeTrialBack">ゲーム選択へ戻る</button>
           </div>
-          <h2 id="shioganeTrialHeading" tabindex="-1">潮鋼タワー（お試し）</h2>
-          <p id="shioganeTrialHelp">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
+          <p class="shiogane-trial-desktop" aria-hidden="true">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
         </header>
         <div class="shiogane-trial-machine">
           <canvas class="shiogane-trial-canvas" id="shioganeTrialCanvas" width="1" height="1"
             role="img" aria-label="潮鋼タワーの盤面。押し板が往復し、積もったメダルの塔を手前へ押します。" aria-describedby="shioganeTrialHelp"></canvas>
           <div id="shioganeTrialReels" hidden></div>
         </div>
-        <p id="shioganeTrialCheckerStatus" aria-live="polite" role="status" hidden></p>
-        <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
-          <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
-          <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
-          <button type="button" id="shioganeTrialChallenge" hidden></button>
-          <p id="shioganeTrialStageResult" class="shiogane-trial-result" role="status" hidden></p>
-          <p id="shioganeTrialRise" class="shiogane-trial-result" hidden></p>
-        </div>
         <div class="shiogane-trial-meters" aria-label="試遊メダル">
-          <span>投入できる残り <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
-          <span>回収した試遊メダル <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
-          <span id="shioganeTrialTowerMeter" hidden>うち塔から <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
+          <span><span class="shiogane-trial-desktop">投入できる残り</span><span class="shiogane-trial-mobile" aria-hidden="true">投入残り</span> <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
+          <span><span class="shiogane-trial-desktop">回収した試遊メダル</span><span class="shiogane-trial-mobile" aria-hidden="true">回収</span> <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
+          <span id="shioganeTrialTowerMeter" hidden><span class="shiogane-trial-desktop">うち塔から</span><span class="shiogane-trial-mobile shiogane-trial-tower-label" aria-hidden="true">塔</span> <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
         </div>
         <div id="shioganeTrialAim" class="shiogane-trial-aim" role="group" aria-label="メダルを入れる位置">
           <button type="button" data-lane="left" aria-pressed="false">左</button>
@@ -119,11 +111,26 @@
           <label for="shioganeTrialAimFine">狙いの微調整</label>
           <output id="shioganeTrialAimValue" for="shioganeTrialAimFine">中央</output>
           <input type="range" id="shioganeTrialAimFine" value="0" step="0.001" min="${-limit}" max="${limit}" aria-valuetext="中央" aria-describedby="shioganeTrialAimHint">
-          <p id="shioganeTrialAimHint">左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
+          <p class="shiogane-trial-desktop" id="shioganeTrialAimHint">左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
         </div>
         <button type="button" class="shiogane-trial-primary" id="shioganeTrialInsert">メダルを1枚投入</button>
         <p id="shioganeTrialStatus" class="shiogane-trial-status" role="status" aria-live="polite">中央を選択中です。</p>
-        <p class="shiogane-trial-note">手前の中央受け口に落ちた分だけ回収。左右の脇に落ちた分は回収されません。持ち帰りや交換はできず、ゲーム内の時間も進みません。</p>
+        <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
+          <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
+          <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
+          <button type="button" id="shioganeTrialChallenge" hidden></button>
+          <p id="shioganeTrialStageResult" class="shiogane-trial-result" role="status" hidden></p>
+          <p id="shioganeTrialRise" class="shiogane-trial-result" hidden></p>
+        </div>
+        <p id="shioganeTrialCheckerStatus" aria-live="polite" role="status" hidden></p>
+        <details class="shiogane-trial-help">
+          <summary>遊び方と回収のルール</summary>
+          <div>
+            <p id="shioganeTrialHelp">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
+            <p>左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
+            <p class="shiogane-trial-note">手前の中央受け口に落ちた分だけ回収。左右の脇に落ちた分は回収されません。持ち帰りや交換はできず、ゲーム内の時間も進みません。</p>
+          </div>
+        </details>
       </section>`;
     const panel=host.querySelector('#shioganeTrialPanel'),canvas=panel.querySelector('#shioganeTrialCanvas');
     const activeCtx=canvas.getContext('2d'),aim=panel.querySelector('#shioganeTrialAim');
