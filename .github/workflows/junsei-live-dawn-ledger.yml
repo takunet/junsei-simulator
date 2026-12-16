@@ -1,0 +1,31 @@
+name: Verify published Junsei dawn ledger
+on:
+  push:
+    branches: [dot/junsei-dawn-live-20261216]
+    paths: [.dot-dawn-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the exact served HTML and the real wallet ledger
+        run: |
+          set -euo pipefail
+          ref="$(cat .dot-dawn-live)"
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]]
+          export JUNSEI_PAGES_URL="https://takunet.github.io/junsei-simulator/?v=$ref"
+          for x in $(seq 1 18); do
+            if curl -fsSL --max-time 25 "$JUNSEI_PAGES_URL&gate=$x" -o "$RUNNER_TEMP/junsei-live.html" && [ "$(git hash-object "$RUNNER_TEMP/junsei-live.html")" = 83bf8120f062048efcbc7f52c80a5d44342229ad ]; then break; fi
+            sleep 10
+          done
+          test "$(git hash-object "$RUNNER_TEMP/junsei-live.html")" = 83bf8120f062048efcbc7f52c80a5d44342229ad
+          node scripts/junsei-live-dawn-ledger.cjs
