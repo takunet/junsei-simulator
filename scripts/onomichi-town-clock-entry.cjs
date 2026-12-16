@@ -4,8 +4,8 @@ const html=process.env.TOWN_CLOCK_HTML||path.join(__dirname,'../index.html');
 (async()=>{
  const b=await chromium.launch();
  try{
-  for(const mode of ['free','story']){
-   const ctx=await b.newContext({offline:true,viewport:{width:390,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+  for(const [mode,width] of [['free',390],['free',320],['story',390]]){
+   const ctx=await b.newContext({offline:true,viewport:{width,height:844},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
    try{
     const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(14000);
     await ctx.route('http://localhost/**',r=>r.fulfill({path:html,contentType:'text/html; charset=utf-8'}));
@@ -17,6 +17,7 @@ const html=process.env.TOWN_CLOCK_HTML||path.join(__dirname,'../index.html');
     const prev=await state();assert.equal(prev.mode,mode);await tap('navWarpBtn');
     if(mode==='story'){
      assert.equal(await q('navTownWaitBtn').count(),0);
+     assert.equal(await q('navTownWaitDuration').count(),0);
      assert.match(await q('navSkipBtn').innerText(),/4時間/);
      assert.equal((await state()).minutes,undefined);
     }else{
@@ -31,10 +32,37 @@ const html=process.env.TOWN_CLOCK_HTML||path.join(__dirname,'../index.html');
      if(await p.locator('#rpgSubView.open').count())await tap('subViewBackBtn');
      assert.match(await q('rpgDayBadge').innerText(),/09:15/);
      assert.deepEqual(await state(),now);
+     await tap('navWarpBtn');
+     const pick=q('navTownWaitDuration');
+     assert.deepEqual(await pick.locator('option').allTextContents(),['15分','30分','60分']);
+     assert.equal(await pick.inputValue(),'15');
+     const rect=await pick.evaluate(n=>{
+       const a=n.getBoundingClientRect(),b=document.getElementById('navTownWaitBtn').getBoundingClientRect();
+       return {left:a.left,right:b.right,bottom:Math.max(a.bottom,b.bottom),heights:[a.height,b.height],window:[innerWidth,innerHeight]};
+     });
+     assert.ok(rect.left>=0&&rect.right<=rect.window[0]&&rect.bottom<=rect.window[1],JSON.stringify(rect));
+     assert.ok(rect.heights.every(h=>h>=44),JSON.stringify(rect));
+     await pick.selectOption('30');assert.equal(await q('navTownWaitBtn').innerText(),'30分待つ');
+     await tap('navTownWaitBtn');assert.match(await q('rpgDayBadge').innerText(),/09:45/);
+     await tap('navWarpBtn');await pick.selectOption('60');
+     await tap('navTownWaitBtn');assert.match(await q('rpgDayBadge').innerText(),/10:45/);
+     const exact=await state();
+     assert.deepEqual({...exact,minutes:prev.minutes},prev);
+     // An ordinary player can reach 12:45 by two more 60-minute waits.
+     for (const label of ['11:45','12:45']) {
+      await tap('navWarpBtn');await tap('navTownWaitBtn');
+      assert.match(await q('rpgDayBadge').innerText(),new RegExp(label));
+     }
+     await tap('navWarpBtn');
+     assert.equal(await pick.inputValue(),'60');
+     assert.equal(await q('navTownWaitBtn').innerText(),'15分待つ');
+     await tap('navTownWaitBtn');
+     assert.match(await q('rpgDayBadge').innerText(),/13:00/);
+     assert.equal((await state()).slot,1);
     }
     assert.deepEqual(errors,[]);
    }finally{await ctx.close();}
   }
-  console.log('TOWN_CLOCK_ENTRY_OK 390px clock, 15-minute wait, reload, slot/cash/cabinet isolation and Story');
+  console.log('TOWN_CLOCK_ENTRY_OK 320/390px clock, 15/30/60-minute waits, first boundary, reload and Story isolation');
  }finally{await b.close();}
 })().catch(e=>{console.error(e);process.exitCode=1});
