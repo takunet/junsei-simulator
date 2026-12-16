@@ -1,0 +1,31 @@
+name: Verify published Junsei Halows price layout
+on:
+  push:
+    branches: [dot/junsei-halows-live-20261216]
+    paths: [.dot-halows-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the exact served HTML and the real Halows item price layout
+        run: |
+          set -euo pipefail
+          ref="$(cat .dot-halows-live)"
+          [[ "$ref" =~ ^[0-9a-f]{40}$ ]]
+          export JUNSEI_PAGES_URL="https://takunet.github.io/junsei-simulator/?v=$ref"
+          for x in $(seq 1 18); do
+            if curl -fsSL --max-time 25 "$JUNSEI_PAGES_URL&gate=$x" -o "$RUNNER_TEMP/junsei-live.html" && [ "$(git hash-object "$RUNNER_TEMP/junsei-live.html")" = ac79915003c6cabffde8eb33c0f9180b28fff474 ]; then break; fi
+            sleep 10
+          done
+          test "$(git hash-object "$RUNNER_TEMP/junsei-live.html")" = ac79915003c6cabffde8eb33c0f9180b28fff474
+          node scripts/junsei-live-halows-price-layout.cjs
