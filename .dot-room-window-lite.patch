@@ -1,0 +1,66 @@
+diff --git a/src/onomichi_apartment.js b/src/onomichi_apartment.js
+index fb00a42..e5512ef 100644
+--- a/src/onomichi_apartment.js
++++ b/src/onomichi_apartment.js
+@@ -807,7 +807,8 @@
+     uniform vec3 eye,sky,sun,sundir;
+     uniform float time,daylight,lamp,rain;
+     float hash(vec2 v){return fract(sin(dot(v,vec2(14.853,79.223)))*1789.257);}
+-    uniform vec4 uRoom;uniform float uModern,uMorningFloor;
++    uniform vec4 uRoom;uniform float uModern;
++    uniform vec2 uMorningFloor; // Beam strength, sash open (0 or 1).
+ 
+     // Project the light back toward the actual sill and sash of the six-mat
+     // room. This does not alter any geometry, or produce a shadow map.
+@@ -817,7 +818,7 @@
+       float light=(1.-smoothstep(1.12,1.25,abs(pane.x)))*
+         smoothstep(.31,.44,pane.y)*(1.-smoothstep(1.84,1.99,pane.y));
+       float rails=smoothstep(.023,.065,abs(pane.x))*smoothstep(.021,.061,abs(pane.y-1.25));
+-      return light*mix(.25,1.,max(rails,step(1.5,uMorningFloor)));
++      return light*mix(.25,1.,max(rails,uMorningFloor.y));
+     }
+     float morningContacts(vec2 p){
+       // The wood frame ends near these edges. Fade into the mat rather
+@@ -879,9 +880,9 @@
+         float floorBeam=beam*max(0.,n.y)*(1.-rain)*daylight*bars;
+         // Only the top of the original tatami receives this detail. No
+         // change to walls, furniture materials, the exterior, or the quay.
+-        if(uMorningFloor>.5&&m==2.&&n.y>.95&&pos.y>-.005&&pos.y<.022&&
++        if(uMorningFloor.x>0.&&m==2.&&n.y>.95&&pos.y>-.005&&pos.y<.022&&
+           abs(pos.x)<1.83&&abs(pos.z)<1.83){
+-          floorBeam+=throughMorningWindow(pos)*daylight*.49;
++          floorBeam+=throughMorningWindow(pos)*daylight*uMorningFloor.x;
+           contact=morningContacts(pos.xz);
+         }
+         float warm=lamp*max(0.,dot(n,normalize(vec3(.07,2.2,.3)-pos)))/
+@@ -1195,7 +1196,7 @@
+         gl.uniform3fv(uniforms.sun,p.warm);gl.uniform3fv(uniforms.sundir,norm(p.sun));
+         gl.uniform1f(uniforms.time,time);gl.uniform1f(uniforms.daylight,p.day);
+         gl.uniform1f(uniforms.lamp,lamp?1:0);gl.uniform1f(uniforms.rain,rain?1:0);
+-        gl.uniform1f(uniforms.uMorningFloor,morningFloor?(windowOpen?2:1):0);
++        gl.uniform2f(uniforms.uMorningFloor,morningFloor,windowOpen?1:0);
+         draw(...meshes.shore);if(slot>2)draw(...meshes.night);
+         draw(...meshes.fixed);
+         if(!windowOpen)draw(...meshes.window);
+@@ -1267,6 +1268,11 @@
+     return mode==='free'&&(!property||property.id==='original')&&!preview&&!view&&slot===0&&weatherKey==='clear';
+   }
+ 
++  function morningFloorBeamStrength(mode,property,preview,outside,slot,weatherKey,reduced) {
++    if(!originalMorningFloor(mode,property,preview,outside,slot,weatherKey))return 0;
++    return reduced?.49:.62;
++  }
++
+   function mount(host,{read,onAction,snapshot,property,preview=false,onExit}={}) {
+     if(!host||typeof read!=='function')return null;
+     const doc=host.ownerDocument;
+@@ -1531,8 +1537,8 @@
+       const s=scene(),slot=s.rpg.timeSlot,sky=readSky(s),rain=sky?.weather==='雨',lamp=state.lamp??slot>2;
+       const mode=window.__JUN_CORE?.mode;
+       const wx=mode==='free'?sky?.weatherKey:null;
+-      const morningFloor=originalMorningFloor(mode,property,preview,state.view,slot,wx);
+       const chill=useFast.matches || s.settings?.flashLevel==='mild';
++      const morningFloor=morningFloorBeamStrength(mode,property,preview,state.view,slot,wx,chill);
+       const aspect=w/h;
+       const focus=home?[home.cx,.55,home.cz]:[-.08,.56,.72], yaw=state.yaw, pitch=state.pitch;
+       let dist=(home?max(7.62,home.d*1.31,home.w*1.41):8.9)+1.47*max(0,1/aspect-1);

@@ -1,0 +1,57 @@
+name: Test lighter Junsei room window light over matched room views
+on:
+  push:
+    branches: [dot/junsei-room-window-lite-20261216]
+    paths: [.dot-room-window-lite]
+permissions:
+  contents: read
+jobs:
+  lab:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [images, perf, negative]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 34
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Pin production A, earlier window/reflectance C and new light-only E
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin cbac5fea7ce8e2353333f8eb7aca837a03004b6f
+          git worktree add --detach "$RUNNER_TEMP/lab-old" cbac5fea7ce8e2353333f8eb7aca837a03004b6f
+          git worktree add --detach "$RUNNER_TEMP/lab-lite" cbac5fea7ce8e2353333f8eb7aca837a03004b6f
+          echo "c71d7aebae3bd58914ee451e9711b30a494ae1a6a281da566a2eab979ad29164  .dot-room-window-lite.patch" | sha256sum -c -
+          git -C "$RUNNER_TEMP/lab-old" apply "$GITHUB_WORKSPACE/.dot-room-material-experiment"
+          node scripts/dot-build-material-lab.cjs "$RUNNER_TEMP/lab-old" "$RUNNER_TEMP/previous-work"
+          git -C "$RUNNER_TEMP/lab-lite" apply "$GITHUB_WORKSPACE/.dot-room-window-lite.patch"
+          node scripts/dot-build-window-lite.cjs "$RUNNER_TEMP/lab-lite" "$RUNNER_TEMP/window-variants" "$RUNNER_TEMP/previous-work"
+          test "$(git hash-object "$RUNNER_TEMP/window-variants/A.html")" = ee875f2aa5506dd4acbcb1c7f078cbf94b532638
+          test "$(git hash-object "$RUNNER_TEMP/window-variants/C.html")" = 674e1b31bf1d2d7e5cfd60394722e8ce8a377187
+          test "$(git hash-object "$RUNNER_TEMP/window-variants/E.html")" = 78dc27b23e0edb133a627b75d281af93b5bd7e0b
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify native views and perform sequential forward/reverse measurements
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -euo pipefail
+          d="$RUNNER_TEMP/window-variants"
+          test -n "$(fc-list :lang=ja family)"
+          if [ "$MODE" = perf ]; then
+            node scripts/dot-window-lite-hosted.cjs --variants "$d" --output "$RUNNER_TEMP/window-results/forward" --mode perf --order A,C,E
+            node scripts/dot-window-lite-hosted.cjs --variants "$d" --output "$RUNNER_TEMP/window-results/reverse" --mode perf --order E,C,A
+          else
+            node scripts/dot-window-lite-hosted.cjs --variants "$d" --output "$RUNNER_TEMP/window-results/$MODE" --mode "$MODE"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-window-lite-${{ matrix.mode }}
+          path: ${{ runner.temp }}/window-results/
+          if-no-files-found: warn
+          retention-days: 14
