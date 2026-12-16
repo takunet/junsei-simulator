@@ -68,6 +68,7 @@ jobs:
           node scripts/free-life-smoke.cjs
           node scripts/onomichi-phone-tools.cjs
           node scripts/shore-fishing-smoke.cjs
+          node scripts/town-shore-boundary.cjs
 
   cabinet-presentation:
     runs-on: ubuntu-latest
@@ -104,6 +105,8 @@ jobs:
         run: CABINET_BASE="$RUNNER_TEMP/cabinet-base.html" CABINET_NO_GL=1 node scripts/cabinet-show-smoke.cjs
       - name: Verify cast motion and exact reduction in Canvas2D
         run: node scripts/cabinet-cast-motion.cjs
+      - name: Verify mouth aperture throughout the actual embedded speech
+        run: node scripts/cabinet-voice-motion.cjs
 
   annual-life:
     runs-on: ubuntu-latest

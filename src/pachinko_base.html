@@ -5504,7 +5504,8 @@
       try {
         painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,tier:a.tier,beat:a.beat,
           progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
-          motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice})!==false;
+          motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice,
+          mouth:motion.reduced?0:(pachiStoryVoice?.mouth?.(a.actor)||0)})!==false;
       } catch (_) { pachiCastDisabled=true; }
       finally { c.restore(); }
     }

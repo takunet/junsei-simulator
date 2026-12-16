@@ -239,7 +239,7 @@
     const anticipation=working?Math.sin(Math.PI*smooth(time/197)):0;
     const applying=working?smooth((time-12)/92)*(1-smooth((time-295)/181)):0;
     const react=listener?smooth(time/153)*(1-smooth((time-279)/155))*.69:0;
-    const mouth=!listener&&opt.voice?smooth(time/30)*(1-smooth((time-465)/115))*(.22+.78*Math.abs(Math.sin(time*.021+p.idx))):0;
+    const mouth=listener?0:clamp(num(opt.mouth));
     return {blink, breath:drawBreath, reach:applying, wind:anticipation, react,
       look:(listener?-1:1)*(seek-.42)*(p.idx===2?.74:1),mouth};
   }
@@ -460,8 +460,10 @@
     const style=opt.variant==='slot'?1:0;
     const statedTime=num(opt.beatElapsed,-1);
     const time=clamp(statedTime>=0?statedTime:(progress-({intro:0,story:.26,impact:.43,settle:.46}[phase]))*durations[level-1],0,1500);
-    const shot={reduced,local:phase,time,progress,level,motion:opt.motion,voice:opt.voice,gimmick:opt.gimmick};
-    const actorMove=actAt(actor,shot),otherMove=other?actAt(other,shot,true):null;
+    const aperture=opt.reduced===true?0:clamp(num(opt.mouth));
+    const shot={reduced,local:phase,time,progress,level,motion:opt.motion,mouth:aperture,gimmick:opt.gimmick};
+    const actorMove=reduced&&aperture>.015?{blink:0,breath:0,reach:0,wind:0,react:0,look:0,mouth:aperture}:actAt(actor,shot);
+    const otherMove=other?actAt(other,shot,true):null;
     const working=!reduced&&(phase==='impact'||(phase==='story'||phase==='settle')&&opt.gimmick);
     const breadth=isDuo?(level>=3?.55:.52):(isPanoramic?.64:.64);
     const boundary=w*breadth, strip=Math.max(3,Math.min(11,h*.059));
@@ -557,7 +559,7 @@
     // event change so a line or result can never inherit a previous frame.
     const bucket=quiet?0:Math.floor(Math.max(0,beat>=0?beat:p*1200)/30);
     const key=[opt.actor,opt.opponent,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
-      opt.gimmick,quiet,bucket,w,h,pixelsW,pixelsH,photo?.naturalWidth||0].join('|');
+      opt.gimmick,quiet,bucket,opt.reduced===true?0:Math.round(clamp(num(opt.mouth))*13),w,h,pixelsW,pixelsH,photo?.naturalWidth||0].join('|');
     if(pass.key!==key){
       const {buffer,context}=pass;
       if(buffer.width!==pixelsW||buffer.height!==pixelsH){buffer.width=pixelsW;buffer.height=pixelsH;}
