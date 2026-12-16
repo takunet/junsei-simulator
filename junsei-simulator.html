@@ -34297,12 +34297,13 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     if(!deps||!host||typeof onBack!=='function')return null;
     const {provider,view,combined}=deps,doc=host.ownerDocument,win=doc.defaultView;
     const session='shiogane-trial-'+(++nextVisit);
-    let engine,initial,limit,points=POINTS;
+    let engine,initial,limit,points=POINTS,physicalTick=null;
     try{
       engine=provider.create({session});
       if(!['tick','insert','inspect','drain','close','progress','startStage'].every(fn=>typeof engine?.[fn]==='function'))throw Error('unsupported trial engine');
       initial=viewProgress(engine.progress());
       const board=engine.inspect();
+      if(combined&&Number.isSafeInteger(board?.tick)&&board.tick>=0)physicalTick=board.tick;
       limit=aimLimit({...provider.core.geometry,...board?.geometry});
       const holeX=side=>board?.checkers?.find(h=>h.side===side)?.x;
       const lx=holeX('left'),rx=holeX('right');
@@ -34388,6 +34389,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     const choices=Array.from(aim.querySelectorAll('button[data-lane]'));
     let closed=false,drawingFailed=false,selected='center',selectedX=0,left=provider.trialTokens,collected=0,towerCollected=0,serial=0,reelResult='';
     let lastNow=null,lastPaint=null,cool=0,screen=null,screenKey='',paintNeeded=true,renderState=null;
+    let shownCollected=0,shownTowerCollected=0,recoveryThrough=null;
     const queue=[],seen=new Set(),calledDraws=new Set();
     let progress=initial;
     const say=s=>{if(message.textContent!==s)message.textContent=s;};
@@ -34395,12 +34397,19 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     const keyText=()=>selected?WORDS[selected]+'を選択中です。':aimText(selectedX,limit)+'を狙います。';
     function refresh(){
       const canUse=left-queue.length>0&&!drawingFailed&&progress.canFeed;
-      const available=String(Math.max(0,left-queue.length)),done=String(collected);
+      const available=String(Math.max(0,left-queue.length));
       if(remainEl.value!==available)remainEl.value=available;
-      if(catchesEl.value!==done)catchesEl.value=done;
-      if(towerCollected>0){towerMeter.hidden=false;if(towerEl.value!==String(towerCollected))towerEl.value=String(towerCollected);}
+      if(!combined)showRecovery();
       const disabled=String(!canUse||queue.length>=MAX_QUEUE);
       if(add.getAttribute('aria-disabled')!==disabled)add.setAttribute('aria-disabled',disabled);
+    }
+    function showRecovery(){
+      if(shownCollected!==collected){
+        shownCollected=collected;catchesEl.value=String(shownCollected);
+      }
+      if(shownTowerCollected!==towerCollected){
+        shownTowerCollected=towerCollected;towerMeter.hidden=false;towerEl.value=String(shownTowerCollected);
+      }
     }
     function display(next){
       if(!next)throw Error('invalid trial progress');
@@ -34499,6 +34508,9 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         seen.add(event.key);
         collected+=amount;
         if(event.source==='tower')towerCollected+=amount;
+        // Credits are authoritative now. Bind only their display to the frame
+        // endpoint (the provider can drain several fixed steps at once).
+        if(combined)recoveryThrough=physicalTick??Infinity;
       }
     }
     function consumeReels(reduced,dt){
@@ -34562,8 +34574,12 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       if(!paintNeeded&&lastPaint!==null&&now-lastPaint<(reduced?36:15))return;
       if(!renderState)renderState=engine.inspect();
       activeCtx.setTransform(width/w,0,0,height/h,0,0);
-      if(combined)screen.draw(activeCtx,renderState,{reduced,reel:reels?.snapshot?.(),flap:flap?.sample(renderState,{reducedMotion:reduced})});
-      else screen.draw(activeCtx,renderState,{reduced});
+      if(combined){
+        const painted=screen.draw(activeCtx,renderState,{reduced,reel:reels?.snapshot?.(),flap:flap?.sample(renderState,{reducedMotion:reduced})});
+        if(recoveryThrough!==null&&Number.isSafeInteger(renderState?.tick)&&renderState.tick>=recoveryThrough&&Number.isFinite(painted?.drawn)){
+          recoveryThrough=null;showRecovery();
+        }
+      }else screen.draw(activeCtx,renderState,{reduced});
       paintNeeded=false;lastPaint=now;
     }
     function frame(now){
@@ -34581,7 +34597,10 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
           }else say('今は投入できません。少し待ってからお試しください。');
           refresh();
         }
-        if(dt>0)engine.tick(dt);
+        if(dt>0){
+          const advanced=engine.tick(dt);
+          if(combined&&physicalTick!==null)physicalTick=Number.isSafeInteger(advanced)&&advanced>=0?physicalTick+advanced:null;
+        }
         consume(engine.drain());consumeReels(reduced,dt);display(viewProgress(engine.progress()));
         // Do not build the observation on a frame that will not render.
         renderState=null;draw(now,reduced);
@@ -34594,7 +34613,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       try{reels?.dispose?.();}catch(_){}reels=null;
       try{flap?.dispose?.();}catch(_){}flap=null;reelFacts.clear();supplyCues.length=0;
       try{engine.close(session);}catch(_){}
-      renderState=null;screen=null;host.replaceChildren();
+      renderState=null;screen=null;recoveryThrough=null;host.replaceChildren();
     }
     display(initial);
     focus.focus({preventScroll:true});
