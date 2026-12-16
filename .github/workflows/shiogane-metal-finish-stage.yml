@@ -1,4 +1,4 @@
-name: Prepare exact metal finish candidate
+name: Prepare exact cached-metal candidate
 on:
   push:
     branches: [dot/shiogane-medal-finish-stage]
@@ -10,27 +10,30 @@ jobs:
     timeout-minutes: 9
     env:
       BASE_SHA: 2e4f3f91d395a3d65df5ee711531797bae889580
-      BUNDLE_SHA: 984109f042d3bded462c0b4bd710dc69ec2323ff
+      RELEASE_PARENT: 0fea9e3c4d250851383b5164336ed3565a8c8c57
+      BUNDLE_SHA: bbd8d502733de0ce1dc5f5379239d07a0147ac33
       RELEASE_REF: refs/heads/dot/shiogane-medal-finish-release
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 3
+          fetch-depth: 5
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Build exact single-file offline versions
+      - name: Verify the exact two offline bundles
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          git merge-base --is-ancestor "$BASE_SHA" HEAD
           node src/build.js
           node scripts/verify.js
           cmp index.html junsei-simulator.html
           test "$(git hash-object index.html)" = "$BUNDLE_SHA"
-      - name: Prepare review branch without temporary workflow
+      - name: Replace only the draft review branch through fast-forward
         run: |
           set -euo pipefail
+          git fetch --no-tags origin "$RELEASE_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$RELEASE_PARENT"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git rm -- .github/workflows/shiogane-metal-finish-stage.yml
@@ -41,7 +44,7 @@ jobs:
           printf '%s\n' "$files" | grep -Fx 'src/shiogane/same-width/render/onomichi_tower_medal_art.js'
           test "$(git rev-parse "$newtree:index.html")" = "$BUNDLE_SHA"
           test "$(git rev-parse "$newtree:junsei-simulator.html")" = "$BUNDLE_SHA"
-          commit=$(printf '%s\n' 'Restore distinct gold and silver medal surfaces' | git commit-tree "$newtree" -p "$BASE_SHA")
+          commit=$(printf '%s\n' 'Preserve visible metal layers while accelerating dense horizontal pieces' | git commit-tree "$newtree" -p "$RELEASE_PARENT")
           git push origin "$commit:$RELEASE_REF"
           test "$(git ls-remote origin "$RELEASE_REF" | cut -f1)" = "$commit"
-          echo "METAL_CANDIDATE_READY commit=$commit blob=$BUNDLE_SHA"
+          echo "METAL_CACHE_CANDIDATE_READY commit=$commit blob=$BUNDLE_SHA"
