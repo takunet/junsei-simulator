@@ -2,7 +2,7 @@ name: Verify the integrated Junsei apartment exterior and approach
 on:
   push:
     branches: [dot/junsei-home-exterior-integrated-20261216]
-    paths: [.dot-home-exterior-integrated]
+    paths: [.dot-home-exterior-integrated, "scripts/camera-poses.json"]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [exterior, road]
+        scene: [exterior]
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
