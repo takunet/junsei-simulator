@@ -1,0 +1,46 @@
+diff --git a/src/engine_3d.js b/src/engine_3d.js
+index 627a6f2..d039691 100644
+--- a/src/engine_3d.js
++++ b/src/engine_3d.js
+@@ -451,6 +451,41 @@
+       }
+       c.restore();
+     }
++    // Local pavement repairs on the home-to-station walk. Paint before
++    // road markings and drain covers so nothing changes their silhouettes.
++    // An asymmetric saw cut, sealed seam and coarser new aggregate read
++    // as one layer of asphalt, not as a speed bump or collectable.
++    function resurfaced(x,z,length,width,yaw,seed) {
++      c.save();c.translate(x,z);c.rotate(yaw);
++      const outline=[[-.5,-.34],[-.46,-.49],[-.15,-.47],[.24,-.5],[.45,-.45],[.5,-.25],
++        [.485,.29],[.41,.48],[.13,.45],[-.31,.49],[-.49,.4]];
++      c.beginPath();
++      outline.forEach(([u,v],i)=>{
++        const px=u*length,pz=v*width;
++        if(i)c.lineTo(px,pz);else c.moveTo(px,pz);
++      });
++      c.closePath();
++      c.lineJoin='round';
++      c.lineWidth=.082;c.strokeStyle='#aaa39538';c.stroke();
++      c.lineWidth=.044;c.strokeStyle='#232932c7';c.stroke();
++      const bed=c.createLinearGradient(-length*.38,-width*.5,length*.42,width*.5);
++      for(const [at,col] of [[0,'#40454c'],[.27,'#494d53'],[.58,'#454a51'],[1,'#4c5055']])
++        bed.addColorStop(at,col);
++      c.fillStyle=bed;c.fill();
++      c.clip();
++      const grain=paintRng(seed);
++      for(const col of ['#a29d8b48','#181c2860']){
++        c.beginPath();
++        for(let i=0;i<68;i++){
++          const gx=(grain()-.5)*length,gz=(grain()-.5)*width;
++          c.rect(gx,gz,.020+grain()*.061,.018+grain()*.038);
++        }
++        c.fillStyle=col;c.fill();
++      }
++      c.restore();
++    }
++    resurfaced(-5.90,2.11,2.51,.65,.045,2549);
++    resurfaced(.80,-4.91,1.64,.85,Math.PI*.5+.043,8281);
+     const chalk='#e2dfd5';
+     for(const side of [-1,1]){
+       for(let i=3.9;i<16;i+=2){
