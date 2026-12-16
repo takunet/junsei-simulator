@@ -71,7 +71,8 @@
       &&e.day>0&&e.day<=day&&shops[e.id].slots.includes(e.slot)).slice(0,12).map(e=>({
       id:e.id,day:e.day,slot:e.slot,earned:int(e.earned,0,6000),grade:int(e.grade,0,3)
     }));
-    return {core,hub,save,rpg,record,day,slot};
+    const nowLabel=window.__JUN_TOWN_CLOCK?.read(save)?.label??CLOCK[slot];
+    return {core,hub,save,rpg,record,day,slot,nowLabel};
   }
   const isPast=(c,b)=>b&&point(b.day,b.slot)<point(c.day,c.slot);
   function options(c,id) {
@@ -273,7 +274,7 @@
         if(view==='done')title='勤務の精算';
         const h=node('h2',title,heading+'font-size:20px;');h.tabIndex=-1;h.dataset.careerHeading='';
         const hero=panel();hero.append(node('span','ONOMICHI  /  FREE LIFE',chip+'background:#29474e;color:#dbf4e8;'),h);
-        if(!c.error)hero.append(node('p','DAY '+c.day+'　'+CLOCK[c.slot]+'／ 体力 '+c.rpg.hp+' ／ 財布 '+yen(c.save.walletYen),notes));
+        if(!c.error)hero.append(node('p','DAY '+c.day+'　'+c.nowLabel+'／ 体力 '+c.rpg.hp+' ／ 財布 '+yen(c.save.walletYen),notes));
         const status=node('p',feedback,notes+'color:#e8d5ab;');status.setAttribute('role','status');
         status.hidden=!feedback;
         hero.append(status);top.append(hero);
@@ -325,7 +326,7 @@
             if(b&&!isPast(c,b)){
               const canWork=due&&c.record.lastDay!==c.day&&Number(c.rpg.hp)>job.hp;
               card.append(headline('予約：'+shops[b.id].name+' ／ '+shiftText(b)),
-                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'今 '+CLOCK[c.slot]+' ／ 予約 '+shiftText(b)+'。予約は同時に1件です。',notes));
+                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'今 '+c.nowLabel+' ／ 予約 '+shiftText(b)+'。予約は同時に1件です。',notes));
               if(b.id===shop&&b.day===c.day&&b.slot>c.slot){
                 card.append(button(CLOCK[b.slot]+' の勤務まで待つ',()=>waitForShift(b),true,false,'wait-shift'));
                 card.append(node('p','街の出来事や新しい便り、待ち合わせの時間には一度止まります。',notes));
