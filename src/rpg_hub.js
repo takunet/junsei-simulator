@@ -56,6 +56,7 @@
 
   let core = null;
   let activeSubCleanup = null;
+  let activeSubReturn = null;
   let subViewReturnFocus = null;
   let toastTimer = null;
 
@@ -1268,14 +1269,18 @@
     });
   }
 
-  function openSubView(title, renderFn, cleanupFn = null) {
+  function openSubView(title, renderFn, cleanupFn = null, navigation = null) {
     const view = document.getElementById('rpgSubView');
     const titleEl = document.getElementById('subViewTitle');
     const metaEl = document.getElementById('subViewMeta');
     const bodyEl = document.getElementById('subViewBody');
     const wasOpen = !!(view && view.classList.contains('open'));
     const returnFocus = wasOpen ? subViewReturnFocus : document.activeElement;
-    closeSubView(false);
+    // An in-room wardrobe and its parent room are a single browser-history
+    // entry. The rest of the facility navigation keeps its existing behavior.
+    const backAction = typeof navigation?.returnTo === 'function' ? navigation.returnTo : null;
+    const retainEntry = wasOpen && Boolean(activeSubReturn || backAction);
+    closeSubView(false, retainEntry);
     const s = core.getSave();
 
     // Auto-select custom game typography per scene!
@@ -1301,7 +1306,10 @@
     bodyEl.scrollTop = 0;
     subViewReturnFocus = returnFocus && returnFocus !== document.body ? returnFocus : null;
     activeSubCleanup = cleanupFn;
-    if (!wasOpen) {
+    activeSubReturn = backAction;
+    const backBtn = document.getElementById('subViewBackBtn');
+    if (backBtn) backBtn.textContent = backAction ? navigation.backLabel : '← 街へ戻る';
+    if (!wasOpen || (retainEntry && !history.state?.junSub)) {
       try { history.pushState({ junSub: true }, ''); } catch (_) {}
     }
 
@@ -1315,6 +1323,9 @@
         const eventModal = document.getElementById('rpgEventModal');
         if (eventModal && eventModal.classList.contains('open')) return;
         event.preventDefault();
+        // A contextual return opens its parent immediately. Do not let the
+        // window shortcut handle the same Escape and close the parent again.
+        if (activeSubReturn) event.stopPropagation();
         closeSubView();
       });
       view.dataset.keyboardDismissBound = 'true';
@@ -1340,7 +1351,12 @@
     core.sfx.playSceneBgm(slot >= 2 ? 'town_night' : 'town_day');
   }
 
-  function closeSubView(restoreFocus = true) {
+  function closeSubView(restoreFocus = true, retainEntry = false) {
+    if (restoreFocus && activeSubReturn) {
+      activeSubReturn();
+      return;
+    }
+    activeSubReturn = null;
     if (typeof activeSubCleanup === 'function') {
       try { activeSubCleanup(); } catch (_) {}
       activeSubCleanup = null;
@@ -1349,7 +1365,7 @@
     if (view) view.classList.remove('open');
     const returnFocus = subViewReturnFocus;
     subViewReturnFocus = null;
-    try { if (history.state && history.state.junSub) history.replaceState(null, ''); } catch (_) {}
+    try { if (!retainEntry && history.state?.junSub) history.replaceState(null, ''); } catch (_) {}
     renderHub();
     syncTownBgm();
     if (restoreFocus && returnFocus && returnFocus.isConnected && !returnFocus.disabled) {
@@ -1951,8 +1967,8 @@
     },()=>{live=false;cancelAnimationFrame(frame)});
   }
 
-  function openHomeView(fromPrologue = false) {
-    let apartment, roomView;
+  function openHomeView(fromPrologue = false, resume = null) {
+    let apartment, roomView = resume?.roomView;
     const home=freeLife()?window.__JUN_HOUSING?.current(core.getSave()):null;
     const property=home?.id!=='original'?home:null;
     openSubView(property ? '自宅 ｜ '+property.title : '坂の上の自宅 ｜ 六畳一間', (body, refreshMeta) => {
@@ -1962,7 +1978,7 @@
           apartment.dispose();
           apartment = null;
         }
-        const quickOpen = body.querySelector('.apt-quick')?.open;
+        const quickOpen = body.querySelector('.apt-quick')?.open ?? resume?.quickOpen;
         const s = core.getSave();
         const rpg = ensureRpgState(s);
         const slot = TIME_SLOTS[rpg.timeSlot];
@@ -2042,9 +2058,16 @@
         body.querySelector('#leaveRoomToTownBtn').addEventListener('click', () => {
           travelTo('🗺️', '尾道駅前', () => closeSubView());
         });
-        body.querySelector('#homeWardrobeBtn').addEventListener('click', () => {
-          if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio();
-        });
+        const openRoomWardrobe = focus => {
+          if (!freeLife()) {
+            window.__JUN_AVATAR?.openAvatarStudio();
+            return;
+          }
+          const previous = { roomView: apartment?.snapshot() ?? roomView, quickOpen: body.querySelector('.apt-quick')?.open,
+            scroll: body.scrollTop, focus };
+          window.__JUN_AVATAR?.openAvatarStudio(null, () => openHomeView(fromPrologue, previous));
+        };
+        body.querySelector('#homeWardrobeBtn').addEventListener('click', () => openRoomWardrobe('#homeWardrobeBtn'));
         body.querySelector('#launchRoyaleBtn').addEventListener('click', () => {
           closeSubView();
           if (window.__JUN_LIFE) window.__JUN_LIFE.openDopaRoyale();
@@ -2098,13 +2121,14 @@
         });
 
         const direct = {
-          rest:'stayBrokeSleepBtn', next:'sleepNextDayBtn', dress:'homeWardrobeBtn',
+          rest:'stayBrokeSleepBtn', next:'sleepNextDayBtn',
           mirror:'mirrorTrainBtn', town:'leaveRoomToTownBtn', ramen:'ramenSleepBtn', royale:'launchRoyaleBtn'
         };
         apartment = window.__JUN_APARTMENT?.mount(body.querySelector('.apt-host'), {
           read:core.getSave, snapshot:roomView, property:property || undefined,
           onAction(action) {
-            if (Object.hasOwn(direct, action)) body.querySelector('#' + direct[action])?.click();
+            if (action === 'dress') openRoomWardrobe('[data-apt-action="dress"]');
+            else if (Object.hasOwn(direct, action)) body.querySelector('#' + direct[action])?.click();
             else if (action === 'phone') window.__JUN_PORT?.open('contacts');
             else if (action === 'kitchen' || action === 'room') window.__JUN_PORT?.open(action);
           }
@@ -2112,8 +2136,10 @@
         if (apartment) body.querySelector('.apt-quick').open = quickOpen ?? true;
       };
       render();
-      // The subview is visible now: discard the scroll position of the bedtime controls.
-      body.scrollTop = 0;
+      // Ordinary arrival starts at the top; from the wardrobe resume at the
+      // same object and camera, with the prior WebGL renderer already disposed.
+      body.scrollTop = resume?.scroll ?? 0;
+      if (resume?.focus) body.querySelector(resume.focus)?.focus({ preventScroll: true });
     }, () => {
       apartment?.dispose();
       apartment = null;
@@ -2642,7 +2668,8 @@
     }
 
     document.getElementById('subViewBackBtn').addEventListener('click', () => {
-      if (history.state && history.state.junSub) history.back();
+      if (activeSubReturn) closeSubView();
+      else if (history.state && history.state.junSub) history.back();
       else closeSubView();
     });
     if (!window.__JUN_POP_BOUND) {

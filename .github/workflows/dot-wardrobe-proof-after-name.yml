@@ -1,0 +1,38 @@
+name: Verify and assemble the wardrobe same-room return on current release sequence
+on:
+  push:
+    branches: [dot/junsei-wardrobe-proof-after-name]
+    paths: [.dot-wardrobe-proof-after-name]
+permissions:
+  contents: write
+jobs:
+  exact-proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 441587d2ad876f557340325559aefee528759139
+          node scripts/wardrobe-return-static.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 964b5390fbffcf5859dc975daebf347e291a1191
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1 pngjs@7.0.0
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node scripts/dot-wardrobe-return-browser.cjs
+      - name: Save exact candidate HTML on the test branch only
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = dot/junsei-wardrobe-proof-after-name
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html
+          git diff --cached --quiet && exit 0
+          git commit -m 'Assemble exact same-room wardrobe HTML'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
