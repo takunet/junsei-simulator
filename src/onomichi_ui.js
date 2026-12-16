@@ -190,6 +190,9 @@
         app('Kitchen', 'kitchen', '台所', () => port.open('kitchen'));
         app('Room', 'home', '部屋', () => port.open('room'));
       }
+      if (core.mode==='free' && window.__JUN_HOUSING?.open) {
+        app('Housing','home','住まい',()=>window.__JUN_HOUSING.open());
+      }
       app('Finance', 'bank', '返済・金融', () => byId('navFinanceBtn').click());
       app('Diary', 'log', '日記', () => byId('navDiaryBtn').click());
       function panel(trigger, title, fill) {

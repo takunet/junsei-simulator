@@ -38,7 +38,12 @@ const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
 const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
 const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
 const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
+const housingJs = optionalSource('onomichi_housing.js');
+const furnitureJs = optionalSource('onomichi_furniture.js');
+const furnitureCss = optionalSource('onomichi_furniture.css');
 const lifeCalendarJs = optionalSource('onomichi_calendar.js');
+const kitchenJs=optionalSource('onomichi_recipes.js');
+const kitchenCss=optionalSource('onomichi_recipes.css');
 const portDaysJs = fs.readFileSync(path.join(SRC, 'port_days.js'), 'utf8');
 const portUiJs = fs.readFileSync(path.join(SRC, 'onomichi_ui.js'), 'utf8');
 
@@ -54,7 +59,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${apartmentCss}\n${marketCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${kitchenCss}\n${furnitureCss}\n${apartmentCss}\n${marketCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
@@ -237,6 +242,11 @@ const rpgMarkup = `
           <div class="loc-title">スーパー ハローズ</div>
           <div class="loc-desc">半額シール攻防ほか</div>
         </button>
+        <button class="loc-card" id="locFurniture" hidden style="display:none">
+          <div class="loc-head"><span class="loc-ico" aria-hidden="true">椅</span><span class="loc-tag open">自由生活</span></div>
+          <div class="loc-title">家具と中古品の店</div>
+          <div class="loc-desc">購入・中古・持ち物の配置</div>
+        </button>
         <button class="loc-card loc-univ" id="locUniv">
           <div class="loc-head"><span class="loc-ico">🏫</span><span class="loc-tag open">単位38/50</span></div>
           <div class="loc-title">大学キャンパス</div>
@@ -345,6 +355,7 @@ const bridgeSnippet = `
     getSave: () => saveData,
     setSave: (s) => { saveData = s; ledgerBaseline = Number(s?.walletYen); },
     persist: (showToastFlag = false) => persistSave(showToastFlag),
+    persistHousingReplacement,
     getSaveSlots: () => getManualSaveSlots(),
     saveToSlot: (slotId) => saveToSlot(slotId),
     loadFromSlot: (slotId) => loadFromSlot(slotId),
@@ -411,7 +422,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${portDaysJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${portDaysJs}\n\n${housingJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));

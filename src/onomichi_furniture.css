@@ -1,0 +1,44 @@
+/* Local furniture workshop; the original Story furniture/forms stay untouched. */
+.furn-ui {--furn-wall:#151e1d;--furn-edge:#647367;--furn-ink:#f6ead3;--furn-brass:#e3bd84;max-width:1080px;margin-inline:auto;color:var(--furn-ink)}
+.furn-ui header {background:linear-gradient(118deg,#263a32,#192320);border:1px solid var(--furn-edge);padding:12px;border-radius:9px;display:grid;gap:2px}
+.furn-ui header small {font:800 10px/1.25 system-ui,sans-serif;letter-spacing:.1em;color:#c7bb91}
+.furn-ui header h2,.furn-ui header p,.furn-ui h3,.furn-ui p {margin:0}
+.furn-ui header h2 {color:#f6ddab;font:700 24px/1.2 Georgia,"Yu Mincho",serif;margin-top:2px}
+.furn-ui header p,.furn-ui p {font-size:12px;line-height:1.48;color:#dddac9}
+.furn-tabs,.furn-controls,.furn-pager {display:flex;gap:5px;flex-wrap:wrap;margin-block:7px;align-items:center}
+.furn-ui button,.furn-tabs button,.furn-ui input,.furn-ui select {box-sizing:border-box;border:1px solid #7b887b;border-radius:5px;color:#f6ead3;background:#293b35;
+  font:700 12px/1.42 system-ui,sans-serif;min-height:44px;padding:6px 9px}
+.furn-ui button,.furn-tabs button {cursor:pointer}
+.furn-ui button:hover:not(:disabled),.furn-tabs button:hover:not(:disabled){background:#35483f}
+.furn-ui button[aria-pressed=true] {background:#665238;border-color:#f0d199;color:#fff5de}
+.furn-ui button:disabled {opacity:.51;cursor:not-allowed}
+.furn-ui :focus-visible,.furn-tabs button:focus-visible {outline:2px solid #ffd593;outline-offset:2px}
+.furn-ui input,.furn-ui select {display:block;width:100%;min-width:0;height:44px}
+.furn-ui input::placeholder {color:#bac1b4}
+.furn-filters {display:grid;grid-template-columns:minmax(0,1fr) minmax(90px, .58fr);gap:7px;margin-bottom:8px}
+.furn-filters label {min-width:0;font-size:11px;color:#e8d4a7}
+.furn-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,143px),1fr));gap:7px}
+.furn-card {display:grid;grid-template-rows:auto 1fr auto;min-width:0;padding:6px 7px;background:linear-gradient(150deg,#283a32,#172321);
+  border:1px solid #56685b;border-radius:8px;gap:5px}
+.furn-card .furn-art {display:block;width:100%;height:97px;border:1px solid #4c5b4f;background:linear-gradient(135deg,#445a4e,#212c2a);border-radius:5px}
+.furn-card-copy {min-width:0}
+.furn-card-copy small {font-size:10px;color:#d6c6a5;overflow-wrap:anywhere}
+.furn-card h3 {font-size:13px;margin:2px 0;color:#fff1cd;overflow-wrap:anywhere}
+.furn-card p {font-size:10.8px}
+.furn-card button {width:100%;background:#3b4435}
+.furn-quote {padding:12px;background:#3e392a;border:1px solid #c4a975;border-radius:7px;margin:0 0 10px}
+.furn-quote h3,.furn-ui>div>h3 {margin:0 0 5px;font-size:14px;color:#f7ddaa}
+.furn-quote p {margin:4px 0}
+#furn-confirm,#furn-place {background:#695631;border-color:#dfbf7d}
+#furn-status:not(:empty) {display:block;padding:6px 8px;color:#dcefeb;border-radius:5px;background:#20332f;margin:7px 0}
+#furn-status:empty {margin:0}
+.furn-pager {justify-content:space-between}
+.furn-arrange {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.82fr);gap:9px}
+#furn-plan {width:100%;height:auto;display:block;touch-action:manipulation;border:1px solid #67796f;background:#192a28;border-radius:7px;cursor:crosshair}
+.furn-legend {padding:4px 4px 7px}
+.furn-stock {display:flex;flex-wrap:wrap;gap:4px;margin:7px 0}
+.furn-stock button {text-align:left;max-width:100%}
+.furn-stock button>small {color:#d2c5a8;display:block;font-size:10px}
+.furn-selected {display:grid;grid-template-columns:66px 1fr;align-items:center;gap:5px;margin-block:6px}
+.furn-selected svg {width:65px;height:61px;border:1px solid #637569;background:#243630;border-radius:5px}
+@media (max-width:560px){.furn-arrange{grid-template-columns:1fr}.furn-arrange>#furn-plan{max-width:460px}}
