@@ -45,7 +45,7 @@ for(let d of [17,58,311,361,364,365,366,730,945]){
 }
 assert.deepEqual([...kinds].sort(),['clear','cloudy','drizzle','fog','rain','thunder']);
 assert.ok(wetByMonth[5]+wetByMonth[6]>wetByMonth[11]+wetByMonth[0],'the game has a wetter early summer than winter');
-assert.equal(festivals.size,5);
+assert.deepEqual([...festivals].sort(),['autumn-leaves','channel-fireworks','first-ferry','sakura','summer-lanterns','winter-hours']);
 assert.equal(event(1).id,'first-ferry');
 assert.equal(event(3).id,'first-ferry');
 assert.equal(event(4),null);
@@ -68,4 +68,4 @@ try{
   assert.equal(forecast(890,7).length,7);
 }finally{Math.random=random;Date.now=wall}
 
-console.log('ONOMICHI_CALENDAR_OK 730 deterministic weather days, six conditions, five recurring scenes, 60 story days unaltered');
+console.log('ONOMICHI_CALENDAR_OK 730 deterministic weather days, six conditions, six recurring scenes, 60 story days unaltered');
