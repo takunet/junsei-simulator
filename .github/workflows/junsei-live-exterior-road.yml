@@ -1,0 +1,26 @@
+name: Verify published Junsei apartment exterior and road
+on:
+  push:
+    branches: [dot/junsei-exterior-road-live-20261216]
+    paths: [.dot-exterior-road-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify home exit, town WebGL, Halows visit and return on Pages
+        run: SHOTS="$RUNNER_TEMP/live-apartment-shots" node scripts/junsei-live-exterior-road.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junsei-live-exterior-road
+          path: ${{ runner.temp }}/live-apartment-shots
+          retention-days: 14
