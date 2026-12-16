@@ -34,7 +34,7 @@
     const active=!!(a&&phases.has(a.phase)&&typeof a.towerId==='string'&&a.towerId.length);
     const shutter=active&&f(a.shutter)?clamp(a.shutter,0,1):0;
     const halfGap=op.width*.5*shutter;
-    return {h,x:op.x,z:op.z,width:op.width,depth:op.depth,shutter,
+    return {h,x:op.x,z:op.z,width:op.width,depth:op.depth,shutter,armed:scene.liftSafetyHold===true,
       gap:[op.x-halfGap,op.x+halfGap],phase:active?a.phase:'closed',
       towerId:active?a.towerId:null,rowClock:active?courseProgress(a):null,rowPhase:active?a.rowPhase:null,
       yaw:active&&f(a.yaw)?a.yaw:null,rows:active&&Number.isInteger(a.raised)?a.raised:null,
@@ -90,7 +90,7 @@
     }
     p.line([[x0,Y+.006,z1],[x1,Y+.006,z1]],'#d7b77f9e',1.05);
     // Recessed amber indicators only. No flashing or synthetic material.
-    const lit=g.phase==='rise'&&shutter>.90,warm=reflectedWarmth(g,reduced);
+    const lit=g.armed||g.phase==='rise'&&shutter>.90,warm=g.armed&&g.phase!=='rise'?.31:reflectedWarmth(g,reduced);
     for(const sign of [-1,1]){
       const left=x+sign*(g.width*.5+.006)-.003;
       p.bed(left,left+.006,z0+.03,z0+.071,Y+.003,lit?'#caa273':'#554135');
@@ -106,6 +106,38 @@
         'rgba(231,172,102,'+warm.toFixed(3)+')',.61);
     }
   }
+  function sweepPose(scene,deck,carriageFront){
+    const a=scene?.liftSweep;
+    if(a?.active!==true||!['clearing','returning'].includes(a.mode)||!deck)return null;
+    const {x,z,halfWidth,y0,y1}=a;
+    if(![x,z,halfWidth,y0,y1,deck.mainHalf,deck.mainBack,deck.mainLip,deck.mainY].every(f)||
+      halfWidth<.03||halfWidth>.50||y1-y0<.015||y1-y0>.20||Math.abs(y0-deck.mainY)>.02||
+      x-halfWidth< -deck.mainHalf||x+halfWidth>deck.mainHalf||z<=deck.mainBack||z>=deck.mainLip)return null;
+    // Paint the face at the authoritative Z, and a fine cap behind it.
+    // In the close approach that cap cannot project through the moving sheet.
+    const rear=Math.max(z-.008,f(carriageFront)?Math.min(z,carriageFront+.001):z-.008);
+    for(const h of scene.checkers||[]){
+      if(![h?.x,h?.z,h?.width,h?.depth].every(f)||h.width<=0||h.depth<=0)continue;
+      if(x+halfWidth>h.x-h.width*.5&&x-halfWidth<h.x+h.width*.5&&
+        z>=h.z-h.depth*.5&&rear<=h.z+h.depth*.5)return null;
+    }
+    return {left:x-halfWidth,right:x+halfWidth,z,rear,y0,y1,mode:a.mode};
+  }
+  function drawSweep(p,s){
+    if(!s)return;
+    const {left:l,right:r,z,rear,y0,y1}=s;
+    const lip=Math.min(.024,(y1-y0)*.28);
+    // A small aperture wiper, not another full-width pusher or a shutter.
+    // It never travels in X or overlays the top of a tower.
+    p.front(l,r,z,y0,y1,['#403233','#7e6349','#483737','#251c22'],'#32242a');
+    p.front(l+.004,r-.004,z,y1-lip,y1,['#cfaa70','#a07852'],'#8a683f');
+    if(rear<z-.0005)p.bed(l,r,rear,z,y1,['#8e6950','#d6b37d'],'#513829');
+    p.line([[l+.008,y1-.001,z],[r-.008,y1-.001,z]],'#ecd2a497',.76);
+    p.line([[l+.007,y0+.010,z],[r-.007,y0+.010,z]],'#31222ab0',.66);
+    for(const x of [l+.031,r-.031]){
+      p.line([[x-.006,y1-lip-.009,z],[x+.006,y1-lip-.005,z]],'#d5b28195',.72);
+    }
+  }
   function clipUnder(c,p,g,draw){
     if(!g||g.shutter<=0||typeof draw!=='function')return 0;
     const {h,gap}=g,Y=h.y+.008;
@@ -115,7 +147,7 @@
       c.clip();return draw();
     }finally{c.restore();}
   }
-  const api=Object.freeze({intake,belongs,parts,drawDeck,clipUnder,reflectedWarmth});
+  const api=Object.freeze({intake,belongs,parts,drawDeck,clipUnder,reflectedWarmth,sweepPose,drawSweep});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.__JUN_SHIOGANE_FLOOR_LIFT_VIEW=api;
 })(globalThis);

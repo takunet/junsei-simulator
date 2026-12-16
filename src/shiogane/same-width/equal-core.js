@@ -9,11 +9,12 @@
   const COVER=Object.freeze({frontZ:2.324,visibleHalf:.72,roofY:.50});
   const LIFT=Object.freeze({x:0,z:3.08,width:.398,depth:.398,clearance:.221});
   const GUIDE=Object.freeze({y:.415,center:2.46,slope:.23,halfDepth:.107,backZ:2.353,frontZ:2.478,halfWidth:.675,bounce:.06});
+  const LIFT_SWEEP=Object.freeze({x:0,rearZ:2.904,frontZ:3.345,halfWidth:.215,y0:0,y1:.105,depth:.008,steps:155,resetSteps:42});
   const F=Object.freeze({carriageY:.30,carriageDepth:.576,chassisDepth:1.94,carriageHalf:.72,carriageHome:2.612,carriageForward:2.900,
     carriageCover:COVER,coverFrontZ:COVER.frontZ,maxExposedDepth:.576,minExposedDepth:.288,
     fixedStripper:Object.freeze({xHalf:.72,z:2.324,baseY:.30,topY:.365}),
     mainY:0,mainBack:.34,mainLip:3.78,mainHalf:.72,receiveY:-.64,end:4.81,
-    visibleFallDepth:.13,liftAperture:LIFT,
+    visibleFallDepth:.13,liftAperture:LIFT,liftSweep:LIFT_SWEEP,
     passiveGuide:GUIDE,entryY:.76,entryZ:2.46,entryHalf:.668,orbEntryHalf:.608,mouthX:.44,period:2.35});
   const CELL=.104,GRID_X=30,GRID_Z=52;
   const stages=['checker-air','checker-received','shaft','entry','carrier','upper-air','main','lower-air','outlet'];
@@ -40,7 +41,7 @@
       cancelledMedals:0,cancelledOrbs:0,completedBatches:0,cancelledBatches:0,blockedTicks:0,pendingMedals:0,pendingOrbs:0};
     const sources={initial:0,inserted:0},lanes={left:0,center:0,right:0};
     let frame=0,credit=0,phase=((phaseOffset%1)+1)%1,carriageZ=faceAt(phase),velocity=0,closed=false;
-    let nextFeedTick=0,supplyUsed=false;
+    let nextFeedTick=0,supplyUsed=false,sweepStep=null,motorTicks=0,liftSafetyHold=false;
     let turn=0,contacts=0,travel=0,next=0,transfers=0,shaftCount=0;
     const forceLinks=[],seenLinks=new Set(),towerContacts=new Map(),peaks={lowerDirect:0,lowerChain:0,pairImpulse:0,
       projectedPairOffset:0,stationaryPlaneCorrection:0,maxResidualBelowPlane:0,deepOcclusionCorrections:0};
@@ -406,6 +407,26 @@
         fixedImpactFraction:best.t,verticalBeforeImpact:incoming,ceilingY:best.y});
       return true;
     }
+    // Signed one-sided collision against the real low lift clearance blade.
+    // Bounds come from cabinet geometry; never teleports or credits bodies.
+    function setLiftSafetyHold(active){liftSafetyHold=active===true;}
+    function setLiftSweep(oldZ,z){
+      const q=F.liftSweep,d=z-oldZ;
+      if(!Number.isFinite(oldZ)||!Number.isFinite(z)||oldZ<q.rearZ-1e-8||z>q.frontZ+1e-8||d<0||d>.009)return false;
+      sweepStep={...q,oldZ,z,vz:d/H};return true;
+    }
+    function clearanceContact(p,oldZ){
+      const q=sweepStep;
+      if(!q||p.towerBase||p.stage!=='main'&&p.stage!=='upper-air'||p.y-radiusY(p)>q.y1||
+        p.y+radiusY(p)<q.y0)return;
+      const x=Math.max(0,Math.abs(p.x-q.x)-q.halfWidth);
+      if(x>=R)return;
+      const rr=Math.sqrt(R*R-x*x),prior=q.oldZ+rr,target=q.z+rr;
+      if(oldZ<prior-.005||p.z>=target||p.vz>q.vz+.015)return;
+      wake(p,'lift-clearance-blade');
+      p.z=target;p.vz=Math.max(p.vz,q.vz*.92);
+      if(!p.sweptOnce){p.sweptOnce=true;record('lift-clearance-contact',p,{support:'physical-blade',speed:q.vz});}
+    }
     function move(p,oldFace,reversal){
       if(p.stage==='checker-air'){dropChecker(p);return;}
       if(p.stage==='checker-received')return;
@@ -765,11 +786,11 @@
       towerContacts.clear();
       checkerBefore=catcher?new Map(coins.filter(p=>p.stage==='main').map(p=>[p.key,{x:p.x,z:p.z,stage:p.stage}])):null;
       const old=carriageZ,prev=velocity;
-      if(motor)phase=(phaseOffset+frame*H/F.period)%1;
+      if(motor&&!liftSafetyHold){motorTicks++;phase=(phaseOffset+motorTicks*H/F.period)%1;}
       carriageZ=faceAt(phase);velocity=(carriageZ-old)/H;
       const reversal=sign(prev)!==0&&sign(velocity)!==0&&sign(prev)!==sign(velocity);
       if(reversal)turn++;
-      for(const p of coins)if(p.stage!=='outlet')move(p,old,reversal);
+      for(const p of coins)if(p.stage!=='outlet'){const before=p.z;move(p,old,reversal);clearanceContact(p,before);}
       if(coins.length>1)contactPairs();
       for(const p of coins){
         const w=p.stage==='carrier'||p.stage==='entry'?F.carriageHalf:F.mainHalf;
@@ -785,14 +806,14 @@
       // original independent bridge. Its actual impulses are applied to
       // free bodies once. Tower support then observes, never reapplies, them.
       if(orbLayer){
-        orbLayer.advance({coins,carriageZ,oldCarriageZ:old,velocity,tick:frame});
+        orbLayer.advance({coins,carriageZ,oldCarriageZ:old,velocity,tick:frame,sweep:sweepStep});
         events.push(...orbLayer.drain());
       }
       updateTowers(); // release after contact; never move a free body in the same fixed step twice
       for(let i=coins.length-1;i>=0;i--)
         if(coins[i].stage==='outlet'||coins[i].stage==='checker-received')coins.splice(i,1);
-      checkerBefore=null;
-      releaseFeed(); // Spawn at exact aperture coordinates after existing bodies finish this tick.
+      checkerBefore=null;sweepStep=null;
+      if(!liftSafetyHold)releaseFeed(); // Spawn at exact aperture coordinates after existing bodies finish this tick.
     }
     function tick(seconds){
       if(closed)return 0;
@@ -832,7 +853,7 @@
       supplyStats.pendingMedals=supplyStats.pendingOrbs=0;pending.length=0;reserved.clear();
       return true;
     }
-    return Object.freeze({insert,tick,inspect,drain,close,buildTower,spawnOrb,spawnMedals});
+    return Object.freeze({insert,tick,inspect,drain,close,buildTower,spawnOrb,spawnMedals,setLiftSweep,setLiftSafetyHold});
   }
   const api=Object.freeze({create,geometry:F,step:H,gravity:G0,radius:R,diameter:D,thickness:T,supply:SUPPLY});
   if(typeof module==='object'&&module.exports)module.exports=api;

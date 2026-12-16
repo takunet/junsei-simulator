@@ -28959,6 +28959,16 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const move=Math.min(.014,Math.max(0,need-d-.0006)*.47);
       a.x-=nx*move;a.z-=nz*move;b.x+=nx*move;b.z+=nz*move;
     }
+    function touchLiftSweep(b,q,tick){
+      if(!q||b.phase!=='main'||b.y+b.radius<q.y0||b.y-b.radius>q.y1)return;
+      const y=b.y-Math.max(q.y0,Math.min(q.y1,b.y)),x=Math.max(0,Math.abs(b.x-q.x)-q.halfWidth);
+      const rr=b.radius*b.radius-x*x-y*y;
+      if(rr<=0)return;
+      const r=Math.sqrt(rr),prior=q.oldZ+r,target=q.z+r;
+      if(b.previousZ<prior-.007||b.z>=target||b.vz>q.vz+.015)return;
+      b.z=target;b.vz=Math.max(b.vz,q.vz*.92);
+      if(!b.coverSwept){b.coverSwept=true;stageEvent('orb-lift-clearance-contact',b,tick);}
+    }
     function advance(frame){
       if(closed)return;
       const {coins,tick}=frame;
@@ -28976,6 +28986,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           if(!b.supply)touchFace(b,b.previousZ,frame);
           for(const p of coins)touchMedal(b,p,tick);
           touchCarriageSolid(b,frame);
+          touchLiftSweep(b,frame.sweep,tick);
         }else{
           const oldY=b.y;
           b.vy-=gravity*h;b.y+=b.vy*h;b.x+=b.vx*h;b.z+=b.vz*h;
@@ -29041,11 +29052,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const COVER=Object.freeze({frontZ:2.324,visibleHalf:.72,roofY:.50});
   const LIFT=Object.freeze({x:0,z:3.08,width:.398,depth:.398,clearance:.221});
   const GUIDE=Object.freeze({y:.415,center:2.46,slope:.23,halfDepth:.107,backZ:2.353,frontZ:2.478,halfWidth:.675,bounce:.06});
+  const LIFT_SWEEP=Object.freeze({x:0,rearZ:2.904,frontZ:3.345,halfWidth:.215,y0:0,y1:.105,depth:.008,steps:155,resetSteps:42});
   const F=Object.freeze({carriageY:.30,carriageDepth:.576,chassisDepth:1.94,carriageHalf:.72,carriageHome:2.612,carriageForward:2.900,
     carriageCover:COVER,coverFrontZ:COVER.frontZ,maxExposedDepth:.576,minExposedDepth:.288,
     fixedStripper:Object.freeze({xHalf:.72,z:2.324,baseY:.30,topY:.365}),
     mainY:0,mainBack:.34,mainLip:3.78,mainHalf:.72,receiveY:-.64,end:4.81,
-    visibleFallDepth:.13,liftAperture:LIFT,
+    visibleFallDepth:.13,liftAperture:LIFT,liftSweep:LIFT_SWEEP,
     passiveGuide:GUIDE,entryY:.76,entryZ:2.46,entryHalf:.668,orbEntryHalf:.608,mouthX:.44,period:2.35});
   const CELL=.104,GRID_X=30,GRID_Z=52;
   const stages=['checker-air','checker-received','shaft','entry','carrier','upper-air','main','lower-air','outlet'];
@@ -29072,7 +29084,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       cancelledMedals:0,cancelledOrbs:0,completedBatches:0,cancelledBatches:0,blockedTicks:0,pendingMedals:0,pendingOrbs:0};
     const sources={initial:0,inserted:0},lanes={left:0,center:0,right:0};
     let frame=0,credit=0,phase=((phaseOffset%1)+1)%1,carriageZ=faceAt(phase),velocity=0,closed=false;
-    let nextFeedTick=0,supplyUsed=false;
+    let nextFeedTick=0,supplyUsed=false,sweepStep=null,motorTicks=0,liftSafetyHold=false;
     let turn=0,contacts=0,travel=0,next=0,transfers=0,shaftCount=0;
     const forceLinks=[],seenLinks=new Set(),towerContacts=new Map(),peaks={lowerDirect:0,lowerChain:0,pairImpulse:0,
       projectedPairOffset:0,stationaryPlaneCorrection:0,maxResidualBelowPlane:0,deepOcclusionCorrections:0};
@@ -29438,6 +29450,26 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         fixedImpactFraction:best.t,verticalBeforeImpact:incoming,ceilingY:best.y});
       return true;
     }
+    // Signed one-sided collision against the real low lift clearance blade.
+    // Bounds come from cabinet geometry; never teleports or credits bodies.
+    function setLiftSafetyHold(active){liftSafetyHold=active===true;}
+    function setLiftSweep(oldZ,z){
+      const q=F.liftSweep,d=z-oldZ;
+      if(!Number.isFinite(oldZ)||!Number.isFinite(z)||oldZ<q.rearZ-1e-8||z>q.frontZ+1e-8||d<0||d>.009)return false;
+      sweepStep={...q,oldZ,z,vz:d/H};return true;
+    }
+    function clearanceContact(p,oldZ){
+      const q=sweepStep;
+      if(!q||p.towerBase||p.stage!=='main'&&p.stage!=='upper-air'||p.y-radiusY(p)>q.y1||
+        p.y+radiusY(p)<q.y0)return;
+      const x=Math.max(0,Math.abs(p.x-q.x)-q.halfWidth);
+      if(x>=R)return;
+      const rr=Math.sqrt(R*R-x*x),prior=q.oldZ+rr,target=q.z+rr;
+      if(oldZ<prior-.005||p.z>=target||p.vz>q.vz+.015)return;
+      wake(p,'lift-clearance-blade');
+      p.z=target;p.vz=Math.max(p.vz,q.vz*.92);
+      if(!p.sweptOnce){p.sweptOnce=true;record('lift-clearance-contact',p,{support:'physical-blade',speed:q.vz});}
+    }
     function move(p,oldFace,reversal){
       if(p.stage==='checker-air'){dropChecker(p);return;}
       if(p.stage==='checker-received')return;
@@ -29797,11 +29829,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       towerContacts.clear();
       checkerBefore=catcher?new Map(coins.filter(p=>p.stage==='main').map(p=>[p.key,{x:p.x,z:p.z,stage:p.stage}])):null;
       const old=carriageZ,prev=velocity;
-      if(motor)phase=(phaseOffset+frame*H/F.period)%1;
+      if(motor&&!liftSafetyHold){motorTicks++;phase=(phaseOffset+motorTicks*H/F.period)%1;}
       carriageZ=faceAt(phase);velocity=(carriageZ-old)/H;
       const reversal=sign(prev)!==0&&sign(velocity)!==0&&sign(prev)!==sign(velocity);
       if(reversal)turn++;
-      for(const p of coins)if(p.stage!=='outlet')move(p,old,reversal);
+      for(const p of coins)if(p.stage!=='outlet'){const before=p.z;move(p,old,reversal);clearanceContact(p,before);}
       if(coins.length>1)contactPairs();
       for(const p of coins){
         const w=p.stage==='carrier'||p.stage==='entry'?F.carriageHalf:F.mainHalf;
@@ -29817,14 +29849,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       // original independent bridge. Its actual impulses are applied to
       // free bodies once. Tower support then observes, never reapplies, them.
       if(orbLayer){
-        orbLayer.advance({coins,carriageZ,oldCarriageZ:old,velocity,tick:frame});
+        orbLayer.advance({coins,carriageZ,oldCarriageZ:old,velocity,tick:frame,sweep:sweepStep});
         events.push(...orbLayer.drain());
       }
       updateTowers(); // release after contact; never move a free body in the same fixed step twice
       for(let i=coins.length-1;i>=0;i--)
         if(coins[i].stage==='outlet'||coins[i].stage==='checker-received')coins.splice(i,1);
-      checkerBefore=null;
-      releaseFeed(); // Spawn at exact aperture coordinates after existing bodies finish this tick.
+      checkerBefore=null;sweepStep=null;
+      if(!liftSafetyHold)releaseFeed(); // Spawn at exact aperture coordinates after existing bodies finish this tick.
     }
     function tick(seconds){
       if(closed)return 0;
@@ -29864,7 +29896,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       supplyStats.pendingMedals=supplyStats.pendingOrbs=0;pending.length=0;reserved.clear();
       return true;
     }
-    return Object.freeze({insert,tick,inspect,drain,close,buildTower,spawnOrb,spawnMedals});
+    return Object.freeze({insert,tick,inspect,drain,close,buildTower,spawnOrb,spawnMedals,setLiftSweep,setLiftSafetyHold});
   }
   const api=Object.freeze({create,geometry:F,step:H,gravity:G0,radius:R,diameter:D,thickness:T,supply:SUPPLY});
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -30313,6 +30345,9 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
     !Number.isInteger(openingSteps)||openingSteps<4||openingSteps>120)throw Error('exact same-width geometry and lift required');
   let board,lift=null,group=null,shutter=0,closed=false,lastBuilt=0;
   const messages=[],protectedIds=new Set(),applied=new Set(),handoff=new Map();
+  const clearance=Core.geometry.liftSweep;
+  let blade=null,clearAgain=0,secured=false,settleUntil=0,assistCount=0,inputsSinceAssist=0;
+  const ASSIST_LIMIT=4,ASSIST_RETRY_INPUTS=4;
   const aperture=Object.freeze({...Core.geometry.liftAperture,x:X,z:Z});
   function strataAdapter(cfg){
     const use=handoff.get(cfg.id);
@@ -30371,16 +30406,56 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
     return {ok:true,status:'queued',session,awardId:r.awardId,tick:s.tick,towers};
   }
   function planState(){return lift?.inspect().states[group?.index||0];}
+  function mobileBlocker(s,block,active){
+    if(!clearance||!['medal-occupies-space','orb-occupies-space'].includes(block.reason))return false;
+    if(s.coins.some(p=>p.towerId&&Math.hypot(p.x-X,p.z-Z)<active.radius+.16&&!['lower-air','checker-air'].includes(p.stage)))return false;
+    if(block.reason==='orb-occupies-space')return s.orbs?.some(p=>p.orbId===block.key&&p.phase==='main');
+    return s.coins.some(p=>p.key===block.key&&!p.towerId&&['main','upper-air'].includes(p.stage));
+  }
+  function advanceBlade(){
+    if(!blade)return;
+    const C=clearance;
+    if(blade.mode==='clearing'){
+      const oldZ=blade.z;
+      blade.t++;
+      const u=blade.t/C.steps,p=u*u*(3-2*u);
+      blade.z=C.rearZ+(C.frontZ-C.rearZ)*p;
+      if(!board.setLiftSweep(oldZ,blade.z))throw Error('invalid lift blade motion');
+      return;
+    }
+    blade.t++;
+    blade.z=C.frontZ-(C.frontZ-C.rearZ)*blade.t/C.resetSteps;
+  }
   function raise(s){
     if(!group)return;
     const active=group.plan.towers[group.index], before=planState();
     if(!active||!before)throw Error('invalid active stage tower');
+    if(blade){
+      if(blade.mode==='clearing'&&blade.t>=clearance.steps){blade.mode='returning';blade.t=0;}
+      if(blade.mode==='returning'&&blade.t>=clearance.resetSteps){blade=null;clearAgain=s.tick+50;}
+      if(blade)return;
+    }
     const body={x:X,y:0,z:Z,height:active.height,radius:active.radius};
     const space=(w,operation)=>Space.checkSpace({snapshot:s,from:w.from,to:w.to,shutter,operation}).ok;
     if(before.phase==='await-receipt')shutter=Math.max(0,shutter-1/openingSteps);
     else if(shutter<1){
-      const verified=Space.checkSpace({snapshot:s,from:body,to:body,shutter:1,operation:'lift'}).ok;
-      if(!verified){group.blocked=true;return;}
+      const verified=Space.checkSpace({snapshot:s,from:body,to:body,shutter:1,operation:'lift'});
+      if(!secured){
+        group.blocked=!verified.ok;
+        if(s.mechanism.carriageZ<=2.895&&s.mechanism.velocity<=0&&(verified.ok||assistCount<ASSIST_LIMIT&&mobileBlocker(s,verified,active))){
+          secured=true;settleUntil=s.tick+84;board.setLiftSafetyHold(true);
+        }
+        return;
+      }
+      if(s.tick<settleUntil)return;
+      if(!verified.ok){
+        group.blocked=true;
+        if(s.tick>=clearAgain&&assistCount<ASSIST_LIMIT&&mobileBlocker(s,verified,active)){
+          assistCount++;blade={mode:'clearing',t:0,z:clearance.rearZ};
+        }
+        else if(s.tick>=clearAgain){secured=false;board.setLiftSafetyHold(false);}
+        return;
+      }
       group.blocked=false;shutter=Math.min(1,shutter+1/openingSteps);
     }
     lift.tick({
@@ -30397,7 +30472,12 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
         const r=board.buildTower({session,towerId:tower.towerId,pieces:approved.pieces,supports,layout,x:X,z:Z});
         handoff.delete(tower.towerId);
         if(r?.ok!==true){
-          if(['capacity','blocked-placement'].includes(r.reason))return false;
+          if(['capacity','blocked-placement'].includes(r.reason)){
+            // The closed hatch supports the exact completed stack. A full
+            // physical inventory must be movable so room can actually open.
+            if(r.reason==='capacity'){secured=false;board.setLiftSafetyHold(false);}
+            return false;
+          }
           throw Error('standing tower admission rejected: '+r.reason);
         }
         if(r.session!==session||r.tick!==s.tick||r.towerId!==tower.towerId||!exact(r.pieces.map(p=>p.medalId),approved.pieces.map(p=>p.medalId)))
@@ -30419,7 +30499,7 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
       }else if(e.type==='parked'){
         const q=group.towers[group.index];
         messages.push({type:'tower-built',session,awardId:group.awardId,towerId:q.towerId,tick:s.tick,phase:'standing',pieces:q.pieces});
-        group.index++;shutter=0;group.lastRow=0;group.assembly=false;
+        group.index++;shutter=0;group.lastRow=0;group.assembly=false;secured=false;assistCount=0;inputsSinceAssist=0;board.setLiftSafetyHold(false);
         if(group.index===group.towers.length){group=null;lift=null;}
       }
     }
@@ -30434,15 +30514,22 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
     if(lift&&(shutter>0||state?.phase==='await-receipt'))lift.visitPoses((ordinal,x,y,z,p,yaw)=>segments.push({key:p.medalId,x,y,z,spin:yaw??0,yaw:yaw??0,tilt:0,bank:0,
       tone:3,finish:'silver',stage:'lift',support:'lift',towerId:state?.towerId}),{includeUnder:true});
     if(construction)construction.pieceIds=segments.map(o=>o.key);
-    return {...s,liftAperture:aperture,construction,coins:s.coins.concat(segments)};
+    return {...s,liftAperture:aperture,construction,liftSafetyHold:secured,liftSweep:blade?{active:true,x:clearance.x,z:blade.z,halfWidth:clearance.halfWidth,y0:clearance.y0,y1:clearance.y1,mode:blade.mode}:null,coins:s.coins.concat(segments)};
   }
   return Object.freeze({
     inspect,reserveRise,spawnOrb:req=>board.spawnOrb(req),spawnMedals:req=>board.spawnMedals(req),
-    tick(dt){if(closed)return 0;const elapsed=board.tick(dt);if(elapsed>1&&group)throw Error('lift requires one real physical step');
+    tick(dt){if(closed)return 0;if(blade)advanceBlade();const elapsed=board.tick(dt);if(elapsed>1&&group)throw Error('lift requires one real physical step');
       if(elapsed===1&&group)raise(board.inspect());return elapsed;},
-    insert(req){return shutter>0&&shutter<1?code(false,'lift-moving'):board.insert(req);},
+    insert(req){
+      if(secured||blade||shutter>0)return code(false,'lift-moving');
+      const e=board.insert(req);
+      if(e?.ok&&assistCount>=ASSIST_LIMIT&&++inputsSinceAssist>=ASSIST_RETRY_INPUTS){
+        assistCount=0;inputsSinceAssist=0;
+      }
+      return e;
+    },
     drain(){const a=board.drain().filter(e=>e.type!=='tower-built'||e.tick!==lastBuilt);return a.concat(messages.splice(0));},
-    close(s){if(closed||s!==session)return false;closed=true;lift=null;group=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
+    close(s){if(closed||s!==session)return false;closed=true;lift=null;group=null;blade=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
   });
  }
  return Object.freeze({create,core:Core,aperture:Object.freeze({...Core?.geometry?.liftAperture,x:X,z:Z})});
@@ -31802,7 +31889,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         const geo=f.geometry??g;
         const geometry=Object.fromEntries(['entryHalf','safeEntryHalf','mainHalf','mainLip','carriageHalf'].filter(k=>Number.isFinite(geo[k])).map(k=>[k,geo[k]]));
         return {session,tick:f.tick,geometry,mechanism:{...f.mechanism},coins:copyRows(f.coins),lastOutlet:copyRows(f.lastOutlet),
-          orbs:copyRows(f.orbs),assemblies:copyRows(f.assemblies??f.towers),construction:f.construction?{...f.construction}:null,liftAperture:f.liftAperture?{...f.liftAperture}:null,checkers:copyRows(f.checkers)};
+          orbs:copyRows(f.orbs),assemblies:copyRows(f.assemblies??f.towers),construction:f.construction?{...f.construction}:null,liftSweep:f.liftSweep?{...f.liftSweep}:null,liftSafetyHold:!!f.liftSafetyHold,liftAperture:f.liftAperture?{...f.liftAperture}:null,checkers:copyRows(f.checkers)};
       }
       function progress(){
         if(closed)return null;
@@ -31813,7 +31900,8 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
           pendingDraw:!failed&&draw?Object.freeze({kind:draw.kind,id:draw.id,pockets:publicPockets(draw.pockets)}):null,
           satellitePockets:publicPockets(s.satellitePockets),lastDraw,
           // A blocked slot must not freeze the older playable physical tower.
-          constructing:!!(snapshot?.assemblies??snapshot?.towers)?.some(x=>x.status==='building'||x.phase==='building'),
+          preparingLift:!!snapshot?.liftSweep?.active||!!(snapshot?.liftSafetyHold&&!snapshot.construction?.shutter),
+          constructing:!!snapshot?.liftSweep?.active||!!snapshot?.liftSafetyHold||!!(snapshot?.construction&&snapshot.construction.shutter>0)||!!(snapshot?.assemblies??snapshot?.towers)?.some(x=>x.status==='building'||x.phase==='building'),
           towerRise:riseLink?.progress()??null,
           checker:checkerLink?Object.freeze({...checkerLink.progress(),...checkerSides,activeSupply:supplyLink?.progress()??null}):null,
           result,awaitingBuild:requests.length,physicallyBuilt:manifest.size,settled:completed.size,
@@ -32739,7 +32827,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     const active=!!(a&&phases.has(a.phase)&&typeof a.towerId==='string'&&a.towerId.length);
     const shutter=active&&f(a.shutter)?clamp(a.shutter,0,1):0;
     const halfGap=op.width*.5*shutter;
-    return {h,x:op.x,z:op.z,width:op.width,depth:op.depth,shutter,
+    return {h,x:op.x,z:op.z,width:op.width,depth:op.depth,shutter,armed:scene.liftSafetyHold===true,
       gap:[op.x-halfGap,op.x+halfGap],phase:active?a.phase:'closed',
       towerId:active?a.towerId:null,rowClock:active?courseProgress(a):null,rowPhase:active?a.rowPhase:null,
       yaw:active&&f(a.yaw)?a.yaw:null,rows:active&&Number.isInteger(a.raised)?a.raised:null,
@@ -32795,7 +32883,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     }
     p.line([[x0,Y+.006,z1],[x1,Y+.006,z1]],'#d7b77f9e',1.05);
     // Recessed amber indicators only. No flashing or synthetic material.
-    const lit=g.phase==='rise'&&shutter>.90,warm=reflectedWarmth(g,reduced);
+    const lit=g.armed||g.phase==='rise'&&shutter>.90,warm=g.armed&&g.phase!=='rise'?.31:reflectedWarmth(g,reduced);
     for(const sign of [-1,1]){
       const left=x+sign*(g.width*.5+.006)-.003;
       p.bed(left,left+.006,z0+.03,z0+.071,Y+.003,lit?'#caa273':'#554135');
@@ -32811,6 +32899,38 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         'rgba(231,172,102,'+warm.toFixed(3)+')',.61);
     }
   }
+  function sweepPose(scene,deck,carriageFront){
+    const a=scene?.liftSweep;
+    if(a?.active!==true||!['clearing','returning'].includes(a.mode)||!deck)return null;
+    const {x,z,halfWidth,y0,y1}=a;
+    if(![x,z,halfWidth,y0,y1,deck.mainHalf,deck.mainBack,deck.mainLip,deck.mainY].every(f)||
+      halfWidth<.03||halfWidth>.50||y1-y0<.015||y1-y0>.20||Math.abs(y0-deck.mainY)>.02||
+      x-halfWidth< -deck.mainHalf||x+halfWidth>deck.mainHalf||z<=deck.mainBack||z>=deck.mainLip)return null;
+    // Paint the face at the authoritative Z, and a fine cap behind it.
+    // In the close approach that cap cannot project through the moving sheet.
+    const rear=Math.max(z-.008,f(carriageFront)?Math.min(z,carriageFront+.001):z-.008);
+    for(const h of scene.checkers||[]){
+      if(![h?.x,h?.z,h?.width,h?.depth].every(f)||h.width<=0||h.depth<=0)continue;
+      if(x+halfWidth>h.x-h.width*.5&&x-halfWidth<h.x+h.width*.5&&
+        z>=h.z-h.depth*.5&&rear<=h.z+h.depth*.5)return null;
+    }
+    return {left:x-halfWidth,right:x+halfWidth,z,rear,y0,y1,mode:a.mode};
+  }
+  function drawSweep(p,s){
+    if(!s)return;
+    const {left:l,right:r,z,rear,y0,y1}=s;
+    const lip=Math.min(.024,(y1-y0)*.28);
+    // A small aperture wiper, not another full-width pusher or a shutter.
+    // It never travels in X or overlays the top of a tower.
+    p.front(l,r,z,y0,y1,['#403233','#7e6349','#483737','#251c22'],'#32242a');
+    p.front(l+.004,r-.004,z,y1-lip,y1,['#cfaa70','#a07852'],'#8a683f');
+    if(rear<z-.0005)p.bed(l,r,rear,z,y1,['#8e6950','#d6b37d'],'#513829');
+    p.line([[l+.008,y1-.001,z],[r-.008,y1-.001,z]],'#ecd2a497',.76);
+    p.line([[l+.007,y0+.010,z],[r-.007,y0+.010,z]],'#31222ab0',.66);
+    for(const x of [l+.031,r-.031]){
+      p.line([[x-.006,y1-lip-.009,z],[x+.006,y1-lip-.005,z]],'#d5b28195',.72);
+    }
+  }
   function clipUnder(c,p,g,draw){
     if(!g||g.shutter<=0||typeof draw!=='function')return 0;
     const {h,gap}=g,Y=h.y+.008;
@@ -32820,7 +32940,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       c.clip();return draw();
     }finally{c.restore();}
   }
-  const api=Object.freeze({intake,belongs,parts,drawDeck,clipUnder,reflectedWarmth});
+  const api=Object.freeze({intake,belongs,parts,drawDeck,clipUnder,reflectedWarmth,sweepPose,drawSweep});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.__JUN_SHIOGANE_FLOOR_LIFT_VIEW=api;
 })(globalThis);
@@ -33096,6 +33216,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         Object.hasOwn(scene.geometry||{},'passiveGuide')?scene.geometry.passiveGuide:undefined;
       const guide=source===undefined?baseGuide:passiveGuideGeometry(source,g);
       const opening=lift?.intake(scene,g,core.geometry.liftAperture);
+      const sweep=lift?.sweepPose?.(scene,g,m.front);
       // This can remove only an authoritative construction medal below the
       // floor plane. Real recirculating medals, checkers, and orbs keep their pass.
       const mix=lift?.parts(scene.coins||[],opening,t,g.mainY)??{above:scene.coins||[],below:[],hidden:0};
@@ -33123,6 +33244,9 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         carriageBody(p,g,m);
         shadows(c,p,[...b.onCarriage,...partlyOccluded],{...upper,z0:exposed.back});
         fixedCover(p,g,scene.mechanism);
+        // The physical rake is in front of the travelling carriage, but
+        // ordinary moving medals and standing towers keep their depth pass.
+        lift?.drawSweep?.(p,sweep);
         // Each straddling medal keeps exactly its supplied center and tilt.
         // Draw only the visible sector past the hood, never on top of it.
         let atCover=0;
@@ -33917,7 +34041,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       checker:checker?{hits:number(checker.hits),left:number(checker.left),right:number(checker.right),pending:number(checker.pending),awaitingSupply:number(checker.awaitingSupply)+(checker.activeSupply?1:0)}:null,
       after777:raw.challengeTrigger==='checker-777',
       result:raw.result==='queued'&&riseView?.phase==='waiting'&&riseView.index>1?'次の塔が建つまで、今ある塔を押せます。':Object.hasOwn(RESULT,raw.result)?RESULT[raw.result]:'',
-      title:constructing?'タワー建設中':PHASE[raw.phase],canFeed:raw.phase==='field'&&!constructing};
+      title:raw.preparingLift===true?'建設口を整えています':constructing?'タワー建設中':PHASE[raw.phase],canFeed:raw.phase==='field'&&!constructing};
   }
   function receivedAmount(event,session){
     if(event?.type!=='outlet'||event.session!==session||event.support!=='receiver'||event.lane!=='center'||

@@ -210,6 +210,16 @@
       const move=Math.min(.014,Math.max(0,need-d-.0006)*.47);
       a.x-=nx*move;a.z-=nz*move;b.x+=nx*move;b.z+=nz*move;
     }
+    function touchLiftSweep(b,q,tick){
+      if(!q||b.phase!=='main'||b.y+b.radius<q.y0||b.y-b.radius>q.y1)return;
+      const y=b.y-Math.max(q.y0,Math.min(q.y1,b.y)),x=Math.max(0,Math.abs(b.x-q.x)-q.halfWidth);
+      const rr=b.radius*b.radius-x*x-y*y;
+      if(rr<=0)return;
+      const r=Math.sqrt(rr),prior=q.oldZ+r,target=q.z+r;
+      if(b.previousZ<prior-.007||b.z>=target||b.vz>q.vz+.015)return;
+      b.z=target;b.vz=Math.max(b.vz,q.vz*.92);
+      if(!b.coverSwept){b.coverSwept=true;stageEvent('orb-lift-clearance-contact',b,tick);}
+    }
     function advance(frame){
       if(closed)return;
       const {coins,tick}=frame;
@@ -227,6 +237,7 @@
           if(!b.supply)touchFace(b,b.previousZ,frame);
           for(const p of coins)touchMedal(b,p,tick);
           touchCarriageSolid(b,frame);
+          touchLiftSweep(b,frame.sweep,tick);
         }else{
           const oldY=b.y;
           b.vy-=gravity*h;b.y+=b.vy*h;b.x+=b.vx*h;b.z+=b.vz*h;

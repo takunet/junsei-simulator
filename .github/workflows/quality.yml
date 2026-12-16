@@ -411,6 +411,7 @@ jobs:
           git diff --exit-code -- index.html junsei-simulator.html
           node scripts/shiogane-pusher-flow.cjs
           node scripts/shiogane-physical-tower.cjs
+          node scripts/shiogane-build-clearance.cjs
           node scripts/shiogane-checker-burst.cjs
       - run: npm install --no-save --no-package-lock playwright@1.62.1
       - run: npx --no-install playwright install --with-deps chromium
