@@ -1,0 +1,768 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>潮鋼タワー｜一体型・複数枚の試作</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:system-ui,sans-serif;background:#16242c;color:#edf2eb}
+body{margin:0}
+main{max-width:1050px;margin:auto;padding:clamp(12px,3vw,28px)}
+h1{font-size:clamp(1.55rem,5vw,2.55rem);margin:0}
+h2,p{margin:.3rem 0}
+h2{font-size:1.05rem}
+.deck{position:relative;height:clamp(250px,46vw,480px);border:1px solid #68838d;border-radius:8px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(235px,29%);gap:10px}
+section,aside{padding:clamp(10px,2vw,17px);background:#203339;border:1px solid #536d74;border-radius:.6rem;min-width:0}
+.controls{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap}
+button{height:auto;min-height:44px;min-width:44px;padding:.5rem .65rem;background:#25444c;color:#f0f3e9;
+ border:1px solid #749294;border-radius:.45rem;font:inherit;font-size:.83rem;font-weight:700;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:2px solid #ffd291;outline-offset:2px}
+button[aria-pressed=true]{background:#564530;color:#fff0d5}
+#insert{background:#b3dcd5;color:#19353c;flex:1}
+#cue{font-size:.89rem;color:#f9dda5;min-height:1.6em}
+#legend,#note{font-size:.82rem;color:#c5d9d7;line-height:1.45}
+#track{padding-left:1.35rem;font-size:.78rem;line-height:1.45}
+#track li{margin:.22rem 0}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+dd{font-weight:bold;margin:0;font-size:1.20rem}
+dl div{background:#294148;border-radius:5px;padding:6px}
+dt{font-size:.73rem}
+@media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr);gap:8px}}
+</style>
+</head>
+<body>
+<main id="proof">
+<header><h1>潮鋼タワー</h1>
+<p id="note">一台の押し板に、小さなメダルを一枚ずつ送ります。天面から一部だけ落ち、固定下盤では押し板の力が隣のメダルへ伝わります。</p></header>
+<div class="layout">
+<section>
+<h2>一体型プッシャー・複数枚の物理試作</h2>
+<div class="controls"><button id="front" aria-pressed="true">正面</button><button id="side" aria-pressed="false">真横</button></div>
+<div class="deck"><canvas id="deck" aria-label="一台の動く板と固定下盤"></canvas></div>
+<div class="controls" aria-label="投入位置"><button id="aim-left" aria-pressed="false">左</button><button id="aim-center" aria-pressed="true">中央</button><button id="aim-right" aria-pressed="false">右</button></div>
+<div class="controls"><button id="insert">投入口へ一枚</button><button id="motor">運転開始</button><button id="reset">最初から</button></div>
+<p id="cue" role="status">停止中も一枚ずつ投入口に装填できます。</p>
+<p id="legend">金色：天面と前垂れが一体の可動部。灰色：動かない下盤。水色の輪：観測中の実メダル。</p>
+</section>
+<aside aria-label="物理観測">
+<h2>メダルの観測</h2>
+<dl><div><dt>投入口の待ち</dt><dd id="waiting">0</dd></div><div><dt>投入済み</dt><dd id="inserted">0</dd></div>
+<div><dt>天面</dt><dd id="on-top">0</dd></div><div><dt>固定下盤</dt><dd id="on-main">0</dd></div>
+<div><dt>空中</dt><dd id="airborne">0</dd></div><div><dt>受け皿</dt><dd id="receiver">0</dd></div></dl>
+<p id="note2">物理確認用です。会計、ゲーム内メダル、セーブにはつながりません。</p>
+<ol id="track"></ol>
+</aside>
+</div>
+</main>
+<script>/* Independent mechanical pusher. Exactly one translating solid carries the
+ * feed and pushes the fixed lower deck. No game rules, economy or storage. */
+((root)=>{
+  'use strict';
+  const H=1/120,D=.096,R=D/2,T=.0063,G0=9.81*2.60/.660,TAU=2*Math.PI;
+  const F=Object.freeze({carriageY:.30,carriageDepth:1.94,carriageHalf:1.20,carriageHome:1.76,carriageForward:3.14,
+    mainY:0,mainBack:.34,mainLip:3.34,mainHalf:1.30,receiveY:-.64,end:4.37,
+    entryY:.76,entryZ:1.53,entryHalf:1.08,mouthX:.44,period:2.35});
+  const stages=['entry','carrier','upper-air','main','lower-air','outlet'];
+  const valid=s=>typeof s==='string'&&/^[a-zA-Z0-9:_-]{1,64}$/.test(s);
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const approach=(v,n,s)=>v<n?Math.min(v+s,n):Math.max(v-s,n);
+  const sign=x=>x<0?-1:x>0?1:0;
+  function seeded(s){let n=s>>>0;return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);}
+  const faceAt=(offset)=>F.carriageHome+(F.carriageForward-F.carriageHome)*(1-Math.cos(offset*TAU))*.5;
+  const stock=Object.freeze([
+    {x:-.55,z:.34,stage:'carrier'},{x:.58,z:.58,stage:'carrier'}
+  ].map(Object.freeze));
+  function create({seed=413,session='visit-1',initial=stock,phaseOffset=0,motor=true,traction=2.10,
+    mainDrag=1.42,max=144}={}){
+    if(!valid(session)||!Array.isArray(initial)||initial.length>max||max>240||
+        !Number.isFinite(traction)||traction<.50||traction>10||
+        !Number.isFinite(mainDrag)||mainDrag<.3||mainDrag>8||!Number.isFinite(phaseOffset))
+      throw Error('invalid independent trial');
+    const random=seeded(seed),registry=new Map(),seen=new Set(),events=[],coins=[];
+    const sources={initial:0,inserted:0},lanes={left:0,center:0,right:0};
+    let frame=0,credit=0,phase=((phaseOffset%1)+1)%1,carriageZ=faceAt(phase),velocity=0,closed=false;
+    let turn=0,contacts=0,travel=0,next=0,transfers=0;
+    const forceLinks=[],seenLinks=new Set(),peaks={lowerDirect:0,lowerChain:0,pairImpulse:0,
+      projectedPairOffset:0,stationaryPlaneCorrection:0};
+    const requireSession=scope=>!closed&&scope===session;
+    function record(type,p,more={}){
+      const id=type==='ride-reversal'?p.key+':'+type+':'+turn:p.key+':'+type;
+      events.push({id,type,key:p.key,origin:p.origin,session,tick:frame,
+        x:p.x,y:p.y,z:p.z,carriageZ,carriageVelocity:velocity,discVelocityZ:p.vz,relativeZ:p.z-carriageZ,...more});
+    }
+    function newCoin(origin,x,y,z,stage,support,v={}){
+      const key=(origin==='initial'?'base:':'coin:')+ ++next;
+      const tone=Math.floor(random()*5),spin=random()*TAU;
+      const p={key,origin,x,y,z,vx:0,vy:0,vz:0,roll:0,tilt:0,bank:0,angular:0,spin,tone,stage,support,
+        firstMainPush:false,mainEntry:null,drivenBy:null,linkFrame:null,lane:null,rideDistance:0,rideForward:0,rideBackward:0,rideTurns:0,...v};
+      coins.push(p);registry.set(key,p);sources[origin]++;
+      return p;
+    }
+    for(const p of initial){
+      if(!p||!Number.isFinite(p.x)||!Number.isFinite(p.z)||!['carrier','main'].includes(p.stage))throw Error('invalid initial body');
+      const on=p.stage==='carrier';
+      const left=on?carriageZ-F.carriageDepth:F.mainBack,right=on?carriageZ:F.mainLip;
+      if(p.z<left+R||p.z>right-R*.25||Math.abs(p.x)>(on?F.carriageHalf:F.mainHalf)-R)
+        throw Error('seeded body outside its initial support');
+      newCoin('initial',p.x,(on?F.carriageY:F.mainY)+T*.5,p.z,p.stage,p.stage);
+    }
+    function insert({session:epoch,activation,x=0}={}){
+      if(!requireSession(epoch))return {ok:false,reason:'not-this-visit'};
+      if(!valid(activation)||!Number.isFinite(x))return {ok:false,reason:'invalid-input'};
+      if(seen.has(activation))return {ok:false,reason:'duplicate-input'};
+      if(coins.length>=max||registry.size>=4096)return {ok:false,reason:'capacity'};
+      seen.add(activation);
+      const p=newCoin('inserted',clamp(x,-F.entryHalf,F.entryHalf),F.entryY,F.entryZ,'entry',null,
+        {vy:-.30,vz:.01,tilt:.16,roll:.11});
+      record('insert',p,{activation});return {ok:true,key:p.key};
+    }
+    const normalY=p=>Math.abs(Math.cos(p.tilt)*Math.cos(p.bank));
+    function radiusY(p){const y=normalY(p);return T*.5*y+R*Math.sqrt(Math.max(0,1-y*y));}
+    function touchPlane(p,old,y,support){
+      const r=radiusY(p);
+      if(p.y>y+r+1e-8||old.y<y+r-.030)return false;
+      // Only the crossed vertical plane is projected out. No position change
+      // along x/z when a medallion lands or leaves either supporting surface.
+      peaks.stationaryPlaneCorrection=Math.max(peaks.stationaryPlaneCorrection,y+r-p.y);
+      p.y=y+r;p.support=support;
+      if(p.vy<-.59){
+        p.vy*=-.12;p.roll=(p.roll-.37)*.55;
+      }else{
+        p.vy=0;p.roll=(p.roll-p.tilt*30*H)*.88;p.angular=(p.angular-p.bank*22*H)*.91;
+        p.tilt=approach(p.tilt,0,H*.68);p.bank=approach(p.bank,0,H*.60);p.y=y+radiusY(p);
+      }
+      return true;
+    }
+    function edge(p,old,oldFace){
+      if(p.stage==='carrier'&&p.z>carriageZ+R*.27&&old.z<=oldFace+R*.27){
+        p.stage='upper-air';p.support=null;p.vy=Math.min(0,p.vy);
+        p.roll+=.42+Math.abs(p.vz)*.57;
+        record('carrier-edge',p,{oldZ:old.z,oldCarriageZ:oldFace,rideDistance:p.rideDistance,rideForward:p.rideForward,rideBackward:p.rideBackward,rideTurns:p.rideTurns});
+      }
+      if(p.stage==='main'&&p.z>F.mainLip+R*.27&&old.z<=F.mainLip+R*.27){
+        p.stage='lower-air';p.support=null;p.vy=Math.min(0,p.vy);p.roll+=.21;
+        record('main-edge',p,{oldZ:old.z,lip:F.mainLip});
+      }
+    }
+    function face(p,old,oldFace){
+      // The solid volume below the moving ceiling is the very same linear
+      // carriage. It does not chase separately, and cannot pull the coins
+      // on its backstroke. The passed face is literally the top edge above.
+      if(velocity<=0||p.y-radiusY(p)>F.carriageY-.013||
+        old.z<oldFace-R*.65||p.z>=carriageZ+R)return;
+      p.z=carriageZ+R;
+      p.vz=Math.max(p.vz,velocity*.94);
+      p.roll+=.085;contacts++;
+      if(p.stage==='main'){
+        peaks.lowerDirect=Math.max(peaks.lowerDirect,p.vz);
+        p.drivenBy=p.key;p.linkFrame=frame;
+        if(!p.firstMainPush){
+          p.firstMainPush=true;
+          record('same-face-contact',p,{surface:'single-carriage-front',oldCarriageZ:oldFace});
+        }
+      }
+    }
+    function move(p,oldFace,reversal){
+      const old={x:p.x,y:p.y,z:p.z};
+      const wasSupport=p.support;
+      const on=wasSupport==='carrier',stopped=wasSupport==='main';
+      if(on){
+        p.vz=approach(p.vz,velocity,traction*H);
+        p.vx=approach(p.vx,0,1.9*H);
+      }else if(stopped){
+        p.vz=approach(p.vz,0,mainDrag*H);p.vx=approach(p.vx,0,mainDrag*H);
+      }
+      p.support=null;
+      p.x+=p.vx*H;p.z+=p.vz*H;p.vy-=G0*H;p.y+=p.vy*H;
+      p.tilt=clamp(p.tilt+p.roll*H,-1.47,1.47);p.bank=clamp(p.bank+p.angular*H,-.8,.8);
+      p.spin=(p.spin+(p.roll+p.angular)*H+TAU)%TAU;
+      if(p.stage==='carrier'||p.stage==='entry'){
+        const rear=carriageZ-F.carriageDepth;
+        if(p.stage==='carrier'&&p.z<rear+R&&old.z>oldFace-F.carriageDepth-R*.65){
+          p.z=rear+R;p.vz=Math.max(velocity,p.vz); // moving rear is part of the same solid
+        }
+        if(p.z<=carriageZ+R*.27&&p.z>=rear-R*.12&&touchPlane(p,old,F.carriageY,'carrier')){
+          if(p.stage==='entry'){p.stage='carrier';record('land-carriage',p,{support:'carrier'});}
+          if(on){
+            const travelZ=p.z-old.z;
+            p.rideDistance+=Math.abs(travelZ);
+            p.rideForward+=Math.max(0,travelZ);p.rideBackward+=Math.max(0,-travelZ);
+            travel+=Math.abs(travelZ);
+            if(reversal){p.rideTurns++;record('ride-reversal',p,{support:'carrier',velocity});}
+          }
+        }
+      }else if(p.stage==='main'||p.stage==='upper-air'){
+        face(p,old,oldFace);
+        if(p.z<=F.mainLip+R*.27&&touchPlane(p,old,F.mainY,'main')&&p.stage==='upper-air'){
+          p.stage='main';p.mainEntry=frame;record('land-main',p,{support:'main'});
+        }
+      }else if(p.stage==='lower-air'){
+        if(p.z>F.end-R){p.z=F.end-R;p.vz*=-.20;}
+        if(touchPlane(p,old,F.receiveY,'receiver')){
+          p.stage='outlet';p.lane=p.x< -F.mouthX?'left':p.x>F.mouthX?'right':'center';
+          p.vx=p.vy=p.vz=0;p.tilt=p.bank=0;lanes[p.lane]++;record('outlet',p,{support:'receiver',lane:p.lane});
+        }
+      }
+      if(p.stage==='main'&&p.z<F.mainBack+R){
+        p.z=F.mainBack+R;p.vz=Math.max(0,p.vz)*.16; // fixed rear guard, not part of the carriage pose
+      }
+      const wide=(p.stage==='carrier'||p.stage==='entry')?F.carriageHalf:F.mainHalf;
+      if(Math.abs(p.x)>wide-R){p.x=clamp(p.x,-wide+R,wide-R);p.vx*=-.18;}
+      edge(p,old,oldFace);
+    }
+    function contactPairs(oldFace){
+      // Small sparse proof model, deterministic insertion order: no renderer
+      // LOD, arbitrary overlap shuffle or positional shortcut between tiers.
+      for(let i=0;i<coins.length;i++){
+        const p=coins[i];if(p.stage==='outlet')continue;
+        for(let j=0;j<i;j++){
+          const q=coins[j];if(q.stage==='outlet'||Math.abs(p.y-q.y)>.058)continue;
+          let dx=p.x-q.x,dz=p.z-q.z,d2=dx*dx+dz*dz;
+          if(d2>=D*D||Math.abs(p.y-q.y)>radiusY(p)+radiusY(q)+.004)continue;
+          if(d2<1e-10){dx=0;dz=1;d2=1;}
+          const d=Math.sqrt(d2),nx=dx/d,nz=dz/d;
+          const beforeP={z:p.z},beforeQ={z:q.z};
+          const actual=Math.hypot(p.x-q.x,p.z-q.z);
+          const correction=clamp((D-actual-.0003)*.46,0,.014);
+          peaks.projectedPairOffset=Math.max(peaks.projectedPairOffset,correction);
+          p.x+=nx*correction;q.x-=nx*correction;p.z+=nz*correction;q.z-=nz*correction;
+          const sameLevel=(p.stage===q.stage&&p.stage!=='outlet');
+          const rel=(p.vx-q.vx)*nx+(p.vz-q.vz)*nz;
+          if(rel<0){
+            const impulse=Math.min(.33,-rel*.52),pAdvance=nz*impulse,qAdvance=-pAdvance;
+            peaks.pairImpulse=Math.max(peaks.pairImpulse,impulse);
+            p.vx+=nx*impulse;q.vx-=nx*impulse;p.vz+=pAdvance;q.vz+=qAdvance;
+            if(p.stage==='main'&&q.stage==='main'&&Math.abs(pAdvance)>.016){
+              const to=pAdvance>0?p:q,from=to===p?q:p,delta=Math.abs(pAdvance);
+              // Match real paired impulses in the lower plane; no output
+              // lane or inventory decision depends on the diagnostics tag.
+              if(from.drivenBy&&frame-from.linkFrame<=18&&from.z<to.z-.008){
+                const id=from.key+'>'+to.key;
+                peaks.lowerChain=Math.max(peaks.lowerChain,delta);
+                to.drivenBy=from.drivenBy;to.linkFrame=frame;
+                if(!seenLinks.has(id)){
+                  seenLinks.add(id);transfers++;
+                  forceLinks.push({id,from:from.key,to:to.key,directSource:from.drivenBy,tick:frame,
+                    sourceTick:from.linkFrame,deltaForward:delta,carriageZ,carriageVelocity:velocity,
+                    fromZ:from.z,toZ:to.z});
+                }
+              }
+            }
+            if(sameLevel){p.angular-=nx*impulse*.45;q.angular+=nx*impulse*.42;}
+          }
+          edge(p,beforeP,carriageZ);edge(q,beforeQ,carriageZ);
+        }
+      }
+    }
+    function step(){
+      frame++;
+      const old=carriageZ,prev=velocity;
+      if(motor)phase=(phaseOffset+frame*H/F.period)%1;
+      carriageZ=faceAt(phase);velocity=(carriageZ-old)/H;
+      const reversal=sign(prev)!==0&&sign(velocity)!==0&&sign(prev)!==sign(velocity);
+      if(reversal)turn++;
+      for(const p of coins)if(p.stage!=='outlet')move(p,old,reversal);
+      if(coins.length>1)contactPairs(old);
+      for(let i=coins.length-1;i>=0;i--)if(coins[i].stage==='outlet')coins.splice(i,1);
+    }
+    function tick(seconds){
+      if(closed)return 0;
+      credit=Math.min(20*H,credit+clamp(Number.isFinite(seconds)?seconds:0,0,20*H));
+      let n=0;
+      while(credit+1e-10>=H&&n<20){credit-=H;step();n++;}
+      credit=Math.max(0,credit);return n;
+    }
+    function inspect(){
+      const inventory=Object.fromEntries(stages.map(k=>[k,0]));
+      for(const p of registry.values())inventory[p.stage]++;
+      const pose=p=>({key:p.key,origin:p.origin,x:p.x,y:p.y,z:p.z,tilt:p.tilt,bank:p.bank,spin:p.spin,tone:p.tone,
+          vx:p.vx,vy:p.vy,vz:p.vz,stage:p.stage,support:p.support,lane:p.lane,rideDistance:p.rideDistance,rideForward:p.rideForward,rideBackward:p.rideBackward,rideTurns:p.rideTurns});
+      return {session,closed,tick:frame,time:frame*H,geometry:F,mechanism:{carriageZ,velocity,phase,turn},
+        observations:events.map(e=>({...e})),chains:forceLinks.map(e=>({...e})),contactsAudit:{...peaks,transfers},
+        coins:coins.map(pose),
+        lastOutlet:[...registry.values()].filter(p=>p.stage==='outlet').slice(-24).map(pose),
+        counts:{...sources,total:registry.size,active:coins.length,inventory,outlets:{...lanes},contacts,carriedDistance:travel}};
+    }
+    function drain(){return events.splice(0).map(e=>({...e}));}
+    function close(scope){
+      if(!requireSession(scope))return false;
+      closed=true;events.splice(0);credit=0;return true;
+    }
+    return Object.freeze({insert,tick,inspect,drain,close});
+  }
+  const api=Object.freeze({create,geometry:F,step:H,gravity:G0,radius:R,diameter:D,thickness:T});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_SINGLE_CARRIAGE_MULTI=api;
+})(globalThis);
+
+/* Original Canvas art for the Shio-gane tower. No physics, balances, timers,
+   browser I/O, game IDs or product DOM. All decorative pieces are immutable. */
+(function(root){
+  'use strict';
+  const tau=Math.PI*2;
+  const caption='盤面に敷いたメダルは装飾で、獲得枚数には含まれません。';
+  const reference=Object.freeze({fieldWidth:2.60,comparisonWidthMm:660,diameter:.096,thickness:.0063});
+  const world=Object.freeze({halfWidth:1.30,back:.30,front:3.34,trayEnd:4.37,trayY:-.64,
+    raisedHeight:.30,raisedFront:1.72,raisedHalfWidth:1.20});
+  const gold={face:[190,147,79],light:[251,222,153],shade:[100,69,36]};
+  const silver={face:[150,172,176],light:[237,248,247],shade:[66,87,94]};
+  const presets=Object.freeze({
+    small:Object.freeze({coinsPerCourse:16,courses:53,ring:.255}),
+    medium:Object.freeze({coinsPerCourse:20,courses:75,ring:.322}),
+    large:Object.freeze({coinsPerCourse:26,courses:99,ring:.418})
+  });
+  const clip=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const finite=(a,b)=>Number.isFinite(a)?a:b;
+  const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n);};
+  const diff=(a,b)=>a.map((x,i)=>x-b[i]);
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const smooth=(a,b,x)=>{const q=clip((x-a)/(b-a),0,1);return q*q*(3-2*q);};
+  const color=rgb=>'rgb('+rgb.map(v=>Math.round(clip(v,0,255))).join(',')+')';
+  const mix=(a,b,s)=>a.map((v,i)=>v+(b[i]-v)*s);
+  function seeded(seed){
+    let n=seed>>>0;
+    return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+  }
+  const ringCache=new Map();
+  function circle(n) {
+    if(!ringCache.has(n))ringCache.set(n,Object.freeze(Array.from({length:n},(_,i)=>Object.freeze([Math.cos(i*tau/n),Math.sin(i*tau/n)]))));
+    return ringCache.get(n);
+  }
+  function visualDisc(x,y,z,r,thickness,finish,meta={}){
+    return Object.freeze({x,y,z,r,thickness,finish,...meta,decoration:true,collectible:false});
+  }
+  function resolvedField(raw={}){
+    const half=finite(raw.halfWidth,finite(raw.side,world.halfWidth));
+    const max=finite(raw.maxX,half);
+    return {half,max,back:finite(raw.back,world.back),front:finite(raw.front,world.front),
+      trayEnd:finite(raw.trayEnd,finite(raw.maxZ,world.trayEnd)),trayY:finite(raw.trayY,finite(raw.floor,world.trayY)),
+      raisedHeight:finite(raw.raisedHeight,world.raisedHeight),raisedFront:finite(raw.raisedFront,world.raisedFront),
+      raisedHalfWidth:finite(raw.raisedHalfWidth,Math.min(half,world.raisedHalfWidth))};
+  }
+  function makeBackdrop({field=world,seed=0x597623,stages=3}={}){
+    const F=resolvedField(field), roll=seeded(seed);
+    if(F.half<.75||F.max>2.5||F.front-F.back<2.2||F.trayEnd-F.front<.66||F.trayY>-.2
+      ||F.raisedFront-F.back<.75||F.front-F.raisedFront<.75||stages!==3&&stages!==2)
+      throw new RangeError('unsupported cabinet footprint for decor');
+    const baseY={upper:stages===3?F.raisedHeight+.0022:.0022,main:.0022,receive:F.trayY+.0022};
+    const lowerPocket=F.half>=1.20?.78:F.half+.17;
+    // The center prize channel is empty. Side pocket decor must disappear
+    // once the caller leaves the static opening illustration.
+    function cluster(cx,cz,rx,rz,layer,skip=0,gap=.115){
+      const coins=[];
+      const dx=gap*.5,dz=gap*.866;
+      for(let row=-Math.ceil(rz/dz);row<=Math.ceil(rz/dz);row++)for(let k=-Math.ceil(rx/gap)-1;k<=Math.ceil(rx/gap)+1;k++){
+        const qx=k*gap+(Math.abs(row)%2)*dx, qz=row*dz,power=layer==='receive'?2:3.60;
+        if((Math.abs(qx/rx)**power+Math.abs(qz/rz)**power)>1||roll()<skip)continue;
+        const x=cx+qx+(roll()-.5)*.010,z=cz+qz+(roll()-.5)*.009;
+        const r=reference.diameter*.5*(.956+roll()*.085),t=reference.thickness*(.94+roll()*.12);
+        const finish=Number(roll()>.54),lx=(roll()-.5)*.009,lz=(roll()-.5)*.009;
+        const y=baseY[layer]+t*.5+r*Math.hypot(lx,lz);
+        coins.push(visualDisc(x,y,z,r,t,finish,{layer,lx,lz,spin:roll()*tau,seat:0}));
+      }
+      return coins;
+    }
+    const upper=stages===3?
+      cluster(0,(F.back+F.raisedFront)*.5+.018,F.raisedHalfWidth-.115,(F.raisedFront-F.back)*.395,'upper',.165,.106):
+      cluster(0,(F.back+F.front)*.5,F.half-.16,(F.front-F.back)*.435,'upper',.29,.124);
+    const main=stages===3?
+      cluster(0,(F.raisedFront+F.front)*.5,F.half-.174,(F.front-F.raisedFront)*.380,'main',.235,.109):[];
+    const receive=[],lowerZ=F.front+(F.trayEnd-F.front)*.59;
+    const lowerHalf=Math.max(.112,F.max-lowerPocket-.112);
+    const lowerX=lowerPocket+lowerHalf*.93;
+    for(const dir of [-1,1]) {
+      const side=cluster(dir*lowerX,lowerZ,lowerHalf,Math.min(.26,(F.trayEnd-F.front)*.235),'receive',.26,.110);
+      side.forEach(m=>{if(Math.abs(m.x)+m.r<F.max-.030)receive.push(m);});
+    }
+    function nest(bases,layer,gate){
+      const lifted=[];
+      for(let i=0;i<bases.length;i++){
+        const p=bases[i],chance=roll();
+        if(chance>=gate)continue;
+        const angle=roll()*tau,offset=p.r*(.098+roll()*.24),r=p.r*(.95+roll()*.05);
+        const t=reference.thickness*(.91+roll()*.17),lx=(roll()-.5)*.047,lz=(roll()-.5)*.047;
+        const y=p.y+p.thickness*.5+t*.5+r*Math.hypot(lx,lz)*.64;
+        lifted.push(visualDisc(p.x+Math.cos(angle)*offset,y,p.z+Math.sin(angle)*offset,
+          r,t,1-p.finish,{layer,lx,lz,spin:angle,seat:1,parent:i}));
+      }
+      return lifted;
+    }
+    const built=Object.freeze({upper:Object.freeze([...upper,...nest(upper,'upper',.42)]),
+      main:Object.freeze([...main,...nest(main,'main',.46)]),
+      receive:Object.freeze([...receive,...nest(receive,'receive',.44)])});
+    return Object.freeze({type:'decorative-backdrop',collectible:false,caption,field:Object.freeze(F),layers:built});
+  }
+  function ringStudy(size,{x=0,y=.008,z=1.20}={}){
+    const set=presets[size];
+    if(!set||![x,y,z].every(Number.isFinite))throw new RangeError('unknown presentation ring');
+    const t=reference.thickness,r=reference.diameter*.5;
+    const columns=Object.freeze(Array.from({length:set.coinsPerCourse},(_,i)=>{
+      const angle=tau*i/set.coinsPerCourse+.035;
+      return Object.freeze({x:x+set.ring*Math.cos(angle),z:z+set.ring*Math.sin(angle),
+        y,r,thickness:t,height:set.courses*t,angle,i});
+    }));
+    return Object.freeze({type:'decorative-ring-study',collectible:false,size,courses:set.courses,
+      footprint:2*(r+set.ring),hole:2*(set.ring-r),
+      height:set.courses*t,columns});
+  }
+  function outline(c,p,fill,stroke,width=.6){
+    if(p.length<3)return;
+    c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let j=1;j<p.length;j++)c.lineTo(p[j][0],p[j][1]);c.closePath();
+    c.fillStyle=fill;c.fill();
+    if(stroke&&width>0){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+  }
+  function drawMedal(ctx,p,{project,eye=project?.eye||[0,2.65,6.65],light=[-.44,.75,.45],segments=12,center=null}={}){
+    if(!ctx||typeof project!=='function'||!p||![p.x,p.y,p.z,p.r].every(Number.isFinite)||p.r<=0)return false;
+    const pos=[p.x,p.y,p.z],cp=center||project(...pos);
+    if(!cp||!cp.every(Number.isFinite))return false;
+    const r=p.r,t=clip(finite(p.thickness,r*.13125),r*.105,r*.153);
+    const lx=clip(finite(p.lx,0),-1,1),lz=clip(finite(p.lz,0),-1,1);
+    const normal=unit([lx,p.ny!=null?finite(p.ny,1):Math.sqrt(Math.max(0,1-lx*lx-lz*lz)),lz]);
+    if(!Math.hypot(...normal))normal[1]=1;
+    const f=unit(diff(eye,pos)),lamp=unit(light), side=dot(normal,f)>=0?1:-1;
+    const tangent=unit(cross(normal,Math.abs(normal[1])>.84?[0,0,1]:[0,1,0])), bitan=cross(normal,tangent);
+    const pal=p.finish===1||p.finish===3||p.finish==='silver'?silver:gold;
+    const n=segments>=24?28:segments>=18?18:segments<=8?8:12,rays=circle(n).map(([a,b])=>tangent.map((x,j)=>x*a+bitan[j]*b));
+    const ringAt=(d,y)=>rays.map(norm=>project(...pos.map((x,i)=>x+d*norm[i]+y*normal[i])));
+    const first=ringAt(r,side*t*.316),last=ringAt(r,-side*t*.316),rounded=ringAt(r*.925,side*t*.5);
+    if([first,last,rounded].some(arr=>arr.some(q=>!q||!q.every(Number.isFinite))))return false;
+    const facing=side*dot(normal,lamp);
+    // Facing sidewall half only. Solid faceted side plus a milled bevel
+    // produce a distinct rim without painting features on the blank face.
+    for(let j=0;j<n;j++){
+      const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
+      if(dot(d,f)<-.08)continue;
+      const angle=Math.max(0,dot(d,lamp)), reflected=smooth(.28,.94,angle);
+      const edge=color(mix(pal.shade,pal.face,.16+.56*reflected));
+      outline(ctx,[first[j],first[k],last[k],last[j]],edge);
+    }
+    for(let j=0;j<n;j++){
+      const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
+      const weld=.39+.26*Math.max(0,facing)+.30*Math.max(0,dot(d,lamp));
+      outline(ctx,[rounded[j],rounded[k],first[k],first[j]],color(mix(pal.shade,pal.light,weld)));
+    }
+    const near=rounded[Math.round(n*.08)%n],far=rounded[Math.round(n*.57)%n];
+    const rotated=finite(p.spin,0);
+    let finish=color(mix(pal.shade,pal.face,.74));
+    if(Math.hypot(near[0]-far[0],near[1]-far[1])>.38){
+      const reflect=ctx.createLinearGradient(far[0],far[1],near[0],near[1]);
+      const sheen=.46+.11*Math.sin(rotated*.33)+.11*Math.max(0,facing);
+      reflect.addColorStop(0,color(mix(pal.shade,pal.face,.59+.13*facing)));
+      reflect.addColorStop(.27,color(mix(pal.face,pal.light,.11+Math.max(0,facing)*.16)));
+      reflect.addColorStop(sheen,color(mix(pal.face,pal.light,.43+.23*Math.max(0,facing))));
+      reflect.addColorStop(.75,color(mix(pal.face,pal.light,.19+.09*facing)));
+      reflect.addColorStop(1,color(mix(pal.shade,pal.face,.76+.14*facing)));
+      finish=reflect;
+    }
+    outline(ctx,rounded,finish,p.r>.036?'rgba(41,42,32,.34)':null,.42);
+    return true;
+  }
+  function drawMedals(ctx,parts,opt={}){
+    const {project,order='depth',opacity=1}=opt;
+    if(typeof project!=='function'||!Array.isArray(parts)||finite(opacity,1)<=0)return {drawn:0};
+    const listed=parts.map((p,i)=>({p,i,center:project(p.x,p.y,p.z)}))
+      .filter(o=>o.center&&o.center.every(Number.isFinite));
+    listed.sort((a,b)=>{
+      if(order==='course'&&a.p.tier!==b.p.tier)return a.p.tier-b.p.tier;
+      return b.center[2]-a.center[2]||a.i-b.i;
+    });
+    ctx.save();
+    let drawn=0;
+    try{
+      ctx.globalAlpha*=clip(finite(opacity,1),0,1);
+      for(const o of listed)drawn+=Number(drawMedal(ctx,o.p,{...opt,center:o.center}));
+    } finally {ctx.restore();}
+    return Object.freeze({drawn});
+  }
+  function paintBackdrop(ctx,backdrop,opt={}){
+    if(backdrop?.type!=='decorative-backdrop'||backdrop.collectible!==false)return {drawn:0};
+    const named=opt.layer||'both',layer=named==='lower'?'receive':named;
+    if(!['both','upper','main','receive'].includes(layer))return {drawn:0};
+    let drawn=0;
+    for(const key of layer==='both'?['receive','main','upper']:[layer]){
+      if(!backdrop.layers[key].every(p=>p.decoration===true&&p.collectible===false))return {drawn:0};
+      drawn+=drawMedals(ctx,backdrop.layers[key],{...opt,segments:opt.segments||8}).drawn;
+    }
+    return Object.freeze({drawn});
+  }
+  function paintRingStudy(ctx,study,opt={}){
+    const {project,eye=project?.eye||[0,2.65,6.65],light=[-.44,.75,.45]}=opt;
+    if(!ctx||typeof project!=='function'||study?.type!=='decorative-ring-study')return {columns:0,strokes:0};
+    const lamp=unit(light),circlePts=circle(12);
+    const sorted=study.columns.map(col=>({col,depth:project(col.x,col.y+col.height*.5,col.z)?.[2]}))
+      .filter(o=>Number.isFinite(o.depth)).sort((a,b)=>b.depth-a.depth||a.col.i-b.col.i);
+    let strokes=0;
+    ctx.save();
+    try{
+      ctx.globalAlpha*=clip(finite(opt.opacity,1),0,1);
+      for(const {col} of sorted){
+        const ray=unit(diff(eye,[col.x,col.y+col.height*.5,col.z]));
+        const pal=col.i%7>=4?silver:gold;
+        const sample=(j,r,y)=>project(col.x+circlePts[j][0]*r,y,col.z+circlePts[j][1]*r);
+        const cap=col.y+col.height,base=col.y+col.thickness*.52;
+        const top=circlePts.map((_,i)=>sample(i,col.r,cap-col.thickness*.81));
+        const low=circlePts.map((_,i)=>sample(i,col.r,base));
+        if([top,low].some(arr=>arr.some(p=>!p||!p.every(Number.isFinite))))continue;
+        for(let j=0;j<circlePts.length;j++){
+          const k=(j+1)%circlePts.length,[a,b]=circlePts[j],d=unit([a+circlePts[k][0],0,b+circlePts[k][1]]);
+          if(dot(d,ray)<-.08)continue;
+          const sun=Math.max(0,dot(d,lamp)),main=color(mix(pal.shade,pal.face,.25+sun*.63));
+          let brush=main;
+          if(Math.hypot(low[j][0]-top[j][0],low[j][1]-top[j][1])>.8){
+            const shade=ctx.createLinearGradient(low[j][0],low[j][1],top[j][0],top[j][1]);
+            shade.addColorStop(0,color(mix(pal.shade,pal.face,.19+sun*.48)));
+            shade.addColorStop(.48,main);
+            shade.addColorStop(.72,col.i%5===1?color(mix(pal.face,pal.light,.08+sun*.12)):color(mix(pal.face,pal.shade,.16)));
+            shade.addColorStop(1,color(mix(pal.shade,pal.face,.39+sun*.55)));
+            brush=shade;
+          }
+          outline(ctx,[top[j],top[k],low[k],low[j]],brush);
+          // A few clusters of the other metal break up the vertical
+          // color. They follow the same exact disk course heights.
+          if(col.i%5===2||col.i%7===4){
+            const other=pal===gold?silver:gold;
+            const from=Math.max(2,Math.floor(study.courses*(.22+(col.i%4)*.105)));
+            const over=Math.min(study.courses-3,from+Math.round(3+(col.i%7)*.63));
+            const a=col.y+from*col.thickness,b=col.y+over*col.thickness;
+            outline(ctx,[sample(j,col.r+1e-5,a),sample(k,col.r+1e-5,a),
+              sample(k,col.r+1e-5,b),sample(j,col.r+1e-5,b)],
+              color(mix(other.shade,other.face,.28+sun*.56)));
+          }
+        }
+        const height=Math.hypot(top[0][0]-low[0][0],top[0][1]-low[0][1]);
+        // Individually traced heights at most once per ~1.25 screen pixels.
+        // Thin layers at phone resolution are integrated rather than banded.
+        const jump=Math.max(1,Math.ceil(study.courses/Math.max(2,height/1.25)));
+        const angles=circlePts.map((_,j)=>j).filter(j=>dot([circlePts[j][0],0,circlePts[j][1]],ray)>.04);
+        ctx.strokeStyle='rgba(28,38,39,.54)';ctx.lineWidth=.56;
+        ctx.beginPath();
+        for(let k=jump;k<study.courses-1;k+=jump){
+          const at=col.y+k*col.thickness;
+          for(const j of angles){
+            const b=(j+1)%circlePts.length;
+            const p=sample(j,col.r+1e-5,at),q=sample(b,col.r+1e-5,at);
+            if(!p||!q)continue;
+            ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
+          }
+          strokes++;
+        }
+        ctx.stroke();
+        drawMedal(ctx,{x:col.x,y:cap-col.thickness*.5,z:col.z,r:col.r,thickness:col.thickness,
+          finish:Number(col.i%7>=4),spin:col.angle},{...opt,segments:opt.segments||12});
+      }
+    }finally{ctx.restore();}
+    return Object.freeze({columns:sorted.length,strokes});
+  }
+  const api=Object.freeze({caption,reference,makeBackdrop,drawMedal,drawMedals,paintBackdrop,ringStudy,paintRingStudy});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_SHIOGANE_ART=api;
+})(typeof window==='object'?window:globalThis);
+
+/* Mechanical readback, one pose shared by both camera angles. */
+((root)=>{
+  'use strict';
+  function draw(c,s,{width:w,height:h,shot='front',art,core,key=null}={}){
+    const g=s.geometry,z=s.mechanism.carriageZ,rear=z-g.carriageDepth,side=shot==='side';
+    const cut=-.31,len=g.end-cut;
+    const scale=Math.min(w/len*.86,h*.50),x0=(w-len*scale)/2-cut*scale,y0=h*.60;
+    const eye=side?[8,1.46,2.35]:[0,2.54,10.20],near=side?projectionSide:projectionFront;
+    function projectionSide(x,y,z){return [x0+z*scale,y0-y*scale,8-x];}
+    const norm=Math.hypot(2.54,7.99),ay=-2.54/norm,az=-7.99/norm;
+    const depth=(y,z)=>(y-eye[1])*ay+(z-eye[2])*az;
+    const heightFrom=(y,z)=>-(y-eye[1])*az+(z-eye[2])*ay;
+    const lipDepth=depth(g.receiveY-.09,g.end),lipHeight=heightFrom(g.receiveY-.09,g.end);
+    const focal=Math.min(w*.90*lipDepth/(2*g.mainHalf),h*3.25);
+    const centerY=h*.958+lipHeight*focal/lipDepth;
+    function projectionFront(x,y,z){
+      const d=depth(y,z),rise=heightFrom(y,z);
+      return [w*.5+x*focal/d,centerY-rise*focal/d,d];
+    }
+    near.eye=eye;
+    const contour=(world,paint,edge)=>{
+      const pts=world.map(q=>near(...q));
+      c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+      c.fillStyle=paint;c.fill();if(edge){c.strokeStyle=edge;c.lineWidth=.8;c.stroke();}
+    };
+    const face=(width,z,y1,y2,fill,ink)=>contour([[-width,y1,z],[width,y1,z],[width,y2,z],[-width,y2,z]],fill,ink);
+    const plane=(width,z1,z2,y,fill,ink)=>contour([[-width,y,z1],[width,y,z1],[width,y,z2],[-width,y,z2]],fill,ink);
+    function line(points,ink,width=1){
+      c.beginPath();points.map(p=>near(...p)).forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.strokeStyle=ink;c.lineWidth=width;c.stroke();
+    }
+    const background=c.createLinearGradient(0,0,0,h);
+    background.addColorStop(0,'#172e39');background.addColorStop(1,'#111c24');
+    c.fillStyle=background;c.fillRect(0,0,w,h);
+    function metals(pieces){
+      if(!pieces.length)return;
+      art?.drawMedals(c,pieces.map(p=>({x:p.x,y:p.y,z:p.z,r:core.radius,thickness:core.thickness,
+        finish:[0,0,1,1,0][p.tone],lx:Math.sin(p.bank)*Math.cos(p.tilt),ny:Math.cos(p.tilt)*Math.cos(p.bank),
+        lz:Math.sin(p.tilt),spin:p.spin})),{project:near,eye,segments:side?8:12});
+      const tracked=pieces.find(p=>p.key===key);
+      if(tracked){
+        const [x,y]=near(tracked.x,tracked.y,tracked.z);
+        c.beginPath();c.arc(x,y,Math.max(7,w*.015),0,Math.PI*2);c.lineWidth=.85;c.strokeStyle='#b8f3fc';c.stroke();
+      }
+    }
+    if(side){
+      // Side elevation: fixed supports are gray, the single moving plate
+      // and folded nose are a single continuous ochre section.
+      const body=(list,color,edge)=>contour(list.map(([z,y])=>[0,y,z]),color,edge);
+      const p=(z,y)=>[0,y,z];
+      body([[g.mainBack,g.mainY],[g.mainLip,g.mainY],[g.mainLip,g.mainY-.09],[g.mainBack,g.mainY-.09]],'#607179','#9baba8');
+      body([[g.mainLip,g.receiveY],[g.end,g.receiveY],[g.end,g.receiveY-.09],[g.mainLip,g.receiveY-.09]],'#526169','#94a499');
+      line([p(g.mainBack,.148),p(g.mainBack,g.mainY)],'#b6c8c1',1.8);
+      line([p(g.end,g.receiveY+.10),p(g.end,g.receiveY)],'#a5b8a0',1.5);
+      body([[rear,g.carriageY],[z,g.carriageY],[z,g.mainY+.012],[z-.043,g.mainY+.012],
+        [z-.043,g.carriageY-.052],[rear,g.carriageY-.052]],'#a8915b','#ebd39b');
+      body([[g.entryZ-.058,g.entryY+.17],[g.entryZ+.058,g.entryY+.17],[g.entryZ+.028,g.entryY+.10],
+        [g.entryZ-.028,g.entryY+.10]],'#84979a','#a1babc');
+      line([p(z,g.carriageY),p(z,g.mainY+.012)],'#f5e0a9',1.7);
+      metals([...s.coins,...s.lastOutlet]);
+      function label(z,y,txt,ink,dx=0){
+        const [x,at]=near(0,y,z);
+        c.font=(w<460?11:13)+'px "Noto Sans CJK JP","Hiragino Sans",Meiryo,system-ui,sans-serif';c.fillStyle=ink;c.fillText(txt,x+dx,at);
+      }
+      label(rear+.15,g.carriageY+.077,'一体の可動キャリッジ','#f0d399');
+      label(g.mainBack+.06,g.mainY-.21,'固定下盤','#b9cccc');
+      label(g.mainLip+.06,g.receiveY-.20,'手前の受け皿','#b9cccc');
+      label(g.entryZ-.15,g.entryY+.23,'固定投入口','#b9cccc');
+      return;
+    }
+    // Rest surfaces never use the carriage position.
+    plane(g.mainHalf,g.mainBack,g.mainLip,g.mainY,'#647575','#b6c2b3');
+    face(g.mainHalf,g.mainLip,g.receiveY,g.mainY,'#384e52','#758485');
+    plane(g.mainHalf,g.mainLip,g.end,g.receiveY,'#796b53','#ae9e80');
+    for(const x of [-g.mainHalf,g.mainHalf])line([[x,.064,g.mainBack],[x,.064,g.mainLip],[x,g.receiveY+.095,g.end]],'#b2c5b4',2.5);
+    metals(s.coins.filter(p=>p.stage==='main'||p.stage==='lower-air').filter(p=>p.z>z-1e-5));
+    metals(s.lastOutlet);
+    plane(g.carriageHalf,rear,z,g.carriageY,'#9b9275','#d7c699');
+    face(g.carriageHalf,z,g.mainY+.012,g.carriageY,'#7b7660','#bcaa7d');
+    line([[-g.carriageHalf,g.carriageY+.003,z],[g.carriageHalf,g.carriageY+.003,z]],'#e5d099',1.95);
+    for(const h of [.06,.12,.18])if(z-h>rear)
+      line([[-g.carriageHalf+.065,g.carriageY+.003,z-h],[g.carriageHalf-.065,g.carriageY+.003,z-h]],'#e4d6a830',.85);
+    const probe=.15;
+    contour([[-probe,g.entryY+.11,g.entryZ],[probe,g.entryY+.11,g.entryZ],[probe*.58,g.entryY+.035,g.entryZ],
+      [-probe*.58,g.entryY+.035,g.entryZ]],'#7e9c9d','#b6c9c5');
+    metals(s.coins.filter(p=>p.stage==='entry'||p.stage==='carrier'||p.stage==='upper-air'));
+    face(g.mainHalf,g.end,g.receiveY-.03,g.receiveY+.064,'#675e4c','#c2a882');
+  }
+  if(typeof module==='object'&&module.exports)module.exports={draw};
+  else root.__JUN_SINGLE_VIEW=Object.freeze({draw});
+})(globalThis);
+
+(() => {
+  'use strict';
+  const core=globalThis.__JUN_SINGLE_CARRIAGE_MULTI,art=globalThis.__JUN_SHIOGANE_ART,view=globalThis.__JUN_SINGLE_VIEW;
+  const $=id=>document.getElementById(id),u=Object.fromEntries(
+    ['proof','deck','front','side','aim-left','aim-center','aim-right','insert','motor','reset','cue','track',
+      'waiting','inserted','on-top','on-main','airborne','receiver'].map(i=>[i,$(i)]));
+  const c=u.deck.getContext('2d',{alpha:false});
+  const labels={insert:'天面への投入','land-carriage':'天面に着地','carrier-edge':'後退で天面を離脱',
+    'land-main':'固定下盤に着地','same-face-contact':'同じ前垂れで押す','main-edge':'下盤前縁から落下',outlet:'受け皿に着地'};
+  let sim,epoch='',ren=0,running=false,shot='front',aim='center',tick=0,t0=0,acc=0,q=[],prompted=0,
+    gate=23,forceLogged=0,frame=0,pick=null,peak=0,split=null,events=[],latest=null,cap=8;
+  const offsets={left:-.14,center:0,right:.14};
+  function attr(k,v){const s=String(v);if(u.proof.dataset[k]!==s)u.proof.dataset[k]=s;}
+  function txt(el,v){const s=String(v);if(el.textContent!==s)el.textContent=s;}
+  function choose(lane){
+    aim=lane;
+    for(const k of Object.keys(offsets))u['aim-'+k].setAttribute('aria-pressed',String(k===lane));
+  }
+  function sync(){
+    txt(u.motor,running?'一時停止':tick===0?'運転開始':'再開');
+    attr('running',running);attr('shot',shot);
+    u.insert.disabled=prompted>=cap;
+    txt(u.waiting,q.length);
+  }
+  function open(){
+    if(sim)sim.close(epoch);
+    epoch='batch-'+ ++ren;sim=core.create({session:epoch,initial:[]});
+    running=false;tick=0;t0=0;acc=0;q=[];prompted=0;gate=23;forceLogged=0;frame=0;
+    pick=null;peak=0;split=null;events=[];latest=null;
+    u.track.replaceChildren();attr('epoch',epoch);attr('topPeak',0);attr('links',0);attr('split','');
+    attr('kept','');attr('witness','');attr('lastEvent','');attr('motionNormal','true');
+    txt(u.cue,'停止中も一枚ずつ投入口に装填できます。');choose('center');sync();draw();
+  }
+  u.insert.addEventListener('click',()=>{
+    if(prompted>=cap)return;
+    q.push({session:epoch,activation:'slot-'+ ++prompted,x:offsets[aim]});
+    sync();txt(u.cue,running?'次に空いた投入口から、この一枚を落とします。':'投入口に一枚追加。運転開始で一枚ずつ送ります。');
+  });
+  u.motor.addEventListener('click',()=>{running=!running;t0=0;acc=0;sync();draw();});
+  u.reset.addEventListener('click',open);
+  for(const s of ['front','side'])u[s].addEventListener('click',()=>{
+    shot=s;for(const n of ['front','side'])u[n].setAttribute('aria-pressed',String(n===s));sync();draw();
+  });
+  for(const lane of Object.keys(offsets))u['aim-'+lane].addEventListener('click',()=>choose(lane));
+  function item(label,key,type,t){
+    const entry=document.createElement('li');
+    entry.dataset.key=key;entry.dataset.event=type;entry.dataset.tick=String(t);
+    entry.textContent=label;u.track.append(entry);
+  }
+  function observe(d,r){
+    const stock=d.coins.filter(p=>p.stage==='carrier'&&p.support==='carrier');
+    peak=Math.max(peak,stock.length);
+    for(const e of r){
+      events.push(e);
+      if(e.type==='carrier-edge'&&e.carriageVelocity<0&&!split&&stock.length>=2&&peak>=3){
+        split={departed:e.key,kept:stock.map(k=>k.key),tick:e.tick};pick=e.key;
+        item('後退：'+e.key+' が落下、天面に '+stock.length+'枚残る',e.key,'partial-fall',e.tick);
+        txt(u.cue,'一部だけ落下し、残りは動く天面に載ったままです。');
+      }
+      if(e.type==='outlet'||e.type==='same-face-contact')item((labels[e.type]||'')+'  '+e.key,e.key,e.type,e.tick);
+      if(labels[e.type])latest=e;
+    }
+    for(;forceLogged<d.chains.length;forceLogged++){
+      const link=d.chains[forceLogged];
+      item('下盤の実接触 '+link.from+' → '+link.to,link.to,'main-chain',link.tick);
+      txt(u.cue,'同じ前垂れから、下盤の隣のメダルに力が伝わりました。');
+    }
+    return stock;
+  }
+  function draw(){
+    const w=Math.round(u.deck.clientWidth),h=Math.round(u.deck.clientHeight);
+    if(w<1||h<1)return;
+    const p=Math.min(Math.max(1,devicePixelRatio||1),1.5),a=Math.round(w*p),b=Math.round(h*p);
+    if(u.deck.width!==a||u.deck.height!==b){u.deck.width=a;u.deck.height=b;}
+    c.setTransform(a/w,0,0,b/h,0,0);
+    const s=sim.inspect(),stock=observe(s,sim.drain());
+    view.draw(c,s,{width:w,height:h,shot,art,core,key:pick});
+    const count=s.counts.inventory,pose=s.coins.find(k=>k.key===pick)||s.lastOutlet.find(k=>k.key===pick);
+    txt(u.inserted,s.counts.inserted);txt(u['on-top'],count.carrier);txt(u['on-main'],count.main);
+    txt(u.airborne,count.entry+count['upper-air']+count['lower-air']);txt(u.receiver,count.outlet);
+    attr('carriageZ',s.mechanism.carriageZ.toFixed(5));attr('tick',tick);attr('frame',++frame);
+    attr('top',count.carrier);attr('topPeak',peak);attr('onMain',count.main);attr('links',forceLogged);
+    attr('split',split?.departed||'');attr('kept',split?.kept.join(',')||'');
+    attr('witness',pose?.stage||'');attr('lastEvent',latest?.type||'');
+    attr('activeKeys',s.coins.map(p=>p.key).join(','));attr('outletKeys',s.lastOutlet.map(p=>p.key).join(','));
+    attr('airUpper',s.coins.some(p=>p.stage==='upper-air'&&p.y>.055&&p.y<.24));
+    attr('airLower',s.coins.some(p=>p.stage==='lower-air'&&p.y<-.05&&p.y>-.55));
+    if(s.counts.inventory.outlet&&split&&s.chains.length)attr('complete',true);else attr('complete',false);
+  }
+  function loop(now){
+    if(t0&&running&&!document.hidden)acc=Math.min(.125,acc+(now-t0)/1000);
+    t0=now;
+    let batch=0,changed=false;
+    while(running&&acc>=core.step&&batch<15){
+      if(q.length&&tick>=gate){
+        const next=q.shift();
+        if(!sim.insert(next).ok)txt(u.cue,'この投入は受け付けられませんでした。');
+        gate=tick+47;changed=true;
+      }
+      sim.tick(core.step);tick++;acc-=core.step;batch++;
+    }
+    if(changed)sync();
+    if(batch)draw();
+    requestAnimationFrame(loop);
+  }
+  document.addEventListener('visibilitychange',()=>{acc=0;t0=0;});
+  if(typeof ResizeObserver==='function')new ResizeObserver(draw).observe(u.deck);
+  open();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

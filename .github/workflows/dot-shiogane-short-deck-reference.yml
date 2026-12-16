@@ -1,0 +1,32 @@
+name: Keep the short fixed deck as an eight-medal reference
+on:
+  push:
+    branches: [dot/junsei-shiogane-8-medals-short-reference]
+    paths: [.dot-shiogane-short-deck-reference]
+permissions:
+  contents: read
+jobs:
+  reference:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: echo '220ebc293327131f026c129165d6ac34701a998871f14290a84312834b9b60d6  docs/visual-overhaul/shiogane-tower/short-deck-reference/index.html' | sha256sum -c -
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: TOWER_WIDTH=${{ matrix.width }} TOWER_SHOTS="$RUNNER_TEMP/short-deck" node docs/visual-overhaul/shiogane-tower/short-deck-reference/browser-entry.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: short-deck-reference-${{ matrix.width }}
+          path: ${{ runner.temp }}/short-deck/
+          if-no-files-found: warn
+          retention-days: 14
