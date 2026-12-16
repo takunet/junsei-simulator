@@ -204,3 +204,18 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Test keyboard, touch, parking and fallback navigation
         run: node scripts/bicycle-entry.cjs
+
+  shore-motion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node src/build.js
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Verify animated fish at a fixed hook and static reduced-motion presentation
+        run: node scripts/shore-fish-motion.cjs
