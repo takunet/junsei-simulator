@@ -1,0 +1,64 @@
+name: Isolated Junsei 30-minute browser comparison
+on:
+  push:
+    branches: [dot/junsei-soak-20261216]
+    paths: [.dot-hosted-soak]
+permissions:
+  contents: read
+concurrency:
+  group: junsei-isolated-soak
+  cancel-in-progress: false
+jobs:
+  soak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Prepare reproducible browser and exact published builds
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx playwright install --with-deps chromium
+          git fetch --no-tags --depth=1 origin 0360aea2119aa5e0c9d34f3877c0e26098c38406 216d579055b1de8fe912f26edd2600b6e133d26a
+          mkdir -p "$RUNNER_TEMP/junsei-soak"
+          git show 0360aea2119aa5e0c9d34f3877c0e26098c38406:index.html > "$RUNNER_TEMP/junsei-soak/old.html"
+          git show 216d579055b1de8fe912f26edd2600b6e133d26a:index.html > "$RUNNER_TEMP/junsei-soak/current.html"
+          test "$(git hash-object "$RUNNER_TEMP/junsei-soak/old.html")" = 4cc0fd0783c03e4fca7aaa8abf922a847f466b90
+          test "$(git hash-object "$RUNNER_TEMP/junsei-soak/current.html")" = cbe1406b13e96667076ec2f2e09eaf6fa1a9e110
+      - name: Verify the released Free Life routine on GitHub Pages
+        run: |
+          set -euo pipefail
+          release='https://takunet.github.io/junsei-simulator/?v=ef63499'
+          p="$RUNNER_TEMP/junsei-soak"
+          for i in $(seq 1 18); do
+            if curl -fsSL --max-time 25 "$release&hosted_verify=$i" -o "$p/live.html" && [ "$(git hash-object "$p/live.html")" = 49a6f6da805c6a85db63f9a3b73782fb7c48a24f ]; then break; fi
+            sleep 10
+          done
+          test "$(git hash-object "$p/live.html")" = 49a6f6da805c6a85db63f9a3b73782fb7c48a24f
+          JUNSEI_PAGES_URL="$release" node scripts/junsei-hosted-live-w39.cjs | tee "$p/live.log"
+      - name: Run both exact builds serially in separate browser profiles
+        if: always()
+        run: |
+          set -uo pipefail
+          p="$RUNNER_TEMP/junsei-soak"
+          rc=0
+          SOAK_RELEASE=0360aea SOAK_BLOB=4cc0fd0783c03e4fca7aaa8abf922a847f466b90 SOAK_HTML="$p/old.html" SOAK_RESULTS="$p/old" DEBUG=pw:browser node scripts/junsei-hosted-soak.cjs > "$p/old.log" 2>&1 || rc=1
+          if [ -f "$p/old/summary.json" ]; then cat "$p/old/summary.json"; fi
+          SOAK_RELEASE=216d579 SOAK_BLOB=cbe1406b13e96667076ec2f2e09eaf6fa1a9e110 SOAK_HTML="$p/current.html" SOAK_RESULTS="$p/current" DEBUG=pw:browser node scripts/junsei-hosted-soak.cjs > "$p/current.log" 2>&1 || rc=1
+          if [ -f "$p/current/summary.json" ]; then cat "$p/current/summary.json"; fi
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+      - name: Preserve diagnostic results even if a browser stops
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: junsei-soak-results
+          retention-days: 7
+          if-no-files-found: warn
+          path: |
+            ${{ runner.temp }}/junsei-soak/old/*.json*
+            ${{ runner.temp }}/junsei-soak/current/*.json*
+            ${{ runner.temp }}/junsei-soak/*.log
