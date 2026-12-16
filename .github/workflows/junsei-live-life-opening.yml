@@ -1,0 +1,26 @@
+name: Verify the published Free-life opening and exact time controls
+on:
+  push:
+    branches: [dot/junsei-life-opening-live-20261216]
+    paths: [.dot-life-opening-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify both start paths, chosen time, Continue and Story on Pages
+        run: SHOTS="$RUNNER_TEMP/live-life-opening-shots" node scripts/junsei-live-life-opening.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junsei-live-life-opening
+          path: ${{ runner.temp }}/live-life-opening-shots
+          retention-days: 14
