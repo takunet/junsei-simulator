@@ -1,0 +1,236 @@
+diff --git a/scripts/apartment-soft-bedding.cjs b/scripts/apartment-soft-bedding.cjs
+new file mode 100644
+index 0000000..f3f6d93
+--- /dev/null
++++ b/scripts/apartment-soft-bedding.cjs
+@@ -0,0 +1,111 @@
++'use strict';
++// Executes the real mesh and rest rig without a browser or gameplay state.
++const assert=require('node:assert/strict');
++const fs=require('node:fs');
++const path=require('node:path');
++const vm=require('node:vm');
++const {createHash}=require('node:crypto');
++const src=path.resolve(__dirname,'../src');
++const load=name=>fs.readFileSync(path.join(src,name),'utf8');
++const packed=a=>Buffer.from(new Float32Array(a).buffer);
++const hash=a=>createHash('sha256').update(packed(a)).digest('hex');
++function apartment(code,extras='') {
++  const window={};
++  const end=/window\.__JUN_APARTMENT\s*=\s*\{mount\};/;
++  assert.match(code,end);
++  vm.runInNewContext(code.replace(end,'window.fixture={build,buildProperty,roomInfo'+extras+'};'),{window});
++  return window.fixture;
++}
++const code=load('onomichi_apartment.js');
++const current=apartment(code,',useSoftBedding,tailoredBedding,duvetHeight,pillowHeight');
++const legacy=process.env.APARTMENT_BEDDING_BEFORE?
++  apartment(fs.readFileSync(process.env.APARTMENT_BEDDING_BEFORE,'utf8')):null;
++const ordinary=current.build(false), detailed=current.build(true), add=[];
++current.tailoredBedding(add);
++assert.ok(add.every(Number.isFinite),'finite interleaved mesh');
++assert.equal(add.length,128*30);
++const areas=[];
++for(let i=0;i<add.length;i+=30){
++  const dx=add[i+10]-add[i],dz=add[i+12]-add[i+2];
++  const ex=add[i+20]-add[i],ez=add[i+22]-add[i+2];
++  const area=dz*ex-dx*ez;
++  assert.ok(area>1e-7,'no inverted/zero-area fabric triangles');
++  for(let j=0;j<30;j+=10){
++    const k=i+j;
++    assert.ok(Math.abs(Math.hypot(add[k+3],add[k+4],add[k+5])-1)<1e-7&&add[k+4]>0);
++    assert.ok(add.slice(k+6,k+9).every(v=>v>=0&&v<=1));
++    assert.equal(add[k+9],-5,'existing cloth material');
++  }
++  areas.push(area*.5);
++}
++const housing={};
++vm.runInNewContext(load('onomichi_housing.js'),housing);
++const properties=Array.from(housing.__JUN_HOUSING.catalog);
++assert.equal(properties.length,7);
++let scopes=0;
++for(const property of [null,...properties,{id:'unknown'}])for(const mode of ['free','story',undefined])for(const preview of [false,true]){
++  const expected=mode==='free'&&!preview&&(!property||property.id==='original');
++  assert.equal(current.useSoftBedding(mode,property,preview),expected);
++  scopes++;
++}
++assert.match(code,/useSoftBedding\(window\.__JUN_CORE\?\.mode,property,preview\)/);
++assert.match(code,/home\?buildProperty\(home\):build\(softBedding\)/);
++const b=current.duvetHeight,p=current.pillowHeight;
++assert.ok(Math.max(b(-1.22,-.43),b(-1.06,-.43))-b(-1.699,-.43)>.04,'loft above soft edge');
++assert.ok(p(-1.36,-1.329)-p(-1.22,-1.329)>.018,'head depression is geometric');
++assert.ok(p(-1.22,-1.329)-p(-1.54,-1.329)>.05,'pillow rolls down to its sewn edge');
++for(const name of Object.keys(ordinary).filter(k=>k!=='fixed')){
++  assert.equal(hash(detailed[name]),hash(ordinary[name]),name+' mesh changed');
++}
++const first=detailed.fixed.findIndex((_,i)=>i%30===0&&add.slice(0,30).every((v,j)=>v===detailed.fixed[i+j]));
++assert.ok(first>=0,'locate the actual inserted cloth mesh');
++const replaced=ordinary.fixed.length-detailed.fixed.length+add.length;
++assert.equal(replaced,132*30);
++assert.equal(hash(detailed.fixed.slice(0,first)),hash(ordinary.fixed.slice(0,first)),'only cloth changes before bed');
++assert.equal(hash(detailed.fixed.slice(first+add.length)),hash(ordinary.fixed.slice(first+replaced)),'only cloth changes after bed');
++if(legacy){
++  const oldOriginal=legacy.build();
++  for(const name of Object.keys(ordinary))assert.equal(hash(ordinary[name]),hash(oldOriginal[name]),'legacy/story '+name);
++  for(const property of properties.filter(p=>p.id!=='original')){
++    const before=legacy.buildProperty(legacy.roomInfo(property)),after=current.buildProperty(current.roomInfo(property));
++    for(const name of Object.keys(ordinary))assert.equal(hash(after[name]),hash(before[name]),property.id+' '+name);
++  }
++}
++const old=ordinary.fixed.slice(first,first+replaced);
++const unchangedSetup=code.match(/function renderer\([\s\S]+?furnish\(mesh\)/)?.[0]||'';
++assert.equal((unchangedSetup.match(/gl\.drawArrays\(/g)||[]).length,1);
++assert.doesNotMatch(unchangedSetup,/gl\.(?:createTexture|createFramebuffer)\(/);
++function top(a,x,z) {
++  let y=-Infinity;
++  for(let i=0;i<a.length;i+=30){
++    const ax=a[i],az=a[i+2],bx=a[i+10]-ax,bz=a[i+12]-az,cx=a[i+20]-ax,cz=a[i+22]-az;
++    const px=x-ax,pz=z-az,d=bx*cz-bz*cx;
++    if(Math.abs(d)<1e-10)continue;
++    const u=(px*cz-pz*cx)/d,v=(bx*pz-bz*px)/d;
++    if(u>=0&&v>=0&&u+v<=1)y=Math.max(y,a[i+1]+u*(a[i+11]-a[i+1])+v*(a[i+21]-a[i+1]));
++  }
++  return y;
++}
++const window={__JUN_CORE:{getSave:()=>({settings:{}})}};
++for(const file of ['avatar_studio.js','onomichi_avatar.js'])vm.runInNewContext(load(file),{window});
++const look=window.__JUN_AVATAR.DEFAULT_AVATAR;
++const variants=[look,{...look,topStyle:'suit',hat:'crown'},{...look,topStyle:'knit',hairStyle:'long'},
++  {...look,topStyle:'hoodie',hat:'beanie'},{...look,topStyle:'sukajan',hairStyle:'spiky'}];
++let oldIntersections=0,newIntersections=0,testedPoseVertices=0;
++for(const outfit of variants){
++  const pose=[];
++  window.__JUN_WALKER.drawPosed(pose,outfit,{x:-1.23,y:.337,z:-.67,yaw:0,scale:.85,time:0,action:'rest'});
++  for(let i=0;i<pose.length;i+=10){
++    const [x,y,z]=pose.slice(i,i+3);
++    if(x< -1.71||x>-.75||z< -1.47||z>.29)continue;
++    testedPoseVertices++;
++    const before=top(old,x,z), after=top(add,x,z);
++    if(y<before-.002)oldIntersections++;
++    if(y<after-.002)newIntersections++;
++    assert.ok(after<=y+.002||after<=before+.002,'cloth raised into an existing resting pose vertex');
++  }
++}
++assert.ok(testedPoseVertices>2000);
++console.log('APARTMENT_SOFT_BEDDING_OK',JSON.stringify({scopes,oldTriangles:replaced/30,newTriangles:add.length/30,
++  fullFixedTriangles:[ordinary.fixed.length/30,detailed.fixed.length/30],minXZArea:Math.min(...areas),
++  newDegenerates:0,testedRestOutfits:variants.length,testedPoseVertices,oldIntersections,newIntersections}));
+diff --git a/src/onomichi_apartment.js b/src/onomichi_apartment.js
+index 623c22a..bf81399 100644
+--- a/src/onomichi_apartment.js
++++ b/src/onomichi_apartment.js
+@@ -78,7 +78,56 @@
+         i%2?color('60926e'):color('365b44'),0,[0,1,0]);
+     }
+   }
+-  function build() {
++  // Small, static cloth grid. The existing cloth material is unchanged;
++  // interpolated normals supply the softness without bevel geometry or textures.
++  function clothSurface(buf,xs,zs,sample,tint) {
++    const points=zs.map(z=>xs.map(x=>[x,sample(x,z),z]));
++    const rows=points.length, cols=xs.length;
++    const verts=points.map((row,j)=>row.map((p,i)=>{
++      const l=row[max(0,i-1)],r=row[min(cols-1,i+1)];
++      const a=points[max(0,j-1)][i],b=points[min(rows-1,j+1)][i];
++      const n=norm([(l[1]-r[1])/(r[0]-l[0]),1,(a[1]-b[1])/(b[2]-a[2])]);
++      return [...p,...n,...tint(...p),mat.cloth];
++    }));
++    for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
++      const a=verts[j][i],b=verts[j+1][i],c=verts[j+1][i+1],d=verts[j][i+1];
++      buf.push(...a,...b,...c,...a,...c,...d);
++    }
++  }
++
++  const fabricFade=t=>{const u=clamp(t,0,1);return u*u*(3-2*u)};
++  function duvetHeight(x,z){
++    const flattens=fabricFade((.469-abs(x+1.23))/.125)*
++      fabricFade((z+1.182)/.060)*fabricFade((.279-z)/.089);
++    // Keep the head/shoulder section low, clear of the established resting pose.
++    const body=fabricFade((z+.88)/.46),crease=cos((x+1.17)*18+z*2.9);
++    return .307+flattens*(.015+body*(.039+.008*crease));
++  }
++  function pillowHeight(x,z){
++    const u=(x+1.22)/.32,v=(z+1.329)/.1315;
++    const crown=fabricFade((1-abs(u))/.42)*fabricFade((1-abs(v))/.64);
++    const compression=.028*fabricFade((.55-abs(u))/.55)*fabricFade((.8-abs(v))/.8);
++    return .311+crown*(.093-compression);
++  }
++  function tailoredBedding(buf){
++    const duvet=color('688f83'), pillow=color('e9dabb');
++    const grain=(base,n)=>base.map(v=>v*n);
++    // 80 triangles, replacing the 36 patch triangles plus the 32-triangle hem.
++    clothSurface(buf,[-1.699,-1.666,-1.563,-1.406,-1.23,-1.057,-.91,-.797,-.761],
++      [-1.182,-1.145,-.863,-.431,.133,.279],duvetHeight,
++      (x,y,z)=>grain(duvet,.94+.052*cos((x+1.23)*18+z*2.9)+.029*fabricFade((y-.307)/.054)));
++    // 48 triangles replace both original 32-triangle boxes. The low centre
++    // and raised shoulders are structural, not a painted dark stripe.
++    clothSurface(buf,[-1.54,-1.50,-1.36,-1.22,-1.08,-.941,-.9],
++      [-1.4605,-1.426,-1.329,-1.232,-1.1975],pillowHeight,
++      (x,y)=>grain(pillow,.92+.085*fabricFade((y-.311)/.081)));
++  }
++
++  function useSoftBedding(mode,property,preview) {
++    return mode==='free'&&!preview&&(!property||property.id==='original');
++  }
++
++  function build(softBedding=false) {
+     const fixed=[], east=[],west=[],front=[],roof=[],window=[],bath=[],shore=[],night=[];
+     const b=(x,y,z,w,h,d,c,e=0,r=0)=>box(fixed,x,y,z,w,h,d,c,e,r);
+     const bed=(x,y,z,w,h,d,c,e=0,r=0)=>b(x,y,z,w,h,d,c,e,r);
+@@ -132,17 +181,20 @@
+     }
+     pot(fixed,1.49,.02,-2.30,color('c37154'));
+     pot(fixed,-1.47,.02,-2.31,ivory);
+-    // Raised bedroom furniture, wrinkled futon stitching, pillow and alarm.
++    // The wooden frame and mattress keep their existing floor anchors.
+     bed(-1.23,.11,-.66,.99,.21,1.93,worn,mat.wood,.045);
+     bed(-1.23,.253,-.66,.94,.122,1.9,linen,mat.cloth,.095);
+-    for(let j=0;j<18;j++) {
+-      const p=(i,end)=>[-1.685+i*.05+(end?.017*cos(i):0),.335+.016*sin(i*.72)+(end?-.017:0),end?.237:-1.16-.045*sin(i*.92)];
+-      quad(fixed,p(j,0),p(j,1),p(j+1,1),p(j+1,0),
+-        color(j%6===0?'8ba49b':'658980'),mat.cloth);
++    if(softBedding)tailoredBedding(fixed);
++    else {
++      for(let j=0;j<18;j++) {
++        const p=(i,end)=>[-1.685+i*.05+(end?.017*cos(i):0),.335+.016*sin(i*.72)+(end?-.017:0),end?.237:-1.16-.045*sin(i*.92)];
++        quad(fixed,p(j,0),p(j,1),p(j+1,1),p(j+1,0),
++          color(j%6===0?'8ba49b':'658980'),mat.cloth);
++      }
++      b(-1.23,.297,.25,.91,.078,.052,color('668a7e'),mat.cloth,.013);
++      b(-1.22,.348,-1.329,.64,.114,.263,color('ebddba'),mat.cloth,.088);
++      b(-1.22,.409,-1.327,.43,.015,.18,linen,mat.cloth,.058);
+     }
+-    b(-1.23,.297,.25,.91,.078,.052,color('668a7e'),mat.cloth,.013);
+-    b(-1.22,.348,-1.329,.64,.114,.263,color('ebddba'),mat.cloth,.088);
+-    b(-1.22,.409,-1.327,.43,.015,.18,linen,mat.cloth,.058);
+     b(-1.58,.25,-1.725,.32,.48,.263,wood,mat.wood,.018);
+     lathe(fixed,-1.58,.496,-1.72,[[.067,0],[.067,.025],[.058,.029],[0,.029]],color('ad5d45'));
+     b(-1.59,.529,-1.72,.082,.02,.023,color('ead1a0'),.4);
+@@ -1064,7 +1116,7 @@
+     return [(m[0]*x+m[4]*y+m[8]*z+m[12])/d*w/2+w/2,
+       h/2-(m[1]*x+m[5]*y+m[9]*z+m[13])/d*h/2];
+   };
+-  function renderer(canvas,home) {
++  function renderer(canvas,home,softBedding) {
+     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,lowLatency:true,powerPreference:'low-power'});
+     if(!gl)return null;
+     const shaders=[gl.VERTEX_SHADER,gl.FRAGMENT_SHADER].map((type,i)=>{
+@@ -1078,7 +1130,7 @@
+       gl.deleteProgram(prog);return null;
+     }
+     gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
+-    const meshes=Object.fromEntries(Object.entries(home?buildProperty(home):build()).map(([k,a])=>{
++    const meshes=Object.fromEntries(Object.entries(home?buildProperty(home):build(softBedding)).map(([k,a])=>{
+       const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
+       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return [k,[b,a.length/10]];
+     }));
+@@ -1249,7 +1301,8 @@
+       observer?.disconnect();
+     };
+     function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
+-    try {gfx=renderer(canvas,home)} catch(_){ /* Keep the menu usable even if shader/context creation fails. */ }
++    const originalSoftBedding=useSoftBedding(window.__JUN_CORE?.mode,property,preview);
++    try {gfx=renderer(canvas,home,originalSoftBedding)} catch(_){ /* Keep the menu usable even if shader/context creation fails. */ }
+     if(!gfx){
+       fallback();
+       if(preview||home)return {snapshot:()=>null,dispose:()=>controller.abort()};

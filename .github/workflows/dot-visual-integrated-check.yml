@@ -1,0 +1,56 @@
+name: Verify the integrated Junsei visual candidates
+on:
+  push:
+    branches: [dot/junsei-visual-integrated-check-20261216]
+    paths: [.dot-visual-integrated-check]
+permissions:
+  contents: read
+jobs:
+  compare:
+    strategy:
+      fail-fast: false
+      matrix:
+        scene: [bedding, avatar, road]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 23
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Assemble exact combined product files without changing the shipped branch
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3
+          cp index.html "$RUNNER_TEMP/junsei-before.html"
+          sha256sum --check .dot-visual-integrated-check
+          for p in .dot-bedding.patch .dot-avatar.patch .dot-road.patch; do git apply --check "$p"; git apply "$p"; done
+          node scripts/apartment-soft-bedding.cjs
+          node scripts/avatar-mesh.cjs
+          node scripts/town-render-quality.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = f8f2ddf025b3eb7e612273eb200e832eb848d68c
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Compare the integrated room, avatar or waterfront road
+        env:
+          SCENE: ${{ matrix.scene }}
+        run: |
+          set -euo pipefail
+          case "$SCENE" in
+            bedding) set -- --part morning ;;
+            avatar) set -- ;;
+            road) set -- --condition day ;;
+            *) exit 2 ;;
+          esac
+          node "scripts/dot-integrated-$SCENE.cjs" --base "$RUNNER_TEMP/junsei-before.html" --base-blob 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3 --candidate index.html --candidate-blob f8f2ddf025b3eb7e612273eb200e832eb848d68c --output "$RUNNER_TEMP/junsei-integrated" "$@"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-integrated-${{ matrix.scene }}
+          path: ${{ runner.temp }}/junsei-integrated/
+          if-no-files-found: warn
+          retention-days: 14
