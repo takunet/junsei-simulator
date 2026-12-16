@@ -221,6 +221,49 @@
       const go=(dest,id=shop,message='')=>{
         clearEntry();view=dest;shop=id;feedback=message;render(true);
       };
+      // Re-use the normal per-slot transition. Never auto-cross midnight
+      // or roll past a same-day message, appointment, or town event.
+      function letterCheckpoint(c,through,checkMail=true) {
+        const letters=window.__JUN_LETTERS, calendar=window.__JUN_PORT?.calendar;
+        if(!letters||typeof calendar!=='function')return false;
+        const state=letters.read(c.rpg.portLetters,c.day);
+        const now={day:c.day,slot:c.slot,calendar,state}, wx=calendar(c.day)||{};
+        return letters.threads.some(person=>{
+          const status=letters.phase(person,now);
+          if(checkMail&&status==='new'&&person.firstDay===c.day&&person.firstSlot===c.slot)return true;
+          if(status!=='invited'||person.closed===wx.weekday)return false;
+          const weather=String(wx.weatherKey||'');
+          const slots=(['drizzle','rain','thunder'].includes(weather)?person.rain:person.dry).slots;
+          return c.slot<through&&slots.includes(c.slot);
+        });
+      }
+      function waitForShift(expected){
+        const live=context();
+        if(!live||live.error||live.day!==expected.day||!same(live.record.booking,expected)||live.slot>=expected.slot)return;
+        if(live.rpg.hp<=0){feedback='先に休息を取ってください。';render(true);return;}
+        if(letterCheckpoint(live,expected.slot,false)){
+          feedback='いま確認できる地域の便りや待ち合わせがあります。見落とさないよう、まずスマホを確認してください。';
+          render(true);return;
+        }
+        let current=live;
+        for(let i=0;i<expected.slot-live.slot;i++){
+          const before=current.rpg.diary?.[0], beforeWallet=current.save.walletYen;
+          const beforeHp=current.rpg.hp, beforeSanity=current.save.sanity;
+          window.__JUN_RPG.advanceTimeSlot(1);
+          current=context();
+          if(!current||current.error||current.save!==live.save||current.day!==expected.day||
+            !same(current.record.booking,expected))return;
+          const townEvent=before!==current.rpg.diary?.[0]||beforeWallet!==current.save.walletYen||
+            beforeHp!==current.rpg.hp||beforeSanity!==current.save.sanity;
+          const modal=document.querySelector('#rpgEventModal.open,#rpgEventModal.show');
+          if(townEvent||modal||letterCheckpoint(current,expected.slot)){
+            feedback='途中で街の出来事や予定がありました。ここで時間を止めました。';
+            refreshMeta();render(true);return;
+          }
+          if(current.slot===expected.slot)break;
+        }
+        feedback='勤務の時間です。この画面から出勤できます。';refreshMeta();render(true);
+      }
       function render(moveFocus=false) {
         const c=context();
         if(!c)return;
@@ -282,7 +325,11 @@
             if(b&&!isPast(c,b)){
               const canWork=due&&c.record.lastDay!==c.day&&Number(c.rpg.hp)>job.hp;
               card.append(headline('予約：'+shops[b.id].name+' ／ '+shiftText(b)),
-                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'指定の時刻に出勤できます。シフトは同時に1件まで予約できます。',notes));
+                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'今 '+CLOCK[c.slot]+' ／ 予約 '+shiftText(b)+'。予約は同時に1件です。',notes));
+              if(b.id===shop&&b.day===c.day&&b.slot>c.slot){
+                card.append(button(CLOCK[b.slot]+' の勤務まで待つ',()=>waitForShift(b),true,false,'wait-shift'));
+                card.append(node('p','街の出来事や新しい便り、待ち合わせの時間には一度止まります。',notes));
+              }
               if(due)card.append(button('出勤する',()=>{
                 const live=context(),started=live&&!live.error?begin(live,shop):no('出勤できません。');
                 if(started.ok){work=started.value;view='work';feedback='';step=score=0;selection={};render(true);}

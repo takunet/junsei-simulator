@@ -120,7 +120,7 @@
       <p>器具で広がる、尾道の台所。食材と器具は作る前に確認できます。</p>
       <nav class="port-cook-tabs" aria-label="献立の分類">${tabs.map(t=>`<button id="port-cbook-${t.id}" aria-pressed="${group===t.id}">${t.label}</button>`).join('')}</nav>
       <div class="port-cook-list">${recipes.filter(r=>r.group===group).map(r=>{
-        const a=evaluate(v,r), labelled=v.cooked?'本日は調理済み':a.tools.length?'器具が必要':a.missing.length||a.needFish?'材料をそろえる':'作れる';
+        const a=evaluate(v,r), labelled=v.cooked?(v.cookStatus||'本日は調理済み'):a.tools.length?'器具が必要':a.missing.length||a.needFish?'材料をそろえる':'作れる';
         return `<button class="port-cook-card" id="port-recipe-${r.id}" data-ready="${a.ready}">
           <span><b>${r.name}</b><small>${r.minutes}分目安 ／ HP＋${r.hp}${v.state.made[r.id]?' ／ 記録済':''}</small></span>
           <small>${labelled}</small></button>`;
@@ -138,7 +138,8 @@
       <ul class="port-cook-lines">${a.foods.map(n=>`<li><b>${ingredients[n.id].name}×${n.qty}</b><span>${n.missing?'不足 '+n.missing+'点':'在庫あり（'+n.have+'点）'}</span></li>`).join('')}
       ${r.fish===null?'':`<li><b>${fishLabel(r)}</b><span>${a.needFish?'魚かごにありません':'魚かごから1匹使います'}</span></li>`}</ul>
       <p>器具：${r.tools.length?r.tools.map(id=>gear[id].name+(v.state.owned[id]?'（所持）':'（未購入）')).join('、'):'家にある道具で作れます。'}</p>
-      <p>${v.cooked?'今日の自炊は済んでいます。明日以降に調理できます。':'食材は期限が近い順に使います。自炊は1日1回です。'}</p>
+      <p>${v.cookHint?(v.cooked?'':'食材は期限が近い順に使います。')+v.cookHint
+        :v.cooked?'今日の自炊は済んでいます。明日以降に調理できます。':'食材は期限が近い順に使います。自炊は1日1回です。'}</p>
       <div class="port-cook-actions"><button id="port-memo-save">${memo?'買い物メモから外す':'この献立を買い物メモへ'}</button>
         <button id="port-cook-plan" class="port-yes" ${a.ready?'':'disabled'}>作って食べる</button>
         <button id="port-cancel">献立帳へ戻る</button></div>

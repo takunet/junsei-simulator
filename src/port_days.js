@@ -5,6 +5,7 @@
   'use strict';
 
   const isFreeFood=()=>window.__JUN_CORE?.mode==='free';
+  const MORNING_COOK=1, EVENING_COOK=2, ALL_COOK=MORNING_COOK|EVENING_COOK;
   const kitchen=isFreeFood()?window.__JUN_KITCHEN:null;
   const letters=isFreeFood()?window.__JUN_LETTERS:null;
   const originalPantry = [
@@ -353,9 +354,14 @@
         src.spots.indexOf(id)===i ? id : -1;
     });
     const contacts = people.slice(0,legacyPeople).map((_,i)=>relation(src.contacts?.[i],s.day));
-    return { stock,owned,spots,contacts, clean:int(src.clean,s.day), cooked:int(src.cooked,s.day),
+    const cooked=int(src.cooked,s.day);
+    // `cooked` stays a day number. Missing/invalid bits on a legacy save
+    // cooked today remain conservative for that day, not the following day.
+    const hasCookWindows=food&&src.cooked===s.day&&[MORNING_COOK,EVENING_COOK,ALL_COOK].includes(src.cookWindows);
+    return { stock,owned,spots,contacts, clean:int(src.clean,s.day), cooked,
       lastMeal:int(src.lastMeal,clock(s)), meals:src.mealDay===s.day?int(src.meals,99):0,
-      mealDay:s.day, spent:int(src.spent,1e9), ...(food?{food}:{}) };
+      mealDay:s.day, spent:int(src.spent,1e9), ...(food?{food}:{}),
+      ...(hasCookWindows?{cookWindows:src.cookWindows}:{}) };
   }
   function feed(s,d=read(s)) {
     d.lastMeal=clock(s);
@@ -527,15 +533,49 @@
     '<path d="M10 35Q11 16 18 4M14 36Q20 14 26 6M18 38Q24 20 35 10" stroke="#70be83" stroke-width="5" fill="none"/><path d="M7 27l17 5" stroke="#e4ab64" stroke-width="4"/><path d="M10 34l-1 4m9-2-1 4" stroke="#e8e6c8" stroke-width="4"/>'
   ];
   const fishCount = s => Array.isArray(s.rpg.onomichi?.basket)?s.rpg.onomichi.basket.length:0;
-  const canCook = (s,d,m) => d.cooked!==s.day && m.needs.every(i=>d.stock[i]>0) && (!m.fish||fishCount(s)>0);
+  function cookingWindow(s,d) {
+    if (!isFreeFood()) return {blocked:d.cooked===s.day};
+    const morning=s.rpg.timeSlot<2, bit=morning?MORNING_COOK:EVENING_COOK;
+    const used=d.cooked===s.day ? (d.cookWindows??ALL_COOK) : 0;
+    const blocked=(used&bit)!==0;
+    const status=used===ALL_COOK?'本日の自炊は終了':morning?'朝・昼は調理済み':'夕方以降は調理済み';
+    const hint=used===ALL_COOK ? '本日の自炊は終了しました。次は翌朝です。'
+      :blocked ? (morning?'朝・昼の自炊は済みました。次は夕方17:00からです。':'夕方以降の自炊は済みました。次は翌朝です。')
+      :('いまは'+(morning?'朝・昼':'夕方以降')+'の自炊枠です。朝・昼（09:00・13:00）と夕方以降（17:00〜）に各1回、自炊できます。');
+    return {used,bit,blocked,status,hint};
+  }
+  const canCook = (s,d,m) => !cookingWindow(s,d).blocked && m.needs.every(i=>d.stock[i]>0) && (!m.fish||fishCount(s)>0);
+  function cookMeal(s,d,ingredients,fishIndex,hpGain,hub) {
+    const period=cookingWindow(s,d);
+    if (period.blocked) return null;
+    const counts=new Map();
+    for (const [kind,qty] of ingredients) counts.set(kind,(counts.get(kind)||0)+qty);
+    for (const [kind,qty] of counts) if (countKind(d,kind)<qty) return null;
+    const basket=s.rpg.onomichi?.basket;
+    if (fishIndex>=0&&(!Array.isArray(basket)||fishIndex>=basket.length)) return null;
+    // The pantry is a bounded copy until feed publishes it. The two recipe
+    // entry points consume the same window before either can grant recovery.
+    for (const [kind,qty] of counts) {
+      for (let n=0;n<qty;n++) if (!removeFood(d,kind)) return null;
+    }
+    if (fishIndex>=0) basket.splice(fishIndex,1);
+    d.cooked=s.day;
+    if (period.bit) d.cookWindows=period.used|period.bit;
+    feed(s,d);
+    const before=s.rpg.hp;
+    s.rpg.hp=hub.clampHp(before+hpGain);
+    return s.rpg.hp-before;
+  }
   const available = (s,d,id) => {
     const offer=offers.get(id);
     return !!offer && (offer.kind!==undefined?storedTotal(d)<marketCapacity:!d.owned[offer.slot]);
   };
   function kitchenView(s,d) {
+    const period=cookingWindow(s,d);
     return {
       state:kitchen.read(s.rpg.portKitchen,s.day), stock:Object.fromEntries(pantry.map((item,i)=>[item.id,countKind(d,i)])),
-      basket:s.rpg.onomichi?.basket||[], cooked:d.cooked===s.day
+      basket:s.rpg.onomichi?.basket||[], cooked:period.blocked,
+      cookHint:period.hint, cookStatus:period.status
     };
   }
   function foodDate(day) {
@@ -591,7 +631,8 @@
             ${pantry.map((item,i)=>d.stock[i]?`<button id="port-drop-${i}">${item.name}を1点手放す（確認へ）</button>`:'').join('')}`
             :`<p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p>`}</section>
         <section class="port-board"><div class="port-title"><b>今日の一皿</b><span>HP ${int(s.rpg.hp,100)}　・　${v.hunger}</span></div>
-          <p>${d.cooked===s.day?'今日はもう自炊しました。次は明日の朝。':'自炊は1日1回。時間はそのまま。魚はかごの先頭から使います。'}</p>
+          <p>${isFreeFood()?cookingWindow(s,d).hint+' 調理で時間は進みません。魚はかごの先頭から使います。'
+            :d.cooked===s.day?'今日はもう自炊しました。次は明日の朝。':'自炊は1日1回。時間はそのまま。魚はかごの先頭から使います。'}</p>
           ${recipes.map((m,i)=>`<div class="port-row">
             <div><b>${m.name}</b><small>${m.needs.map(n=>pantry[n].name).concat(m.fish?['魚1匹']:[]).join(' ＋ ')}</small></div>
             <button id="port-cook-${i}" ${canCook(s,d,m)?'':'disabled'} aria-label="${m.name}を作って食べる、HPプラス${m.hp}">作る ＋${m.hp}</button>
@@ -723,7 +764,9 @@
     const core=window.__JUN_CORE, hub=window.__JUN_RPG;
     let live=true, focus=id==='contacts'?Math.max(0,people.findIndex(p=>p.id===selection?.resident)):0;
     let cookGroup=kitchen?.filterGroup(selection?.group);
-    hub.openSubView(rooms[id],(body,refresh)=>{
+    const residence=isFreeFood()&&id==='kitchen'?window.__JUN_HOUSING?.current(window.__JUN_CORE?.getSave()):null;
+    const roomTitle=residence&&residence.id!=='original'?residence.title+'｜台所':rooms[id];
+    hub.openSubView(roomTitle,(body,refresh)=>{
       const el=document.createElement('div');
       el.className='port-days';
       body.append(el);
@@ -869,15 +912,17 @@
               offer.kind!==undefined?null:{move:offer.slot,origin:'port-move-'+offer.slot});
           core.sfx.cashCount();
         });
+        const cookSlot=s.rpg.timeSlot;
+        const freshCook=()=>{
+          if (cookSlot===s.rpg.timeSlot) return true;
+          paint('時刻が変わりました。今の自炊枠を確認してください。');
+          return false;
+        };
         recipes.forEach((m,i)=>bind('cook-'+i,()=>{
-          if (!canCook(s,d,m)) return;
-          for (const n of m.needs) removeFood(d,n);
-          if (m.fish) s.rpg.onomichi.basket.shift();
-          d.cooked=s.day;
-          feed(s,d);
-          const hp=s.rpg.hp;
-          s.rpg.hp=hub.clampHp(hp+m.hp);
-          const log=m.name+'を食べた。HP＋'+(s.rpg.hp-hp);
+          if (!freshCook()||!canCook(s,d,m)) return;
+          const hp=cookMeal(s,d,m.needs.map(n=>[n,1]),m.fish?0:-1,m.hp,hub);
+          if (hp===null) return;
+          const log=m.name+'を食べた。HP＋'+hp;
           save(log+'　'+m.note,log);
         }));
         if (kitchen) {
@@ -914,21 +959,14 @@
             core.sfx.cashCount();
           });
           bind('cook-plan',()=>{
-            if (!openedRecipe) return;
+            if (!openedRecipe||!freshCook()) return;
             const check=kitchen.evaluate(kitchenView(s,d),openedRecipe);
-            if (!check.ready) {paint('いまの材料と道具を確認してください。',prompt);return;}
-            for (const need of check.foods) {
-              const kind=pantry.findIndex(p=>p.id===need.id);
-              for(let n=0;n<need.qty;n++) removeFood(d,kind);
-            }
-            if (check.fish>=0) s.rpg.onomichi.basket.splice(check.fish,1);
-            d.cooked=s.day;
-            feed(s,d);
-            const hp=s.rpg.hp;
-            s.rpg.hp=hub.clampHp(hp+openedRecipe.hp);
+            if (!check.ready) {paint('いまの自炊枠・材料・道具を確認してください。',prompt);return;}
+            const hp=cookMeal(s,d,check.foods.map(need=>[pantry.findIndex(p=>p.id===need.id),need.qty]),check.fish,openedRecipe.hp,hub);
+            if (hp===null) {paint('いまの自炊枠・材料・道具を確認してください。',prompt);return;}
             if (!view.state.made[openedRecipe.id]) view.state.made[openedRecipe.id]=s.day;
             s.rpg.portKitchen=view.state;
-            const log=openedRecipe.name+'を食べた。HP＋'+(s.rpg.hp-hp);
+            const log=openedRecipe.name+'を食べた。HP＋'+hp;
             save(log+'　'+openedRecipe.note,log,prompt);
           });
         }

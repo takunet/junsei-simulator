@@ -5894,6 +5894,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <div class="town-filters" role="group" aria-label="行き先の絞り込み">
         <button aria-pressed="true">すべて</button><button aria-pressed="false">暮らし</button><button aria-pressed="false">遊び</button><button aria-pressed="false">仕事・学校</button>
       </div>
+      <section class="town-grid" data-group="1 3">
+        <button class="loc-card loc-halows" id="locHalows">
+          <div class="loc-head"><span class="loc-ico">🛒</span><span class="loc-tag open">24時間営業</span></div>
+          <div class="loc-title">スーパー ハローズ</div>
+          <div class="loc-desc">食料品・日用品・アルバイト</div>
+        </button>
+      </section>
       <section class="town-grid" data-group="1 2">
         <button class="loc-card" id="locQuay" style="grid-column:1/-1">
           <div class="loc-head"><span class="loc-ico">⛴</span><span class="loc-tag open">海岸通り</span></div>
@@ -5941,11 +5948,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         </button>
       </section>
       <section class="town-grid" data-group="3">
-        <button class="loc-card loc-halows" id="locHalows">
-          <div class="loc-head"><span class="loc-ico">🛒</span><span class="loc-tag open">4種シフト</span></div>
-          <div class="loc-title">スーパー ハローズ</div>
-          <div class="loc-desc">半額シール攻防ほか</div>
-        </button>
         <button class="loc-card" id="locFurniture" hidden style="display:none">
           <div class="loc-head"><span class="loc-ico" aria-hidden="true">椅</span><span class="loc-tag open">自由生活</span></div>
           <div class="loc-title">家具と中古品の店</div>
@@ -21359,7 +21361,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   function advanceTimeSlot(steps = 1, options = {}) {
     const s = core.getSave();
     const rpg = ensureRpgState(s);
-    const { skipHospitalCheck = false, skipHappening = false } = options;
+    const { skipHospitalCheck = false, skipHappening = false, wakeAtHome = false } = options;
     let dayRolled = false;
     let morningNotes = [];
 
@@ -21467,6 +21469,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         showMorningWakeup(morningNotes, () => {
           if (!freeLife() && totalDebt > 0 && s.day % 10 === 0 && s.day < DEADLINE_DAY) {
             openCollectorThreatModal();
+          } else if (freeLife() && wakeAtHome) {
+            openHomeView();
           }
         });
       }
@@ -21650,7 +21654,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       furnitureCard.hidden=!showFurniture;
       furnitureCard.style.display=showFurniture?'':'none';
     }
-    setLocCard('locHalows', true, halowsNight ? '🔥夜勤1.3倍!' : '早出シフト', halowsNight ? 'hot' : 'open');
+    setLocCard('locHalows', true, freeLife()?'24時間営業':halowsNight?'🔥夜勤1.3倍!':'早出シフト', !freeLife()&&halowsNight?'hot':'open');
     setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? '岡山行き' : '就寝中'), parentsOpen ? 'open' : 'off');
     setLocCard('locCareer', careerOpen, careerOpen ? (rpg.career === 'regular' || rpg.career === 'halows_mgr' ? '🏢本業出勤' : '👔面接/中退') : '受付終了(夜)', careerOpen ? 'open' : 'off');
     if (campus) setLocCard('locUniv', true, campus.label(s), univOpen?'open':'off');
@@ -22547,7 +22551,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           rpg.hp = clampHp(rpg.hp + 65); core.shiftPsyche(10, -4);
           addDiary('布団にこもって翌朝まで熟睡');
           closeSubView();
-          advanceTimeSlot(left);
+          advanceTimeSlot(left, { wakeAtHome: true });
         });
 
         const direct = {
@@ -22565,6 +22569,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         if (apartment) body.querySelector('.apt-quick').open = quickOpen ?? true;
       };
       render();
+      // The subview is visible now: discard the scroll position of the bedtime controls.
+      body.scrollTop = 0;
     }, () => {
       apartment?.dispose();
       apartment = null;
@@ -31352,7 +31358,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <p>器具で広がる、尾道の台所。食材と器具は作る前に確認できます。</p>
       <nav class="port-cook-tabs" aria-label="献立の分類">${tabs.map(t=>`<button id="port-cbook-${t.id}" aria-pressed="${group===t.id}">${t.label}</button>`).join('')}</nav>
       <div class="port-cook-list">${recipes.filter(r=>r.group===group).map(r=>{
-        const a=evaluate(v,r), labelled=v.cooked?'本日は調理済み':a.tools.length?'器具が必要':a.missing.length||a.needFish?'材料をそろえる':'作れる';
+        const a=evaluate(v,r), labelled=v.cooked?(v.cookStatus||'本日は調理済み'):a.tools.length?'器具が必要':a.missing.length||a.needFish?'材料をそろえる':'作れる';
         return `<button class="port-cook-card" id="port-recipe-${r.id}" data-ready="${a.ready}">
           <span><b>${r.name}</b><small>${r.minutes}分目安 ／ HP＋${r.hp}${v.state.made[r.id]?' ／ 記録済':''}</small></span>
           <small>${labelled}</small></button>`;
@@ -31370,7 +31376,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <ul class="port-cook-lines">${a.foods.map(n=>`<li><b>${ingredients[n.id].name}×${n.qty}</b><span>${n.missing?'不足 '+n.missing+'点':'在庫あり（'+n.have+'点）'}</span></li>`).join('')}
       ${r.fish===null?'':`<li><b>${fishLabel(r)}</b><span>${a.needFish?'魚かごにありません':'魚かごから1匹使います'}</span></li>`}</ul>
       <p>器具：${r.tools.length?r.tools.map(id=>gear[id].name+(v.state.owned[id]?'（所持）':'（未購入）')).join('、'):'家にある道具で作れます。'}</p>
-      <p>${v.cooked?'今日の自炊は済んでいます。明日以降に調理できます。':'食材は期限が近い順に使います。自炊は1日1回です。'}</p>
+      <p>${v.cookHint?(v.cooked?'':'食材は期限が近い順に使います。')+v.cookHint
+        :v.cooked?'今日の自炊は済んでいます。明日以降に調理できます。':'食材は期限が近い順に使います。自炊は1日1回です。'}</p>
       <div class="port-cook-actions"><button id="port-memo-save">${memo?'買い物メモから外す':'この献立を買い物メモへ'}</button>
         <button id="port-cook-plan" class="port-yes" ${a.ready?'':'disabled'}>作って食べる</button>
         <button id="port-cancel">献立帳へ戻る</button></div>
@@ -31623,6 +31630,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   'use strict';
 
   const isFreeFood=()=>window.__JUN_CORE?.mode==='free';
+  const MORNING_COOK=1, EVENING_COOK=2, ALL_COOK=MORNING_COOK|EVENING_COOK;
   const kitchen=isFreeFood()?window.__JUN_KITCHEN:null;
   const letters=isFreeFood()?window.__JUN_LETTERS:null;
   const originalPantry = [
@@ -31971,9 +31979,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         src.spots.indexOf(id)===i ? id : -1;
     });
     const contacts = people.slice(0,legacyPeople).map((_,i)=>relation(src.contacts?.[i],s.day));
-    return { stock,owned,spots,contacts, clean:int(src.clean,s.day), cooked:int(src.cooked,s.day),
+    const cooked=int(src.cooked,s.day);
+    // `cooked` stays a day number. Missing/invalid bits on a legacy save
+    // cooked today remain conservative for that day, not the following day.
+    const hasCookWindows=food&&src.cooked===s.day&&[MORNING_COOK,EVENING_COOK,ALL_COOK].includes(src.cookWindows);
+    return { stock,owned,spots,contacts, clean:int(src.clean,s.day), cooked,
       lastMeal:int(src.lastMeal,clock(s)), meals:src.mealDay===s.day?int(src.meals,99):0,
-      mealDay:s.day, spent:int(src.spent,1e9), ...(food?{food}:{}) };
+      mealDay:s.day, spent:int(src.spent,1e9), ...(food?{food}:{}),
+      ...(hasCookWindows?{cookWindows:src.cookWindows}:{}) };
   }
   function feed(s,d=read(s)) {
     d.lastMeal=clock(s);
@@ -32145,15 +32158,49 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     '<path d="M10 35Q11 16 18 4M14 36Q20 14 26 6M18 38Q24 20 35 10" stroke="#70be83" stroke-width="5" fill="none"/><path d="M7 27l17 5" stroke="#e4ab64" stroke-width="4"/><path d="M10 34l-1 4m9-2-1 4" stroke="#e8e6c8" stroke-width="4"/>'
   ];
   const fishCount = s => Array.isArray(s.rpg.onomichi?.basket)?s.rpg.onomichi.basket.length:0;
-  const canCook = (s,d,m) => d.cooked!==s.day && m.needs.every(i=>d.stock[i]>0) && (!m.fish||fishCount(s)>0);
+  function cookingWindow(s,d) {
+    if (!isFreeFood()) return {blocked:d.cooked===s.day};
+    const morning=s.rpg.timeSlot<2, bit=morning?MORNING_COOK:EVENING_COOK;
+    const used=d.cooked===s.day ? (d.cookWindows??ALL_COOK) : 0;
+    const blocked=(used&bit)!==0;
+    const status=used===ALL_COOK?'本日の自炊は終了':morning?'朝・昼は調理済み':'夕方以降は調理済み';
+    const hint=used===ALL_COOK ? '本日の自炊は終了しました。次は翌朝です。'
+      :blocked ? (morning?'朝・昼の自炊は済みました。次は夕方17:00からです。':'夕方以降の自炊は済みました。次は翌朝です。')
+      :('いまは'+(morning?'朝・昼':'夕方以降')+'の自炊枠です。朝・昼（09:00・13:00）と夕方以降（17:00〜）に各1回、自炊できます。');
+    return {used,bit,blocked,status,hint};
+  }
+  const canCook = (s,d,m) => !cookingWindow(s,d).blocked && m.needs.every(i=>d.stock[i]>0) && (!m.fish||fishCount(s)>0);
+  function cookMeal(s,d,ingredients,fishIndex,hpGain,hub) {
+    const period=cookingWindow(s,d);
+    if (period.blocked) return null;
+    const counts=new Map();
+    for (const [kind,qty] of ingredients) counts.set(kind,(counts.get(kind)||0)+qty);
+    for (const [kind,qty] of counts) if (countKind(d,kind)<qty) return null;
+    const basket=s.rpg.onomichi?.basket;
+    if (fishIndex>=0&&(!Array.isArray(basket)||fishIndex>=basket.length)) return null;
+    // The pantry is a bounded copy until feed publishes it. The two recipe
+    // entry points consume the same window before either can grant recovery.
+    for (const [kind,qty] of counts) {
+      for (let n=0;n<qty;n++) if (!removeFood(d,kind)) return null;
+    }
+    if (fishIndex>=0) basket.splice(fishIndex,1);
+    d.cooked=s.day;
+    if (period.bit) d.cookWindows=period.used|period.bit;
+    feed(s,d);
+    const before=s.rpg.hp;
+    s.rpg.hp=hub.clampHp(before+hpGain);
+    return s.rpg.hp-before;
+  }
   const available = (s,d,id) => {
     const offer=offers.get(id);
     return !!offer && (offer.kind!==undefined?storedTotal(d)<marketCapacity:!d.owned[offer.slot]);
   };
   function kitchenView(s,d) {
+    const period=cookingWindow(s,d);
     return {
       state:kitchen.read(s.rpg.portKitchen,s.day), stock:Object.fromEntries(pantry.map((item,i)=>[item.id,countKind(d,i)])),
-      basket:s.rpg.onomichi?.basket||[], cooked:d.cooked===s.day
+      basket:s.rpg.onomichi?.basket||[], cooked:period.blocked,
+      cookHint:period.hint, cookStatus:period.status
     };
   }
   function foodDate(day) {
@@ -32209,7 +32256,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             ${pantry.map((item,i)=>d.stock[i]?`<button id="port-drop-${i}">${item.name}を1点手放す（確認へ）</button>`:'').join('')}`
             :`<p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p>`}</section>
         <section class="port-board"><div class="port-title"><b>今日の一皿</b><span>HP ${int(s.rpg.hp,100)}　・　${v.hunger}</span></div>
-          <p>${d.cooked===s.day?'今日はもう自炊しました。次は明日の朝。':'自炊は1日1回。時間はそのまま。魚はかごの先頭から使います。'}</p>
+          <p>${isFreeFood()?cookingWindow(s,d).hint+' 調理で時間は進みません。魚はかごの先頭から使います。'
+            :d.cooked===s.day?'今日はもう自炊しました。次は明日の朝。':'自炊は1日1回。時間はそのまま。魚はかごの先頭から使います。'}</p>
           ${recipes.map((m,i)=>`<div class="port-row">
             <div><b>${m.name}</b><small>${m.needs.map(n=>pantry[n].name).concat(m.fish?['魚1匹']:[]).join(' ＋ ')}</small></div>
             <button id="port-cook-${i}" ${canCook(s,d,m)?'':'disabled'} aria-label="${m.name}を作って食べる、HPプラス${m.hp}">作る ＋${m.hp}</button>
@@ -32341,7 +32389,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const core=window.__JUN_CORE, hub=window.__JUN_RPG;
     let live=true, focus=id==='contacts'?Math.max(0,people.findIndex(p=>p.id===selection?.resident)):0;
     let cookGroup=kitchen?.filterGroup(selection?.group);
-    hub.openSubView(rooms[id],(body,refresh)=>{
+    const residence=isFreeFood()&&id==='kitchen'?window.__JUN_HOUSING?.current(window.__JUN_CORE?.getSave()):null;
+    const roomTitle=residence&&residence.id!=='original'?residence.title+'｜台所':rooms[id];
+    hub.openSubView(roomTitle,(body,refresh)=>{
       const el=document.createElement('div');
       el.className='port-days';
       body.append(el);
@@ -32487,15 +32537,17 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               offer.kind!==undefined?null:{move:offer.slot,origin:'port-move-'+offer.slot});
           core.sfx.cashCount();
         });
+        const cookSlot=s.rpg.timeSlot;
+        const freshCook=()=>{
+          if (cookSlot===s.rpg.timeSlot) return true;
+          paint('時刻が変わりました。今の自炊枠を確認してください。');
+          return false;
+        };
         recipes.forEach((m,i)=>bind('cook-'+i,()=>{
-          if (!canCook(s,d,m)) return;
-          for (const n of m.needs) removeFood(d,n);
-          if (m.fish) s.rpg.onomichi.basket.shift();
-          d.cooked=s.day;
-          feed(s,d);
-          const hp=s.rpg.hp;
-          s.rpg.hp=hub.clampHp(hp+m.hp);
-          const log=m.name+'を食べた。HP＋'+(s.rpg.hp-hp);
+          if (!freshCook()||!canCook(s,d,m)) return;
+          const hp=cookMeal(s,d,m.needs.map(n=>[n,1]),m.fish?0:-1,m.hp,hub);
+          if (hp===null) return;
+          const log=m.name+'を食べた。HP＋'+hp;
           save(log+'　'+m.note,log);
         }));
         if (kitchen) {
@@ -32532,21 +32584,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             core.sfx.cashCount();
           });
           bind('cook-plan',()=>{
-            if (!openedRecipe) return;
+            if (!openedRecipe||!freshCook()) return;
             const check=kitchen.evaluate(kitchenView(s,d),openedRecipe);
-            if (!check.ready) {paint('いまの材料と道具を確認してください。',prompt);return;}
-            for (const need of check.foods) {
-              const kind=pantry.findIndex(p=>p.id===need.id);
-              for(let n=0;n<need.qty;n++) removeFood(d,kind);
-            }
-            if (check.fish>=0) s.rpg.onomichi.basket.splice(check.fish,1);
-            d.cooked=s.day;
-            feed(s,d);
-            const hp=s.rpg.hp;
-            s.rpg.hp=hub.clampHp(hp+openedRecipe.hp);
+            if (!check.ready) {paint('いまの自炊枠・材料・道具を確認してください。',prompt);return;}
+            const hp=cookMeal(s,d,check.foods.map(need=>[pantry.findIndex(p=>p.id===need.id),need.qty]),check.fish,openedRecipe.hp,hub);
+            if (hp===null) {paint('いまの自炊枠・材料・道具を確認してください。',prompt);return;}
             if (!view.state.made[openedRecipe.id]) view.state.made[openedRecipe.id]=s.day;
             s.rpg.portKitchen=view.state;
-            const log=openedRecipe.name+'を食べた。HP＋'+(s.rpg.hp-hp);
+            const log=openedRecipe.name+'を食べた。HP＋'+hp;
             save(log+'　'+openedRecipe.note,log,prompt);
           });
         }
@@ -33658,6 +33703,49 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const go=(dest,id=shop,message='')=>{
         clearEntry();view=dest;shop=id;feedback=message;render(true);
       };
+      // Re-use the normal per-slot transition. Never auto-cross midnight
+      // or roll past a same-day message, appointment, or town event.
+      function letterCheckpoint(c,through,checkMail=true) {
+        const letters=window.__JUN_LETTERS, calendar=window.__JUN_PORT?.calendar;
+        if(!letters||typeof calendar!=='function')return false;
+        const state=letters.read(c.rpg.portLetters,c.day);
+        const now={day:c.day,slot:c.slot,calendar,state}, wx=calendar(c.day)||{};
+        return letters.threads.some(person=>{
+          const status=letters.phase(person,now);
+          if(checkMail&&status==='new'&&person.firstDay===c.day&&person.firstSlot===c.slot)return true;
+          if(status!=='invited'||person.closed===wx.weekday)return false;
+          const weather=String(wx.weatherKey||'');
+          const slots=(['drizzle','rain','thunder'].includes(weather)?person.rain:person.dry).slots;
+          return c.slot<through&&slots.includes(c.slot);
+        });
+      }
+      function waitForShift(expected){
+        const live=context();
+        if(!live||live.error||live.day!==expected.day||!same(live.record.booking,expected)||live.slot>=expected.slot)return;
+        if(live.rpg.hp<=0){feedback='先に休息を取ってください。';render(true);return;}
+        if(letterCheckpoint(live,expected.slot,false)){
+          feedback='いま確認できる地域の便りや待ち合わせがあります。見落とさないよう、まずスマホを確認してください。';
+          render(true);return;
+        }
+        let current=live;
+        for(let i=0;i<expected.slot-live.slot;i++){
+          const before=current.rpg.diary?.[0], beforeWallet=current.save.walletYen;
+          const beforeHp=current.rpg.hp, beforeSanity=current.save.sanity;
+          window.__JUN_RPG.advanceTimeSlot(1);
+          current=context();
+          if(!current||current.error||current.save!==live.save||current.day!==expected.day||
+            !same(current.record.booking,expected))return;
+          const townEvent=before!==current.rpg.diary?.[0]||beforeWallet!==current.save.walletYen||
+            beforeHp!==current.rpg.hp||beforeSanity!==current.save.sanity;
+          const modal=document.querySelector('#rpgEventModal.open,#rpgEventModal.show');
+          if(townEvent||modal||letterCheckpoint(current,expected.slot)){
+            feedback='途中で街の出来事や予定がありました。ここで時間を止めました。';
+            refreshMeta();render(true);return;
+          }
+          if(current.slot===expected.slot)break;
+        }
+        feedback='勤務の時間です。この画面から出勤できます。';refreshMeta();render(true);
+      }
       function render(moveFocus=false) {
         const c=context();
         if(!c)return;
@@ -33719,7 +33807,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             if(b&&!isPast(c,b)){
               const canWork=due&&c.record.lastDay!==c.day&&Number(c.rpg.hp)>job.hp;
               card.append(headline('予約：'+shops[b.id].name+' ／ '+shiftText(b)),
-                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'指定の時刻に出勤できます。シフトは同時に1件まで予約できます。',notes));
+                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'今 '+CLOCK[c.slot]+' ／ 予約 '+shiftText(b)+'。予約は同時に1件です。',notes));
+              if(b.id===shop&&b.day===c.day&&b.slot>c.slot){
+                card.append(button(CLOCK[b.slot]+' の勤務まで待つ',()=>waitForShift(b),true,false,'wait-shift'));
+                card.append(node('p','街の出来事や新しい便り、待ち合わせの時間には一度止まります。',notes));
+              }
               if(due)card.append(button('出勤する',()=>{
                 const live=context(),started=live&&!live.error?begin(live,shop):no('出勤できません。');
                 if(started.ok){work=started.value;view='work';feedback='';step=score=0;selection={};render(true);}
@@ -41304,7 +41396,7 @@ window.__JUN_RPG.initHub();
       locQuay: ['port', '海釣り・三毛猫のミカン・釣り手帳'], locHome: ['home', '着替え・料理・休息'],
       locCenter: ['game', 'メダル・音楽・体感ゲーム'], locPachinko: ['hall', 'パチンコ・スロット・台選び'],
       locCasino: ['casino', 'カード・ルーレット'], locBoat: ['port', 'ボートレース'], locHorse: ['flag', 'レース観戦'],
-      locHalows: ['shop', 'スーパーで働く'], locUniv: ['school', '講義・友人・レポート'],
+      locHalows: ['shop', '食料品・日用品・アルバイト'], locUniv: ['school', '講義・友人・レポート'],
       locCareer: ['job', '面接・進路相談'], locKoban: ['shield', '前科・出禁の確認']
     };
     for (const [id, [art, desc]] of Object.entries(destinations)) {

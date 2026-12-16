@@ -459,7 +459,7 @@
       locQuay: ['port', '海釣り・三毛猫のミカン・釣り手帳'], locHome: ['home', '着替え・料理・休息'],
       locCenter: ['game', 'メダル・音楽・体感ゲーム'], locPachinko: ['hall', 'パチンコ・スロット・台選び'],
       locCasino: ['casino', 'カード・ルーレット'], locBoat: ['port', 'ボートレース'], locHorse: ['flag', 'レース観戦'],
-      locHalows: ['shop', 'スーパーで働く'], locUniv: ['school', '講義・友人・レポート'],
+      locHalows: ['shop', '食料品・日用品・アルバイト'], locUniv: ['school', '講義・友人・レポート'],
       locCareer: ['job', '面接・進路相談'], locKoban: ['shield', '前科・出禁の確認']
     };
     for (const [id, [art, desc]] of Object.entries(destinations)) {
