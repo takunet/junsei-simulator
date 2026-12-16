@@ -1,0 +1,28 @@
+name: Recheck Junsei wardrobe returns after avatar and exterior updates
+on:
+  push:
+    branches: [dot/junsei-wardrobe-return-48-20261216]
+    paths: [.dot-wardrobe-return-48]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 6946b6ebbfe2ad3256f5c9d1abcc796847289805
+          node scripts/wardrobe-return-static.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = ebf35a08e756774b4fa36a377b8baf1a392d6017
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1 pngjs@7.0.0
+      - run: npx playwright install --with-deps chromium
+      - run: node scripts/dot-wardrobe-return-browser.cjs

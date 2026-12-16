@@ -364,7 +364,7 @@
     }
   `;
 
-  function openAvatarStudio(onCloseExtra = null) {
+  function openAvatarStudio(onCloseExtra = null, returnHome = null) {
     const core = window.__JUN_CORE;
     const rpg = window.__JUN_RPG;
     if (!core || !rpg) return;
@@ -519,7 +519,7 @@
       render();
     }, () => {
       if (onCloseExtra) onCloseExtra();
-    });
+    }, returnHome ? { returnTo: returnHome, backLabel: '← 自宅へ戻る' } : null);
   }
 
   window.__JUN_AVATAR = {
