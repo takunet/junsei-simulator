@@ -50,7 +50,7 @@ async function run(browser, width, method, mode='free') {
     await modal.waitFor({state:'visible'});
     assert.match(await modal.innerText(),/渡し船の汽笛/);
     const before=await snapshot();
-    assert.equal(before.day,1);assert.equal(before.clock,540);assert.equal(before.slot,0);
+    assert.equal(before.day,1);assert.equal(before.clock,mode==='story'?600:540);assert.equal(before.slot,0);
     if(mode==='story'){
       assert.equal(await page.locator('#wakeUpSkipBtn').count(),0);
       assert.match(await modal.innerText(),/借金100万円は60日目まで/);
@@ -117,7 +117,7 @@ async function run(browser, width, method, mode='free') {
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  for(const width of [390,1365]){
+  if(!process.env.FREE_OPENING_STORY_ONLY) for(const width of [390,1365]){
    await run(browser,width,'home');
    await run(browser,width,width===390?'skip':'escape');
   }

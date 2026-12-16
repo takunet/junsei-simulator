@@ -2,7 +2,7 @@ name: Verify Junsei first Free Life morning choices
 on:
   push:
     branches: [dot/junsei-free-opening-ui-probe-20261216]
-    paths: [.dot-first-morning-patch]
+    paths: [.dot-first-morning-patch, "scripts/dot-free-opening-browser.cjs"]
 permissions:
   contents: read
 jobs:
@@ -19,6 +19,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(git hash-object index.html)" = ff4b3545d27233e1f9a173ae800f8894eb2befc5
+          cp index.html "$RUNNER_TEMP/opening-baseline.html"
           echo "840c103f351a85543b64717d8d954ce3feb245f3e695f8ed6a6063fe4603261b  .dot-first-morning-patch" | sha256sum --check -
           git apply --check .dot-first-morning-patch
           git apply .dot-first-morning-patch
@@ -29,7 +30,9 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - name: Normal game entry, quick open town, Story and Continue routes
-        run: FREE_OPENING_SHOTS="$RUNNER_TEMP/junsei-opening" node scripts/dot-free-opening-browser.cjs
+        run: |
+          FREE_OPENING_STORY_ONLY=1 FREE_OPENING_HTML="$RUNNER_TEMP/opening-baseline.html" node scripts/dot-free-opening-browser.cjs
+          FREE_OPENING_SHOTS="$RUNNER_TEMP/junsei-opening" node scripts/dot-free-opening-browser.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
