@@ -1,0 +1,55 @@
+name: Prepare the reproducible Shiogane recovery HUD branch
+on:
+  push:
+    branches: [codex/hud-recovery-sync-stage]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_SHA: 43d535ce077697ceec8da1a39fb0829b23bee3b9
+      OUTPUT_REF: refs/heads/codex/hud-recovery-sync
+      EXPECTED_SOURCE: 39a0697f0e7c07f1c0a59ec414dfedf0b344939a
+      EXPECTED_HTML: 959e8e38d9816d32d19f6764c03ce62604b3f596
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Rebuild and verify the portable game
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/hud-recovery-sync-stage
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          test "$(git hash-object src/onomichi_shiogane_trial.js)" = "$EXPECTED_SOURCE"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+      - name: Prepare the isolated review commit without the staging workflow
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- .github/workflows/shiogane-hud-recovery-stage.yml
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          expected=$(printf '%s\n' index.html junsei-simulator.html src/onomichi_shiogane_trial.js)
+          actual=$(git diff --name-only "$BASE_SHA" "$tree")
+          test "$actual" = "$expected"
+          test "$(git rev-parse "$tree:index.html")" = "$EXPECTED_HTML"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$EXPECTED_HTML"
+          test "$(git rev-parse "$tree:src/onomichi_shiogane_trial.js")" = "$EXPECTED_SOURCE"
+          if git ls-remote --exit-code origin "$OUTPUT_REF"; then
+            echo 'Review branch already exists; refuse to replace it.'
+            exit 1
+          else
+            test "$?" = 2
+          fi
+          commit=$(printf '%s\n' 'Synchronize the Shiogane recovery count with the painted field' | git commit-tree "$tree" -p "$BASE_SHA")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SHIOGANE_HUD_REVIEW_READY commit=$commit portable_blob=$EXPECTED_HTML"
