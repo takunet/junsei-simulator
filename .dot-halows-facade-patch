@@ -1,0 +1,163 @@
+--- a/src/engine_3d.js
++++ b/src/engine_3d.js
+@@ -699,6 +699,55 @@
+         box(x-2,46,1,78,'#d7d3c4');box(x,62,44,2,'#364443');
+       }
+       if(id===5)arcadeGlass();
++      if(id===4){
++        // Painted reflections on the existing atlas. Keep them quieter
++        // than the real metal mullions; a warm aisle falls away behind
++        // the glass. No copied facade art, random-state changes or new map.
++        c.save();c.beginPath();c.rect(3,43,250,82);c.clip();
++        const ribbon=(pts,col)=>{
++          c.fillStyle=col;c.beginPath();c.moveTo(...pts[0]);
++          for(const pt of pts.slice(1))c.lineTo(...pt);
++          c.closePath();c.fill();
++        };
++        box(3,43,250,82,grad(43,82,'#2a464f','#758980'));
++        ribbon([[3,77],[122,65],[253,73],[253,125],[3,125]],'#7f806e');
++        ribbon([[3,105],[117,72],[143,72],[253,108],[253,125],[3,125]],'#96907a');
++        ribbon([[86,125],[124,69],[134,69],[171,125]],'#b9b49c');
++        ribbon([[3,44],[253,44],[213,51],[149,63],[107,63],[26,51]],'#a5a08a');
++        for(const k of [0,1,2]){
++          const shift=k*14,h=35-k*5,y=57+k*3;
++          for(const side of [-1,1]){
++            const x=side<0?11+shift:218-shift,w=27-k*3;
++            box(x,y,w,h,grad(y,h,'#aeaa87','#625d50'));
++            box(x,y+h-5,w,4,'#444947');
++            for(let j=0;j<3;j++)for(let n=0;n<4;n++){
++              const ink=['#cabd83','#82977a','#bc8960','#c8c0ab'][(n+j+k+Number(side>0))%4];
++              box(x+2+n*(w-1)/4,y+3+j*(h-5)/3,w/5,2+h/9,ink);
++            }
++            for(const j of [0,1,2])box(x+1,y+7+j*(h-5)/3,w-2,.9,'#4f5044');
++          }
++        }
++        const doorLight=grad(48,77,'#d2c7a3','#7e847a');
++        box(100,48,56,77,doorLight);
++        ribbon([[101,50],[116,58],[116,92],[101,116]],'#8b8c77');
++        ribbon([[155,50],[140,58],[140,92],[155,116]],'#777e70');
++        ribbon([[116,91],[140,91],[155,117],[101,117]],'#c2b497');
++        box(107,52,42,3,'#fff0ce');
++        box(119,62,18,2,'#fff0ceab');
++        box(124,66,8,16,'#8d9883');
++        for(const [x,w] of [[3,70],[73,21],[94,20],[142,20],[162,21],[183,70]]){
++          c.save();c.beginPath();c.rect(x,43,w,82);c.clip();
++          box(x,43,w,82,grad(43,82,'#355d74b7','#8eb7ba2b'));
++          const reflection=grad(50,74,'#c4e4ed8a','#d5eff300');
++          ribbon([[x+w*.12,44],[x+w*.48,44],[x+w*.03,121],[x-w*.26,121]],reflection);
++          ribbon([[x+w*.68,43],[x+w*.82,43],[x+w*.36,125],[x+w*.26,125]],'#c4e5ed2f');
++          box(x,72,w,1,'#e2e8d067');
++          box(x,93,w,1.45,'#c0cdb081');
++          box(x,118,w,4,'#304951bb');
++          c.restore();
++        }
++        c.restore();
++      }
+       if(id===3){
+         box(0,42,256,86,'#4b3a30');
+         for(let i=0;i<43;i++)box(6*i,44,4,80,i%3?'#836042':'#946f53');
+@@ -1400,6 +1449,91 @@
+           shop(side*(w*.25+.32),.214,.133,w*.5-.78,.089,.224,steel);
+         }
+         shop(0,.188,.12,sx(175)*2,.039,.21,concrete);
++      }else if(id===4){
++        // Fixed glass in front, recessed sliding leaves and a low vestibule
++        // floor between them. These are dressing meshes, not a replacement
++        // for the contextual locHalows door.
++        const metal=[.449,.500,.489], edge=[.637,.681,.634],
++          rubber=[.15,.197,.19], tileGray=[.49,.51,.461], warm=[.91,.864,.695];
++        const gx=u=>x+s*(u-128)*(w-.14)/250, gz=away=>front+s*away;
++        const glaze=(from,to,za,zb,y,up,glow,u0=from,u1=to,v0=43,v1=125)=>
++          panel(buf,4,[gx(from),y,gz(za)],[gx(to),y,gz(zb)],[0,up,0],
++            [gz(za)-gz(zb),0,gx(to)-gx(from)],glow,u0,u1,v0,v1);
++        // Keep the original sign art over the entrance canopy.
++        shop(0,1.836,-.035,w-.10,.555,.10,accent);
++        glaze(3,253,.021,.021,1.459,.629,.35,3,253,3,43);
++        glaze(3,73,.125,.125,.178,1.377,.31);
++        glaze(73,94,.125,-.025,.178,1.377,.32);
++        glaze(162,183,-.025,.125,.178,1.377,.32);
++        glaze(183,253,.125,.125,.178,1.377,.31);
++        // A painted inner aisle and a separate safety-marked sliding leaf
++        // on each side. Their open gap is visual; no extra action or timer.
++        glaze(94,162,-.458,-.458,.178,1.377,.61,114,142);
++        glaze(94,114,-.048,-.048,.192,1.269,.31);
++        glaze(142,162,-.048,-.048,.192,1.269,.31);
++        for(const [u,off] of [[3,.125],[73,.125],[94,-.025],[162,-.025],[183,.125],[253,.125]]){
++          block(gx(u),.875,gz(off),.035,1.40,.051,metal);
++        }
++        for(const [start,end,offA,offB] of [[3,73,.125,.125],[73,94,.125,-.025],
++          [162,183,-.025,.125],[183,253,.125,.125]]){
++          streetBar(buf,[gx(start),.211,gz(offA)],[gx(end),.211,gz(offB)],.052,metal);
++          streetBar(buf,[gx(start),1.535,gz(offA)],[gx(end),1.535,gz(offB)],.049,edge);
++        }
++        for(const [a,b,end] of [[94,114,114],[142,162,142]]){
++          const center=(a+b)*.5, span=Math.abs(gx(a)-gx(b));
++          block(gx(end),.819,gz(-.048),.024,1.26,.041,metal);
++          block(gx(center),1.45,gz(-.048),span,.036,.042,metal);
++          block(gx(center),.223,gz(-.048),span,.047,.042,rubber);
++          block(gx(center),.761,gz(-.073),span*.56,.021,.007,edge);
++        }
++        shop(0,.176,-.174,1.172,.015,.538,tileGray);
++        shop(0,.185,-.023,1.184,.012,.057,edge);
++        shop(0,1.493,-.016,1.203,.093,.119,metal);
++        shop(0,1.501,.049,.166,.033,.027,rubber);
++        shop(0,1.455,-.278,.928,.024,.091,warm,.67);
++        shop(0,.187,-.279,.783,.008,.216,rubber);
++        // Low concrete apron against the glass, not out on the walk lane.
++        shop(-1.22,.183,.079,1.61,.065,.205,tileGray);
++        shop(1.22,.183,.079,1.61,.065,.205,tileGray);
++
++        // Park a single empty trolley alongside the frame, clear of the
++        // door axis. Angled struts and an open wire basket use static mesh.
++        const parkX=x-1.40, parkZ=front-.28, chrome=[.60,.65,.629],
++          joint=[.33,.381,.374], grip=[.56,.219,.115], tyre=[.089,.111,.109];
++        const at=(xx,y,zz)=>[parkX+xx,y,parkZ+zz];
++        const rod=(a,b,width,c=chrome)=>streetBar(buf,at(...a),at(...b),width,c);
++        for(const sign of [-1,1]){
++          const top=.112*sign,base=.090*sign;
++          rod([-.236,.568,top],[.238,.542,top],.015);
++          rod([-.192,.395,base],[.173,.404,base],.014,joint);
++          rod([-.236,.568,top],[-.192,.395,base],.013);
++          rod([.238,.542,top],[.173,.404,base],.013);
++          rod([-.245,.143,base],[.199,.143,base],.018,joint);
++          rod([-.188,.143,base],[.149,.403,base],.018);
++          rod([-.188,.143,base],[-.287,.617,top],.018);
++          for(const t of [.20,.40,.60,.80]){
++            rod([-.236+t*.474,.568-t*.026,top],[-.192+t*.365,.395+t*.009,base],.008);
++          }
++          rod([-.217,.487,.101*sign],[.210,.476,.101*sign],.008);
++        }
++        rod([-.287,.617,-.133],[-.287,.617,.133],.031,grip);
++        rod([.238,.542,-.112],[.238,.542,.112],.015);
++        rod([.173,.404,-.09],[.173,.404,.09],.013,joint);
++        rod([-.236,.568,-.112],[-.236,.568,.112],.013,joint);
++        for(const xx of [-.191,.163])for(const zz of [-.091,.091]){
++          const cx=parkX+xx,cz=parkZ+zz,y=.121,r=.039;
++          for(let k=0;k<6;k++){
++            const a=k*Math.PI/3,b=(k+1)*Math.PI/3;
++            const p=(t,o)=>[cx+Math.cos(t)*r,y+Math.sin(t)*r,cz+o];
++            for(const side of [-1,1]){
++              const dz=side*.009, c=side<0?tyre:joint;
++              for(const q of [[cx,y,cz+dz],p(side===1?a:b,dz),p(side===1?b:a,dz)])
++                buf.push(...q,0,0,side,...c,0);
++            }
++            for(const q of [p(a,.009),p(a,-.009),p(b,-.009),p(a,.009),p(b,-.009),p(b,.009)])
++              buf.push(...q,Math.cos((a+b)*.5),Math.sin((a+b)*.5),0,...tyre,0);
++          }
++        }
+       }else{
+         face(id,.168,.021,w-.096,1.92,.35);
+         // The walk clamp at z=-10.5 is unchanged. Keep the station's
+@@ -1500,7 +1634,11 @@
+           gable(buf,x,h+1.44,z,1.29,1.32,.46,13);
+         }
+       }
+-      block(x,h/2,z,w,h,d,b.body.map(v=>v*.69));
++      // The supermarket uses its recessed display interior in front of
++      // the opaque body. Shift only the drawn filler back; the building
++      // definition, static group envelope and approach stay the same.
++      if(id===4)block(x,h/2,z+.247,w,h,d-.494,b.body.map(v=>v*.69));
++      else block(x,h/2,z,w,h,d,b.body.map(v=>v*.69));
+       finish(b);
+     }
+     // Opaque lots precede the continuous ground and water planes. Early

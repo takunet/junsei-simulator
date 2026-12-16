@@ -1,0 +1,42 @@
+name: Compare the Junsei Halows façade by day and night
+on:
+  push:
+    branches: [dot/junsei-halows-facade-ab-20261216]
+    paths: [.dot-halows-facade-patch]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Rebuild and verify the exact Halows façade candidate
+        run: |
+          set -euo pipefail
+          echo "09623e8c520e209360bd46d345cf0a6095f6ab9025de1194a5bcce0d20351492  index.html" | sha256sum --check -
+          cp index.html "$RUNNER_TEMP/halows-before.html"
+          echo "662f833e4c732cb54c00f51fb3623d29a446699d5524eba113d906eaa49dc02c  .dot-halows-facade-patch" | sha256sum --check -
+          git apply --check .dot-halows-facade-patch
+          git apply .dot-halows-facade-patch
+          node scripts/town-render-quality.cjs
+          node src/build.js
+          node scripts/verify.js
+          echo "fa54598155d2f094e9f96db7704079a13c285861c5963b0b9f89879083370c08  index.html" | sha256sum --check -
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --only-shell chromium
+      - name: Compare storefront cameras, ordinary entry, shelf prices and exit
+        run: |
+          node scripts/dot-halows-facade-capture.cjs --base "$RUNNER_TEMP/halows-before.html" --base-sha256 09623e8c520e209360bd46d345cf0a6095f6ab9025de1194a5bcce0d20351492 --candidate index.html --candidate-sha256 fa54598155d2f094e9f96db7704079a13c285861c5963b0b9f89879083370c08 --output "$RUNNER_TEMP/junsei-halows-facade"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-halows-facade-day-night
+          path: ${{ runner.temp }}/junsei-halows-facade/
+          if-no-files-found: warn
+          retention-days: 14
