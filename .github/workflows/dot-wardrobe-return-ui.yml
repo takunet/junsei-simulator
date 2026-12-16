@@ -2,7 +2,7 @@ name: Verify returning home from the contextual Junsei wardrobe
 on:
   push:
     branches: [dot/junsei-wardrobe-return-ui-proof-20261216]
-    paths: [.dot-wardrobe-return.patch]
+    paths: [.dot-wardrobe-return.patch, "scripts/dot-home-wardrobe-return.cjs"]
 permissions:
   contents: read
 jobs:

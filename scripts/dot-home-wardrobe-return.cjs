@@ -45,8 +45,12 @@ async function run(browser,width,scenario,story=false){
  });
  const countHistory=()=>p.evaluate(()=>history.length);
  const frame=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
- const pins=()=>room.locator('.apt-markers .apt-marker').evaluateAll(nodes=>
-   nodes.map(e=>[e.dataset.destination,e.style.transform,e.classList.contains('apt-off')]));
+ const pins=()=>room.locator('.apt-markers .apt-marker').evaluateAll(nodes=>nodes.map(e=>{
+   const hidden=e.classList.contains('apt-off');
+   // A culled marker retains stale CSS in the old renderer; only the visible
+   // transform participates in projection. Compare visibility for every pin.
+   return [e.dataset.destination,hidden?null:e.style.transform,hidden];
+ }));
  const capture=async()=>{
   await canvas.scrollIntoViewIfNeeded();await p.mouse.move(2,2);await frame();
   return canvas.screenshot({animations:'disabled'});
