@@ -134,3 +134,32 @@ jobs:
           git show FETCH_HEAD:index.html > "$RUNNER_TEMP/annual-life-base.html"
           test "$(git hash-object "$RUNNER_TEMP/annual-life-base.html")" = 5cfe213646d9151dd1d9182eb23033f383861269
           WAVE6_TASK=calendar WAVE6_NO_GL=1 WAVE6_BASE="$RUNNER_TEMP/annual-life-base.html" node scripts/life-calendar-food.cjs
+
+  housing-and-kitchen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and check the living modules
+        run: |
+          node src/build.js
+          node scripts/home-life-contracts.cjs
+      - name: Prepare the pre-housing comparison build
+        run: |
+          git fetch --no-tags --depth=1 origin ed444602700bb32f5c87280f0d0bcc90b08a0880
+          git show FETCH_HEAD:index.html > "$RUNNER_TEMP/pre-housing.html"
+          test "$(git hash-object "$RUNNER_TEMP/pre-housing.html")" = 4e7e9983527539a537c4c7e8c23d315672a7a2b1
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Housing, furniture and recipes with fallback rendering
+        run: HOME_BASELINE="$RUNNER_TEMP/pre-housing.html" HOME_CASES=housing,furniture,recipes,storage,story node scripts/home-life-entry.cjs
+      - name: Saved home entrance in a real WebGL town
+        run: HOME_CASES=housing HOME_WEBGL=1 HOME_CHECK_ANCHOR=1 HOME_WIDTH=390 node scripts/home-life-entry.cjs
+      - name: Verify individual storage routes and actual kitchen controls
+        run: |
+          node scripts/onomichi-housing-entry.cjs
+          node scripts/onomichi-kitchen-smoke.cjs

@@ -4,12 +4,16 @@
 (() => {
   'use strict';
 
-  const pantry = [
+  const isFreeFood=()=>window.__JUN_CORE?.mode==='free';
+  const kitchen=isFreeFood()?window.__JUN_KITCHEN:null;
+  const originalPantry = [
     {id:'rice', name:'炊きたてご飯', unit:'一膳', price:120, color:'#fff3d1'},
     {id:'egg', name:'たまご', unit:'二個', price:90, color:'#ffc781'},
     {id:'lemon', name:'瀬戸田レモン', unit:'一個', price:150, color:'#fbe564'},
     {id:'greens', name:'わけぎ', unit:'一束', price:110, color:'#84d7ad'}
   ];
+  const pantry=[...originalPantry,...(kitchen?.foods||[])];
+  const oldKinds=originalPantry.length;
   // Game balance only: these are not real-world food storage recommendations.
   // All three counters divide the same point budget, so changing shelves
   // cannot erase elapsed use-by time or extend freshness by rounding.
@@ -18,10 +22,9 @@
     {room:1,chill:2,freeze:14},
     {room:2,chill:7,freeze:14},
     {room:4,chill:9,freeze:18},
-    {room:1,chill:3,freeze:12}
+    {room:1,chill:3,freeze:12},...(kitchen?.foods||[]).map(food=>food.shelf)
   ];
   const freshness=2520;
-  const isFreeFood=()=>window.__JUN_CORE?.mode==='free';
   const costPerDay=(kind,mode)=>freshness/shelfLife[kind][mode];
   const lifeAt=(lot,day)=>lot.remaining-(day-lot.at)*costPerDay(lot.kind,lot.mode);
   const expires=(lot,mode=lot.mode,day=lot.at)=>day+Math.ceil(lifeAt(lot,day)/costPerDay(lot.kind,mode))-1;
@@ -37,6 +40,12 @@
     {name:'古い木の本棚', price:980, hint:'本の背表紙を色順に並べよう。'},
     {name:'帆布の一人掛け', price:1450, hint:'船の帆で作った椅子。'}
   ];
+  // Original food and furniture button IDs retain 0–7 in both modes.
+  const foodKey=kind=>kind<oldKinds?kind:100+kind;
+  const offers=new Map([
+    ...pantry.map((item,kind)=>[foodKey(kind),{item,kind}]),
+    ...goods.map((item,slot)=>[oldKinds+slot,{item,slot}])
+  ]);
   const zones = ['壁ぎわ','窓辺','入口側'];
   const rooms = { kitchen:'坂の上の自宅｜台所', room:'坂の上の自宅｜模様替え', contacts:'スマホ｜ご近所便り', store:'ハローズ｜食品売場' };
   const placeName = {
@@ -258,7 +267,14 @@
   }
   function legacyStock(src) {
     let left=marketCapacity;
-    return pantry.map((_,i)=>{const n=int(src.stock?.[i],left);left-=n;return n;});
+    return originalPantry.map((_,i)=>{const n=int(src.stock?.[i],left);left-=n;return n;});
+  }
+  const countKind=(d,kind)=>kind<oldKinds ? d.stock[kind] : sum((d.food?.lots||[]).filter(lot=>lot.kind===kind).map(lot=>lot.qty));
+  const storedTotal=d=>d.food ? sum(d.food.lots.map(lot=>lot.qty)) : sum(d.stock);
+  function wasteCounts(values) {
+    // Keep the established four-entry shape unless a new food really expires.
+    while(values.length>oldKinds&&!values.at(-1)) values.pop();
+    return values;
   }
   function newLot(kind,qty,bought,day) {
     return {kind,qty,bought,at:day,mode:'chill',remaining:freshness};
@@ -280,10 +296,10 @@
       else lots.push(lot);
     }
     const wasteDay=int(raw?.waste?.day,day);
-    let waste=wasteDay ? {day:wasteDay,amounts:pantry.map((_,i)=>int(raw.waste.amounts?.[i],marketCapacity))} : null;
+    let waste=wasteDay ? {day:wasteDay,amounts:wasteCounts(pantry.map((_,i)=>int(raw.waste.amounts?.[i],marketCapacity)))} : null;
     if (sum(expired)) {
-      const amounts=waste?.day===day ? expired.map((n,i)=>Math.min(marketCapacity,n+waste.amounts[i])) : expired;
-      waste={day,amounts};
+      const amounts=waste?.day===day ? expired.map((n,i)=>Math.min(marketCapacity,n+(waste.amounts[i]||0))) : expired.slice();
+      waste={day,amounts:wasteCounts(amounts)};
     }
     return {food:{version:1,lots,waste},expired,migrate:legacy&&input.length>0};
   }
@@ -303,14 +319,14 @@
       (a.bought||0)-(b.bought||0))[0];
   }
   function removeFood(d,kind,lot=undefined) {
-    if (!d.stock[kind]) return false;
+    if (!countKind(d,kind)) return false;
     if (d.food) {
       lot=lot||pickFood(d,kind);
       if (!lot || lot.kind!==kind || !lot.qty || !d.food.lots.includes(lot)) return false;
       lot.qty--;
       if (!lot.qty) d.food.lots=d.food.lots.filter(other=>other!==lot);
     }
-    d.stock[kind]--;
+    if (kind<oldKinds) d.stock[kind]--;
     return true;
   }
   function addFood(s,d,kind) {
@@ -320,7 +336,7 @@
       if (lot) lot.qty++;
       else d.food.lots.push(next);
     }
-    d.stock[kind]++;
+    if (kind<oldKinds) d.stock[kind]++;
   }
 
   // Build a bounded copy every time the player enters or acts. No save
@@ -328,7 +344,7 @@
   function read(s) {
     const src = s.rpg?.portDays || {};
     const food=isFreeFood()?foodSnapshot(src,s.day).food:null;
-    const stock = food?foodStock(food.lots):legacyStock(src);
+    const stock = food?foodStock(food.lots).slice(0,oldKinds):legacyStock(src);
     const owned = goods.map((_,i)=>src.owned?.[i]===true);
     const spots = zones.map((_,i)=>{
       const id=src.spots?.[i];
@@ -350,7 +366,7 @@
     const gap=d.lastMeal?clock(s)-d.lastMeal:slot+1;
     const m=readResidentMemory(s);
     const rels=people.map((p,i)=>readRelation(d,m,p,i));
-    return {stock:sum(d.stock), meals:d.meals,
+    return {stock:storedTotal(d), meals:d.meals,
       unread:rels.filter((c,i)=>c.talk!==s.day && getsLetter(people[i],i,s.day)).length,
       friends:rels.filter(c=>c.trust>=2).length,
       hunger:gap===0?'満腹':gap<3?'腹八分':'空腹',
@@ -388,6 +404,13 @@
     section.className='port-home';
     section.innerHTML=`<div><b>${c.date ? c.date.label+'　' : ''}${c.season}・${c.weekday}曜　${c.weatherLabel || c.weather}</b><span>${c.date?'食材':'冷蔵庫'} ${v.stock}　／　便り ${v.unread}件</span></div>${nav()}`;
     wire(section);
+    if (window.__JUN_CORE.mode==='free' && window.__JUN_HOUSING?.open) {
+      const move=document.createElement('button');
+      move.id='homeHousingBtn';move.type='button';move.className='mg-btn cyan';
+      move.textContent='住まいの窓口 ｜ 内見・引っ越し';
+      move.onclick=()=>window.__JUN_HOUSING.open();
+      section.append(move);
+    }
     body.querySelector('.om-flat').after(section);
     if (c.event?.locId==='locHome') installSeasonalWindow(section,c);
   }
@@ -502,7 +525,16 @@
   ];
   const fishCount = s => Array.isArray(s.rpg.onomichi?.basket)?s.rpg.onomichi.basket.length:0;
   const canCook = (s,d,m) => d.cooked!==s.day && m.needs.every(i=>d.stock[i]>0) && (!m.fish||fishCount(s)>0);
-  const available = (s,d,id) => id<pantry.length ? sum(d.stock)<marketCapacity : !d.owned[id-pantry.length];
+  const available = (s,d,id) => {
+    const offer=offers.get(id);
+    return !!offer && (offer.kind!==undefined?storedTotal(d)<marketCapacity:!d.owned[offer.slot]);
+  };
+  function kitchenView(s,d) {
+    return {
+      state:kitchen.read(s.rpg.portKitchen,s.day), stock:Object.fromEntries(pantry.map((item,i)=>[item.id,countKind(d,i)])),
+      basket:s.rpg.onomichi?.basket||[], cooked:d.cooked===s.day
+    };
+  }
   function foodDate(day) {
     const date=window.__JUN_LIFE_CALENDAR?.date(day);
     return Number.isInteger(date?.month)&&Number.isInteger(date?.date) ?
@@ -532,12 +564,26 @@
       <button id="port-lot-drop">1点廃棄する（確認へ）</button>
       <button id="port-cancel">戻る</button></section>`;
   }
-  function panel(s,d,id,focus) {
+  function storeFoods(s,d) {
+    const row=(p,i)=>`<div class="port-row">
+      ${groceryArt[i]?`<svg class="port-produce" aria-hidden="true" viewBox="0 0 42 42">${groceryArt[i]}</svg>`:
+        `<svg class="port-produce port-ingredient" aria-hidden="true" viewBox="0 0 42 42"><path d="M13 5h16l4 31H9z" fill="${p.color}" stroke="#1d2d2f"/><path d="M12 10h18M11 27h20" stroke="#f5ebd1" opacity=".65"/><path d="M14 16h14v8H14z" fill="#ebe2cc" opacity=".8"/></svg>`}
+      <div><b>${p.name}　${money(p.price)}</b><small>${p.unit}　／　${d.food?'保管中':'冷蔵庫に'}${countKind(d,i)}点${d.food?`<br>冷蔵の消費期限 ${foodDate(expires(newLot(i,1,s.day,s.day)))}まで`:''}</small></div>
+      ${buyButton(s,d,foodKey(i),p)}
+    </div>`;
+    const basics=originalPantry.map(row).join('');
+    if (!kitchen) return basics;
+    return basics+[
+      ['grain','麺・米・パン'],['produce','野菜と香味'],['other','肉・豆腐・だし']
+    ].map(([group,label])=>`<details class="port-cook-store-group"><summary>${label}</summary>
+      ${pantry.map((p,i)=>p.group===group?row(p,i):'').join('')}</details>`).join('');
+  }
+  function panel(s,d,id,focus,cookGroup) {
     const v=describe(s,d);
     switch (id) {
       case 'kitchen': return `
         <section class="port-board"><div class="port-title"><b>${d.food?'食材の保管':'冷蔵庫'}　${v.stock}/${marketCapacity}</b><span>魚かご ${fishCount(s)}/6</span></div>
-          <div class="port-shelf">${pantry.map((p,i)=>`<span style="--food:${p.color}">${['ご飯','たまご','レモン','わけぎ'][i]} <b>${d.stock[i]}</b></span>`).join('')}</div>
+          <div class="port-shelf">${originalPantry.map((p,i)=>`<span style="--food:${p.color}">${['ご飯','たまご','レモン','わけぎ'][i]} <b>${d.stock[i]}</b></span>`).join('')}</div>
           ${d.food?pantryRows(s,d):v.stock===marketCapacity?`<p>冷蔵庫が満杯です。料理するか、食材を1点手放すと空きができます。</p>
             ${pantry.map((item,i)=>d.stock[i]?`<button id="port-drop-${i}">${item.name}を1点手放す（確認へ）</button>`:'').join('')}`
             :`<p>${v.stock?'足りないものは「買い物」へ。':'まずは「買い物」でご飯とたまごを選ぼう。'}魚は海岸通りで釣れます。</p>`}</section>
@@ -547,15 +593,13 @@
             <div><b>${m.name}</b><small>${m.needs.map(n=>pantry[n].name).concat(m.fish?['魚1匹']:[]).join(' ＋ ')}</small></div>
             <button id="port-cook-${i}" ${canCook(s,d,m)?'':'disabled'} aria-label="${m.name}を作って食べる、HPプラス${m.hp}">作る ＋${m.hp}</button>
           </div>`).join('')}</section>
+        ${kitchen?kitchen.board(kitchenView(s,d),cookGroup):''}
         <button id="port-fish">海岸通りに出かける　→</button>`;
       case 'store': return `
         <section class="port-board"><div class="port-title"><b>食品売場</b><span>${d.food?'食材':'冷蔵庫'} ${v.stock}/${marketCapacity}</span></div>
           <p>お買い物は時間経過なし。翌朝の食費・雑費とは別のお支払いです。</p>
-          ${pantry.map((p,i)=>`<div class="port-row">
-            <svg class="port-produce" aria-hidden="true" viewBox="0 0 42 42">${groceryArt[i]}</svg>
-            <div><b>${p.name}　${money(p.price)}</b><small>${p.unit}　／　${d.food?'保管中':'冷蔵庫に'}${d.stock[i]}点${d.food?`<br>冷蔵の消費期限 ${foodDate(expires(newLot(i,1,s.day,s.day)))}まで`:''}</small></div>
-            ${buyButton(s,d,i,p)}
-          </div>`).join('')}</section>
+          ${kitchen?`<div class="port-cook-actions"><button id="port-recipe-memo">買い物メモ</button><button id="port-recipe-tools">調理器具売場</button></div>`:''}
+          ${storeFoods(s,d)}</section>
         <button id="port-work">ハローズのシフト選択へ　→</button>`;
       case 'room':return `
         <section class="port-board port-flat">${studio(s,d)}
@@ -567,7 +611,7 @@
           <p>設置・移動・収納は無料。場所を入れ替えて自分らしい部屋に。</p>
           ${goods.map((g,i)=>`<div class="port-row">
             <div><b>${g.name}</b><small>${d.owned[i]?(zones[d.spots.indexOf(i)]||'収納中'):money(g.price)+'　'+g.hint}</small></div>
-            ${d.owned[i]?`<button id="port-move-${i}">配置する</button>`:buyButton(s,d,i+pantry.length,g)}
+            ${d.owned[i]?`<button id="port-move-${i}">配置する</button>`:buyButton(s,d,i+oldKinds,g)}
           </div>`).join('')}</section>`;
       case 'contacts': return contacts(s,d,focus);
     }
@@ -675,6 +719,7 @@
     if (!Object.prototype.hasOwnProperty.call(rooms,id)) return;
     const core=window.__JUN_CORE, hub=window.__JUN_RPG;
     let live=true, focus=id==='contacts'?Math.max(0,people.findIndex(p=>p.id===selection?.resident)):0;
+    let cookGroup=kitchen?.filterGroup(selection?.group);
     hub.openSubView(rooms[id],(body,refresh)=>{
       const el=document.createElement('div');
       el.className='port-days';
@@ -689,7 +734,13 @@
         }
         const d=read(s), c=calendar(s.day), wallet=s.walletYen;
         const rent=7-((s.day-1)%7);
-        const quote=prompt?.item;
+        const housing=core.mode==='free'?window.__JUN_HOUSING?.current(s):null;
+        const rentAmount=housing?.weekly??28000;
+        const rentName=housing?.kind==='sale'?'住居維持費':'家賃';
+        const quote=prompt?.item, offer=quote?offers.get(prompt.i):null;
+        const view=kitchen?kitchenView(s,d):null, openedRecipe=kitchen?.lookup(prompt?.recipe);
+        const selectedTool=kitchen?.utensils.find(u=>u.id===prompt?.tool);
+        const kitchenRaw=s.rpg.portKitchen, pantryRaw=s.rpg.portDays;
         const move=prompt?.move;
         const drop=prompt?.drop, managed=d.food?.lots[prompt?.manage], dropLot=d.food?.lots[prompt?.lot];
         const event=prompt?.event;
@@ -700,7 +751,7 @@
           ${quote?`<section class="port-board port-confirm" aria-labelledby="port-quote">
             <h3 id="port-quote" tabindex="-1">${quote.name}を購入</h3><p>お支払い：${money(quote.price)}</p>
             <div>財布　${money(wallet)} → <b>${money(wallet-quote.price)}</b></div>
-            <p>${quote.unit?'冷蔵庫に'+quote.unit+'分入ります。'+(d.food?'消費期限は '+foodDate(expires(newLot(prompt.i,1,s.day,s.day)))+' まで。':''):'購入後に置く場所を選べます。'}購入後の返品はできません。</p>
+            <p>${quote.unit?'冷蔵庫に'+quote.unit+'分入ります。'+(d.food?'消費期限は '+foodDate(expires(newLot(offer.kind,1,s.day,s.day)))+' まで。':''):'購入後に置く場所を選べます。'}購入後の返品はできません。</p>
             <button class="port-yes" id="port-confirm">${money(quote.price)}で購入する</button>
             <button id="port-cancel">やめる</button></section>`
             :drop!==undefined?`<section class="port-board port-confirm" aria-labelledby="port-quote">
@@ -720,16 +771,24 @@
               ${zones.map((z,i)=>`<button id="port-spot-${i}" ${d.spots[i]===move?'disabled':''}>${z}　／　${goods[d.spots[i]]?.name||'空き'}</button>`).join('')}
               <button id="port-pack" ${d.spots.includes(move)?'':'disabled'}>収納に戻す</button>
               <button id="port-cancel">あとで決める</button></section>`
-            :panel(s,d,id,focus)}
-          <details class="port-ledger"><summary>家計メモ　／　家賃まであと${rent}日</summary>
-          <p>家賃 ¥28,000 は DAY ${s.day+rent} の朝。今の財布だけで${wallet>=28000?'払えます。':money(28000-wallet)+'足りません。'}<br>
+            :openedRecipe?kitchen.detail(view,openedRecipe)
+            :selectedTool?kitchen.toolQuote(selectedTool,wallet)
+            :prompt?.tools&&kitchen?kitchen.toolShop(view,wallet)
+            :prompt?.memo&&kitchen?kitchen.memo(view,id)
+            :panel(s,d,id,focus,cookGroup)}
+          <details class="port-ledger"><summary>家計メモ　／　${rentName}まであと${rent}日</summary>
+          <p>${rentName} ${money(rentAmount)} は DAY ${s.day+rent} の朝。今の財布だけで${wallet>=rentAmount?'払えます。':money(rentAmount-wallet)+'足りません。'}<br>
           ${s.rpg.momFoodDays>0?'実家のおかずであと'+int(s.rpg.momFoodDays,99)+'日分の食費が無料。':'朝の食費・雑費は別途 ¥1,000。'}<br>
           食材・家具の購入累計 ${money(d.spent)}。家賃滞納 ${money(s.rentArrears||0)}。</p></details>
           <button id="port-home">坂の上の自宅へ　→</button>`;
         wire(el);
         const result=el.querySelector('#port-result');
         result.textContent=status;
-        if (restoreId && el.querySelector('#'+restoreId+':enabled')) el.querySelector('#'+restoreId).focus();
+        if (restoreId && el.querySelector('#'+restoreId+':enabled')) {
+          const target=el.querySelector('#'+restoreId);
+          if (target.closest('details')) target.closest('details').open=true;
+          target.focus();
+        }
         else {
           body.scrollTop=0;
           if (prompt) el.querySelector('#port-quote').focus({preventScroll:true});
@@ -740,7 +799,8 @@
           if (!btn) return;
           btn.onclick=()=>{
             if (!live || btn.disabled || !el.contains(btn)) return;
-            if (core.getSave()!==s || wallet!==s.walletYen || d.mealDay!==s.day) {
+            if (core.getSave()!==s || wallet!==s.walletYen || d.mealDay!==s.day ||
+              (kitchen&&(s.rpg.portKitchen!==kitchenRaw||s.rpg.portDays!==pantryRaw))) {
               refresh();paint('所持金や日付が変わりました。もう一度確認してください。');return;
             }
             fn();
@@ -757,7 +817,12 @@
         bind('home',()=>go('locHome'));
         bind('fish',()=>go('locQuay'));
         bind('work',()=>window.__JUN_LIFE.openHalowsShift());
-        bind('cancel',()=>dropLot ? paint('',{manage:prompt.lot,origin:'port-lot-'+prompt.lot},'port-lot-drop') : paint('',null,prompt.origin));
+        bind('cancel',()=>{
+          if (dropLot) paint('',{manage:prompt.lot,origin:'port-lot-'+prompt.lot},'port-lot-drop');
+          else if (selectedTool) paint('',{tools:true,origin:'port-recipe-tools'},'port-tool-'+selectedTool.id);
+          else if (prompt?.memoBack) paint('',{memo:true,origin:'port-recipe-memo'},prompt.origin);
+          else paint('',null,prompt.origin);
+        });
         pantry.forEach((item,i)=>bind('drop-'+i,()=>{
           if (sum(d.stock)===marketCapacity && d.stock[i]) paint('',{drop:i,origin:'port-drop-'+i});
         }));
@@ -780,21 +845,22 @@
           const note=pantry[drop].name+'を1点手放した。';
           save(note+(d.food?'返金はありません。':'冷蔵庫に空きができました。'),note);
         });
-        const catalog=[...pantry,...goods];
-        catalog.forEach((item,i)=>bind('buy-'+i,()=>{
-          if (wallet>=item.price && available(s,d,i)) paint('',{item,i,origin:'port-buy-'+i});
-        }));
+        function quoteFor(key,origin,memoBack=false) {
+          const item=offers.get(key)?.item;
+          if (item && wallet>=item.price && available(s,d,key)) paint('',{item,i:key,origin,memoBack});
+          else if (memoBack) paint('所持金と空きを確認してください。',{memo:true,origin:'port-recipe-memo'});
+        }
+        for (const key of offers.keys()) bind('buy-'+key,()=>quoteFor(key,'port-buy-'+key));
         bind('confirm',()=>{
-          const i=prompt.i;
-          if (!available(s,d,i) || wallet<quote.price) {paint('所持金と空きを確認してください。');return}
-          const furniture=i-pantry.length;
+          if (!offer || !available(s,d,prompt.i) || wallet<quote.price) {paint('所持金と空きを確認してください。');return}
           s.walletYen-=quote.price;
           d.spent+=quote.price;
-          if (furniture<0) addFood(s,d,i);
-          else d.owned[furniture]=true;
+          if (offer.kind!==undefined) addFood(s,d,offer.kind);
+          else d.owned[offer.slot]=true;
           const receipt=quote.name+'を購入。残高 '+money(s.walletYen);
           save(receipt,quote.name+'を購入（−'+money(quote.price)+'）',
-            furniture<0?null:{move:furniture,origin:'port-move-'+furniture});
+            prompt?.memoBack?{memo:true,origin:'port-recipe-memo'}:
+              offer.kind!==undefined?null:{move:offer.slot,origin:'port-move-'+offer.slot});
           core.sfx.cashCount();
         });
         recipes.forEach((m,i)=>bind('cook-'+i,()=>{
@@ -808,6 +874,58 @@
           const log=m.name+'を食べた。HP＋'+(s.rpg.hp-hp);
           save(log+'　'+m.note,log);
         }));
+        if (kitchen) {
+          for (const section of kitchen.tabs) bind('cbook-'+section.id,()=>{
+            cookGroup=section.id;
+            paint('',null,'port-cbook-'+section.id);
+          });
+          for (const r of kitchen.recipes) bind('recipe-'+r.id,()=>paint('',{recipe:r.id,origin:'port-recipe-'+r.id}));
+          bind('recipe-memo',()=>paint('',{memo:true,origin:'port-recipe-memo'}));
+          bind('memo-kitchen',()=>open('kitchen'));
+          bind('memo-shop',()=>open('store',{show:'memo'}));
+          bind('recipe-tools',()=>{
+            if (id==='store') paint('',{tools:true,origin:prompt?.memo?'port-recipe-memo':'port-recipe-tools',memoBack:!!prompt?.memo});
+            else open('store',{show:'tools'});
+          });
+          function updateMemo(recipeId) {
+            view.state.memo=recipeId;
+            s.rpg.portKitchen=view.state;
+            save(recipeId?'買い物メモに入れました。':'買い物メモから外しました。','',prompt);
+          }
+          bind('memo-save',()=>{if(openedRecipe)updateMemo(view.state.memo===openedRecipe.id?null:openedRecipe.id);});
+          bind('memo-clear',()=>updateMemo(null));
+          pantry.forEach((p,i)=>bind('memo-food-'+p.id,()=>quoteFor(foodKey(i),'port-memo-food-'+p.id,true)));
+          for (const u of kitchen.utensils) bind('tool-'+u.id,()=>{
+            if (!view.state.owned[u.id]&&wallet>=u.price)paint('',{tool:u.id,origin:'port-tool-'+u.id});
+          });
+          bind('tool-confirm',()=>{
+            if (!selectedTool || view.state.owned[selectedTool.id] || wallet<selectedTool.price) return;
+            s.walletYen-=selectedTool.price;
+            d.spent+=selectedTool.price;
+            view.state.owned[selectedTool.id]=true;
+            s.rpg.portKitchen=view.state;
+            save(selectedTool.name+'を購入しました。残高 '+money(s.walletYen),selectedTool.name+'を購入（−'+money(selectedTool.price)+'）',{tools:true,origin:'port-recipe-tools'});
+            core.sfx.cashCount();
+          });
+          bind('cook-plan',()=>{
+            if (!openedRecipe) return;
+            const check=kitchen.evaluate(kitchenView(s,d),openedRecipe);
+            if (!check.ready) {paint('いまの材料と道具を確認してください。',prompt);return;}
+            for (const need of check.foods) {
+              const kind=pantry.findIndex(p=>p.id===need.id);
+              for(let n=0;n<need.qty;n++) removeFood(d,kind);
+            }
+            if (check.fish>=0) s.rpg.onomichi.basket.splice(check.fish,1);
+            d.cooked=s.day;
+            feed(s,d);
+            const hp=s.rpg.hp;
+            s.rpg.hp=hub.clampHp(hp+openedRecipe.hp);
+            if (!view.state.made[openedRecipe.id]) view.state.made[openedRecipe.id]=s.day;
+            s.rpg.portKitchen=view.state;
+            const log=openedRecipe.name+'を食べた。HP＋'+(s.rpg.hp-hp);
+            save(log+'　'+openedRecipe.note,log,prompt);
+          });
+        }
         bind('clean',()=>{
           if (d.clean===s.day) return;
           d.clean=s.day;
@@ -874,13 +992,16 @@
           bind('event-confirm',()=>{ if (event) visit(event); });
         }
       };
-      paint();
+      paint('',id==='store'&&kitchen&&['memo','tools'].includes(selection?.show) ?
+        {[selection.show]:true,origin:'port-recipe-'+selection.show}:null);
       if (id==='store' && typeof selection?.item==='string') {
         const index=pantry.findIndex(row=>row.id===selection.item);
-        if (index>=0) el.querySelector('#port-buy-'+index)?.click();
+        if (index>=0)el.querySelector('#port-buy-'+foodKey(index))?.click();
       }
     },()=>{live=false});
   }
-  const catalog=()=>pantry.map(row=>({...row}));
+  // Physical market shelves have four fixed price-label atlas slots. The
+  // expanded ingredients live at their existing checkout, not in that atlas.
+  const catalog=()=>originalPantry.map(row=>({...row}));
   window.__JUN_PORT={calendar,neighbors,summary,open,home,feed,catalog,syncFood};
 })();

@@ -1,0 +1,51 @@
+/* Free Life kitchen, scoped away from Story and the rest of the hub. */
+#rpgSubView .port-cookbook {
+  --cook-paper:#fff2d6;
+  --cook-ink:#061e25;
+  background:
+    radial-gradient(ellipse at 100% 0%,#673b3655,transparent 60%),
+    linear-gradient(145deg,#2b3940,#142b32 55%);
+  border-color:#d9a47166;
+}
+#rpgSubView .port-cookbook header {padding-bottom:7px;border-bottom:1px solid #e9c59551}
+#rpgSubView .port-cookbook header b {color:var(--cook-paper);letter-spacing:.04em}
+#rpgSubView .port-cook-tabs {
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;
+}
+#rpgSubView .port-cook-tabs button {padding-inline:5px}
+#rpgSubView .port-cook-tabs [aria-pressed=true] {
+  background:#f2d5a8;color:var(--cook-ink);border-color:#fff0cf;
+}
+#rpgSubView .port-cook-list {display:grid;gap:5px}
+#rpgSubView .port-cook-list .port-cook-card {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
+  border-color:#8baeb145;background:#152b33;padding-block:9px;
+}
+#rpgSubView .port-cook-card b,
+#rpgSubView .port-cook-card small {display:block;line-height:1.5;overflow-wrap:anywhere}
+#rpgSubView .port-cook-card b {color:#fff3dc;font-size:14px}
+#rpgSubView .port-cook-card small {color:#bbd2d2;font-size:11px}
+#rpgSubView .port-cook-card>small {flex:0 0 auto;color:#e1c8a3}
+#rpgSubView .port-cook-card[data-ready=true] {border-color:#a5dfbd77}
+#rpgSubView .port-cook-card[data-ready=true]>small {color:#b7efcd}
+#rpgSubView .port-cook-actions {display:flex;align-items:stretch;gap:6px;flex-wrap:wrap}
+#rpgSubView .port-cook-actions>button {flex:1 1 120px}
+#rpgSubView .port-cook-lines {
+  list-style:none;margin:0;padding:0;display:grid;gap:5px;
+}
+#rpgSubView .port-cook-lines>li {
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  background:#0a252b;border-radius:9px;padding:7px 9px;font-size:13px;
+}
+#rpgSubView .port-cook-lines>li>span {color:#c7dddd;font-size:12px;text-align:right}
+#rpgSubView .port-cook-lines>li>button {flex:none}
+#rpgSubView .port-tool-icon {width:37px;height:37px;flex:none;color:#e5bc87}
+#rpgSubView .port-cook-store-group {
+  border:1px solid #9bbeb447;border-radius:9px;background:#0d282e;padding:0 8px;
+}
+#rpgSubView .port-cook-store-group summary {min-height:46px;display:list-item;padding-block:11px;cursor:pointer;color:#ececcb}
+#rpgSubView .port-cook-store-group .port-row:last-child {padding-bottom:8px}
+@media(min-width:600px) {
+  #rpgSubView .port-cook-tabs {grid-template-columns:repeat(5,minmax(0,1fr))}
+  #rpgSubView .port-cook-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
