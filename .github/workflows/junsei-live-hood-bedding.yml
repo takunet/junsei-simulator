@@ -1,0 +1,26 @@
+name: Verify published Junsei bedding and hoodie
+on:
+  push:
+    branches: [dot/junsei-hood-bedding-live-20261216]
+    paths: [.dot-hood-bedding-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify exact served HTML and ordinary bedding and wardrobe operation
+        run: SHOTS="$RUNNER_TEMP/live-apartment-shots" node scripts/junsei-live-hood-bedding.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junsei-live-bedding-hoodie
+          path: ${{ runner.temp }}/live-apartment-shots
+          retention-days: 14
