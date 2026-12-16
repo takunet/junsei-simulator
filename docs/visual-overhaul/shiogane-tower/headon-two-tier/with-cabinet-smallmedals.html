@@ -1,0 +1,1532 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>潮鋼タワー｜小メダル二段プッシャー</title>
+<style>
+:root{background:#141f26;color:#edf2ec;font-family:system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0}
+main{max-width:1040px;margin:0 auto;padding:clamp(12px,2.3vw,26px)}
+h1,h2,p{margin:0}
+h1{font-size:clamp(1.65rem,5vw,2.8rem);line-height:1.2}
+h2{font-size:1.05rem}
+header{margin-bottom:14px}
+header .eyebrow{color:#e1bf8d;letter-spacing:.12em;font-size:.75rem;font-weight:740}
+.note{color:#bdd0d0;font-size:.82rem;line-height:1.55;margin:.4rem 0}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(210px,29%);gap:12px}
+section,aside{background:#203139;border:1px solid #49626a;border-radius:.65rem;min-width:0;padding:clamp(10px,1.55vw,18px)}
+#viewport{position:relative;min-height:clamp(276px,52vw,524px);margin:7px 0;border:1px solid #73949a80;border-radius:8px;overflow:hidden;touch-action:none}
+#deck{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#aimLabel{position:absolute;top:8px;left:9px;font-size:.75rem;padding:.24rem .40rem;background:#203039d9;border-radius:4px;pointer-events:none}
+#aimMark{position:absolute;top:42px;left:50%;transform:translateX(-50%);line-height:1;color:#feedc2;font-size:1rem;pointer-events:none}
+.actions,.aim{display:flex;gap:6px;margin:7px 0}
+.actions>* ,.aim>*{flex:1}
+button{min-height:44px;padding:.5rem .4rem;border:1px solid #64828b;border-radius:.4rem;background:#243942;color:#f0f4ed;
+ font:inherit;font-size:.85rem;font-weight:720;touch-action:manipulation;cursor:pointer}
+button:focus-visible{outline:2px solid #ffd7a1;outline-offset:2px}
+button[aria-pressed=true]{background:#564638;color:#fff1d3}
+#insert{background:#abd8ce;color:#162d31}
+#insert:disabled{opacity:.58;cursor:default}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:.55rem 0}
+dl>div{background:#29414a;padding:6px;border-radius:5px}
+dd{font-size:1.34rem;font-weight:800;margin:0;font-variant-numeric:tabular-nums}
+dt,summary,.events{font-size:.79rem}
+summary{cursor:pointer;font-weight:720;padding:10px 0;min-height:44px}
+#events{overflow-wrap:anywhere;margin:0;padding-left:20px;font-size:.73rem}
+#cue{min-height:1.6em;margin:.4rem 0;color:#f4dbb9;font-size:.83rem}
+@media (max-width:680px){.layout{grid-template-columns:minmax(0,1fr);gap:8px}}
+/* Only applies with the isolated debug framing option, not the user site. */
+.physical-mount[data-cabinet=true]{
+  position:relative;isolation:isolate;width:min(100%,462px);aspect-ratio:760/1040;margin:7px auto;
+}
+.cabinet-paint-back,.cabinet-paint-front{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;
+}
+.cabinet-paint-back{z-index:0}
+.cabinet-paint-front{z-index:2}
+.physical-mount[data-cabinet=true] #viewport{
+  position:absolute;min-height:0;margin:0;border:0;border-radius:0;z-index:1;background:transparent;
+  left:var(--field-x,11.97%);top:var(--field-y,24.13%);
+  width:var(--field-w,76.05%);height:var(--field-h,58.46%);
+}
+
+</style>
+</head>
+<body>
+<main id="demo">
+<header><p class="eyebrow">潮鋼（しおがね） / 二段プッシャー独立試作</p><h1>潮鋼タワー</h1>
+<p class="note">小さなメダルが上段に溜まり、押し板に送られて下段へ落ちます。ここで表示する回収数は、下段から受け皿まで物理的に通った枚数です。</p></header>
+<div class="layout">
+<section>
+<h2>投入位置と押し板</h2>
+<div class="physical-mount"><div id="viewport" aria-label="盤面。横方向の投入位置を指で選べます">
+  <canvas id="deck" aria-hidden="true"></canvas>
+  <span id="aimLabel" aria-hidden="true">投入位置：中央</span><span id="aimMark" aria-hidden="true">▾</span>
+</div></div>
+<div class="aim" aria-label="投入位置"><button type="button" id="left" aria-pressed="false">左</button><button type="button" id="center" aria-pressed="true">中央</button><button type="button" id="right" aria-pressed="false">右</button></div>
+<div class="actions"><button type="button" id="insert">1枚入れる</button><button type="button" id="pause" aria-pressed="false">一時停止</button><button type="button" id="clear">最初から</button></div>
+<p id="cue" role="status">一枚ずつ投入できます。</p>
+</section>
+<aside aria-label="物理観測">
+<h2>段ごとの枚数</h2>
+<dl><div><dt>初期皿</dt><dd id="initial">0</dd></div><div><dt>投入</dt><dd id="entered">0</dd></div><div><dt>上段</dt><dd id="upper">0</dd></div><div><dt>落下中</dt><dd id="flight">0</dd></div><div><dt>下段</dt><dd id="lower">0</dd></div><div><dt>物理の受け皿</dt><dd id="outlets">0</dd></div></dl>
+<p class="note">ゲーム内残高・仮会計・塔のストックには未接続。</p>
+<details id="diagnostics">
+<summary>固定再現・最新の観測</summary>
+<div class="actions"><button type="button" id="script">固定再現（100枚）</button><button type="button" id="speed" aria-pressed="false">観測を6倍速</button></div>
+<button type="button" id="decor" aria-pressed="false">装飾見本</button>
+<p id="tracking" class="note">中央の固定入力列を再現できます。</p>
+<ol id="events"></ol>
+</details>
+</aside>
+</div>
+</main>
+<script>/* Front elevation camera, display only. No coin state, input, engine time or assets. */
+(function(root){
+  'use strict';
+  const EYE=Object.freeze([0,2.30,12.0]),TARGET=Object.freeze([0,.12,2.23]);
+  const vY=TARGET[1]-EYE[1],vZ=TARGET[2]-EYE[2],norm=Math.hypot(vY,vZ),fy=vY/norm,fz=vZ/norm;
+  const endWidth=.91,endHeight=.928;
+  function makeProjector({width:w,height:h,field}={}){
+    if(![w,h,field?.halfWidth,field?.trayEnd,field?.trayY].every(Number.isFinite)||w<=0||h<=0||
+       field.halfWidth<=0||field.trayEnd>=EYE[2])return null;
+    const depth=(y,z)=>Math.max(.15,(y-EYE[1])*fy+(z-EYE[2])*fz);
+    const rise=(y,z)=>-(y-EYE[1])*fz+(z-EYE[2])*fy;
+    const f=w*endWidth*depth(field.trayY,field.trayEnd)/(2*field.halfWidth);
+    const mid=h*endHeight+rise(field.trayY,field.trayEnd)*f/depth(field.trayY,field.trayEnd);
+    const project=(x,y,z)=>{
+      const d=depth(y,z);
+      return [w*.5+x*f/d,mid-rise(y,z)*f/d,d];
+    };
+    return Object.freeze(Object.assign(project,{eye:EYE}));
+  }
+  const api=Object.freeze({makeProjector,eye:EYE,target:TARGET,angle:Math.atan2(-vY,-vZ),endWidth,endHeight});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_TOWER_VIEW=api;
+})(typeof window==='object'?window:globalThis);
+
+/* Three physical elevations for the head-on trial only. Draws metal and no
+ * medals: the caller supplies the real carriers and then draws real pieces.
+ */
+(function(root){
+  'use strict';
+  const GEOMETRY=Object.freeze({
+    topY:.30,topBack:.30,topLip:1.72,topHalf:1.20,carrierY:.416,
+    upperRear:.30,upperStroke:Object.freeze([.78,1.45]),
+    lowerY:0,lowerLip:3.34,lowerHalf:1.30,lowerStroke:Object.freeze([1.68,2.72]),
+    receiveY:-.64,receiveEnd:4.37,feedY:.78,feedZ:.95
+  });
+  const clamp=(v,lo,hi)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,v)):lo;
+  function draw(ctx,{project,mechanism,layer='all'}={}){
+    if(!ctx||typeof project!=='function'||!['all','base','upper','trim','floor','lower-blade','upper-floor','upper-blade'].includes(layer))return false;
+    const g=GEOMETRY,a=g.lowerHalf,b=g.topHalf;
+    const doBase=layer==='all'||layer==='base'||layer==='floor',doUpper=layer==='all'||layer==='upper'||layer==='upper-floor';
+    const bladeLow=layer==='all'||layer==='base'||layer==='lower-blade',
+      bladeUp=layer==='all'||layer==='upper'||layer==='upper-blade',doTrim=layer==='all'||layer==='trim';
+    const stroke=(col,width,arr)=>{
+      const p=arr.map(v=>project(...v));ctx.beginPath();
+      p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+      ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke();
+    };
+    const quad=(arr,surface,edge)=>{
+      const p=arr.map(v=>project(...v));
+      ctx.beginPath();p.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();
+      if(Array.isArray(surface)){
+        const y0=Math.min(...p.map(q=>q[1])),y1=Math.max(...p.map(q=>q[1]));
+        const paint=ctx.createLinearGradient(0,y0,0,y1+1e-4);
+        for(let i=0;i<surface.length;i++)paint.addColorStop(i/(surface.length-1),surface[i]);ctx.fillStyle=paint;
+      }else ctx.fillStyle=surface;
+      ctx.fill();
+      if(edge){ctx.strokeStyle=edge;ctx.lineWidth=.75;ctx.stroke();}
+    };
+    const bed=(l,r,z0,z1,y,col,edge)=>quad([[l,y,z0],[r,y,z0],[r,y,z1],[l,y,z1]],col,edge);
+    const face=(l,r,z,y0,y1,col,edge)=>quad([[l,y0,z],[r,y0,z],[r,y1,z],[l,y1,z]],col,edge);
+    const side=(x,z0,z1,y0,y1,col,edge)=>quad([[x,y0,z0],[x,y1,z0],[x,y1,z1],[x,y0,z1]],col,edge);
+    const wear=(w,z,y,seed,strength)=>{
+      for(let i=0;i<18;i++){
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;const x=((seed>>>12)%1000)/500-1;
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;const off=(seed%110)/1000;
+        stroke(i%3?'rgba(209,217,206,'+strength+')':'rgba(20,29,29,.29)',i%6?.50:.82,
+          [[x*w,y,z-off],[Math.min(w,x*w+.045+off*.30),y,z-off*.73]]);
+      }
+    };
+    const plate=(w,z0,z,yTop,yBase,upper)=>{
+      bed(-w,w,z0,z,yTop,upper?['#768589','#9ba6a3','#697d80']:['#4a6268','#79908d','#627678'],'#273d44');
+      face(-w,w,z,yBase,yTop,upper?['#96a5a0','#55696e','#2e464f']:['#839893','#526a72','#30434b'],'#1a3037');
+      bed(-w,w,z-.025,z,yTop+.001,'#b8c1a9');
+      for(let n=1;n<=4;n++){
+        const iz=z-.04-n*.022;
+        if(iz>z0)stroke(n%2?'#d2ddce58':'#2c414b66',.65,[[-w+.036,yTop+.001,iz],[w-.036,yTop+.001,iz]]);
+      }
+    };
+    ctx.save();
+    try{
+      if(doBase){
+        // Receiving deck is distinctly recessed and warm, never mistaken for
+        // the path that pushes the tower on the lower (main) deck.
+        bed(-a-.045,a+.045,g.topBack-.14,g.receiveEnd+.05,g.receiveY-.04,'#28353a','#6b7976');
+        bed(-a,a,g.lowerLip+.012,g.receiveEnd,g.receiveY,['#302e27','#635c4b','#827764'],'#a89c82');
+        face(-a,a,g.lowerLip,g.receiveY,g.lowerY,['#858e81','#3e5154','#1f3037'],'#495a5c');
+        // Break the large step wall into a bent stainless baffle: one dark
+        // horizontal fold, two small fasteners, no simulated outlet on it.
+        face(-a+.023,a-.023,g.lowerLip+.002,-.495,-.48,'#7c908e42');
+        face(-a+.026,a-.026,g.lowerLip+.003,-.513,-.495,'#1e343f9b');
+        for(const x of [-a+.090,a-.090]){
+          face(x-.015,x+.015,g.lowerLip+.004,-.47,-.425,'#4b6163');
+          face(x-.011,x+.011,g.lowerLip+.005,-.440,-.431,'#a6b5acb7');
+        }
+        for(const x of [-a,a])side(x,g.lowerLip+.02,g.receiveEnd,g.receiveY,g.receiveY+.146,['#72847e','#3e5359','#30434c'],'#405661');
+
+        // The only live plane before the receiver: brushed, cooler stainless.
+        bed(-a,a,g.topBack,g.lowerLip,g.lowerY,['#5f767a','#84928c','#727e79','#526b70'],'#a9b6af');
+        bed(-a+.03,a-.03,g.topLip-.016,g.topLip+.29,.002,['#263c4bbb','#42565d61','#53635c01']);
+        for(let i=-3;i<=3;i++)bed(i*.32-.004,i*.32+.004,g.topLip+.06,g.lowerLip-.04,.0015,'#b5c4be22');
+        wear(1.20,3.19,.002,8223,.29);
+        for(const d of [-1,1]){
+          const x=d*a,edge=x+d*.061;
+          side(x,g.topBack,g.lowerLip,.002,.112,['#405b60','#687c77','#40575d'],'#344c53');
+          bed(Math.min(x,edge),Math.max(x,edge),g.topBack,g.lowerLip,.11,['#9faeaa','#6d8a8a','#c3c9b9'],'#47595a');
+        }
+        bed(-a+.032,a-.032,g.lowerLip-.038,g.lowerLip,.011,['#87938a','#b4bdab']);
+        face(-a,a,g.lowerLip,.000,.016,'#a5aa91','#526360');
+      }
+      if(bladeLow){
+        const low=clamp(mechanism?.lowerFace,...g.lowerStroke);
+        // The lower mechanism is a short scraping head, not a false giant
+        // covered deck: the solver only has a moving face here, no carrier
+        // surface. Keep the real landing zone visible behind this head.
+        for(const side of [-1,1]){
+          const x=side*(a-.066),o=x+side*.026;
+          bed(Math.min(x,o),Math.max(x,o),g.topLip-.21,low-.034,.053,
+            ['#4b686b','#81948d','#4a6067'],'#3c5358');
+        }
+        plate(a-.085,low-.167,low,.114,.017,false);
+      }
+      if(doUpper){
+        // The gap below this tray is open. Blackened wear strip and a shallow
+        // horizontal bearing channel make the two elevation changes readable.
+        side(-b,g.topBack,g.topLip,g.topY-.078,g.topY,['#334956','#879794'],'#18313b');
+        side(b,g.topBack,g.topLip,g.topY-.078,g.topY,['#334956','#879794'],'#18313b');
+        face(-b,b,g.topLip,g.topY-.070,g.topY,['#aebeb4','#6a7c7b','#263b45'],'#2f4650');
+        bed(-b,b,g.topBack,g.topLip,g.topY,['#667f85','#929d93','#6f8382'],'#acb7ae');
+        for(let i=-3;i<=3;i++)bed(i*.29-.005,i*.29+.005,g.topBack+.01,g.topLip-.042,g.topY+.001,'#d4ddca39');
+        wear(1.10,g.topLip-.056,g.topY+.002,5168,.33);
+        for(const s of [-1,1]){
+          const x=s*b,e=x-s*.035;
+          bed(Math.min(x,e),Math.max(x,e),g.topBack,g.topLip,g.topY+.024,'#859a96','#3c525a');
+          side(x,g.topBack,g.topLip,g.topY,g.topY+.024,'#4e6569');
+        }
+        bed(-b+.022,b-.022,g.topLip-.022,g.topLip,g.topY+.003,'#b8c2af');
+      }
+      if(bladeUp){
+        const up=clamp(mechanism?.upperFace,...g.upperStroke);
+        plate(b-.043,g.upperRear,up,g.carrierY,g.topY+.018,true);
+      }
+      if(doTrim){
+        // Behind the exit labels: stop the return deck at the actual front
+        // of its existing tray. The cover is low so pieces remain visible.
+        face(-a-.029,a+.029,g.receiveEnd,g.receiveY-.035,g.receiveY+.066,
+          ['#b7ae95','#6a736a','#3d5055'],'#5b6a65');
+        stroke('#d3c6a278',.82,[[-a,g.receiveY+.065,g.receiveEnd],[a,g.receiveY+.065,g.receiveEnd]]);
+      }
+      return true;
+    }finally{ctx.restore();}
+  }
+  const api=Object.freeze({GEOMETRY,draw});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_TOWER_TIER_BOARD=api;
+})(typeof window==='object'?window:globalThis);
+
+/* 潮鋼タワー / SHIOGANE TOWER. Original offline cabinet artwork only.
+ * Canvas2D pixels and mounting apertures. No input, timers, game RNG,
+ * medal state, routing, odds, rewards, storage, sound or remote assets.
+ */
+(function(root){
+  'use strict';
+  const W=760,H=1040,PI=Math.PI;
+  const finite=Number.isFinite;
+  const clip01=n=>Math.max(0,Math.min(1,n));
+  const R=(x,y,w,h)=>Object.freeze({x,y,w,h});
+  const isRect=r=>r&&[r.x,r.y,r.w,r.h].every(finite)&&r.w>0&&r.h>0;
+  const REF=Object.freeze({
+    marquee:R(96,49,568,138),
+    hoist:R(262,193,236,69),
+    playfield:R(91,251,578,608),
+    rail:R(336,270,88,490),
+    intake:R(333,248,94,37),
+    ports:Object.freeze([R(112,858,169,70),R(295,858,170,73),R(479,858,169,70)]),
+    tray:R(110,848,540,117)
+  });
+  function layoutCabinet(x,y,w,h,{protect=[],playfield}={}){
+    if(![x,y,w,h].every(finite)||w<=0||h<=0)return null;
+    const scale=Math.min(w/W,h/H);
+    const fit=R(x+(w-W*scale)/2,y+(h-H*scale)/2,W*scale,H*scale);
+    const map=r=>R(fit.x+r.x*scale,fit.y+r.y*scale,r.w*scale,r.h*scale);
+    const field=isRect(playfield)?R(playfield.x,playfield.y,playfield.w,playfield.h):map(REF.playfield);
+    const ports=Object.freeze(REF.ports.map(map));
+    const added=Array.isArray(protect)?protect.filter(isRect).slice(0,32).map(r=>R(r.x,r.y,r.w,r.h)):[];
+    return Object.freeze({fit,scale,marquee:map(REF.marquee),hoist:map(REF.hoist),playfield:field,
+      rail:map(REF.rail),intake:map(REF.intake),ports,tray:map(REF.tray),
+      holes:Object.freeze([field,map(REF.intake),...ports,...added])});
+  }
+  const grad=(c,x,y,a,b,stops)=>{
+    const g=c.createLinearGradient(x,y,a,b);
+    for(let i=0;i<stops.length;i++)g.addColorStop(stops[i][0],stops[i][1]);return g;
+  };
+  const glow=(c,x,y,r,a,b)=>{
+    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g;
+  };
+  const fill=(c,col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
+  function poly(c,pts,col,edge,width=1){
+    c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+    if(col){c.fillStyle=col;c.fill();}
+    if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke();}
+  }
+  function rrPath(c,x,y,w,h,r){
+    r=Math.max(0,Math.min(w*.5,h*.5,r));
+    c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
+    c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
+    c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+  }
+  function rounded(c,x,y,w,h,r,ink,edge,width=1){
+    rrPath(c,x,y,w,h,r);
+    if(ink){c.fillStyle=ink;c.fill();}
+    if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke();}
+  }
+  function line(c,pts,ink,width=1){
+    c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+    c.strokeStyle=ink;c.lineWidth=width;c.stroke();
+  }
+  function disc(c,x,y,r,ink){
+    c.beginPath();c.arc(x,y,r,0,2*PI);c.fillStyle=ink;c.fill();
+  }
+  function text(c,s,x,y,{size=14,weight=700,ink='#d1d9d8',align='center',family='system-ui, sans-serif',max}={}){
+    c.textAlign=align;c.textBaseline='middle';c.font=(weight>=650?'bold':'normal')+' '+size+'px '+family;c.fillStyle=ink;
+    if(finite(max))c.fillText(s,x,y,max);else c.fillText(s,x,y);
+  }
+  const jp='"Noto Sans CJK JP","Yu Gothic","Hiragino Sans","Meiryo",system-ui,sans-serif';
+  function tracked(c,s,x,y,size,gap,ink,family='system-ui,sans-serif'){
+    c.textAlign='left';c.textBaseline='middle';c.font='bold '+size+'px '+family;c.fillStyle=ink;
+    const chars=Array.from(s),metrics=chars.map(ch=>c.measureText(ch).width);
+    let left=x-(metrics.reduce((a,b)=>a+b,0)+gap*(chars.length-1))*.5;
+    chars.forEach((ch,i)=>{c.fillText(ch,left,y);left+=metrics[i]+gap;});
+  }
+  function scuff(c,x,y,w,h,seed,amount=54){
+    // Sparse deterministic horizontal grain. Never touches the game's RNG.
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<amount;i++){
+      const sx=x+rand()*w,sy=y+rand()*h,len=Math.min(x+w-sx,2+rand()*w*.38);
+      fill(c,i%5<2?'#f0e7d922':'#08101832',sx,sy,len,i%13?.70:1.2);
+    }
+  }
+  function bolt(c,x,y,r=5){
+    disc(c,x,y+1,r+1.1,'#061017b5');
+    const g=grad(c,x-r,y-r,x+r,y+r,[[0,'#d9e4e5'],[.34,'#7c888d'],[.61,'#394a54'],[1,'#adb6b7']]);
+    disc(c,x,y,r,g);
+    line(c,[[x-r*.52,y+r*.32],[x+r*.46,y-r*.38]],'#14212a',Math.max(1,r*.19));
+    line(c,[[x-r*.53,y+r*.54],[x+r*.51,y-r*.16]],'#d8e3d953',.75);
+  }
+  const steel=(c,x,y,a,b)=>grad(c,x,y,a,b,[[0,'#263c49'],[.14,'#84949a'],[.28,'#cfdbd8'],
+    [.42,'#77898f'],[.54,'#465c68'],[.70,'#9daaaa'],[.79,'#c2cdca'],[1,'#24343e']]);
+  const navy=(c,x,y,a,b)=>grad(c,x,y,a,b,[[0,'#102233'],[.28,'#1f3a4d'],[.55,'#10273a'],
+    [.78,'#132638'],[1,'#071521']]);
+  const brass=(c,x,y,a,b)=>grad(c,x,y,a,b,[[0,'#64502f'],[.22,'#be9551'],[.40,'#e2bd76'],
+    [.63,'#8b683c'],[.83,'#c7a367'],[1,'#725735']]);
+  function lens(c,x,y,w,h){
+    rounded(c,x-2,y-2,w+4,h+4,4,'#111b21','#09151c',1.1);
+    rounded(c,x,y,w,h,3,grad(c,x,y,x,y+h,[[0,'#568da4'],[.46,'#87cbeb'],[.59,'#d3eff5'],[1,'#5090ad']]));
+    fill(c,'#e0f6fa8a',x+3,y+1.2,w-6,1.1);
+  }
+  const silhouette=[[72,20],[688,20],[712,46],[727,967],[702,1015],[58,1015],[33,967],[48,46]];
+  function background(c){
+    // Powder-coated envelope and rolled steel cheeks, not a UI panel.
+    poly(c,silhouette,navy(c,18,32,727,885),'#030d15',5);
+    poly(c,[[48,46],[81,66],[92,945],[61,1014],[33,967]],grad(c,34,0,92,0,
+      [[0,'#030e19'],[.32,'#101e2a'],[.71,'#203849'],[1,'#0a1721']]),'#203649',1.8);
+    poly(c,[[679,67],[712,46],[727,967],[699,1014],[670,945]],grad(c,670,0,730,0,
+      [[0,'#344b55'],[.25,'#122534'],[.65,'#0c1c2b'],[1,'#07131d']]),'#304352',1.8);
+    line(c,[[60,55],[69,347],[74,830],[65,949]],'#9eb9c748',2);
+    line(c,[[704,62],[705,330],[711,833],[702,949]],'#9eb9c742',1.5);
+    fill(c,brass(c,66,0,75,0),69,190,4,57);
+    fill(c,brass(c,685,0,695,0),688,190,4,57);
+    // Kick plate and bolted corner feet imply a full-size cabinet.
+    poly(c,[[65,950],[695,950],[699,984],[680,1006],[79,1006],[59,981]],steel(c,0,949,0,1005),'#07141f',2);
+    poly(c,[[82,969],[678,969],[668,994],[93,994]],navy(c,0,970,0,994),'#070f19',1.4);
+    scuff(c,79,976,602,14,4321,38);
+    for(const x of [94,666])bolt(c,x,981,5.2);
+    tracked(c,'ONOMICHI   /   CONTAINER SYSTEMS',380,982,11.7,2.3,'#90a6ad');
+  }
+  function emblem(c,x,y,size){
+    c.save();c.translate(x,y);c.scale(size/62,size/62);
+    poly(c,[[-29,-21],[0,-34],[29,-21],[27,17],[0,34],[-27,17]],navy(c,-30,0,29,30),'#b59759',1.9);
+    poly(c,[[-21,15],[-21,-11],[-9,-17],[18,-17],[18,-13],[-5,-13],[-16,-7],[-16,15]],
+      '#d8e4df');
+    poly(c,[[-7,15],[-7,8],[6,8],[6,1],[18,1],[18,15]],'#c3a25e');
+    line(c,[[12,-12],[12,-4],[16,-4]],'#e0e8db',1.7);
+    for(const j of [0,4]){
+      line(c,[[-17,20+j],[-9,22+j],[-2,20+j],[5,22+j],[13,20+j],[21,22+j]],'#7799a4',1.35);
+    }
+    c.restore();
+  }
+  function marquee(c){
+    poly(c,[[79,31],[679,31],[701,52],[696,178],[674,192],[85,192],[63,170],[60,53]],
+      steel(c,0,28,0,200),'#0a1a22',2.6);
+    poly(c,[[93,39],[667,39],[686,58],[681,171],[662,182],[96,182],[78,166],[73,58]],
+      '#0a1826',brass(c,78,10,681,160),2);
+    const panel=[[100,48],[660,48],[675,61],[670,166],[657,175],[104,175],[89,161],[85,61]];
+    poly(c,panel,navy(c,130,41,636,187),'#546a76',1.3);
+    c.save();poly(c,panel,null);c.clip();
+    fill(c,glow(c,380,86,290,'#52748266','#24354b00'),79,45,601,130);
+    scuff(c,90,47,580,120,29,98);
+    line(c,[[128,66],[191,66]],'#b29a62aa',1.3);
+    line(c,[[565,66],[631,66]],'#b29a6290',1.3);
+    emblem(c,140,111,62);
+    tracked(c,'ONOMICHI DOCKWORKS',413,65,11.4,3.2,'#adc3bc');
+    const jpText='潮鋼タワー';
+    text(c,jpText,412,111,{size:55,weight:900,ink:'#030810',family:jp,max:365});
+    text(c,jpText,412,108,{size:55,weight:900,family:jp,max:365,
+      ink:grad(c,0,83,0,136,[[0,'#f2f5ee'],[.45,'#e2e9e4'],[.65,'#b8c9ca'],[1,'#829ba3']])});
+    tracked(c,'SHIOGANE TOWER',411,151,19.4,4.25,'#e1c382');
+    line(c,[[118,157],[174,157]],'#8cadb185',1.2);
+    c.restore();
+    for(const x of [91,670])for(const y of [58,164])bolt(c,x,y,4.6);
+  }
+  function mountProjection(layout,field){
+    const view=root.__JUN_TOWER_VIEW||
+      (typeof module==='object'&&typeof require==='function'&&require('./tower-view.js'));
+    if(!view||!field||!layout?.ports?.length)return null;
+    const {fit,playfield:p,scale:s}=layout,w=Math.max(1,Math.round(p.w)),h=Math.max(1,Math.round(p.h));
+    const core=view.makeProjector({width:w,height:h,field});
+    if(!core)return null;
+    return (x,y,z)=>{
+      const q=core(x,y,z);
+      return [(p.x-fit.x+q[0]*p.w/w)/s,(p.y-fit.y+q[1]*p.h/h)/s];
+    };
+  }
+  function transferManifold(c,layout,P,field){
+    const {fit,scale}=layout,{halfWidth:a,trayY:t,trayEnd:end,front,back}=field;
+    const side=a+.042,nose=end+.046;
+    const topL=P(-side,t-.044,nose),topR=P(side,t-.044,nose);
+    const bottomL=P(-side,t-.206,nose),bottomR=P(side,t-.206,nose);
+    const yTop=(topL[1]+topR[1])*.5,yBottom=(bottomL[1]+bottomR[1])*.5;
+    const mouthTop=(layout.ports[0].y-fit.y)/scale+10;
+    // Left and right trays sit on the same side webs and under-shelf bridge.
+    // No decorative member is a physics collision, detector or coupon slot.
+    for(const sideSign of [-1,1]){
+      const x=sideSign*(a+.10),outer=sideSign*(a+.18);
+      const rail=[P(x,t-.05,back+.29),P(x,t-.05,front+.45),P(x,t-.22,front+.45),P(x,t-.36,back+.29)];
+      poly(c,rail,grad(c,rail[0][0],rail[0][1],rail[1][0],rail[1][1],[
+        [0,'#21333b'],[.49,'#526767'],[.86,'#33464d'],[1,'#202f35']]),'#0e2129',1.45);
+      for(const z of [1.56,2.85,3.86]){
+        const head=P(x,t-.157,z),foot=P(outer,t-.52,z);
+        const X=(d,o)=>[d[0]+sideSign*o,d[1]];
+        poly(c,[X(head,-2),X(head,8),X(foot,5),X(foot,-5)],
+          grad(c,head[0]-8,head[1],head[0]+8,head[1],[[0,'#324952'],[.54,'#657570'],[1,'#263a43']]),'#192d34',1.2);
+        bolt(c,foot[0],foot[1]-2,2.35);
+      }
+      line(c,rail.slice(0,2),'#a5b6af72',1.5);
+    }
+    // The front flange follows the actual projected front edge. The dark
+    // rectangular undercut is behind the real return lip, not a stripe on it.
+    poly(c,[topL,topR,bottomR,bottomL],grad(c,0,yTop,0,yBottom,[
+      [0,'#8d9c99'],[.15,'#687976'],[.39,'#34454b'],[.73,'#24343a'],[1,'#3b4e54']]),'#101e25',1.6);
+    line(c,[[topL[0]+1.5,yTop+3],[topR[0]-1.5,yTop+3]],'#d3d9bd73',1.35);
+    for(const port of layout.ports){
+      const cx=(port.x+port.w*.5-fit.x)/scale;
+      bolt(c,cx-67,yTop+9,2.65);bolt(c,cx+67,yTop+9,2.65);
+    }
+    // Three short folded steel chutes join the underside of the transverse
+    // beam to the original openings. Keep the old throat faces/labels visible.
+    for(const [j,port] of layout.ports.entries()){
+      const x=(port.x+port.w*.5-fit.x)/scale,y=yBottom-3,w=(port.w/scale)*.33;
+      const bed=grad(c,0,y,0,mouthTop,[[0,'#101e25'],[.40,'#233239'],[.82,'#31464d'],[1,'#27383f']]);
+      poly(c,[[x-w-4,y],[x+w+4,y],[x+w+9,mouthTop],[x-w-9,mouthTop]],bed,'#0d1c23',1.45);
+      poly(c,[[x-w-4,y],[x-w+2,y+3],[x-w-2,mouthTop],[x-w-9,mouthTop]],'#798b88');
+      poly(c,[[x+w-2,y+3],[x+w+4,y],[x+w+9,mouthTop],[x+w+2,mouthTop]],'#5e7579');
+      if(j===1)line(c,[[x-w+2,y+4],[x-w-2,mouthTop]],'#bca576b5',1.4);
+    }
+  }
+  function railWork(c,rect,seated){
+    // Behind the mechanism. Decorative channels are not physical boundaries.
+    c.save();c.translate(rect.x,rect.y);c.scale(rect.w/578,rect.h/608);
+    const shadow=grad(c,0,0,0,608,[[0,'#101c25'],[.24,'#29414b'],[.66,'#22333b'],[1,'#0a1720']]);
+    fill(c,shadow,0,0,578,608);
+    fill(c,glow(c,268,42,410,'#8fc0c033','#24334a00'),0,0,578,540);
+    poly(c,[[0,0],[83,45],[100,437],[34,542],[0,541]],grad(c,0,0,91,0,
+      [[0,'#070f18'],[.51,'#314853'],[1,'#142331']]));
+    poly(c,[[578,0],[496,45],[476,437],[544,542],[578,541]],grad(c,490,0,578,0,
+      [[0,'#122936'],[.45,'#3a4c54'],[1,'#121e27']]));
+    // Riveted soldered back wall and the long steel material elevator.
+    poly(c,[[85,0],[492,0],[476,328],[98,328]],'#253b45','#090f15',2);
+    const plate=grad(c,103,0,420,0,[[0,'#304e5b'],[.3,'#47636c'],[.58,'#314854'],[1,'#1b3540']]);
+    for(let k=0;k<6;k++){
+      const yy=20+k*48;
+      rounded(c,108,yy,361,41,2,plate,'#0918219c',1.3);
+      line(c,[[110,yy+2],[466,yy+2]],'#bbd5d037',1.1);
+      for(const q of [115,463])disc(c,q,yy+21,1.6,'#a9b5b09e');
+    }
+    for(let j=0;j<2;j++){
+      const x=211+j*142;
+      poly(c,[[x-7,0],[x+13,0],[x+25,303],[x-11,311]],steel(c,x-10,0,x+25,0),'#0d1e28',2);
+      line(c,[[x+7,1],[x+15,305]],'#b2cdd28f',2);
+    }
+    for(let k=0;k<6;k++){
+      const yy=k*41+11;
+      fill(c,'#1c2d33',217,yy,146,14);
+      fill(c,'#81969a85',217,yy,145,1.2);
+    }
+    poly(c,[[105,336],[473,336],[559,554],[539,600],[41,600],[18,551]],grad(c,0,322,0,604,
+      seated?[[0,'#263d45'],[.37,'#485a5d'],[.71,'#293d47'],[1,'#15262e']]:
+      [[0,'#475758'],[.32,'#65706e'],[.62,'#47565a'],[.83,'#2f4348'],[1,'#172831']]),'#091821',3);
+    // Rolled deck bands and gutter break lines, under gameplay markers.
+    for(let k=0;k<7;k++){
+      const yy=341+k*k*5.05,s=1+(yy-336)/582;
+      line(c,[[289-177*s,yy],[289+177*s,yy]],k%2?'#7c898448':'#0b1a2474',k===6?2.2:1.25);
+    }
+    if(!seated)for(const d of [-1,1]){
+      const x=289+d*145,b=289+d*203;
+      poly(c,[[x-d*4,336],[x+d*4,336],[b+d*7,567],[b-d*6,567]],steel(c,x-5,0,x+7,0),'#1a2b32',1.1);
+      line(c,[[x,339],[b,561]],'#b3a1748c',1.2);
+    }
+    for(const d of [-1,1]){
+      const edge=d>0?535:43;
+      fill(c,'#14222a',edge-7,47,14,344);
+      const g=grad(c,0,48,0,390,[[0,'#79a8bd10'],[.14,'#95d0edaf'],[.55,'#bfecf5a8'],[.88,'#6ab3d388'],[1,'#5289a920']]);
+      fill(c,g,edge-1.3,48,2.6,342);
+    }
+    scuff(c,104,49,366,266,106,75);
+    scuff(c,105,358,365,178,887,65);
+    c.restore();
+  }
+  function hoist(c){
+    // Empty lifting head, cross-beam and guide clamp. Not animated or synchronised to rules.
+    poly(c,[[122,174],[638,174],[649,202],[636,222],[124,222],[111,201]],
+      steel(c,0,170,0,229),'#14222a',2);
+    fill(c,'#152735',125,186,510,20);
+    line(c,[[120,183],[640,183]],'#d5e7e48c',1.3);
+    line(c,[[124,210],[636,210]],'#c9a45cbf',1.7);
+    for(const x of [151,608]){
+      bolt(c,x,195,5.1);bolt(c,x,214,3.6);
+    }
+    const platform=[[270,191],[489,191],[507,210],[499,242],[479,259],[281,259],[262,241],[253,212]];
+    poly(c,platform,steel(c,270,192,490,258),'#0a1b23',2.2);
+    rounded(c,281,197,198,43,6,navy(c,295,187,438,249),'#08151c',2);
+    for(const x of [297,463])disc(c,x,220,11.5,'#1c2a33');
+    for(const x of [297,463])disc(c,x,219,6.2,'#a19a7c');
+    for(const x of [298,462])disc(c,x,218,3.1,'#20333c');
+    text(c,'LIFT  /  01',380,214,{size:13.6,ink:'#d3d9cb',weight:850});
+    lens(c,355,228,50,4);
+    const copper=brass(c,305,0,335,0);
+    for(const d of [-1,1]){
+      const x=380+d*49;
+      poly(c,[[x-7,240],[x+7,240],[x+7,263],[x+14,266],[x+14,274],[x,277],[x-8,267]],steel(c,x-10,0,x+14,0),'#102631',1.3);
+      fill(c,copper,x-5,247,10,2.3);
+    }
+  }
+  function funnel(c,left,top,w,h,center=false){
+    const cx=left+w*.5;
+    const rim=[[left,top],[left+w,top],[left+w-3,top+h-10],[left+w-14,top+h],[left+14,top+h],[left+3,top+h-10]];
+    poly(c,rim,steel(c,0,top,0,top+h),'#081c25',1.5);
+    poly(c,[[left+7,top+7],[left+w-7,top+7],[left+w-16,top+h-11],[left+16,top+h-11]],
+      grad(c,0,top,0,top+h,[[0,'#070f16'],[.41,'#1d2f36'],[.66,'#384951'],[1,'#0a141a']]),'#536164',1.6);
+    poly(c,[[left+9,top+8],[left+19,top+14],[left+25,top+h-17],[left+16,top+h-12]],'#b7c5c88f');
+    poly(c,[[left+w-9,top+8],[left+w-19,top+14],[left+w-25,top+h-17],[left+w-16,top+h-12]],'#7f949ca2');
+    for(let k=0;k<5;k++){
+      const y=top+32+k*5.6;
+      line(c,[[cx-w*.25+k*.7,y],[cx+w*.25-k*.7,y]],k%2?'#687a8279':'#090f1980',1.15);
+    }
+    if(center)for(const x of [left+23,left+w-23])line(c,[[x,top+13],[x+(x<cx?6:-6),top+h-21]],'#d1aa61b5',1.5);
+    else {
+      const side=left<380?-1:1;
+      // Arrow shape differentiates the side openings independently of colour.
+      line(c,[[cx-side*10,top+20],[cx+side*1,top+20],[cx+side*14,top+30]],'#c4d2d0ae',2);
+    }
+  }
+  function tray(c){
+    poly(c,[[109,832],[652,832],[685,850],[681,939],[654,967],[106,967],[77,937],[75,851]],
+      navy(c,100,827,600,966),'#071723',3);
+    poly(c,[[107,840],[654,840],[670,853],[667,930],[649,949],[110,949],[93,932],[89,855]],
+      steel(c,0,828,0,950),'#182832',3.2);
+    poly(c,[[117,848],[645,848],[657,867],[651,925],[637,940],[124,940],[109,924],[104,867]],
+      grad(c,0,844,0,946,[[0,'#16252c'],[.23,'#344c54'],[.74,'#1c2d32'],[1,'#101b20']]),'#56686e',1.6);
+    for(let j=0;j<3;j++)funnel(c,114+183.3*j,861,166,64,j===1);
+    line(c,[[110,938],[651,938]],'#bdc7bd',1.6);
+    // A brass lip grounds the centre tray; labels are not fabricated controls.
+    fill(c,brass(c,276,0,488,0),293,930,174,4);
+    for(let j=0;j<3;j++){
+      const x=198+183*j;
+      const s=['左回収','中央受け皿','右回収'][j], en=['LEFT RETURN','CENTER TRAY','RIGHT RETURN'][j];
+      text(c,s,x,947,{size:14.5,weight:850,ink:j===1?'#f4dc9d':'#d1dce0',family:jp,max:124});
+      tracked(c,en,x,960,8.5,1.4,j===1?'#dfc386':'#9cb9be');
+    }
+    for(const x of [88,671])bolt(c,x,918,4.8);
+  }
+  function guard(c,reduced){
+    // No interior wash or animated glints. Thin sloped edges are the only front glass.
+    const glass=(x,d)=>[[x,223],[x+d*19,250],[x+d*23,826],[x+d*4,854],[x,831]];
+    for(const d of [-1,1]){
+      const x=d===1?669:91,base=d===1?671:89;
+      poly(c,glass(x,d),grad(c,x,0,x+d*23,0,[[0,'#6d9aab15'],[.37,'#d7eff141'],[.81,'#b4dbe618'],[1,'#d6edf222']]),'#a8c7ce70',1.5);
+      line(c,[[x+d*14,290],[x+d*16,437],[x+d*17,551]],'#d4eff4ac',reduced?1.05:1.5);
+      line(c,[[x+d*13,699],[x+d*17,805]],'#9fb5bee0',1.6);
+      rounded(c,base+(d>0?9:-29),237,20,593,4,
+        steel(c,base+(d>0?9:-29),0,base+(d>0?30:-8),0),'#162e40',1.8);
+      const strip=base+(d>0?20:-22);
+      const g=grad(c,0,234,0,826,[[0,'#34809b07'],[.13,'#b8ddefcb'],[.48,'#94cae2b3'],[.96,'#70a3b38a'],[1,'#609fb306']]);
+      fill(c,g,strip,249,2.7,565);
+      for(const y of [259,471,708,814]){
+        const sx=base+(d>0?19:-19);
+        rounded(c,sx-8,y-8,16,16,3,'#293f4b','#4d6673',1.2);
+        bolt(c,sx,y,3.35);
+      }
+    }
+    // A halo outside the aperture, not bloom over the target area.
+    if(!reduced)line(c,[[85,249],[83,361],[83,457]],'#d2e5e656',2.1);
+  }
+  function drawCabinetFrame(c,layout,{layer='all',reducedMotion=false,deckField}={}){
+    if(!c||!layout||!isRect(layout.fit)||!finite(layout.scale)||layout.scale<=0||!isRect(layout.playfield)||
+      !['all','back','front'].includes(layer))return false;
+    const {fit,scale}=layout;
+    c.save();
+    try{
+      c.translate(fit.x,fit.y);c.scale(scale,scale);
+      c.beginPath();c.rect(0,0,W,H);c.clip();
+      if(layer!=='front'){
+        background(c);
+        const projector=deckField?mountProjection(layout,deckField):null;
+        railWork(c,R((layout.playfield.x-fit.x)/scale,(layout.playfield.y-fit.y)/scale,
+          layout.playfield.w/scale,layout.playfield.h/scale),!!projector);
+        marquee(c);hoist(c);tray(c);
+        if(projector)transferManifold(c,layout,projector,deckField);
+      }
+      if(layer!=='back'){
+        // Intersect each complement separately. Unlike a combined even-odd
+        // path, overlaps between protected areas never reintroduce paint.
+        for(const box of (layout.holes||[]))if(isRect(box)){
+          c.beginPath();c.rect(-1,-1,W+2,H+2);
+          c.rect((box.x-fit.x)/scale,(box.y-fit.y)/scale,box.w/scale,box.h/scale);
+          c.clip('evenodd');
+        }
+        guard(c,reducedMotion);
+      }
+      return true;
+    }finally{c.restore();}
+  }
+  function bakeCabinetFrame(layout,{createCanvas,dpr=1,maxPixels=1120000,reducedMotion=false}={}){
+    if(!layout||!isRect(layout.fit)||!finite(layout.scale))return null;
+    const make=createCanvas||((w,h)=>{
+      if(root.OffscreenCanvas)return new root.OffscreenCanvas(w,h);
+      if(!root.document)return null;
+      const canvas=root.document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas;
+    });
+    const {fit}=layout,area=fit.w*fit.h;
+    const cap=finite(maxPixels)?Math.max(8,Math.min(1500000,maxPixels)):1120000;
+    const density=Math.min(2,finite(dpr)&&dpr>0?dpr:1,Math.sqrt(cap/(2*area)));
+    const pw=Math.max(1,Math.floor(fit.w*density)),ph=Math.max(1,Math.floor(fit.h*density));
+    if(2*pw*ph>cap)return null;
+    const mapped=r=>R(r.x-fit.x,r.y-fit.y,r.w,r.h);
+    const stable=Object.freeze({fit:R(0,0,fit.w,fit.h),scale:layout.scale,playfield:mapped(layout.playfield),
+      holes:Object.freeze((layout.holes||[]).map(mapped))});
+    const layers={};
+    for(const layer of ['back','front']){
+      const canvas=make(pw,ph),c=canvas?.getContext?.('2d');
+      if(!c)return null;
+      c.scale(pw/fit.w,ph/fit.h);
+      if(!drawCabinetFrame(c,stable,{layer,reducedMotion}))return null;
+      layers[layer]=canvas;
+    }
+    return Object.freeze({pixels:pw*ph*2,draw(c,layer){
+      if(!Object.hasOwn(layers,layer)||!c?.drawImage)return false;
+      c.drawImage(layers[layer],fit.x,fit.y,fit.w,fit.h);return true;
+    }});
+  }
+  const api=Object.freeze({layoutCabinet,drawCabinetFrame,bakeCabinetFrame,mountProjection,reference:REF});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_SHIOGANE_FRAME=api;
+})(typeof window==='object'?window:globalThis);
+
+/* Only geometry/composition: resize once, keep the input and controls inside
+   the cutout, and don't repaint the casing for each physics frame. */
+((root)=>{
+  'use strict';
+  function drawAperture(ctx,width,height,draw){
+    // The frozen physics renderer starts with a single full-canvas gradient
+    // fill. Skip only that paint when a real cabinet back exists. All deck,
+    // metal, depth and moving areas use the original projection.
+    const own=Object.getOwnPropertyDescriptor(ctx,'fillRect'),fill=ctx.fillRect;
+    ctx.clearRect(0,0,width,height);
+    Object.defineProperty(ctx,'fillRect',{configurable:true,value:function(x,y,w,h){
+      if(x!==0||y!==0||w!==width||h!==height)fill.call(ctx,x,y,w,h);
+    }});
+    try{draw();}
+    finally{if(own)Object.defineProperty(ctx,'fillRect',own);else delete ctx.fillRect;}
+  }
+  function mount(surface,{deckField=root.__JUN_TOWER_PHYSICS?.FIELD}={}){
+    const api=root.__JUN_SHIOGANE_FRAME;
+    const box=surface.closest('.physical-mount');
+    if(!api||!box)return null;
+    const make=(name)=>{
+      const el=surface.ownerDocument.createElement('canvas');
+      el.className='cabinet-paint-'+name;el.setAttribute('aria-hidden','true');return el;
+    };
+    const back=make('back'),front=make('front');
+    const layers=[[back,back.getContext('2d'),'back'],[front,front.getContext('2d'),'front']];
+    if(layers.some(x=>!x[1]))return null;
+    let lowMotion=false,last=null;
+    function draw(){
+      const w=box.clientWidth,h=box.clientHeight;
+      const dpr=Math.min(1.5,Math.max(1,root.devicePixelRatio||1));
+      const key=[w,h,dpr,lowMotion].join('/');
+      if(last===key||!w||!h)return;
+      last=key;
+      const layout=api.layoutCabinet(0,0,w,h);
+      if(!layout)return;
+      const field=layout.playfield;
+      for(const [label,x] of Object.entries({x:field.x,y:field.y,w:field.w,h:field.h}))
+        box.style.setProperty('--field-'+label,x+'px');
+      for(const [canvas,c,layer] of layers){
+        const a=Math.round(w*dpr),b=Math.round(h*dpr);
+        if(canvas.width!==a||canvas.height!==b){canvas.width=a;canvas.height=b;}
+        c.setTransform(a/w,0,0,b/h,0,0);
+        c.clearRect(0,0,w,h);
+        api.drawCabinetFrame(c,layout,{layer,reducedMotion:lowMotion,deckField});
+      }
+    }
+    box.dataset.cabinet='true';
+    box.prepend(back);box.append(front);
+    const ro=typeof root.ResizeObserver==='function'?new root.ResizeObserver(draw):null;
+    ro?.observe(box);draw();
+    return {
+      drawAperture,
+      quiet(next){if(lowMotion!==next){lowMotion=next;draw();}},
+      dispose(){ro?.disconnect();back.remove();front.remove();delete box.dataset.cabinet;
+        for(const k of ['x','y','w','h'])box.style.removeProperty('--field-'+k);}
+    };
+  }
+  if(typeof module!=='undefined'&&module.exports)module.exports={drawAperture};
+  else root.__JUN_TOWER_CANARY_FRAME=mount;
+})(globalThis);
+
+/* Original short-format arcade deck physics. Its events are observations, not
+ * account receipts. No game RNG, wager, cash, credits, storage or integrations. */
+((root)=>{
+  'use strict';
+  const H=1/120,TAU=Math.PI*2,R=.048,T=.0063,earthScale=9.81*2.60/.660;
+  const G=Object.freeze({topY:.30,topBack:.30,topLip:1.72,topHalf:1.20,
+    carrierY:.416,upperHome:.78,upperForward:1.45,lowerHome:1.68,lowerForward:2.72,
+    mainY:0,mainBack:.34,mainLip:3.34,mainHalf:1.30,receiveY:-.64,end:4.37,
+    entryY:.78,entryZ:.95,entryHalf:1.10,mouthX:.44,period:2.35});
+  const MAX=240,MAX_STEP=20,CELL=.105,BX=28,BZ=42;
+  const fields=['entry','upper','upper-air','lower','lower-air','outlet'];
+  const clamp=(v,a,b)=>Math.max(a,Math.min(v,b));
+  const toward=(v,n,max)=>v<n?Math.min(n,v+max):Math.max(n,v-max);
+  const finite=(value,fallback)=>Number.isFinite(value)?value:fallback;
+  const validKey=k=>typeof k==='string'&&/^[a-z0-9:_-]{1,64}$/i.test(k);
+  function reseed(seed){
+    let x=seed>>>0;
+    return ()=>((x=(Math.imul(x,1664525)+1013904223)>>>0)/4294967296);
+  }
+  function defaults(){
+    const a=[];
+    for(const x of [-.62,-.28,0,.30,.64])a.push({x,z:.50,where:'carrier'});
+    for(const x of [-.36,0,.36])for(const z of [1.19,1.30,1.40,1.50])a.push({x,z,where:'upper'});
+    for(const x of [-.88,-.66,-.44,-.22,.22,.44,.66,.88])for(let j=0;j<3;j++)
+      a.push({x:x+(j%2)*.035,z:2.25+j*.19+.10*Math.abs(x),where:'lower'});
+    // Close-packed centre seed row: lower transport only starts when the
+    // first transferred pieces bridge the gap between its tail and blade.
+    for(let z=2.24;z<3.24;z+=.101)a.push({x:0,z,where:'lower'});
+    return a;
+  }
+  function create({seed=413,initial=defaults(),maxCoins=MAX,motor=true,gravity=earthScale}={}){
+    if(!Array.isArray(initial)||initial.length>MAX)throw Error('invalid initial deck');
+    if(!Number.isFinite(gravity)||gravity<5||gravity>43)throw Error('gravity outside calibration range');
+    const cap=clamp(Math.trunc(finite(maxCoins,MAX)),1,MAX);
+    if(initial.length>cap)throw Error('initial deck exceeds fixed body cap');
+    const random=reseed(seed),pieces=[],byKey=new Map(),activations=new Set();
+    const counts={initial:0,inserted:0},exits={center:0,left:0,right:0},events=[];
+    let f=0,carry=0,phase=0,upperFace=G.upperHome,lowerFace=G.lowerHome,trayTouch=0,serial=0,live=0,contacts={upper:0,lower:0};
+    const heads=new Int16Array(BX*BZ),links=new Int16Array(MAX);
+    function mark(type,p,data={}){
+      events.push({id:p.key+':'+type,type,key:p.key,origin:p.origin,tick:f,x:p.x,y:p.y,z:p.z,...data});
+    }
+    function newBody(origin,x,y,z,stage,support,tilt,extra={}){
+      if(live>=cap)throw Error('too many active bodies');
+      const key=(origin==='initial'?'base:':'coin:')+ ++serial;
+      const p={key,k:serial,origin,x,y,z,vx:0,vy:0,vz:0,tilt,spin:random()*TAU,
+        roll:0,stage,support,tone:Math.floor(random()*5),lane:null,landTick:null,...extra};
+      if(stage!=='outlet')pieces.push(p);
+      byKey.set(key,p);counts[origin]++;live++;
+      return p;
+    }
+    for(const e of initial){
+      if(!e||!Number.isFinite(e.x)||!Number.isFinite(e.z)||!['carrier','upper','lower'].includes(e.where))throw Error('invalid seeded medal pose');
+      const level=e.where==='lower'?G.mainY:e.where==='carrier'?G.carrierY:G.topY;
+      const half=e.where==='lower'?G.mainHalf:G.topHalf;
+      const back=e.where==='lower'?G.mainBack:G.topBack;
+      const end=e.where==='lower'?G.mainLip:e.where==='carrier'?G.upperHome:G.topLip;
+      if(Math.abs(e.x)>half-R||e.z<back+R||e.z>end-R*.25)throw Error('seeded medal outside initial support');
+      newBody('initial',e.x,level+T*.5,e.z,e.where==='lower'?'lower':'upper',e.where,0);
+    }
+    function insert({activation,x=0}={}){
+      if(!validKey(activation)||!Number.isFinite(x))return {ok:false,reason:'invalid-input'};
+      if(activations.has(activation))return {ok:false,reason:'duplicate-input'};
+      if(live>=cap||byKey.size>=8192)return {ok:false,reason:'capacity'};
+      activations.add(activation);
+      const p=newBody('inserted',clamp(x,-G.entryHalf,G.entryHalf),G.entryY,G.entryZ,'entry',null,
+        .19+(random()-.5)*.16,{vy:-.42,vz:.14,roll:-.55});
+      mark('insert',p,{activation});
+      return {ok:true,key:p.key};
+    }
+    function supportHeight(p){return T*.5*Math.abs(Math.cos(p.tilt))+R*Math.abs(Math.sin(p.tilt));}
+    function mouth(x){return x< -G.mouthX?'left':x>G.mouthX?'right':'center';}
+    function advanceStage(p,prev){
+      if(p.stage==='upper'&&p.z>G.topLip+R*.30&&prev.z<=G.topLip+R*.30){
+        // Capture the literal edge crossing even if the coin keeps its centre
+        // of mass above the plane for the first frames of its rotation.
+        p.stage='upper-air';p.support=null;
+        p.vy=Math.min(p.vy,0);
+        p.roll+=clamp(Math.abs(p.vz)*2.3+.13,.13,1.75);
+        mark('upper-lip',p,{lip:G.topLip,previousZ:prev.z});
+      }
+      if(p.stage==='lower'&&p.z>G.mainLip+R*.30&&prev.z<=G.mainLip+R*.30){
+        p.stage='lower-air';p.support=null;
+        p.vy=Math.min(p.vy,0);p.roll+=clamp(Math.abs(p.vz)*2+.11,.11,1.50);
+        mark('lower-lip',p,{lip:G.mainLip,previousZ:prev.z});
+      }
+    }
+    function plane(p,prev,support,y){
+      const h=supportHeight(p);
+      if(p.y>y+h+1e-8||prev.y<y+h-.030)return false;
+      // Rest exactly on the same named surface; the changing cylinder tilt
+      // changes its support height continuously, never snaps between tiers.
+      p.y=y+h;
+      const v=p.vy;
+      if(v<-.57){
+        p.vy=-v*.14;
+        p.roll=(p.roll+v*.71)*.66;
+      }else{
+        p.vy=0;
+        p.roll+=(0-p.tilt)*36*H;
+        p.roll*=Math.exp(-12*H);
+        p.tilt=toward(p.tilt,0,.75*H);
+      }
+      p.support=support;
+      return true;
+    }
+    function face(p,z,previous,vel,side,was){
+      if(vel<=0||p.stage!==side||p.y>(side==='upper'?G.carrierY-.012:G.mainY+.08)||p.support==='carrier'
+        ||was.z<previous-R*.80||p.z>=z+R)return;
+      p.z=z+R;
+      p.vz=Math.max(p.vz,vel*.96);
+      if(Math.abs(p.x)<.001&&p.spin>.4)p.vx+=Math.sin(p.spin)*.001;
+      p.roll=Math.min(p.roll+.07,1.6);contacts[side]++;
+    }
+    function move(p,oldUpper,oldLower){
+      const was={x:p.x,y:p.y,z:p.z};
+      const support=p.support,upV=(upperFace-oldUpper)/H,lowV=(lowerFace-oldLower)/H;
+      p.support=null;
+      const onCarrier=support==='carrier'&&p.z<=oldUpper+R*.30;
+      const solid=support!==null&&Math.abs(p.vy)<.06;
+      // A moving carrier applies tangential friction, not position copying.
+      // Slip builds naturally when the actuator reverses underneath a disc.
+      if(solid){
+        p.vz=toward(p.vz,onCarrier?upV:0,H*(onCarrier?1.20:(p.stage==='lower'?1.55:1.95)));
+        p.vx=toward(p.vx,0,H*1.95);
+      }
+      p.x+=p.vx*H;p.z+=p.vz*H;p.vy-=gravity*H;p.y+=p.vy*H;
+      p.tilt=clamp(p.tilt+p.roll*H,-1.47,1.47);
+      p.spin=(p.spin+(p.roll+.20*Math.hypot(p.vx,p.vz))*H+TAU)%TAU;
+      if(!solid)p.roll*=.995;
+      const half=(p.stage==='entry'||p.stage==='upper')?G.topHalf:G.mainHalf;
+      if(Math.abs(p.x)>half-R){p.x=clamp(p.x,-half+R,half-R);p.vx*=-.20;}
+      const back=p.stage==='entry'||p.stage==='upper'?G.topBack:G.mainBack;
+      if(p.z<back+R){p.z=back+R;p.vz=Math.max(0,p.vz)*.1;}
+      if(p.stage==='entry'||p.stage==='upper'){
+        // Tilt is the only vertical projection. A moving carrier can neither
+        // catch bodies through its floor nor promote them from the lower deck.
+        if(p.z<=upperFace+R*.27&&p.z>=G.topBack&&plane(p,was,'carrier',G.carrierY)){
+          if(p.stage==='entry'){p.stage='upper';mark('land-upper',p,{support:'carrier'});}
+        }else{
+          face(p,upperFace,oldUpper,upV,'upper',was);
+          if(p.z<=G.topLip+R*.30&&plane(p,was,'upper',G.topY)&&p.stage==='entry'){
+            p.stage='upper';mark('land-upper',p,{support:'upper'});
+          }
+        }
+      }else if(p.stage==='upper-air'||p.stage==='lower'){
+        if(p.stage==='lower')face(p,lowerFace,oldLower,lowV,'lower',was);
+        if(p.z<=G.mainLip+R*.30&&plane(p,was,'lower',G.mainY)&&p.stage==='upper-air'){
+          p.stage='lower';p.landTick=f;mark('land-lower',p,{support:'lower'});
+          // A body may land behind the lower front face, under the upper
+          // shelf. A later stroke can reach it; it is not moved to the face.
+        }
+      }else if(p.stage==='lower-air'){
+        if(p.z>G.end-R){p.z=G.end-R;p.vz=-Math.abs(p.vz)*.26;}
+        if(plane(p,was,'receiver',G.receiveY)){
+          p.stage='outlet';p.lane=mouth(p.x);
+          p.vx=p.vy=p.vz=0;p.roll=0;p.tilt=0;
+          exits[p.lane]++;trayTouch++;live--;
+          mark('outlet',p,{lane:p.lane,support:'receiver'});
+        }
+      }
+      advanceStage(p,was);
+    }
+    function circleFill(){
+      heads.fill(-1);
+      for(let i=0;i<pieces.length;i++){
+        const p=pieces[i];
+        if(p.stage==='outlet')continue;
+        const gx=clamp(Math.floor((p.x+1.37)/CELL),0,BX-1),gz=clamp(Math.floor(p.z/CELL),0,BZ-1);
+        for(let j=Math.max(0,gz-1);j<=Math.min(BZ-1,gz+1);j++){
+          for(let x=Math.max(0,gx-1);x<=Math.min(BX-1,gx+1);x++){
+            for(let at=heads[j*BX+x];at!==-1;at=links[at]){
+              const q=pieces[at];
+              if(Math.abs(p.y-q.y)>supportHeight(p)+supportHeight(q)+.004)continue;
+              let dx=p.x-q.x,dz=p.z-q.z,len=Math.hypot(dx,dz);
+              if(len>=2*R)continue;
+              if(len<R*1.55&&Math.abs(p.y-q.y)>T*.50&&Math.abs(p.tilt)+Math.abs(q.tilt)<.38){
+                const top=p.y>q.y?p:q,bottom=top===p?q:p;
+                if(top.vy<=.12){
+                  const level=bottom.y+(supportHeight(top)+supportHeight(bottom))*.91;
+                  if(top.y<level&&top.y>level-T*2.5){
+                    top.y=level;
+                    top.vy=Math.max(0,bottom.vy*.65);
+                    top.vz=toward(top.vz,bottom.vz,H*.85);
+                    top.vx=toward(top.vx,bottom.vx,H*.85);
+                  }
+                }
+                continue;
+              }
+              if(len<1e-7){dx=(p.k-q.k)%2?.6:-.6;dz=.8;len=1;}
+              const nx=dx/len,nz=dz/len,sep=2*R-Math.hypot(p.x-q.x,p.z-q.z);
+              const oldP={z:p.z},oldQ={z:q.z};
+              const correction=clamp(sep*.47,0,.014);
+              p.x+=nx*correction;q.x-=nx*correction;p.z+=nz*correction;q.z-=nz*correction;
+              const rel=(p.vx-q.vx)*nx+(p.vz-q.vz)*nz;
+              if(rel<0){
+                const push=Math.min(.35,-rel*.54);
+                p.vx+=nx*push;q.vx-=nx*push;p.vz+=nz*push;q.vz-=nz*push;
+                // Uneven edge strikes produce a mild visible tick and yaw.
+                p.roll+=Math.min(.30,push*.34);q.roll-=Math.min(.30,push*.21);
+              }
+              advanceStage(p,oldP);advanceStage(q,oldQ);
+            }
+          }
+        }
+        links[i]=heads[gz*BX+gx];heads[gz*BX+gx]=i;
+      }
+      for(const p of pieces){
+        const half=p.stage==='upper'||p.stage==='entry'?G.topHalf:G.mainHalf;
+        p.x=clamp(p.x,-half+R,half-R);
+      }
+    }
+    function step(){
+      f++;
+      const oldU=upperFace,oldL=lowerFace;
+      phase=motor?(f*H/G.period)%1:0;
+      const stroke=(1-Math.cos(phase*TAU))*.5;
+      upperFace=G.upperHome+(G.upperForward-G.upperHome)*stroke;
+      lowerFace=G.lowerHome+(G.lowerForward-G.lowerHome)*stroke;
+      for(const p of pieces)if(p.stage!=='outlet')move(p,oldU,oldL);
+      circleFill();
+      if(pieces.some(p=>p.stage==='outlet')){
+        for(let i=pieces.length-1;i>=0;i--)if(pieces[i].stage==='outlet')pieces.splice(i,1);
+      }
+    }
+    function tick(seconds){
+      carry=Math.min(MAX_STEP*H,carry+clamp(finite(seconds,0),0,MAX_STEP*H));
+      let n=0;
+      while(carry+1e-10>=H&&n<MAX_STEP){carry-=H;step();n++;}
+      carry=Math.max(0,carry);
+      return n;
+    }
+    function inspect(){
+      const inventory={};for(const field of fields)inventory[field]=0;
+      for(const p of byKey.values())inventory[p.stage]++;
+      const pose=p=>({key:p.key,origin:p.origin,x:p.x,y:p.y,z:p.z,tilt:p.tilt,spin:p.spin,tone:p.tone,
+        stage:p.stage,support:p.support,lane:p.lane});
+      return {tick:f,time:f*H,mechanism:{upperFace,lowerFace,phase,contacts:{...contacts}},
+        geometry:G,gravity,coins:pieces.map(pose),lastOutlet:[...byKey.values()].filter(p=>p.stage==='outlet').slice(-32).map(pose),
+        counts:{...counts,total:byKey.size,live,trayTouch,inventory,outlets:{...exits}},
+        observations:events.map(e=>({...e}))};
+    }
+    function drain(){const a=events.splice(0);return a.map(e=>({...e}));}
+    return Object.freeze({insert,tick,inspect,drain});
+  }
+  const api=Object.freeze({create,geometry:G,step:H,gravity:earthScale,radius:R,diameter:2*R,thickness:T,
+    design:{fieldMillimeters:660,medalMillimeters:24.4,medalThicknessMillimeters:1.6}});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_TWO_TIER_PUSHER=api;
+})(globalThis);
+
+/* Original Canvas art for the Shio-gane tower. No physics, balances, timers,
+   browser I/O, game IDs or product DOM. All decorative pieces are immutable. */
+(function(root){
+  'use strict';
+  const tau=Math.PI*2;
+  const caption='盤面に敷いたメダルは装飾で、獲得枚数には含まれません。';
+  const reference=Object.freeze({fieldWidth:2.60,comparisonWidthMm:660,diameter:.096,thickness:.0063});
+  const world=Object.freeze({halfWidth:1.30,back:.30,front:3.34,trayEnd:4.37,trayY:-.64,
+    raisedHeight:.30,raisedFront:1.72,raisedHalfWidth:1.20});
+  const gold={face:[190,147,79],light:[251,222,153],shade:[100,69,36]};
+  const silver={face:[150,172,176],light:[237,248,247],shade:[66,87,94]};
+  const presets=Object.freeze({
+    small:Object.freeze({coinsPerCourse:16,courses:53,ring:.255}),
+    medium:Object.freeze({coinsPerCourse:20,courses:75,ring:.322}),
+    large:Object.freeze({coinsPerCourse:26,courses:99,ring:.418})
+  });
+  const clip=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const finite=(a,b)=>Number.isFinite(a)?a:b;
+  const unit=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n);};
+  const diff=(a,b)=>a.map((x,i)=>x-b[i]);
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const smooth=(a,b,x)=>{const q=clip((x-a)/(b-a),0,1);return q*q*(3-2*q);};
+  const color=rgb=>'rgb('+rgb.map(v=>Math.round(clip(v,0,255))).join(',')+')';
+  const mix=(a,b,s)=>a.map((v,i)=>v+(b[i]-v)*s);
+  function seeded(seed){
+    let n=seed>>>0;
+    return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
+  }
+  const ringCache=new Map();
+  function circle(n) {
+    if(!ringCache.has(n))ringCache.set(n,Object.freeze(Array.from({length:n},(_,i)=>Object.freeze([Math.cos(i*tau/n),Math.sin(i*tau/n)]))));
+    return ringCache.get(n);
+  }
+  function visualDisc(x,y,z,r,thickness,finish,meta={}){
+    return Object.freeze({x,y,z,r,thickness,finish,...meta,decoration:true,collectible:false});
+  }
+  function resolvedField(raw={}){
+    const half=finite(raw.halfWidth,finite(raw.side,world.halfWidth));
+    const max=finite(raw.maxX,half);
+    return {half,max,back:finite(raw.back,world.back),front:finite(raw.front,world.front),
+      trayEnd:finite(raw.trayEnd,finite(raw.maxZ,world.trayEnd)),trayY:finite(raw.trayY,finite(raw.floor,world.trayY)),
+      raisedHeight:finite(raw.raisedHeight,world.raisedHeight),raisedFront:finite(raw.raisedFront,world.raisedFront),
+      raisedHalfWidth:finite(raw.raisedHalfWidth,Math.min(half,world.raisedHalfWidth))};
+  }
+  function makeBackdrop({field=world,seed=0x597623,stages=3}={}){
+    const F=resolvedField(field), roll=seeded(seed);
+    if(F.half<.75||F.max>2.5||F.front-F.back<2.2||F.trayEnd-F.front<.66||F.trayY>-.2
+      ||F.raisedFront-F.back<.75||F.front-F.raisedFront<.75||stages!==3&&stages!==2)
+      throw new RangeError('unsupported cabinet footprint for decor');
+    const baseY={upper:stages===3?F.raisedHeight+.0022:.0022,main:.0022,receive:F.trayY+.0022};
+    const lowerPocket=F.half>=1.20?.78:F.half+.17;
+    // The center prize channel is empty. Side pocket decor must disappear
+    // once the caller leaves the static opening illustration.
+    function cluster(cx,cz,rx,rz,layer,skip=0,gap=.115){
+      const coins=[];
+      const dx=gap*.5,dz=gap*.866;
+      for(let row=-Math.ceil(rz/dz);row<=Math.ceil(rz/dz);row++)for(let k=-Math.ceil(rx/gap)-1;k<=Math.ceil(rx/gap)+1;k++){
+        const qx=k*gap+(Math.abs(row)%2)*dx, qz=row*dz,power=layer==='receive'?2:3.60;
+        if((Math.abs(qx/rx)**power+Math.abs(qz/rz)**power)>1||roll()<skip)continue;
+        const x=cx+qx+(roll()-.5)*.010,z=cz+qz+(roll()-.5)*.009;
+        const r=reference.diameter*.5*(.956+roll()*.085),t=reference.thickness*(.94+roll()*.12);
+        const finish=Number(roll()>.54),lx=(roll()-.5)*.009,lz=(roll()-.5)*.009;
+        const y=baseY[layer]+t*.5+r*Math.hypot(lx,lz);
+        coins.push(visualDisc(x,y,z,r,t,finish,{layer,lx,lz,spin:roll()*tau,seat:0}));
+      }
+      return coins;
+    }
+    const upper=stages===3?
+      cluster(0,(F.back+F.raisedFront)*.5+.018,F.raisedHalfWidth-.115,(F.raisedFront-F.back)*.395,'upper',.165,.106):
+      cluster(0,(F.back+F.front)*.5,F.half-.16,(F.front-F.back)*.435,'upper',.29,.124);
+    const main=stages===3?
+      cluster(0,(F.raisedFront+F.front)*.5,F.half-.174,(F.front-F.raisedFront)*.380,'main',.235,.109):[];
+    const receive=[],lowerZ=F.front+(F.trayEnd-F.front)*.59;
+    const lowerHalf=Math.max(.112,F.max-lowerPocket-.112);
+    const lowerX=lowerPocket+lowerHalf*.93;
+    for(const dir of [-1,1]) {
+      const side=cluster(dir*lowerX,lowerZ,lowerHalf,Math.min(.26,(F.trayEnd-F.front)*.235),'receive',.26,.110);
+      side.forEach(m=>{if(Math.abs(m.x)+m.r<F.max-.030)receive.push(m);});
+    }
+    function nest(bases,layer,gate){
+      const lifted=[];
+      for(let i=0;i<bases.length;i++){
+        const p=bases[i],chance=roll();
+        if(chance>=gate)continue;
+        const angle=roll()*tau,offset=p.r*(.098+roll()*.24),r=p.r*(.95+roll()*.05);
+        const t=reference.thickness*(.91+roll()*.17),lx=(roll()-.5)*.047,lz=(roll()-.5)*.047;
+        const y=p.y+p.thickness*.5+t*.5+r*Math.hypot(lx,lz)*.64;
+        lifted.push(visualDisc(p.x+Math.cos(angle)*offset,y,p.z+Math.sin(angle)*offset,
+          r,t,1-p.finish,{layer,lx,lz,spin:angle,seat:1,parent:i}));
+      }
+      return lifted;
+    }
+    const built=Object.freeze({upper:Object.freeze([...upper,...nest(upper,'upper',.42)]),
+      main:Object.freeze([...main,...nest(main,'main',.46)]),
+      receive:Object.freeze([...receive,...nest(receive,'receive',.44)])});
+    return Object.freeze({type:'decorative-backdrop',collectible:false,caption,field:Object.freeze(F),layers:built});
+  }
+  function ringStudy(size,{x=0,y=.008,z=1.20}={}){
+    const set=presets[size];
+    if(!set||![x,y,z].every(Number.isFinite))throw new RangeError('unknown presentation ring');
+    const t=reference.thickness,r=reference.diameter*.5;
+    const columns=Object.freeze(Array.from({length:set.coinsPerCourse},(_,i)=>{
+      const angle=tau*i/set.coinsPerCourse+.035;
+      return Object.freeze({x:x+set.ring*Math.cos(angle),z:z+set.ring*Math.sin(angle),
+        y,r,thickness:t,height:set.courses*t,angle,i});
+    }));
+    return Object.freeze({type:'decorative-ring-study',collectible:false,size,courses:set.courses,
+      footprint:2*(r+set.ring),hole:2*(set.ring-r),
+      height:set.courses*t,columns});
+  }
+  function outline(c,p,fill,stroke,width=.6){
+    if(p.length<3)return;
+    c.beginPath();c.moveTo(p[0][0],p[0][1]);for(let j=1;j<p.length;j++)c.lineTo(p[j][0],p[j][1]);c.closePath();
+    c.fillStyle=fill;c.fill();
+    if(stroke&&width>0){c.strokeStyle=stroke;c.lineWidth=width;c.stroke();}
+  }
+  function drawMedal(ctx,p,{project,eye=project?.eye||[0,2.65,6.65],light=[-.44,.75,.45],segments=12,center=null}={}){
+    if(!ctx||typeof project!=='function'||!p||![p.x,p.y,p.z,p.r].every(Number.isFinite)||p.r<=0)return false;
+    const pos=[p.x,p.y,p.z],cp=center||project(...pos);
+    if(!cp||!cp.every(Number.isFinite))return false;
+    const r=p.r,t=clip(finite(p.thickness,r*.13125),r*.105,r*.153);
+    const lx=clip(finite(p.lx,0),-1,1),lz=clip(finite(p.lz,0),-1,1);
+    const normal=unit([lx,p.ny!=null?finite(p.ny,1):Math.sqrt(Math.max(0,1-lx*lx-lz*lz)),lz]);
+    if(!Math.hypot(...normal))normal[1]=1;
+    const f=unit(diff(eye,pos)),lamp=unit(light), side=dot(normal,f)>=0?1:-1;
+    const tangent=unit(cross(normal,Math.abs(normal[1])>.84?[0,0,1]:[0,1,0])), bitan=cross(normal,tangent);
+    const pal=p.finish===1||p.finish===3||p.finish==='silver'?silver:gold;
+    const n=segments>=24?28:segments>=18?18:segments<=8?8:12,rays=circle(n).map(([a,b])=>tangent.map((x,j)=>x*a+bitan[j]*b));
+    const ringAt=(d,y)=>rays.map(norm=>project(...pos.map((x,i)=>x+d*norm[i]+y*normal[i])));
+    const first=ringAt(r,side*t*.316),last=ringAt(r,-side*t*.316),rounded=ringAt(r*.925,side*t*.5);
+    if([first,last,rounded].some(arr=>arr.some(q=>!q||!q.every(Number.isFinite))))return false;
+    const facing=side*dot(normal,lamp);
+    // Facing sidewall half only. Solid faceted side plus a milled bevel
+    // produce a distinct rim without painting features on the blank face.
+    for(let j=0;j<n;j++){
+      const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
+      if(dot(d,f)<-.08)continue;
+      const angle=Math.max(0,dot(d,lamp)), reflected=smooth(.28,.94,angle);
+      const edge=color(mix(pal.shade,pal.face,.16+.56*reflected));
+      outline(ctx,[first[j],first[k],last[k],last[j]],edge);
+    }
+    for(let j=0;j<n;j++){
+      const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
+      const weld=.39+.26*Math.max(0,facing)+.30*Math.max(0,dot(d,lamp));
+      outline(ctx,[rounded[j],rounded[k],first[k],first[j]],color(mix(pal.shade,pal.light,weld)));
+    }
+    const near=rounded[Math.round(n*.08)%n],far=rounded[Math.round(n*.57)%n];
+    const rotated=finite(p.spin,0);
+    let finish=color(mix(pal.shade,pal.face,.74));
+    if(Math.hypot(near[0]-far[0],near[1]-far[1])>.38){
+      const reflect=ctx.createLinearGradient(far[0],far[1],near[0],near[1]);
+      const sheen=.46+.11*Math.sin(rotated*.33)+.11*Math.max(0,facing);
+      reflect.addColorStop(0,color(mix(pal.shade,pal.face,.59+.13*facing)));
+      reflect.addColorStop(.27,color(mix(pal.face,pal.light,.11+Math.max(0,facing)*.16)));
+      reflect.addColorStop(sheen,color(mix(pal.face,pal.light,.43+.23*Math.max(0,facing))));
+      reflect.addColorStop(.75,color(mix(pal.face,pal.light,.19+.09*facing)));
+      reflect.addColorStop(1,color(mix(pal.shade,pal.face,.76+.14*facing)));
+      finish=reflect;
+    }
+    outline(ctx,rounded,finish,p.r>.036?'rgba(41,42,32,.34)':null,.42);
+    return true;
+  }
+  function drawMedals(ctx,parts,opt={}){
+    const {project,order='depth',opacity=1}=opt;
+    if(typeof project!=='function'||!Array.isArray(parts)||finite(opacity,1)<=0)return {drawn:0};
+    const listed=parts.map((p,i)=>({p,i,center:project(p.x,p.y,p.z)}))
+      .filter(o=>o.center&&o.center.every(Number.isFinite));
+    listed.sort((a,b)=>{
+      if(order==='course'&&a.p.tier!==b.p.tier)return a.p.tier-b.p.tier;
+      return b.center[2]-a.center[2]||a.i-b.i;
+    });
+    ctx.save();
+    let drawn=0;
+    try{
+      ctx.globalAlpha*=clip(finite(opacity,1),0,1);
+      for(const o of listed)drawn+=Number(drawMedal(ctx,o.p,{...opt,center:o.center}));
+    } finally {ctx.restore();}
+    return Object.freeze({drawn});
+  }
+  function paintBackdrop(ctx,backdrop,opt={}){
+    if(backdrop?.type!=='decorative-backdrop'||backdrop.collectible!==false)return {drawn:0};
+    const named=opt.layer||'both',layer=named==='lower'?'receive':named;
+    if(!['both','upper','main','receive'].includes(layer))return {drawn:0};
+    let drawn=0;
+    for(const key of layer==='both'?['receive','main','upper']:[layer]){
+      if(!backdrop.layers[key].every(p=>p.decoration===true&&p.collectible===false))return {drawn:0};
+      drawn+=drawMedals(ctx,backdrop.layers[key],{...opt,segments:opt.segments||8}).drawn;
+    }
+    return Object.freeze({drawn});
+  }
+  function paintRingStudy(ctx,study,opt={}){
+    const {project,eye=project?.eye||[0,2.65,6.65],light=[-.44,.75,.45]}=opt;
+    if(!ctx||typeof project!=='function'||study?.type!=='decorative-ring-study')return {columns:0,strokes:0};
+    const lamp=unit(light),circlePts=circle(12);
+    const sorted=study.columns.map(col=>({col,depth:project(col.x,col.y+col.height*.5,col.z)?.[2]}))
+      .filter(o=>Number.isFinite(o.depth)).sort((a,b)=>b.depth-a.depth||a.col.i-b.col.i);
+    let strokes=0;
+    ctx.save();
+    try{
+      ctx.globalAlpha*=clip(finite(opt.opacity,1),0,1);
+      for(const {col} of sorted){
+        const ray=unit(diff(eye,[col.x,col.y+col.height*.5,col.z]));
+        const pal=col.i%7>=4?silver:gold;
+        const sample=(j,r,y)=>project(col.x+circlePts[j][0]*r,y,col.z+circlePts[j][1]*r);
+        const cap=col.y+col.height,base=col.y+col.thickness*.52;
+        const top=circlePts.map((_,i)=>sample(i,col.r,cap-col.thickness*.81));
+        const low=circlePts.map((_,i)=>sample(i,col.r,base));
+        if([top,low].some(arr=>arr.some(p=>!p||!p.every(Number.isFinite))))continue;
+        for(let j=0;j<circlePts.length;j++){
+          const k=(j+1)%circlePts.length,[a,b]=circlePts[j],d=unit([a+circlePts[k][0],0,b+circlePts[k][1]]);
+          if(dot(d,ray)<-.08)continue;
+          const sun=Math.max(0,dot(d,lamp)),main=color(mix(pal.shade,pal.face,.25+sun*.63));
+          let brush=main;
+          if(Math.hypot(low[j][0]-top[j][0],low[j][1]-top[j][1])>.8){
+            const shade=ctx.createLinearGradient(low[j][0],low[j][1],top[j][0],top[j][1]);
+            shade.addColorStop(0,color(mix(pal.shade,pal.face,.19+sun*.48)));
+            shade.addColorStop(.48,main);
+            shade.addColorStop(.72,col.i%5===1?color(mix(pal.face,pal.light,.08+sun*.12)):color(mix(pal.face,pal.shade,.16)));
+            shade.addColorStop(1,color(mix(pal.shade,pal.face,.39+sun*.55)));
+            brush=shade;
+          }
+          outline(ctx,[top[j],top[k],low[k],low[j]],brush);
+          // A few clusters of the other metal break up the vertical
+          // color. They follow the same exact disk course heights.
+          if(col.i%5===2||col.i%7===4){
+            const other=pal===gold?silver:gold;
+            const from=Math.max(2,Math.floor(study.courses*(.22+(col.i%4)*.105)));
+            const over=Math.min(study.courses-3,from+Math.round(3+(col.i%7)*.63));
+            const a=col.y+from*col.thickness,b=col.y+over*col.thickness;
+            outline(ctx,[sample(j,col.r+1e-5,a),sample(k,col.r+1e-5,a),
+              sample(k,col.r+1e-5,b),sample(j,col.r+1e-5,b)],
+              color(mix(other.shade,other.face,.28+sun*.56)));
+          }
+        }
+        const height=Math.hypot(top[0][0]-low[0][0],top[0][1]-low[0][1]);
+        // Individually traced heights at most once per ~1.25 screen pixels.
+        // Thin layers at phone resolution are integrated rather than banded.
+        const jump=Math.max(1,Math.ceil(study.courses/Math.max(2,height/1.25)));
+        const angles=circlePts.map((_,j)=>j).filter(j=>dot([circlePts[j][0],0,circlePts[j][1]],ray)>.04);
+        ctx.strokeStyle='rgba(28,38,39,.54)';ctx.lineWidth=.56;
+        ctx.beginPath();
+        for(let k=jump;k<study.courses-1;k+=jump){
+          const at=col.y+k*col.thickness;
+          for(const j of angles){
+            const b=(j+1)%circlePts.length;
+            const p=sample(j,col.r+1e-5,at),q=sample(b,col.r+1e-5,at);
+            if(!p||!q)continue;
+            ctx.moveTo(p[0],p[1]);ctx.lineTo(q[0],q[1]);
+          }
+          strokes++;
+        }
+        ctx.stroke();
+        drawMedal(ctx,{x:col.x,y:cap-col.thickness*.5,z:col.z,r:col.r,thickness:col.thickness,
+          finish:Number(col.i%7>=4),spin:col.angle},{...opt,segments:opt.segments||12});
+      }
+    }finally{ctx.restore();}
+    return Object.freeze({columns:sorted.length,strokes});
+  }
+  const api=Object.freeze({caption,reference,makeBackdrop,drawMedal,drawMedals,paintBackdrop,ringStudy,paintRingStudy});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_SHIOGANE_ART=api;
+})(typeof window==='object'?window:globalThis);
+
+/* Real snapshot -> Canvas pixels. It cannot start, reward, or steer the solver.
+ * Each tier is a painter boundary, rather than one list of sprites laid over
+ * the whole cabinet. Explicit outside tiers remain visible as they fall.
+ */
+((root)=>{
+  'use strict';
+  const get=()=>{
+    if(typeof module==='object'&&module.exports)return {
+      view:require('./tower-view.js'),deck:require('./tower-tier-board.js'),
+      art:require('./frozen/onomichi_tower_medal_art.js')};
+    return {view:root.__JUN_TOWER_VIEW,deck:root.__JUN_TOWER_TIER_BOARD,art:root.__JUN_SHIOGANE_ART};
+  };
+  const sides=12,rim=Object.freeze(Array.from({length:sides},(_,i)=>Object.freeze(
+    [Math.cos(i*Math.PI*2/sides),Math.sin(i*Math.PI*2/sides)])));
+  const limits=(g)=>Object.freeze({halfWidth:g.mainHalf,back:g.mainBack,front:g.mainLip,trayY:g.receiveY,trayEnd:g.end});
+  const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  function separate(scene){
+    const bins={recv:[],mainFar:[],mainNear:[],topFar:[],topFace:[],fallU:[],fallL:[],entry:[]};
+    for(const p of [...scene.coins,...(scene.lastOutlet||[])]){
+      switch(p.stage){
+        case 'outlet': bins.recv.push(p);break;
+        case 'upper-air': bins.fallU.push(p);break;
+        case 'lower-air': bins.fallL.push(p);break;
+        case 'lower': (p.z<scene.mechanism.lowerFace&&p.y<.114?bins.mainFar:bins.mainNear).push(p);break;
+        case 'upper': (p.support!=='carrier'&&p.z<scene.mechanism.upperFace&&p.y<scene.geometry.carrierY?bins.topFar:bins.topFace).push(p);break;
+        case 'entry': bins.entry.push(p);break;
+        default: break;
+      }
+    }
+    return bins;
+  }
+  function shape(c,points){
+    c.beginPath();for(let i=0;i<points.length;i++)if(!i)c.moveTo(points[i][0],points[i][1]);else c.lineTo(points[i][0],points[i][1]);c.closePath();
+  }
+  function shadow(c,ls,y,project,{level,minZ,maxZ,half},r){
+    if(!ls.length)return;
+    c.save();
+    try{
+      shape(c,[project(-half,level,minZ),project(half,level,minZ),project(half,level,maxZ),project(-half,level,maxZ)]);
+      c.clip();
+      for(const p of ls){
+        if(p.z-r*1.7>maxZ||p.z+r*1.7<minZ)continue;
+        const spread=clamp((p.y-y)*.125,0,.045);
+        const bearing=r+spread;
+        // Black-brown immediate contact shadow; above-surface shadows grow
+        // and fade as the disc separates. Do not move the physical centre.
+        const a=clamp(.34-(p.y-y)*.52,.06,.32);
+        const poly=rim.map(d=>project(p.x+d[0]*bearing,y+.001,p.z+d[1]*bearing*.94));
+        shape(c,poly);c.fillStyle='rgba(16,25,27,'+a+')';c.fill();
+      }
+    }finally{c.restore();}
+  }
+  function create({width:w,height:h,core,shot='headOn'}){
+    const {view,deck,art}=get();
+    if(!core||!view||!deck||!art||shot!=='headOn')return null;
+    const g=core.geometry,F=limits(g),project=view.makeProjector({width:w,height:h,field:F});
+    if(!project)return null;
+    const radius=core.radius,thickness=core.thickness;
+    function coins(ctx,items,array){
+      const parts=items.map(p=>{
+        const spin=p.spin||0,a=Math.sin(p.tilt||0);
+        return {x:p.x,y:p.y,z:p.z,r:radius,thickness,spin,lx:a*Math.cos(spin),lz:a*Math.sin(spin),
+          ny:Math.cos(p.tilt||0),finish:(p.tone===2||p.tone===4)?1:0};
+      });
+      return art.drawMedals(ctx,parts,{project,segments:array===true?12:w<310?8:12,light:[-.36,.86,.37]}).drawn;
+    }
+    function draw(ctx,scene){
+      if(!ctx||!scene||!Array.isArray(scene.coins)||!scene.mechanism||scene.geometry?.topLip!==g.topLip)return null;
+      const b=separate(scene),m=scene.mechanism,paint=layer=>deck.draw(ctx,{project,mechanism:m,layer});
+      const recv={level:g.receiveY,minZ:g.mainLip+.009,maxZ:g.end,half:g.mainHalf};
+      const low={level:g.mainY,minZ:g.mainBack,maxZ:g.mainLip,half:g.mainHalf};
+      const top={level:g.topY,minZ:g.topBack,maxZ:g.topLip,half:g.topHalf};
+      const plate={...top,level:g.carrierY,maxZ:m.upperFace,half:g.topHalf-.043};
+      paint('floor');
+      shadow(ctx,[...b.recv,...b.fallL],g.receiveY,project,recv,radius);
+      shadow(ctx,[...b.mainFar,...b.mainNear,...b.fallU],g.mainY,project,low,radius);
+      let drawn=coins(ctx,b.mainFar);
+      paint('lower-blade');
+      drawn+=coins(ctx,[...b.mainNear,...b.recv]);
+      paint('upper-floor');
+      shadow(ctx,b.topFar.concat(b.topFace.filter(p=>p.support!=='carrier')),g.topY,project,top,radius);
+      drawn+=coins(ctx,b.topFar);
+      paint('upper-blade');
+      shadow(ctx,b.topFace.filter(p=>p.support==='carrier'),g.carrierY,project,plate,radius);
+      // Airborne pieces are ahead of the lip and cast shadows onto their
+      // destination, not on the face directly behind them.
+      drawn+=coins(ctx,[...b.topFace,...b.entry]);
+      drawn+=coins(ctx,[...b.fallU,...b.fallL],true);
+      paint('trim');
+      return {drawn,bins:Object.fromEntries(Object.entries(b).map(([k,l])=>[k,l.length]))};
+    }
+    return Object.freeze({project,field:F,draw});
+  }
+  const api=Object.freeze({create,separate,limits});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_TOWER_TWIN_RENDER=api;
+})(globalThis);
+
+/* Opt-in view for the existing independent two-tier demo. The demo owns all
+ * buttons, the clock, the model and counters. The shell has pointer-events:none.
+ */
+((root)=>{
+  'use strict';
+  const mounted=new WeakMap();
+  function draw(c,scene,{width:w,height:h,core,mark,motion,board,art,backdrop}={}){
+    const twins=root.__JUN_TOWER_TWIN_RENDER,view=c?.canvas;
+    if(!twins||!view||!core)return null;
+    let state=mounted.get(view);
+    if(!state){
+      const surface=view.closest('#viewport');
+      state={surface,shell:surface&&root.__JUN_TOWER_CANARY_FRAME?.(surface,{deckField:twins.limits(core.geometry)}),
+        width:0,height:0,latest:null,renderer:null};
+      mounted.set(view,state);
+    }
+    if(state.width!==w||state.height!==h){
+      state.width=w;state.height=h;
+      state.renderer=twins.create({width:w,height:h,core,shot:'headOn'});
+    }
+    if(!state.renderer)return null;
+    state.shell?.quiet(!motion);
+    // The transparent physical canvas allows the back support and return
+    // channels to show. No readback, repaint/resize loop, or synthetic bodies.
+    c.clearRect(0,0,w,h);
+    if(!state.shell){c.fillStyle='#203740';c.fillRect(0,0,w,h);}
+    // Retain the upstream view's explicitly non-physical decoration toggle.
+    // It is never drawn simultaneously with actual or falling medals.
+    if(backdrop){
+      const project=state.renderer.project;
+      board.draw(c,{project,layer:'base',mechanism:scene.mechanism});
+      art.paintBackdrop(c,backdrop,{project,layer:'main',segments:8});
+      art.paintBackdrop(c,backdrop,{project,layer:'receive',segments:8});
+      board.draw(c,{project,layer:'upper',mechanism:scene.mechanism});
+      art.paintBackdrop(c,backdrop,{project,layer:'upper',segments:8});
+      board.draw(c,{project,layer:'trim',mechanism:scene.mechanism});
+      if(state.surface)state.surface.dataset.towerMode='decor';
+      return project;
+    }
+    const result=state.renderer.draw(c,scene);
+    if(!result)return null;
+    const probe=scene.coins.find(p=>p.key===mark&&p.stage==='upper-air'&&p.y<.245&&p.y>.070);
+    if(probe){
+      const [x,y]=state.renderer.project(probe.x,probe.y,probe.z);
+      // Only the existing debug same-coin witness is marked while airborne.
+      // This never changes the shape or materials of normal deposited discs.
+      c.beginPath();c.arc(x,y,Math.max(6,w/46),0,Math.PI*2);
+      c.strokeStyle='#a4ddda99';c.lineWidth=.85;c.stroke();
+    }
+    if(state.surface){
+      state.surface.dataset.towerShot='headOn';
+      state.surface.dataset.towerMode='physics';
+      state.surface.dataset.airVisible=String(result.bins.fallU);
+      state.surface.dataset.drawn=String(result.drawn);
+    }
+    return state.renderer.project;
+  }
+  root.__JUN_TWO_TIER_VIEW=Object.freeze({draw});
+})(globalThis);
+
+(() => {
+  'use strict';
+  const core=globalThis.__JUN_TWO_TIER_PUSHER,camera=globalThis.__JUN_TOWER_VIEW,
+    board=globalThis.__JUN_TOWER_TIER_BOARD,view=globalThis.__JUN_TWO_TIER_VIEW,art=globalThis.__JUN_SHIOGANE_ART;
+  const ui=Object.fromEntries(['demo','viewport','deck','aimLabel','aimMark','left','center','right','insert','pause','clear','cue',
+    'initial','entered','upper','flight','lower','outlets','script','speed','decor','tracking','events'].map(k=>[k,document.getElementById(k)]));
+  const c=ui.deck.getContext('2d',{alpha:true});
+  const quiet=matchMedia('(prefers-reduced-motion: reduce)');
+  const backdrop=art?.makeBackdrop();
+  let decorating=false,sim,epoch=0,tick=0,pointer=null,aim=0,activation=0,paused=false,fast=false,scripted=false,scriptAt=0;
+  let last=0,acc=0,frame=0,staged=[],tt={},peak=null,watch=null;
+  const text=(el,s)=>{if(el.textContent!==String(s))el.textContent=s;};
+  const lanes={left:'左',center:'中央',right:'右'};
+  function note(s){text(ui.cue,s);}
+  function state(key,value){if(ui.demo.dataset[key]!==String(value))ui.demo.dataset[key]=String(value);}
+  function start(useScript=false){
+    decorating=false;ui.decor.setAttribute('aria-pressed','false');text(ui.decor,'装飾見本');
+    sim=core.create({seed:413});tick=0;epoch++;scriptAt=0;activation=0;scripted=useScript;paused=false;
+    acc=0;staged=[];tt={};watch=null;peak=null;last=0;frame=0;
+    ui.events.replaceChildren();state('trackingStage','');state('watchedKey','');
+    for(const k of ['upperLip','landLower','lowerLip','physicalOutlets'])state(k,0);
+    state('scripted',useScript);state('epoch',epoch);state('paused',false);state('proof','false');
+    ui.pause.setAttribute('aria-pressed','false');text(ui.pause,'一時停止');
+    setAim(0);
+    note(useScript?'固定された100回の入力を一枚ずつ流します。':'一枚ずつ投入できます。');
+    text(ui.tracking,useScript?'最初の投入メダルが各段へ移る様子を記録中。':'中央の固定入力列を再現できます。');
+    draw();
+  }
+  function setAim(x){
+    aim=Math.max(-1.1,Math.min(1.1,x));
+    const lane=aim<-.37?'left':aim>.37?'right':'center';
+    for(const key of ['left','center','right'])ui[key].setAttribute('aria-pressed',String(key===lane));
+    text(ui.aimLabel,'投入位置：'+lanes[lane]);ui.aimMark.style.left=(50+aim*(42/1.1)).toFixed(2)+'%';
+  }
+  const choose=e=>{
+    const b=ui.viewport.getBoundingClientRect();
+    if(b.width)setAim(((e.clientX-b.left)/b.width-.5)*2.2);
+  };
+  ui.viewport.addEventListener('pointerdown',e=>{
+    if(scripted||pointer!==null||e.pointerType==='mouse'&&e.button!==0)return;
+    pointer=e.pointerId;
+    try{ui.viewport.setPointerCapture(pointer);}catch(_){}
+    choose(e);
+  });
+  ui.viewport.addEventListener('pointermove',e=>{if(pointer===e.pointerId)choose(e);});
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])ui.viewport.addEventListener(name,e=>{if(pointer===e.pointerId)pointer=null;});
+  for(const [key,x] of Object.entries({left:-.68,center:0,right:.68}))ui[key].addEventListener('click',()=>{if(!scripted)setAim(x);});
+  ui.insert.addEventListener('click',()=>{
+    if(scripted||paused||decorating)return;
+    const id='g'+epoch+'-'+ ++activation;
+    const r=sim.insert({activation:id,x:aim});
+    if(!r.ok)note(r.reason==='capacity'?'盤面の試作上限です。':'この投入は無視しました。');
+    else note('上段へ1枚投入。ボタンを押すたびに1枚だけ落ちます。');
+  });
+  ui.pause.addEventListener('click',()=>{
+    paused=!paused;ui.pause.setAttribute('aria-pressed',String(paused));
+    text(ui.pause,paused?'再開':'一時停止');state('paused',paused);acc=0;paintControl();
+  });
+  ui.clear.addEventListener('click',()=>start());
+  ui.speed.addEventListener('click',()=>{
+    fast=!fast;ui.speed.setAttribute('aria-pressed',String(fast));text(ui.speed,fast?'等速に戻す':'観測を6倍速');
+  });
+  ui.decor.addEventListener('click',()=>{
+    if(scripted||!backdrop)return;
+    decorating=!decorating;ui.decor.setAttribute('aria-pressed',String(decorating));
+    text(ui.decor,decorating?'動く盤面へ戻る':'装飾見本');
+    note(decorating?'装飾見本：静止画のメダルは動かず、物理観測にも入りません。':'動く盤面に戻りました。');
+    acc=0;draw();
+  });
+  ui.script.addEventListener('click',()=>start(true));
+  ui.viewport.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    if(!scripted){e.preventDefault();setAim(aim+(e.key==='ArrowRight'?.14:-.14));}
+  }});
+  document.addEventListener('visibilitychange',()=>{acc=0;last=0;});
+  function paintControl(){ui.insert.disabled=paused||scripted||decorating;ui.decor.disabled=scripted||!backdrop;}
+  const eventText={'land-upper':'上段着地','upper-lip':'上段の前縁を離脱','land-lower':'下段へ着地',
+    'lower-lip':'下段の前縁を離脱',outlet:'受け皿の物理面へ接触'};
+  function ingest(){
+    const q=sim.drain();
+    for(const e of q){
+      if(e.type==='insert')continue;
+      if(!watch&&e.origin==='inserted'&&e.type==='upper-lip'){watch=e.key;state('watchedKey',watch);}
+      if(e.key===watch){state('trackingStage',e.type);text(ui.tracking,'追跡 '+e.key+'：'+eventText[e.type]);}
+      if(e.origin==='inserted'&&e.type==='outlet'){
+        state('proof','true');note('投入した同一のメダルが上下を通過し、受け皿へ着きました。');
+      }
+      tt[e.type]=(tt[e.type]||0)+1;
+      const names={'upper-lip':'upperLip','land-lower':'landLower','lower-lip':'lowerLip',outlet:'physicalOutlets'};
+      if(names[e.type])state(names[e.type],tt[e.type]);
+      staged.unshift(e);staged.length=Math.min(staged.length,8);
+    }
+    if(q.some(e=>e.type!=='insert')){
+      ui.events.replaceChildren(...staged.map(e=>{
+        const li=document.createElement('li');li.dataset.event=e.type;li.dataset.key=e.key;li.dataset.origin=e.origin;
+        li.textContent=(e.origin==='initial'?'初期':'投入')+' '+e.key+' · '+eventText[e.type];return li;
+      }));
+    }
+  }
+  function fit(){
+    const w=Math.round(ui.deck.clientWidth),h=Math.round(ui.deck.clientHeight);
+    if(w<1||h<1)return null;
+    const dpr=Math.min(1.5,Math.max(1,devicePixelRatio||1));
+    const a=Math.round(w*dpr),b=Math.round(h*dpr);
+    if(ui.deck.width!==a||ui.deck.height!==b){ui.deck.width=a;ui.deck.height=b;}
+    c.setTransform(a/w,0,0,b/h,0,0);return [w,h];
+  }
+  function draw(){
+    paintControl();
+    const divs=fit();
+    if(!divs)return;
+    const [width,height]=divs,s=sim.inspect(),counts=s.counts;
+    view.draw(c,s,{width,height,camera,board,core,mark:watch,motion:!quiet.matches,art,backdrop:decorating?backdrop:null});
+    text(ui.initial,counts.initial);text(ui.entered,counts.inserted);text(ui.upper,counts.inventory.upper);
+    text(ui.flight,counts.inventory.entry+counts.inventory['upper-air']+counts.inventory['lower-air']);
+    text(ui.lower,counts.inventory.lower);text(ui.outlets,counts.trayTouch);
+    state('tick',tick);state('upperFace',s.mechanism.upperFace.toFixed(4));
+    state('lowerFace',s.mechanism.lowerFace.toFixed(4));
+    const airborne=s.coins.find(p=>p.stage==='upper-air'&&p.origin==='inserted'&&p.y<.239&&p.y>.082);
+    state('airObservation',airborne?airborne.key:'');state('airY',airborne?airborne.y.toFixed(4):'');
+    if(airborne)peak=airborne.key;
+    state('seenAir',peak||'');
+  }
+  function clock(now){
+    if(last&&!paused&&!decorating&&!document.hidden)acc+=Math.min(.043,(now-last)/1000)*(fast?6:1);
+    last=now;
+    // Bounded fixed-step work; spare animation backlog cannot alter outcomes.
+    acc=Math.min(acc,.22);
+    let work=0;
+    while(acc>=core.step&&work<24&&!paused&&!decorating){
+      if(scripted&&scriptAt<100&&tick===29+scriptAt*65){
+        sim.insert({activation:'proof-'+scriptAt,x:0});scriptAt++;
+      }
+      sim.tick(core.step);tick++;work++;acc-=core.step;
+      if(scripted&&tick>=10200){scripted=false;state('scripted',false);note('固定再現の観測が終わりました。');}
+    }
+    ingest();
+    if(fast||(++frame%2===0)||work===0&&frame<2)draw();
+    requestAnimationFrame(clock);
+  }
+  if(typeof ResizeObserver==='function')new ResizeObserver(draw).observe(ui.viewport);
+  start();
+  requestAnimationFrame(clock);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+name: Verify head-on Shiogane cabinet and actual two-tier motion
+on:
+  push:
+    branches: [dot/junsei-shiogane-headon-two-tier-proof]
+    paths: [.dot-headon-two-tier]
+permissions:
+  contents: read
+jobs:
+  moves:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - width: 390
+            mode: touch
+          - width: 1365
+            mode: desktop
+          - width: 390
+            mode: recorded
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: echo 'a00a3d591c938bb5a646297272cd2b630c7f63d666566c3d10aa660fa89c5710  docs/visual-overhaul/shiogane-tower/headon-two-tier/with-cabinet-smallmedals.html' | sha256sum -c -
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: |
+          set -euo pipefail
+          if [ '${{ matrix.mode }}' = 'recorded' ]; then export TOWER_VIDEO="$RUNNER_TEMP/shiogane-headon/recording"; fi
+          TOWER_WIDTH=${{ matrix.width }} TOWER_SHOTS="$RUNNER_TEMP/shiogane-headon/photos" node docs/visual-overhaul/shiogane-tower/headon-two-tier/browser-framed-entry.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shiogane-headon-${{ matrix.mode }}
+          path: ${{ runner.temp }}/shiogane-headon/
+          if-no-files-found: warn
+          retention-days: 14
