@@ -29,7 +29,9 @@ jobs:
           echo "fa54598155d2f094e9f96db7704079a13c285861c5963b0b9f89879083370c08  index.html" | sha256sum --check -
           cmp index.html junsei-simulator.html
       - run: npm install --no-save --no-package-lock playwright@1.62.1
-      - run: npx --no-install playwright install --only-shell chromium
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Require a Japanese font for visual captures
+        run: test -n "$(fc-list :lang=ja family)"
       - name: Compare storefront cameras, ordinary entry, shelf prices and exit
         run: |
           node scripts/dot-halows-facade-capture.cjs --base "$RUNNER_TEMP/halows-before.html" --base-blob ff4b3545d27233e1f9a173ae800f8894eb2befc5 --candidate index.html --candidate-blob e75f070a27962675aa27b273c7d3c9190de6c014 --output "$RUNNER_TEMP/junsei-halows-facade"
