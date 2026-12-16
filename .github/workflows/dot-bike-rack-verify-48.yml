@@ -1,0 +1,42 @@
+name: Verify parking guidance without changing bicycle handling
+on:
+  push:
+    branches: [dot/junsei-parking-guidance-proof-48]
+    paths: [.dot-bike-rack-verify-48]
+permissions:
+  contents: read
+jobs:
+  normal-routes:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 6946b6ebbfe2ad3256f5c9d1abcc796847289805
+          cp index.html "$RUNNER_TEMP/baseline.html"
+          git apply --check .dot-bike-rack-verify-48
+          git apply .dot-bike-rack-verify-48
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = b2393ec14e0c5e4b640cd82b659907bf836c5cc3
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: |
+          PARK_BASE_HTML="$RUNNER_TEMP/baseline.html" PARK_BASE_BLOB=6946b6ebbfe2ad3256f5c9d1abcc796847289805 PARK_CANDIDATE_HTML=index.html PARK_CANDIDATE_BLOB=b2393ec14e0c5e4b640cd82b659907bf836c5cc3 PARK_WIDTH=${{ matrix.width }} PARK_RESULTS="$RUNNER_TEMP/parking-routes" node scripts/dot-bike-rack-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-parking-routes-${{ matrix.width }}
+          path: ${{ runner.temp }}/parking-routes/
+          if-no-files-found: warn
+          retention-days: 14

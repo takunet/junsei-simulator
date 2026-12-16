@@ -1,0 +1,67 @@
+diff --git a/src/onomichi_bicycle.js b/src/onomichi_bicycle.js
+index c17199d..7fd4705 100644
+--- a/src/onomichi_bicycle.js
++++ b/src/onomichi_bicycle.js
+@@ -206,6 +206,39 @@
+     };
+   }
+ 
++  // A hint only: look along the current direction of travel far enough
++  // to leave time to ease off, but only if that road reaches a real rack.
++  function rackAhead(p,fixed,range) {
++    if(p.speed<=.62)return null;
++    const sx=Math.sin(p.yaw),sz=Math.cos(p.yaw);
++    // A presentation estimate, not a change to braking or rack eligibility.
++    const brakingDistance=p.speed*p.speed/31;
++    const notice=Math.max(2.2,p.speed*.28+brakingDistance+.42);
++    const inside=range-.20;
++    let target=null, best=notice;
++    for(const rack of racks){
++      const dx=rack.x-p.x,dz=rack.z-p.z;
++      const forward=dx*sx+dz*sz, across=dx*sz-dz*sx;
++      if(forward<=0||Math.abs(across)>=inside)continue;
++      const half=Math.sqrt(inside*inside-across*across);
++      const enter=forward-half;
++      if(enter<=0||enter>best)continue;
++      // Sample through to just inside the strict circle, not through a curb
++      // or a building directly between the rider and the stand.
++      const steps=Math.ceil(enter/.65);
++      let clear=true;
++      for(let i=1;i<=steps;i++){
++        const dist=enter*i/steps;
++        if(!fixed(p.x+dist*sx,p.z+dist*sz,p.yaw)){clear=false;break;}
++      }
++      if(clear){
++        target={rack,brake:brakingDistance>=enter+.10};
++        best=enter;
++      }
++    }
++    return target;
++  }
++
+   function create(state,{canvas=null,buildings=[]}={}){
+     // Only a borrowed bicycle in this town, not a purchase or another save slot.
+     let dock=racks[0],mounted=false,brake=false,manualBrake=false,edge='',ui=null,obs=null;
+@@ -316,7 +349,8 @@
+       if(!active && mounted)cancelMomentum();
+       ui.host.hidden=!active;
+       if(!active)return;
+-      const q=mounted?nearest():dock, close=mounted?inReach(q,p.x,p.z,1.54):inReach(q,state.junX,state.junZ);
++      const parkRange=1.54;
++      const q=mounted?nearest():dock, close=mounted?inReach(q,p.x,p.z,parkRange):inReach(q,state.junX,state.junZ);
+       const can=mounted?p.speed<=.39&&close:close&&fixed(q.x,q.z,q.yaw);
+       const label=mounted?'降りて駐輪':'自転車に乗る';
+       if(ui.btn.textContent!==label)ui.btn.textContent=label;
+@@ -328,9 +362,11 @@
+       ui.lever.setAttribute('aria-pressed',String(brake||manualBrake));
+       const speed=p.speed<.05?'停車中':Math.max(1,Math.round(p.speed*2.2))+' km/h';
+       if(mounted&&lastSpeed!==speed){ui.number.textContent=speed;lastSpeed=speed;}
++      const ahead=mounted&&!edge&&!close?rackAhead(p,fixed,parkRange):null;
+       const message=mounted?
+         (edge || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
+-          '道なりに進む。停めるときは駐輪場へ。'))
++          (ahead ? ahead.rack.name+(ahead.brake?'の駐輪場。ここからブレーキ。':'の駐輪場が前方。減速の準備。')
++            : '道なりに進む。停めるときは駐輪場へ。')))
+         : (close ? q.name+'の貸出自転車。無料・時間消費なし。' : q.name+'の駐輪場に自転車があります。');
+       if(lastStatus!==message){ui.help.textContent=message;lastStatus=message;}
+     }
