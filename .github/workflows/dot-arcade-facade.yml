@@ -1,0 +1,44 @@
+name: Compare the Junsei arcade facade while preserving play
+on:
+  push:
+    branches: [dot/junsei-arcade-facade-proof-48-20261216]
+    paths: [.dot-arcade-facade]
+permissions:
+  contents: read
+jobs:
+  facade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build exact storefront-only experiment
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 6946b6ebbfe2ad3256f5c9d1abcc796847289805
+          cp index.html "$RUNNER_TEMP/arcade-stock.html"
+          echo "a888c7dc5a1cc14b308a06ea6146a53cc53da8d5f3f9055bdb2e7e2013545093  .dot-arcade-facade" | sha256sum -c -
+          git apply --check .dot-arcade-facade
+          git apply .dot-arcade-facade
+          node scripts/town-render-quality.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 159ccc3c80c8e328b91e56c357a378d4d9a03bc0
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Verify the normal entrance and exit and read the facade in Japanese
+        run: |
+          set -eu
+          test -n "$(fc-list :lang=ja family)"
+          ARCADE_BASE_HTML="$RUNNER_TEMP/arcade-stock.html" ARCADE_BASE_BLOB=6946b6ebbfe2ad3256f5c9d1abcc796847289805 ARCADE_NEXT_HTML=index.html ARCADE_NEXT_BLOB=159ccc3c80c8e328b91e56c357a378d4d9a03bc0 ARCADE_SHOTS="$RUNNER_TEMP/junsei-arcade" node scripts/dot-arcade-front-check.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-arcade-facade-real-views
+          path: ${{ runner.temp }}/junsei-arcade/
+          if-no-files-found: warn
+          retention-days: 14
