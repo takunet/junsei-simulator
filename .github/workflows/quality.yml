@@ -45,6 +45,7 @@ jobs:
           node scripts/checker.cjs
           node scripts/avatar-mesh.cjs
           node scripts/apartment-soft-bedding.cjs
+          node scripts/apartment-window-bedding-camera.cjs
           node scripts/town-render-quality.cjs
           node scripts/onomichi-fishing.cjs
 

@@ -288,6 +288,82 @@
   }
 
   // Open Full-Screen Avatar Wardrobe Studio!
+  // Studio-only crop of the existing portrait. Keeping the pose and wardrobe
+  // renderer unchanged also keeps the portrait cache and saved data unchanged.
+  function studioPreview(av,facing,action,framing) {
+    const zoom=framing==='face';
+    const svg=renderFullBodySVG(av,'normal',276,376,facing,zoom?'idle':action);
+    if(!zoom)return svg;
+    return svg.replace(/\bviewBox="0 0 (\d+) (\d+)"/, (box,width,height)=>{
+      const w=Number(width),h=Number(height);
+      if(!w||!h)return box;
+      // The fallback SVG starts nearer the crown than the rendered mesh.
+      const top=w===120&&h===160?.015:.047;
+      return `viewBox="${w*.28} ${h*top} ${w*.44} ${h*.44}"`;
+    });
+  }
+
+  const STUDIO_PREVIEW_STYLE=`
+    .av-stage.av-camera-stage {
+      box-sizing:border-box;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+      align-items:stretch;gap:10px; width:100%;max-width:920px;margin-inline:auto;
+    }
+    .av-camera-stage [hidden] {display:none !important}
+    .av-camera-stage .av-camera-frame {
+      position:relative;overflow:hidden;min-height:218px;border-radius:10px;
+      background:radial-gradient(ellipse at 43% 27%,#84978f,#415b62 55%,#182f3a);
+      box-shadow:inset 0 0 0 1px #ffffff2f;animation:none;
+    }
+    .av-camera-stage #avModel {position:absolute;inset:9px 6px 24px;line-height:0}
+    .av-camera-stage #avModel>svg {display:block;margin:auto;width:100%;height:100%;max-width:none}
+    .av-camera-stage .av-frame-tag {
+      position:absolute;bottom:7px;left:8px;padding:2px 5px;border-radius:3px;
+      background:#091f29bc;color:#deeee8;font:700 10px/1.45 system-ui
+    }
+    .av-camera-stage .av-controls {display:grid;gap:8px;min-width:0;align-content:center}
+    .av-camera-stage .av-camera-label {
+      color:#d0edeb;font:700 11px/1.35 system-ui;min-width:0;
+    }
+    .av-camera-stage :is(.av-view-modes,.av-view-angles) {
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+    }
+    .av-camera-stage .av-view-heading {
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;
+    }
+    .av-camera-stage #avFacing {display:block;color:#f9dc9c}
+    .av-camera-stage :is([data-av-frame],[data-av-angle], #avRotateBtn) {
+      box-sizing:border-box;min-width:0;min-height:44px;padding:5px 3px;border-radius:7px;
+      border:1px solid #496772;background:#17313c;color:#edf6f3;
+      font:700 12px/1.25 system-ui;text-align:center;cursor:pointer;
+    }
+    .av-camera-stage #avRotateBtn {min-width:44px;padding-inline:7px;white-space:nowrap}
+    .av-camera-stage :is([data-av-frame],[data-av-angle])[aria-pressed=true] {
+      background:#a5e8d5;color:#182e34;border-color:#c6f6e9;
+      box-shadow:inset 0 -2px #1b696c52;
+    }
+    .av-camera-stage :is(button,select):focus-visible {outline:2px solid #ffe4a2;outline-offset:2px}
+    .av-camera-stage #avPoseControl {display:grid;gap:3px}
+    .av-camera-stage #avPoseSelect {
+      width:100%;min-height:44px;padding:3px 6px;border-radius:8px;
+      background:#203c46;color:#eefdf4;border:1px solid #8bbbaf;font-size:16px;
+    }
+    .av-camera-stage #avPoseSelect:disabled {opacity:.65}
+    .av-camera-stage #avFaceHint {margin:0;color:#d0edeb;font:500 11px/1.42 system-ui}
+    .av-camera-stage #avSaveCloseBtn {grid-column:1/-1;width:100%}
+    #avStudioTabs,#avStudioOptions {box-sizing:border-box;width:100%;max-width:920px;margin-inline:auto}
+    @media (min-width:700px) {
+      .av-stage.av-camera-stage {
+        grid-template-columns:minmax(180px,290px) minmax(0,1fr);
+        column-gap:24px;padding:14px;
+      }
+      .av-camera-stage .av-camera-frame {min-height:clamp(270px,39vh,366px);grid-row:1/3}
+      .av-camera-stage #avModel {inset:12px 10px 25px}
+      .av-camera-stage .av-controls {gap:11px}
+      .av-camera-stage .av-view-angles {grid-template-columns:repeat(4,minmax(0,1fr))}
+      .av-camera-stage #avSaveCloseBtn {grid-column:2;align-self:end}
+    }
+  `;
+
   function openAvatarStudio(onCloseExtra = null) {
     const core = window.__JUN_CORE;
     const rpg = window.__JUN_RPG;
@@ -302,11 +378,12 @@
       { key: 'low',  label: 'ボトムと靴' },
       { key: 'pre',  label: 'コーデ集' }
     ];
-    let curTab = 'hair', facing = 0, action = 'idle';
+    let curTab = 'hair', facing = 0, action = 'idle', framing = 'full';
     const directions = ['正面', '右向き', '後ろ姿', '左向き'];
     const poses = [['idle','立つ'],['walk','歩く'],['run','走る'],['sit','座る'],
       ['food','食事'],['phone','スマホを見る'],['rest','横になる']];
-    const preview = () => renderFullBodySVG(s.avatar,'normal',158,217,facing,action);
+    const hasWalker = !!window.__JUN_WALKER?.portrait;
+    const preview = () => studioPreview(s.avatar,facing,action,framing);
 
     rpg.openSubView('順ちゃんの着替え', (body) => {
       const render = (focusSelector) => {
@@ -340,50 +417,68 @@
           ` : sections[curTab].map(([id,label]) => group(id, label)).join('');
 
         body.innerHTML = `
-          <div class="av-stage">
-            <div class="av-preview-bob" style="flex:0 1 clamp(108px,37vw,158px);min-width:0;animation:none;
-              display:grid;place-items:center;border-radius:10px;background:radial-gradient(ellipse at 48% 24%,#82928d,#40565e 56%,#1b343e);
-              box-shadow:inset 0 0 0 1px #ffffff28;overflow:hidden">
-              <div id="avModel" style="line-height:0;width:100%;display:flex;justify-content:center">${preview()}</div>
+          <div class="av-stage av-camera-stage">
+            <style>${STUDIO_PREVIEW_STYLE}</style>
+            <div class="av-preview-bob av-camera-frame">
+              <div id="avModel">${preview()}</div>
+              <span id="avFrameTag" class="av-frame-tag" aria-hidden="true">${framing==='face'?'顔アップ · 約2.3倍':'全身'}</span>
             </div>
-            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
-              <div style="font-size:13px;font-weight:700">コーデ確認 <span id="avFacing" aria-live="polite"
-                style="font-size:11px;color:#abead9">${directions[facing]}</span></div>
-              <div id="avPoseControl" style="display:grid;gap:3px;">
-                <label for="avPoseSelect" style="font-size:11px;color:#c3dadc">ポーズ見本</label>
-                <select id="avPoseSelect" style="width:100%;min-height:44px;border-radius:8px;background:#203c46;color:#eefdf4;border:1px solid #8bbbaf;font-size:16px;padding:3px 6px">
+            <div class="av-controls">
+              <div class="av-view-modes" role="group" aria-label="プレビューの拡大">
+                ${[['full','全身'],['face','顔アップ']].map(([id,label])=>`<button type="button" data-av-frame="${id}"
+                  aria-pressed="${framing===id}" aria-controls="avModel">${label}</button>`).join('')}
+              </div>
+              <div id="avDirectionControl" ${hasWalker?'':'hidden'}>
+                <div class="av-view-heading">
+                  <div id="avAngleLabel" class="av-camera-label">向き <span id="avFacing" aria-live="polite">${directions[facing]}</span></div>
+                  <button type="button" id="avRotateBtn" aria-label="次の向きに回す" aria-controls="avModel"><span aria-hidden="true">↻</span> 次へ</button>
+                </div>
+                <div class="av-view-angles" role="group" aria-labelledby="avAngleLabel">
+                  ${directions.map((label,i)=>`<button type="button" data-av-angle="${i}" aria-pressed="${facing===i}"
+                    aria-label="${label}" aria-controls="avModel">${['正面','右','後ろ','左'][i]}</button>`).join('')}
+                </div>
+              </div>
+              <div id="avPoseControl" ${window.__JUN_WALKER?.drawPosed?'':'hidden'}>
+                <label class="av-camera-label" for="avPoseSelect">ポーズ見本</label>
+                <select id="avPoseSelect" ${framing==='face'?'disabled':''} aria-describedby="avFaceHint">
                   ${poses.map(([id,label])=>`<option value="${id}" ${id===action?'selected':''}>${label}</option>`).join('')}
                 </select>
+                <p id="avFaceHint">顔アップは立ち姿で表示します。</p>
               </div>
-              <button class="mg-btn dark" id="avRotateBtn">
-                <svg role="presentation" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
-                  style="vertical-align:middle;margin-right:5px"><path d="M7 7C-2 10 2 17 11 17s15-7 6-10M8 13l4 4-4 4M12 3v8"/></svg>向きを変える
-              </button>
-              <button class="mg-btn green" id="avSaveCloseBtn">この服で決定</button>
             </div>
+            <button type="button" class="mg-btn green" id="avSaveCloseBtn">この服で決定</button>
           </div>
 
-          <div class="mg-row4">
+          <div id="avStudioTabs" class="mg-row4">
             ${TABS.map(t => `<button class="mg-btn ${curTab === t.key ? 'gold' : 'dark'} av-tab" aria-pressed="${curTab === t.key}" data-k="${t.key}" style="padding:7px 2px;font-size:10.5px;">${t.label}</button>`).join('')}
           </div>
 
-          <div class="mg-card" style="gap:8px;">${tabHtml}</div>
+          <div id="avStudioOptions" class="mg-card" style="gap:8px;">${tabHtml}</div>
         `;
 
-        const rotate = body.querySelector('#avRotateBtn');
         const renderPreview = () => {
           body.querySelector('#avModel').innerHTML = preview();
           body.querySelector('#avFacing').textContent = directions[facing];
+          body.querySelector('#avFrameTag').textContent = framing==='face'?'顔アップ · 約2.3倍':'全身';
+          body.querySelector('#avPoseSelect').disabled = framing==='face';
+          body.querySelectorAll('[data-av-frame]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.avFrame===framing)));
+          body.querySelectorAll('[data-av-angle]').forEach(b => b.setAttribute('aria-pressed',String(Number(b.dataset.avAngle)===facing)));
         };
-        if (!window.__JUN_WALKER) rotate.hidden = true;
-        if (!window.__JUN_WALKER?.drawPosed) body.querySelector('#avPoseControl').style.display = 'none';
-        rotate.addEventListener('click', () => {
+        body.querySelector('#avRotateBtn').addEventListener('click', () => {
           facing = (facing + 1) % directions.length;
           renderPreview();
         });
+        body.querySelectorAll('[data-av-angle]').forEach(b => b.addEventListener('click', () => {
+          facing = Number(b.dataset.avAngle);
+          renderPreview();
+        }));
+        body.querySelectorAll('[data-av-frame]').forEach(b => b.addEventListener('click', () => {
+          framing = b.dataset.avFrame;
+          renderPreview();
+        }));
         body.querySelector('#avPoseSelect').addEventListener('change', e => {
-          action = e.currentTarget.value;
+          if(framing==='face')return;
+          action = e.target.value;
           renderPreview();
         });
         body.querySelectorAll('.av-tab').forEach(b => b.addEventListener('click', () => {
