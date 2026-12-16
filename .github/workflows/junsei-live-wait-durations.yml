@@ -1,0 +1,21 @@
+name: Verify published Junsei selectable timed waits
+on:
+  push:
+    branches: [dot/junsei-wait-live-20261216]
+    paths: [.dot-wait-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Check the exact Pages build and the real 15/30/60-minute controls
+        run: node scripts/junsei-live-wait-durations.cjs
