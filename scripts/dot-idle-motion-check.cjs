@@ -51,6 +51,129 @@ const { chromium }=val('verify-inputs')?{}:require('playwright');
 const launch={headless:true,args:['--enable-unsafe-swiftshader','--disable-accelerated-2d-canvas']};
 if(val('executable')) launch.executablePath=path.resolve(val('executable'));
 
+// Geometry landmarks in the pinned face V1 + stock hoodie rig. Decode the
+// centres of the first two local rings; their offsets are known from shape().
+// This recovers actual joint/world transforms without a production test hook.
+function observeIdleMesh() {
+  const spec=[
+    ['torso',480,12,.448,.514,0,0,.097,0,0],
+    ['hipL',47940,9,-.462,-.396,.0,.0,.084,0,0],
+    ['footL',54600,8,-.121,-.098,.044,.046,.087,0,0],
+    ['shoulderL',57240,8,-.297,-.141,0,0,.081,-.031,-.024],
+    ['hipR',64140,9,-.462,-.396,.0,.0,.084,0,0],
+    ['footR',70800,8,-.121,-.098,.044,.046,.087,0,0],
+    ['shoulderR',73440,8,-.297,-.141,0,0,.081,.031,.024]
+  ];
+  const subtract=(a,b)=>a.map((v,i)=>v-b[i]);
+  const add=(a,b)=>a.map((v,i)=>v+b[i]);
+  const scale=(a,s)=>a.map(v=>v*s);
+  const length=a=>Math.hypot(...a);
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const mean=(a,b)=>scale(add(a,b),.5);
+  const tolerance=.00005;
+  const span=vs=>Math.max(...vs)-Math.min(...vs);
+  const avg=vs=>vs.reduce((a,b)=>a+b,0)/vs.length;
+
+  function landmark(buffer,start,row,validate) {
+    const [name,offset,n,y0,y1,z0,z1,radius,x0,x1]=row;
+    const point=off=>[buffer[start+offset+off],buffer[start+offset+off+1],buffer[start+offset+off+2]];
+    let a=[0,0,0], b=[0,0,0];
+    // Every strip has two triangles, and the first holds prev[k] + next[k].
+    for(let k=0;k<n;k++){
+      a=add(a,point(k*60));
+      b=add(b,point(k*60+20));
+    }
+    a=scale(a,1/n);b=scale(b,1/n);
+    const angle=2*Math.PI/n;
+    const xa=scale(subtract(point(60),point((n-1)*60)),1/(2*Math.sin(angle)*radius));
+    const radial=subtract(point(0),a), za=scale(radial,1/length(radial));
+    // Recover local +Y from local +Z cross +X, independently of coloured normals.
+    const ya=cross(za,xa);
+    if(validate){
+      const bEstimate=add(a,add(scale(ya,y1-y0),add(scale(za,z1-z0),scale(xa,x1-x0))));
+      if(!(Math.abs(length(ya)-1)<tolerance&&length(subtract(bEstimate,b))<tolerance))
+        throw Error('Unexpected face V1/hoodie landmark: '+name);
+    }
+    return subtract(a,add(scale(ya,y0),add(scale(za,z0),scale(xa,x0))));
+  }
+
+  function fit(xs,ys) {
+    const mx=avg(xs), my=avg(ys), denom=xs.reduce((n,x)=>n+(x-mx)**2,0);
+    if(!(denom>1))throw Error('Incomplete motion waveform');
+    const slope=xs.reduce((n,x,i)=>n+(x-mx)*(ys[i]-my),0)/denom;
+    const rms=Math.sqrt(avg(ys.map((y,i)=>(y-my-slope*(xs[i]-mx))**2)));
+    return {slope,rms,range:span(ys)};
+  }
+
+  return new Promise((resolve,reject)=>{
+    const walker=window.__JUN_WALKER, liveDraw=walker.draw, samples=[];
+    let t0=null, valid=false;
+    const stop=()=>{clearTimeout(timeout);walker.draw=liveDraw;};
+    const timeout=setTimeout(()=>{stop();reject(Error('need 15.5 s of active standing frames'));},44000);
+    walker.draw=function(buffer,state,mode){
+      const start=buffer.length;
+      const returned=liveDraw.call(this,buffer,state,mode);
+      try{
+        if(mode!=='town'||state.walking||state.sprinting||state.onArrive)return returned;
+        t0??=state.time;
+        if(state.time-t0<1.5)return returned; // stop blend is not steady standing
+        if(buffer.length-start!==80580)throw Error('Expected exact face V1 + stock hoodie mesh topology');
+        const [torso,hipL,footL,shoulderL,hipR,footR,shoulderR]=spec.map(row=>landmark(buffer,start,row,!valid));
+        valid=true;
+        const hip=mean(hipL,hipR), origin=[state.junX,0,state.junZ];
+        const localX=p=>(p[0]-origin[0])*Math.cos(state.heading)-(p[2]-origin[2])*Math.sin(state.heading);
+        const localZ=p=>(p[0]-origin[0])*Math.sin(state.heading)+(p[2]-origin[2])*Math.cos(state.heading);
+        const t=state.time;
+        samples.push({t, weight:.77*Math.sin(.59*t)+.23*Math.sin(.31*t),
+          breath:.86*Math.sin(1.70*t)+.14*Math.sin(3.40*t),
+          hipX:localX(hip), chestY:torso[1]-hip[1], chestZ:localZ(torso),
+          shoulderRoll:shoulderR[1]-shoulderL[1], footL,footR,
+          root:[state.junX,state.junZ,state.heading]});
+        if(t-t0>=15.5){
+          stop();
+          const initial=samples[0];
+          const weights=samples.map(q=>q.weight), breaths=samples.map(q=>q.breath);
+          const fitMetric=(tone,key)=>fit(tone,samples.map(q=>q[key]));
+          const displacement=key=>Math.max(...samples.map(q=>length(subtract(q[key],initial[key]))));
+          resolve({frames:samples.length,duration:t-initial.t,firstAt:initial.t,
+            motion:{hipX:fitMetric(weights,'hipX'),chestY:fitMetric(breaths,'chestY'),
+              chestZ:fitMetric(breaths,'chestZ'),shoulderRoll:fitMetric(weights,'shoulderRoll')},
+            feet:{left:displacement('footL'),right:displacement('footR')},root:displacement('root'),
+            reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
+            flash:window.__JUN_CORE.getSave().settings.flashLevel});
+        }
+      }catch(error){stop();reject(error);}
+      return returned;
+    };
+  });
+}
+
+function checkIdleMotion(base,candidate,profile,reduced) {
+  for(const [tag,s] of [['base',base],['candidate',candidate]]){
+    assert(s.frames>=100&&s.duration>=13.8,profile+' '+tag+' should cover a full standing cycle');
+    assert.equal(s.reduced,reduced,profile+' '+tag+' OS motion mode');
+    assert.equal(s.flash,reduced?'mild':'max',profile+' '+tag+' game motion mode');
+    assert(s.root<.00005&&s.feet.left<.0002&&s.feet.right<.0002,profile+' '+tag+' feet and world anchor must stay planted');
+  }
+  const a=candidate.motion,b=base.motion;
+  const noMovement=(metric,description)=>assert(metric.range<.00005,profile+' '+description);
+  for(const key of ['hipX','chestZ','shoulderRoll'])noMovement(b[key],'before '+key+' is static');
+  if(reduced){
+    for(const key of Object.keys(a)){
+      noMovement(b[key],'before reduced '+key);
+      noMovement(a[key],'candidate reduced '+key);
+    }
+  }else{
+    assert(b.chestY.range>.0029&&b.chestY.range<.0035,profile+' before retains slight vertical torso bob');
+    const expected={hipX:[.024,.027,.049],chestY:[.008,.013,.017],chestZ:[.006,.010,.013],
+      shoulderRoll:[.242*.044*2,.024,.044]};
+    for(const [key,[slope,lower,upper]] of Object.entries(expected)){
+      assert(a[key].range>lower&&a[key].range<upper,profile+' '+key+' bounded anatomy travel');
+      assert(Math.abs(a[key].slope-slope)<.0007&&a[key].rms<.0007,profile+' '+key+' follows its intended phase, not noise');
+    }
+  }
+}
+
 async function run(browser,built,profileName,place,dir) {
   const spec=PROFILES[profileName], {width,height}=spec;
   const ctx=await browser.newContext({...SCOPE,viewport:{width,height},hasTouch:spec.touch});
@@ -208,42 +331,9 @@ async function run(browser,built,profileName,place,dir) {
               await shot('station-avatar-in-context');
               await shot('station-avatar-native-crop',null,result.street.clip);
               assert.deepEqual(await streetFrame(),result.street,'street angle moved during capture');
-              // Observe the actual installed renderer, delegating with identical
-              // arguments. The reference is restored after sampling; no position,
-              // camera, settings or save is written by the probe.
-              result.motion=await p.evaluate(async()=>new Promise((resolve,reject)=>{
-                const walker=window.__JUN_WALKER, liveDraw=walker.draw;
-                const elapsed=[], samples=[];
-                let t0=null;
-                const timeout=setTimeout(()=>{
-                  walker.draw=liveDraw;reject(Error('need 5.1 s of active standing frames'));
-                },24000);
-                walker.draw=function(buffer,state,mode){
-                  const start=buffer.length;
-                  const returned=liveDraw.call(this,buffer,state,mode);
-                  if(mode!=='town'||state.walking||state.sprinting||state.onArrive)return returned;
-                  t0??=state.time;
-                  const t=state.time-t0, headOfTorso=start+16*30; // renderer's 16 shadow triangles
-                  let sole=Infinity;
-                  for(let i=headOfTorso+1;i<buffer.length;i+=10)
-                    if(buffer[i]<sole)sole=buffer[i];
-                  elapsed.push(t);samples.push([buffer[headOfTorso],buffer[headOfTorso+1],sole]);
-                  if(t>=5.1){
-                    clearTimeout(timeout);walker.draw=liveDraw;
-                    const range=k=>Math.max(...samples.map(a=>a[k]))-Math.min(...samples.map(a=>a[k]));
-                    resolve({elapsed,torsoX:range(0),torsoY:range(1),lowestSole:range(2),frames:samples.length,
-                      reduced:matchMedia('(prefers-reduced-motion: reduce)').matches,
-                      flash:window.__JUN_CORE.getSave().settings.flashLevel});
-                  }
-                  return returned;
-                };
-              }));
-              assert(result.motion.frames>=60,'sufficient ordinary render frames');
-              assert(result.motion.lowestSole<.002,'stance did not move off the ground');
-              const shouldReduce=val('reduced')===true;
-              assert.equal(result.motion.reduced,shouldReduce);
-              assert.equal(result.motion.flash,shouldReduce?'mild':'max','fresh profile matches media');
-              if(shouldReduce) assert(result.motion.torsoX<.00005&&result.motion.torsoY<.00005,'reduced-motion model stays still');
+              // Probe the submitted mesh through the ordinary draw; the
+              // wrapper restores the original and never writes scene state.
+              result.motion=await p.evaluate(observeIdleMesh);
               await shot('station-avatar-after-idle-native-crop',null,result.street.clip);
               assert.deepEqual(await streetFrame(),result.street,'idle does not move player or camera');
               await hit('navWardrobeBtn');
@@ -300,7 +390,7 @@ async function run(browser,built,profileName,place,dir) {
 (async()=>{
   const provenance=variants.map(({tag,file,bytes,blob,sha256})=>({tag,file,size:bytes.length,blob,sha256}));
   if(val('verify-inputs')){
-    console.log(JSON.stringify({verified:provenance,profiles:chosenProfiles,scenes:chosenScenes,browser:'not started'},null,2));
+    console.log(JSON.stringify({verified:provenance,profiles:chosenProfiles,scenes:chosenScenes,scope:SCOPE,browser:'not started'},null,2));
     return;
   }
   fs.mkdirSync(out,{recursive:true});
@@ -342,11 +432,7 @@ async function run(browser,built,profileName,place,dir) {
           poses[name]={base:a,candidate:b,different:a!==b};
         }
         assert(Object.values(poses).every(p=>!p.different),profile+' frozen wardrobe previews must stay identical');
-        if(!val('reduced')) {
-          assert(base.motion.torsoX<.005,profile+' before anchor');
-          assert(candidate.motion.torsoX>.018&&candidate.motion.torsoX<.070,profile+' subtle live lateral motion');
-          assert(candidate.motion.torsoY>.010&&candidate.motion.torsoY<.045,profile+' subtle live vertical motion');
-        }
+        checkIdleMotion(base.motion,candidate.motion,profile,!!val('reduced'));
         manifest.avatarComparison.push({profile, street:base.street, poses, motion:{baseline:base.motion,candidate:candidate.motion}});
         console.log('AVATAR_IDLE_PLAYWRIGHT_OK',profile);
       }

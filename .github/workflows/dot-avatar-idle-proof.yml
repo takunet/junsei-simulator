@@ -2,7 +2,7 @@ name: Exercise Junsei idle breathing with and without reduced motion
 on:
   push:
     branches: [dot/junsei-avatar-idle-proof-20261216]
-    paths: [.dot-idle-ab.patch]
+    paths: [.dot-idle-ab.patch, "scripts/dot-idle-motion-check.cjs"]
 permissions:
   contents: read
 jobs:
