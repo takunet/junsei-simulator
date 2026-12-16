@@ -1,0 +1,387 @@
+[
+  {
+    "count": 18,
+    "proxies": 18,
+    "tray": 12,
+    "events": [
+      {
+        "phase": "assembling",
+        "sec": 0.008,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "standing",
+        "sec": 0.567,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "sliding",
+        "sec": 1.8,
+        "angle": 0,
+        "z": 1.267
+      },
+      {
+        "phase": "standing",
+        "sec": 2.733,
+        "angle": 0,
+        "z": 1.833
+      },
+      {
+        "phase": "sliding",
+        "sec": 4.675,
+        "angle": 0,
+        "z": 1.84
+      },
+      {
+        "phase": "standing",
+        "sec": 5.967,
+        "angle": -0.004,
+        "z": 2.903
+      },
+      {
+        "phase": "sliding",
+        "sec": 7.8,
+        "angle": 0,
+        "z": 2.91
+      },
+      {
+        "phase": "toppling",
+        "sec": 8,
+        "angle": 0.014,
+        "z": 3.284
+      },
+      {
+        "phase": "scatter",
+        "sec": 8.8,
+        "angle": 0.634,
+        "z": 3.284
+      },
+      {
+        "phase": "rest",
+        "sec": 17.3,
+        "angle": 0.634,
+        "z": 3.284
+      }
+    ],
+    "beforeLip": [
+      1.26,
+      1.833,
+      1.833,
+      2.899,
+      2.903,
+      3.284,
+      3.284
+    ],
+    "finalHash": "7b6f69bef6525eda27542e3306d1b3d855aef6c35470b81f7d89ff4288425e37"
+  },
+  {
+    "count": 48,
+    "proxies": 48,
+    "tray": 29,
+    "events": [
+      {
+        "phase": "assembling",
+        "sec": 0.008,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "standing",
+        "sec": 0.933,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "sliding",
+        "sec": 1.8,
+        "angle": 0,
+        "z": 1.267
+      },
+      {
+        "phase": "standing",
+        "sec": 2.733,
+        "angle": 0,
+        "z": 1.833
+      },
+      {
+        "phase": "sliding",
+        "sec": 4.675,
+        "angle": 0,
+        "z": 1.84
+      },
+      {
+        "phase": "standing",
+        "sec": 5.967,
+        "angle": -0.006,
+        "z": 2.903
+      },
+      {
+        "phase": "sliding",
+        "sec": 7.8,
+        "angle": 0,
+        "z": 2.91
+      },
+      {
+        "phase": "toppling",
+        "sec": 8,
+        "angle": 0.018,
+        "z": 3.284
+      },
+      {
+        "phase": "scatter",
+        "sec": 8.525,
+        "angle": 0.511,
+        "z": 3.284
+      },
+      {
+        "phase": "rest",
+        "sec": 18.525,
+        "angle": 0.511,
+        "z": 3.284
+      }
+    ],
+    "beforeLip": [
+      1.26,
+      1.833,
+      1.833,
+      2.899,
+      2.903,
+      3.284,
+      3.284
+    ],
+    "finalHash": "d387a442f11583a529dc90e82c30347d03e2462df2d8f4739d3c6f3a96956ece"
+  },
+  {
+    "count": 300,
+    "proxies": 72,
+    "tray": 41,
+    "events": [
+      {
+        "phase": "assembling",
+        "sec": 0.008,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "standing",
+        "sec": 1.217,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "sliding",
+        "sec": 1.8,
+        "angle": 0,
+        "z": 1.267
+      },
+      {
+        "phase": "standing",
+        "sec": 2.733,
+        "angle": 0,
+        "z": 1.833
+      },
+      {
+        "phase": "sliding",
+        "sec": 4.675,
+        "angle": 0,
+        "z": 1.84
+      },
+      {
+        "phase": "standing",
+        "sec": 5.967,
+        "angle": -0.007,
+        "z": 2.903
+      },
+      {
+        "phase": "sliding",
+        "sec": 7.8,
+        "angle": 0,
+        "z": 2.91
+      },
+      {
+        "phase": "toppling",
+        "sec": 8,
+        "angle": 0.02,
+        "z": 3.284
+      },
+      {
+        "phase": "scatter",
+        "sec": 8.45,
+        "angle": 0.518,
+        "z": 3.284
+      },
+      {
+        "phase": "rest",
+        "sec": 18.45,
+        "angle": 0.518,
+        "z": 3.284
+      }
+    ],
+    "beforeLip": [
+      1.26,
+      1.833,
+      1.833,
+      2.899,
+      2.903,
+      3.284,
+      3.284
+    ],
+    "finalHash": "99c5017630ad2a0bc5ee8d60cda020fa73e790180623e3b97a798d7fff3fe792"
+  },
+  {
+    "count": 9000,
+    "proxies": 72,
+    "tray": 44,
+    "events": [
+      {
+        "phase": "assembling",
+        "sec": 0.008,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "standing",
+        "sec": 1.217,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "sliding",
+        "sec": 1.8,
+        "angle": 0,
+        "z": 1.267
+      },
+      {
+        "phase": "standing",
+        "sec": 2.733,
+        "angle": 0,
+        "z": 1.833
+      },
+      {
+        "phase": "sliding",
+        "sec": 4.675,
+        "angle": 0,
+        "z": 1.84
+      },
+      {
+        "phase": "standing",
+        "sec": 5.967,
+        "angle": -0.007,
+        "z": 2.903
+      },
+      {
+        "phase": "sliding",
+        "sec": 7.8,
+        "angle": 0,
+        "z": 2.91
+      },
+      {
+        "phase": "toppling",
+        "sec": 8,
+        "angle": 0.02,
+        "z": 3.284
+      },
+      {
+        "phase": "scatter",
+        "sec": 8.45,
+        "angle": 0.518,
+        "z": 3.284
+      },
+      {
+        "phase": "rest",
+        "sec": 18.45,
+        "angle": 0.518,
+        "z": 3.284
+      }
+    ],
+    "beforeLip": [
+      1.26,
+      1.833,
+      1.833,
+      2.899,
+      2.903,
+      3.284,
+      3.284
+    ],
+    "finalHash": "8e48d803dad7cf53c64a91b9c1b73852231260b3bac78d64a40accb31edc0224"
+  },
+  {
+    "count": 9007199254740991,
+    "proxies": 72,
+    "tray": 39,
+    "events": [
+      {
+        "phase": "assembling",
+        "sec": 0.008,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "standing",
+        "sec": 1.217,
+        "angle": 0,
+        "z": 1.26
+      },
+      {
+        "phase": "sliding",
+        "sec": 1.8,
+        "angle": 0,
+        "z": 1.267
+      },
+      {
+        "phase": "standing",
+        "sec": 2.733,
+        "angle": 0,
+        "z": 1.833
+      },
+      {
+        "phase": "sliding",
+        "sec": 4.675,
+        "angle": 0,
+        "z": 1.84
+      },
+      {
+        "phase": "standing",
+        "sec": 5.967,
+        "angle": -0.007,
+        "z": 2.903
+      },
+      {
+        "phase": "sliding",
+        "sec": 7.8,
+        "angle": 0,
+        "z": 2.91
+      },
+      {
+        "phase": "toppling",
+        "sec": 8,
+        "angle": 0.02,
+        "z": 3.284
+      },
+      {
+        "phase": "scatter",
+        "sec": 8.45,
+        "angle": 0.518,
+        "z": 3.284
+      },
+      {
+        "phase": "rest",
+        "sec": 18.45,
+        "angle": 0.518,
+        "z": 3.284
+      }
+    ],
+    "beforeLip": [
+      1.26,
+      1.833,
+      1.833,
+      2.899,
+      2.903,
+      3.284,
+      3.284
+    ],
+    "finalHash": "d533db87498f5ac0cada90a46973207973ab74d8ec8524aadabb89a4c3158422"
+  }
+]
