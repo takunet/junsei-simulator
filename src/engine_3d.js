@@ -1624,6 +1624,8 @@
       ]
     };
 
+    const bicycle=mode==='town'?window.__JUN_BICYCLE?.create(state,{canvas,buildings:BUILDINGS}):null;
+
     function syncCalendar(save) {
       const day = save?.day || 1;
       const modeKey=window.__JUN_CORE?.mode==='free'?1:0;
@@ -1774,7 +1776,7 @@
       };
       for(const n of state.npcs)if(n.axis==='x'||(n.pos>-5.5&&n.pos<7.3))passer(n);
       for(const n of neighbors)passer(n);
-      window.__JUN_WALKER.draw(dynBuf,state,mode);
+      if(!bicycle?.draw(dynBuf,window.__JUN_CORE?.getSave()?.avatar))window.__JUN_WALKER.draw(dynBuf,state,mode);
       if (frameVertices.length<dynBuf.length) frameVertices = new Float32Array(dynBuf.length+12288);
       frameVertices.set(dynBuf);
       return frameVertices.subarray(0,dynBuf.length);
@@ -1799,38 +1801,41 @@
         if (n.pos < -13.5) n.pos = 13.5;
       }
 
-      // Priority 1: WASD / Arrow Keys + Virtual Joystick 360° Free Movement (camera-yaw relative!)
-      const inX = Math.abs(state.keyX) > 0.05 ? state.keyX : state.joyX;
-      const inY = Math.abs(state.keyY) > 0.05 ? state.keyY : state.joyY;
-      const jMag = Math.hypot(inX, inY);
-      if (jMag > 0.1) {
-        const nx = inX / Math.max(1, jMag), ny = inY / Math.max(1, jMag);
-        const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
-        const wx = nx * cy - ny * sy;
-        const wz = nx * sy + ny * cy;
-        state.heading = Math.atan2(wx, wz);
-        state.onArrive = null;
-        state.walking = true;
-        const sprintMult = state.sprinting ? 1.52 : 1.0;
-        state.walkPhase += dt * sprintMult;
-        const spd = 7.6 * sprintMult * dt;
-        state.junX = Math.max(-11.5, Math.min(11.5, state.junX + wx * spd));
-        state.junZ = Math.max(-10.5, Math.min(11.5, state.junZ + wz * spd));
-        state.targetX = state.junX; state.targetZ = state.junZ;
-      } else {
-        // Priority 2: Click/Tap-to-walk / Auto-dash to target building
-        const dx = state.targetX - state.junX, dz = state.targetZ - state.junZ;
-        const dist = Math.hypot(dx, dz);
-        if (dist > 0.2) {
-          state.heading = Math.atan2(dx, dz);
+      if (!bicycle?.tick(dt)) {
+        // Priority 1: WASD / Arrow Keys + Virtual Joystick 360° Free Movement (camera-yaw relative!)
+        const inX = Math.abs(state.keyX) > 0.05 ? state.keyX : state.joyX;
+        const inY = Math.abs(state.keyY) > 0.05 ? state.keyY : state.joyY;
+        const jMag = Math.hypot(inX, inY);
+        if (jMag > 0.1) {
+          const nx = inX / Math.max(1, jMag), ny = inY / Math.max(1, jMag);
+          const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
+          const wx = nx * cy - ny * sy;
+          const wz = nx * sy + ny * cy;
+          state.heading = Math.atan2(wx, wz);
+          state.onArrive = null;
           state.walking = true;
-          state.walkPhase += dt;
-          const r = Math.min(1, (9.8 * dt) / dist);
-          state.junX += dx * r; state.junZ += dz * r;
+          const sprintMult = state.sprinting ? 1.52 : 1.0;
+          state.walkPhase += dt * sprintMult;
+          const spd = 7.6 * sprintMult * dt;
+          state.junX = Math.max(-11.5, Math.min(11.5, state.junX + wx * spd));
+          state.junZ = Math.max(-10.5, Math.min(11.5, state.junZ + wz * spd));
+          state.targetX = state.junX; state.targetZ = state.junZ;
         } else {
-          state.walking = false;
-          state.onArrive?.();
+          // Priority 2: Click/Tap-to-walk / Auto-dash to target building
+          const dx = state.targetX - state.junX, dz = state.targetZ - state.junZ;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.2) {
+            state.heading = Math.atan2(dx, dz);
+            state.walking = true;
+            state.walkPhase += dt;
+            const r = Math.min(1, (9.8 * dt) / dist);
+            state.junX += dx * r; state.junZ += dz * r;
+          } else {
+            state.walking = false;
+            state.onArrive?.();
+          }
         }
+
       }
 
       // Detect nearest building entrance for Animal-Crossing "🚪 Enter!" prompt!
@@ -2007,8 +2012,9 @@
     }
 
     return {
-      render, state,
+      render, state, bicycle,
       walkToBuilding(locId, cb) {
+        bicycle?.leaveForTravel();
         const b = BUILDINGS.find(x => x.id === locId);
         if (!b) { if (cb) cb(); return; }
         const custom=locId==='locHome'?alternateHome():null;
@@ -2030,6 +2036,7 @@
         setTimeout(arrive, 600);
       },
       walkToNormalized(nx, nz) {
+        if(bicycle?.mounted())return;
         const sx = (nx - 0.5) * 16 * state.camZoom;
         const sz = (nz - 0.5) * 16 * state.camZoom;
         const cy = Math.cos(state.camYaw), sy = Math.sin(state.camYaw);
@@ -4396,6 +4403,7 @@
   window.__JUN_3D = {
     boot3D,
     getTownState: () => townRenderer?.state,
+    getBicycle: () => townRenderer?.bicycle?.snapshot(),
     takeTownPhoto,
     getTownMap: () => {
       const door=alternateHome();
