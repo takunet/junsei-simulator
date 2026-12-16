@@ -53,7 +53,7 @@ const fireworksCss = optionalSource('onomichi_fireworks.css');
 const kitchenJs=optionalSource('onomichi_recipes.js');
 const kitchenCss=optionalSource('onomichi_recipes.css');
 const portDaysJs = fs.readFileSync(path.join(SRC, 'port_days.js'), 'utf8');
-const portUiJs = fs.readFileSync(path.join(SRC, 'onomichi_ui.js'), 'utf8');
+const portUiJs = optionalSource('onomichi_ledger.js')+'\n'+fs.readFileSync(path.join(SRC, 'onomichi_ui.js'), 'utf8');
 
 // 1. Page title (unified to Junsei Simulator)
 html = html.replace(
