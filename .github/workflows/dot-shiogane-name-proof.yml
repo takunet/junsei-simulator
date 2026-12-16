@@ -1,0 +1,35 @@
+name: Confirm the Shiogane cabinet name in normal arcade visits
+on:
+  push:
+    branches: [dot/junsei-shiogane-name-proof-48]
+    paths: [.dot-shiogane-name]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          test "$(git hash-object index.html)" = 6946b6ebbfe2ad3256f5c9d1abcc796847289805
+          cp index.html "$RUNNER_TEMP/shiogane-before.html"
+          node scripts/checker.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 6a1132301eb10de3bad6088196959e859a1eab86
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: SHIO_BASELINE="$RUNNER_TEMP/shiogane-before.html" SHIO_SHOTS="$RUNNER_TEMP/shiogane-shots" node scripts/shiogane-name-browser.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-shiogane-name
+          path: ${{ runner.temp }}/shiogane-shots/
+          if-no-files-found: warn
+          retention-days: 14
