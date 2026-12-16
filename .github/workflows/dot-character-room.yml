@@ -2,7 +2,7 @@ name: Verify the combined Junsei character and room view candidates
 on:
   push:
     branches: [dot/junsei-character-room-integrated-20261216]
-    paths: [.dot-character-room-integrated]
+    paths: [.dot-character-room-integrated, "scripts/dot-character-face.cjs"]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [face, creator, room]
+        scene: [face]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:

@@ -303,8 +303,11 @@ async function run(browser,built,profileName,place,dir) {
         for(const name of ['front','right','back','back-walk-pose','left']){
           const {sha256:a,...aLayout}=base.portraits[name];
           const {sha256:b,...bLayout}=candidate.portraits[name];
-          assert.deepEqual(aLayout,bLayout,profile+' studio pose or view disagrees: '+name);
-          poses[name]={base:a,candidate:b,different:a!==b};
+          // The creator UI deliberately resizes the displayed frame. The decoded native model and pose, not CSS dimensions, define the visual comparison we are making here.
+          const nativeState=({direction,pose,native})=>({direction,pose,native});
+          assert.deepEqual(nativeState(aLayout),nativeState(bLayout),profile+' studio direction, pose or native raster disagrees: '+name);
+          for(const layout of [aLayout,bLayout]) assert.ok(Number.isFinite(layout.width)&&Number.isFinite(layout.height)&&layout.width>=96&&layout.height>=160,profile+' preview is visible: '+name);
+          poses[name]={base:a,candidate:b,different:a!==b,baseDisplayed:[aLayout.width,aLayout.height],candidateDisplayed:[bLayout.width,bLayout.height],native:aLayout.native};
         }
         assert(poses.front.different&&poses.right.different&&poses.back.different,profile+' face/hair not visibly different in studio preview');
         manifest.avatarComparison.push({profile, street:base.street, poses});
