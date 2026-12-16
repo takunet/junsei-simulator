@@ -451,6 +451,42 @@
       }
       c.restore();
     }
+    // Local pavement repairs on the home-to-station walk. Paint before
+    // road markings and drain covers so nothing changes their silhouettes.
+    // Thin feathered seams let the old tyre polish show through the topcoat:
+    // a worn road repair, not a sticker or a raised obstacle.
+    function resurfaced(x,z,length,width,yaw,seed) {
+      c.save();c.translate(x,z);c.rotate(yaw);
+      const grain=paintRng(seed);
+      const outline=[[-.52,-.17],[-.42,-.39],[-.18,-.46],[.19,-.51],[.42,-.43],[.52,-.24],
+        [.51,.13],[.37,.42],[.12,.48],[-.23,.44],[-.46,.32]].map(([u,v])=>
+          [(u+(grain()-.5)*.076)*length,(v+(grain()-.5)*.12)*width]);
+      const mid=(i,j)=>[(outline[i][0]+outline[j][0])*.5,(outline[i][1]+outline[j][1])*.5];
+      c.beginPath();c.moveTo(...mid(outline.length-1,0));
+      outline.forEach(([x0,z0],i)=>c.quadraticCurveTo(x0,z0,...mid(i,(i+1)%outline.length)));
+      c.closePath();
+      const blend=c.createLinearGradient(-length*.51,-width*.42,length*.51,width*.4);
+      for(const [at,col] of [[0,'#252b3200'],[.23,'#252c341c'],[.61,'#262b3225'],[.91,'#34394112'],[1,'#34394100']])
+        blend.addColorStop(at,col);
+      c.lineWidth=.103;c.strokeStyle=blend;c.stroke();
+      const bed=c.createLinearGradient(-length*.53,width*.16,length*.53,-width*.34);
+      for(const [at,col] of [[0,'#41464f11'],[.26,'#3b3f4954'],[.49,'#353a4457'],[.76,'#4449515c'],[1,'#42474f17']])
+        bed.addColorStop(at,col);
+      c.fillStyle=bed;c.fill();
+      c.clip();
+      // Broken highlights and mineral chips, smaller than the original stones.
+      for(const col of ['#b9ad8c2b','#25293736']){
+        c.beginPath();
+        for(let i=0;i<72;i++){
+          const gx=(grain()-.5)*length,gz=(grain()-.5)*width;
+          c.rect(gx,gz,.012+grain()*.046,.012+grain()*.028);
+        }
+        c.fillStyle=col;c.fill();
+      }
+      c.restore();
+    }
+    resurfaced(-5.55,1.85,2.36,.67,.048,2549);
+    resurfaced(.80,-4.91,1.52,.79,Math.PI*.5+.038,8281);
     const chalk='#e2dfd5';
     for(const side of [-1,1]){
       for(let i=3.9;i<16;i+=2){
@@ -1425,6 +1461,78 @@
         for(const y of [2.135,h-.025])shop(0,y,.174,w-.49,.061,.082,bronze);
         for(const m of [-1,1])shop(m*(w*.5-.25),h*.5+1.06,.178,.053,h-2.1,.091,bronze);
       }else if(h>2.18)face(sideTile,2.12,.017,w-.1,h-2.14,.14);
+      if(id===3){
+        // Common services, east of the playable entrance and opposite the
+        // exterior stair. Keep the fixtures close to the existing walls;
+        // the dark steel and aged enamel borrow the hall's quiet palette.
+        const mount=[.295,.319,.312], enamel=[.644,.659,.599], lip=[.765,.777,.704],
+          recess=[.146,.181,.184], porcelainCase=[.731,.713,.62], pvc=[.536,.531,.47];
+        const quad=(a,b,c,d,n,tint)=>{
+          for(const p of [a,b,c,a,c,d])buf.push(...p,...n,...tint,0);
+        };
+
+        // A shallow four-door bank, bolted below the east window. Recessed
+        // slots and a narrow lip stay legible without a bright painted sign.
+        const mailX=x+1.224, mailY=.554, mailZ=front-.217;
+        const label=(cx,cy,pz,sx,sy,tint)=>quad(
+          [cx-sx/2,cy-sy/2,pz],[cx-sx/2,cy+sy/2,pz],
+          [cx+sx/2,cy+sy/2,pz],[cx+sx/2,cy-sy/2,pz],[0,0,-1],tint);
+        block(mailX,mailY,mailZ,.64,.395,.044,mount);
+        block(mailX,mailY+.191,mailZ-.035,.667,.031,.126,lip);
+        block(mailX,mailY-.173,mailZ-.032,.65,.041,.112,enamel);
+        for(const i of [-1,1])for(const j of [-1,1]){
+          const mx=mailX+i*.15,my=mailY+j*.084;
+          block(mx,my,mailZ-.046,.283,.151,.057,enamel);
+          label(mx-.009,my+.032,mailZ-.076,.193,.021,recess);
+          label(mx-.009,my+.045,mailZ-.077,.196,.011,lip);
+          label(mx-.048,my-.038,mailZ-.076,.105,.025,j<0?[.697,.681,.565]:[.747,.759,.693]);
+          label(mx+.091,my-.038,mailZ-.076,.017,.014,mount);
+        }
+
+        // A small air-conditioner condenser. The folded case stays within
+        // the eave's x envelope; a recessed fan, circular rim and grille
+        // remain visible when walking around the corner. Wall brackets
+        // keep the ground and its tactile paving clear.
+        const serviceWall=x+w*.5, unitZ=front+.467, unitY=1.245;
+        block(serviceWall+.086,unitY,unitZ,.168,.172,.56,porcelainCase);
+        block(serviceWall+.087,unitY+.082,unitZ,.182,.023,.578,lip);
+        for(const zz of [unitZ-.192,unitZ+.20]){
+          block(serviceWall+.084,unitY-.092,zz,.174,.023,.041,mount);
+          streetBar(buf,[serviceWall+.021,unitY-.152,zz],[serviceWall+.117,unitY-.093,zz],.025,mount);
+        }
+        const fanZ=unitZ-.13, n=[1,0,0];
+        const fanPoint=(a,r,faceX)=>[serviceWall+faceX,unitY+Math.sin(a)*r*.76,fanZ+Math.cos(a)*r*.76];
+        for(let k=0;k<10;k++){
+          const a=k*Math.PI/5,b=(k+1)*Math.PI/5;
+          buf.push(serviceWall+.172,unitY,fanZ,...n,...recess,0,
+            ...fanPoint(b,.102,.172),...n,...recess,0,...fanPoint(a,.102,.172),...n,...recess,0);
+          quad(fanPoint(a,.090,.185),fanPoint(b,.090,.185),
+            fanPoint(b,.105,.185),fanPoint(a,.105,.185),n,mount);
+        }
+        const rotor=[.389,.433,.411];
+        for(let k=0;k<3;k++){
+          const a=k*Math.PI*2/3;
+          quad(fanPoint(a,.017,.179),fanPoint(a+1.06,.068,.179),
+            fanPoint(a+.68,.084,.179),fanPoint(a-.26,.074,.179),n,rotor);
+        }
+        block(serviceWall+.185,unitY,fanZ,.013,.041,.042,mount);
+        for(const off of [-.068,-.034,0,.034,.068]){
+          const yy=unitY+off*.76,zLen=Math.sqrt(.090**2-off**2)*1.52;
+          block(serviceWall+.199,yy,fanZ,.009,.008,zLen,lip);
+        }
+        const zz=unitZ+.121;
+        for(const yy of [unitY-.033,unitY-.01,unitY+.013,unitY+.036]){
+          quad([serviceWall+.171,yy-.005,zz-.061],[serviceWall+.171,yy+.005,zz-.061],
+            [serviceWall+.171,yy+.005,zz+.061],[serviceWall+.171,yy-.005,zz+.061],n,mount);
+        }
+        // An aged cover joins the service outlet to the unit; the smaller
+        // drain drops along the blind corner, not across the doorstep.
+        const pipeZ=front+.052;
+        block(serviceWall+.027,.772,pipeZ,.040,1.123,.05,pvc);
+        block(serviceWall+.033,unitY-.026,(pipeZ+unitZ-.268)*.5,.041,.045,unitZ-.268-pipeZ,pvc);
+        block(serviceWall+.027,1.333,pipeZ+.03,.042,.061,.103,pvc);
+        for(const yy of [.424,.783,1.17])block(serviceWall+.031,yy,pipeZ,.048,.022,.064,mount);
+      }
       if(id===0||id===3){
         if(id===0){
           // Original interpretation of the station's tile wings, deep eaves
@@ -1460,15 +1568,86 @@
             for(const edge of [.24,.75]){
               const cy=(floor+edge)*h/levels,wood=edge>.5?iron:bronze;
               block(x+w*t,cy,back+.066,w*.284,.05,.146,wood);
-              for(const side of [-1,1])block(x+side*(w/2+.061),cy,z+d*t,d*.044,.05,d*.281,wood);
+              for(const side of [-1,1])if(!(side<0&&floor===levels-1&&k===2))block(x+side*(w/2+.061),cy,z+d*t,d*.044,.05,d*.281,wood);
             }
           }
           shop(0,2.03,.12,w*.9,.064,.35,concrete);
           for(let k=-6;k<=6;k++)shop(k*.229,2.25,.31,.032,.45,.031,steel);
           shop(0,2.46,.31,w*.87,.058,.057,steel);
           for(let k=-2;k<=2;k++)shop(k*.43,2.49,.27,.32,.39,.064,k%2?porcelain:[.31,.54,.62]);
-          for(let k=0;k<9;k++)block(x-w/2-.27,.25+k*.19,z-.98+k*.247,.496,.17,.27,steel);
-          pushRotBox(buf,x-w/2-.47,1.66,z,.05,.064,2.81,0,-.65,iron);
+          // Apartment's west service stair. Preserve the exact former nine
+          // tread centres, usable top heights and widths. The dark void
+          // between the folded treads is intentional: the load sits on the
+          // two steel stringers, not on floating cosmetic blocks.
+          const wall=x-w/2, stairX=wall-.27, stairZ=z-.98, run=.247, rise=.19;
+          const tread=k=>({z:stairZ+k*run,y:.335+k*rise});
+          const top=tread(8), mortar=[.48,.455,.403], blueGrey=[.36,.407,.421],
+            nose=[.61,.64,.603], darkSteel=[.188,.216,.222],
+            patina=[.327,.303,.251], oldDoor=[.374,.444,.412];
+          const strip=(left,y,near,right,far,tint)=>{
+            for(const [sx,sz] of [[left,near],[left,far],[right,far],[left,near],[right,far],[right,near]])
+              buf.push(sx,y,sz,0,1,0,...tint,0);
+          };
+          for(let k=0;k<9;k++){
+            const at=tread(k);
+            block(stairX,at.y-.035,at.z,.496,.07,.27,k%4===2?[.405,.434,.421]:blueGrey);
+            block(stairX,at.y-.031,at.z-.119,.481,.061,.028,nose);
+            block(stairX,at.y-.075,at.z+.096,.469,.032,.035,darkSteel);
+            // Low-contrast stripes at the nosing, wide enough to read at
+            // street scale without painting a bright hazard stripe.
+            for(const l of [-1,1]){
+              const stripe=stairX+l*.152;
+              strip(stripe-.045,at.y+.001,at.z-.085,stripe+.045,at.z-.073,patina);
+            }
+          }
+          const zLand=top.z+.19, zPost=top.z+.332;
+          for(const side of [-1,1]){
+            const beamX=stairX+side*.187;
+            streetBar(buf,[beamX,.175,stairZ-.106],[beamX,top.y-.102,zPost],.058,darkSteel);
+            if(side<0){
+              const outer=wall-.474;
+              for(const k of [0,2,4,6,8]){
+                const a=tread(k);
+                block(outer,a.y+.249,a.z,.034,.498,.034,blueGrey);
+                block(outer,a.y+.018,a.z,.057,.039,.056,darkSteel);
+              }
+              streetBar(buf,[outer,.842,stairZ-.018],[outer,top.y+.514,top.z],.038,blueGrey);
+              streetBar(buf,[outer,.627,stairZ-.018],[outer,top.y+.295,top.z],.021,darkSteel);
+              streetBar(buf,[outer,top.y+.514,top.z],[outer,top.y+.514,zPost],.038,blueGrey);
+              streetBar(buf,[outer,top.y+.295,top.z],[outer,top.y+.295,zPost],.021,darkSteel);
+              block(outer,top.y*.5+.244,zPost,.041,top.y+.428,.041,blueGrey);
+              block(outer+.011,.133,zPost,.096,.109,.096,mortar);
+            }
+          }
+          // The upper floor now has an actual recessed landing and door.
+          // It is scenery: the ground-level locHome door and all navigation
+          // stay exactly where the legacy game placed them.
+          block(wall-.253,top.y-.053,zLand,.505,.106,.38,blueGrey);
+          block(wall-.253,top.y-.104,zLand+.177,.464,.05,.023,darkSteel);
+          for(let k=0;k<5;k++){
+            const zz=zLand-.13+k*.058;
+            strip(wall-.470,top.y+.001,zz-.006,wall-.038,zz+.006,nose);
+          }
+          // Replace just the old upper west window with the blank portion
+          // of this siding tile, keeping its grain and a visible jamb reveal.
+          panel(buf,sideTile,[wall-.029,h*.5,z+1.01],[wall-.029,h*.5,z+1.39],
+            [0,h*.5,0],[-1,0,0],.12,77,94);
+          panel(buf,sideTile,[wall-.029,h*.5,z+.50],[wall-.029,h*.5,z+1.01],
+            [0,h*.5,0],[-1,0,0],.12,77,94);
+          const doorZ=zLand-.072, doorH=.806;
+          block(wall-.024,top.y+doorH*.50,doorZ,.052,doorH+.066,.53,darkSteel);
+          block(wall-.051,top.y+doorH*.49,doorZ,.035,doorH,.445,oldDoor);
+          block(wall-.075,top.y+.548,doorZ,.016,.179,.323,darkSteel);
+          block(wall-.086,top.y+.552,doorZ,.014,.131,.274,[.362,.468,.467],.028);
+          block(wall-.095,top.y+.565,doorZ,.004,.019,.263,[.587,.681,.649]);
+          block(wall-.083,top.y+.315,doorZ+.137,.019,.025,.051,nose);
+          block(wall-.146,top.y+doorH+.048,doorZ,.269,.042,.67,blueGrey);
+          block(wall-.133,top.y+doorH+.025,doorZ-.198,.071,.015,.067,[.86,.742,.52],.34);
+          // Service pipe and collars are wall-mounted clear of both doors.
+          const drain=z+d*.46;
+          block(wall-.063,1.389,drain,.052,2.50,.057,[.45,.43,.38]);
+          for(const y of [.38,1.14,2.02,2.56])block(wall-.063,y,drain,.073,.031,.075,darkSteel);
+          block(wall-.12,.155,drain,.178,.052,.054,[.445,.426,.38]);
         }
       }else{
         block(x,h+.055,z,w+.22,.131,d+.23,accent);

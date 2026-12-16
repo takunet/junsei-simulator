@@ -1,0 +1,38 @@
+name: Assemble the exact Junsei exterior and road product candidate
+on:
+  push:
+    branches: [dot/junsei-exterior-road-product-stage]
+    paths: [.dot-exterior-road-product-html]
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Assemble the current character and exterior candidate
+        run: |
+          set -eu
+          test "$(git hash-object index.html)" = e404ba8c0996a2a4fe48922b0939a7d38dd0079b
+          node scripts/town-render-quality.cjs
+          node scripts/avatar-mesh.cjs
+          node src/build.js
+          node scripts/verify.js
+          wanted="$(cat .dot-exterior-road-product-html)"
+          test "$(git hash-object index.html)" = "$wanted"
+          test "$(git hash-object junsei-simulator.html)" = "$wanted"
+      - name: Save only standalone generated files on the product assembly branch
+        run: |
+          set -eu
+          test "$GITHUB_REF_NAME" = dot/junsei-exterior-road-product-stage
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Assemble exact Junsei exterior and road browser candidate'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
