@@ -21024,7 +21024,19 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       boundaries:Object.freeze(boundaries)});
   }
 
-  globalThis.__JUN_TOWN_CLOCK=Object.freeze({read,plan,maxPlanMinutes:MAX_PLAN_MINUTES});
+  // An explicit wall time is available only strictly inside the current slot.
+  // Modulo handles 23:xx -> 00:xx without treating midnight as a new game day.
+  function planInSlot(save,wallMinute) {
+    if (!inRange(wallMinute,0,DAY_MINUTES-1)) return null;
+    const from=read(save);
+    if (!from) return null;
+    const minutes=(wallMinute-from.wallMinute+DAY_MINUTES)%DAY_MINUTES;
+    if (minutes===0||minutes>=from.minutesToNextBoundary) return null;
+    const route=plan(save,minutes);
+    return route&&route.boundaries.length===0 ? route : null;
+  }
+
+  globalThis.__JUN_TOWN_CLOCK=Object.freeze({read,plan,planInSlot,maxPlanMinutes:MAX_PLAN_MINUTES});
 })();
 
 
@@ -21295,12 +21307,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         newBtn.style.padding = '';
         newBtn.style.fontSize = '';
         newBtn.style.opacity = '1';
-        newBtn.textContent = 'はじめから　→';
+        newBtn.textContent = freeLife() ? '尾道の朝をはじめる　→' : 'はじめから　→';
       }
     }
     const intro = document.getElementById('titleModeIntro');
     if (intro) intro.textContent = freeLife()
-      ? '期限なし。仕事、散歩、人との出会いを自分のペースで。'
+      ? (hasProgress ? '期限なし。仕事、散歩、人との出会いを自分のペースで。'
+        : '好きな姿で、尾道の朝へ。期限のない暮らしを始めよう。')
       : '海と坂の町で暮らす、返済までの60日。';
     const setup = document.getElementById('lifeSetup');
     if (setup) setup.hidden = !freeLife() || hasProgress;
@@ -21329,7 +21342,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (ts) ts.classList.add('hidden');
   }
 
-  function showOpeningPrologue() {
+  function showOpeningPrologue(firstFree = false) {
     const s = core.getSave();
     const rpg = ensureRpgState(s);
     rpg.prologueSeen = true;
@@ -21338,13 +21351,20 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
     let alarmStopped = false;
     let roomRaf = null;
+    let primary;
+    const quiet = firstFree && (s.settings?.flashLevel==='mild'
+      || window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches);
 
     openEventModal('morning', `
       <div class="rpg-ev-kicker">尾道駅裏 ・ 坂の上のアパート　09:00</div>
       <div class="rpg-ev-title">渡し船の汽笛で目が覚めた。</div>
       <canvas id="wakeupRoomCanvas" width="320" height="132" role="button" aria-label="目覚ましを止める" tabindex="0"></canvas>
       <div class="rpg-ev-body">
-        ${freeLife() ? `俺は<strong>順ちゃん</strong>。尾道でひとり暮らし。今日は自分の予定で過ごせる。
+        ${firstFree ? `カーテンの向こうに、尾道水道の朝の光。今日は、何から始めよう。
+        <div class="phone-notif cyan"><strong>自宅から</strong>　台所で朝の支度。玄関から外へ出られます。</div>
+        <div class="phone-notif gold"><strong>街から</strong>　画面下の「移動」で港や店を、「スマホ」で予定を開けます。</div>
+        <small>自由生活は返済ストーリーとは別に保存します。</small>`
+        : freeLife() ? `俺は<strong>順ちゃん</strong>。尾道でひとり暮らし。今日は自分の予定で過ごせる。
         <div class="phone-notif cyan"><strong>暮らしのメモ</strong>　朝食の準備、海沿いの散歩、仕事。好きなところから始めよう。</div>
         <div class="phone-notif gold"><strong>自由生活</strong>　期限はありません。返済ストーリーのデータとは別に保存します。</div>`
         : `俺は<strong>順ちゃん</strong>。尾道駅の近くで一人暮らし。大学を休みがちで、近所のハローズで夜勤をしている。<br>
@@ -21353,20 +21373,25 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         <div class="phone-notif gold"><strong>ハローズ店長</strong>　今夜も夜勤シフトよろしくね！</div>
         <div class="phone-notif cyan"><strong>教務課</strong>　取得済み38単位。30日目までに50単位に満たない場合、除籍対象です。</div>`}
       </div>
-      <button class="mg-btn gold" id="wakeUpStartBtn">目覚ましを止めて起きる</button>
+      ${firstFree ? `<div style="display:grid;gap:7px">
+        <button type="button" class="mg-btn gold" id="wakeUpStartBtn">起きて自宅へ</button>
+        <button type="button" class="mg-btn dark" id="wakeUpSkipBtn" style="min-height:44px;border:1px solid #65818b;
+          background:#203b45;color:#f0f8f4;text-shadow:none;font:700 13px/1.4 system-ui">案内をスキップして街へ</button>
+      </div>` : '<button class="mg-btn gold" id="wakeUpStartBtn">目覚ましを止めて起きる</button>'}
     `, (box, close) => {
       const rCvs = box.querySelector('#wakeupRoomCanvas');
       const rc = rCvs.getContext('2d');
       const motes = Array.from({ length: 24 }, () => ({ x: Math.random() * 320, y: Math.random() * 132, sp: 4 + Math.random() * 10, r: 1 + Math.random() * 1.8 }));
 
       const drawRoom = (now) => {
+        if (!rc) return;
         const t = now * 0.001;
         // The same sunlit flat as the first scene, behind the live alarm.
         rc.clearRect(0, 0, 320, 132);
         rc.fillStyle = 'rgba(7,28,34,.78)';
         rc.beginPath(); rc.roundRect(200, 52, 96, 69, 10); rc.fill();
         // Vibrating Alarm Clock (tap to stop!)
-        const vib = alarmStopped ? 0 : Math.sin(t * 55) * 3.5;
+        const vib = alarmStopped || quiet ? 0 : Math.sin(t * 55) * 3.5;
         rc.save(); rc.translate(248 + vib, 90);
         rc.fillStyle = alarmStopped ? '#64748b' : '#ef4444';
         rc.beginPath(); rc.arc(0, 0, 16, 0, Math.PI * 2); rc.fill();
@@ -21383,27 +21408,52 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           m.y -= m.sp * 0.016; if (m.y < 0) m.y = 132;
           rc.beginPath(); rc.arc(m.x + Math.sin(t + m.x) * 3, m.y, m.r, 0, Math.PI * 2); rc.fill();
         }
-        roomRaf = requestAnimationFrame(drawRoom);
+        if (!quiet) roomRaf = requestAnimationFrame(drawRoom);
       };
-      roomRaf = requestAnimationFrame(drawRoom);
+      if (quiet) drawRoom(0);
+      else if (rc) roomRaf = requestAnimationFrame(drawRoom);
 
+      const wake = box.querySelector('#wakeUpStartBtn');
+      if (firstFree) primary = wake;
       rCvs.addEventListener('click', () => {
         if (!alarmStopped) {
           alarmStopped = true;
           rCvs.setAttribute('aria-label', '目覚まし停止中');
           rCvs.setAttribute('aria-disabled', 'true');
           core.sfx.init(); core.sfx.chucker();
-          box.querySelector('#wakeUpStartBtn').textContent = '布団から起き上がる';
+          if (!firstFree) wake.textContent = '布団から起き上がる';
+          if (quiet) drawRoom(0);
         }
       });
 
-      box.querySelector('#wakeUpStartBtn').addEventListener('click', () => {
-        if (roomRaf) cancelAnimationFrame(roomRaf);
+      let left=false;
+      const finish = home => {
+        if (left) return;
+        left=true;
+        if (roomRaf !== null) cancelAnimationFrame(roomRaf);
+        box.removeEventListener('keydown', onKey);
         core.sfx.init(); core.sfx.chucker();
         close();
-        openHomeView(true);
-      });
+        if (home) openHomeView(true);
+        else {
+          // Same arrival as Continue, without a hidden wait or a time change.
+          renderHub(); syncTownBgm();
+          document.getElementById('navWarpBtn')?.focus({preventScroll:true});
+        }
+      };
+      const onKey = event => {
+        if (event.key !== 'Escape') return;
+        event.preventDefault();
+        event.stopPropagation();
+        finish(false);
+      };
+      wake.addEventListener('click', () => finish(true));
+      if (firstFree) {
+        box.querySelector('#wakeUpSkipBtn').addEventListener('click', () => finish(false));
+        box.addEventListener('keydown', onKey);
+      }
     });
+    primary?.focus({preventScroll:true});
   }
 
   function showMorningWakeup(notes, onDone) {
@@ -21781,6 +21831,95 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return true;
   }
 
+  // Exact wait is deliberately a separate, intra-slot action. Never call the
+  // legacy transition from here, even when handed an invalid/stale target.
+  function commitExactTownWait(expected,stamp,wallMinute) {
+    if (!freeLife()||core.canReplaceSave?.()===false) return null;
+    const s=core.getSave();
+    if (s!==expected) return null;
+    const route=window.__JUN_TOWN_CLOCK?.planInSlot?.(s,wallMinute);
+    if (!route||route.from.stamp!==stamp||route.boundaries.length||
+        route.to.day!==route.from.day||route.to.slot!==route.from.slot) return null;
+    s.rpg.townClockAt=route.to.stamp;
+    return {label:route.to.label,saved:core.persist(false)!==false};
+  }
+
+  function exactWaitOverlayOpen() {
+    return document.querySelector('#rpgEventModal.open,#rpgEventModal.show,#drawerBackdrop.open,'+
+      '#travelOverlay.show,#rpgShell.hidden,#titleScreen:not(.hidden),#blackoutOverlay.active');
+  }
+
+  function openExactTownWait() {
+    if (!freeLife()||core.canReplaceSave?.()===false||exactWaitOverlayOpen()||
+        document.querySelector('#rpgSubView.open')) return;
+    const save=core.getSave(), now=readTownClock(save);
+    if (!now) return;
+    openSubView('時刻を指定して待つ',body=>{
+      body.innerHTML='<form class="mg-card" id="townWaitExactForm">'+
+        '<p id="townWaitExactRange"></p>'+
+        '<p>今の時間帯だけ指定できます。生活DAYは00:00ではなく、朝09:00に切り替わります。</p>'+
+        '<div class="mg-row2"><label>時 <select id="townWaitExactHour" aria-label="待つ時刻の時" aria-describedby="townWaitExactRange"></select></label>'+
+        '<label>分 <select id="townWaitExactMinute" aria-label="待つ時刻の分" aria-describedby="townWaitExactRange"></select></label></div>'+
+        '<p id="townWaitExactStatus" role="status" aria-atomic="true"></p>'+
+        '<button type="submit" class="mg-btn cyan" id="townWaitExactConfirm" disabled>待つ</button></form>';
+      const $=id=>body.querySelector('#townWaitExact'+id);
+      const form=$('Form'), range=$('Range'), hours=$('Hour'), minutes=$('Minute');
+      const status=$('Status'), go=$('Confirm');
+      for (const select of [hours,minutes]) {
+        select.style.cssText='display:block;width:100%;min-height:44px;padding:5px;border:1px solid #657189;'+
+          'border-radius:7px;background:#151b2b;color:#f1f5f9;color-scheme:dark';
+      }
+      go.style.minHeight='44px';
+      const options=new Map(), pad=n=>String(n).padStart(2,'0'), day='DAY '+now.day;
+      for(let delta=1;delta<now.minutesToNextBoundary;delta++) {
+        const wall=(now.wallMinute+delta)%1440, hour=Math.floor(wall/60);
+        if(!options.has(hour)) options.set(hour,[]);
+        options.get(hour).push(wall%60);
+      }
+      const add=(node,value,suffix)=>node.add(new Option(pad(value)+suffix,String(value)));
+      const format=wall=>pad(Math.floor(wall/60))+':'+pad(wall%60);
+      const first=(now.wallMinute+1)%1440,last=(now.wallMinute+now.minutesToNextBoundary-1)%1440;
+      range.textContent=day+' '+now.label+' 現在。'+(options.size
+        ? '指定範囲 '+format(first)+'〜'+format(last)+(first>last?'（00:00以降も同じ'+day+'）':'')+'。'
+        : 'この時間帯には、もう指定できる時刻がありません。');
+      for(const hour of options.keys()) add(hours,hour,'時');
+      hours.disabled=minutes.disabled=!options.size;
+      const chosen=()=>hours.value!==''&&minutes.value!=='' ? Number(hours.value)*60+Number(minutes.value) : null;
+      const refresh=()=>{
+        const wall=chosen();
+        const valid=wall!==null&&!!window.__JUN_TOWN_CLOCK.planInSlot(save,wall);
+        go.disabled=!valid;
+        status.textContent=valid?'選択：'+day+' '+format(wall):'';
+      };
+      const hourChanged=()=>{
+        const prev=minutes.value;
+        minutes.replaceChildren();
+        for(const m of options.get(Number(hours.value))||[]) add(minutes,m,'分');
+        if(Array.from(minutes.options).some(o=>o.value===prev))minutes.value=prev;
+        refresh();
+      };
+      hours.addEventListener('change',hourChanged);
+      minutes.addEventListener('change',refresh);
+      hourChanged();
+      if(options.size) hours.focus({preventScroll:true});
+      form.addEventListener('submit',event=>{
+        event.preventDefault();
+        if(go.disabled||exactWaitOverlayOpen()||!form.isConnected||
+            !form.closest('#rpgSubView.open')||document.querySelector('#hamburgerBackdrop.open')) return;
+        const result=commitExactTownWait(save,now.stamp,chosen());
+        if(!result){
+          go.disabled=true;
+          status.textContent='時刻かセーブが変わりました。画面を開き直してください。';
+          return;
+        }
+        go.disabled=true;
+        closeSubView();
+        showToast(result.saved?day+' '+result.label+'まで待ちました。'
+          :day+' '+result.label+'。保存を確認できませんでした。');
+      });
+    });
+  }
+
   function advanceTimeSlot(steps = 1, options = {}) {
     const s = core.getSave();
     const rpg = ensureRpgState(s);
@@ -21998,6 +22137,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${nowLabel}${isEv7 ? '  7の日' : ''}`;
     const shortWait=document.getElementById('navTownWaitBtn');
     if (shortWait) updateTownWaitControl(shortWait,document.getElementById('navTownWaitDuration'),townClock);
+    const exactWait=document.getElementById('navTownWaitExactBtn');
+    if (exactWait) exactWait.disabled=!townClock||core.canReplaceSave?.()===false;
     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
 
     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
@@ -23310,6 +23451,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       core.sfx.init(); core.sfx.chucker();
       const s = core.getSave();
       const rpg = ensureRpgState(s);
+      const existing = hasExistingAutoSave(s,rpg);
       const startFresh = () => {
         const setup = freeLife() ? {
           cash: Number(document.getElementById('lifeStartCash')?.value),
@@ -23319,9 +23461,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         ensureRpgState(core.getSave());
         core.persist(false);
         hideTitleScreen();
-        showOpeningPrologue();
+        showOpeningPrologue(freeLife()&&!existing);
       };
-      if (hasExistingAutoSave(s, rpg)) {
+      if (existing) {
         openEventModal('threat', `
           <div class="rpg-ev-kicker">⚠️ オートセーブ保護確認</div>
           <div class="rpg-ev-title">本当にDAY 1からやり直しますか？</div>
@@ -23498,6 +23640,18 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       navSkip.parentElement.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
       controls.append(duration,shortWait);
       navSkip.after(controls);
+      const exactWait=document.createElement('button');
+      exactWait.type='button';exactWait.id='navTownWaitExactBtn';exactWait.className='mg-btn dark';
+      exactWait.textContent='時刻を指定';
+      exactWait.style.cssText='grid-column:1/-1;min-height:44px;padding:4px';
+      exactWait.addEventListener('click',()=>{
+        if(!hamBack.classList.contains('open')) return;
+        closeHam();
+        // The legacy subview restores this stable street control on close.
+        navWarp?.focus({preventScroll:true});
+        openExactTownWait();
+      });
+      navSkip.parentElement.append(exactWait);
       const refresh=()=>updateTownWaitControl(shortWait,duration,readTownClock(core.getSave()));
       duration.addEventListener('change',refresh);
       shortWait.addEventListener('click',()=>{
