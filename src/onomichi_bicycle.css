@@ -1,0 +1,29 @@
+/* A compact guide, clear of the original joystick and the entrance button. */
+.jun-bike-hud {
+  position:absolute;left:12px;bottom:111px;z-index:15;max-width:min(254px,calc(100% - 24px));
+  display:grid;grid-template-columns:auto 1fr;gap:4px 6px;align-items:center;
+  padding:6px 8px;border:1px solid #cee4d5a3;border-radius:8px;
+  background:#0c2928ed;color:#fff9e8;font:600 11px/1.25 system-ui,sans-serif;
+  box-shadow:0 3px 12px #0815144a;touch-action:manipulation;
+}
+.jun-bike-hud[hidden],.jun-bike-hud [hidden] {display:none!important}
+.jun-bike-tag {grid-column:1/-1;letter-spacing:.05em;color:#abe0c6;font-weight:800}
+.jun-bike-hud button {
+  min-height:44px;padding:4px 9px;border-radius:5px;border:1px solid #8db4a7;
+  background:#f8f1d7;color:#16372c;font:750 11px/1.2 system-ui,sans-serif;touch-action:none;
+}
+.jun-bike-hud button:disabled {color:#c3d7ca;background:#243f39;border-color:#667e74}
+.jun-bike-hud button:focus-visible {outline:2px solid #ffc453;outline-offset:1px}
+.jun-bike-hud p {grid-column:1/-1;margin:0;color:#e2f2e9;max-width:230px}
+.jun-bike-speed {color:#ffe7a6;font-variant-numeric:tabular-nums;justify-self:end}
+#junBikeBrake {background:#315b4f;color:#fbf5e2}
+#junBikeBrake[aria-pressed="true"]{background:#a14a31;color:#fff7df;border-color:#ffb47e}
+.jun-bike-hud[data-riding="false"] .jun-bike-tag {font-size:10px}
+@media(min-width:900px){
+  .jun-bike-hud{bottom:47px;left:16px;max-width:248px}
+  .jun-bike-tag::after{content:'  [B] 乗降／[Space] 制動';color:#d9e7db;font-size:.9em}
+}
+@media(max-height:530px){
+  .jun-bike-hud{bottom:102px;padding:4px 5px;gap:3px 4px}
+  .jun-bike-hud p{font-size:10px}
+}
