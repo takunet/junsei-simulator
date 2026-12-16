@@ -202,6 +202,32 @@
   // Below one CSS-pixel of physical thickness, project each registered,
   // horizontal medal as a minted elliptical silhouette with a separate
   // bright face and edge. No tower hull, skipped ID, or fictional transform.
+  // Pre-rasterised subpixel material for the already-eligible horizontal
+  // pieces. Screen ellipse dimensions still come from actual 3D projections.
+  const denseTiles=new Map(),tileW=64,tileTop=36,tilePad=3;
+  function denseTile(silver,span){
+    const q=clip(Math.round(span*18),0,15),key=(silver?16:0)+q;
+    if(denseTiles.has(key))return denseTiles.get(key);
+    if(typeof OffscreenCanvas!=='function')return null;
+    const edgeDepth=q/18*tileTop,h=Math.ceil(tileTop+edgeDepth+tilePad*2);
+    const image=new OffscreenCanvas(tileW+tilePad*2,h),g=image.getContext('2d');
+    if(!g)return null;
+    const x=tilePad+tileW*.5,y=tilePad+tileTop*.5,rx=tileW*.5,ry=tileTop*.5;
+    g.beginPath();g.ellipse(x,y+edgeDepth,rx,ry,0,0,tau);
+    g.fillStyle=silver?'#4b5051':'#563822';g.fill();
+    const metal=g.createLinearGradient(x-rx*.55,y+ry*.68,x+rx*.55,y-ry*.68);
+    if(silver){
+      metal.addColorStop(0,'#727c80');metal.addColorStop(.54,'#bcc4c2');
+      metal.addColorStop(.78,'#dce3de');metal.addColorStop(1,'#8d9a9c');
+    }else{
+      metal.addColorStop(0,'#946735');metal.addColorStop(.54,'#c59552');
+      metal.addColorStop(.78,'#edc373');metal.addColorStop(1,'#ac7e45');
+    }
+    g.beginPath();g.ellipse(x,y,rx*.985,ry*.987,0,0,tau);g.fillStyle=metal;g.fill();
+    g.beginPath();g.ellipse(x,y,rx*.91,ry*.82,0,Math.PI*1.08,Math.PI*1.92);
+    g.lineWidth=1.28;g.strokeStyle=silver?'rgba(234,241,236,.60)':'rgba(255,224,153,.56)';g.stroke();
+    const saved={image,edgeDepth};denseTiles.set(key,saved);return saved;
+  }
   function drawDenseFlat(c,p,center,project){
     const {x,y,z,r}=p,t=p.thickness;
     if(!(r>0&&t>0))return false;
@@ -211,6 +237,12 @@
     const ry=Math.abs(near-far)*.5,py=(near+far)*.5;
     if(!(rx>0&&ry>0&&[cy,py,bottom[1],up[1]].every(Number.isFinite)))return false;
     const silver=p.finish===1||p.finish==='silver';
+    const edgeSpan=Math.max(0,bottom[1]-up[1]),tile=denseTile(silver,edgeSpan/(ry*2));
+    if(tile){
+      const sx=rx*2/tileW,top=ry*2,sy=(top+edgeSpan)/(tileTop+tile.edgeDepth);
+      c.drawImage(tile.image,cx-rx-tilePad*sx,py-ry-tilePad*sy,tile.image.width*sx,tile.image.height*sy);
+      return true;
+    }
     // The flat/fast path uses the same stable finish. Tiny positions no
     // longer push a standing tower through a rectangular rainbow of shades.
     const base=silver?'#4b5051':'#563822';
