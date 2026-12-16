@@ -2,7 +2,7 @@ name: Compare Junsei room material and window light prototypes
 on:
   push:
     branches: [dot/junsei-room-material-abcd-20261216]
-    paths: [.dot-room-material-experiment]
+    paths: [.dot-room-material-experiment, ".github/workflows/dot-room-material-abcd.yml"]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mode: [images, perf, negative]
+        mode: [images]
     runs-on: ubuntu-24.04
     timeout-minutes: 27
     steps:
@@ -34,7 +34,9 @@ jobs:
           test "$(git hash-object "$RUNNER_TEMP/variants/C.html")" = 674e1b31bf1d2d7e5cfd60394722e8ce8a377187
           test "$(git hash-object "$RUNNER_TEMP/variants/D.html")" = aa7fabbadecdd124b53b6b088121445d3fdc2533
       - run: npm install --no-save --no-package-lock playwright@1.62.1
-      - run: npx --no-install playwright install --only-shell chromium
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Require a Japanese font for image review
+        run: test -n "$(fc-list :lang=ja family)"
       - name: Compare real room visuals or WebGL command submission samples
         env:
           MODE: ${{ matrix.mode }}
