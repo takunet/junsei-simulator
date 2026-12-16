@@ -359,3 +359,32 @@ jobs:
           path: ${{ runner.temp }}/halows-price-shots/
           retention-days: 14
           if-no-files-found: warn
+
+  apartment-morning-visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node src/build.js
+      - run: node scripts/apartment-morning-light.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Take matched apartment screenshots on mobile and desktop
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin 93660279eb170cce3f98cae1587bae530c1fe4bf
+          before="$RUNNER_TEMP/apartment-before.html"
+          git show 93660279eb170cce3f98cae1587bae530c1fe4bf:index.html > "$before"
+          test "$(git hash-object "$before")" = ac79915003c6cabffde8eb33c0f9180b28fff474
+          node scripts/apartment-visual-comparison.cjs --base "$before" --base-blob ac79915003c6cabffde8eb33c0f9180b28fff474 --candidate index.html --candidate-blob "$(git rev-parse HEAD:index.html)" --scene home --output "$RUNNER_TEMP/apartment-visual-shots"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: six-tatami-apartment-morning-before-after
+          path: ${{ runner.temp }}/apartment-visual-shots/
+          retention-days: 14
+          if-no-files-found: warn
