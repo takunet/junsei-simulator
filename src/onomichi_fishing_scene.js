@@ -525,8 +525,11 @@
     let slot=clamp(Math.trunc(num(options.slot)),0,4), rain=options.weather==='雨'||options.weather==='rain';
     let cloud=options.weather==='くもり'||options.weather==='曇り'||options.weather==='cloudy';
     let reduced=Boolean(options.reducedMotion)||Boolean(win.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
-    let wet=rain?1:cloud?.48:0;
-    const tone=()=>rain?(slot>=3?{...palette[slot],lamp:.99}:rainy):cloud&&slot<3?rainy:palette[slot];
+    const wx=options.weatherKey;
+    const mist=wx==='fog';
+    let wet=mist?.37:wx==='drizzle'?.67:rain?1:cloud?.48:0;
+    const foggy={...rainy,sky:['#617786','#a2b1b3','#c8d2cb'],hills:['#9baaaa','#97a5a3','#8c9f9e']};
+    const tone=()=>mist&&slot<3?foggy:rain?(slot>=3?{...palette[slot],lamp:.99}:rainy):cloud&&slot<3?rainy:palette[slot];
     let p=tone(), sun=slot===2?.72:slot>=3?.22:.30;
     const root=doc.createElement('div');
     root.className='onomichi-fishing-scene';
@@ -648,7 +651,7 @@
       }
       if(rain){
         const random=seedRng(365);
-        const count=reduced?20:54;
+        const count=reduced?0:wx==='drizzle'?24:wx==='thunder'?62:54;
         for(let i=0;i<count;i++){
           const x0=random()*w,yy=((random()+t*(.49+random()*.17))%1)*h;
           const ll=(.009+random()*.027)*h;
