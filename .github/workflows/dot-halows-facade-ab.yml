@@ -2,7 +2,7 @@ name: Compare the Junsei Halows façade by day and night
 on:
   push:
     branches: [dot/junsei-halows-facade-ab-20261216]
-    paths: [.dot-halows-facade-patch]
+    paths: [.dot-halows-facade-patch, ".github/workflows/dot-halows-facade-ab.yml"]
 permissions:
   contents: read
 jobs:
@@ -32,7 +32,7 @@ jobs:
       - run: npx --no-install playwright install --only-shell chromium
       - name: Compare storefront cameras, ordinary entry, shelf prices and exit
         run: |
-          node scripts/dot-halows-facade-capture.cjs --base "$RUNNER_TEMP/halows-before.html" --base-sha256 09623e8c520e209360bd46d345cf0a6095f6ab9025de1194a5bcce0d20351492 --candidate index.html --candidate-sha256 fa54598155d2f094e9f96db7704079a13c285861c5963b0b9f89879083370c08 --output "$RUNNER_TEMP/junsei-halows-facade"
+          node scripts/dot-halows-facade-capture.cjs --base "$RUNNER_TEMP/halows-before.html" --base-blob ff4b3545d27233e1f9a173ae800f8894eb2befc5 --candidate index.html --candidate-blob e75f070a27962675aa27b273c7d3c9190de6c014 --output "$RUNNER_TEMP/junsei-halows-facade"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
