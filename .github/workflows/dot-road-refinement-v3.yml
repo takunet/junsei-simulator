@@ -1,0 +1,42 @@
+name: Compare the refined road surfaces against the latest game
+on:
+  push:
+    branches: [dot/junsei-road-refinement-v3-20261216]
+    paths: [.dot-refined-road-patch]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify exact road candidate on the latest published save model
+        run: |
+          set -eu
+          test "$(git hash-object index.html)" = ff4b3545d27233e1f9a173ae800f8894eb2befc5
+          cp index.html "$RUNNER_TEMP/junsei-road-before.html"
+          echo "e54f0adbf5792b59c6f15573987bad20f9563ffe349a2dd4eb3c5f51c111e9b2  .dot-refined-road-patch" | sha256sum -c -
+          git apply --check .dot-refined-road-patch
+          git apply .dot-refined-road-patch
+          node scripts/town-render-quality.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 8a9ee95f83d1f7b71582f5f722096bbd6ad08e90
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Check normal routes and compare both refinements in identical views
+        run: |
+          node scripts/dot-road-refined-capture.cjs --base "$RUNNER_TEMP/junsei-road-before.html" --base-blob ff4b3545d27233e1f9a173ae800f8894eb2befc5 --candidate index.html --candidate-blob 8a9ee95f83d1f7b71582f5f722096bbd6ad08e90 --output "$RUNNER_TEMP/refined-road"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-road-refined-before-after
+          path: ${{ runner.temp }}/refined-road/
+          if-no-files-found: warn
+          retention-days: 14
