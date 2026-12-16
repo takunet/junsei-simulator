@@ -742,7 +742,7 @@ globalThis.__JUN_TOWER_CANARY_LOOP=Object.freeze(module.exports); })();
     const viewport=doc.createElement('div');
     viewport.className='physical-viewport';viewport.setAttribute('aria-hidden','true');
     const canvas=doc.createElement('canvas');canvas.className='physical-deck';viewport.append(canvas);
-    const ctx=canvas.getContext('2d',{alpha:false});
+    const ctx=canvas.getContext('2d',{alpha:!!root.__JUN_TOWER_CANARY_FRAME});
     if(!ctx)throw Error('Canvas 2D unavailable');
     const shell=root.__JUN_TOWER_CANARY_FRAME?.(surface);
     const hud=doc.createElement('p');hud.className='physical-hud';hud.setAttribute('aria-hidden','true');
@@ -755,7 +755,8 @@ globalThis.__JUN_TOWER_CANARY_LOOP=Object.freeze(module.exports); })();
       const pixelWidth=Math.round(width*dpr),pixelHeight=Math.round(height*dpr);
       if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
       ctx.setTransform(pixelWidth/width,0,0,pixelHeight/height,0,0);
-      last.model.draw(ctx,{width,height,deck:true,reduced:last.quiet});
+      const drawDeck=()=>last.model.draw(ctx,{width,height,deck:true,reduced:last.quiet});
+      if(shell)shell.drawAperture(ctx,width,height,drawDeck);else drawDeck();
       // Tests may observe phase and pixels. A captured visual pose is not a
       // runtime input. Set this after draw to pair the phase and its canvas.
       const label=stageNames[last.data.phase]||stageNames.empty;
@@ -1135,6 +1136,18 @@ globalThis.__JUN_TOWER_CANARY_LOOP=Object.freeze(module.exports); })();
    the cutout, and don't repaint the casing for each physics frame. */
 ((root)=>{
   'use strict';
+  function drawAperture(ctx,width,height,draw){
+    // The frozen physics renderer starts with a single full-canvas gradient
+    // fill. Skip only that paint when a real cabinet back exists. All deck,
+    // metal, depth and moving areas use the original projection.
+    const own=Object.getOwnPropertyDescriptor(ctx,'fillRect'),fill=ctx.fillRect;
+    ctx.clearRect(0,0,width,height);
+    Object.defineProperty(ctx,'fillRect',{configurable:true,value:function(x,y,w,h){
+      if(x!==0||y!==0||w!==width||h!==height)fill.call(ctx,x,y,w,h);
+    }});
+    try{draw();}
+    finally{if(own)Object.defineProperty(ctx,'fillRect',own);else delete ctx.fillRect;}
+  }
   function mount(surface){
     const api=root.__JUN_SHIOGANE_FRAME;
     const box=surface.closest('.physical-mount');
@@ -1171,12 +1184,14 @@ globalThis.__JUN_TOWER_CANARY_LOOP=Object.freeze(module.exports); })();
     const ro=typeof root.ResizeObserver==='function'?new root.ResizeObserver(draw):null;
     ro?.observe(box);draw();
     return {
+      drawAperture,
       quiet(next){if(lowMotion!==next){lowMotion=next;draw();}},
       dispose(){ro?.disconnect();back.remove();front.remove();delete box.dataset.cabinet;
         for(const k of ['x','y','w','h'])box.style.removeProperty('--field-'+k);}
     };
   }
-  root.__JUN_TOWER_CANARY_FRAME=mount;
+  if(typeof module!=='undefined'&&module.exports)module.exports={drawAperture};
+  else root.__JUN_TOWER_CANARY_FRAME=mount;
 })(globalThis);
 (() => {
   'use strict';

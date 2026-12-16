@@ -1,0 +1,32 @@
+name: Test the revised framed Shiogane Tower prototype
+on:
+  push:
+    branches: [dot/junsei-shiogane-framed-proof-20261216]
+    paths: [.dot-shiogane-framed-proof]
+permissions:
+  contents: read
+jobs:
+  framed:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: echo 'eb4aa57480c8b21d57e1c1b77803ac825553cd02eaf47630094691b43f9d6c0e  docs/visual-overhaul/shiogane-tower/integrated-prototype/with-cabinet.html' | sha256sum -c -
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: TOWER_WIDTH=${{ matrix.width }} TOWER_SHELL=1 TOWER_SHOTS="$RUNNER_TEMP/shiogane-framed" node docs/visual-overhaul/shiogane-tower/integrated-prototype/physics-entry.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-shiogane-framed-${{ matrix.width }}
+          path: ${{ runner.temp }}/shiogane-framed/
+          if-no-files-found: warn
+          retention-days: 14
