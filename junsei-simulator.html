@@ -28651,7 +28651,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       clearInterval(autoTimer);
       autoTimer = null; autoDrop = false;
     };
-    // Junpu Maru: an original night-ferry cabinet. Geometry uses the same
+    // Shiogane: an original night-ferry cabinet. Geometry uses the same
     // world-space edges as the solver; rendering never samples gameplay RNG.
     const motionQuery = window.matchMedia?.('(prefers-reduced-motion: reduce)');
     let reduceEffects = false;
@@ -28821,7 +28821,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               msg = `🔵 灯台の玉を獲得！ ${orbCount}/3`;
               if (orbCount >= 3) {
                 orbCount = 0;
-                celebrate('順風丸  •  灯台点灯', 'タワー出現   /   赤メダルは 10 枚分', '#75f5ff', 2);
+                celebrate('潮鋼  •  灯台点灯', 'タワー出現   /   赤メダルは 10 枚分', '#75f5ff', 2);
                 msg = '🗼 灯台の玉3個！メダルタワーが盤面に登場！崩して落とせ！';
                 for (let row = 0; row < 5; row++) for (let col = 0; col < 5 - (row > 2 ? 1 : 0); col++) {
                   coins.push({ x: 132 + col * 24 + row * 5, y: 196 + row * 17, vx: 0, vy: 0,
@@ -28836,7 +28836,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
                 jpCount = 0;
                 const direct = Math.floor(jpPool / 3);
                 const rain = Math.min(70, Math.ceil(jpPool / 3));
-                celebrate('順風丸  •  大漁祭', `JP  +${direct} 枚獲得   /   盤面に ${rain} 枚`, '#ffd379', 3);
+                celebrate('潮鋼  •  大漁祭', `JP  +${direct} 枚獲得   /   盤面に ${rain} 枚`, '#ffd379', 3);
                 msg = `🏆 大漁祭！JPで${direct}枚獲得。さらに盤面に${rain}枚追加！`;
                 showerCoins(rain);
                 gainMedals(direct);
@@ -29534,7 +29534,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         }
       } else {
         horizon(117, 37, '#ff9462');
-        type(spinning ? 'ゲート抽選中' : '順 風 丸', 184, 16, 13, gold);
+        type(spinning ? 'ゲート抽選中' : '潮 鋼', 184, 16, 13, gold);
         for (let i = 0; i < 3; i++) {
           const x = 139 + i * 31;
           const key = spinning && !quiet ? reelKeys[(Math.floor(now / 144) + i * 2) % 5] : slotReels[i];
@@ -29806,7 +29806,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         b.setAttribute('aria-pressed', String(active));
       });
       const canvas = bodyEl.querySelector('#centerCanvas');
-      canvas.setAttribute('aria-label', tab === 'medal' ? '順風丸 メダルプッシャー' : tab === 'air' ? 'ホッケー盤面・矢印キーで移動' : label + 'の盤面');
+      canvas.setAttribute('aria-label', tab === 'medal' ? '潮鋼 メダルプッシャー' : tab === 'air' ? 'ホッケー盤面・矢印キーで移動' : label + 'の盤面');
       canvas.setAttribute('aria-describedby', tab === 'medal' ? 'gcTally gcMsg' : 'gcMsg');
       canvas.style.borderColor = tab === 'medal' ? '#d9a55c' : '#a78bfa';
       canvas.setAttribute('role', tab === 'air' ? 'group' : 'img');
@@ -29826,7 +29826,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           <div id="gcTally" style="font-size:12px;color:var(--ui-text);font-variant-numeric:tabular-nums;line-height:1.6;"></div>
           <button class="mg-btn dark" id="gcCalm" aria-label="この来店中は演出を抑える" aria-pressed="${reduceEffects}">演出を抑える：${reduceEffects ? 'ON' : 'OFF'}</button>
           <details style="font-size:12px;color:var(--ui-muted);line-height:1.7;">
-            <summary style="cursor:pointer;min-height:44px;line-height:44px;color:var(--ui-cyan);">順風丸の遊び方・当たりの見方</summary>
+            <summary style="cursor:pointer;min-height:44px;line-height:44px;color:var(--ui-cyan);">潮鋼（しおがね）の遊び方・当たりの見方</summary>
             盤面をドラッグ、または「狙い」を矢印キーで調整。投入ボタンはタップ・Enter・Spaceで1枚。オートは別の筐体に移ると停止します。<br>
             <b>中央の抽選口（CHECKER）</b>を金・銀メダルが通ると抽選。雨＝メダル追加、灯＝灯台の玉、JP＝赤い玉、×2＝フィーバーの玉、連＝連鎖の玉。<br>
             手前の金色の口に落として獲得。金・銀各1枚、赤10枚、？はボーナス。両端の×は獲得なし。<br><b>灯台点灯（タワーチャンス）</b>：灯を3個集めると、赤メダル入りのタワーが出現。<br><b>大漁祭（JACKPOT）</b>：JPを7個集めると発動。プールの3分の1（切り捨て）を獲得し、別に3分の1（切り上げ、最大70枚）が盤面に降ります。<br>演出を抑える設定は今回の来店中のみ。端末の視差効果を減らす設定やゲームの光マイルド設定は常に優先します。
