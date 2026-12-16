@@ -51,7 +51,8 @@
         return response(false,failed);
       }
       function refresh(){
-        const frame=board.inspect();
+        // The per-step authority does not need accumulated diagnostic history.
+        const frame=board.inspect({diagnostics:false});
         if(!frame||frame.session!==session||!integer(frame.tick,0,Number.MAX_SAFE_INTEGER)||
           (!Array.isArray(frame.coins)||!frame.mechanism||snapshot&&frame.tick<snapshot.tick))return abort('unrecognized-board-observation');
         snapshot=frame;

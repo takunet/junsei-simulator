@@ -173,23 +173,29 @@
         buffer[i++]=ordinal;buffer[i++]=x;buffer[i++]=y;buffer[i++]=z;
       },opts);return i/STRIDE;
     }
+    function observeState(s){
+        const u=s.up/rowTicks,next=s.lifting?s.tower.rowsBuildOrder[s.build]:null;
+        const rowPhase=s.dwell?'seating':s.lifting?'climbing':'waiting';
+        return {towerId:s.tower.towerId,count:s.tower.count,phase:s.phase,raised:s.build,layers:s.tower.rowsBuildOrder.length,
+          up:eased(u),rowClock:u,rowPhase,yaw:next?angularPosition(next,u):0,seatingTicksLeft:s.dwell,
+          x:s.x,z:s.z,receipt:s.receipt,blocked:s.blocked};
+    }
+    function inspectState(index){
+      const s=states[index];return s?observeState(s):undefined;
+    }
     function inspect(){
       const owners={magazine:0,onLift:0,accepted:0};
       const snapshot=states.map(s=>{
         const built=s.tower.rowsBuildOrder.slice(0,s.build+(s.lifting?1:0)).reduce((n,r)=>n+r.pieces.length,0);
         if(s.receipt!==null)owners.accepted+=s.tower.count;
         else {owners.onLift+=built;owners.magazine+=s.tower.count-built;}
-        const u=s.up/rowTicks,next=s.lifting?s.tower.rowsBuildOrder[s.build]:null;
-        const rowPhase=s.dwell?'seating':s.lifting?'climbing':'waiting';
-        return {towerId:s.tower.towerId,count:s.tower.count,phase:s.phase,raised:s.build,layers:s.tower.rowsBuildOrder.length,
-          up:eased(u),rowClock:u,rowPhase,yaw:next?angularPosition(next,u):0,seatingTicksLeft:s.dwell,
-          x:s.x,z:s.z,receipt:s.receipt,blocked:s.blocked};
+        return observeState(s);
       });
       return {awardId:p.awardId,tick:tickNo,total:p.total,geometry:{...B},aperture:{...aperture},owners,states:snapshot,
         lastEvent:lastEvent?{...lastEvent, ...(lastEvent.medalIds?{medalIds:[...lastEvent.medalIds]}:{})}:null};
     }
     function drain(){return events.splice(0).map(e=>({...e,...(e.medalIds?{medalIds:[...e.medalIds]}:{})}));}
-    return Object.freeze({tick,inspect,visitPoses,fillPoses,drain});
+    return Object.freeze({tick,inspect,inspectState,visitPoses,fillPoses,drain});
   }
   const api=Object.freeze({makePlan,makeRise,LIMITS});
   if(typeof module==='object'&&module.exports)module.exports=api;
