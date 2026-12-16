@@ -13334,10 +13334,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
     shape(b,dark,[[-.035,.227,.152],[.012,.245,.165]],10);
     if(style==='hoodie'){
-      // Dropped hood with two-tone lining, ribbing and patch pocket.
-      oval(b,light,0,.406,-.146,.24,.167,.109,10);
-      shape(b,light,[[.441,.181,.142],[.478,.214,.164],[.531,.176,.14],[.536,.096,.096]],10);
-      shape(b,dark,[[.518,.146,.127],[.54,.108,.105]],10);
+      // The hood hangs between the shoulder blades, not across both sleeves.
+      // Keep the neck opening forward and let the cloth taper down to one fold.
+      shape(b,mix(cloth,paper,.061),[[.228,0,0,-.179,.013],
+        [.284,.081,.052,-.171,.011],[.358,.128,.084,-.168,.005],
+        [.427,.166,.101,-.151,-.007],[.484,.141,.074,-.137,-.008],
+        [.524,0,0,-.104,-.002]],8);
+      shape(b,mix(cloth,paper,.088),[[.441,.156,.103,.032],[.478,.171,.127,.033],
+        [.531,.136,.111,.029],[.536,.096,.078,.018]],10);
+      shape(b,dark,[[.518,.124,.111,.017],[.54,.103,.088,.017]],10);
 
       for(const s of [-1,1]){
         const x=s*.069;
@@ -13383,7 +13388,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const style=a.topStyle, type=a.shoeStyle, tee=style==='tee';
     const sleeve=style==='sukajan'?paper:style==='apron'?[.89,.89,.84]:cloth;
     const band=shade(cloth,.68);
-    shape(arm,sleeve,[[tee?-.19:-.297,.081,.09,0,side*.031],[-.132,.1,.11,0,side*.022],
+    // Broader cloth over the upper arm, tapered into the shoulder socket.
+    // Keep the socket, elbow and joint overlap unchanged.
+    if(style==='hoodie') shape(arm,sleeve,[[-.297,.081,.09,0,side*.031],[-.141,.096,.104,0,side*.024],
+      [-.058,.100,.104,-.004,side*.013],[.042,.074,.081,-.003],[.088,0,0]]);
+    else shape(arm,sleeve,[[tee?-.19:-.297,.081,.09,0,side*.031],[-.132,.1,.11,0,side*.022],
       [-.02,.105,.107],[.056,.082,.086],[.088,0,0]]);
     if(tee) shape(arm,skin,[[-.302,.062,.063,0,side*.03],[-.185,.071,.077,0,side*.03]]);
     shape(wrist,tee?skin:sleeve,[[-.246,.057,.061],[-.169,.075,.086],[-.048,.084,.091],[.027,.08,.085]]);
@@ -35407,7 +35416,56 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         i%2?color('60926e'):color('365b44'),0,[0,1,0]);
     }
   }
-  function build() {
+  // Small, static cloth grid. The existing cloth material is unchanged;
+  // interpolated normals supply the softness without bevel geometry or textures.
+  function clothSurface(buf,xs,zs,sample,tint) {
+    const points=zs.map(z=>xs.map(x=>[x,sample(x,z),z]));
+    const rows=points.length, cols=xs.length;
+    const verts=points.map((row,j)=>row.map((p,i)=>{
+      const l=row[max(0,i-1)],r=row[min(cols-1,i+1)];
+      const a=points[max(0,j-1)][i],b=points[min(rows-1,j+1)][i];
+      const n=norm([(l[1]-r[1])/(r[0]-l[0]),1,(a[1]-b[1])/(b[2]-a[2])]);
+      return [...p,...n,...tint(...p),mat.cloth];
+    }));
+    for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
+      const a=verts[j][i],b=verts[j+1][i],c=verts[j+1][i+1],d=verts[j][i+1];
+      buf.push(...a,...b,...c,...a,...c,...d);
+    }
+  }
+
+  const fabricFade=t=>{const u=clamp(t,0,1);return u*u*(3-2*u)};
+  function duvetHeight(x,z){
+    const flattens=fabricFade((.469-abs(x+1.23))/.125)*
+      fabricFade((z+1.182)/.060)*fabricFade((.279-z)/.089);
+    // Keep the head/shoulder section low, clear of the established resting pose.
+    const body=fabricFade((z+.88)/.46),crease=cos((x+1.17)*18+z*2.9);
+    return .307+flattens*(.015+body*(.039+.008*crease));
+  }
+  function pillowHeight(x,z){
+    const u=(x+1.22)/.32,v=(z+1.329)/.1315;
+    const crown=fabricFade((1-abs(u))/.42)*fabricFade((1-abs(v))/.64);
+    const compression=.028*fabricFade((.55-abs(u))/.55)*fabricFade((.8-abs(v))/.8);
+    return .311+crown*(.093-compression);
+  }
+  function tailoredBedding(buf){
+    const duvet=color('688f83'), pillow=color('e9dabb');
+    const grain=(base,n)=>base.map(v=>v*n);
+    // 80 triangles, replacing the 36 patch triangles plus the 32-triangle hem.
+    clothSurface(buf,[-1.699,-1.666,-1.563,-1.406,-1.23,-1.057,-.91,-.797,-.761],
+      [-1.182,-1.145,-.863,-.431,.133,.279],duvetHeight,
+      (x,y,z)=>grain(duvet,.94+.052*cos((x+1.23)*18+z*2.9)+.029*fabricFade((y-.307)/.054)));
+    // 48 triangles replace both original 32-triangle boxes. The low centre
+    // and raised shoulders are structural, not a painted dark stripe.
+    clothSurface(buf,[-1.54,-1.50,-1.36,-1.22,-1.08,-.941,-.9],
+      [-1.4605,-1.426,-1.329,-1.232,-1.1975],pillowHeight,
+      (x,y)=>grain(pillow,.92+.085*fabricFade((y-.311)/.081)));
+  }
+
+  function useSoftBedding(mode,property,preview) {
+    return mode==='free'&&!preview&&(!property||property.id==='original');
+  }
+
+  function build(softBedding=false) {
     const fixed=[], east=[],west=[],front=[],roof=[],window=[],bath=[],shore=[],night=[];
     const b=(x,y,z,w,h,d,c,e=0,r=0)=>box(fixed,x,y,z,w,h,d,c,e,r);
     const bed=(x,y,z,w,h,d,c,e=0,r=0)=>b(x,y,z,w,h,d,c,e,r);
@@ -35461,17 +35519,20 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
     pot(fixed,1.49,.02,-2.30,color('c37154'));
     pot(fixed,-1.47,.02,-2.31,ivory);
-    // Raised bedroom furniture, wrinkled futon stitching, pillow and alarm.
+    // The wooden frame and mattress keep their existing floor anchors.
     bed(-1.23,.11,-.66,.99,.21,1.93,worn,mat.wood,.045);
     bed(-1.23,.253,-.66,.94,.122,1.9,linen,mat.cloth,.095);
-    for(let j=0;j<18;j++) {
-      const p=(i,end)=>[-1.685+i*.05+(end?.017*cos(i):0),.335+.016*sin(i*.72)+(end?-.017:0),end?.237:-1.16-.045*sin(i*.92)];
-      quad(fixed,p(j,0),p(j,1),p(j+1,1),p(j+1,0),
-        color(j%6===0?'8ba49b':'658980'),mat.cloth);
+    if(softBedding)tailoredBedding(fixed);
+    else {
+      for(let j=0;j<18;j++) {
+        const p=(i,end)=>[-1.685+i*.05+(end?.017*cos(i):0),.335+.016*sin(i*.72)+(end?-.017:0),end?.237:-1.16-.045*sin(i*.92)];
+        quad(fixed,p(j,0),p(j,1),p(j+1,1),p(j+1,0),
+          color(j%6===0?'8ba49b':'658980'),mat.cloth);
+      }
+      b(-1.23,.297,.25,.91,.078,.052,color('668a7e'),mat.cloth,.013);
+      b(-1.22,.348,-1.329,.64,.114,.263,color('ebddba'),mat.cloth,.088);
+      b(-1.22,.409,-1.327,.43,.015,.18,linen,mat.cloth,.058);
     }
-    b(-1.23,.297,.25,.91,.078,.052,color('668a7e'),mat.cloth,.013);
-    b(-1.22,.348,-1.329,.64,.114,.263,color('ebddba'),mat.cloth,.088);
-    b(-1.22,.409,-1.327,.43,.015,.18,linen,mat.cloth,.058);
     b(-1.58,.25,-1.725,.32,.48,.263,wood,mat.wood,.018);
     lathe(fixed,-1.58,.496,-1.72,[[.067,0],[.067,.025],[.058,.029],[0,.029]],color('ad5d45'));
     b(-1.59,.529,-1.72,.082,.02,.023,color('ead1a0'),.4);
@@ -36421,7 +36482,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return [(m[0]*x+m[4]*y+m[8]*z+m[12])/d*w/2+w/2,
       h/2-(m[1]*x+m[5]*y+m[9]*z+m[13])/d*h/2];
   };
-  function renderer(canvas,home) {
+  function renderer(canvas,home,softBedding) {
     const gl=canvas.getContext('webgl',{alpha:false,antialias:true,depth:true,lowLatency:true,powerPreference:'low-power'});
     if(!gl)return null;
     const shaders=[gl.VERTEX_SHADER,gl.FRAGMENT_SHADER].map((type,i)=>{
@@ -36435,7 +36496,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       gl.deleteProgram(prog);return null;
     }
     gl.useProgram(prog);gl.enable(gl.DEPTH_TEST);
-    const meshes=Object.fromEntries(Object.entries(home?buildProperty(home):build()).map(([k,a])=>{
+    const meshes=Object.fromEntries(Object.entries(home?buildProperty(home):build(softBedding)).map(([k,a])=>{
       const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);
       gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),gl.STATIC_DRAW);return [k,[b,a.length/10]];
     }));
@@ -36611,7 +36672,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       observer?.disconnect();
     };
     function stop(){if(raf)cancelAnimationFrame(raf);raf=0}
-    try {gfx=renderer(canvas,home)} catch(_){ /* Keep the menu usable even if shader/context creation fails. */ }
+    const originalSoftBedding=useSoftBedding(window.__JUN_CORE?.mode,property,preview);
+    try {gfx=renderer(canvas,home,originalSoftBedding)} catch(_){ /* Keep the menu usable even if shader/context creation fails. */ }
     if(!gfx){
       fallback();
       if(preview||home)return {snapshot:()=>null,dispose:()=>controller.abort()};

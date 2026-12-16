@@ -200,10 +200,15 @@
     }
     shape(b,dark,[[-.035,.227,.152],[.012,.245,.165]],10);
     if(style==='hoodie'){
-      // Dropped hood with two-tone lining, ribbing and patch pocket.
-      oval(b,light,0,.406,-.146,.24,.167,.109,10);
-      shape(b,light,[[.441,.181,.142],[.478,.214,.164],[.531,.176,.14],[.536,.096,.096]],10);
-      shape(b,dark,[[.518,.146,.127],[.54,.108,.105]],10);
+      // The hood hangs between the shoulder blades, not across both sleeves.
+      // Keep the neck opening forward and let the cloth taper down to one fold.
+      shape(b,mix(cloth,paper,.061),[[.228,0,0,-.179,.013],
+        [.284,.081,.052,-.171,.011],[.358,.128,.084,-.168,.005],
+        [.427,.166,.101,-.151,-.007],[.484,.141,.074,-.137,-.008],
+        [.524,0,0,-.104,-.002]],8);
+      shape(b,mix(cloth,paper,.088),[[.441,.156,.103,.032],[.478,.171,.127,.033],
+        [.531,.136,.111,.029],[.536,.096,.078,.018]],10);
+      shape(b,dark,[[.518,.124,.111,.017],[.54,.103,.088,.017]],10);
 
       for(const s of [-1,1]){
         const x=s*.069;
@@ -249,7 +254,11 @@
     const style=a.topStyle, type=a.shoeStyle, tee=style==='tee';
     const sleeve=style==='sukajan'?paper:style==='apron'?[.89,.89,.84]:cloth;
     const band=shade(cloth,.68);
-    shape(arm,sleeve,[[tee?-.19:-.297,.081,.09,0,side*.031],[-.132,.1,.11,0,side*.022],
+    // Broader cloth over the upper arm, tapered into the shoulder socket.
+    // Keep the socket, elbow and joint overlap unchanged.
+    if(style==='hoodie') shape(arm,sleeve,[[-.297,.081,.09,0,side*.031],[-.141,.096,.104,0,side*.024],
+      [-.058,.100,.104,-.004,side*.013],[.042,.074,.081,-.003],[.088,0,0]]);
+    else shape(arm,sleeve,[[tee?-.19:-.297,.081,.09,0,side*.031],[-.132,.1,.11,0,side*.022],
       [-.02,.105,.107],[.056,.082,.086],[.088,0,0]]);
     if(tee) shape(arm,skin,[[-.302,.062,.063,0,side*.03],[-.185,.071,.077,0,side*.03]]);
     shape(wrist,tee?skin:sleeve,[[-.246,.057,.061],[-.169,.075,.086],[-.048,.084,.091],[.027,.08,.085]]);
