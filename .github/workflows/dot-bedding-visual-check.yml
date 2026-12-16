@@ -1,0 +1,42 @@
+name: Compare Junsei six-tatami bedding in the actual game
+on:
+  push:
+    branches: [dot/junsei-bedding-visual-check-20261216]
+    paths: [.dot-bedding-visual-check]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify two exact offline game versions
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3
+          cp index.html "$RUNNER_TEMP/junsei-before.html"
+          echo "c6baedc9cdf01978314339c5777697df846c296c18b1b0a34bde1f876217418f  .dot-bedding-visual-check" | sha256sum --check -
+          git apply --check .dot-bedding-visual-check
+          git apply .dot-bedding-visual-check
+          node scripts/apartment-soft-bedding.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = ce117eee5151c4c25ea204914830cd66a681155f
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Compare real game views under the same captured conditions
+        run: |
+          node scripts/dot-bedding-capture.cjs --base "$RUNNER_TEMP/junsei-before.html" --base-blob 4fbfbe3f1e69524d0b6b07c1965c8cec71bc36b3 --candidate index.html --candidate-blob ce117eee5151c4c25ea204914830cd66a681155f --output "$RUNNER_TEMP/junsei-ab"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-game-bedding-before-after
+          path: ${{ runner.temp }}/junsei-ab/
+          if-no-files-found: warn
+          retention-days: 14
