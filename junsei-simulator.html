@@ -29865,22 +29865,39 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       while(credit+1e-10>=H&&n<20){credit-=H;step();n++;}
       credit=Math.max(0,credit);return n;
     }
-    function inspect(){
-      const inventory=Object.fromEntries(stages.filter(k=>(k!=='shaft'||rigs.length)&&
-        (catcher||!k.startsWith('checker-'))).map(k=>[k,0]));
-      for(const p of registry.values())inventory[p.stage]++;
-      const pose=p=>({key:p.key,origin:p.origin,x:p.x,y:p.y,z:p.z,tilt:p.tilt,bank:p.bank,spin:p.spin,tone:p.tone,...(p.supply?{supply:p.supply}:{}),...(p.towerBase?{finish:p.finish,towerId:p.towerBase}:{}),
-          vx:p.vx,vy:p.vy,vz:p.vz,stage:p.stage,support:p.support,stackKey:p.stackKey,asleep:p.asleep,wakeCount:p.wakeCount,wakeReason:p.wakeReason,lane:p.lane,rideDistance:p.rideDistance,rideForward:p.rideForward,rideBackward:p.rideBackward,rideTurns:p.rideTurns});
+    // Keep property order and presence identical for the authoritative and
+    // diagnostic projections; avoid per-medal conditional spread objects.
+    function coinPose(p){
+      const q={key:p.key,origin:p.origin,x:p.x,y:p.y,z:p.z,tilt:p.tilt,bank:p.bank,spin:p.spin,tone:p.tone};
+      if(p.supply)q.supply=p.supply;
+      if(p.towerBase){q.finish=p.finish;q.towerId=p.towerBase;}
+      q.vx=p.vx;q.vy=p.vy;q.vz=p.vz;q.stage=p.stage;q.support=p.support;q.stackKey=p.stackKey;q.asleep=p.asleep;
+      q.wakeCount=p.wakeCount;q.wakeReason=p.wakeReason;q.lane=p.lane;q.rideDistance=p.rideDistance;
+      q.rideForward=p.rideForward;q.rideBackward=p.rideBackward;q.rideTurns=p.rideTurns;
+      return q;
+    }
+    function inspect({diagnostics=true}={}){
+      const inventory=diagnostics?Object.fromEntries(stages.filter(k=>(k!=='shaft'||rigs.length)&&
+        (catcher||!k.startsWith('checker-'))).map(k=>[k,0])):null;
+      if(inventory)for(const p of registry.values())inventory[p.stage]++;
+      const visible=coins.map(coinPose),outlets=[];
+      const shaftKeys=[];
+      for(const p of registry.values()){
+        if(p.stage==='outlet')outlets.push(p);
+        else if(rigs.length&&p.stage==='shaft'){
+          visible.push(coinPose(p));if(diagnostics)shaftKeys.push(p.key);
+        }
+      }
       return {session,closed,tick:frame,time:frame*H,geometry:F,mechanism:{carriageZ,velocity,phase,turn,exposedDepth:carriageZ-COVER.frontZ,stripper},
-        observations:events.map(e=>({...e})),chains:forceLinks.map(e=>({...e})),contactsAudit:{...peaks,transfers},profile:{...profile,sleeping:coins.filter(p=>p.asleep).length},
+        ...(diagnostics?{observations:events.map(e=>({...e})),chains:forceLinks.map(e=>({...e})),contactsAudit:{...peaks,transfers},profile:{...profile,sleeping:coins.filter(p=>p.asleep).length}}:{}),
         ...(orbLayer?{orbs:orbLayer.inspect()}:{}),
         ...(supplyUsed?{supply:{...supplyStats,queue:pending.map(q=>({...q.meta,remaining:q.meta.pieceIds.slice(q.index)})),cancelled:cancelled.slice()}}:{}),
         ...(catcher?{checkers:holes,checkerReceipts:{...checkerSides}}:{}),
-        coins:rigs.length?coins.map(pose).concat([...registry.values()].filter(p=>p.stage==='shaft').map(pose)):coins.map(pose),
-        ...(rigs.length?{shaftKeys:[...registry.values()].filter(p=>p.stage==='shaft').map(p=>p.key),
+        coins:visible,
+        ...(rigs.length?{...(diagnostics?{shaftKeys:shaftKeys}:{}),
           towers:rigs.map(r=>({id:r.id,baseKey:r.base.key,pieceIds:[...(r.bases||[r.base]).map(p=>p.key),...r.parts.map(p=>p.key)],remaining:r.ids.size,released:r.released,phase:r.phase,audit:r.lastAudit}))}:{}),
-        lastOutlet:[...registry.values()].filter(p=>p.stage==='outlet').slice(-24).map(pose),
-        counts:{...sources,total:registry.size,active:coins.length+shaftCount,...(rigs.length?{freeBodies:coins.length,shaftCount}:{}),inventory,outlets:{...lanes},
+        lastOutlet:outlets.slice(-24).map(coinPose),
+        counts:{...sources,total:registry.size,active:coins.length+shaftCount,...(rigs.length?{freeBodies:coins.length,shaftCount}:{}),...(inventory?{inventory}:{}),outlets:{...lanes},
           ...(catcher?{checker:checkerSides.left+checkerSides.right}:{}),contacts,carriedDistance:travel}};
     }
     function drain(){return events.splice(0).map(e=>({...e}));}
@@ -30078,23 +30095,29 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         buffer[i++]=ordinal;buffer[i++]=x;buffer[i++]=y;buffer[i++]=z;
       },opts);return i/STRIDE;
     }
+    function observeState(s){
+        const u=s.up/rowTicks,next=s.lifting?s.tower.rowsBuildOrder[s.build]:null;
+        const rowPhase=s.dwell?'seating':s.lifting?'climbing':'waiting';
+        return {towerId:s.tower.towerId,count:s.tower.count,phase:s.phase,raised:s.build,layers:s.tower.rowsBuildOrder.length,
+          up:eased(u),rowClock:u,rowPhase,yaw:next?angularPosition(next,u):0,seatingTicksLeft:s.dwell,
+          x:s.x,z:s.z,receipt:s.receipt,blocked:s.blocked};
+    }
+    function inspectState(index){
+      const s=states[index];return s?observeState(s):undefined;
+    }
     function inspect(){
       const owners={magazine:0,onLift:0,accepted:0};
       const snapshot=states.map(s=>{
         const built=s.tower.rowsBuildOrder.slice(0,s.build+(s.lifting?1:0)).reduce((n,r)=>n+r.pieces.length,0);
         if(s.receipt!==null)owners.accepted+=s.tower.count;
         else {owners.onLift+=built;owners.magazine+=s.tower.count-built;}
-        const u=s.up/rowTicks,next=s.lifting?s.tower.rowsBuildOrder[s.build]:null;
-        const rowPhase=s.dwell?'seating':s.lifting?'climbing':'waiting';
-        return {towerId:s.tower.towerId,count:s.tower.count,phase:s.phase,raised:s.build,layers:s.tower.rowsBuildOrder.length,
-          up:eased(u),rowClock:u,rowPhase,yaw:next?angularPosition(next,u):0,seatingTicksLeft:s.dwell,
-          x:s.x,z:s.z,receipt:s.receipt,blocked:s.blocked};
+        return observeState(s);
       });
       return {awardId:p.awardId,tick:tickNo,total:p.total,geometry:{...B},aperture:{...aperture},owners,states:snapshot,
         lastEvent:lastEvent?{...lastEvent, ...(lastEvent.medalIds?{medalIds:[...lastEvent.medalIds]}:{})}:null};
     }
     function drain(){return events.splice(0).map(e=>({...e,...(e.medalIds?{medalIds:[...e.medalIds]}:{})}));}
-    return Object.freeze({tick,inspect,visitPoses,fillPoses,drain});
+    return Object.freeze({tick,inspect,inspectState,visitPoses,fillPoses,drain});
   }
   const api=Object.freeze({makePlan,makeRise,LIMITS});
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -30343,7 +30366,7 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
  function create({session,settings={},openingSteps=18,rowTicks=10}={}){
   if(!Core||!Rise||!Spill||!Space||!id(session)||Core.geometry.mainHalf!==HALF||Core.geometry.carriageHalf!==HALF||
     !Number.isInteger(openingSteps)||openingSteps<4||openingSteps>120)throw Error('exact same-width geometry and lift required');
-  let board,lift=null,group=null,shutter=0,closed=false,lastBuilt=0;
+  let board,lift=null,group=null,shutter=0,closed=false,lastBuilt=0,compactAfterStep=null;
   const messages=[],protectedIds=new Set(),applied=new Set(),handoff=new Map();
   const clearance=Core.geometry.liftSweep;
   let blade=null,clearAgain=0,secured=false,settleUntil=0,assistCount=0,inputsSinceAssist=0;
@@ -30378,6 +30401,7 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
   }
   board=Core.create({...settings,session,stagedTowerAdmission:true,makeTower:strataAdapter});
   function reserveRise(r){
+    compactAfterStep=null;
     if(closed||r?.session!==session)return code(false,'not-this-visit');
     if(group)return code(false,'busy');
     if(!id(r.awardId)||applied.has(r.awardId)||!Array.isArray(r.towers)||r.towers.length<1||r.towers.length>3)return code(false,'invalid-award');
@@ -30405,7 +30429,7 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
     applied.add(r.awardId);for(const p of plan.pieces)protectedIds.add(p.medalId);
     return {ok:true,status:'queued',session,awardId:r.awardId,tick:s.tick,towers};
   }
-  function planState(){return lift?.inspect().states[group?.index||0];}
+  function planState(){return lift?.inspectState(group?.index||0);}
   function mobileBlocker(s,block,active){
     if(!clearance||!['medal-occupies-space','orb-occupies-space'].includes(block.reason))return false;
     if(s.coins.some(p=>p.towerId&&Math.hypot(p.x-X,p.z-Z)<active.radius+.16&&!['lower-air','checker-air'].includes(p.stage)))return false;
@@ -30504,8 +30528,9 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
       }
     }
   }
-  function inspect(){
-    const s=board.inspect(),state=planState();
+  function inspect({diagnostics=true}={}){
+    const s=diagnostics||!compactAfterStep?board.inspect({diagnostics}):compactAfterStep,state=planState();
+    if(!diagnostics)compactAfterStep=null; // single-use, never expose a stale render observation
     const construction=group&&state&&(!group.blocked||shutter>0||group.lastRow>0)?{
       towerId:state.towerId,blocked:group.blocked,phase:state.phase==='await-receipt'?'close':shutter<1?'open':'rise',shutter,
       raised:group.lastRow,layerCount:state.layers,yaw:state.yaw??0,rowPhase:state.rowPhase,rowClock:state.rowClock,
@@ -30517,19 +30542,34 @@ else root.__JUN_TOWER_LIFT_SPACE=api;
     return {...s,liftAperture:aperture,construction,liftSafetyHold:secured,liftSweep:blade?{active:true,x:clearance.x,z:blade.z,halfWidth:clearance.halfWidth,y0:clearance.y0,y1:clearance.y1,mode:blade.mode}:null,coins:s.coins.concat(segments)};
   }
   return Object.freeze({
-    inspect,reserveRise,spawnOrb:req=>board.spawnOrb(req),spawnMedals:req=>board.spawnMedals(req),
-    tick(dt){if(closed)return 0;if(blade)advanceBlade();const elapsed=board.tick(dt);if(elapsed>1&&group)throw Error('lift requires one real physical step');
-      if(elapsed===1&&group)raise(board.inspect());return elapsed;},
+    inspect,reserveRise,spawnOrb(req){compactAfterStep=null;return board.spawnOrb(req);},
+    spawnMedals(req){compactAfterStep=null;return board.spawnMedals(req);},
+    tick(dt){
+      compactAfterStep=null;
+      if(closed)return 0;
+      if(blade)advanceBlade();
+      const elapsed=board.tick(dt);
+      if(elapsed>1&&group)throw Error('lift requires one real physical step');
+      if(elapsed===1&&group){
+        const observation=board.inspect({diagnostics:false});
+        raise(observation);
+        // A handoff registers body IDs and changes the underlying core on this
+        // same tick; validate it from a fresh inspection instead.
+        if(lastBuilt!==observation.tick)compactAfterStep=observation;
+      }
+      return elapsed;
+    },
     insert(req){
       if(secured||blade||shutter>0)return code(false,'lift-moving');
+      compactAfterStep=null;
       const e=board.insert(req);
       if(e?.ok&&assistCount>=ASSIST_LIMIT&&++inputsSinceAssist>=ASSIST_RETRY_INPUTS){
         assistCount=0;inputsSinceAssist=0;
       }
       return e;
     },
-    drain(){const a=board.drain().filter(e=>e.type!=='tower-built'||e.tick!==lastBuilt);return a.concat(messages.splice(0));},
-    close(s){if(closed||s!==session)return false;closed=true;lift=null;group=null;blade=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
+    drain(){compactAfterStep=null;const a=board.drain().filter(e=>e.type!=='tower-built'||e.tick!==lastBuilt);return a.concat(messages.splice(0));},
+    close(s){if(closed||s!==session)return false;closed=true;compactAfterStep=null;lift=null;group=null;blade=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
   });
  }
  return Object.freeze({create,core:Core,aperture:Object.freeze({...Core?.geometry?.liftAperture,x:X,z:Z})});
@@ -31565,7 +31605,8 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         return response(false,failed);
       }
       function refresh(){
-        const frame=board.inspect();
+        // The per-step authority does not need accumulated diagnostic history.
+        const frame=board.inspect({diagnostics:false});
         if(!frame||frame.session!==session||!integer(frame.tick,0,Number.MAX_SAFE_INTEGER)||
           (!Array.isArray(frame.coins)||!frame.mechanism||snapshot&&frame.tick<snapshot.tick))return abort('unrecognized-board-observation');
         snapshot=frame;
