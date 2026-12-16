@@ -1,0 +1,44 @@
+name: Compare Junsei Halows fresh produce displays in the real game
+on:
+  push:
+    branches: [dot/junsei-halows-produce-proof-48-20261216]
+    paths: [.dot-halows-produce-patch]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build exact fresh produce display experiment
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 6946b6ebbfe2ad3256f5c9d1abcc796847289805
+          cp index.html "$RUNNER_TEMP/halows-produce-before.html"
+          echo "f89a7f4235586d643166f4e8a7c188a811d8a529718bf474c72555831b38bca3  .dot-halows-produce-patch" | sha256sum --check -
+          git apply --check .dot-halows-produce-patch
+          git apply .dot-halows-produce-patch
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 0c4b3604deafa58d080b7003ad2b4bde560a01bb
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Capture the matched footage with Japanese text
+        run: |
+          set -eu
+          test -n "$(fc-list :lang=ja family)"
+          node scripts/market-price-layout.cjs
+          node scripts/dot-halows-produce-capture.cjs --base "$RUNNER_TEMP/halows-produce-before.html" --base-blob 6946b6ebbfe2ad3256f5c9d1abcc796847289805 --candidate index.html --candidate-blob 0c4b3604deafa58d080b7003ad2b4bde560a01bb --scene market --output "$RUNNER_TEMP/junsei-produce"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-halows-produce-matched
+          path: ${{ runner.temp }}/junsei-produce/
+          if-no-files-found: warn
+          retention-days: 14
