@@ -268,6 +268,16 @@
         const income=since.reduce((sum,row)=>sum+Math.max(0,row.delta),0);
         const expense=since.reduce((sum,row)=>sum-Math.min(0,row.delta),0);
         detail.append(statement([['現在の財布',money(s.walletYen)],['直近7日：入金',money(income)],['直近7日：出金',money(expense)]]));
+        if(core.mode==='free'){
+          const dawn=window.__JUN_LEDGER_READ?.latestDawn(s.rpg?.diary,s.day);
+          if(dawn){
+            const note=fact(detail,'直近の朝の内訳｜DAY '+dawn.day,'起床時に記録された内訳です。下の合計に足し直す必要はありません。');
+            const lines=el('ul','om-ledger-dawn-list');
+            lines.id='pocketLedgerDawn';
+            for(const item of dawn.items)lines.append(el('li','',item));
+            note.append(lines);
+          }
+        }
         fact(detail,'決済履歴','保存に反映された財布の増減。複数の操作が1件にまとまる場合があります。');
         detail.append(statement(journal.slice().reverse().map(row=>['DAY '+row.day+' · 残高 '+money(row.balance),
           (row.delta>=0?'+':'−')+money(Math.abs(row.delta))])));
