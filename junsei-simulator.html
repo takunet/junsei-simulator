@@ -5126,6 +5126,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 :is(.om-phone,.om-pocket-lock)[data-wallpaper="night"] .om-watch {filter:hue-rotate(20deg) brightness(.80)}
 #lifeFundsConfirmation[hidden] {display:none!important}
 
+.om-ledger-dawn-list{margin:.34rem 0 .05rem;padding-inline-start:1.18em;color:#e1f0ed;font-size:.79rem;line-height:1.47}
+.om-ledger-dawn-list li+li{margin-block-start:.25rem}
+
 .onomichi-map{
   --om-bg:#15272a;--om-quiet:#b6cacc;--om-ink:#edf7f5;--om-mint:#a4e1d0;
   width:min(100%,60rem);margin:0 auto;padding:clamp(.65rem,2.5vw,1.25rem);
@@ -40935,6 +40938,27 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
 window.__JUN_RPG.initHub();
 
+/* Read a recorded morning breakdown without fabricating or duplicating transactions. */
+(() => {
+  'use strict';
+  function latestDawn(diaries, today) {
+    if (!Array.isArray(diaries) || !Number.isSafeInteger(today) || today<1) return null;
+    for (const entry of diaries.slice(0,42)) {
+      if (typeof entry!=='string' || entry.length>1800) continue;
+      const m=entry.match(/^DAY(\d+)\s+[^\s]+\s+DAY(\d+) 朝起床 \(([^\r\n]*)\)$/u);
+      if(!m || m[1]!==m[2])continue;
+      const day=Number(m[1]);
+      if(!Number.isSafeInteger(day)||day<=1||day>today)continue;
+      const items=m[3].split(' / ').map(x=>x.trim()).filter(Boolean);
+      if(items.length&&items.length<=16&&items.every(x=>x.length<=180))return {day,items};
+    }
+    return null;
+  }
+  const area=Object.freeze({latestDawn});
+  if(typeof module==='object'&&module.exports)module.exports=area;
+  else if(typeof window==='object')window.__JUN_LEDGER_READ=area;
+})();
+
 /* Onomichi pocket guide. Presentation only: all transactions stay with their owning screens. */
 (() => {
   'use strict';
@@ -41205,6 +41229,16 @@ window.__JUN_RPG.initHub();
         const income=since.reduce((sum,row)=>sum+Math.max(0,row.delta),0);
         const expense=since.reduce((sum,row)=>sum-Math.min(0,row.delta),0);
         detail.append(statement([['現在の財布',money(s.walletYen)],['直近7日：入金',money(income)],['直近7日：出金',money(expense)]]));
+        if(core.mode==='free'){
+          const dawn=window.__JUN_LEDGER_READ?.latestDawn(s.rpg?.diary,s.day);
+          if(dawn){
+            const note=fact(detail,'直近の朝の内訳｜DAY '+dawn.day,'起床時に記録された内訳です。下の合計に足し直す必要はありません。');
+            const lines=el('ul','om-ledger-dawn-list');
+            lines.id='pocketLedgerDawn';
+            for(const item of dawn.items)lines.append(el('li','',item));
+            note.append(lines);
+          }
+        }
         fact(detail,'決済履歴','保存に反映された財布の増減。複数の操作が1件にまとまる場合があります。');
         detail.append(statement(journal.slice().reverse().map(row=>['DAY '+row.day+' · 残高 '+money(row.balance),
           (row.delta>=0?'+':'−')+money(Math.abs(row.delta))])));
