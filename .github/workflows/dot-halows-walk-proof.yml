@@ -1,0 +1,41 @@
+name: Recheck the isolated Halows pedestrian collision fix
+on:
+  push:
+    branches: [dot/junsei-halows-walk-proof-48]
+    paths: [.dot-halows-walk-proof]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 16
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 6946b6ebbfe2ad3256f5c9d1abcc796847289805
+          git worktree add --detach "$RUNNER_TEMP/exact-halows" 670c78f7927612370e8238a85794f138543e6f13
+          git -C "$RUNNER_TEMP/exact-halows" apply --check "$GITHUB_WORKSPACE/.dot-halows-walk-proof"
+          git -C "$RUNNER_TEMP/exact-halows" apply "$GITHUB_WORKSPACE/.dot-halows-walk-proof"
+          node scripts/dot-halows-sweep-proof.cjs "$RUNNER_TEMP/exact-halows"
+          (cd "$RUNNER_TEMP/exact-halows"; node src/build.js; node scripts/verify.js; test "$(git hash-object index.html)" = 738ae3b48347d2d452a20907d677df40cd3316f9; cmp index.html junsei-simulator.html)
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node scripts/dot-halows-walk-hosted.cjs --html "$RUNNER_TEMP/exact-halows/index.html" --sizes ${{ matrix.width }} --output "$RUNNER_TEMP/halows-walk"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-halows-walk-${{ matrix.width }}
+          path: ${{ runner.temp }}/halows-walk/
+          if-no-files-found: warn
+          retention-days: 14
