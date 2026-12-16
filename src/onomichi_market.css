@@ -75,8 +75,12 @@
 .jun-market-panel h3 small {color:#36674f;font-size:.73em;margin-right:.26rem}
 .jun-market-panel p {color:#435750;font-size:.82rem}
 .jun-market-food {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.38rem}
-.jun-market-food button {justify-content:space-between;text-align:left;gap:.32rem}
-.jun-market-food strong {color:#8b442e}
+.jun-market-food button {
+  display:grid;grid-template-columns:minmax(0,1fr) max-content;text-align:left;
+  gap:.28rem;padding-inline:.48rem
+}
+.jun-market-food button>span {min-width:0}
+.jun-market-food strong {color:#8b442e;white-space:nowrap;overflow-wrap:normal}
 .jun-market-food small,.jun-market-panel-actions small {margin-top:.20rem;opacity:.87}
 .jun-market-panel-actions,.jun-market-footer {display:flex;gap:.38rem;flex-wrap:wrap}
 .jun-market-panel-actions button {display:block}
@@ -96,6 +100,7 @@
   .jun-market-panel-actions button {flex:1}
 }
 @media (max-width:355px) {
+  .jun-market-food {grid-template-columns:minmax(0,1fr)}
   .jun-market-nav button {min-width:44px}
   .jun-market-nav {gap:.14rem;justify-content:center}
   .jun-market-pad,.jun-market-turn {gap:0}

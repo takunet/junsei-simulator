@@ -331,3 +331,31 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright@1.62.1
       - run: npx playwright install --with-deps chromium
       - run: node scripts/onomichi-town-clock-entry.cjs
+
+  halows-price-layout:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node src/build.js
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify prices on ordinary mobile routes and take matching screenshots
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin c36e5f75921fb6bbe43d0e11488d3f9bab48190a
+          before="$RUNNER_TEMP/halows-before.html"
+          git show c36e5f75921fb6bbe43d0e11488d3f9bab48190a:index.html > "$before"
+          test "$(git hash-object "$before")" = 4774e72ca9181746bad8810c12e901c4a1d43b4a
+          MARKET_PRICE_BEFORE="$before" MARKET_PRICE_SHOTS="$RUNNER_TEMP/halows-price-shots" node scripts/market-price-layout.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: halows-produce-layout-before-after
+          path: ${{ runner.temp }}/halows-price-shots/
+          retention-days: 14
+          if-no-files-found: warn
