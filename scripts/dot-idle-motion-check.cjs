@@ -107,15 +107,28 @@ function observeIdleMesh() {
 
   return new Promise((resolve,reject)=>{
     const walker=window.__JUN_WALKER, liveDraw=walker.draw, samples=[];
-    let t0=null, valid=false;
+    let t0=null, tend=null, valid=false, drawCalls=0, standingCalls=0;
+    const wallStart=performance.now();
     const stop=()=>{clearTimeout(timeout);walker.draw=liveDraw;};
-    const timeout=setTimeout(()=>{stop();reject(Error('need 15.5 s of active standing frames'));},44000);
+    function diagnostics() {
+      const wallSec=(performance.now()-wallStart)/1000;
+      return {wallSec, townSec:t0===null||tend===null?null:tend-t0,drawCalls,standingCalls,
+        frames:samples.length, visibility:document.visibilityState,
+        townWebgl:document.getElementById('town3dCanvas')?.dataset.townWebgl??null};
+    }
+    // state.time caps deltas at .05 s per rendered frame. Preserve identical
+    // 15.5 s / waveform criteria on a slow software renderer; only give it
+    // more wall time. 150 s still fails rather than inferring missing frames.
+    const timeout=setTimeout(()=>{
+      stop();reject(Error('need 15.5 s of active standing frames '+JSON.stringify(diagnostics())));
+    },150000);
     walker.draw=function(buffer,state,mode){
       const start=buffer.length;
       const returned=liveDraw.call(this,buffer,state,mode);
       try{
+        if(mode==='town')drawCalls++;
         if(mode!=='town'||state.walking||state.sprinting||state.onArrive)return returned;
-        t0??=state.time;
+        standingCalls++;tend=state.time;t0??=state.time;
         if(state.time-t0<1.5)return returned; // stop blend is not steady standing
         if(buffer.length-start!==80580)throw Error('Expected exact face V1 + stock hoodie mesh topology');
         const [torso,hipL,footL,shoulderL,hipR,footR,shoulderR]=spec.map(row=>landmark(buffer,start,row,!valid));
@@ -135,7 +148,7 @@ function observeIdleMesh() {
           const weights=samples.map(q=>q.weight), breaths=samples.map(q=>q.breath);
           const fitMetric=(tone,key)=>fit(tone,samples.map(q=>q[key]));
           const displacement=key=>Math.max(...samples.map(q=>length(subtract(q[key],initial[key]))));
-          resolve({frames:samples.length,duration:t-initial.t,firstAt:initial.t,
+          resolve({frames:samples.length,duration:t-initial.t,firstAt:initial.t,diagnostics:diagnostics(),
             motion:{hipX:fitMetric(weights,'hipX'),chestY:fitMetric(breaths,'chestY'),
               chestZ:fitMetric(breaths,'chestZ'),shoulderRoll:fitMetric(weights,'shoulderRoll')},
             feet:{left:displacement('footL'),right:displacement('footR')},root:displacement('root'),
