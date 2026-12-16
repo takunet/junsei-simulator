@@ -1,0 +1,57 @@
+name: Exercise Junsei idle breathing with and without reduced motion
+on:
+  push:
+    branches: [dot/junsei-avatar-idle-proof-20261216]
+    paths: [.dot-idle-ab.patch]
+permissions:
+  contents: read
+jobs:
+  idle:
+    strategy:
+      fail-fast: false
+      matrix:
+        motion: [normal, reduced]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build exact face and idle candidates
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4774e72ca9181746bad8810c12e901c4a1d43b4a
+          sha256sum -c .dot-face-ab
+          git apply --check .dot-original-hood.patch
+          git apply .dot-original-hood.patch
+          git apply --check .dot-face-candidate.patch
+          git apply .dot-face-candidate.patch
+          node src/build.js
+          test "$(git hash-object index.html)" = 0c6e47d5530baf7c57be8877dfbcd8208bb320a3
+          cp index.html "$RUNNER_TEMP/junsei-idle-before.html"
+          echo "1ae64fb50e14b18a45d79af25da32b37b23fd7f7df5f4c77f0c6e384b3e47308  .dot-idle-ab.patch" | sha256sum -c -
+          git apply --check .dot-idle-ab.patch
+          git apply .dot-idle-ab.patch
+          node scripts/avatar-mesh.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 14eb5aea2a3bb14c92d6b264a8c39983873a229a
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Observe actual game idle under the chosen motion preference
+        env:
+          MODE: ${{ matrix.motion }}
+        run: |
+          set -eu
+          if [ "$MODE" = reduced ]; then set -- --reduced; else set --; fi
+          node scripts/dot-idle-motion-check.cjs --base "$RUNNER_TEMP/junsei-idle-before.html" --base-blob 0c6e47d5530baf7c57be8877dfbcd8208bb320a3 --candidate index.html --candidate-blob 14eb5aea2a3bb14c92d6b264a8c39983873a229a --output "$RUNNER_TEMP/junsei-motion" "$@"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-real-idle-${{ matrix.motion }}
+          path: ${{ runner.temp }}/junsei-motion/
+          if-no-files-found: warn
+          retention-days: 14

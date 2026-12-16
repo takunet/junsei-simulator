@@ -1,0 +1,130 @@
+diff --git a/src/onomichi_apartment.js b/src/onomichi_apartment.js
+index 623c22a..37632c8 100644
+--- a/src/onomichi_apartment.js
++++ b/src/onomichi_apartment.js
+@@ -1266,7 +1266,7 @@
+       heading:saved.heading??.93,yaw:saved.yaw??startYaw,pitch:saved.pitch??.90,zoom:saved.zoom??1,
+       cut:saved.cut??true,lamp:saved.lamp??null,windowOpen:saved.windowOpen??false,
+       picked:points.find(q=>q.id===saved.picked)||null,view:false,path:[],phase:0};
+-    let view,w=1,h=1,last=0,lastDraw=-100, nowTime=0,dirty=true,walking=false,visible=true;
++    let view,w=1,h=1,last=0,lastDraw=-100, nowTime=0,lastWalkAt=0,dirty=true,walking=false,visible=true;
+     const pressed=new Set(),pointers=new Map();
+     const ordered=points.map(spot=>{
+       const b=document.createElement('button');
+@@ -1503,7 +1503,7 @@
+         else if(!home&&!preview&&!walking&&state.picked?.id==='table'&&walker?.drawPosed&&abs(state.z-.955)<.16)
+           walker.drawPosed(avatar,s.avatar,{x,z,yaw:heading,scale:.86,time,action:'sit'});
+         else if(walker?.drawPosed)
+-          walker.drawPosed(avatar,s.avatar,{x,z,y:!home&&z>3.34?-.075:.009,yaw:heading,scale:.87,time:walking?state.phase:time,action:walking?'walk':'idle'});
++          walker.drawPosed(avatar,s.avatar,{x,z,y:!home&&z>3.34?-.075:.009,yaw:heading,scale:.87,time:walking?state.phase:time,action:walking?'walk':'idle',idleAge:preview||chill?0:t-lastWalkAt});
+         else {
+           const old=state.oldAvatar || (state.oldAvatar={});
+           Object.assign(old,{junX:x,junZ:z,heading,time,walkPhase:state.phase,walking});
+@@ -1534,6 +1534,7 @@
+       const dt=last?min(.05,(mark-last)/1000):0;last=mark;
+       nowTime+=dt;
+       const moved=advance(dt);
++      if(moved)lastWalkAt=nowTime;
+       if(moved||dirty||(!useFast.matches&&scene().settings?.flashLevel!=='mild')) {
+         draw(nowTime);lastDraw=mark;dirty=false;
+       }
+diff --git a/src/onomichi_avatar.js b/src/onomichi_avatar.js
+index b8e32d8..1a30908 100644
+--- a/src/onomichi_avatar.js
++++ b/src/onomichi_avatar.js
+@@ -463,13 +463,30 @@
+   shape(bowl,[.18,.34,.36],[[-.053,0,0],[-.051,.056,.054],[-.031,.086,.08],[0,.109,.101],[.014,.11,.102]],14);
+   shape(bowl,[.92,.781,.56],[[.01,.102,.093],[.021,.088,.068],[.029,0,0]],14);
+ 
+-  function pose(buf,rig,x,z,yaw,phase,stride,breath,scale,{portrait=false, action='idle',floor=.095,time=0,run=0,npc=false,castShadow=false,ride=null}={}) {
++  // Render-only standing motion. A relaxed breath (~3.7 s) and slower
++  // weight transfer are independent, so the entire actor does not bob as one.
++  function standingMotion(time,age) {
++    if(!Number.isFinite(age)||age<=0)return null;
++    const t=min(1,age/.85), blend=t*t*(3-2*t);
++    return {
++      blend,
++      breath:blend*(.86*sin(1.70*time)+.14*sin(3.40*time)),
++      weight:blend*(.77*sin(.59*time)+.23*sin(.31*time))
++    };
++  }
++  function pose(buf,rig,x,z,yaw,phase,stride,breath,scale,{portrait=false, action='idle',floor=.095,time=0,run=0,npc=false,castShadow=false,ride=null,standing=null}={}) {
+     const cy=cos(yaw),sy=sin(yaw);
+     const sit=action==='sit'||action==='food'||action==='phone', lie=action==='rest';
+     const swing=sin(phase*2*PI)*stride;
+-    const shift=.022*swing+(sit||lie ? 0 : .013*(1-stride));
+-    const hip=sit?.497:.955-stride*(.028+.061*run+.019*cos(phase*4*PI));
++    const balance=standing?.weight||0, inhale=standing?.breath||0;
++    // Shift the pelvis over one planted foot. Counter-rotate the trunk and
++    // head while the existing leg solver still reaches the same floor points.
++    const shift=.022*swing+(sit||lie ? 0 : .013*(1-stride))+.024*balance;
++    const hip=sit?.497:.955-stride*(.028+.061*run+.019*cos(phase*4*PI))-.005*balance*balance;
+     const lean=sit?.12:.012+stride*(.047+.097*run);
++    const chestRoll=.044*balance, chestTwist=-.018*balance;
++    const chestRise=.008*inhale, chestDepth=.006*inhale;
++    const legacyBreath=breath*(1-(standing?.blend||0));
+     const part=(mesh,dx,y,dz,tilt=0,turn=0,roll=0)=>{
+       const yy=lie?.249+dz:y, zz=lie?.94-y:dz;
+       place(buf,mesh,yaw+turn,tilt,x+(dx*cy+zz*sy)*scale,floor+yy*scale,
+@@ -507,9 +524,11 @@
+       // Feather the apparent contact on the ground; no moving ellipse in interiors.
+       part(shadow,.013,.006,.006);
+     }
+-    part(rig.torso,shift,hip+breath*.23,0,lean,swing*.11,swing*.034);
+-    part(rig.head,shift+.006,hip+.741+breath,lean*.41,
+-      (portrait?.005:-.154)+(action==='phone'?.31:action==='food'?.16:0)+.029*swing,swing*.06,-swing*.025);
++    part(rig.torso,shift,hip+legacyBreath*.23+chestRise,chestDepth,lean+.023*inhale,
++      swing*.11+chestTwist,swing*.034+chestRoll);
++    part(rig.head,shift+.006-.014*balance,hip+.741+legacyBreath+.0035*inhale,lean*.41+.003*inhale,
++      (portrait?.005:-.154)+(action==='phone'?.31:action==='food'?.16:0)+.029*swing-.008*inhale,
++      swing*.06+.010*balance,-swing*.025-.019*balance);
+     for(const l of rig.limbs) {
+       const s=l.side, q=(phase+(s===1?.5:0))%1;
+       const range=(.65+.31*run)*stride;
+@@ -526,7 +545,8 @@
+       bone(l.shin,knee,ankle);
+       // Laces/sole track the planted ankle; toe-up at landing, toe-down at release.
+       part(l.foot,...ankle,rock,s*.071);
+-      const shoulder=[s*.242+shift,hip+.411,lean*.37];
++      const shoulder=[s*.242+shift-.411*chestRoll,hip+.411+chestRise+s*.242*chestRoll,
++        lean*.37+chestDepth+.009*inhale-s*.242*chestTwist];
+       const task=action==='phone'&&s===1 || action==='food'&&s===1;
+       const grasp=sit&&task ? (action==='phone'
+         ? [.091,hip+.215,.295] : [.071,hip+.273+.015*sin(time*2.1),.371])
+@@ -581,14 +601,18 @@
+     g.stride=reset?0:g.stride+((calm?want*.43:want)-g.stride)*blend;
+     const run=state.sprinting?1:0;
+     g.run=reset?0:g.run+(run-g.run)*blend;
+-    const turn=heading-g.yaw;
+-    g.yaw=reset?heading:g.yaw+Math.atan2(sin(turn),cos(turn))*(1-Math.exp(-18*dt));
++    const turn=heading-g.yaw, turnRad=Math.atan2(sin(turn),cos(turn));
++    g.yaw=reset?heading:g.yaw+turnRad*(1-Math.exp(-18*dt));
+     if(reset)g.phase=0;
+     // Preserve the traversal speed of the game. The travel-driven walk caps
+     // cadence at a readable pace even during the legacy rapid town movement.
+     if(g.stride>.015)g.phase=(g.phase+min(travel/(1.1+.55*g.run),dt*(1.88+.71*g.run))*(calm?.79:1))%1;
+     const breath=calm||g.stride>.045 ? 0 : .007*sin(time*2.3);
+-    pose(buf,current,x,z,g.yaw,g.phase,g.stride,breath,1,{run:g.run,castShadow:true});
++    const settled=mode==='town'&&!calm&&!reset&&!state.walking&&!state.sprinting&&
++      g.stride<.012&&g.run<.02&&travel<.0001&&Math.abs(turnRad)<.025;
++    g.idleSince=settled?(g.idleSince??time):null;
++    const standing=settled?standingMotion(time,time-g.idleSince):null;
++    pose(buf,current,x,z,g.yaw,g.phase,g.stride,breath,1,{run:g.run,castShadow:true,standing});
+     if(mode!=='title')place(buf,pointer,.5+time*(calm?0:.68),0,
+       x,2.265+(calm?0:.027*sin(time*3.38)),z,.82);
+     g.x=x;g.z=z;g.time=time;
+@@ -603,11 +627,12 @@
+   }
+   // Explicit, render-only actions for indoor scenes and previews. Coordinates
+   // are floor-relative; caller provides floors/furniture and timing.
+-  function drawPosed(buf,look,{x=0,y=0,z=0,yaw=0,scale=1,time=0,action='idle',mood='normal',ride=null}={}) {
++  function drawPosed(buf,look,{x=0,y=0,z=0,yaw=0,scale=1,time=0,action='idle',mood='normal',ride=null,idleAge=0}={}) {
+     const moving=action==='walk'||action==='run', calm=mild(), run=action==='run'?1:0;
+     const phase=((time*(run?2.33:1.71))%1+1)%1;
+     pose(buf,wardrobe(look,mood),x,z,yaw,phase,moving?(calm?.42:.92):0,calm?0:.006*sin(time*2.3),scale,
+-      {floor:y,time:calm?0:time,run,action,ride});
++      {floor:y,time:calm?0:time,run,action,ride,
++        standing:!calm&&action==='idle'?standingMotion(time,idleAge):null});
+   }
+ 
+   // Render the *same* outfit in the studio, even without a spare WebGL context.
