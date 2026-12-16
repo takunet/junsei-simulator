@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>潮鋼タワー｜独立試作</title>
+<style>/*INJECT_CSS*/</style>
+</head>
+<body>
+<main class="cab">
+<header class="mast">
+  <div><p class="kicker">潮鋼（しおがね）／ 操作試作</p><h1>潮鋼タワー</h1></div>
+  <button type="button" id="motion" aria-pressed="false">演出軽減</button>
+</header>
+<section id="lobby" class="card" aria-label="試作の入口">
+  <h2 id="lobbyHeading" tabindex="-1">港の積み荷を送り出す</h2>
+  <p>オーブ3個からサテライトへ。塔を組み、押し板で中央の受け皿を狙います。</p>
+  <p class="note">仮の動作図と試作枚数です。実機の物理・確率・音・既存メダル・財布・セーブにはつながりません。</p>
+  <p id="exitReceipt" role="status" hidden></p>
+  <button type="button" id="start" class="primary">試作台を開く</button>
+</section>
+<section id="floor" hidden aria-label="潮鋼タワー試作台">
+  <div class="toolbar"><span id="livePhase">棚</span><div><button type="button" id="back">戻る</button> <button type="button" id="exit">退出</button></div></div>
+  <div class="layout">
+    <section class="card scene">
+      <h2 id="sceneHeading" tabindex="-1">投入と積み上げ</h2>
+      <p class="note" id="adapterHint">簡略表示 · 物理・金属の描画は別工程</p>
+      <div id="surface" aria-label="仮の盤面。指で横方向の狙いを調整" data-aim="center" data-cue="idle">
+        <div class="rails" aria-hidden="true"><span>左</span><span>中央</span><span>右</span></div>
+        <div id="aimMark" aria-hidden="true"></div>
+        <div id="towerMarks" aria-hidden="true"></div>
+        <div class="plank" aria-hidden="true">押し板</div>
+        <div class="ports" aria-hidden="true"><span>左回収</span><span>中央受け皿</span><span>右回収</span></div>
+      </div>
+      <div id="aimChoices" class="choices" role="radiogroup" aria-label="投入方向">
+        <button type="button" id="aimLeft" role="radio" aria-checked="false" data-aim="left">左</button>
+        <button type="button" id="aimCenter" role="radio" aria-checked="true" data-aim="center">中央</button>
+        <button type="button" id="aimRight" role="radio" aria-checked="false" data-aim="right">右</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="insert" class="primary">メダルを投入</button>
+        <button type="button" id="beginSatellite" class="primary" hidden>サテライトを始める</button>
+        <button type="button" id="reroute" hidden>別航路へ戻る</button>
+        <button type="button" id="build" class="primary" hidden>積み上げる</button>
+      </div>
+      <p id="message" role="status" aria-atomic="true"></p>
+    </section>
+    <aside class="card instruments" aria-label="試作台の枚数">
+      <h2>回収計</h2>
+      <dl class="instruments-grid">
+        <div><dt>オーブ</dt><dd id="orbs">0 / 3</dd></div>
+        <div><dt>塔／盤面</dt><dd><output id="fieldCount">0</output><small> 枚</small></dd></div>
+        <div class="tray"><dt>中央受け皿</dt><dd><output id="trayCount">0</output><small> 枚</small></dd></div>
+        <div><dt>左回収</dt><dd><output id="leftCount">0</output><small> 枚</small></dd></div>
+        <div><dt>右回収</dt><dd><output id="rightCount">0</output><small> 枚</small></dd></div>
+      </dl>
+      <p class="note">左右は中央に加算しません。未回収 <output id="unassigned">0</output> 枚</p>
+      <details><summary>検証情報</summary>
+        <p>各通過を一度だけ計上。重複通知を無視した回数：<output id="duplicates">0</output></p>
+        <ol id="eventTrail"></ol>
+      </details>
+    </aside>
+  </div>
+</section>
+<noscript>この試作にはJavaScriptが必要です。</noscript>
+</main>
+<script>/*INJECT_RUNTIME*/</script>
+</body>
+</html>

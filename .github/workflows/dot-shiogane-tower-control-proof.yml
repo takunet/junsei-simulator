@@ -1,0 +1,36 @@
+name: Run the separate Shiogane tower control and counter prototype
+on:
+  push:
+    branches: [dot/junsei-shiogane-tower-controls-proof-20261216]
+    paths: [.dot-shiogane-tower-controls]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        width: [390, 1365]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          cd docs/visual-overhaul/shiogane-tower/controls-prototype
+          node scripted-adapter.test.cjs
+          node assemble.cjs
+          echo 'd9b05a7db6d55111a4e1ae29e9d74a91043b17283d857ac8be9ee7e3830235ac  index.html' | sha256sum -c -
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: TOWER_WIDTH=${{ matrix.width }} TOWER_SHOTS="$RUNNER_TEMP/shiogane-tower-controls" node docs/visual-overhaul/shiogane-tower/controls-prototype/canary-entry.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-shiogane-tower-controls-${{ matrix.width }}
+          path: ${{ runner.temp }}/shiogane-tower-controls/
+          if-no-files-found: warn
+          retention-days: 14

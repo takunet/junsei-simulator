@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>潮鋼タワー｜独立試作</title>
+<style>:root{font-family:system-ui,"Hiragino Sans",Meiryo,sans-serif;background:#10191f;color:#edf2e9}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+.cab{width:min(100%,1060px);margin:auto;padding:clamp(12px,2.7vw,30px) max(clamp(12px,2.7vw,30px),env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom))}
+.kicker{color:#b2c4c6;font-size:.73rem;font-weight:750;letter-spacing:.12em;margin:0 0 .35rem}
+h1,h2{margin:0;line-height:1.2}
+h1{font-size:clamp(1.6rem,4vw,2.45rem)}
+h2{font-size:1.16rem}
+.mast,.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:.8rem}
+button{appearance:none;box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid #658189;border-radius:7px;padding:.54rem .65rem;background:#20343d;color:#edf2e9;font:inherit;font-size:.87rem;font-weight:720;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#b0cfce}
+button:focus-visible,summary:focus-visible{outline:2px solid #ffc785;outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:#bbe6d6;color:#0e3231;border-color:#bbe6d6}
+#motion[aria-pressed=true],button[aria-checked=true]{border-color:#ffcf99;background:#544331;color:#fff1d5}
+.card{border:1px solid #3d5662;background:#192831;border-radius:11px;padding:clamp(11px,2vw,19px);min-width:0}
+#lobby{max-width:670px}
+.note{color:#c4d1d0;font-size:.8rem;line-height:1.45;margin:.4rem 0 .7rem}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(233px,31%);gap:12px}
+#livePhase{font-weight:800;color:#f4ce9c}
+#surface{position:relative;min-height:212px;overflow:hidden;background:#1c3642;border:1px solid #52727c;border-radius:8px;touch-action:none;user-select:none}
+#surface::before{content:"";position:absolute;inset:30px 10px 47px;background:repeating-linear-gradient(90deg,transparent 0 15px,#375361 15px 16px),repeating-linear-gradient(0deg,transparent 0 16px,#375361 16px 17px);opacity:.43}
+.rails,.ports{position:absolute;left:0;right:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:3px;pointer-events:none}
+.rails{top:7px;color:#e0ebe4;font-size:.75rem}
+.ports{bottom:7px;padding:0 6px}
+.ports span{padding:5px 2px;border:1px solid #63818a;border-radius:4px;background:#243e48;font-size:.72rem}
+.ports span:nth-child(2){background:#224a43;border-color:#9bd1c2;color:#cbeee3}
+#aimMark{position:absolute;width:14px;height:14px;top:29px;left:50%;transform:translateX(-50%);border:2px solid #251d15;border-radius:50%;background:#f9ba76;box-shadow:0 0 0 1px #ffda98;pointer-events:none}
+#towerMarks{position:absolute;display:flex;left:12px;right:12px;bottom:76px;justify-content:space-evenly;gap:4px;pointer-events:none}
+.tower-mark{border:1px solid #688990;border-radius:6px;padding:6px;background:#243a43;color:#e5e3cf;text-align:center;font-size:.76rem;min-width:40px;overflow-wrap:anywhere}
+.tower-mark img{max-width:100%}
+.tower-mark.falling{border-style:dashed}
+.plank{position:absolute;left:9%;right:9%;bottom:42px;border:1px solid #9a8061;border-radius:5px;background:#554631;color:#f2d9b2;text-align:center;font-size:.74rem;padding:3px;pointer-events:none;transition:transform 170ms ease}
+#surface[data-cue=push] .plank,#surface[data-cue=crash] .plank{transform:translateY(6px)}
+.choices,.actions{display:flex;gap:6px;margin-top:9px}
+.choices>*{flex:1;min-width:0}
+.actions .primary{flex:1}
+#message{min-height:1.5em;margin:.7rem 0 0;color:#f4e7d0;font-size:.86rem}
+.instruments-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:.8rem 0}
+.instruments-grid>div{background:#213740;padding:8px;border:1px solid #405a63;border-radius:6px;min-width:0}
+.instruments-grid .tray{grid-column:1/-1;background:#274038;border-color:#5e927e}
+.instruments-grid dt{font-size:.77rem;color:#c2d5d3}
+.instruments-grid dd{margin:0;font-weight:790;font-variant-numeric:tabular-nums;font-size:1.54rem}
+.instruments-grid small{font-size:.72rem}
+summary{cursor:pointer;min-height:44px;padding:10px 0;color:#bddbda}
+#eventTrail{font-size:.72rem;padding-inline-start:20px}
+[data-reduced=true] *,[data-reduced=true] *::after,[data-reduced=true] *::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+[data-reduced=true] #surface[data-cue] .plank{transform:none}
+@media(max-width:610px){.layout{grid-template-columns:minmax(0,1fr);gap:8px}#surface{min-height:176px}}
+</style>
+</head>
+<body>
+<main class="cab">
+<header class="mast">
+  <div><p class="kicker">潮鋼（しおがね）／ 操作試作</p><h1>潮鋼タワー</h1></div>
+  <button type="button" id="motion" aria-pressed="false">演出軽減</button>
+</header>
+<section id="lobby" class="card" aria-label="試作の入口">
+  <h2 id="lobbyHeading" tabindex="-1">港の積み荷を送り出す</h2>
+  <p>オーブ3個からサテライトへ。塔を組み、押し板で中央の受け皿を狙います。</p>
+  <p class="note">仮の動作図と試作枚数です。実機の物理・確率・音・既存メダル・財布・セーブにはつながりません。</p>
+  <p id="exitReceipt" role="status" hidden></p>
+  <button type="button" id="start" class="primary">試作台を開く</button>
+</section>
+<section id="floor" hidden aria-label="潮鋼タワー試作台">
+  <div class="toolbar"><span id="livePhase">棚</span><div><button type="button" id="back">戻る</button> <button type="button" id="exit">退出</button></div></div>
+  <div class="layout">
+    <section class="card scene">
+      <h2 id="sceneHeading" tabindex="-1">投入と積み上げ</h2>
+      <p class="note" id="adapterHint">簡略表示 · 物理・金属の描画は別工程</p>
+      <div id="surface" aria-label="仮の盤面。指で横方向の狙いを調整" data-aim="center" data-cue="idle">
+        <div class="rails" aria-hidden="true"><span>左</span><span>中央</span><span>右</span></div>
+        <div id="aimMark" aria-hidden="true"></div>
+        <div id="towerMarks" aria-hidden="true"></div>
+        <div class="plank" aria-hidden="true">押し板</div>
+        <div class="ports" aria-hidden="true"><span>左回収</span><span>中央受け皿</span><span>右回収</span></div>
+      </div>
+      <div id="aimChoices" class="choices" role="radiogroup" aria-label="投入方向">
+        <button type="button" id="aimLeft" role="radio" aria-checked="false" data-aim="left">左</button>
+        <button type="button" id="aimCenter" role="radio" aria-checked="true" data-aim="center">中央</button>
+        <button type="button" id="aimRight" role="radio" aria-checked="false" data-aim="right">右</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="insert" class="primary">メダルを投入</button>
+        <button type="button" id="beginSatellite" class="primary" hidden>サテライトを始める</button>
+        <button type="button" id="reroute" hidden>別航路へ戻る</button>
+        <button type="button" id="build" class="primary" hidden>積み上げる</button>
+      </div>
+      <p id="message" role="status" aria-atomic="true"></p>
+    </section>
+    <aside class="card instruments" aria-label="試作台の枚数">
+      <h2>回収計</h2>
+      <dl class="instruments-grid">
+        <div><dt>オーブ</dt><dd id="orbs">0 / 3</dd></div>
+        <div><dt>塔／盤面</dt><dd><output id="fieldCount">0</output><small> 枚</small></dd></div>
+        <div class="tray"><dt>中央受け皿</dt><dd><output id="trayCount">0</output><small> 枚</small></dd></div>
+        <div><dt>左回収</dt><dd><output id="leftCount">0</output><small> 枚</small></dd></div>
+        <div><dt>右回収</dt><dd><output id="rightCount">0</output><small> 枚</small></dd></div>
+      </dl>
+      <p class="note">左右は中央に加算しません。未回収 <output id="unassigned">0</output> 枚</p>
+      <details><summary>検証情報</summary>
+        <p>各通過を一度だけ計上。重複通知を無視した回数：<output id="duplicates">0</output></p>
+        <ol id="eventTrail"></ol>
+      </details>
+    </aside>
+  </div>
+</section>
+<noscript>この試作にはJavaScriptが必要です。</noscript>
+</main>
+<script>(() => { const module={exports:{}};
+'use strict';
+// Isolated mechanics prototype for the virtual medal arcade. No wallet, store,
+// RNG, real payment or game save access. The view provides qualified events.
+const MAX_TOWERS = 4;
+const MAX_ROUNDS = 5;
+const acceptedEvents = new Set(['orbCaptured','satelliteSettled','cradleSettled','sweep','groupCrossed','leave']);
+const integer = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
+function makeSession() {
+  return {phase:'field', orbs:0, rounds:0, cueLayers:0, towers:[], nextTower:1,
+    seen:[], fieldStock:0, tray:0, returned:0, house:0};
+}
+function transition(s, event) {
+  const reject = code => ({state:s, code});
+  const next = (state, code = 'ok') => ({state, code});
+  if (!event || typeof event !== 'object' || !acceptedEvents.has(event.kind)) return reject('unknown');
+  if (s.phase === 'closed') return reject('closed');
+  if (event.kind === 'leave') {
+    return next({...s,phase:'closed', house:s.house+s.fieldStock, fieldStock:0,
+      towers:s.towers.map(t => ({...t, stock:0, phase:'cleared'}))});
+  }
+  if (typeof event.key!=='string' || !/^[A-Za-z0-9:-]{1,64}$/.test(event.key)) return reject('invalid-key');
+  if (s.seen.includes(event.key)) return reject('duplicate');
+  // Safety cap for a single isolated run; never silently evict an event ID.
+  if (s.seen.length >= 8192) return reject('session-limit');
+  const accept = state => next({...state,seen:s.seen.concat(event.key)});
+  if (event.kind==='orbCaptured') {
+    if (s.phase!=='field') return reject('not-field');
+    const orbs=s.orbs+1;
+    return accept({...s,orbs,phase:orbs===3?'satellite':'field'});
+  }
+  if (event.kind==='satelliteSettled') {
+    if (s.phase!=='satellite' || !['build','reroute'].includes(event.outcome)) return reject('not-satellite');
+    if (event.outcome==='reroute') return accept({...s,orbs:0,phase:'field'});
+    if (s.towers.filter(t=>t.stock>0).length>=MAX_TOWERS) return reject('all-bays-full');
+    return accept({...s,orbs:0,phase:'cradle',rounds:0,cueLayers:0});
+  }
+  if(event.kind==='cradleSettled') {
+    if (s.phase!=='cradle' || !integer(event.visualLayers,0,32) ||
+        !integer(event.mockPieces,0,64) ||
+        (typeof event.finish!=='boolean')) return reject('not-cradle');
+    // Hypothetical values here are meant for art/acceptance rehearsals only.
+    const base=s.towers.find(t=>t.id===s.nextTower);
+    const tower=base||{id:s.nextTower, phase:'building', stock:0, layers:0, seenGroups:[]};
+    const updated={...tower,stock:tower.stock+event.mockPieces,layers:tower.layers+event.visualLayers};
+    const rounds=s.rounds+1, end=event.finish || rounds>=MAX_ROUNDS;
+    updated.phase=end ? (updated.stock>0?'standing':'cleared') : 'building';
+    const towers=s.towers.filter(t=>t.id!==updated.id).concat(updated);
+    return accept({...s,phase:end?'field':'cradle', rounds,cueLayers:updated.layers,
+      nextTower:s.nextTower+(end?1:0),towers,fieldStock:s.fieldStock+event.mockPieces,
+      returned:s.returned+event.mockPieces});
+  }
+  const t=s.towers.find(t=>t.id===event.tower);
+  if (!t) return reject('not-tower');
+  const replace=(updated,changed={})=>accept({...s,...changed,towers:s.towers.map(t=>t.id===updated.id?updated:t)});
+  if (event.kind==='sweep') {
+    if (t.phase!=='standing' || event.support!=='over-edge') return reject('still-supported');
+    // A sweep changes simulation phase. It does NOT award anything.
+    return replace({...t,phase:'falling'});
+  }
+  if (event.kind==='groupCrossed') {
+    if (t.phase!=='falling' || !integer(event.pieces,1,t.stock) ||
+        !['tray','side'].includes(event.lane)) return reject('not-crossed');
+    if (!integer(event.group,0,4095) || t.seenGroups.includes(event.group)) return reject('group-duplicate');
+    const stock=t.stock-event.pieces;
+    return replace({...t,stock,phase:stock?'falling':'cleared',seenGroups:t.seenGroups.concat(event.group)},
+      {fieldStock:s.fieldStock-event.pieces,tray:s.tray+(event.lane==='tray'?event.pieces:0),
+       house:s.house+(event.lane==='side'?event.pieces:0)});
+  }
+  return reject('unknown');
+}
+module.exports={makeSession,transition,MAX_TOWERS,MAX_ROUNDS};
+
+globalThis.__JUN_TOWER_CANARY_LOOP=Object.freeze(module.exports); })();
+/* Demonstration only: qualified, deterministic event script. It is not a
+   renderer, a physical simulation, an odds table or an economy source. */
+((root)=>{
+  'use strict';
+  function createScriptedAdapter(){
+    return {async act(command,scope){
+      const {state,aim,key}=command;
+      const emit=(kind,suffix,fields={})=>scope.emit({kind,key:key+':'+suffix,...fields});
+      if(command.kind==='insert'){
+        const standing=state.towers.find(x=>x.phase==='standing');
+        if(!standing){
+          scope.cue('orb','台の手前でオーブを確認中。');
+          if(!await scope.wait(135))return;
+          return emit('orbCaptured','orb');
+        }
+        scope.cue('push','押し板が塔の下へ。まだ受け皿には入りません。');
+        if(!await scope.wait(175))return;
+        const r=emit('sweep','push',{tower:standing.id,support:'over-edge'});
+        if(r!=='ok')return r;
+        scope.cue('crash','塔が傾きました。受け口を通過した分だけを数えます。');
+        const stock=standing.stock;
+        const center=aim.lane==='center'?Math.ceil(stock*.55):Math.floor(stock*.4);
+        const remain=stock-center;
+        const left=aim.lane==='left'?Math.ceil(remain*.73):aim.lane==='right'?Math.floor(remain*.27):Math.floor(remain/2);
+        const right=remain-left;
+        const groups=[['tray',null,center],['side','left',left],['side','right',right]];
+        for(let i=0;i<groups.length;i++){
+          const [lane,side,pieces]=groups[i];
+          if(!pieces)continue;
+          if(!await scope.wait(165))return;
+          const payload={tower:standing.id,group:i,pieces,lane,side};
+          const passed=emit('groupCrossed','group-'+i,payload);
+          if(passed!=='ok')return passed;
+          // Exercise retransmission of a CCD/input notification. Pure loop
+          // authorizes neither the repeated event key nor a new key for an
+          // already-crossed group; the view only counts accepted events.
+          if(i===0&&remain>0){
+            emit('groupCrossed','group-'+i,payload);
+            emit('groupCrossed','repeated-group',{...payload,pieces:1});
+          }
+        }
+        return 'ok';
+      }
+      if(command.kind==='satellite'||command.kind==='reroute'){
+        scope.cue('satellite','港のサテライトを通過中。');
+        if(!await scope.wait(205))return;
+        return emit('satelliteSettled','satellite',{outcome:command.kind==='reroute'?'reroute':'build'});
+      }
+      if(command.kind==='build'){
+        const final=state.rounds===1;
+        scope.cue('build',final?'最後の段を積み上げています。':'塔の台座に仮の段を重ねています。');
+        if(!await scope.wait(175))return;
+        return emit('cradleSettled','build',{visualLayers:final?6:8,mockPieces:final?8:10,finish:final});
+      }
+      return 'unknown-action';
+    }};
+  }
+  if(typeof module!=='undefined'&&module.exports)module.exports={createScriptedAdapter};
+  else root.__JUN_TOWER_SCRIPTED_ADAPTER=createScriptedAdapter;
+})(globalThis);
+
+(() => {
+  'use strict';
+  const loop=globalThis.__JUN_TOWER_CANARY_LOOP;
+  const by=id=>document.getElementById(id);
+  const ui=Object.fromEntries(['lobby','lobbyHeading','floor','start','back','exit','exitReceipt','insert','beginSatellite',
+    'reroute','build','surface','aimMark','aimChoices','livePhase','message','adapterHint','towerMarks',
+    'orbs','fieldCount','trayCount','leftCount','rightCount','unassigned','duplicates','eventTrail','motion','sceneHeading'].map(id=>[id,by(id)]));
+  const names={field:'投入・押し板',satellite:'サテライト',cradle:'積み上げ',closed:'退出'};
+  const labels={left:'左',center:'中央',right:'右'};
+  const text=s=>{ui.message.textContent=s;};
+  let state=loop.makeSession(), active=false, busy=false, generation=0, sequence=0, pointer=null, requestedQuiet=false;
+  let aim={x:.5,lane:'center'},sides={left:0,right:0},duplicateCount=0,trail=[];
+  let timers=new Set(),adapter=null;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet=()=>motion.matches||requestedQuiet;
+  const read=()=>Object.freeze({...state,seen:Object.freeze(state.seen.slice()),
+    towers:Object.freeze(state.towers.map(t=>Object.freeze({...t,seenGroups:Object.freeze(t.seenGroups.slice())})))});
+  function motionChanged(){
+    document.documentElement.dataset.reduced=String(quiet());
+    ui.motion.setAttribute('aria-pressed',String(quiet()));
+    ui.motion.textContent=motion.matches?'演出軽減（端末設定）':requestedQuiet?'演出軽減：入':'演出軽減';
+    if(active)adapter?.quiet?.(quiet());
+    if(active)paint();
+  }
+  ui.motion.addEventListener('click',()=>{requestedQuiet=!requestedQuiet;motionChanged();});
+  motion.addEventListener?.('change',motionChanged);
+  function addStep(s){
+    trail.push(s);
+    trail=trail.slice(-24);
+  }
+  function paint(){
+    ui.floor.dataset.phase=state.phase;
+    ui.floor.dataset.busy=String(busy);
+    ui.floor.dataset.stock=String(state.fieldStock);
+    ui.surface.dataset.aim=aim.lane;
+    ui.aimMark.style.left=(100*aim.x).toFixed(1)+'%';
+    ui.livePhase.textContent=names[state.phase]||'準備';
+    ui.orbs.textContent=state.orbs+' / 3';
+    ui.fieldCount.textContent=state.fieldStock;
+    ui.trayCount.textContent=state.tray;
+    ui.leftCount.textContent=sides.left;
+    ui.rightCount.textContent=sides.right;
+    ui.unassigned.textContent=Math.max(0,state.house-sides.left-sides.right);
+    ui.duplicates.textContent=duplicateCount;
+    for(const node of ui.aimChoices.querySelectorAll('[role=radio]')){
+      node.setAttribute('aria-checked',String(node.dataset.aim===aim.lane));
+      node.tabIndex=node.dataset.aim===aim.lane?0:-1;
+      node.disabled=!active||busy||state.phase!=='field';
+    }
+    ui.insert.hidden=state.phase!=='field';
+    ui.beginSatellite.hidden=ui.reroute.hidden=state.phase!=='satellite';
+    ui.build.hidden=state.phase!=='cradle';
+    ui.insert.textContent=state.towers.some(t=>t.phase==='standing')?'投入して押し板を送る':'メダルを投入';
+    ui.insert.setAttribute('aria-label',ui.insert.textContent+'／'+labels[aim.lane]+'を狙う');
+    ui.build.textContent=state.rounds===0?'積み上げる':'仕上げの段を積む';
+    for(const node of [ui.insert,ui.beginSatellite,ui.reroute,ui.build])node.disabled=!active||busy;
+    ui.towerMarks.replaceChildren(...state.towers.filter(t=>t.phase!=='cleared').map(t=>{
+      const node=document.createElement('div');
+      node.className='tower-mark '+t.phase;
+      node.textContent='塔'+t.id+'｜'+t.layers+'段';
+      return node;
+    }));
+    ui.eventTrail.replaceChildren(...trail.map(s=>{const el=document.createElement('li');el.textContent=s;return el;}));
+    adapter?.render?.(read(),Object.freeze({aim:Object.freeze({...aim}),reduced:quiet(),busy}));
+  }
+  function fault(code){
+    const msg={
+      'all-bays-full':'塔の置き場が満杯です。別航路から棚に戻れます。',
+      'still-supported':'まだ塔が押し板に支えられています。',
+      'not-crossed':'受け口を通るまでは枚数を計上しません。',
+      'session-limit':'試作の通知上限に達しました。退出して新しく試してください。'
+    };
+    ui.floor.dataset.lastFailure=code;
+    text(msg[code]||'試作アダプターの進行を止めました（'+code+'）。');
+  }
+  function apply(e){
+    const before=state,r=loop.transition(before,e);
+    if(r.code==='duplicate'||r.code==='group-duplicate'){
+      duplicateCount++;addStep('重複を無視：'+r.code);paint();return r.code;
+    }
+    if(r.code!=='ok'){fault(r.code);return r.code;}
+    state=r.state;
+    if(e.kind==='groupCrossed'&&e.lane==='side'&&Object.hasOwn(sides,e.side))
+      sides[e.side]+=state.house-before.house;
+    addStep(e.kind+(e.kind==='groupCrossed'?':'+(e.side||e.lane)+' +'+e.pieces:''));
+    const message={
+      orbCaptured:state.phase==='satellite'?'オーブ3個。サテライトへ進めます。':'オーブ '+state.orbs+' / 3',
+      satelliteSettled:state.phase==='cradle'?'積み上げ台へ。':'棚へ戻りました。回収は増えていません。',
+      cradleSettled:state.phase==='field'?'塔が立ちました。投入して押し板を送りましょう。':'段を追加しました。受け皿はまだ増えません。',
+      sweep:'塔が傾きました。通過を待っています。',
+      groupCrossed:e.lane==='tray'?'中央の受け皿に '+e.pieces+' 枚。':(labels[e.side]||'横')+'の回収口に '+e.pieces+' 枚。'
+    }[e.kind];
+    if(message)text(message);
+    paint();
+    return r.code;
+  }
+  function waitFor(ms,valid){
+    const duration=Number.isSafeInteger(ms)?Math.max(0,Math.min(ms,4500)):0;
+    return new Promise(resolve=>{
+      const undo=()=>{clearTimeout(timer);timers.delete(undo);resolve(false);};
+      const timer=setTimeout(()=>{timers.delete(undo);resolve(valid());},duration);
+      timers.add(undo);
+    });
+  }
+  async function act(kind){
+    if(!active||busy)return;
+    const allowed={field:['insert'],satellite:['satellite','reroute'],cradle:['build']};
+    if(!allowed[state.phase]?.includes(kind))return;
+    const session=generation,id=++sequence,before=state.phase,focused=document.activeElement;
+    const valid=()=>active&&generation===session;
+    busy=true;ui.floor.dataset.lastFailure='';paint();
+    const scope=Object.freeze({wait:ms=>waitFor(ms,valid),
+      cue(key,note){if(valid()){ui.surface.dataset.cue=key;if(typeof note==='string')text(note);}},
+      emit:e=>valid()?apply(e):'closed'});
+    try{
+      const res=await adapter.act(Object.freeze({kind,state:read(),aim:Object.freeze({...aim}),
+         key:'S'+session+':A'+id,reduced:quiet()}),scope);
+      if(valid()&&res&&res!=='ok'&&res!=='closed'&&!ui.floor.dataset.lastFailure)fault(res);
+    }catch(_){if(valid())fault('adapter-stopped');}
+    finally{if(valid()){
+      busy=false;ui.surface.dataset.cue='idle';paint();
+      if(before!==state.phase&&[ui.insert,ui.beginSatellite,ui.reroute,ui.build].includes(focused)&&
+         (document.activeElement===document.body||document.activeElement===focused))
+        ({field:ui.insert,satellite:ui.beginSatellite,cradle:ui.build})[state.phase]?.focus({preventScroll:true});
+    }}
+  }
+  const laneAt=x=>x<1/3?'left':x>2/3?'right':'center';
+  function moveAim(x){
+    if(!active||busy||state.phase!=='field')return;
+    x=Math.max(.035,Math.min(.965,x));
+    aim={x,lane:laneAt(x)};paint();
+    text(labels[aim.lane]+'を狙います。投入は下のボタンです。');
+  }
+  function aimFrom(e){
+    const rect=ui.surface.getBoundingClientRect();
+    if(rect.width)moveAim((e.clientX-rect.left)/rect.width);
+  }
+  ui.surface.addEventListener('pointerdown',e=>{
+    if(!active||busy||state.phase!=='field'||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(pointer!==null)return;
+    pointer=e.pointerId;
+    try{ui.surface.setPointerCapture(pointer);}catch(_){}
+    aimFrom(e);
+  });
+  ui.surface.addEventListener('pointermove',e=>{if(pointer===e.pointerId)aimFrom(e);});
+  for(const kind of ['pointerup','pointercancel','lostpointercapture'])
+    ui.surface.addEventListener(kind,e=>{if(pointer===e.pointerId)pointer=null;});
+  ui.aimChoices.addEventListener('click',e=>{
+    const lane=e.target.closest('[data-aim]')?.dataset.aim;
+    if(lane)moveAim({left:.167,center:.5,right:.833}[lane]);
+  });
+  ui.aimChoices.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    if(!active||busy||state.phase!=='field')return;
+    e.preventDefault();
+    const choices=[...ui.aimChoices.querySelectorAll('[role=radio]')],x=choices.findIndex(n=>n.dataset.aim===aim.lane);
+    const next=e.key==='Home'?0:e.key==='End'?2:(x+(e.key==='ArrowLeft'?2:1))%3;
+    moveAim([.167,.5,.833][next]);choices[next].focus();
+  });
+  ui.insert.addEventListener('click',()=>act('insert'));
+  ui.beginSatellite.addEventListener('click',()=>act('satellite'));
+  ui.reroute.addEventListener('click',()=>act('reroute'));
+  ui.build.addEventListener('click',()=>act('build'));
+  function leave(reason,byHistory=false){
+    if(!active)return;
+    active=false;generation++;busy=false;pointer=null;
+    for(const undo of [...timers])undo();
+    state=loop.transition(state,{kind:'leave'}).state;
+    try{adapter?.dispose?.();}catch(_){}
+    adapter=null;
+    paint();
+    ui.floor.hidden=true;ui.lobby.hidden=false;ui.exitReceipt.hidden=false;
+    ui.exitReceipt.textContent=reason+'。中央 '+state.tray+'枚、左 '+sides.left+'枚、右 '+sides.right+
+      '枚。盤面の残りは試作の終了時に整理。持ち越しはありません。';
+    ui.start.textContent='もう一度開く';ui.lobbyHeading.focus({preventScroll:true});
+    if(!byHistory&&location.hash==='#play')history.replaceState(null,'',location.pathname+location.search);
+  }
+  function show(){
+    if(active)return;
+    try{
+      const create=globalThis.__JUN_TOWER_CANARY_ADAPTER_FACTORY||globalThis.__JUN_TOWER_SCRIPTED_ADAPTER;
+      adapter=create(Object.freeze({surface:ui.surface}));
+      if(typeof adapter?.act!=='function')throw Error('bad adapter');
+    }catch(_){ui.exitReceipt.hidden=false;ui.exitReceipt.textContent='試作アダプターを開けませんでした。';return;}
+    generation++;sequence=0;state=loop.makeSession();active=true;busy=false;
+    aim={x:.5,lane:'center'};sides={left:0,right:0};duplicateCount=0;trail=[];
+    ui.floor.dataset.lastFailure='';ui.surface.dataset.cue='idle';
+    ui.lobby.hidden=true;ui.floor.hidden=false;
+    ui.adapterHint.textContent=globalThis.__JUN_TOWER_CANARY_ADAPTER_FACTORY?'外部アダプター接続':'簡略表示 · 物理・金属の描画は別工程';
+    history.pushState({towerCanary:true},'','#play');
+    text('左右か中央を狙い、メダルを投入します。');paint();ui.sceneHeading.focus({preventScroll:true});
+  }
+  ui.start.addEventListener('click',show);
+  ui.back.addEventListener('click',()=>leave('試作入口に戻りました'));
+  ui.exit.addEventListener('click',()=>leave('試作台を退出しました'));
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&active){e.preventDefault();leave('Escで試作を終了しました');}});
+  window.addEventListener('popstate',()=>{if(active)leave('ブラウザで戻りました',true);});
+  if(location.hash==='#play')history.replaceState(null,'',location.pathname+location.search);
+  motionChanged();
+})();
+</script>
+</body>
+</html>
