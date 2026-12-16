@@ -217,7 +217,7 @@
       varying float vEmissive, vDepth;
       uniform vec3 uSunDir, uSunCol, uFogCol;
       uniform float uAmbient, uNeonBoost, uFogStart, uFogSpan;
-      uniform float uWaterTime, uStorm, uSeason;
+      uniform float uWaterTime, uStorm, uSeason, uOpacity;
       uniform sampler2D uShops, uRoad;
 
       void main() {
@@ -258,7 +258,7 @@
         vec3 colour = paint*(vKey + glow*uNeonBoost) + shine;
         colour = mix(vec3(dot(colour,vec3(.21,.72,.07))),colour,.97-uStorm*.2);
         float fog = clamp((vDepth-uFogStart+uStorm*3.)/uFogSpan,0.,.78);
-        gl_FragColor = vec4(mix(colour,uFogCol,fog),1.);
+        gl_FragColor = vec4(mix(colour,uFogCol,fog),uOpacity);
       }
     ` : `
       precision mediump float;
@@ -309,7 +309,7 @@
       uNeonBoost: gl.getUniformLocation(prog, 'uNeonBoost'),
       uFogStart: gl.getUniformLocation(prog, 'uFogStart'),
       uFogSpan: gl.getUniformLocation(prog, 'uFogSpan'),
-      ...(street ? Object.fromEntries(['uRoad','uShops','uWaterTime','uStorm','uSeason']
+      ...(street ? Object.fromEntries(['uRoad','uShops','uWaterTime','uStorm','uSeason','uOpacity']
         .map(key=>[key,gl.getUniformLocation(prog,key)])) : {})
     };
   }
@@ -937,16 +937,26 @@
   }
 
   function buildTownMesh() {
-    const buf=[],groups=[];
+    const buf=[],groups=[],quayRoofs=[];
     // Tight bounds per shopping lot let narrow screens skip distant streets.
     let start=0;
-    const finish=(building=null) => {
+    const range=from=>{
       const low=[Infinity,Infinity,Infinity],high=[-Infinity,-Infinity,-Infinity];
-      for(let i=start;i<buf.length;i+=10)for(let j=0;j<3;j++){
+      for(let i=from;i<buf.length;i+=10)for(let j=0;j<3;j++){
         low[j]=Math.min(low[j],buf[i+j]);high[j]=Math.max(high[j],buf[i+j]);
       }
-      groups.push({first:start/10,count:(buf.length-start)/10,low,high,building});
+      return {first:from/10,count:(buf.length-from)/10,low,high};
+    };
+    const finish=(building=null) => {
+      groups.push({...range(start),building});
       start=buf.length;
+    };
+    // Only the two narrow overhangs at the station entrance can participate.
+    // They stay in their original world mesh and draw order when opaque.
+    const roof=(name,draw)=>{
+      const from=buf.length;
+      draw();
+      quayRoofs.push({...range(from),name,opacity:1});
     };
     const block=(...args)=>pushBox(buf,...args);
     const concrete=[.62,.6,.56], steel=[.28,.31,.33], iron=[.17,.2,.22],
@@ -1392,15 +1402,23 @@
         shop(0,.188,.12,sx(175)*2,.039,.21,concrete);
       }else{
         face(id,.168,.021,w-.096,1.92,.35);
-        shop(0,.87,.058,1.08,1.41,.071,iron);
+        // The walk clamp at z=-10.5 is unchanged. Keep the station's
+        // decorative glazing and handles just behind it, not inside the
+        // avatar standing at the edge of the platform approach.
+        const atQuay=id===0;
+        shop(0,.87,atQuay?.021:.058,1.08,1.41,atQuay?.028:.071,iron);
         for(const side of [-1,1]){
-          shop(side*.25,.902,.096,.458,1.25,.036,[.25,.34,.35],.08);
-          shop(side*.098,.83,.123,.025,.34,.038,porcelain);
+          shop(side*.25,.902,atQuay?.039:.096,.458,1.25,atQuay?.012:.036,[.25,.34,.35],.08);
+          shop(side*.098,.83,atQuay?.042:.123,.025,.34,atQuay?.011:.038,porcelain);
         }
       }
       for(const side of [-1,1])shop(side*(w*.5-.068),h*.5,.03,.084,h,.14,accent);
-      shop(0,1.62,.201,w*.99,.11,.49,accent);
-      shop(0,1.61,.45,w*.99,.033,.045,amber,.7);
+      const canopyBand=()=>{
+        shop(0,1.62,.201,w*.99,.11,.49,accent);
+        shop(0,1.61,.45,w*.99,.033,.045,amber,.7);
+      };
+      if(id===0)roof('station-band',canopyBand);
+      else canopyBand();
       if(id===5){
         shop(0,h*.5+1.06,.077,w-.42,h-2.12,.16,iron);
         face(28,2.15,.166,w-.52,h-2.21,.55);
@@ -1421,8 +1439,10 @@
             for(let i=0;i<6;i++)shop(side*(.84+i*.327),2.37,.143,.059,.38,.217,bronze);
           }
           shop(0,.175,.167,w-.2,.108,.39,concrete);
-          shop(0,1.733,.289,w-1.3,.098,.629,[.38,.42,.407]);
-          shop(0,1.674,.393,w-1.69,.028,.148,[.84,.91,.93],.8);
+          roof('station-awning',()=>{
+            shop(0,1.733,.289,w-1.3,.098,.629,[.38,.42,.407]);
+            shop(0,1.674,.393,w-1.69,.028,.148,[.84,.91,.93],.8);
+          });
           for(const m of [-1,1]){
             shop(m*(w*.5-.43),.901,.378,.091,1.51,.094,[.3,.32,.32]);
             shop(m*(w*.5-.26),.955,.145,.14,1.61,.24,[.63,.589,.51]);
@@ -1486,7 +1506,7 @@
     // Opaque lots precede the continuous ground and water planes. Early
     // depth rejection saves material work behind the shop fronts.
     groups.push(groups.shift());
-    return { data:new Float32Array(buf),groups };
+    return { data:new Float32Array(buf),groups,quayRoofs };
   }
 
   // Cull bounds only when the full box is beyond one clip plane.
@@ -1513,6 +1533,38 @@
          Math.abs(z+(eye[2]-z)*f-b.z)<b.d*.5+.28)return true;
     }
     return false;
+  }
+
+  function blocksRoofSight(roof,eye,x,y,z) {
+    // Slab intersection on the camera-to-avatar segment, not the infinite
+    // ray: roof behind the avatar should never change.
+    let l=0,r=.995;
+    const dx=x-eye[0],dy=y-eye[1],dz=z-eye[2];
+    for(let i=0;i<3;i++){
+      const d=i===0?dx:i===1?dy:dz;
+      if(Math.abs(d)<.00001){
+        if(eye[i]<roof.low[i]||eye[i]>roof.high[i])return false;
+      }else{
+        const a=(roof.low[i]-eye[i])/d,b=(roof.high[i]-eye[i])/d;
+        l=Math.max(l,Math.min(a,b)); r=Math.min(r,Math.max(a,b));
+        if(l>r)return false;
+      }
+    }
+    return true;
+  }
+
+  function fadeQuayRoofs(roofs,state,eye,dt,quiet,active) {
+    const x=state.junX,z=state.junZ;
+    active.length=0;
+    for(const roof of roofs){
+      const behind=eye && z<-9.90 && z>=-10.55 && eye[2]>-9.60;
+      const target=behind && (blocksRoofSight(roof,eye,x,1.31,z) ||
+        blocksRoofSight(roof,eye,x,1.50,z) || blocksRoofSight(roof,eye,x,1.67,z)) ? .22 : 1;
+      const k=1-Math.exp(-Math.max(0,dt)*(target<roof.opacity?15:8));
+      roof.opacity=quiet || Math.abs(target-roof.opacity)<.012 ? target : roof.opacity+(target-roof.opacity)*k;
+      if(roof.opacity<.999)active.push(roof);
+    }
+    return active;
   }
 
   function streetPrint(gl,texture,unit,canvas) {
@@ -1555,6 +1607,7 @@
     const sampleResolution = streetResolution();
     let pavementKey = '', calendarKey = '', neighbors = [];
     let frameVertices = new Float32Array(0);
+    const fadedRoofs=[];
     // Navigation can use the state immediately. The static title and indoor
     // views never need to pay for a second context or a full street atlas.
     let gl, L, staticMesh, road, shops, staticVbo, dynVbo, ctx2d;
@@ -1975,6 +2028,7 @@
         gl.uniform3fv(L.uSunCol, light.sun);
         gl.uniform3fv(L.uFogCol, light.fog);
         gl.uniform1f(L.uAmbient, light.amb);
+        gl.uniform1f(L.uOpacity, 1);
         gl.uniform1f(L.uNeonBoost, theme.neon);
         gl.uniform1f(L.uFogStart, (isWide?28:18)*(1-mist*.61));
         gl.uniform1f(L.uFogSpan, (isWide?54:30)*(1-mist*.56));
@@ -1989,16 +2043,30 @@
         gl.uniform1f(L.uWaterTime, state.sceneryTime % (Math.PI * 10));
         gl.uniform1f(L.uStorm,wet);
         gl.uniform1f(L.uSeason,['春','夏','秋','冬'].indexOf(state.season));
+        const roofs=fadeQuayRoofs(staticMesh.quayRoofs,state,streetEye,dt,reduced?.matches||state.subdued,fadedRoofs);
+        let roofPass=false;
         bindVbo(gl,L,staticVbo);
         let first=0, count=0;
+        const batch=(start,vertices)=>{
+          if(!vertices)return;
+          if(first+count!==start) {
+            if(count)gl.drawArrays(gl.TRIANGLES,first,count);
+            first=start;count=0;
+          }
+          count+=vertices;
+        };
         for(const group of staticMesh.groups) {
           if(offscreen(mvp, group.low, group.high)) continue;
-          if(first+count!==group.first) {
-            if(count) gl.drawArrays(gl.TRIANGLES,first,count);
-            first=group.first;
-            count=0;
-          }
-          count+=cutaway(group.building,state,streetEye) ? 6 : group.count;
+          const cut=cutaway(group.building,state,streetEye);
+          if(!cut && group.building?.id==='locQuay' && roofs.length){
+            let at=group.first;
+            for(const roof of roofs){
+              batch(at,roof.first-at);
+              at=roof.first+roof.count;
+            }
+            batch(at,group.first+group.count-at);
+            roofPass=true;
+          }else batch(group.first,cut?6:group.count);
         }
         if(count) gl.drawArrays(gl.TRIANGLES,first,count);
 
@@ -2007,6 +2075,23 @@
         gl.bufferData(gl.ARRAY_BUFFER, dyn, gl.DYNAMIC_DRAW);
         bindVbo(gl, L, dynVbo);
         gl.drawArrays(gl.TRIANGLES, 0, dyn.length / 10);
+
+        if(roofPass){
+          // Paint blended eaves after the avatar. Retain normal depth tests
+          // but don't let transparent pixels punch a hole in the depth pass.
+          gl.enable(gl.BLEND);
+          gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);
+          bindVbo(gl,L,staticVbo);
+          for(let i=roofs.length-1;i>=0;i--){
+            const roof=roofs[i];
+            gl.uniform1f(L.uOpacity,roof.opacity);
+            gl.drawArrays(gl.TRIANGLES,roof.first,roof.count);
+          }
+          gl.depthMask(true);
+          gl.disable(gl.BLEND);
+          gl.uniform1f(L.uOpacity,1);
+        }
       } else if (ctx2d) {
         ctx2d.fillStyle = `rgb(${Math.round(light.sky[0] * 255)},${Math.round(light.sky[1] * 255)},${Math.round(light.sky[2] * 255)})`;
         ctx2d.fillRect(0, 0, w, h);
