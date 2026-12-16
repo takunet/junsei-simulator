@@ -217,6 +217,21 @@
 
   #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
+  /* Stage talent, not a control: never steals a ball shot, PUSH or focus. */
+  #pachiStoryCaption {
+    position: absolute; z-index: 13; bottom: 6px; left: 50%; transform: translateX(-50%);
+    width: min(calc(100% - 18px), 310px); box-sizing: border-box; text-align: center;
+    padding: 5px 9px; pointer-events: none; color: #f3f7ff; background: rgba(7,16,29,.96);
+    border: 1px solid #87c1d1; border-radius: 8px; box-shadow: 0 3px 12px #0307129e;
+  }
+  #pachiStoryCaption[hidden] { display: none; }
+  #pachiStoryCaption strong, #pachiStoryCaption span { display: block; line-height: 1.28; }
+  #pachiStoryCaption strong { font-size: 12px; }
+  #pachiStoryCaption span { margin-top: 2px; font-size: 11px; color: #d6e7f5; }
+  #pachiStoryCaption[data-tier=red] { border-color: #ff8b72; border-inline-width: 3px; }
+  #pachiStoryCaption[data-tier=gold] { border-color: #fde29c; border-top-width: 3px; }
+  #pachiStoryCaption[data-tier=crest] { border: 3px double #fff0bb; }
+
   /* Compact Mental & Day Deadline Strip floating top of canvas */
   .psyche-strip {
     position: absolute; top: 5px; left: 6px; right: 6px; z-index: 16;
@@ -302,6 +317,26 @@
   }
   .cutin-banner .sub { display: block; font-size: 11px; font-style: normal; letter-spacing: 0.12em; opacity: 0.95; }
   .cutin-banner .main { display: block; font-size: clamp(19px, 6.4vw, 30px); line-height: 1.12; }
+  /* Retain old timing notices as secondary text, not a second portrait or
+     slanted full-screen card covering the current story and the reels. */
+  #stageWrap[data-story-tier] #cutinOverlay {
+    inset: 49px 8px auto auto; width: min(72%, 235px); align-items: flex-end;
+    justify-content: flex-start; overflow: visible;
+  }
+  #stageWrap[data-story-tier] #cutinOverlay .cutin-banner { display: none; }
+  #stageWrap[data-story-tier] #cutinOverlay .cutin-banner:last-child {
+    display: block; width: 100%; box-sizing: border-box; padding: 4px 7px;
+    animation: none; opacity: 1; transform: none; font-style: normal; letter-spacing: 0;
+    background: #141f31; color: #e2ebfa; text-shadow: none; border: 1px solid #5c708a;
+    border-radius: 6px; box-shadow: none; text-align: left;
+  }
+  #stageWrap[data-story-tier] #cutinOverlay .cutin-banner svg,
+  #stageWrap[data-story-tier] #cutinOverlay .cutin-banner .sub,
+  #stageWrap[data-story-tier] #cutinOverlay .cutin-banner > div > div > div { display: none !important; }
+  #stageWrap[data-story-tier] #cutinOverlay .cutin-banner .main {
+    font-size: 10px !important; line-height: 1.25 !important; overflow-wrap: anywhere;
+  }
+
 
   .cutin-sakibare { background: linear-gradient(90deg, rgba(130, 0, 18, 0.96), rgba(255, 20, 56, 0.98), rgba(255, 185, 0, 0.98), rgba(255, 20, 56, 0.98), rgba(130, 0, 18, 0.96)); color: #fff; }
   .cutin-gold { background: linear-gradient(90deg, #5e3400, #ffd24c, #fff6b8, #ff9900, #5e3400); color: #1c0900; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8); }
@@ -714,6 +749,7 @@
 
     <div id="flashOverlay"></div>
     <div id="cutinOverlay"></div>
+    <div id="pachiStoryCaption" role="status" aria-live="polite" aria-atomic="true" hidden><strong></strong><span></span></div>
     <div class="save-toast" id="saveToast">💾 ローカル保存完了</div>
 
     <button id="brokeFloatBtn">🕶️ 資金ショート！質屋・金融・債務整理へ…</button>
@@ -2272,6 +2308,100 @@
     setTimeout(() => el.remove(), durationMs + 200);
   }
 
+  // This clock is an observer. It never writes to a round, stock, award,
+  // reel timer, cabinet settings or the gameplay random stream.
+  const pachiStoryCaption=document.getElementById('pachiStoryCaption');
+  const pachiStoryHeading=pachiStoryCaption.querySelector('strong');
+  const pachiStoryDetail=pachiStoryCaption.querySelector('span');
+  const pachiReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  let pachiShowPlayer=null, pachiShowFrame=null, pachiStoryVoice=null, pachiStoryNote='', pachiStoryKey='', pachiSpokenLine='';
+  let pachiCastDisabled=false, pachiVisualDuration=0;
+  const pachiShowInQuiet=()=>saveData.settings.flashLevel==='mild' || pachiReducedMotion?.matches===true;
+
+  function stopPachiStoryVoice() {
+    try { pachiStoryVoice?.stop(); } catch (_) { /* Optional voice never owns the cabinet. */ }
+  }
+
+  function refreshPachiStoryCaption() {
+    const a=pachiShowFrame;
+    const key=a ? a.id+':'+a.beat : '';
+    if (key===pachiStoryKey) return;
+    pachiStoryKey=key;
+    pachiStoryCaption.hidden=!a;
+    if (a) pachiStoryCaption.parentElement.dataset.storyTier=a.tier;
+    else delete pachiStoryCaption.parentElement.dataset.storyTier;
+    if (!a) {
+      for (const field of ['tier','story','actor','beat','motion','voice','gimmick','verdict']) delete pachiStoryCaption.dataset[field];
+      pachiStoryHeading.textContent=''; pachiStoryDetail.textContent='';
+      return;
+    }
+    Object.assign(pachiStoryCaption.dataset,{tier:a.tier,story:a.story,actor:a.actor,beat:a.beat,
+      motion:a.motion,voice:a.voice || '',gimmick:a.gimmick || '',verdict:a.verdict || ''});
+    pachiStoryHeading.textContent=a.mark+' '+a.label+' ｜ '+a.title;
+    pachiStoryDetail.textContent=pachiStoryNote
+      ? pachiStoryNote+(pachiSpokenLine?' ｜ '+pachiSpokenLine:'') : pachiSpokenLine || a.text;
+  }
+
+  function cancelPachiStory() {
+    pachiShowPlayer?.cancel();
+    stopPachiStoryVoice();
+    pachiShowFrame=null;
+    pachiStoryNote='';
+    pachiSpokenLine='';
+    refreshPachiStoryCaption();
+  }
+
+  function openPachiStory(stage,cue={},outcome=null,note='') {
+    const show=window.__JUN_CABINET_SHOW;
+    if (!show || document.visibilityState==='hidden') return false;
+    // Retain the existing reveal times even if the animation or voice
+    // is absent, the player is in a hurry, or an optional asset fails.
+    try {
+      const rushWasActive=stage==='settled' ? game.currentSpin?.isRush===true : game.inRush;
+      const scene=show.plan({machine:'pachinko',stage,sequence:saveData.totalSpins,
+        quiet:pachiShowInQuiet(),fast:rushWasActive || game.speedMult>1 || game.turboRemainingBalls>0,cue,outcome});
+      if (!scene) return false;
+      if (!pachiShowPlayer) pachiShowPlayer=show.createPlayer(event=>{
+        if (event.voice && !pachiShowInQuiet()) {
+          try {
+            const voice=window.__JUN_CABINET_VOICE;
+            pachiSpokenLine=voice?.line(event.actor,event.voice) || '';
+            if (voice && !pachiStoryVoice) pachiStoryVoice=voice.create({core:window.__JUN_CORE,volume:.49});
+            pachiStoryVoice?.play(event.actor,event.voice);
+          } catch (_) { /* Voice sample or speech provider may be unavailable. */ }
+        }
+      });
+      // Let the subtitle hold the pose long enough for its actual voice.
+      // It does not gate the next spin, ball or input; skip/leave stop it.
+      const bank=window.__JUN_CABINET_VOICE;
+      let endAt=scene.duration;
+      if (!scene.quiet && saveData.settings.sound!==false && typeof bank?.duration==='function') {
+        const e=scene.events.find(beat=>beat.voice);
+        if (e) endAt=Math.max(endAt,Math.min(3400,e.at+bank.duration(e.actor,e.voice)*1000+150));
+      }
+      if (!pachiShowPlayer.play(endAt>scene.duration ? {...scene,duration:endAt} : scene)) return false;
+      pachiVisualDuration=scene.duration;
+      stopPachiStoryVoice();
+      pachiStoryNote=note;
+      pachiSpokenLine='';
+      pachiShowFrame=pachiShowPlayer.snapshot();
+      refreshPachiStoryCaption();
+      return true;
+    } catch (_) { cancelPachiStory(); return false; }
+  }
+
+  function stepPachiStory(rawDt) {
+    if (!pachiShowFrame) return;
+    if (document.visibilityState==='hidden' || (!pachiShowFrame.quiet && pachiShowInQuiet())) {
+      cancelPachiStory();
+      return;
+    }
+    pachiShowPlayer.tick(rawDt*1000);
+    pachiShowFrame=pachiShowPlayer.snapshot();
+    if (pachiShowFrame) pachiShowFrame.progress=Math.min(1,pachiShowFrame.elapsed/pachiVisualDuration);
+    refreshPachiStoryCaption();
+  }
+
   // LCD speech caption (shown inside the center LCD — character dialogue, not inner monologue)
   function gsSay(charId, lineKey, fallback = '', dur = 1.6) {
     const GS = window.__JUN_GENSAN;
@@ -2488,6 +2618,7 @@
   }
 
   function stopAllAuto() {
+    cancelPachiStory();
     game.autoShoot = false;
     game.stockPaused = false;
     game.autoPausedNoBalls = false;
@@ -3672,6 +3803,7 @@
   function startNextSpin() {
     if (game.horyu.length === 0) return;
 
+    cancelPachiStory();
     const spin = game.horyu.shift();
     game.currentSpin = spin;
     saveData.totalSpins += 1;
@@ -3734,6 +3866,7 @@
     game.gijirenCount = 0;
     game.gijirenMax = spin.gijiren;
     game.goldCutinShown = false;
+    openPachiStory('signal',{color:spin.color,revabull:spin.revabull===true});
 
     if (spin.reachType === 'kyuin_instant') { game.reelDuration = 0.36; return; }
     if (spin.reachType === 'freeze3000' && spin.isRush) { startBlackoutEvent('freeze3000'); return; }
@@ -3862,6 +3995,8 @@
     if (spin.win) {
       triggerJackpot(spin, false);
     } else {
+      openPachiStory('settled',{color:spin.color,reachType:spin.reachType,goldCutin:game.goldCutinShown},
+        {win:false});
       // REAL-MACHINE HEARTBREAK MISS!
       game.reels[1] = (game.reels[0] % 9) + 1;
       game.reelSpinning = [false, false, false];
@@ -3984,7 +4119,10 @@
         : '継続率72% ST50回（25%で極源炎舞LT昇格!!）右打ち消化!!';
     const winChar = !entersRush ? 'dan' : (is3000 || game.inLT) ? 'genzo' : isRevivalHit ? 'kanna' : 'jungen';
     const winMood = (is3000 || game.inLT) ? 'rainbow' : entersRush ? 'gold' : 'normal';
-    triggerCharCutin(winChar, headline, sub, !entersRush ? 'cutin-steel' : (game.inLT || is3000 ? 'cutin-rainbow' : 'cutin-gold'), 1900, winMood, entersRush ? (game.inLT ? '極源LT' : '超源RUSH') : '');
+    if (!openPachiStory('settled',{}, {win:true,is3000,isRevival:isRevivalHit},
+      (isRevivalHit?'復活大当り':entersRush?'大当り・右打ち':'通常大当り')+' ｜ '+targetBalls.toLocaleString()+'発')) {
+      triggerCharCutin(winChar, headline, sub, !entersRush ? 'cutin-steel' : (game.inLT || is3000 ? 'cutin-rainbow' : 'cutin-gold'), 1900, winMood, entersRush ? (game.inLT ? '極源LT' : '超源RUSH') : '');
+    }
     if (entersRush) {
       if (sfx.gensanHammer) sfx.gensanHammer(true);
       if (is3000 || game.inLT) { markEffectSeen('gs_enbu'); if (sfx.gensanEnbu) setTimeout(() => sfx.gensanEnbu(), 600); }
@@ -4115,6 +4253,7 @@
           game.reachTickAcc = 0; game.reelDuration = spin.isRush ? 2.05 : spin.reachType === 'normal_long' ? 4 : 7;
           if (!game.inRush) sfx.setBgm('reach');
           const sc = gsStartScenario(spin);
+          const showingReach = openPachiStory('signal',{color:spin.color,reachType:spin.reachType});
           if (spin.shutterEvolve) {
             slamShutters(340);
             setTimeout(() => {
@@ -4128,14 +4267,14 @@
           if (spin.horde) { setTimeout(() => { if (game.reelState === 'reach') spawnHordePreview(); }, 500); }
           if (spin.reachType === 'battle') {
             markEffectSeen('gs_battle');
-            triggerCharCutin('onigawara', '⚔️ VS 黒龍組・鬼瓦!!', sc ? `${sc.act}「${sc.title}」` : '尾道商店街・鉄球決戦!!', 'cutin-sakibare', 1300, 'normal', sc ? sc.act : 'SP');
+            if (!showingReach && !pachiShowFrame) triggerCharCutin('onigawara', '⚔️ VS 黒龍組・鬼瓦!!', sc ? `${sc.act}「${sc.title}」` : '尾道商店街・鉄球決戦!!', 'cutin-sakibare', 1300, 'normal', sc ? sc.act : 'SP');
             gsSay('onigawara', 'ready', '', 2.0);
           } else if (spin.reachType === 'mash') {
             markEffectSeen('gs_battle');
-            triggerCharCutin('jungen', '🔥 極源ハンマー連打リーチ!!', sc ? sc.climax : '連打で鉄球クレーンを叩き砕け!!', 'cutin-gold', 1200, 'fire', sc ? sc.act : 'SP');
+            if (!showingReach && !pachiShowFrame) triggerCharCutin('jungen', '🔥 極源ハンマー連打リーチ!!', sc ? sc.climax : '連打で鉄球クレーンを叩き砕け!!', 'cutin-gold', 1200, 'fire', sc ? sc.act : 'SP');
             gsSay('jungen', 'fire', '', 2.0);
           } else {
-            triggerCharCutin('kanna', `🏮 祭りリーチ ${game.reels[0]} - ? - ${game.reels[2]}`, 'カンナ「順源さん頑張って!!」', 'cutin-steel', 950, 'normal', 'REACH');
+            if (!showingReach && !pachiShowFrame) triggerCharCutin('kanna', `🏮 祭りリーチ ${game.reels[0]} - ? - ${game.reels[2]}`, 'カンナ「順源さん頑張って!!」', 'cutin-steel', 950, 'normal', 'REACH');
             gsSay('kanna', 'ready', '', 1.8);
           }
           return;
@@ -4159,15 +4298,17 @@
       if (spin.goldCutin && !game.goldCutinShown && game.reelTimer >= game.reelDuration * 0.56) {
         game.goldCutinShown = true; markEffectSeen('gold_cutin'); sfx.kyuin(); addShake(10);
         triggerFlash('#ffd24c', 0.72, 240);
+        // Keep the existing conditional draw and effect path unchanged.
         const isGenzo = spin.color === 'rainbow' || (spin.win && Math.random() < 0.45);
+        const showingGold = openPachiStory('signal',{color:'gold',reachType:spin.reachType,goldCutin:true});
         if (isGenzo) {
           markEffectSeen('gs_genzo');
           if (sfx.gensanEnbu) sfx.gensanEnbu();
-          triggerCharCutin('genzo', '👑「極源炎舞の真髄を見せろ!!」', '師匠・源蔵 黄金カットイン (激アツ!!)', 'cutin-rainbow', 1350, 'gold', '極源');
+          if (!showingGold && !pachiShowFrame) triggerCharCutin('genzo', '👑「極源炎舞の真髄を見せろ!!」', '師匠・源蔵 黄金カットイン (激アツ!!)', 'cutin-rainbow', 1350, 'gold', '極源');
           gsSay('genzo', 'fire', '', 2.2);
         } else {
           markEffectSeen('gs_kanna');
-          triggerCharCutin('kanna', '🌸「順源さんのハンマーよ、届いて!!」', 'カンナ激アツ祈願カットイン (信頼度75%)', 'cutin-gold', 1200, 'gold', '激アツ');
+          if (!showingGold && !pachiShowFrame) triggerCharCutin('kanna', '🌸「順源さんのハンマーよ、届いて!!」', 'カンナ激アツ祈願カットイン (信頼度75%)', 'cutin-gold', 1200, 'gold', '激アツ');
           gsSay('kanna', 'fire', '', 2.0);
         }
       }
@@ -4425,6 +4566,7 @@
     drawRoundedRectPath(c, 50, 687, 350, 17, 6); c.fillStyle = '#0a1321'; c.fill(); stroke(steel, 1);
     c.fillStyle = '#d5b781'; c.font = 'bold 10px monospace'; c.textAlign = 'center';
     c.fillText('J U N S E I   /   十 日 市   •   0 ' + (style + 1), 225, 699);
+    window.__JUN_PACHI_MECH?.engrave(c, style);
     trimStyle = style; cabinetTrim = plate;
     return plate;
   }
@@ -4623,7 +4765,7 @@
 
     const bgGrad = ctx.createRadialGradient(BW * 0.5, 250, 24, BW * 0.5, 340, 440);
     if (game.zone === 'god' || game.inLT) {
-      bgGrad.addColorStop(0, `hsl(${(t * 210) % 360}, 85%, 24%)`);
+      bgGrad.addColorStop(0, `hsl(${mild ? 31 : (t * 210) % 360}, 85%, 24%)`);
       bgGrad.addColorStop(1, '#06030e');
     } else if (game.inRush || game.zone === 'hyper') {
       bgGrad.addColorStop(0, '#4a071f'); bgGrad.addColorStop(0.55, '#1c051a'); bgGrad.addColorStop(1, '#06030c');
@@ -4655,11 +4797,12 @@
       if (frac < 0.25) { lx = 16; ly = 650 - (frac / 0.25) * 424; }
       else if (frac <= 0.75) { const ang = Math.PI + ((frac - 0.25) / 0.5) * Math.PI; lx = 225 + Math.cos(ang) * 209; ly = 226 + Math.sin(ang) * 209; }
       else { lx = 434; ly = 226 + ((frac - 0.75) / 0.25) * 424; }
-      const wave = Math.sin((mild ? 0 : t) * (isHot ? 7 : 2.2) - i * 0.5);
+      const wave = Math.sin((mild ? 0 : t) * (isHot ? 3.6 : 1.9) - i * 0.5);
+      const energy = mild ? .44 : .49 + wave * .24;
       const chase = !mild && game.reelState === 'spinning' &&
         Math.abs(Math.min(i,31-i) - 16*game.reelTimer/Math.max(.01,game.reelDuration)) < 2;
-      const on = chase || wave > (isHot ? -0.2 : 0.45);
-      const hue = (game.zone === 'god' || game.inLT) ? (i * 18 + t * 320) % 360 : isHot ? (i % 2 === 0 ? 45 : 345) : (saveData.yamikinDebt > 0 ? 350 : (i % 2 === 0 ? 200 : 265));
+      const on = chase || energy > .57;
+      const hue = (game.zone === 'god' || game.inLT) ? (mild ? 42 : (i * 18 + t * 320) % 360) : isHot ? (i % 2 === 0 ? 45 : 345) : (saveData.yamikinDebt > 0 ? 350 : (i % 2 === 0 ? 200 : 265));
       if (chase) {
         const halo = ctx.createRadialGradient(lx,ly,2,lx,ly,29);
         halo.addColorStop(0,['#ffb642dd','#d380ffdd','#45efffdd'][cabinetStyle()]);
@@ -4669,7 +4812,7 @@
       ctx.beginPath(); ctx.arc(lx, ly, 4.6, 0, Math.PI * 2);
       ctx.fillStyle = '#0a1221'; ctx.fill(); ctx.strokeStyle = '#899ab3'; ctx.lineWidth = 1; ctx.stroke();
       ctx.beginPath(); ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
-      ctx.fillStyle = chase ? '#fff9ed' : `hsla(${hue}, ${isHot ? 100 : 65}%, ${on ? 62 : 28}%, ${on ? 0.95 : 0.35})`; ctx.fill();
+      ctx.fillStyle = chase ? '#fff9ed' : `hsla(${hue}, ${isHot ? 100 : 65}%, ${45 + energy*21}%, ${.43 + energy*.53})`; ctx.fill();
       ctx.beginPath(); ctx.ellipse(lx - .9, ly - 1.35, 1.6, .68, -.44, 0, Math.PI * 2);
       ctx.fillStyle = on ? '#ffffffdc' : '#d4e9ff74'; ctx.fill();
     }
@@ -4678,10 +4821,10 @@
     if (game.inRush || game.reelState === 'bonus_rounds') {
       ctx.save();
       ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillStyle = `rgba(255, 220, 60, ${0.55 + 0.45 * Math.sin(t * 14)})`;
+      ctx.fillStyle = `rgba(255, 220, 60, ${mild ? 0.78 : 0.71 + 0.20 * Math.sin(t * 5)})`;
       ctx.fillText(game.inLT ? '▶ ▶ LT神域RUSH 右打ち!! ▶ ▶' : '▶ ▶ 右打ち消化!! RIGHT SHOOT ▶ ▶', 225, 48);
       for (let k = 0; k < 4; k++) {
-        const ay = 190 + ((t * 165 + k * 92) % 340);
+        const ay = 190 + (((mild ? 0 : t) * 165 + k * 92) % 340);
         ctx.fillStyle = `rgba(255, 210, 76, ${(0.35 + 0.65 * Math.sin((ay / 340) * Math.PI)) * 0.72})`;
         ctx.font = '900 19px sans-serif'; ctx.fillText('▼', 409, ay);
       }
@@ -4772,8 +4915,10 @@
     drawPocket(ATTACKER.x, ATTACKER.y, ATTACKER.w, ATTACKER.h + game.attackerOpen * 6, game.attackerOpen > 0.35 ? '#ff9500' : '#262336', game.attackerOpen > 0.35 ? '#fff6b8' : '#655e80', game.attackerOpen > 0.35 ? '大入賞 +15' : 'ATTACKER');
 
     drawLauncher(mild);
+    // The mechanism lives behind the foremost playfield layer. Even as the
+    // wings span the LCD, a steel ball is never mistaken for part of a crest.
+    renderVWingGimmick(t, style, mild);
     for (const b of balls) drawChromeBall(b, style, mild);
-    renderVWingGimmick(t);
     drawCoverGlass();
 
     for (const sw of shockwaves) {
@@ -4801,7 +4946,24 @@
     ctx.restore();
   }
 
-  function renderVWingGimmick(t) {
+  function renderVWingGimmick(t, style, mild) {
+    const chrome = window.__JUN_PACHI_MECH;
+    if (chrome) {
+      const tier = game.zone === 'god' || game.zone === 'hyper' ? 'gold' :
+        game.zone === 'preread' || game.reelState === 'reach' || game.reelState === 'push' ? 'red' : 'normal';
+      chrome.draw(ctx, {
+        style, mild,
+        open: game.vwingOpen, height: game.vwingDropY,
+        targetOpen: game.vwingTargetOpen, targetY: game.vwingTargetY,
+        tier,
+        // Only the confirmed payout scene takes the amber crown; never
+        // inspect currentSpin.win, reach outcome or the lottery ticket here.
+        winScene: game.reelState === 'bonus_rounds'
+      });
+      return;
+    }
+    // A missing enhancement leaves the base cabinet operable.
+    if (mild) t = 0;
     ctx.save(); ctx.translate(BW * 0.5, game.vwingDropY);
     const open = game.vwingOpen, isSlammed = game.vwingDropY > 175;
     ctx.scale(0.64 + open * 0.44, 0.64 + open * 0.44);
@@ -5101,6 +5263,73 @@
     ctx.restore();
   }
 
+  const pachiStoryTone={normal:'#a1e0f2',red:'#ff7e67',gold:'#ffde8a',crest:'#fff1bc'};
+  function drawPachiStoryCast(a) {
+    const w=LCD.w-10, h=90, x=LCD.x+5, y=LCD.y+24;
+    const shade=pachiStoryTone[a.tier];
+    const reduced=a.quiet || pachiShowInQuiet();
+    const p=reduced?1:Math.min(1,a.beatElapsed/260);
+    const slide=(1-p)*(1-p);
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
+    ctx.fillStyle='#071426'; ctx.fillRect(0,0,w,h);
+    const cast=window.__JUN_SHOW_CAST;
+    let painted=false;
+    if (!pachiCastDisabled && cast?.draw) {
+      ctx.save();
+      try {
+        painted=cast.draw(ctx,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,tier:a.tier,beat:a.beat,
+          progress:reduced?1:a.progress,story:a.story,reduced,variant:'pachinko',motion:a.motion})!==false;
+      } catch (_) { pachiCastDisabled=true; }
+      finally { ctx.restore(); }
+    }
+    if (!painted) {
+      // Geometric backplates are available even before the local portraits
+      // decode. The opposing halves and the actual actors remain labelled.
+      const light=ctx.createLinearGradient(0,0,w,h);
+      light.addColorStop(0,'#182739'); light.addColorStop(.46,'#0b1827'); light.addColorStop(1,'#29303d');
+      ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle='#233c52';
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.62,0);ctx.lineTo(w*.38,h);ctx.lineTo(0,h);ctx.fill();
+    }
+    ctx.strokeStyle=shade; ctx.fillStyle=shade;
+    if (a.tier==='normal') {
+      // One quiet, narrow indicator, not a wall of flashes for minor cues.
+      ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(18,14,5+4*(1-slide),0,Math.PI*2);ctx.stroke();
+    } else if (a.tier==='red') {
+      // Opposing chevrons converge; the alternating beats change speaker.
+      ctx.lineWidth=3;
+      for (const side of [-1,1]) {
+        ctx.save();ctx.translate(w*.5+side*(64+31*slide),0);ctx.scale(side,1);
+        ctx.beginPath();ctx.moveTo(29,5);ctx.lineTo(9,25);ctx.lineTo(29,45);ctx.stroke();
+        ctx.restore();
+      }
+    } else if (a.tier==='gold') {
+      // Segmented aperture and visible preparation teeth are unique to gold.
+      ctx.save(); ctx.translate(w*.5,25);
+      ctx.rotate((1-slide)*.38);
+      ctx.lineWidth=a.gimmick?3:1.5;
+      for (let i=0;i<6;i++) {
+        ctx.rotate(Math.PI/3);
+        ctx.beginPath();ctx.arc(0,0,18+slide*10,.10,.78);ctx.stroke();
+      }
+      ctx.restore();
+    } else {
+      // The hexagonal lock only closes after the existing win is committed.
+      ctx.save(); ctx.translate(w*.5,24);
+      ctx.lineWidth=2.3;ctx.beginPath();
+      for (let i=0;i<6;i++) {
+        const angle=i*Math.PI/3, r=17+slide*10;
+        ctx.lineTo(r*Math.sin(angle),r*Math.cos(angle));
+      }
+      ctx.closePath();ctx.stroke();
+      ctx.fillRect(-9,-2,18,4);
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   function renderCenterLCD(t, stage) {
     ctx.save();
     const GS = window.__JUN_GENSAN;
@@ -5172,9 +5401,11 @@
     ctx.restore();
 
     // Gen-san Original Characters animated in LCD!
-    drawSpinStage();
+    const showFrame=pachiShowFrame;
+    if (showFrame) drawPachiStoryCast(showFrame);
+    else drawSpinStage();
     const isBattleScene = (game.reelState === 'reach' || game.reelState === 'push') && game.gsRival;
-    if (GS && GS.drawCharCanvas) {
+    if (!showFrame && GS && GS.drawCharCanvas) {
       if (game.reelState === 'bonus_rounds') {
         const chId = game.inLT || game.bonusIs3000 ? 'genzo' : 'jungen';
         GS.drawCharCanvas(ctx, chId, LCD.x + 36, LCD.y + 84, 0.92, t, 'rainbow');
@@ -5215,7 +5446,28 @@
       ctx.fillStyle = stage.accent; ctx.fillText(`${stage.name} | ${saveData.currentSpinCount}回転`, LCD.x + LCD.w * 0.5, LCD.y + 15);
     }
 
-    if (game.reelState === 'bonus_rounds') {
+    if (showFrame) {
+      // The current digits and awarded balls remain live. A slim lower
+      // readout leaves a separate uninterrupted window for the cast.
+      const y=LCD.y+115;
+      ctx.fillStyle='#08101ced';
+      ctx.fillRect(LCD.x+4,y,LCD.w-8,17);
+      ctx.font='800 10.8px ui-monospace, sans-serif';
+      ctx.textAlign='center';ctx.textBaseline='alphabetic';
+      if (game.reelState==='bonus_rounds') {
+        ctx.fillStyle='#fff0bd';
+        ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+' / '+game.bonusTargetBalls.toLocaleString()+'発',
+          LCD.x+LCD.w*.5,y+12,LCD.w-18);
+      } else {
+        for (let i=0;i<3;i++) {
+          const cx=LCD.x+LCD.w*.5+(i-1)*41;
+          ctx.fillStyle=game.reelSpinning[i] ? '#2a3c54' : '#3f3229';
+          ctx.fillRect(cx-15,y+1,30,14);
+          ctx.fillStyle=game.reelSpinning[i] ? '#d8ebff' : '#ffe2a3';
+          ctx.fillText(game.reels[i],cx,y+12,26);
+        }
+      }
+    } else if (game.reelState === 'bonus_rounds') {
       ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif';
       ctx.fillText(game.bonusIs3000 ? '👑 極源炎舞3000 獲得出玉 👑' : '🎉 超源BONUS 獲得出玉', LCD.x + LCD.w * 0.5, LCD.y + 46);
       ctx.save(); ctx.translate(LCD.x + LCD.w * 0.5, LCD.y + 88); ctx.scale(1 + Math.sin(t * 20) * 0.05, 1 + Math.sin(t * 20) * 0.05);
@@ -5235,7 +5487,7 @@
       ctx.textBaseline = 'alphabetic';
     }
 
-    drawOpeningCutin(t);
+    if (!showFrame) drawOpeningCutin(t);
     if (game.reelState === 'spinning' && game.reelDuration >= 10) {
       const progress = Math.min(1, game.reelTimer / game.reelDuration);
       const hot = game.currentSpin?.sakibare;
@@ -5256,7 +5508,7 @@
     }
 
     // Character Dialogue Caption Strip inside LCD (when a character speaks)
-    if (game.gsLineTimer > 0 && game.gsLine) {
+    if (!showFrame && game.gsLineTimer > 0 && game.gsLine) {
       const ch = GS && GS.CHARS[game.gsActor];
       ctx.save();
       ctx.fillStyle = 'rgba(8, 4, 16, 0.86)';
@@ -5341,6 +5593,7 @@
 
     stepPhysics(Math.min(0.055, dt));
     stepLottery(Math.min(0.055, dt));
+    stepPachiStory(rawDt);
 
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]; p.life -= rawDt;
@@ -6285,8 +6538,15 @@
     }
   }
 
-  window.addEventListener('pagehide', () => persistSave(false));
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') persistSave(false); });
+  window.addEventListener('pagehide', () => {
+    cancelPachiStory();
+    try { pachiStoryVoice?.dispose(); } catch (_) {}
+    pachiStoryVoice=null;
+    persistSave(false);
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { cancelPachiStory(); persistSave(false); }
+  });
 
   resizeCanvas();
   syncAllUI();

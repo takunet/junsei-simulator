@@ -645,24 +645,91 @@
     const pitch = 60;
     const length = (symbols.length + 5) * pitch;
     const film = surface(100, length);
-    film.fillStyle = '#fff8e8'; film.fillRect(0, 0, 100, length);
+    const stock = film.createLinearGradient(0, 0, 100, 0);
+    [[0,'#b2af9b'],[.06,'#e4d7b9'],[.16,'#f8f2db'],[.62,'#fffaed'],[.9,'#f2e4ca'],[1,'#bcb8a6']]
+      .forEach(([t,col])=>stock.addColorStop(t,col));
+    film.fillStyle = stock; film.fillRect(0, 0, 100, length);
+    for (const x of [3,6,94,97]) {
+      film.fillStyle = x===3||x===97 ? '#78694b66' : '#ffe6ae91';
+      film.fillRect(x,0,.51,length);
+    }
+    // Photogravure marks sit below the artwork and move with the polyester.
+    for(let y=0;y<length;y+=1.47){
+      film.fillStyle=y%2.94<1.47?'#5c574016':'#fffff552';
+      film.fillRect(4,y,92,.18);
+    }
     for (let row = 0; row < symbols.length + 5; row++) {
       film.save(); film.translate(0, row * pitch);
-      // Registration marks and an unprinted margin either side of the ink.
-      for (const x of [6,86]) {
+      film.fillStyle='#75613421'; film.fillRect(7,.5,86,.45);
+      for (const x of [8,84]) {
         film.fillStyle = '#cab591'; film.fillRect(x, 0, 8, .7);
-        film.fillStyle = '#b73522'; film.fillRect(x, 29, 8, 1.3);
+        film.fillStyle = '#a63029'; film.fillRect(x, 29, 8, 1.1);
+        for(let q=0;q<4;q++) {
+          film.fillStyle=q===2?'#91744cc4':'#bdac8772';
+          film.fillRect(x,19+q*6.3,q===2?4.5:2,.52);
+        }
       }
       printSlotSymbol(film, symbols[(row + symbols.length - 2) % symbols.length]);
       film.restore();
     }
-    const exposure = surface(100, length);
-    // Average consecutive samples rather than repeating a sharp glyph.
-    exposure.drawImage(film.canvas, 0, 0, 100, length);
-    exposure.globalAlpha = .5;
-    for (const delta of [1, 2, 4, 8, 16]) {
-      exposure.drawImage(exposure.canvas, 0, -delta, 100, length);
-    }
+    // Cache three shutter exposures, rather than blurring each live draw.
+    const exposures = [0,7,15,31].map(width=>{
+      if(!width)return {image:film.canvas,shift:0};
+      const ex=surface(100,length);
+      ex.drawImage(film.canvas,0,0,100,length);
+      ex.globalAlpha=.5;
+      for(let d=1;d<=width;d*=2)ex.drawImage(ex.canvas,0,-d,100,length);
+      return {image:ex.canvas,shift:width/2};
+    });
+
+    // Board logic finishes a spin immediately. An independent shutter can
+    // keep moving from the last physical phase toward that settled symbol,
+    // without delaying a button, changing the outcome, or reading a target
+    // before its own STOP. All positions are measured in symbol pitches.
+    const wrap = p => ((p % symbols.length) + symbols.length) % symbols.length;
+    const drums=Array.from({length:3},()=>({phase:0,speed:0,turning:false,brake:null}));
+    const gains=[17.5,19,20.5];
+    const spin=()=>{
+      for (const drum of drums) {
+        drum.turning=true;drum.brake=null;
+      }
+    };
+    const stop=(i,target)=>{
+      const drum=drums[i];
+      drum.turning=false;
+      const from=drum.phase, distance=wrap(target-from);
+      if(distance<.025){
+        drum.phase=target;drum.brake=null;drum.speed=0;return;
+      }
+      const duration=Math.min(.35,Math.max(.12,2*distance/(Math.max(drum.speed,16)+4)));
+      const launch=Math.min(drum.speed,2.65*distance/duration)*duration;
+      drum.brake={target,from,distance,duration,launch,t:0};
+    };
+    const snap=positions=>{
+      for(let i=0;i<drums.length;i++)Object.assign(drums[i],
+        {phase:positions[i],speed:0,turning:false,brake:null});
+    };
+    const move=(dt,positions,quiet)=>{
+      for(let i=0;i<drums.length;i++){
+        const drum=drums[i];
+        if(drum.turning){
+          const old=drum.speed;
+          drum.speed=gains[i]+(old-gains[i])*Math.exp(-dt*(11-i));
+          drum.phase=wrap(drum.phase+(old+drum.speed)*.5*dt);
+        }else if(drum.brake){
+          const b=drum.brake;
+          b.t+=dt;
+          const u=Math.min(1,b.t/b.duration), u2=u*u, u3=u2*u;
+          if(quiet||u>=1){drum.phase=b.target;drum.brake=null;drum.speed=0;}
+          else{
+            // Cubic Hermite: continuous incoming phase and near-continuous
+            // speed; closes exactly at the registered symbol with zero speed.
+            drum.phase=wrap(b.from+b.distance*(3*u2-2*u3)+b.launch*(u3-2*u2+u));
+            drum.speed=(b.distance*(6*u-6*u2)+b.launch*(3*u2-4*u+1))/b.duration;
+          }
+        }else drum.phase=positions[i];
+      }
+    };
 
     // A point at y = R sin(angle) samples the film at angle / pitchAngle.
     // At the sight line y = 0 the source is always the actual reel position.
@@ -712,11 +779,12 @@
 
     let lastFrame = '';
     const names = ['赤7','ベル','スイカ','チェリー','ブドウ','王冠','木槌'];
-    return ({reelPos, reelBounce, spinning, blackoutStep, lit, rainbow, quiet, sparks, winFlash}) => {
-      // Do not redraw a resting window or reveal the target while spinning.
-      const labels = reelPos.map((pos,i) => spinning[i] ? '回転中' : names[pos]);
+    const draw = ({reelPos, spinning, blackoutStep, lit, rainbow, quiet, sparks, winFlash, dt}) => {
+      move(dt,reelPos,quiet);
+      // The screen reader reports the visible state during mechanical braking.
+      const labels=reelPos.map((pos,i)=>spinning[i]?'回転中':drums[i].brake?'制動中':names[pos]);
       const key = [labels.join('、'), blackoutStep, lit, rainbow, quiet].join('/');
-      const active = !quiet && (spinning.some(Boolean) || reelBounce.some(Boolean) || sparks.length || winFlash);
+      const active = !quiet && (drums.some(d=>d.turning||d.brake) || sparks.length || winFlash);
       if (!active && lastFrame === key) return;
       const description = 'リール左から ' + labels.join('、') + '。回転中はタップで左から順に停止。';
       if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description);
@@ -728,11 +796,10 @@
           c.fillStyle = '#4b3835'; c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
           c.fillText('回転中', x + 47, 68);
         } else {
-          // The brake settles around, never past, the actual selected symbol.
-          const brake = quiet || spinning[i] ? 0 : Math.min(1, reelBounce[i] / .44);
-          const recoil = brake ? .14 * brake * brake * Math.cos(6 * Math.log(brake)) : 0;
-          const center = (reelPos[i] + 2.5 + recoil) * pitch - (spinning[i] ? 15.5 : 0);
-          const strip = spinning[i] ? exposure.canvas : film.canvas;
+          const {phase,speed} = drums[i];
+          const shutter=exposures[speed>14?3:speed>7?2:speed>2?1:0];
+          const center=(phase+2.5)*pitch-shutter.shift;
+          const strip=shutter.image;
           for (const [y, start, height] of bands) {
             c.drawImage(strip, 0, (center + start) * scale, strip.width, height * scale, x, 9 + y, 94, 3);
           }
@@ -743,8 +810,8 @@
       for (let i = 0; i < 3; i++) {
         const x = 38 + i * 104;
         c.fillStyle = '#120d0c'; c.fillRect(x - 1, 4, 48, 4);
-        c.fillStyle = rainbow ? ['#ff7a54','#fce87a','#64edff'][i]
-          : lit ? '#ffd34b' : spinning[i] ? '#68e4ff' : '#75503a';
+        c.fillStyle = drums[i].brake ? '#e28538' : spinning[i] ? '#68e4ff'
+          : rainbow ? ['#ff7a54','#fce87a','#64edff'][i] : lit ? '#ffd34b' : '#75503a';
         c.fillRect(x, 5, 46, 2);
       }
       if (!quiet) {
@@ -755,6 +822,7 @@
         c.globalAlpha = 1;
       }
     };
+    return {draw,spin,stop,snap};
   }
 
   // =========================================================
@@ -799,6 +867,7 @@
     let sparks = [];
     let pendingOutcome = null;
     let spinRaf = null;
+    let disposeSlotShow = () => {};
     let sessionSpins = 0;
     let sessionDeltaYen = 0;
 
@@ -1008,10 +1077,129 @@
       }
       const lc = lcdCvs.getContext('2d');
       const shrine = createSlotShrine(scale);
-      const drawDrums = createSlotDrums(cvs, SYMS, scale);
+      const drums = createSlotDrums(cvs, SYMS, scale);
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
       const quietSlot = () => motion.matches || core.getSave().settings?.flashLevel === 'mild';
       const cutinHost = body.querySelector('#slotCutinHost');
+
+      // The scene is subordinate to the cabinet: it only paints the upper LCD,
+      // and never owns an input, result, payout, or lock on the next game.
+      const showApi = window.__JUN_CABINET_SHOW;
+      const caption = document.createElement('div');
+      caption.dataset.slotShow = '';
+      caption.hidden = true;
+      caption.style.cssText='position:absolute;inset:auto 3px 3px;min-width:0;padding:3px 6px;background:linear-gradient(90deg,#100f15ed,#1c131be8);border:1px solid #e7b961;border-radius:5px;box-shadow:0 1px 3px #000b;display:none;align-items:center;gap:5px;';
+      const tag=document.createElement('strong'),copy=document.createElement('span');
+      tag.style.cssText='flex:0 0 auto;font:800 9px/1.24 system-ui;padding:3px 5px;border:1px solid currentColor;border-radius:3px;white-space:nowrap';
+      copy.style.cssText='min-width:0;color:#fff4e8;font:700 clamp(10px,2.9vw,13px)/1.26 system-ui;overflow-wrap:anywhere;text-shadow:0 1px 2px #000';
+      caption.append(tag,copy);
+      const voiceApi=window.__JUN_REVEAL_VOICE || window.__JUN_CABINET_VOICE;
+      let player=null,showGeneration=0,voice=null,spokenCaption='',voiceTail=0,lastScene=null,voiceCue=0;
+      let stageWidth=330;
+      const fitStage=()=>{
+        const {clientWidth:w,clientHeight:h}=lcdCvs;
+        if(w>0&&h>0)stageWidth=98*w/h;
+      };
+      fitStage();
+      const lcdSize=showApi&&typeof ResizeObserver==='function'?new ResizeObserver(fitStage):null;
+      lcdSize?.observe(lcdCvs);
+      const hideCaption=()=>{caption.hidden=true;caption.style.display='none';};
+      const clearShow=()=>{
+        player?.cancel?.();
+        voiceCue++;
+        voice?.stop?.();
+        spokenCaption='';voiceTail=0;lastScene=null;
+        hideCaption();
+      };
+      try {
+        voice=voiceApi?.create?.({core});
+        player=showApi?.createPlayer?.(event=>{
+          if(event?.voice&&!document.hidden&&!quietSlot()){
+            spokenCaption=voiceApi?.line?.(event.actor,event.voice)||'';
+            const duration=voiceApi?.duration?.(event.actor,event.voice)||0;
+            voiceTail=spokenCaption?duration+.18:0;
+            const cue=++voiceCue;
+            // Count from actual audio start if a slower device must decode.
+            void voice?.play?.(event.actor,event.voice)?.then?.(started=>{
+              if(started&&cue===voiceCue)voiceTail=Math.max(voiceTail,duration+.12);
+            })?.catch?.(()=>{});
+          }
+        });
+      } catch (_) {}
+      const beginShow=(stage,data,fast=false)=>{
+        if(!player||document.hidden)return false;
+        try {
+          clearShow();
+          const options={machine:'slot',stage,sequence:++showGeneration,quiet:quietSlot(),fast};
+          if(stage==='signal')options.cue=data;
+          else options.outcome=data;
+          const plan=showApi.plan(options);
+          if(!plan)return false;
+          clearTimeout(_slotCutinTimer);
+          cutinHost.replaceChildren(caption);
+          player.play(plan);
+          return true;
+        } catch (_) {
+          hideCaption();
+          return false;
+        }
+      };
+      const showColors={normal:'#bde7ed',red:'#ff988c',gold:'#fadb8c',crest:'#fff1ae'};
+      const renderShow=(dt,quiet)=>{
+        if(!player||document.hidden)return;
+        let scene;
+        try {
+          if(quiet&&(player.snapshot()?.quiet===false||voiceTail>0)){clearShow();return;}
+          voiceTail=Math.max(0,voiceTail-dt);
+          if(!voiceTail)spokenCaption='';
+          player.tick(dt*1000);
+          scene=player.snapshot();
+          if(scene)lastScene=scene;
+          // Hold the final still and matching line if the performer is
+          // speaking after the quick mechanical cut. Any new input can
+          // replace it; this is not a second timer on the game or a lock.
+          if(!scene&&voiceTail>0&&lastScene)scene={...lastScene,quiet:true,progress:1,motion:'still'};
+          if(!scene?.actor||!scene.tier){
+            if(!caption.hidden)clearShow();
+            return;
+          }
+        } catch (_){hideCaption();return;}
+        const mark=[scene.mark,scene.label].filter(Boolean).join(' ')||'尾道祭り';
+        const tier=scene.tier, color=showColors[tier]||showColors.normal;
+        if(caption.dataset.tier!==tier){
+          caption.dataset.tier=tier;
+          tag.style.color=color;copy.style.color=color;caption.style.borderColor=color;
+        }
+        if(caption.dataset.beat!==scene.beat)caption.dataset.beat=scene.beat;
+        if(caption.dataset.slotShow!==scene.id)caption.dataset.slotShow=scene.id;
+        if(tag.textContent!==mark)tag.textContent=mark;
+        const text=spokenCaption||scene.text||scene.label||'';
+        if(copy.textContent!==text)copy.textContent=text;
+        caption.hidden=false;
+        caption.style.display='flex';
+        const art=window.__JUN_SHOW_CAST;
+        if(art?.draw){
+          lc.save();
+          try{
+            // The legacy LCD scales independently by axis on desktop. Draw
+            // the cinematic in screen-aspect units so faces keep their shape.
+            lc.scale(330/stageWidth,1);
+            art.draw(lc,{x:0,y:0,w:stageWidth,h:98,actor:scene.actor,opponent:scene.opponent,
+              tier,beat:scene.beat,progress:quiet?0:(scene.progress||0),story:scene.story,
+              reduced:quiet||scene.quiet,variant:'slot',motion:scene.motion,gimmick:scene.gimmick});
+          }catch(_){}
+          finally{lc.restore();}
+        }
+      };
+      const onShowVisibility=()=>{if(document.hidden)clearShow();};
+      if(player)document.addEventListener('visibilitychange',onShowVisibility);
+      disposeSlotShow=()=>{
+        document.removeEventListener('visibilitychange',onShowVisibility);
+        lcdSize?.disconnect();
+        clearTimeout(_slotCutinTimer);
+        clearShow();
+        voice?.dispose?.();
+      };
 
       const triggerBanner = (txt, col = '#fde047', dur = 1.6) => {
         bannerText = txt; bannerCol = col; bannerTimer = dur;
@@ -1470,6 +1658,7 @@
         const o = pendingOutcome; pendingOutcome = null;
         lastPayout = o.pay || 0;
         applyOutcomeState(o, false);
+        beginShow('settled',o);
         // Authentic Japanese pachislot REPLAY: automatically lights 3 BET LEDs for a free next spin!
         if (o.type === 'REPLAY' && medals >= 3) {
           medals -= 3;
@@ -1569,6 +1758,11 @@
 
         reelTarget = [...pendingOutcome.syms];
         spinning = [true, true, true];
+        drums.spin();
+        // Only the already visible cue is sent here. The API cannot receive
+        // the result or a copy of the predetermined stop targets.
+        beginShow('signal',{tell:pendingOutcome.tell,
+          cutin:cutinTier,gogoMode:gogoRainbow?'rainbow':gogoLit?'before':'none'});
         const msgEl = document.getElementById('slotMsg');
         if (msgEl) {
           msgEl.textContent = pendingOutcome.tell === 'silent'
@@ -1737,6 +1931,7 @@
           }
         }
 
+        renderShow(dt,quiet);
         // --- 2. 3D CYLINDRICAL DRUM REELS + LED + BLACKOUT STEPS ---
         for (let i = 0; i < 3; i++) {
           if (spinning[i]) reelPos[i] = (reelPos[i] + (17.5 + i * 1.5) * dt) % SYMS.length;
@@ -1746,8 +1941,8 @@
         sparks.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; p.life -= dt; });
         sparks = sparks.filter(p => p.life > 0);
 
-        drawDrums({
-          reelPos, reelBounce, spinning, blackoutStep, quiet, sparks, winFlash,
+        drums.draw({
+          reelPos, spinning, blackoutStep, quiet, sparks, winFlash, dt,
           lit: gogoLit || atLeft > 0 || winFlash > 0,
           rainbow: gogoRainbow || atLeft > 0
         });
@@ -1760,6 +1955,7 @@
         spinning[i] = false;
         stoppedCount++;
         reelPos[i] = reelTarget[i];
+        drums.stop(i,reelPos[i]);
         reelBounce[i] = 0.44;
         if (pendingOutcome && stoppedCount <= (pendingOutcome.blackout || 0)) {
           blackoutStep = stoppedCount;
@@ -1793,9 +1989,12 @@
           const o = rollOutcome();
           lastPayout = o.pay || 0;
           reelPos = [...o.syms]; reelBounce = [0.22, 0.22, 0.22];
+          drums.snap(reelPos);
           blackoutStep = 0;
           const isBigMoment = o.type === 'GOD' || o.type === 'BIG' || o.type === 'REG' || o.type === 'AT_WIN' || (o.type === 'AT_RARE' && o.atAdd >= 20);
           applyOutcomeState(o, !isBigMoment);
+          if (isBigMoment) beginShow('settled',o,true);
+          else if (ran===1) clearShow();
           lastMsg = o.msg;
           if (isBigMoment || czLeft === 1) break;
         }
@@ -1927,6 +2126,7 @@
       clearTimeout(sandAnimTimer);
       clearTimeout(leverPullTimer);
       if (spinRaf) cancelAnimationFrame(spinRaf);
+      disposeSlotShow();
       syncMachineData();
       const totalM = medals + betInserted;
       if (!confiscatedFlag && totalM > 0) {

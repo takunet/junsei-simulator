@@ -68,3 +68,36 @@ jobs:
           node scripts/free-life-smoke.cjs
           node scripts/onomichi-phone-tools.cjs
           node scripts/shore-fishing-smoke.cjs
+
+  cabinet-presentation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Build cabinet presentation
+        run: |
+          node src/build.js
+          node scripts/cabinet-show-director.cjs
+
+      - name: Retrieve the verified pre-change cabinet bundle
+        run: |
+          git fetch --no-tags --depth=1 origin 79f5795d87a409d50961b445e9be02af09919230
+          git show FETCH_HEAD:index.html > "$RUNNER_TEMP/cabinet-base.html"
+          test "$(git hash-object "$RUNNER_TEMP/cabinet-base.html")" = 2c84cb5c7e495a830ff168112211c27b4bdd3668
+
+      - name: Install browser test dependency
+        run: npm install --no-save --no-package-lock playwright
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Compare cabinet draws, payouts and presentation paths
+        run: CABINET_BASE="$RUNNER_TEMP/cabinet-base.html" CABINET_NO_GL=1 node scripts/cabinet-show-smoke.cjs
