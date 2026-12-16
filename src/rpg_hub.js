@@ -718,10 +718,42 @@
     return freeLife() ? (window.__JUN_HOUSING?.weeklyRent(s) ?? 28000) : 28000;
   }
 
+  // The optional town stamp describes the Free-life town only. The
+  // cabinet's clockMin still belongs to its existing session/settlement.
+  const TOWN_SHORT_WAIT=15;
+  const TOWN_MINUTE_BOUNDARY=Symbol('free-life town boundary');
+  const readTownClock=s=>freeLife()?window.__JUN_TOWN_CLOCK?.read(s):null;
+
+  function waitTownMinutes() {
+    if (!freeLife() || core.canReplaceSave?.()===false) return false;
+    const s=core.getSave(), now=readTownClock(s);
+    if (!now) return false;
+    const minutes=Math.min(TOWN_SHORT_WAIT,now.minutesToNextBoundary);
+    const route=window.__JUN_TOWN_CLOCK.plan(s,minutes);
+    if (!route) {
+      showToast('これ以上、生活の時刻を進められません。');
+      return false;
+    }
+    // The short wait always stops at the *first* boundary. Its one
+    // transition already handles the morning and any existing town event.
+    if (route.boundaries.length) {
+      advanceTimeSlot(1,{[TOWN_MINUTE_BOUNDARY]:route.boundaries[0]});
+    } else {
+      s.rpg.townClockAt=route.to.stamp;
+      const saved=core.persist(false);
+      renderHub();
+      showToast(saved===false
+        ? '時刻は '+route.to.label+'。保存を確認できませんでした。'
+        : minutes+'分待ちました。'+route.to.label);
+    }
+    return true;
+  }
+
   function advanceTimeSlot(steps = 1, options = {}) {
     const s = core.getSave();
     const rpg = ensureRpgState(s);
     const { skipHospitalCheck = false, skipHappening = false, wakeAtHome = false } = options;
+    const minuteBoundary=freeLife()&&steps===1?options[TOWN_MINUTE_BOUNDARY]:null;
     let dayRolled = false;
     let morningNotes = [];
 
@@ -730,7 +762,7 @@
       if (rpg.timeSlot >= TIME_SLOTS.length) {
         rpg.timeSlot = 0;
         s.day += 1;
-        s.clockMin = 540;
+        if (!minuteBoundary) s.clockMin = 540;
         s.todayBallsDelta = 0;
         dayRolled = true;
         if (s.blacklistDaysLeft > 0) s.blacklistDaysLeft -= 1;
@@ -801,8 +833,14 @@
       }
     }
 
-    // Keep the pachinko-parlor clock aligned with the town time slot.
-    s.clockMin = [540, 780, 1020, 1260, 60][rpg.timeSlot] ?? 540;
+    // Existing whole-slot actions retain their cabinet-clock behavior.
+    // A new short wait, including one that crosses a slot, never uses it.
+    if (!minuteBoundary) s.clockMin = [540, 780, 1020, 1260, 60][rpg.timeSlot] ?? 540;
+    if (freeLife() && steps>0 && window.__JUN_TOWN_CLOCK && core.canReplaceSave?.()!==false &&
+      (minuteBoundary || Object.hasOwn(rpg,'townClockAt'))) {
+      const next=window.__JUN_TOWN_CLOCK.read({gameMode:'free',day:s.day,rpg:{timeSlot:rpg.timeSlot}});
+      if (next) rpg.townClockAt=next.stamp;
+    }
     if (!dayRolled && !skipHappening) maybeTriggerRandomHappening();
 
     if (!skipHospitalCheck && rpg.hp <= 0) {
@@ -913,7 +951,14 @@
     const nextCollector = 10 - (s.day % 10);
 
     const dayBadge = document.getElementById('rpgDayBadge');
-    dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${slot.label}${isEv7 ? '  7の日' : ''}`;
+    const townClock=readTownClock(s);
+    const nowLabel=townClock ? slot.label.split(' ')[0]+' '+townClock.label : slot.label;
+    dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${nowLabel}${isEv7 ? '  7の日' : ''}`;
+    const shortWait=document.getElementById('navTownWaitBtn');
+    if (shortWait) {
+      shortWait.disabled=!townClock||core.canReplaceSave?.()===false;
+      shortWait.textContent=townClock ? Math.min(TOWN_SHORT_WAIT,townClock.minutesToNextBoundary)+'分待つ' : '少し待つ';
+    }
     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
 
     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
@@ -2394,7 +2439,23 @@
       if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio();
     });
     const navSkip = document.getElementById('navSkipBtn');
+    if (navSkip && freeLife() && window.__JUN_TOWN_CLOCK) {
+      navSkip.textContent='次の時間帯へ';
+      const shortWait=document.createElement('button');
+      shortWait.type='button';shortWait.id='navTownWaitBtn';shortWait.className='mg-btn dark';
+      // Keep the existing sticky footer and safe-area padding. Two
+      // columns leave the four controls readable at narrow widths.
+      navSkip.parentElement.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+      shortWait.textContent=TOWN_SHORT_WAIT+'分待つ';
+      shortWait.addEventListener('click',()=>{
+        if (!hamBack.classList.contains('open')) return;
+        closeHam();
+        waitTownMinutes();
+      });
+      navSkip.after(shortWait);
+    }
     if (navSkip) navSkip.addEventListener('click', () => {
+      if (freeLife() && !hamBack.classList.contains('open')) return;
       closeHam(); addDiary('街をブラついて時間を潰した…'); showToast('⏰ 時間を1スロット進めた'); advanceTimeSlot(1);
     });
     const navSave = document.getElementById('navSaveBtn');

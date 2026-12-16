@@ -20641,6 +20641,76 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 })();
 
 
+/* Free-life town clock: a pure adapter and planner, intentionally not wired in.
+ * A stamp is an integer minute since DAY 1 at 09:00. It is not the cabinet
+ * clock, real time, or an instruction to apply a charge. A caller performs
+ * existing slot/day transitions, checks for interruptions, and owns saving. */
+(() => {
+  'use strict';
+
+  const WAKE=9*60, DAY_MINUTES=24*60;
+  // 09:00, 13:00, 17:00, 21:00, and 01:00 (still the same game day).
+  // The last slot has eight wall-clock hours; the others have four.
+  const STARTS=Object.freeze([0,240,480,720,960]);
+  const MAX_DAY=1000000; // The existing Free-life save validator's upper limit.
+  const MAX_STAMP=MAX_DAY*DAY_MINUTES-1;
+  const MAX_PLAN_MINUTES=7*DAY_MINUTES; // Bound a single plan's work; never round a request.
+  const object=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  const inRange=(n,min,max)=>Number.isSafeInteger(n)&&n>=min&&n<=max;
+  const own=(v,key)=>Object.prototype.hasOwnProperty.call(v,key);
+  const pad=n=>String(n).padStart(2,'0');
+
+  function position(stamp,source) {
+    const day=Math.floor(stamp/DAY_MINUTES)+1;
+    const minutesSinceWake=stamp%DAY_MINUTES;
+    let slot=0;
+    while (slot+1<STARTS.length&&STARTS[slot+1]<=minutesSinceWake) slot++;
+    const wallMinute=(WAKE+minutesSinceWake)%DAY_MINUTES;
+    return Object.freeze({day,slot,stamp,minutesSinceWake,wallMinute,
+      label:pad(Math.floor(wallMinute/60))+':'+pad(wallMinute%60),
+      minutesToNextBoundary:(STARTS[slot+1]??DAY_MINUTES)-minutesSinceWake,source});
+  }
+
+  // Incomplete/unrecognized saves are not actionable. A valid old save needs
+  // no migration: its existing day and timeSlot already locate the slot start.
+  function read(save) {
+    if (!object(save)||save.gameMode!=='free') return null;
+    const day=save.day, rpg=save.rpg;
+    if (!inRange(day,1,MAX_DAY)||!object(rpg)) return null;
+    const slot=rpg.timeSlot;
+    if (!inRange(slot,0,STARTS.length-1)) return null;
+    const stamp=own(rpg,'townClockAt')?rpg.townClockAt:undefined;
+    if (inRange(stamp,0,MAX_STAMP)) {
+      const value=position(stamp,'town');
+      if (value.day===day&&value.slot===slot) return value;
+    }
+    return position((day-1)*DAY_MINUTES+STARTS[slot],'slot-start');
+  }
+
+  // Crossing is (from, to]. An exact arrival counts; starting on a boundary
+  // does not. A 'morning' is also one ordinary slot transition on the caller's
+  // side: do not run both a slot and a day transition for a single edge.
+  function plan(save,minutes) {
+    if (!inRange(minutes,0,MAX_PLAN_MINUTES)) return null;
+    const from=read(save);
+    if (!from||from.stamp+minutes>MAX_STAMP) return null;
+    const endStamp=from.stamp+minutes, boundaries=[];
+    let edge=from;
+    while (edge.stamp+edge.minutesToNextBoundary<=endStamp) {
+      const next=position(edge.stamp+edge.minutesToNextBoundary,'planned');
+      const kind=edge.day===next.day?'slot':'morning';
+      boundaries.push(Object.freeze({kind,at:next.stamp,fromDay:edge.day,fromSlot:edge.slot,
+        day:next.day,slot:next.slot,label:next.label}));
+      edge=next;
+    }
+    return Object.freeze({from,to:minutes===0?from:position(endStamp,'planned'),
+      boundaries:Object.freeze(boundaries)});
+  }
+
+  globalThis.__JUN_TOWN_CLOCK=Object.freeze({read,plan,maxPlanMinutes:MAX_PLAN_MINUTES});
+})();
+
+
 /* =========================================================
    JUNCHAN GAMBLE-CASU UNIVERSITY LIFE SIMULATOR — RPG HUB v3
    - Title Screen (New Game / Continue / Endings Gallery)
@@ -21361,10 +21431,42 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return freeLife() ? (window.__JUN_HOUSING?.weeklyRent(s) ?? 28000) : 28000;
   }
 
+  // The optional town stamp describes the Free-life town only. The
+  // cabinet's clockMin still belongs to its existing session/settlement.
+  const TOWN_SHORT_WAIT=15;
+  const TOWN_MINUTE_BOUNDARY=Symbol('free-life town boundary');
+  const readTownClock=s=>freeLife()?window.__JUN_TOWN_CLOCK?.read(s):null;
+
+  function waitTownMinutes() {
+    if (!freeLife() || core.canReplaceSave?.()===false) return false;
+    const s=core.getSave(), now=readTownClock(s);
+    if (!now) return false;
+    const minutes=Math.min(TOWN_SHORT_WAIT,now.minutesToNextBoundary);
+    const route=window.__JUN_TOWN_CLOCK.plan(s,minutes);
+    if (!route) {
+      showToast('これ以上、生活の時刻を進められません。');
+      return false;
+    }
+    // The short wait always stops at the *first* boundary. Its one
+    // transition already handles the morning and any existing town event.
+    if (route.boundaries.length) {
+      advanceTimeSlot(1,{[TOWN_MINUTE_BOUNDARY]:route.boundaries[0]});
+    } else {
+      s.rpg.townClockAt=route.to.stamp;
+      const saved=core.persist(false);
+      renderHub();
+      showToast(saved===false
+        ? '時刻は '+route.to.label+'。保存を確認できませんでした。'
+        : minutes+'分待ちました。'+route.to.label);
+    }
+    return true;
+  }
+
   function advanceTimeSlot(steps = 1, options = {}) {
     const s = core.getSave();
     const rpg = ensureRpgState(s);
     const { skipHospitalCheck = false, skipHappening = false, wakeAtHome = false } = options;
+    const minuteBoundary=freeLife()&&steps===1?options[TOWN_MINUTE_BOUNDARY]:null;
     let dayRolled = false;
     let morningNotes = [];
 
@@ -21373,7 +21475,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if (rpg.timeSlot >= TIME_SLOTS.length) {
         rpg.timeSlot = 0;
         s.day += 1;
-        s.clockMin = 540;
+        if (!minuteBoundary) s.clockMin = 540;
         s.todayBallsDelta = 0;
         dayRolled = true;
         if (s.blacklistDaysLeft > 0) s.blacklistDaysLeft -= 1;
@@ -21444,8 +21546,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
     }
 
-    // Keep the pachinko-parlor clock aligned with the town time slot.
-    s.clockMin = [540, 780, 1020, 1260, 60][rpg.timeSlot] ?? 540;
+    // Existing whole-slot actions retain their cabinet-clock behavior.
+    // A new short wait, including one that crosses a slot, never uses it.
+    if (!minuteBoundary) s.clockMin = [540, 780, 1020, 1260, 60][rpg.timeSlot] ?? 540;
+    if (freeLife() && steps>0 && window.__JUN_TOWN_CLOCK && core.canReplaceSave?.()!==false &&
+      (minuteBoundary || Object.hasOwn(rpg,'townClockAt'))) {
+      const next=window.__JUN_TOWN_CLOCK.read({gameMode:'free',day:s.day,rpg:{timeSlot:rpg.timeSlot}});
+      if (next) rpg.townClockAt=next.stamp;
+    }
     if (!dayRolled && !skipHappening) maybeTriggerRandomHappening();
 
     if (!skipHospitalCheck && rpg.hp <= 0) {
@@ -21556,7 +21664,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const nextCollector = 10 - (s.day % 10);
 
     const dayBadge = document.getElementById('rpgDayBadge');
-    dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${slot.label}${isEv7 ? '  7の日' : ''}`;
+    const townClock=readTownClock(s);
+    const nowLabel=townClock ? slot.label.split(' ')[0]+' '+townClock.label : slot.label;
+    dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${nowLabel}${isEv7 ? '  7の日' : ''}`;
+    const shortWait=document.getElementById('navTownWaitBtn');
+    if (shortWait) {
+      shortWait.disabled=!townClock||core.canReplaceSave?.()===false;
+      shortWait.textContent=townClock ? Math.min(TOWN_SHORT_WAIT,townClock.minutesToNextBoundary)+'分待つ' : '少し待つ';
+    }
     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
 
     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
@@ -23037,7 +23152,23 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if (window.__JUN_AVATAR) window.__JUN_AVATAR.openAvatarStudio();
     });
     const navSkip = document.getElementById('navSkipBtn');
+    if (navSkip && freeLife() && window.__JUN_TOWN_CLOCK) {
+      navSkip.textContent='次の時間帯へ';
+      const shortWait=document.createElement('button');
+      shortWait.type='button';shortWait.id='navTownWaitBtn';shortWait.className='mg-btn dark';
+      // Keep the existing sticky footer and safe-area padding. Two
+      // columns leave the four controls readable at narrow widths.
+      navSkip.parentElement.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+      shortWait.textContent=TOWN_SHORT_WAIT+'分待つ';
+      shortWait.addEventListener('click',()=>{
+        if (!hamBack.classList.contains('open')) return;
+        closeHam();
+        waitTownMinutes();
+      });
+      navSkip.after(shortWait);
+    }
     if (navSkip) navSkip.addEventListener('click', () => {
+      if (freeLife() && !hamBack.classList.contains('open')) return;
       closeHam(); addDiary('街をブラついて時間を潰した…'); showToast('⏰ 時間を1スロット進めた'); advanceTimeSlot(1);
     });
     const navSave = document.getElementById('navSaveBtn');
@@ -33556,7 +33687,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       &&e.day>0&&e.day<=day&&shops[e.id].slots.includes(e.slot)).slice(0,12).map(e=>({
       id:e.id,day:e.day,slot:e.slot,earned:int(e.earned,0,6000),grade:int(e.grade,0,3)
     }));
-    return {core,hub,save,rpg,record,day,slot};
+    const nowLabel=window.__JUN_TOWN_CLOCK?.read(save)?.label??CLOCK[slot];
+    return {core,hub,save,rpg,record,day,slot,nowLabel};
   }
   const isPast=(c,b)=>b&&point(b.day,b.slot)<point(c.day,c.slot);
   function options(c,id) {
@@ -33758,7 +33890,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         if(view==='done')title='勤務の精算';
         const h=node('h2',title,heading+'font-size:20px;');h.tabIndex=-1;h.dataset.careerHeading='';
         const hero=panel();hero.append(node('span','ONOMICHI  /  FREE LIFE',chip+'background:#29474e;color:#dbf4e8;'),h);
-        if(!c.error)hero.append(node('p','DAY '+c.day+'　'+CLOCK[c.slot]+'／ 体力 '+c.rpg.hp+' ／ 財布 '+yen(c.save.walletYen),notes));
+        if(!c.error)hero.append(node('p','DAY '+c.day+'　'+c.nowLabel+'／ 体力 '+c.rpg.hp+' ／ 財布 '+yen(c.save.walletYen),notes));
         const status=node('p',feedback,notes+'color:#e8d5ab;');status.setAttribute('role','status');
         status.hidden=!feedback;
         hero.append(status);top.append(hero);
@@ -33810,7 +33942,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             if(b&&!isPast(c,b)){
               const canWork=due&&c.record.lastDay!==c.day&&Number(c.rpg.hp)>job.hp;
               card.append(headline('予約：'+shops[b.id].name+' ／ '+shiftText(b)),
-                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'今 '+CLOCK[c.slot]+' ／ 予約 '+shiftText(b)+'。予約は同時に1件です。',notes));
+                node('p',due?(canWork?'この時間枠に出勤できます。':'出勤には体力 '+(job.hp+1)+' 以上が必要です。'):'今 '+c.nowLabel+' ／ 予約 '+shiftText(b)+'。予約は同時に1件です。',notes));
               if(b.id===shop&&b.day===c.day&&b.slot>c.slot){
                 card.append(button(CLOCK[b.slot]+' の勤務まで待つ',()=>waitForShift(b),true,false,'wait-shift'));
                 card.append(node('p','街の出来事や新しい便り、待ち合わせの時間には一度止まります。',notes));
@@ -41131,8 +41263,9 @@ window.__JUN_RPG.initHub();
       const main = el('div', 'om-phone');
       main.dataset.wallpaper = ['bay','dusk','night'].includes(s.rpg.phoneWallpaper) ? s.rpg.phoneWallpaper : 'bay';
       const clock = el('header', 'om-watch om-' + slot);
+      const townClock=core.mode==='free'?window.__JUN_TOWN_CLOCK?.read(s):null;
       clock.append(el('small', '', '尾道市　／　'+(date?.date ? date.date.label : 'DAY '+s.day+(date?'（'+date.weekday+'）':''))),
-        el('strong', '', rpg.TIME_SLOTS[slot].label.split(' ').pop()),
+        el('strong', '', townClock?.label??rpg.TIME_SLOTS[slot].label.split(' ').pop()),
         el('span', '', date ? date.season+'　'+(date.weatherLabel || date.weather) : '坂の上から、尾道水道を望む'));
       const apps = el('div', 'om-apps');
       const app = (id, name, label, click, count) => {
