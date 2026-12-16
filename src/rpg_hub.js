@@ -721,7 +721,7 @@
   function advanceTimeSlot(steps = 1, options = {}) {
     const s = core.getSave();
     const rpg = ensureRpgState(s);
-    const { skipHospitalCheck = false, skipHappening = false } = options;
+    const { skipHospitalCheck = false, skipHappening = false, wakeAtHome = false } = options;
     let dayRolled = false;
     let morningNotes = [];
 
@@ -829,6 +829,8 @@
         showMorningWakeup(morningNotes, () => {
           if (!freeLife() && totalDebt > 0 && s.day % 10 === 0 && s.day < DEADLINE_DAY) {
             openCollectorThreatModal();
+          } else if (freeLife() && wakeAtHome) {
+            openHomeView();
           }
         });
       }
@@ -1012,7 +1014,7 @@
       furnitureCard.hidden=!showFurniture;
       furnitureCard.style.display=showFurniture?'':'none';
     }
-    setLocCard('locHalows', true, halowsNight ? '🔥夜勤1.3倍!' : '早出シフト', halowsNight ? 'hot' : 'open');
+    setLocCard('locHalows', true, freeLife()?'24時間営業':halowsNight?'🔥夜勤1.3倍!':'早出シフト', !freeLife()&&halowsNight?'hot':'open');
     setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? '岡山行き' : '就寝中'), parentsOpen ? 'open' : 'off');
     setLocCard('locCareer', careerOpen, careerOpen ? (rpg.career === 'regular' || rpg.career === 'halows_mgr' ? '🏢本業出勤' : '👔面接/中退') : '受付終了(夜)', careerOpen ? 'open' : 'off');
     if (campus) setLocCard('locUniv', true, campus.label(s), univOpen?'open':'off');
@@ -1909,7 +1911,7 @@
           rpg.hp = clampHp(rpg.hp + 65); core.shiftPsyche(10, -4);
           addDiary('布団にこもって翌朝まで熟睡');
           closeSubView();
-          advanceTimeSlot(left);
+          advanceTimeSlot(left, { wakeAtHome: true });
         });
 
         const direct = {
@@ -1927,6 +1929,8 @@
         if (apartment) body.querySelector('.apt-quick').open = quickOpen ?? true;
       };
       render();
+      // The subview is visible now: discard the scroll position of the bedtime controls.
+      body.scrollTop = 0;
     }, () => {
       apartment?.dispose();
       apartment = null;

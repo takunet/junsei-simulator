@@ -58,6 +58,8 @@ async function session(browser,fixture,width=320){
    if(await p.locator('#rpgSubView.open').count()&&await q('port-home').isVisible())await tap('port-home');
    else {if(await p.locator('#rpgSubView.open').count())await close();await home();}
    await tap('sleepNextDayBtn');await tap('morningRiseBtn');
+   await p.locator('#rpgSubView.open .apt-first-actions').waitFor({state:'visible'});
+   await close();
  };
  const thread=id=>tap('port-letter-thread-'+id);
  const phase=()=>p.locator('.port-letter-thread').getAttribute('data-letter-phase');

@@ -200,6 +200,13 @@ const rpgMarkup = `
       <div class="town-filters" role="group" aria-label="行き先の絞り込み">
         <button aria-pressed="true">すべて</button><button aria-pressed="false">暮らし</button><button aria-pressed="false">遊び</button><button aria-pressed="false">仕事・学校</button>
       </div>
+      <section class="town-grid" data-group="1 3">
+        <button class="loc-card loc-halows" id="locHalows">
+          <div class="loc-head"><span class="loc-ico">🛒</span><span class="loc-tag open">24時間営業</span></div>
+          <div class="loc-title">スーパー ハローズ</div>
+          <div class="loc-desc">食料品・日用品・アルバイト</div>
+        </button>
+      </section>
       <section class="town-grid" data-group="1 2">
         <button class="loc-card" id="locQuay" style="grid-column:1/-1">
           <div class="loc-head"><span class="loc-ico">⛴</span><span class="loc-tag open">海岸通り</span></div>
@@ -247,11 +254,6 @@ const rpgMarkup = `
         </button>
       </section>
       <section class="town-grid" data-group="3">
-        <button class="loc-card loc-halows" id="locHalows">
-          <div class="loc-head"><span class="loc-ico">🛒</span><span class="loc-tag open">4種シフト</span></div>
-          <div class="loc-title">スーパー ハローズ</div>
-          <div class="loc-desc">半額シール攻防ほか</div>
-        </button>
         <button class="loc-card" id="locFurniture" hidden style="display:none">
           <div class="loc-head"><span class="loc-ico" aria-hidden="true">椅</span><span class="loc-tag open">自由生活</span></div>
           <div class="loc-title">家具と中古品の店</div>
