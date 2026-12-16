@@ -426,7 +426,7 @@
   shape(bowl,[.18,.34,.36],[[-.053,0,0],[-.051,.056,.054],[-.031,.086,.08],[0,.109,.101],[.014,.11,.102]],14);
   shape(bowl,[.92,.781,.56],[[.01,.102,.093],[.021,.088,.068],[.029,0,0]],14);
 
-  function pose(buf,rig,x,z,yaw,phase,stride,breath,scale,{portrait=false, action='idle',floor=.095,time=0,run=0,npc=false,castShadow=false}={}) {
+  function pose(buf,rig,x,z,yaw,phase,stride,breath,scale,{portrait=false, action='idle',floor=.095,time=0,run=0,npc=false,castShadow=false,ride=null}={}) {
     const cy=cos(yaw),sy=sin(yaw);
     const sit=action==='sit'||action==='food'||action==='phone', lie=action==='rest';
     const swing=sin(phase*2*PI)*stride;
@@ -442,6 +442,30 @@
       const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2];
       part(mesh,...a,Math.atan2(-dz,-dy),0,Math.atan2(dx,Math.hypot(dy,dz)));
     };
+    if(action==='bicycle'&&ride?.saddle&&ride?.hands&&ride?.pedals){
+      // Project the same clothing rig onto the saddle, two pedals and
+      // handle grips. This path is opt-in; walking and indoor poses retain
+      // their original IK targets. The bike and rider share a signed lean.
+      const cant=ride.lean||0, c=cos(cant),s=sin(cant);
+      const body=(v)=>[v[0]*c+v[1]*s,v[1]*c-v[0]*s,v[2]];
+      const saddle=ride.saddle, hipY=saddle[1]+.059, hipZ=saddle[2]+.042;
+      const lean=.47;
+      const paintPart=(mesh,v,tilt=0,turn=0,roll=0)=>part(mesh,...body(v),tilt,turn,roll-cant);
+      paintPart(rig.torso,[0,hipY-.019,hipZ+.067],lean);
+      paintPart(rig.head,[0,hipY+.668,hipZ+.31],-.11);
+      for(let i=0;i<rig.limbs.length;i++){
+        const limb=rig.limbs[i],sid=limb.side,index=sid>0?1:0,pedal=ride.pedals[index],grasp=ride.hands[index];
+        const hip=[sid*.099,hipY,hipZ];
+        const foot=[pedal[0],pedal[1]+.108,pedal[2]-.06];
+        const [knee,ankle]=solve(hip,foot,.428,.427,[sid*.13,0,1]);
+        bone(limb.thigh,body(hip),body(knee));bone(limb.shin,body(knee),body(ankle));
+        paintPart(limb.foot,ankle,-.06,sid*.046);
+        const shoulder=[sid*.228,hipY+.362,hipZ+.306];
+        const [elbow,wrist]=solve(shoulder,[grasp[0],grasp[1]+.012,grasp[2]-.013],.278,.248,[sid*.46,-.35,-.25]);
+        bone(limb.arm,body(shoulder),body(elbow));bone(limb.wrist,body(elbow),body(wrist));
+      }
+      return;
+    }
     if(castShadow) {
       // Feather the apparent contact on the ground; no moving ellipse in interiors.
       part(shadow,.013,.006,.006);
@@ -542,11 +566,11 @@
   }
   // Explicit, render-only actions for indoor scenes and previews. Coordinates
   // are floor-relative; caller provides floors/furniture and timing.
-  function drawPosed(buf,look,{x=0,y=0,z=0,yaw=0,scale=1,time=0,action='idle',mood='normal'}={}) {
+  function drawPosed(buf,look,{x=0,y=0,z=0,yaw=0,scale=1,time=0,action='idle',mood='normal',ride=null}={}) {
     const moving=action==='walk'||action==='run', calm=mild(), run=action==='run'?1:0;
     const phase=((time*(run?2.33:1.71))%1+1)%1;
     pose(buf,wardrobe(look,mood),x,z,yaw,phase,moving?(calm?.42:.92):0,calm?0:.006*sin(time*2.3),scale,
-      {floor:y,time:calm?0:time,run,action});
+      {floor:y,time:calm?0:time,run,action,ride});
   }
 
   // Render the *same* outfit in the studio, even without a spare WebGL context.

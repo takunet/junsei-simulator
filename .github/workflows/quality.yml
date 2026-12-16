@@ -186,3 +186,21 @@ jobs:
           node scripts/onomichi-campus-entry.cjs
           node scripts/onomichi-career-smoke.cjs
           node scripts/onomichi-letters-smoke.cjs
+
+  bicycle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify bicycle motion and loan rules
+        run: |
+          node src/build.js
+          node scripts/bicycle-model.cjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Test keyboard, touch, parking and fallback navigation
+        run: node scripts/bicycle-entry.cjs
