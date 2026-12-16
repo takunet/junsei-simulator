@@ -1,0 +1,53 @@
+name: Assemble and compare the exact Junsei bedding and hoodie candidates
+on:
+  push:
+    branches: [dot/junsei-hood-bedding-product-stage]
+    paths: [.dot-hood-bedding-html]
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build exact combined offline candidate and verify source changes
+        run: |
+          set -eu
+          test "$(git hash-object index.html)" = ff4b3545d27233e1f9a173ae800f8894eb2befc5
+          cp index.html "$RUNNER_TEMP/junsei-before.html"
+          node scripts/apartment-soft-bedding.cjs
+          node scripts/avatar-mesh.cjs
+          node src/build.js
+          node scripts/verify.js
+          wanted="$(cat .dot-hood-bedding-html)"
+          test "$(git hash-object index.html)" = "$wanted"
+          test "$(git hash-object junsei-simulator.html)" = "$wanted"
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify room and clothes together in the same exact game
+        run: |
+          set -eu
+          node scripts/dot-hood-bedding-room.cjs --base "$RUNNER_TEMP/junsei-before.html" --base-blob ff4b3545d27233e1f9a173ae800f8894eb2befc5 --candidate index.html --candidate-blob ee875f2aa5506dd4acbcb1c7f078cbf94b532638 --part morning --output "$RUNNER_TEMP/hood-bedding/room"
+          node scripts/dot-hood-bedding-outfit.cjs --base "$RUNNER_TEMP/junsei-before.html" --base-blob ff4b3545d27233e1f9a173ae800f8894eb2befc5 --candidate index.html --candidate-blob ee875f2aa5506dd4acbcb1c7f078cbf94b532638 --output "$RUNNER_TEMP/hood-bedding/outfit"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-hood-bedding-integrated
+          path: ${{ runner.temp }}/hood-bedding/
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Save verified generated bundles only on this assembly branch
+        run: |
+          set -eu
+          test "$GITHUB_REF_NAME" = dot/junsei-hood-bedding-product-stage
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m 'Assemble bedding and hood game bundles verified together'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
