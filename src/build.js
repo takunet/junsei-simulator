@@ -48,6 +48,8 @@ const housingJs = optionalSource('onomichi_housing.js');
 const furnitureJs = optionalSource('onomichi_furniture.js');
 const furnitureCss = optionalSource('onomichi_furniture.css');
 const lifeCalendarJs = optionalSource('onomichi_calendar.js');
+const fireworksJs = optionalSource('onomichi_fireworks.js');
+const fireworksCss = optionalSource('onomichi_fireworks.css');
 const kitchenJs=optionalSource('onomichi_recipes.js');
 const kitchenCss=optionalSource('onomichi_recipes.css');
 const portDaysJs = fs.readFileSync(path.join(SRC, 'port_days.js'), 'utf8');
@@ -65,7 +67,7 @@ const extraZCss = `
 .story-modal { z-index: 136 !important; }
 #blackoutOverlay { z-index: 138 !important; }
 `;
-html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${kitchenCss}\n${furnitureCss}\n${lettersCss}\n${apartmentCss}\n${bikeCss}\n${marketCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
+html = html.replace('</style>', `\n${rpgCss}\n${extraZCss}\n${designSystemCss}\n${mapCss}\n${portCss}\n${fireworksCss}\n${kitchenCss}\n${furnitureCss}\n${lettersCss}\n${apartmentCss}\n${bikeCss}\n${marketCss}\n${fishingCss}${cabinetShowCss ? "\n" + cabinetShowCss : ""}\n</style>`);
 
 // 3. Inject Cinematic 3D Title Screen + Animal-Crossing Full-3D Town + Hamburger One-Touch Warp Menu
 const rpgMarkup = `
@@ -428,10 +430,16 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
+
+// Independent Ferry facility; add after town/vehicle and cabinet assembly.
+const ferryCss = optionalSource('onomichi_ferry.css');
+const ferryJs = optionalSource('onomichi_ferry.js');
+if (ferryCss) html = html.replace('</style>', () => ferryCss + '\n</style>');
+if (ferryJs) html = html.replace('\nwindow.__JUN_RPG.initHub();', () => '\n' + ferryJs + '\n\nwindow.__JUN_RPG.initHub();');
 for (const scene of ['channel', 'flat', 'minami', 'platform', 'sanyo']) {
   const art = fs.readFileSync(path.join(SRC, scene + '.webp')).toString('base64');
   html = html.replace('ONOMICHI_' + scene, () => 'data:image/webp;base64,' + art);

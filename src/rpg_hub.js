@@ -1647,6 +1647,35 @@
     },()=>session?.dispose());
   }
 
+  function openChannelFireworks() {
+    const fireworks=window.__JUN_CHANNEL_FIREWORKS, calendar=window.__JUN_LIFE_CALENDAR;
+    if(!fireworks?.availability(core,calendar)?.ready)return;
+    let session;
+    openSubView('尾道駅前 ｜ 尾道水道の花火大会',body=>{
+      const host=document.createElement('section');body.append(host);
+      session=fireworks.mount(host,{core,calendar,onBack:()=>{
+        openQuay();
+        document.getElementById('quayFireworks')?.focus({preventScroll:true});
+      }});
+    },()=>session?.dispose());
+  }
+
+  function openQuayFerry() {
+    if (!freeLife() || !window.__JUN_FERRY) return;
+    let scene;
+    openSubView('尾道駅前 ｜ 向島への渡船', (body) => {
+      const save = core.getSave(), slot = ensureRpgState(save).timeSlot;
+      const sky = window.__JUN_PORT?.calendar(save.day);
+      const host = document.createElement('section');
+      body.append(host);
+      scene = window.__JUN_FERRY.mount(host, {
+        slot, timeLabel:TIME_SLOTS[slot]?.label, weather:sky?.weather, weatherKey:sky?.weatherKey,
+        weatherLabel:sky?.weatherLabel, mild:save.settings?.flashLevel==='mild',
+        onBack:()=>{openQuay();document.getElementById('quayFerry')?.focus({preventScroll:true});}
+      });
+    }, ()=>scene?.dispose());
+  }
+
   function openQuay() {
     let frame = 0, live = true;
     openSubView('尾道駅前 ｜ 海岸通り', (body, refresh) => {
@@ -1665,6 +1694,11 @@
           <section class="om-panel">
             <button class="mg-btn dark" id="stationRail">山陽本線　岡山行き　／　実家に帰る →</button>
           </section>
+          ${freeLife() && window.__JUN_FERRY ? `<section class="shore-quay-card">
+            <h3>渡船で向島へ</h3>
+            <p>尾道水道を渡り、向島側の桟橋から港を眺める。無料の往復体験。</p>
+            <button class="mg-btn cyan" type="button" id="quayFerry">向島行き渡船の桟橋へ</button>
+          </section>` : ''}
           <section class="shore-quay-card">
             <h3>岸壁で竿を出す</h3>
             <p>座った目線で潮を見て、仕掛け選びからタモ網での取り込みまで。</p>
@@ -1684,8 +1718,12 @@
           </section>
           <section class="om-panel"><b>尾道の釣り手帳　${life.album.length}/6</b>
           <div class="om-book">${shoreFish.map((name,i)=>`<span class="${life.album.includes(i)?'caught':''}">${life.album.includes(i)?name:'？'}<small>${i===5?'金色':TIME_SLOTS[i].label}</small></span>`).join('')}</div></section>`;
+        if (freeLife()) window.__JUN_CHANNEL_FIREWORKS?.install(body.querySelector('.om-sea'),{
+          core,calendar:window.__JUN_LIFE_CALENDAR,onEnter:openChannelFireworks
+        });
         body.querySelector('#stationRail').onclick=openParentsView;
         body.querySelector('#quayFishing').onclick=openShoreFishing;
+        body.querySelector('#quayFerry')?.addEventListener('click',openQuayFerry);
         const btn=body.querySelector('#castLine'), line=body.querySelector('#shoreLine'), note=body.querySelector('#shoreNote');
         let start=null, pos=0;
         const move=now=>{

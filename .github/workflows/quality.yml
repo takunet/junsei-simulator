@@ -222,3 +222,25 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - name: Verify animated fish at a fixed hook and static reduced-motion presentation
         run: node scripts/shore-fish-motion.cjs
+
+  harbor-ferry-and-fireworks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify the ferry and weather-aware display
+        run: |
+          node src/build.js
+          node scripts/ferry-trip.cjs
+          node scripts/onomichi-fireworks.cjs
+          node scripts/onomichi-calendar.cjs
+      - run: npm install --no-save --no-package-lock playwright
+      - run: npx playwright install --with-deps chromium
+      - name: Play the harbor activities with touch, desktop and fallback paths
+        run: |
+          node scripts/ferry-entry.cjs
+          node scripts/onomichi-fireworks-entry.cjs
