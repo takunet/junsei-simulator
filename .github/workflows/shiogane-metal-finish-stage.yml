@@ -1,4 +1,4 @@
-name: Prepare exact cached-metal candidate
+name: Prepare exact aligned metal-light candidate
 on:
   push:
     branches: [dot/shiogane-medal-finish-stage]
@@ -10,13 +10,13 @@ jobs:
     timeout-minutes: 9
     env:
       BASE_SHA: 2e4f3f91d395a3d65df5ee711531797bae889580
-      RELEASE_PARENT: 0fea9e3c4d250851383b5164336ed3565a8c8c57
-      BUNDLE_SHA: bbd8d502733de0ce1dc5f5379239d07a0147ac33
+      RELEASE_PARENT: f819fa8413b014517ff253779051ab5b41511041
+      BUNDLE_SHA: fecda38eee1fdbe8c7fa504b04462f72ec9fca0f
       RELEASE_REF: refs/heads/dot/shiogane-medal-finish-release
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 5
+          fetch-depth: 6
       - uses: actions/setup-node@v7
         with:
           node-version: 24
@@ -29,7 +29,7 @@ jobs:
           node scripts/verify.js
           cmp index.html junsei-simulator.html
           test "$(git hash-object index.html)" = "$BUNDLE_SHA"
-      - name: Replace only the draft review branch through fast-forward
+      - name: Advance the isolated draft review branch only
         run: |
           set -euo pipefail
           git fetch --no-tags origin "$RELEASE_REF"
@@ -44,7 +44,7 @@ jobs:
           printf '%s\n' "$files" | grep -Fx 'src/shiogane/same-width/render/onomichi_tower_medal_art.js'
           test "$(git rev-parse "$newtree:index.html")" = "$BUNDLE_SHA"
           test "$(git rev-parse "$newtree:junsei-simulator.html")" = "$BUNDLE_SHA"
-          commit=$(printf '%s\n' 'Preserve visible metal layers while accelerating dense horizontal pieces' | git commit-tree "$newtree" -p "$RELEASE_PARENT")
+          commit=$(printf '%s\n' 'Keep the same fixture direction at both medal detail levels' | git commit-tree "$newtree" -p "$RELEASE_PARENT")
           git push origin "$commit:$RELEASE_REF"
           test "$(git ls-remote origin "$RELEASE_REF" | cut -f1)" = "$commit"
-          echo "METAL_CACHE_CANDIDATE_READY commit=$commit blob=$BUNDLE_SHA"
+          echo "ALIGNED_METAL_CANDIDATE_READY commit=$commit blob=$BUNDLE_SHA"
