@@ -985,7 +985,8 @@
     }
 
     const pachiOpen = rpg.timeSlot <= 3;
-    const univOpen = rpg.timeSlot <= 2 && rpg.career === 'student';
+    const campus=freeLife()?window.__JUN_CAMPUS:null;
+    const univOpen = campus ? campus.canVisit(s) : rpg.timeSlot <= 2 && rpg.career === 'student';
     const horseOpen = rpg.timeSlot <= 2;
     const boatOpen = rpg.timeSlot <= 3;
     const casinoOpen = rpg.timeSlot >= 3;
@@ -1014,7 +1015,8 @@
     setLocCard('locHalows', true, halowsNight ? '🔥夜勤1.3倍!' : '早出シフト', halowsNight ? 'hot' : 'open');
     setLocCard('locParents', parentsOpen, rpg.parentsBanDays > 0 ? `出禁あと${rpg.parentsBanDays}日` : (parentsOpen ? '岡山行き' : '就寝中'), parentsOpen ? 'open' : 'off');
     setLocCard('locCareer', careerOpen, careerOpen ? (rpg.career === 'regular' || rpg.career === 'halows_mgr' ? '🏢本業出勤' : '👔面接/中退') : '受付終了(夜)', careerOpen ? 'open' : 'off');
-    setLocCard('locUniv', univOpen, rpg.expelledByCrime ? '🚨懲戒除籍済' : (rpg.career !== 'student' ? '中退済' : (univOpen ? `単位${rpg.credits}/50` : '閉門(夜)')), univOpen ? 'open' : 'off');
+    if (campus) setLocCard('locUniv', true, campus.label(s), univOpen?'open':'off');
+    else setLocCard('locUniv', univOpen, rpg.expelledByCrime ? '🚨懲戒除籍済' : (rpg.career !== 'student' ? '中退済' : (univOpen ? `単位${rpg.credits}/50` : '閉門(夜)')), univOpen ? 'open' : 'off');
     setLocCard('locHome', true, `👗着替 🧻×${rpg.tissues}`, 'open');
   }
 
@@ -1059,7 +1061,10 @@
     if (!slot) return;
     const hit = SOFT_GUIDES.find(([re]) => re.test(title));
     if (!hit) { slot.innerHTML = ''; return; }
-    const [, id, head, bodyHtml] = hit;
+    const [, id, head, legacyGuide] = hit;
+    const bodyHtml = id==='univ' && freeLife() && window.__JUN_CAMPUS
+      ? '時間割を確認して講義に2回出席し、課題に合格すると2単位。50単位で卒業を申請できます。自由生活の除籍期限はありません。'
+      : legacyGuide;
     let seen = {};
     try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
     const first = !seen[id];
@@ -1552,7 +1557,7 @@
             <div style="font-size:12px;font-weight:900;color:#ffe285;">🎯 キャリアチェンジ＆面接チャレンジ</div>
             <button class="mg-btn gold" id="tryRegularIv">👔 中小企業の正社員面接を受ける (月収22万円!!)<br><small style="opacity:0.88;">合格ライン 8点 / 推奨 コミュ45・適応40以上 / ⏰約4時間</small></button>
             <button class="mg-btn cyan" id="tryHalowsIv" ${r.halowsShifts < 3 ? 'disabled' : ''}>🛒 ハローズ正社員副店長試験 (月収24万円!! / 要夜勤${r.halowsShifts}/3回)<br><small style="opacity:0.88;">合格ライン 7点 / 推奨 コミュ45・適応40以上 / ⏰約4時間</small></button>
-            ${r.career === 'student' ? `<button class="mg-btn red" id="dropoutBtn">📝 大学を自主中退してフリーターになる (月収10万→12万)<br><small style="opacity:0.88;">⚠️ 取り消し不可。もう一度押すと確定</small></button>` : ''}
+            ${r.career === 'student' && !(freeLife() && window.__JUN_CAMPUS?.status(cur).mode==='graduated') ? `<button class="mg-btn red" id="dropoutBtn">📝 大学を自主中退してフリーターになる (月収10万→12万)<br><small style="opacity:0.88;">⚠️ 取り消し不可。もう一度押すと確定</small></button>` : ''}
           </div>`}
 
           <div class="mg-card">
@@ -1586,6 +1591,7 @@
           showToast('🧢 大学を中退してフリーターに！月収12万円へUP！');
           core.persist(true); refreshMeta(); render();
         });
+        if (freeLife()) window.__JUN_CAREER?.appendEntry(body);
         body.querySelector('#helloWorkSeminar').addEventListener('click', () => {
           r.hp = clampHp(r.hp - 15); shiftSocialStats(6, 7); core.shiftPsyche(4, -5); core.sfx.chucker();
           addDiary('ハローワーク模擬面接＆マナー講座に参加（コミュ+6 / 適応+7）');
@@ -1887,6 +1893,7 @@
   // 🏫 UNIVERSITY CAMPUS
   // =========================================================
   function openUnivView() {
+    if (freeLife() && window.__JUN_CAMPUS?.open()) return;
     const rpg = ensureRpgState(core.getSave());
     if (rpg.career !== 'student') { showToast('🎓 大学はすでに中退済み！'); return; }
     if (rpg.timeSlot > 2) { showToast('🏫 夜の大学は閉門中！朝〜夕方に登校しよう。'); return; }
@@ -2319,6 +2326,11 @@
     document.getElementById('locUniv').addEventListener('click', () => {
       closeHam();
       const r = ensureRpgState(core.getSave());
+      if (freeLife() && window.__JUN_CAMPUS) {
+        if (window.__JUN_CAMPUS.canVisit(core.getSave())) travelTo('🏫', '大学キャンパス', openUnivView, 'locUniv');
+        else openUnivView();
+        return;
+      }
       if (r.career !== 'student' || r.timeSlot > 2) { openUnivView(); return; }
       travelTo('🏫', '大学キャンパス', openUnivView, 'locUniv');
     });

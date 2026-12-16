@@ -163,3 +163,26 @@ jobs:
         run: |
           node scripts/onomichi-housing-entry.cjs
           node scripts/onomichi-kitchen-smoke.cjs
+
+  neighborhood-week:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build and verify campus rules
+        run: |
+          node src/build.js
+          node scripts/onomichi-campus.cjs
+      - name: Install browser test dependency
+        run: npm install --no-save --no-package-lock playwright
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify actual attendance, work and conversations
+        run: |
+          node scripts/onomichi-campus-entry.cjs
+          node scripts/onomichi-career-smoke.cjs
+          node scripts/onomichi-letters-smoke.cjs

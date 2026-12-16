@@ -6,6 +6,7 @@
 
   const isFreeFood=()=>window.__JUN_CORE?.mode==='free';
   const kitchen=isFreeFood()?window.__JUN_KITCHEN:null;
+  const letters=isFreeFood()?window.__JUN_LETTERS:null;
   const originalPantry = [
     {id:'rice', name:'炊きたてご飯', unit:'一膳', price:120, color:'#fff3d1'},
     {id:'egg', name:'たまご', unit:'二個', price:90, color:'#ffc781'},
@@ -373,9 +374,11 @@
       cleanliness:d.clean===s.day?'掃除済み':s.day-(d.clean||1)<2?'整っている':'ほこり気味',
       fatigue:s.rpg.hp<30?'へとへと':s.rpg.hp<65?'ひと休み':'元気'};
   }
+  const letterView=s=>({day:s.day,slot:s.rpg.timeSlot,calendar,state:letters.read(s.rpg.portLetters,s.day)});
   function summary() {
     const s=window.__JUN_CORE.getSave();
-    return describe(s,read(s));
+    const result=describe(s,read(s));
+    return letters?{...result,letterUnread:letters.unseen(letterView(s))}:result;
   }
 
   const iconPaths = {
@@ -671,7 +674,7 @@
     const available=events.filter(note=>storyAvailable(note,s,d,m,p,focus));
     const done=stories.filter(note=>m.events[note.id]);
     const openNote=sent || getsLetter(p,focus,s.day);
-    return `<section class="port-board port-npc-directory" aria-label="住民名簿">
+    return `${letters?letters.preview(letterView(s)):''}<section class="port-board port-npc-directory" aria-label="住民名簿">
       <div class="port-title"><b>坂と港の顔なじみ</b><span>住民 ${people.length}人</span></div>
       <p>ここなら、いつでも便りを送れます。その日の会話や一緒に過ごしたことは記録に残ります。</p>
       <div class="port-npc-grid">${people.map((person,i)=>{
@@ -740,6 +743,8 @@
         const quote=prompt?.item, offer=quote?offers.get(prompt.i):null;
         const view=kitchen?kitchenView(s,d):null, openedRecipe=kitchen?.lookup(prompt?.recipe);
         const selectedTool=kitchen?.utensils.find(u=>u.id===prompt?.tool);
+        const letter=letters&&id==='contacts'&&letters.lookup(prompt?.letter);
+        const mailbox=letters&&id==='contacts'&&(letter||prompt?.inbox);
         const kitchenRaw=s.rpg.portKitchen, pantryRaw=s.rpg.portDays;
         const move=prompt?.move;
         const drop=prompt?.drop, managed=d.food?.lots[prompt?.manage], dropLot=d.food?.lots[prompt?.lot];
@@ -775,6 +780,7 @@
             :selectedTool?kitchen.toolQuote(selectedTool,wallet)
             :prompt?.tools&&kitchen?kitchen.toolShop(view,wallet)
             :prompt?.memo&&kitchen?kitchen.memo(view,id)
+            :mailbox?(letter?letters.thread(letterView(s),letter):letters.inbox(letterView(s)))
             :panel(s,d,id,focus,cookGroup)}
           <details class="port-ledger"><summary>家計メモ　／　${rentName}まであと${rent}日</summary>
           <p>${rentName} ${money(rentAmount)} は DAY ${s.day+rent} の朝。今の財布だけで${wallet>=rentAmount?'払えます。':money(rentAmount-wallet)+'足りません。'}<br>
@@ -791,7 +797,7 @@
         }
         else {
           body.scrollTop=0;
-          if (prompt) el.querySelector('#port-quote').focus({preventScroll:true});
+          if (prompt) el.querySelector('#port-quote, #port-letter-title')?.focus({preventScroll:true});
           else if (status) result.focus({preventScroll:true});
         }
         function bind(key,fn) {
@@ -942,6 +948,32 @@
         }
         zones.forEach((z,i)=>bind('spot-'+i,()=>position(i)));
         bind('pack',()=>position(-1));
+        if (letters&&id==='contacts') {
+          const displayLetter=(key,status='')=>paint(status,{letter:key});
+          function letterAction(key,action,reply) {
+            const current=letters.step(letterView(s),key,action,reply);
+            if (current) {
+              s.rpg.portLetters=current.state;
+              if (current.diary) hub.addDiary(current.diary);
+              if (current.spendsTime) hub.advanceTimeSlot(1,{skipHappening:true});
+              else if (!core.persist(false)) {
+                displayLetter(key,'保存できませんでした。');
+                return;
+              }
+              refresh();
+            }
+            displayLetter(key,action==='open'?'':!current?'今の便りの状態を確認してください。':
+              action==='visit'?'日記に残しました。':action==='decline'?'今回は見送りました。':'返信しました。');
+          }
+          bind('letter-inbox',()=>paint('',{inbox:true}));
+          bind('letter-contacts',()=>paint('',null,'port-letter-inbox'));
+          for (const msg of letters.threads)bind('letter-thread-'+msg.id,()=>letterAction(msg.id,'open'));
+          if (letter) {
+            for (const option of letter.options)bind('letter-reply-'+option.id,()=>letterAction(letter.id,'reply',option.id));
+            bind('letter-decline',()=>letterAction(letter.id,'decline'));
+            bind('letter-visit',()=>letterAction(letter.id,'visit'));
+          }
+        }
         if (id==='contacts') {
           const m=readResidentMemory(s);
           const p=people[focus], i=focus;
