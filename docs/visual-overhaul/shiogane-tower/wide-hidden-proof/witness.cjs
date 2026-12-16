@@ -17,7 +17,8 @@ const width=Number(process.env.VIEWPORT||390), height=width===390?852:900, touch
   p.setDefaultTimeout(25000);
   await p.goto(url);assert.match(await p.title(),/潮鋼タワー/);
   let begin;
-  for(const which of ['front','side']){
+  for(let trial=0;trial<8&&(trial<2||Date.now()-begin<31500);trial++){
+   const which=trial%2===0?'front':'side';
    await hit('reset');await hit(which);
    assert.equal(await q(which).getAttribute('aria-pressed'),'true');
    await p.evaluate(()=>{
@@ -54,11 +55,11 @@ const width=Number(process.env.VIEWPORT||390), height=width===390?852:900, touch
    if(which==='front'){assert.ok(meta.slit.shown>0);assert.equal(meta.hidden.shown,0);assert.ok(meta.hidden.hidden>0);assert.ok(meta.slit.tick<meta.hidden.tick);}
    assert.ok(meta.upper&&meta.lower&&meta.pile);
    assert.deepEqual(storage,[]);assert.ok(overflow<=1);
-   for(const [k,s] of Object.entries(files))fs.writeFileSync(path.join(out,width+'-'+which+'-'+k+'.png'),Buffer.from(s.split(',')[1],'base64'));
-   await p.locator('.physical-mount').screenshot({path:path.join(out,width+'-'+which+'-cabinet.png')});
+   if(trial<2)for(const [k,s] of Object.entries(files))fs.writeFileSync(path.join(out,width+'-'+which+'-'+k+'.png'),Buffer.from(s.split(',')[1],'base64'));
+   if(trial<2)await p.locator('.physical-mount').screenshot({path:path.join(out,width+'-'+which+'-cabinet.png')});
    notices.push({which,attr,view,events,meta});
   }
-  assert.deepEqual(errors,[]);assert.deepEqual(extra,[]);assert.ok(Date.now()-begin>=25000);
+  assert.deepEqual(errors,[]);assert.deepEqual(extra,[]);assert.ok(Date.now()-begin>=30000);
   console.log('SHIOGANE_WIDE_HIDDEN_REAL_BROWSER_OK',JSON.stringify({width,touch,notices,elapsedMs:Date.now()-begin}));
  }finally{if(c)await c.close();await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
