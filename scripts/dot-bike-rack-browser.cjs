@@ -9,6 +9,7 @@ const {createHash}=require('node:crypto');
 const ROOT='http://localhost:4182/';
 const ROUTES=new Set([ROOT,ROOT+'?mode=free']);
 const PARK=Object.freeze({x:5.84,z:2.30,range:1.54,stopSpeed:.39});
+const HOME_LOAN=Object.freeze({x:-4.56,z:2.35,pickup:1.78,guard:1.55});
 const rackLabel='商店街の駐輪場';
 const ready= rackLabel+'に停められます。';
 const slowing= rackLabel+'。ブレーキで停車。';
@@ -56,6 +57,17 @@ function holdPlan(x,touch){
  return touch?[250,11]:[205,30];
 }
 const dist=(pose,rack=PARK)=>Math.hypot(pose.x-rack.x,pose.z-rack.z);
+const northKeyFor=yaw=>Math.cos(yaw)<0?'KeyS':'KeyW';
+function pickupCanvasPoint(t,size,loan=HOME_LOAN){
+ // This only translates an intended ordinary click onto canvas coordinates.
+ // The product's pointer handler still does the walk and chooses where to stop.
+ const dx=loan.x-t.x,dz=loan.z+.36-t.z, c=Math.cos(t.yaw), z=Math.sin(t.yaw), span=16*t.zoom;
+ return {x:size.width*(.5+(dx*c+dz*z)/span),y:size.height*(.5+(dz*c-dx*z)/span)};
+}
+function isSettledPickup(t,after,loan=HOME_LOAN){
+ return t.time>=after+.09&&!t.walking&&Math.hypot(t.x-loan.x,t.z-loan.z)<loan.guard;
+}
+
 async function run(browser,build,width,operation){
  const touch=width===390;
  const context=await browser.newContext({offline:true,serviceWorkers:'block',locale:'ja-JP',timezoneId:'Asia/Tokyo',
@@ -87,7 +99,8 @@ async function run(browser,build,width,operation){
  const mount=p.locator('#junBikeToggle:enabled');
  const town=()=>p.evaluate(()=>{
    const a=window.__JUN_3D?.getTownState();
-   return a?{x:a.junX,z:a.junZ,yaw:a.camYaw,time:a.time,walking:a.walking,subdued:a.subdued}:null;
+   return a?{x:a.junX,z:a.junZ,yaw:a.camYaw,zoom:a.camZoom,time:a.time,walking:a.walking,
+     targetX:a.targetX,targetZ:a.targetZ,subdued:a.subdued}:null;
  });
  const display=()=>p.evaluate(()=>{
    const b=window.__JUN_3D?.getBicycle(), t=window.__JUN_3D?.getTownState();
@@ -167,6 +180,49 @@ async function run(browser,build,width,operation){
    return note(label);
  }
  const readGuide=()=>p.evaluate(()=>Array.isArray(window.__PARKING_APPROACH_LOG__)?window.__PARKING_APPROACH_LOG__:[]);
+ async function desktopApproachPickup(walkFrom){
+   const journal=result.pickupApproach={start:walkFrom};
+   // Go towards the stand along its north/south axis, rather than cutting
+   // across the much narrower edge of the pickup circle at z=4.
+   assert(Math.abs(Math.sin(walkFrom.yaw))<.04,'use current aligned world camera for walking');
+   const key=northKeyFor(walkFrom.yaw);
+   journal.key=key;
+   await p.keyboard.down(key);
+   try{
+     await p.waitForFunction(({z})=>{
+       const s=window.__JUN_3D.getTownState();
+       return s.walking&&z-s.junZ>.43;
+     },walkFrom,{timeout:10000});
+   }finally{await p.keyboard.up(key);}
+   const released=await town();
+   journal.released=released;write();
+   const isStopped=async (t,timeout)=>p.waitForFunction(after=>{
+     const s=window.__JUN_3D.getTownState();
+     return !s.walking&&s.time>=after+.09;
+   },t.time,{timeout});
+   await isStopped(released,12000);
+   let still=await town();
+   // Rare scheduling overshoot is corrected through one ordinary click-to-walk,
+   // not by calling a game movement/position API or clicking a disabled button.
+   if(!isSettledPickup(still,released.time)){
+     const canvas=q('town3dCanvas');
+     const size=await canvas.boundingBox();
+     assert(size&&(size.width>0)&&(size.height>0),'visible street canvas for ordinary click-to-walk');
+     const click=pickupCanvasPoint(still,size);
+     journal.correction={from:still,click};write();
+     await canvas.click({position:click});
+     await p.waitForFunction(({x,z,range})=>{
+       const s=window.__JUN_3D.getTownState();
+       return !s.walking&&Math.hypot(s.junX-x,s.junZ-z)<range;
+     },{x:HOME_LOAN.x,z:HOME_LOAN.z,range:HOME_LOAN.guard},{timeout:14000});
+     still=await town();
+     journal.corrected=still;await isStopped(still,10000);still=await town();
+   }
+   journal.settled={...still,distance:dist(still,HOME_LOAN)};
+   assert(isSettledPickup(still,released.time),'stopped inside the unchanged loan radius before clicking');
+   assert(walkFrom.z-still.z>.30,'actual ordinary walk toward the rack, not already mounted');
+   await visible(mount);write();
+ }
  async function installStatusObservation(){
    await p.evaluate(()=>{
      const host=document.getElementById('junBikeHUD');
@@ -208,17 +264,26 @@ async function run(browser,build,width,operation){
    await installStatusObservation();
    phase('walk, show no advance parking guide, and mount the loan bicycle');
    const walkFrom=await town();
-   await pedal(touch?15:30);
-   try{
-     await p.waitForFunction(({x,z})=>{
-       const s=window.__JUN_3D.getTownState();return s.walking&&Math.hypot(s.junX-x,s.junZ-z)>.20;
-     },walkFrom,{timeout:8000});
-   }finally{await releaseAll();}
-   const walking=await note('walk-close-to-loan');
-   assert.equal(walking.b.mounted,false);assert(!cue(walking.status),'advance parking cue on foot');
-   if(!(await mount.isVisible())){
-     await pedal(touch?15:30,-1);
-     try{await visible(mount);}finally{await releaseAll();}
+   if(touch){
+     // The existing 390px route already passed on both builds; keep it intact.
+     await pedal(15);
+     try{
+       await p.waitForFunction(({x,z})=>{
+         const s=window.__JUN_3D.getTownState();return s.walking&&Math.hypot(s.junX-x,s.junZ-z)>.20;
+       },walkFrom,{timeout:8000});
+     }finally{await releaseAll();}
+     const walking=await note('walk-close-to-loan');
+     assert.equal(walking.b.mounted,false);assert(!cue(walking.status),'advance parking cue on foot');
+     if(!(await mount.isVisible())){
+       await pedal(15,-1);
+       try{await visible(mount);}finally{await releaseAll();}
+     }
+   }else{
+     await desktopApproachPickup(walkFrom);
+     const walking=await note('walk-close-to-loan');
+     assert.equal(walking.b.mounted,false);assert(!cue(walking.status),'advance parking cue on foot');
+     assert(walking.enabled&&result.pickupApproach.settled.distance<HOME_LOAN.guard,
+       'loan ready at a settled root inside the original pickup circle');
    }
    assert.match(await mount.innerText(),/自転車に乗る/);
    await hit(mount);

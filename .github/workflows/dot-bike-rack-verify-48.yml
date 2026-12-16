@@ -1,8 +1,8 @@
 name: Verify parking guidance without changing bicycle handling
 on:
   push:
-    branches: [dot/junsei-parking-guidance-proof-48]
-    paths: [.dot-bike-rack-verify-48]
+    branches: [dot/junsei-parking-guidance-desktop-retry-48]
+    paths: [scripts/dot-bike-rack-browser.cjs]
 permissions:
   contents: read
 jobs:
@@ -10,7 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        width: [390, 1365]
+        width: [1365]
     runs-on: ubuntu-24.04
     timeout-minutes: 24
     steps:
