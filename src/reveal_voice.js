@@ -139,6 +139,28 @@
   }
 };
   const cache = new WeakMap();
+  const shapes = new WeakMap();
+  // A small, per-clip expression track computed from the decoded voice.
+  // Follow the playing audio clock, never the cabinet's cut/spin timer.
+  function apertureTrack(buffer) {
+    let track=shapes.get(buffer);
+    if(track)return track;
+    const channel=buffer.getChannelData(0), step=Math.max(1,Math.round(buffer.sampleRate*.022));
+    const frames=new Float32Array(Math.ceil(channel.length/step)+1);
+    let peak=0;
+    for(let i=0;i<frames.length-1;i++){
+      let energy=0,n=0;
+      for(let j=i*step;j<Math.min((i+1)*step,channel.length);j+=6){energy+=channel[j]**2;n++;}
+      frames[i]=Math.sqrt(energy/Math.max(1,n));peak=Math.max(peak,frames[i]);
+    }
+    const floor=Math.max(.006,peak*.10), top=Math.max(.033,peak*.65);
+    for(let i=0;i<frames.length-1;i++){
+      const x=Math.min(1,Math.max(0,(frames[i]-floor)/top));
+      frames[i]=Math.pow(x,.62);
+    }
+    track={frames,step:step/buffer.sampleRate};shapes.set(buffer,track);
+    return track;
+  }
   const OWN = (value, key) => typeof key === 'string' && Object.hasOwn(value, key);
   function clip(actor, beat) {
     if (!OWN(BANK, actor) || !OWN(BANK[actor], beat)) return null;
@@ -212,7 +234,7 @@
         // even when its decode completes after the scene has moved on.
         if (!buffer || token !== seq || !canPlay(ctx) || performance.now() - start > 430) return false;
         const src = ctx.createBufferSource(), gain = ctx.createGain();
-        voice = {ctx,src,gain};
+        voice = {ctx,src,gain,actor,beat,track:apertureTrack(buffer),began:0,duration:buffer.duration};
         current = voice;
         gain.gain.value = level;
         src.buffer = buffer;
@@ -220,7 +242,8 @@
         gain.connect(sound.master);
         src.onended = () => clear(voice, false);
         ctx.addEventListener('statechange', watch);
-        src.start();
+        voice.began=ctx.currentTime;
+        src.start(voice.began);
         frame = requestAnimationFrame(monitor);
         return true;
       } catch (_) {
@@ -229,10 +252,19 @@
       }
     }
 
+    function mouth(actor,beat) {
+      const a=current;
+      if(!a||a.actor!==actor||(beat&&a.beat!==beat)||!canPlay(a.ctx))return 0;
+      const elapsed=a.ctx.currentTime-a.began;
+      if(elapsed<0||elapsed>=a.duration)return 0;
+      const q=elapsed/a.track.step, i=Math.floor(q), mix=q-i;
+      return (a.track.frames[i]||0)*(1-mix)+(a.track.frames[i+1]||0)*mix;
+    }
+
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', stop);
     return Object.freeze({
-      play, stop,
+      play, stop, mouth,
       dispose() {
         if (disposed) return;
         disposed = true;

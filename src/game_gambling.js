@@ -1271,7 +1271,7 @@
           // Hold the final still and matching line if the performer is
           // speaking after the quick mechanical cut. Any new input can
           // replace it; this is not a second timer on the game or a lock.
-          if(!scene&&voiceTail>0&&lastScene)scene={...lastScene,quiet:true,progress:1,motion:'still'};
+          if(!scene&&voiceTail>0&&lastScene)scene={...lastScene,actor:spokenActor||lastScene.actor,progress:1,motion:'still'};
           if(!scene?.actor||!scene.tier){
             if(!caption.hidden)clearShow();
             return;
@@ -1304,7 +1304,7 @@
             art.draw(lc,{x:0,y:0,w:stageWidth,h:98,actor:scene.actor,opponent:scene.opponent,
               tier,beat:scene.beat,progress:quiet?0:(scene.progress||0),story:scene.story,
               reduced:quiet||scene.quiet,variant:'slot',motion:scene.motion,gimmick:scene.gimmick,
-              beatElapsed:scene.beatElapsed,voice:spokenActor===scene.actor?spokenVoice:null});
+              beatElapsed:scene.beatElapsed,voice:spokenActor===scene.actor?spokenVoice:null,mouth:!quiet&&!scene.quiet?(voice?.mouth?.(scene.actor)||0):0});
           }catch(_){}
           finally{lc.restore();}
         }
