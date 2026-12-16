@@ -32704,7 +32704,8 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     const x=tilePad+tileW*.5,y=tilePad+tileTop*.5,rx=tileW*.5,ry=tileTop*.5;
     g.beginPath();g.ellipse(x,y+edgeDepth,rx,ry,0,0,tau);
     g.fillStyle=silver?'#4b5051':'#563822';g.fill();
-    const metal=g.createLinearGradient(x-rx*.55,y+ry*.68,x+rx*.55,y-ry*.68);
+    // Match the normal renderer: bottom-right shade, top-left fixture.
+    const metal=g.createLinearGradient(x+rx*.55,y+ry*.68,x-rx*.55,y-ry*.68);
     if(silver){
       metal.addColorStop(0,'#727c80');metal.addColorStop(.54,'#bcc4c2');
       metal.addColorStop(.78,'#dce3de');metal.addColorStop(1,'#8d9a9c');
