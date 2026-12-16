@@ -1,0 +1,48 @@
+name: Compare Junsei room material and window light prototypes
+on:
+  push:
+    branches: [dot/junsei-room-material-abcd-20261216]
+    paths: [.dot-room-material-experiment]
+permissions:
+  contents: read
+jobs:
+  material:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [images, perf, negative]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 27
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Construct four isolated game binaries with exact provenance
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin cbac5fea7ce8e2353333f8eb7aca837a03004b6f
+          git worktree add --detach "$RUNNER_TEMP/room-stock" cbac5fea7ce8e2353333f8eb7aca837a03004b6f
+          echo "947f3967b24b9a6c7f21516c0cd3dd17d999b013180fecbd34263bcb358d6ac3  .dot-room-material-experiment" | sha256sum -c -
+          echo "19e0e126490e10ac7f3ea9ea1e4a196e779a3c750e85d99f7ee78617c5bb25ac  scripts/dot-compare-material-lab.cjs" | sha256sum -c -
+          git -C "$RUNNER_TEMP/room-stock" apply --check "$GITHUB_WORKSPACE/.dot-room-material-experiment"
+          git -C "$RUNNER_TEMP/room-stock" apply "$GITHUB_WORKSPACE/.dot-room-material-experiment"
+          node scripts/dot-build-material-lab.cjs "$RUNNER_TEMP/room-stock" "$RUNNER_TEMP/variants"
+          test "$(git hash-object "$RUNNER_TEMP/variants/A.html")" = ee875f2aa5506dd4acbcb1c7f078cbf94b532638
+          test "$(git hash-object "$RUNNER_TEMP/variants/B.html")" = e3ed5c2687b885260cbbed4f6dfae73e1c157d0d
+          test "$(git hash-object "$RUNNER_TEMP/variants/C.html")" = 674e1b31bf1d2d7e5cfd60394722e8ce8a377187
+          test "$(git hash-object "$RUNNER_TEMP/variants/D.html")" = aa7fabbadecdd124b53b6b088121445d3fdc2533
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --only-shell chromium
+      - name: Compare real room visuals or WebGL command submission samples
+        env:
+          MODE: ${{ matrix.mode }}
+        run: node scripts/dot-compare-material-lab.cjs --variants "$RUNNER_TEMP/variants" --output "$RUNNER_TEMP/junsei-room-lab" --mode "$MODE"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-material-lab-${{ matrix.mode }}
+          path: ${{ runner.temp }}/junsei-room-lab/
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,156 @@
+diff --git a/src/onomichi_apartment.js b/src/onomichi_apartment.js
+index fb00a42..373bfab 100644
+--- a/src/onomichi_apartment.js
++++ b/src/onomichi_apartment.js
+@@ -801,13 +801,21 @@
+     uniform mat4 uVP; varying vec3 pos,normal,albedo; varying float material;
+     void main(){pos=aPos;normal=aNormal;albedo=aColor;material=aMat;gl_Position=uVP*vec4(aPos,1.);}
+   `;
++  // Laboratory build mask only: 0=off, 1=wood, 2=window, 3=both.
++  // This is not a saved preference or a production control.
++  const apartmentMaterialLab=0;
+   const fragment=`
++    #define LAB_WOOD ${apartmentMaterialLab&1}
++    #define LAB_WINDOW ${(apartmentMaterialLab>>1)&1}
+     precision mediump float;
+     varying vec3 pos,normal,albedo; varying float material;
+     uniform vec3 eye,sky,sun,sundir;
+     uniform float time,daylight,lamp,rain;
+     float hash(vec2 v){return fract(sin(dot(v,vec2(14.853,79.223)))*1789.257);}
+     uniform vec4 uRoom;uniform float uModern,uMorningFloor;
++    #if LAB_WOOD || LAB_WINDOW
++    uniform float uLabLight;
++    #endif
+ 
+     // Project the light back toward the actual sill and sash of the six-mat
+     // room. This does not alter any geometry, or produce a shadow map.
+@@ -839,10 +847,22 @@
+         gl_FragColor=vec4(mix(horizon,sky,higher)+cloud*higher*daylight*vec3(.095,.088,.080),1.);
+         return;
+       }
++      #if LAB_WOOD || LAB_WINDOW
++      // Only the existing low table's horizontal wooden top; never the
++      // platform, table sides, installed furnishings, or another property.
++      bool labTable=uLabLight>.5&&m==1.&&n.y>.95&&abs(pos.y-.468)<.002&&
++        abs(pos.x-.46)<.602&&abs(pos.z-.29)<.372;
++      #endif
++      #if LAB_WOOD
++      float slope=0.;
++      #endif
+       if(m==1.){
+         float warp=sin(uv.x*17.+uv.y*21.)*.34+sin(uv.x*5.-uv.y*7.)*.22;
+         float grain=(sin(uv.x*124.+uv.y*5.+warp)*.045+sin(uv.x*33.-uv.y*5.+warp)*.045);
+         al*=1.+grain;
++        #if LAB_WOOD
++        if(labTable)slope=cos(uv.x*33.-uv.y*5.+warp);
++        #endif
+       } else if(m==2.){
+         float band = sin(uv.x*130.+sin(uv.y*20.)*.35)*.093+sin(uv.y*56.)*.026;
+         al*=.94+band+.07*hash(floor(uv*98.));
+@@ -881,7 +901,14 @@
+         // change to walls, furniture materials, the exterior, or the quay.
+         if(uMorningFloor>.5&&m==2.&&n.y>.95&&pos.y>-.005&&pos.y<.022&&
+           abs(pos.x)<1.83&&abs(pos.z)<1.83){
++          #if LAB_WINDOW
++          // Reuse the exact existing slit and sash occlusion. Do not fill
++          // the shadows independently or invent a second shadow pass.
++          float incoming=throughMorningWindow(pos)*daylight;
++          floorBeam+=incoming*(uLabLight>.5?.62:.49);
++          #else
+           floorBeam+=throughMorningWindow(pos)*daylight*.49;
++          #endif
+           contact=morningContacts(pos.xz);
+         }
+         float warm=lamp*max(0.,dot(n,normalize(vec3(.07,2.2,.3)-pos)))/
+@@ -896,6 +923,32 @@
+       }
+       float gloss=pow(max(0.,dot(normalize(eye-pos+sundir*3.),n)),20.);
+       spec+=key*gloss*float(m==0.)*.12;
++      #if LAB_WOOD || LAB_WINDOW
++      if(labTable){
++        // One shared view vector in D; no environment map, derivative or ray trace.
++        vec3 V=normalize(eye-pos);
++        #if LAB_WOOD
++        vec3 timber=normalize(vec3(.108*slope,1.,.023*slope));
++        float rough=.46+.20*abs(slope);
++        vec3 roomFill=normalize(mix(vec3(.06,1.52,-1.94),vec3(.07,2.2,.3),lamp)-pos);
++        float energy=max(.24*daylight,.26*lamp);
++        float H=max(0.,dot(timber,normalize(roomFill+V)));
++        float h2=H*H,h4=h2*h2;
++        float sheen=mix(h4*h4,h4,rough);
++        al*=1.+clamp(dot(timber-n,roomFill),-.10,.10)*energy*.35;
++        spec+=energy*sheen*vec3(.27,.228,.175);
++        #endif
++        #if LAB_WINDOW
++        if(uMorningFloor>.5){
++          // A rough reflection of an extended sky aperture, not a mirror
++          // view of the outside and not direct sunlight on this tabletop.
++          vec3 skyOpening=normalize(vec3(.08,1.25,-1.94)-pos);
++          float skySheen=smoothstep(.28,.87,dot(reflect(-V,n),skyOpening));
++          spec+=skySheen*daylight*vec3(.098,.105,.103);
++        }
++        #endif
++      }
++      #endif
+       vec3 c=(al*(amb*value+key*sun*.34)+spec)*(1.-contact);
+       if(material>.005)c=mix(c,al,min(.97,material));
+       gl_FragColor=vec4(clamp(c,0.,1.),1.);
+@@ -1164,9 +1217,9 @@
+     }));
+     const dyn=gl.createBuffer(), housingVbo=gl.createBuffer();
+     let furnishingCount=0;
+-    let capacity=0;
++    let capacity=0,lastLabLight=null;
+     const attributes=['aPos','aNormal','aColor','aMat'].map((name,i)=>[gl.getAttribLocation(prog,name),i===3?1:3,i*12]);
+-    const uniforms=Object.fromEntries(['uVP','eye','sky','sun','sundir','time','daylight','lamp','rain','uRoom','uModern','uMorningFloor']
++    const uniforms=Object.fromEntries(['uVP','eye','sky','sun','sundir','time','daylight','lamp','rain','uRoom','uModern','uMorningFloor',...(apartmentMaterialLab?['uLabLight']:[])]
+       .map(k=>[k,gl.getUniformLocation(prog,k)]));
+     if(home)gl.uniform4f(uniforms.uRoom,home.x0,home.z0,home.x1,home.z1);
+     gl.uniform1f(uniforms.uModern,home?1:0);
+@@ -1186,7 +1239,7 @@
+         furnishingCount=mesh.length/10;
+       },
+       frame(cam,options,extra){
+-        const {slot,rain,lamp,cut,view,windowOpen,time,morningFloor}=options;
++        const {slot,rain,lamp,cut,view,windowOpen,time,morningFloor,labLight}=options;
+         const p=palettes[slot]||palettes[0], sky=color(rain?(slot<3?'87999e':'303e55'):p.sky);
+         gl.viewport(0,0,canvas.width,canvas.height);
+         gl.clearColor(...sky,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+@@ -1196,6 +1249,9 @@
+         gl.uniform1f(uniforms.time,time);gl.uniform1f(uniforms.daylight,p.day);
+         gl.uniform1f(uniforms.lamp,lamp?1:0);gl.uniform1f(uniforms.rain,rain?1:0);
+         gl.uniform1f(uniforms.uMorningFloor,morningFloor?(windowOpen?2:1):0);
++        if(apartmentMaterialLab&&lastLabLight!==labLight) {
++          gl.uniform1f(uniforms.uLabLight,labLight?1:0);lastLabLight=labLight;
++        }
+         draw(...meshes.shore);if(slot>2)draw(...meshes.night);
+         draw(...meshes.fixed);
+         if(!windowOpen)draw(...meshes.window);
+@@ -1267,6 +1323,10 @@
+     return mode==='free'&&(!property||property.id==='original')&&!preview&&!view&&slot===0&&weatherKey==='clear';
+   }
+ 
++  function allowApartmentMaterialLab(mode,property,preview,outside,reduced) {
++    return mode==='free'&&(!property||property.id==='original')&&!preview&&!outside&&!reduced;
++  }
++
+   function mount(host,{read,onAction,snapshot,property,preview=false,onExit}={}) {
+     if(!host||typeof read!=='function')return null;
+     const doc=host.ownerDocument;
+@@ -1533,6 +1593,7 @@
+       const wx=mode==='free'?sky?.weatherKey:null;
+       const morningFloor=originalMorningFloor(mode,property,preview,state.view,slot,wx);
+       const chill=useFast.matches || s.settings?.flashLevel==='mild';
++      const labLight=apartmentMaterialLab!==0&&allowApartmentMaterialLab(mode,property,preview,state.view,chill);
+       const aspect=w/h;
+       const focus=home?[home.cx,.55,home.cz]:[-.08,.56,.72], yaw=state.yaw, pitch=state.pitch;
+       let dist=(home?max(7.62,home.d*1.31,home.w*1.41):8.9)+1.47*max(0,1/aspect-1);
+@@ -1607,7 +1668,7 @@
+         }
+         for(let i=0;i<avatar.length;i++)buff.push(avatar[i]);
+       }
+-      gfx.frame(view,{slot,rain,lamp,cut:state.cut,view:state.view,windowOpen:state.windowOpen,time,morningFloor},buff);
++      gfx.frame(view,{slot,rain,lamp,cut:state.cut,view:state.view,windowOpen:state.windowOpen,time,morningFloor,labLight},buff);
+       if(!state.view)for(const {spot,button} of ordered){
+         const p=project(view.vp,spot.ox,spot.oy,spot.oz,w,h);
+         const on=p&&p[0]>22&&p[1]>16&&p[0]<w-22&&p[1]<h-16;
