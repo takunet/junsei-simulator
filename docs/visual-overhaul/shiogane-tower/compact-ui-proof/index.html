@@ -1,0 +1,1642 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>潮鋼タワー｜盤面の独立試作</title>
+<style>:root{font-family:system-ui,"Hiragino Sans",Meiryo,sans-serif;background:#10191f;color:#edf2e9}
+*{box-sizing:border-box}
+body{margin:0}
+[hidden]{display:none!important}
+.cab{width:min(100%,1060px);margin:auto;padding:clamp(12px,2.7vw,30px) max(clamp(12px,2.7vw,30px),env(safe-area-inset-left)) max(18px,env(safe-area-inset-bottom))}
+.kicker{color:#b2c4c6;font-size:.73rem;font-weight:750;letter-spacing:.12em;margin:0 0 .35rem}
+h1,h2{margin:0;line-height:1.2}
+h1{font-size:clamp(1.6rem,4vw,2.45rem)}
+h2{font-size:1.16rem}
+.mast,.toolbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:.8rem}
+button{appearance:none;box-sizing:border-box;min-width:44px;min-height:44px;border:1px solid #658189;border-radius:7px;padding:.54rem .65rem;background:#20343d;color:#edf2e9;font:inherit;font-size:.87rem;font-weight:720;cursor:pointer;touch-action:manipulation}
+button:hover{border-color:#b0cfce}
+button:focus-visible,summary:focus-visible{outline:2px solid #ffc785;outline-offset:2px}
+button:disabled{opacity:.55;cursor:default}
+.primary{background:#bbe6d6;color:#0e3231;border-color:#bbe6d6}
+#motion[aria-pressed=true],button[aria-checked=true]{border-color:#ffcf99;background:#544331;color:#fff1d5}
+.card{border:1px solid #3d5662;background:#192831;border-radius:11px;padding:clamp(11px,2vw,19px);min-width:0}
+#lobby{max-width:670px}
+.note{color:#c4d1d0;font-size:.8rem;line-height:1.45;margin:.4rem 0 .7rem}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(233px,31%);gap:12px}
+#livePhase{font-weight:800;color:#f4ce9c}
+#surface{position:relative;min-height:212px;overflow:hidden;background:#1c3642;border:1px solid #52727c;border-radius:8px;touch-action:none;user-select:none}
+#surface::before{content:"";position:absolute;inset:30px 10px 47px;background:repeating-linear-gradient(90deg,transparent 0 15px,#375361 15px 16px),repeating-linear-gradient(0deg,transparent 0 16px,#375361 16px 17px);opacity:.43}
+.rails,.ports{position:absolute;left:0;right:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;gap:3px;pointer-events:none}
+.rails{top:7px;color:#e0ebe4;font-size:.75rem}
+.ports{bottom:7px;padding:0 6px}
+.ports span{padding:5px 2px;border:1px solid #63818a;border-radius:4px;background:#243e48;font-size:.72rem}
+.ports span:nth-child(2){background:#224a43;border-color:#9bd1c2;color:#cbeee3}
+#aimMark{position:absolute;width:14px;height:14px;top:29px;left:50%;transform:translateX(-50%);border:2px solid #251d15;border-radius:50%;background:#f9ba76;box-shadow:0 0 0 1px #ffda98;pointer-events:none}
+#towerMarks{position:absolute;display:flex;left:12px;right:12px;bottom:76px;justify-content:space-evenly;gap:4px;pointer-events:none}
+.tower-mark{border:1px solid #688990;border-radius:6px;padding:6px;background:#243a43;color:#e5e3cf;text-align:center;font-size:.76rem;min-width:40px;overflow-wrap:anywhere}
+.tower-mark img{max-width:100%}
+.tower-mark.falling{border-style:dashed}
+.plank{position:absolute;left:9%;right:9%;bottom:42px;border:1px solid #9a8061;border-radius:5px;background:#554631;color:#f2d9b2;text-align:center;font-size:.74rem;padding:3px;pointer-events:none;transition:transform 170ms ease}
+#surface[data-cue=push] .plank,#surface[data-cue=crash] .plank{transform:translateY(6px)}
+.choices,.actions{display:flex;gap:6px;margin-top:9px}
+.choices>*{flex:1;min-width:0}
+.actions .primary{flex:1}
+#message{min-height:1.5em;margin:.7rem 0 0;color:#f4e7d0;font-size:.86rem}
+.instruments-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:.8rem 0}
+.instruments-grid>div{background:#213740;padding:8px;border:1px solid #405a63;border-radius:6px;min-width:0}
+.instruments-grid .tray{grid-column:1/-1;background:#274038;border-color:#5e927e}
+.instruments-grid dt{font-size:.77rem;color:#c2d5d3}
+.instruments-grid dd{margin:0;font-weight:790;font-variant-numeric:tabular-nums;font-size:1.54rem}
+.instruments-grid small{font-size:.72rem}
+summary{cursor:pointer;min-height:44px;padding:10px 0;color:#bddbda}
+#eventTrail{font-size:.72rem;padding-inline-start:20px}
+[data-reduced=true] *,[data-reduced=true] *::after,[data-reduced=true] *::before{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+[data-reduced=true] #surface[data-cue] .plank{transform:none}
+@media(max-width:610px){.layout{grid-template-columns:minmax(0,1fr);gap:8px}#surface{min-height:176px}}
+
+/* The outer shell may use its own back/front layers without changing the board
+   projection, input capture, or the physics adapter. */
+#surface[data-view=physical]{min-height:clamp(260px,46vw,390px);background:#20373e;isolation:isolate}
+#surface[data-view=physical]::before,#surface[data-view=physical] .plank,
+#surface[data-view=physical] #towerMarks{display:none}
+.physical-viewport,.physical-deck,.physical-shell-back,.physical-shell-front{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none
+}
+.physical-viewport{z-index:0;overflow:hidden}
+.physical-shell-back{z-index:0}.physical-deck{z-index:1;display:block}.physical-shell-front{z-index:2}
+#surface[data-view=physical] .ports,#surface[data-view=physical] .rails,
+#surface[data-view=physical] #aimMark,.physical-hud{z-index:1}
+#surface[data-view=physical] .rails{color:#e7e8d8;font-size:.73rem}
+#surface[data-view=physical] .ports span{background:#162d32f5}
+#surface[data-view=physical] .ports span:nth-child(2){background:#285247f3}
+.physical-hud{position:absolute;left:9px;top:54px;margin:0;padding:5px 8px;
+  border:1px solid #84999978;border-radius:5px;background:#12272be0;color:#f5e5c8;
+  font-size:.73rem;line-height:1.3;pointer-events:none}
+
+.physical-mount[data-cabinet=true]{
+  position:relative;isolation:isolate;aspect-ratio:760/1040;width:min(100%,462px);margin-inline:auto
+}
+.cabinet-paint-back,.cabinet-paint-front{
+  position:absolute;inset:0;width:100%;height:100%;pointer-events:none
+}
+.cabinet-paint-back{z-index:0}.cabinet-paint-front{z-index:2}
+.physical-mount[data-cabinet=true] #surface{
+  position:absolute;left:var(--field-x,11.97%);top:var(--field-y,24.13%);
+  width:var(--field-w,76.05%);height:var(--field-h,58.46%);min-height:0;
+  margin:0;border:0;border-radius:0;z-index:1;
+  /* The unframed fallback has an opaque surface. Here the back canvas is the wall. */
+  background:transparent
+}
+.physical-mount[data-cabinet=true] .ports{display:none}
+@media(max-width:610px){
+  .physical-mount[data-cabinet=true] .physical-hud{top:49px;font-size:.67rem}
+}
+</style>
+<style data-tower-ui-layer="compact">/* Optional canary UI only. The cabinet owns the opening and outlet layers. */
+.cab[data-tower-ui="compact"]{
+  --ui-pad:12px;
+  --ui-gap:6px;
+  --ui-frame-max:432px;
+  --ui-control-width:490px;
+  width:min(100%,1032px);
+  padding:max(var(--ui-pad),env(safe-area-inset-top))
+    max(var(--ui-pad),env(safe-area-inset-right))
+    max(14px,env(safe-area-inset-bottom))
+    max(var(--ui-pad),env(safe-area-inset-left));
+}
+.cab[data-tower-ui="compact"] .mast,
+.cab[data-tower-ui="compact"] .toolbar{
+  gap:6px;
+  margin-bottom:var(--ui-gap);
+}
+.cab[data-tower-ui="compact"] .mast .kicker{
+  letter-spacing:.055em;font-size:.68rem;line-height:1.22;margin:0 0 2px;
+}
+.cab[data-tower-ui="compact"] .mast h1{font-size:clamp(1.28rem,3.6vw,1.95rem)}
+.cab[data-tower-ui="compact"] .toolbar>div{display:flex;gap:4px}
+.cab[data-tower-ui="compact"] #livePhase{font-size:.85rem;line-height:1.18}
+.cab[data-tower-ui="compact"] #motion,
+.cab[data-tower-ui="compact"] #back,
+.cab[data-tower-ui="compact"] #exit{
+  min-inline-size:44px;min-block-size:44px;padding:.25rem .5rem;font-size:.76rem;
+}
+.cab[data-tower-ui="compact"] #motion{line-height:1.2;flex:0 0 auto;max-inline-size:9em}
+.cab[data-tower-ui="compact"] .layout{
+  grid-template-columns:minmax(0,1fr) minmax(197px,24%);
+  gap:var(--ui-gap);align-items:start;
+}
+.cab[data-tower-ui="compact"] .scene{padding:7px}
+.cab[data-tower-ui="compact"] .ui-scene-header,
+.cab[data-tower-ui="compact"] .ui-receipts,
+.cab[data-tower-ui="compact"] .ui-control-bank,
+.cab[data-tower-ui="compact"] #message{
+  max-inline-size:var(--ui-control-width);margin-inline:auto;
+}
+.cab[data-tower-ui="compact"] .ui-scene-header{
+  display:flex;justify-content:space-between;align-items:center;
+  gap:4px;min-block-size:24px;margin-bottom:4px;
+}
+.cab[data-tower-ui="compact"] #sceneHeading{font-size:.92rem;line-height:1.2}
+.cab[data-tower-ui="compact"] #sceneHeading:focus-visible{
+  outline:2px solid #ffc785;outline-offset:2px;border-radius:2px;
+}
+.cab[data-tower-ui="compact"] .ui-orbs{
+  flex:none;border:1px solid #56717b;border-radius:4px;
+  padding:2px 5px;color:#d9e5dc;font-size:.72rem;line-height:1.25;
+}
+.cab[data-tower-ui="compact"] #orbs{font-weight:800;color:#efd6a7;font-variant-numeric:tabular-nums}
+.cab[data-tower-ui="compact"] .physical-mount[data-cabinet="true"]{
+  /* Only the outer width/ratio are responsive. Neither the optical cutout
+     nor the ports, interaction area, or front/back layers are restyled. */
+  width:min(100%,var(--tower-frame-width-limit,var(--ui-frame-max)));
+  aspect-ratio:var(--tower-frame-ratio,760 / 1040);
+}
+.cab[data-tower-ui="compact"] .physical-mount:not([data-cabinet="true"]) #surface{
+  min-block-size:260px;min-block-size:clamp(244px,47svh,430px);
+}
+.cab[data-tower-ui="compact"] .ui-receipts{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;
+  margin-block:4px 0;font-variant-numeric:tabular-nums;
+}
+.cab[data-tower-ui="compact"] .ui-receipts>div{
+  border:1px solid #4b6872;background:#20343d;border-radius:5px;
+  text-align:center;min-inline-size:0;padding:3px 2px;
+}
+.cab[data-tower-ui="compact"] .ui-receipts>div:nth-child(2){
+  border-color:#7ca595;background:#244139;color:#e9f3db;
+}
+.cab[data-tower-ui="compact"] .ui-receipts dt{
+  color:#d0dedc;font-size:.68rem;line-height:1.2;
+}
+.cab[data-tower-ui="compact"] .ui-receipts dd{
+  margin:1px 0 0;font-weight:800;font-size:1rem;line-height:1.05;
+}
+.cab[data-tower-ui="compact"] .ui-receipts small{
+  font-size:.68rem;font-weight:670;color:#cfdbd2;
+}
+.cab[data-tower-ui="compact"] .ui-control-bank{
+  display:grid;grid-template-columns:minmax(140px,.92fr) minmax(0,1fr);
+  align-items:stretch;gap:5px;margin-top:5px;
+}
+.cab[data-tower-ui="compact"] .ui-control-bank .choices,
+.cab[data-tower-ui="compact"] .ui-control-bank .actions{
+  gap:4px;margin:0;min-width:0;
+}
+.cab[data-tower-ui="compact"] .ui-control-bank button{
+  min-inline-size:44px;min-block-size:44px;padding:.25rem .35rem;font-size:.83rem;
+  line-height:1.22;overflow-wrap:anywhere;
+}
+.cab[data-tower-ui="compact"] .ui-control-bank .choices button{padding-inline:2px}
+.cab[data-tower-ui="compact"] .ui-control-bank .actions>*{flex:1 1 0}
+.cab[data-tower-ui="compact"] #floor[data-phase]:not([data-phase="field"]) .ui-control-bank{
+  grid-template-columns:minmax(0,1fr);
+}
+.cab[data-tower-ui="compact"] #floor[data-phase]:not([data-phase="field"]) #aimChoices{
+  display:none;
+}
+.cab[data-tower-ui="compact"] #message{
+  margin-block:4px 0;min-block-size:1.35em;font-size:.76rem;
+  line-height:1.4;overflow-wrap:anywhere;
+}
+.cab[data-tower-ui="compact"] .ui-review{padding:4px 7px}
+.cab[data-tower-ui="compact"] .ui-review summary{
+  min-inline-size:44px;min-block-size:44px;padding:10px 3px;
+  font-size:.82rem;line-height:1.3;
+}
+.cab[data-tower-ui="compact"] .ui-review #eventTrail{
+  overflow-wrap:anywhere;padding-inline-start:18px;
+}
+@media(max-width:780px){
+  .cab[data-tower-ui="compact"]{--ui-pad:7px;--ui-gap:4px}
+  .cab[data-tower-ui="compact"] .layout{grid-template-columns:minmax(0,1fr)}
+  .cab[data-tower-ui="compact"] .scene{padding:6px}
+  .cab[data-tower-ui="compact"] .physical-mount[data-cabinet="true"]{
+    /* Let the complete 760:1040 case fit short phones. No fixed or sticky
+       element covers its tray. Extremely short windows scroll naturally. */
+    width:min(100%,var(--tower-frame-width-limit,var(--ui-frame-max)));
+    width:min(100%,var(--tower-frame-width-limit,var(--ui-frame-max)),max(214px,calc(72svh - 184px)));
+  }
+}
+@media(max-width:295px){
+  .cab[data-tower-ui="compact"] .ui-control-bank{
+    grid-template-columns:minmax(0,1fr);
+  }
+}
+/* No optional animation, sticky bar, or movement, including reduced motion. */
+</style>
+</head>
+<body>
+<main class="cab" data-tower-ui="compact">
+<header class="mast">
+  <div><p class="kicker">潮鋼（しおがね）／ 盤面の物理試作</p><h1>潮鋼タワー</h1></div>
+  <button type="button" id="motion" aria-pressed="false">演出軽減</button>
+</header>
+<section id="lobby" class="card" aria-label="試作の入口">
+  <h2 id="lobbyHeading" tabindex="-1">港の積み荷を送り出す</h2>
+  <p>オーブ3個からサテライトへ。塔を組み、押し板で中央の受け皿を狙います。</p>
+  <p class="note">動く塔と押し板の試作です。回収計と盤面のメダルは別の仮表示です。既存メダル・財布・セーブにはつながりません。</p>
+  <p id="exitReceipt" role="status" hidden></p>
+  <button type="button" id="start" class="primary">試作台を開く</button>
+</section>
+<section id="floor" hidden aria-label="潮鋼タワー試作台">
+  <div class="toolbar"><span id="livePhase">棚</span><div><button type="button" id="back">戻る</button> <button type="button" id="exit">退出</button></div></div>
+  <div class="layout">
+    <section class="card scene">
+      <div class="ui-scene-header">
+        <h2 id="sceneHeading" tabindex="-1">投入と積み上げ</h2>
+        <span class="ui-orbs">オーブ <span id="orbs">0 / 3</span></span>
+      </div>
+      <div class="physical-mount">
+      <div id="surface" aria-label="物理表示の盤面。指で横方向の狙いを調整" data-aim="center" data-cue="idle">
+        <div class="rails" aria-hidden="true"><span>左</span><span>中央</span><span>右</span></div>
+        <div id="aimMark" aria-hidden="true"></div>
+        <div id="towerMarks" aria-hidden="true"></div>
+        <div class="plank" aria-hidden="true">押し板</div>
+        <div class="ports" aria-hidden="true"><span>左回収</span><span>中央受け皿</span><span>右回収</span></div>
+      </div>
+      </div>
+      <dl class="ui-receipts" aria-label="回収口の試作値">
+        <div><dt>左回収</dt><dd><output id="leftCount">0</output><small> 枚</small></dd></div>
+        <div><dt>中央受け皿</dt><dd><output id="trayCount">0</output><small> 枚</small></dd></div>
+        <div><dt>右回収</dt><dd><output id="rightCount">0</output><small> 枚</small></dd></div>
+      </dl>
+      <div class="ui-control-bank">
+      <div id="aimChoices" class="choices" role="radiogroup" aria-label="投入方向">
+        <button type="button" id="aimLeft" role="radio" aria-checked="false" data-aim="left">左</button>
+        <button type="button" id="aimCenter" role="radio" aria-checked="true" data-aim="center">中央</button>
+        <button type="button" id="aimRight" role="radio" aria-checked="false" data-aim="right">右</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="insert" class="primary">メダルを投入</button>
+        <button type="button" id="beginSatellite" class="primary" hidden>サテライトを始める</button>
+        <button type="button" id="reroute" hidden>別航路へ戻る</button>
+        <button type="button" id="build" class="primary" hidden>積み上げる</button>
+      </div>
+      </div>
+      <p id="message" role="status" aria-atomic="true"></p>
+    </section>
+    <aside class="card ui-review" aria-label="試作台の仮集計と検証">
+      <details id="towerStats">
+        <summary>仮の集計・検証情報</summary>
+        <p class="note" id="adapterHint">盤面は物理表示、回収計は仮の通過記録</p>
+        <dl class="instruments-grid">
+          <div><dt>塔／盤面</dt><dd><output id="fieldCount">0</output><small> 枚</small></dd></div>
+          <div><dt>未回収</dt><dd><output id="unassigned">0</output><small> 枚</small></dd></div>
+        </dl>
+        <p class="note">回収は試作値です。左右は中央に加算しません。残高・セーブにはつながりません。</p>
+        <p class="note">各通過を一度だけ計上。重複を無視した回数：<output id="duplicates">0</output></p>
+        <ol id="eventTrail"></ol>
+      </details>
+    </aside>
+  </div>
+</section>
+<noscript>この試作にはJavaScriptが必要です。</noscript>
+</main>
+<script>(() => { const module={exports:{}};
+'use strict';
+// Isolated mechanics prototype for the virtual medal arcade. No wallet, store,
+// RNG, real payment or game save access. The view provides qualified events.
+const MAX_TOWERS = 4;
+const MAX_ROUNDS = 5;
+const acceptedEvents = new Set(['orbCaptured','satelliteSettled','cradleSettled','sweep','groupCrossed','leave']);
+const integer = (n, lo, hi) => Number.isSafeInteger(n) && n >= lo && n <= hi;
+function makeSession() {
+  return {phase:'field', orbs:0, rounds:0, cueLayers:0, towers:[], nextTower:1,
+    seen:[], fieldStock:0, tray:0, returned:0, house:0};
+}
+function transition(s, event) {
+  const reject = code => ({state:s, code});
+  const next = (state, code = 'ok') => ({state, code});
+  if (!event || typeof event !== 'object' || !acceptedEvents.has(event.kind)) return reject('unknown');
+  if (s.phase === 'closed') return reject('closed');
+  if (event.kind === 'leave') {
+    return next({...s,phase:'closed', house:s.house+s.fieldStock, fieldStock:0,
+      towers:s.towers.map(t => ({...t, stock:0, phase:'cleared'}))});
+  }
+  if (typeof event.key!=='string' || !/^[A-Za-z0-9:-]{1,64}$/.test(event.key)) return reject('invalid-key');
+  if (s.seen.includes(event.key)) return reject('duplicate');
+  // Safety cap for a single isolated run; never silently evict an event ID.
+  if (s.seen.length >= 8192) return reject('session-limit');
+  const accept = state => next({...state,seen:s.seen.concat(event.key)});
+  if (event.kind==='orbCaptured') {
+    if (s.phase!=='field') return reject('not-field');
+    const orbs=s.orbs+1;
+    return accept({...s,orbs,phase:orbs===3?'satellite':'field'});
+  }
+  if (event.kind==='satelliteSettled') {
+    if (s.phase!=='satellite' || !['build','reroute'].includes(event.outcome)) return reject('not-satellite');
+    if (event.outcome==='reroute') return accept({...s,orbs:0,phase:'field'});
+    if (s.towers.filter(t=>t.stock>0).length>=MAX_TOWERS) return reject('all-bays-full');
+    return accept({...s,orbs:0,phase:'cradle',rounds:0,cueLayers:0});
+  }
+  if(event.kind==='cradleSettled') {
+    if (s.phase!=='cradle' || !integer(event.visualLayers,0,32) ||
+        !integer(event.mockPieces,0,64) ||
+        (typeof event.finish!=='boolean')) return reject('not-cradle');
+    // Hypothetical values here are meant for art/acceptance rehearsals only.
+    const base=s.towers.find(t=>t.id===s.nextTower);
+    const tower=base||{id:s.nextTower, phase:'building', stock:0, layers:0, seenGroups:[]};
+    const updated={...tower,stock:tower.stock+event.mockPieces,layers:tower.layers+event.visualLayers};
+    const rounds=s.rounds+1, end=event.finish || rounds>=MAX_ROUNDS;
+    updated.phase=end ? (updated.stock>0?'standing':'cleared') : 'building';
+    const towers=s.towers.filter(t=>t.id!==updated.id).concat(updated);
+    return accept({...s,phase:end?'field':'cradle', rounds,cueLayers:updated.layers,
+      nextTower:s.nextTower+(end?1:0),towers,fieldStock:s.fieldStock+event.mockPieces,
+      returned:s.returned+event.mockPieces});
+  }
+  const t=s.towers.find(t=>t.id===event.tower);
+  if (!t) return reject('not-tower');
+  const replace=(updated,changed={})=>accept({...s,...changed,towers:s.towers.map(t=>t.id===updated.id?updated:t)});
+  if (event.kind==='sweep') {
+    if (t.phase!=='standing' || event.support!=='over-edge') return reject('still-supported');
+    // A sweep changes simulation phase. It does NOT award anything.
+    return replace({...t,phase:'falling'});
+  }
+  if (event.kind==='groupCrossed') {
+    if (t.phase!=='falling' || !integer(event.pieces,1,t.stock) ||
+        !['tray','side'].includes(event.lane)) return reject('not-crossed');
+    if (!integer(event.group,0,4095) || t.seenGroups.includes(event.group)) return reject('group-duplicate');
+    const stock=t.stock-event.pieces;
+    return replace({...t,stock,phase:stock?'falling':'cleared',seenGroups:t.seenGroups.concat(event.group)},
+      {fieldStock:s.fieldStock-event.pieces,tray:s.tray+(event.lane==='tray'?event.pieces:0),
+       house:s.house+(event.lane==='side'?event.pieces:0)});
+  }
+  return reject('unknown');
+}
+module.exports={makeSession,transition,MAX_TOWERS,MAX_ROUNDS};
+
+globalThis.__JUN_TOWER_CANARY_LOOP=Object.freeze(module.exports); })();
+/* Original medal-column presentation prototype.
+ * Coordinates: X across the playfield, Z toward the player, Y up.
+ * Coins are visual representatives only. No economy, rewards, game RNG or storage.
+ */
+(function(root){
+  'use strict';
+  const pi=Math.PI,tau=2*pi, dt=1/120,radius=.215, thick=.019,pitch=.022, cap=72;
+  const FIELD=Object.freeze({halfWidth:1.30,back:.30,front:3.34,trayEnd:4.37,trayY:-.64,
+    pusherMin:.43,pusherMax:3.27});
+  const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
+  const finite=(n,otherwise)=>Number.isFinite(n)?n:otherwise;
+  const approach=(n,target,amount)=>n<target?Math.min(target,n+amount):Math.max(target,n-amount);
+  const shade=(c,k)=>'rgb('+c.map(n=>Math.round(clamp(n*k,0,255))).join(',')+')';
+  const bands=Object.freeze({min:1,max:cap});
+  const tickCap=20;
+  const RIM=Array.from({length:20},(_,i)=>[Math.cos(tau*i/20),Math.sin(tau*i/20)]);
+  const colorBank=[[173,134,78],[187,153,93],[163,134,90],[185,173,145],[182,146,100]];
+  function seeded(n){
+    let a=n>>>0;
+    return ()=>{a=(a+0x6d2b79f5)>>>0;let t=a;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)/4294967296;};
+  }
+  function create({seed=0x61c8a212,maxCoins=cap}={}){
+    const limit=clamp(Math.trunc(finite(maxCoins,cap)),bands.min,bands.max);
+    const gridCols=8,gridRows=12,heads=new Int16Array(gridCols*gridRows),links=new Int16Array(cap);
+    let clock=0,carry=0,drive=FIELD.pusherMin,driveGoal=drive,s,design=[],pieces=[],visualCount=0;
+    let phase='empty',elapsed=0,visible=0,slip=0,quenched=0,random=seeded(seed);
+    function build(count,{x=0,z=1.26}={}){
+      visualCount=clamp(Math.trunc(finite(count,0)),0,Number.MAX_SAFE_INTEGER);
+      random=seeded((Number(seed)>>>0)^Math.imul(visualCount%65536,0x9e3779b1));
+      design=[];pieces=[];elapsed=0;visible=0;carry=0;slip=0;quenched=0;
+      drive=driveGoal=FIELD.pusherMin;
+      s={x:clamp(finite(x,0),-FIELD.halfWidth+.31,FIELD.halfWidth-.31),
+        z:clamp(finite(z,1.26),FIELD.back+.36,FIELD.front-radius),
+        vx:0,vz:0,angle:0,omega:0,heading:pi/2,pinned:false};
+      const n=Math.min(visualCount,limit),per=n?Math.floor(visualCount/n):0,rest=n?visualCount%n:0;
+      for(let i=0;i<n;i++){
+        const hz=random()*tau;
+        design.push({i,units:per+Number(i<rest),r:radius*(.976+.047*random()),tone:Math.floor(random()*colorBank.length),
+          u:Math.cos(hz)*(.002+random()*.011),v:Math.sin(hz)*(.002+random()*.011),
+          spin:random()*tau,jitter:random()*.018-.009});
+      }
+      phase=n?'assembling':'empty';
+      return visualCount;
+    }
+    function stackPose(d,rising=false){
+      const h=d.i*pitch+thick*.5, lean=s.angle+d.jitter;
+      const off=h*Math.sin(s.angle), height=h*Math.cos(s.angle);
+      const fall=Number(rising)*Math.max(0,1-(elapsed*design.length/(.35+design.length*.012)-d.i))*.09;
+      return {i:d.i,units:d.units,r:d.r,x:s.x+d.u+Math.cos(s.heading)*off,
+        z:s.z+d.v+Math.sin(s.heading)*off,y:height+fall,
+        a:lean,axis:s.heading,spin:d.spin,tone:d.tone,inTray:false};
+    }
+    function scatter(){
+      const height=Math.max(pitch,design.length*pitch);
+      pieces=design.map(d=>{
+        const p=stackPose(d),tier=p.y/height;
+        const pull=p.y*s.omega*Math.cos(s.angle);
+        return {...p,
+          vx:s.vx+Math.cos(s.heading)*pull+(random()-.5)*(.40+.67*tier),
+          vz:s.vz+Math.sin(s.heading)*pull*.82+(random()-.45)*(.34+.43*tier)+.12,
+          vy:Math.max(.07,Math.sin(s.angle)*(-s.omega)*p.y+.20+random()*.39*tier),
+          va:(random()-.27)*(3.2+6.7*tier)+s.omega*.64,
+          vs:(random()-.5)*13, axis:s.heading+(random()-.5)*.90, grounded:false};
+      });
+      phase='scatter';elapsed=0;
+    }
+    function updateColumn(plateVelocity){
+      const h=Math.max(pitch,design.length*pitch);
+      const half=radius*.93,pressed=plateVelocity>0&&drive+half>=s.z-.027;
+      let shove=0;
+      if(pressed){
+        shove=clamp((drive+half-s.z)*35+plateVelocity*1.30,0,7.8);
+        s.vz+=shove*dt;
+        // Contact projection gives the finite carriage a solid face rather
+        // than allowing a fast actuator to tunnel beneath the column.
+        const pen=Math.max(0,drive+half-s.z-.017);
+        s.z+=Math.min(pen,plateVelocity*dt+.010);
+        s.vx+=Math.cos(s.heading+.42)*shove*.020*dt;
+      }
+      if(pressed&&s.vz<plateVelocity*.42)s.vz=plateVelocity*.42;
+      s.vz=approach(s.vz,0,dt*(pressed?.50:1.16));
+      s.vx=approach(s.vx,0,dt*.43);
+      s.z+=s.vz*dt;s.x=clamp(s.x+s.vx*dt,-FIELD.halfWidth+radius,FIELD.halfWidth-radius);
+      slip=Math.max(slip,s.vz);
+      // The small front lip becomes a pivot for the lower edge of a column;
+      // a short layer can slide over it, a high one transfers the push into tilt.
+      const pivot=FIELD.front-radius*.26;
+      if(h>.16&&s.z>pivot){
+        s.z=pivot;
+        const thatSpeed=s.vz;
+        s.vz=0;
+        if(!s.pinned)s.omega+=Math.min(.27,thatSpeed*.24);
+        s.pinned=true;
+      }
+      const unsupported=clamp((s.z-FIELD.front+radius*.68)/(radius*1.02),0,1.32);
+      const lever=clamp(h*.51,.12,.92);
+      const tip=s.z+lever*Math.sin(s.angle);
+      const edge=clamp((tip-FIELD.front)/radius,0,2.0);
+      const gravity=unsupported*(4.40+lever*2.2)+edge*5.8;
+      const rock=shove*(.16+lever*.16);
+      const stiffness=Math.max(0,1-unsupported*(s.pinned?2.7:1))*13.4;
+      s.omega+=(rock+gravity-stiffness*s.angle-s.omega*(unsupported>.2?2.05:2.9))*dt;
+      s.angle=clamp(s.angle+s.omega*dt,-.035,1.22);
+      phase=s.angle>.205||(s.pinned&&s.omega>.24)?'toppling':pressed||s.vz>.035?'sliding':'standing';
+      const fallAngle=.51+Math.max(0,1-h)*.20;
+      if((s.angle>fallAngle&&unsupported>.02)||s.z>FIELD.front+radius*.40)scatter();
+    }
+    // Fixed-capacity planar broad phase; height check then cylinder-like
+    // contact and gentle stacking support. This is not a rigid-body ledger.
+    function collide(){
+      heads.fill(-1);
+      for(let i=0;i<pieces.length;i++){
+        const p=pieces[i];
+        const gx=clamp(Math.floor((p.x+1.44)/.49),0,gridCols-1);
+        const gz=clamp(Math.floor((p.z+.18)/.49),0,gridRows-1);
+        for(let k=Math.max(0,gz-1);k<=Math.min(gridRows-1,gz+1);k++){
+          for(let j=Math.max(0,gx-1);j<=Math.min(gridCols-1,gx+1);j++){
+            for(let at=heads[k*gridCols+j];at!==-1;at=links[at]){
+              const q=pieces[at],dy=p.y-q.y;
+              if(Math.abs(dy)>Math.max(.034,(support(p)+support(q))*.60))continue;
+              let x=p.x-q.x,z=p.z-q.z,d=Math.hypot(x,z);
+              const rr=(p.r+q.r)*.83;
+              if(d>=rr)continue;
+              if(Math.abs(dy)>.011&&d<rr*.75&&Math.abs(Math.cos(p.a)*Math.cos(q.a))>.85){
+                const top=dy>0?p:q,under=dy>0?q:p;
+                if(top.vy<=.18){
+                  top.y=Math.max(top.y,under.y+thick*.94);
+                  top.vy=Math.max(0,under.vy*.50);top.grounded=under.grounded;
+                }
+                continue;
+              }
+              if(d<1e-6){x=p.i%2?1:-1;z=0;d=1;}
+              const nx=x/d,nz=z/d;
+              const shift=Math.min(.020,(rr-Math.hypot(p.x-q.x,p.z-q.z))*.30);
+              p.x+=nx*shift;p.z+=nz*shift;q.x-=nx*shift;q.z-=nz*shift;
+              const rel=(p.vx-q.vx)*nx+(p.vz-q.vz)*nz;
+              if(rel<0){
+                const f=Math.min(.56,-rel*.56);
+                p.vx+=nx*f;p.vz+=nz*f;q.vx-=nx*f;q.vz-=nz*f;
+                if(f>.06){p.va=clamp(p.va+f*.95,-15,15);q.va=clamp(q.va-f*.68,-15,15);}
+              }
+            }
+          }
+        }
+        links[i]=heads[gz*gridCols+gx];heads[gz*gridCols+gx]=i;
+      }
+    }
+    function support(p){return thick*.5*Math.abs(Math.cos(p.a))+p.r*Math.abs(Math.sin(p.a));}
+    function stepPieces(plateVelocity){
+      for(const p of pieces){
+        p.x+=p.vx*dt;p.y+=p.vy*dt;p.z+=p.vz*dt;
+        p.a=(p.a+p.va*dt)%tau;p.spin=(p.spin+p.vs*dt)%tau;
+        p.vy-=8.8*dt;
+        const base=p.z>FIELD.front+p.r*.29?FIELD.trayY:0;
+        const floor=base+support(p);
+        p.inTray=base===FIELD.trayY&&p.y<-.02;
+        const wall=FIELD.halfWidth-p.r*.71;
+        if(Math.abs(p.x)>wall){p.x=clamp(p.x,-wall,wall);p.vx*=-.24;p.va*=.88;}
+        if(p.z>FIELD.trayEnd-p.r*.26){p.z=FIELD.trayEnd-p.r*.26;p.vz=Math.min(0,p.vz)*.30-Math.max(0,p.vz)*.24;}
+        if(p.z<FIELD.back){p.z=FIELD.back;p.vz=Math.abs(p.vz)*.25;}
+        if(plateVelocity>0&&p.y<.26&&p.y>-.1&&p.z<drive+p.r*.45&&p.z>drive-.20){
+          p.z=drive+p.r*.45;p.vz=Math.max(p.vz,plateVelocity*.66);
+        }
+        p.grounded=false;
+        if(p.y<=floor){
+          p.y=floor;
+          if(p.vy<-.53){
+            const hit=-p.vy;p.vy=hit*.24;
+            p.va=(p.va+Math.sin(p.spin)*Math.min(2.0,hit)*.9)*.72;
+          }else{
+            p.vy=0;p.grounded=true;
+            const flat=Math.round(p.a/pi)*pi;
+            p.va+=(flat-p.a)*26*dt;
+            p.va*=Math.exp(-8.4*dt);
+            if(Math.abs(p.va)<.028&&Math.abs(flat-p.a)<.014){p.a=flat;p.va=0;}
+            const drag=.65+Math.abs(Math.cos(p.a))*.91;
+            p.vx=approach(p.vx,0,drag*dt);p.vz=approach(p.vz,0,drag*dt);
+          }
+          p.vs=approach(p.vs,0,dt*8.0);
+        }
+      }
+      collide();
+      for(const p of pieces){
+        const wall=FIELD.halfWidth-p.r*.71;
+        p.x=clamp(p.x,-wall,wall);
+        p.z=clamp(p.z,FIELD.back,FIELD.trayEnd-p.r*.26);
+      }
+      // Bound restitution/frame cost even for an intentionally extreme count.
+      const moving=pieces.some(p=>Math.hypot(p.vx,p.vz,p.grounded?0:p.vy,p.va)>.093);
+      quenched=moving?0:quenched+1;
+      if(quenched>49||elapsed>10){
+        for(const p of pieces){
+          p.vx=p.vy=p.vz=p.va=p.vs=0;
+          p.a=Math.round(p.a/pi)*pi;
+          const base=p.z>FIELD.front+p.r*.29?FIELD.trayY:0;
+          const floor=base+support(p);
+          p.y=clamp(p.y,floor,floor+thick*4);
+          p.inTray=base===FIELD.trayY;
+        }
+        phase='rest';
+      }
+    }
+    function step(){
+      clock+=dt;elapsed+=dt;
+      const at=drive;
+      drive=approach(drive,driveGoal,(driveGoal>drive?2.05:2.55)*dt);
+      const plateVelocity=(drive-at)/dt;
+      if(phase==='assembling'){
+        const buildTime=.35+design.length*.012;
+        visible=Math.min(design.length,Math.max(1,Math.floor(elapsed/buildTime*design.length)+1));
+        if(elapsed>=buildTime){visible=design.length;phase='standing';elapsed=0;}
+      }else if(phase==='scatter')stepPieces(plateVelocity);
+      else if(phase==='rest'){
+        if(plateVelocity>0&&pieces.some(p=>!p.inTray&&p.y<.26&&p.z<drive+p.r*.45&&p.z>drive-.20)){
+          phase='scatter';elapsed=0;quenched=0;stepPieces(plateVelocity);
+        }
+      }else if(phase!=='empty')updateColumn(plateVelocity);
+    }
+    function tick(seconds,{pusherZ}={}){
+      driveGoal=clamp(finite(pusherZ,driveGoal),FIELD.pusherMin,FIELD.pusherMax);
+      carry=Math.min(tickCap*dt,carry+clamp(finite(seconds,0),0,tickCap*dt));
+      let n=0;
+      while(carry+1e-9>=dt&&n<tickCap){carry-=dt;step();n++;}
+      if(carry<0)carry=0;
+      return n;
+    }
+    function parts(){
+      if(phase==='scatter'||phase==='rest')return pieces;
+      if(phase==='empty')return [];
+      return design.slice(0,visible).map(d=>stackPose(d,phase==='assembling'));
+    }
+    function snapshot(){
+      return {phase,clock,pusherZ:drive,targetPusherZ:driveGoal,visualCount,proxyCount:design.length,
+        maxProxies:limit,peakSlideSpeed:slip,stack:s&&{x:s.x,z:s.z,angle:s.angle,speed:s.vz},
+        coins:parts().map(p=>({...p}))};
+    }
+    function draw(ctx,options={}){render(ctx,{drive,parts:parts(),phase},options);}
+    build(0);
+    return Object.freeze({build,tick,snapshot,draw});
+  }
+
+  const norm=v=>{const n=Math.hypot(...v)||1;return v.map(x=>x/n);};
+  const sub=(a,b)=>a.map((n,i)=>n-b[i]);
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  function render(c,{drive,parts,phase},{width,height,deck=true,reduced=false,shot='wide'}={}){
+    if(!c)return;
+    const w=Math.max(1,finite(width,c.canvas?.width||460)),h=Math.max(1,finite(height,c.canvas?.height||430));
+    const tight=shot==='low';
+    const eye=tight?[3.7,2.4,6.5]:[3.55,3.12,6.53],goal=[0,tight?.45:.60,2.26];
+    const forward=norm(sub(goal,eye)),right=norm(cross(forward,[0,1,0])),up=cross(right,forward);
+    const scale=Math.min(w*.985,h*1.27);
+    const camera=p=>{
+      const d=sub(p,eye),dep=Math.max(.15,dot(d,forward));
+      return [w*.50+dot(d,right)*scale/dep,h*.49-dot(d,up)*scale/dep,dep];
+    };
+    const form=(proj,fill,stroke)=>{if(!proj.length)return;
+      c.beginPath();c.moveTo(proj[0][0],proj[0][1]);
+      for(let i=1;i<proj.length;i++)c.lineTo(proj[i][0],proj[i][1]);c.closePath();
+      c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=.72;c.stroke();}
+    };
+    const polygon=(points,fill,stroke)=>form(points.map(camera),fill,stroke);
+    const rect=(a,b,z0,z1,y,fill,stroke)=>polygon([[a,y,z0],[b,y,z0],[b,y,z1],[a,y,z1]],fill,stroke);
+    const wall=(a,b,z,y0,y1,fill,stroke)=>polygon([[a,y0,z],[b,y0,z],[b,y1,z],[a,y1,z]],fill,stroke);
+    const half=FIELD.halfWidth,back=FIELD.back,front=FIELD.front,end=FIELD.trayEnd,ty=FIELD.trayY;
+    c.save();
+    if(deck){
+      const backlight=c.createLinearGradient(0,0,0,h);
+      backlight.addColorStop(0,'#172a31');backlight.addColorStop(.63,'#465a5b');backlight.addColorStop(1,'#373e3c');
+      c.fillStyle=backlight;c.fillRect(0,0,w,h);
+      rect(-half-.13,half+.13,back-.16,end+.09,ty-.04,'#222a30','#737069');
+      rect(-half,half,front+.01,end,ty,'#725f45','#988778');
+      wall(-half,half,front,ty,0,'#393c3e','#797575');
+      rect(-half,half,back,front,0,'#77756a','#c0b5a0');
+      // Segmented hard coat: neutral substrate and subdued light, not a bonus stage.
+      for(let i=0;i<7;i++){
+        const x=-half+i*(half*2/7),x1=x+half*2/7-.009;
+        rect(x,x1,back+.08,front-.04,.001,'rgba(211,202,168,'+(i%2?.034:.080)+')');
+      }
+      rect(-half+.03,half-.03,2.87,2.885,.002,'#a5aaa1');
+      rect(-half,half,front-.04,front,.021,'#c3b59d');
+      wall(-half,half,front,.001,.021,'#87785f');
+      rect(-half,half,end-.08,end,ty+.045,'#bb9871');
+      for(const side of [-1,1]){
+        const x=side*half,x2=x+side*.089;
+        rect(Math.min(x,x2),Math.max(x,x2),back-.07,front+.01,.12,'#a6a199','#c1b9a9');
+        polygon([[x,0,back],[x,.12,back],[x,.12,front],[x,0,front]],'#5b5c59');
+      }
+      rect(-half+.06,half-.06,back-.10,drive,.13,'#6f8486','#a6a7a3');
+      wall(-half+.06,half-.06,drive,.019,.13,'#3a5058','#abb6b0');
+      for(let i=0;i<4;i++)
+        rect(-half+.1,half-.1,drive-.03-i*.019,drive-.025-i*.019,.131,'#9aa4a0');
+    }
+    const cast=parts.filter(p=>p.y>.02&&p.z<front).sort((a,b)=>a.y-b.y).slice(0,phase==='scatter'?20:7);
+    for(const p of cast){
+      const pos=camera([p.x-.026,.006,p.z+.025]),to=camera([p.x+p.r,.006,p.z+.025]);
+      const r=Math.max(1,Math.hypot(pos[0]-to[0],pos[1]-to[1]));
+      c.beginPath();c.ellipse(pos[0],pos[1],r,r*.33,0,0,tau);
+      c.fillStyle=parts.length>20?'#1b272329':'#1b272340';c.fill();
+    }
+    const eyeRay=position=>norm(sub(eye,position));
+    const light=norm([-.53,.78,.37]);
+    for(const p of parts.map(p=>({p,dist:camera([p.x,p.y,p.z])[2]})).sort((a,b)=>b.dist-a.dist).map(x=>x.p)){
+      const pos=[p.x,p.y,p.z],normal=[Math.cos(p.axis)*Math.sin(p.a),Math.cos(p.a),Math.sin(p.axis)*Math.sin(p.a)];
+      const tangent=norm(cross(normal,Math.abs(normal[1])>.92?[0,0,1]:[0,1,0])),bitan=cross(normal,tangent);
+      const ray=eyeRay(pos), top=dot(normal,ray)>0?1:-1;
+      const tone=colorBank[p.tone],r=p.r,texture=p.spin;
+      const point=(angle,rad,lift)=>{
+        const [a,b]=RIM[angle];
+        return pos.map((v,i)=>v+(tangent[i]*a+bitan[i]*b)*rad+normal[i]*lift);
+      };
+      const upper=RIM.map((_,i)=>camera(point(i,r,thick*.42)));
+      const lower=RIM.map((_,i)=>camera(point(i,r,-thick*.45)));
+      for(let j=0;j<RIM.length;j++){
+        const k=(j+1)%RIM.length,[a,b]=RIM[j],rad=tangent.map((v,i)=>v*a+bitan[i]*b);
+        if(dot(rad,ray)<-.09)continue;
+        const gleam=clamp(.46+Math.max(0,dot(rad,light))*.67+Math.sin(j*1.79+texture)*.075,.42,1.22);
+        form([upper[j],upper[k],lower[k],lower[j]],shade(tone,gleam));
+      }
+      const edge=top===1?upper:lower;
+      const inside=RIM.map((_,i)=>camera(point(i,r*.921,thick*.5*top)));
+      const visibleNormal=normal.map(v=>v*top),energy=.73+Math.max(0,dot(visibleNormal,light))*.49;
+      form(edge,shade(tone,energy*1.035),'rgba(60,43,29,.34)');
+      const a=inside[12],b=inside[3];let brushed;
+      if(Math.hypot(a[0]-b[0],a[1]-b[1])>.2){
+        brushed=c.createLinearGradient(a[0],a[1],b[0],b[1]);
+        brushed.addColorStop(0,shade(tone,energy*.78));
+        brushed.addColorStop(.32,shade(tone,energy*1.10));
+        brushed.addColorStop(.52,shade(tone,energy*1.26));
+        brushed.addColorStop(.68,shade(tone,energy*.98));
+        brushed.addColorStop(1,shade(tone,energy*.83));
+      }else brushed=shade(tone,energy);
+      form(inside,brushed,'rgba(245,217,147,.35)');
+      if(!reduced&&phase!=='assembling'&&dot(visibleNormal,ray)>.44){
+        // One partial, narrow bevel highlight. No logo or lettering on either face.
+        c.beginPath();c.moveTo(edge[11][0],edge[11][1]);
+        for(const i of [12,13,14,15])c.lineTo(edge[i][0],edge[i][1]);
+        c.lineWidth=.55;c.strokeStyle='rgba(255,230,178,.48)';c.stroke();
+      }
+    }
+    if(deck)wall(-half-.035,half+.035,end,ty-.03,ty+.088,'#68635a','#aaa292');
+    c.restore();
+  }
+
+  const api=Object.freeze({create,FIELD,bands,radius,thickness:thick,stepSeconds:dt});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_TOWER_PHYSICS=api;
+})(typeof window==='object'?window:globalThis);
+
+/* Demonstration only: qualified, deterministic event script. It is not a
+   renderer, a physical simulation, an odds table or an economy source. */
+((root)=>{
+  'use strict';
+  function createScriptedAdapter(){
+    return {async act(command,scope){
+      const {state,aim,key}=command;
+      const emit=(kind,suffix,fields={})=>scope.emit({kind,key:key+':'+suffix,...fields});
+      if(command.kind==='insert'){
+        const standing=state.towers.find(x=>x.phase==='standing');
+        if(!standing){
+          scope.cue('orb','台の手前でオーブを確認中。');
+          if(!await scope.wait(135))return;
+          return emit('orbCaptured','orb');
+        }
+        scope.cue('push','押し板が塔の下へ。まだ受け皿には入りません。');
+        if(!await scope.wait(175))return;
+        const r=emit('sweep','push',{tower:standing.id,support:'over-edge'});
+        if(r!=='ok')return r;
+        scope.cue('crash','塔が傾きました。受け口を通過した分だけを数えます。');
+        const stock=standing.stock;
+        const center=aim.lane==='center'?Math.ceil(stock*.55):Math.floor(stock*.4);
+        const remain=stock-center;
+        const left=aim.lane==='left'?Math.ceil(remain*.73):aim.lane==='right'?Math.floor(remain*.27):Math.floor(remain/2);
+        const right=remain-left;
+        const groups=[['tray',null,center],['side','left',left],['side','right',right]];
+        for(let i=0;i<groups.length;i++){
+          const [lane,side,pieces]=groups[i];
+          if(!pieces)continue;
+          if(!await scope.wait(165))return;
+          const payload={tower:standing.id,group:i,pieces,lane,side};
+          const passed=emit('groupCrossed','group-'+i,payload);
+          if(passed!=='ok')return passed;
+          // Exercise retransmission of a CCD/input notification. Pure loop
+          // authorizes neither the repeated event key nor a new key for an
+          // already-crossed group; the view only counts accepted events.
+          if(i===0&&remain>0){
+            emit('groupCrossed','group-'+i,payload);
+            emit('groupCrossed','repeated-group',{...payload,pieces:1});
+          }
+        }
+        return 'ok';
+      }
+      if(command.kind==='satellite'||command.kind==='reroute'){
+        scope.cue('satellite','港のサテライトを通過中。');
+        if(!await scope.wait(205))return;
+        return emit('satelliteSettled','satellite',{outcome:command.kind==='reroute'?'reroute':'build'});
+      }
+      if(command.kind==='build'){
+        const final=state.rounds===1;
+        scope.cue('build',final?'最後の段を積み上げています。':'塔の台座に仮の段を重ねています。');
+        if(!await scope.wait(175))return;
+        return emit('cradleSettled','build',{visualLayers:final?6:8,mockPieces:final?8:10,finish:final});
+      }
+      return 'unknown-action';
+    }};
+  }
+  if(typeof module!=='undefined'&&module.exports)module.exports={createScriptedAdapter};
+  else root.__JUN_TOWER_SCRIPTED_ADAPTER=createScriptedAdapter;
+})(globalThis);
+/* Offline view adapter only. Fixed-step physics has no wallet, session ledger or
+   authority for payout. The unchanged scripted adapter remains the only source
+   of demo credit events. In particular we never consult coin.inTray or units. */
+((root)=>{
+  'use strict';
+  const visualPieces=[26,54]; // Not the trial balance: those credits are 10+8.
+  const stageNames={empty:'押し板の待機位置',assembling:'荷役台で積み上げ中',standing:'塔が直立',
+    sliding:'押し板が塔を送っています',toppling:'塔が縁で傾いています',
+    scatter:'メダルが盤面と下段へ散っています',rest:'メダルが静止'};
+  function createPhysicsAdapter({core,scripted,view}){
+    if(!core||!scripted)throw Error('Missing frozen canary dependencies');
+    const home=core.FIELD.pusherMin,dt=core.stepSeconds;
+    const steps=seconds=>Math.round(seconds/dt);
+    const makeModel=()=>core.create({maxCoins:60,seed:413});
+    let model=makeModel(),showModel=model,disposed=false,quiet=false,action='ready',press=0,round=0,tower=0;
+    // Only the presentation receives physical snapshots. It gets a separate
+    // rendering model, never emits economy actions, and may be entirely absent.
+    let shownPhase='';
+    function update(scope,{force=false,prior=null,oldCount=0}={}){
+      if(disposed)return;
+      const data=model.snapshot();
+      showModel=prior&&data.coins.length<oldCount?prior:model;
+      if(scope&&shownPhase!==data.phase&&!quiet){
+        const copy={sliding:'押し板が金属の塔を前へ送っています。',
+          toppling:'塔が縁で傾きます。回収計はまだ増えません。',
+          scatter:'メダルが外れ、下段に落ちています。'}[data.phase];
+        if(action.startsWith('push-')&&copy)scope.cue(data.phase,copy);
+      }
+      shownPhase=data.phase;
+      if(force||!quiet)view?.frame({data,model:showModel,quiet,action,press,round});
+    }
+    async function drive(scope,goal,count,{fast=false,prior=null,oldCount=0}={}){
+      let done=0;
+      while(done<count){
+        // Fast-forward only the tail/no-motion version, yielding for Exit and
+        // input. Browser timers set presentation cadence, not simulated time.
+        if(quiet){
+          if(!await scope.wait(0)||disposed)return false;
+          let batch=Math.min(64,count-done);
+          while(batch>0){
+            const n=Math.min(16,batch);
+            model.tick(dt*n,{pusherZ:goal});batch-=n;done+=n;
+          }
+        }else{
+          const n=Math.min(fast?16:4,count-done);
+          if(!await scope.wait(fast?19:30)||disposed)return false;
+          model.tick(dt*n,{pusherZ:goal});done+=n;
+          update(scope,{prior,oldCount});
+        }
+      }
+      update(scope,{force:true,prior,oldCount});
+      return true;
+    }
+    async function act(command,scope){
+      if(disposed)return 'closed';
+      if(command.kind==='build'){
+        // The source solver starts each column from empty. Keep the prior
+        // column on screen until the longer column fills its lower courses.
+        const final=command.state.rounds===1,old=command.state.rounds===0?null:model;
+        const oldCount=old?.snapshot().proxyCount||0;
+        round=final?2:1;
+        action='build-'+round;
+        scope.cue('build',final?'上の段を積み足しています。':'塔の土台を積み上げています。');
+        model=makeModel();model.build(visualPieces[round-1]);
+        update(scope,{force:true,prior:old,oldCount});
+        if(!await drive(scope,home,steps(final?1.04:.72),{prior:old,oldCount}))return 'closed';
+        action='ready';update(scope,{force:true});
+        const r=await scripted.act(command,{...scope,cue(){}});
+        if(r==='ok'&&final){tower=command.state.nextTower;press=0;}
+        return r;
+      }
+      if(command.kind!=='insert')return scripted.act(command,scope);
+      const standing=command.state.towers.find(t=>t.phase==='standing');
+      if(!standing)return scripted.act(command,scope);
+      if(standing.id!==tower||press>=3)return 'presentation-out-of-sync';
+      press++;
+      action='push-'+press;
+      update(scope,{force:true});
+      scope.cue('push',press===3?'三度目の押し板。塔が縁まで進みます。':
+        '押し板を送ります（'+press+' / 3）。回収はまだありません。');
+      if(press<3){
+        const settings=press===1?[1.18,1.05,.54]:[1.95,1.20,.70];
+        if(!await drive(scope,settings[0],steps(settings[1]))||
+           !await drive(scope,home,steps(settings[2])))return 'closed';
+        action='ready';update(scope,{force:true});
+        scope.cue('push-complete','押し板が戻りました。もう一度投入すると塔が進みます。');
+        return 'ok';
+      }
+      // The collapse is rehearsed using the fixed action program. No
+      // coordinate, rendered coin or inTray counter creates a group event.
+      if(!await drive(scope,3.20,steps(1.90))||!await drive(scope,home,steps(1.09)))return 'closed';
+      const r=await scripted.act(command,{...scope,cue(){}});
+      if(r!=='ok')return r;
+      if(!await drive(scope,home,steps(9.00),{fast:true}))return 'closed';
+      action='ready';update(scope,{force:true});
+      return 'ok';
+    }
+    update(null,{force:true});
+    return {act,quiet(value){quiet=!!value;update(null,{force:true});},
+      render(_state,{reduced}={}){if(quiet!==!!reduced){quiet=!!reduced;update(null,{force:true});}},
+      dispose(){disposed=true;view?.dispose();}};
+  }
+  function makeView(surface){
+    const doc=surface.ownerDocument;
+    const viewport=doc.createElement('div');
+    viewport.className='physical-viewport';viewport.setAttribute('aria-hidden','true');
+    const canvas=doc.createElement('canvas');canvas.className='physical-deck';viewport.append(canvas);
+    const ctx=canvas.getContext('2d',{alpha:!!root.__JUN_TOWER_CANARY_FRAME});
+    if(!ctx)throw Error('Canvas 2D unavailable');
+    const shell=root.__JUN_TOWER_CANARY_FRAME?.(surface);
+    const hud=doc.createElement('p');hud.className='physical-hud';hud.setAttribute('aria-hidden','true');
+    let last=null;
+    function draw(){
+      if(!last)return;
+      const width=Math.round(canvas.clientWidth),height=Math.round(canvas.clientHeight);
+      if(width<1||height<1)return;
+      const dpr=Math.min(1.5,Math.max(1,root.devicePixelRatio||1));
+      const pixelWidth=Math.round(width*dpr),pixelHeight=Math.round(height*dpr);
+      if(canvas.width!==pixelWidth||canvas.height!==pixelHeight){canvas.width=pixelWidth;canvas.height=pixelHeight;}
+      ctx.setTransform(pixelWidth/width,0,0,pixelHeight/height,0,0);
+      const drawDeck=()=>last.model.draw(ctx,{width,height,deck:true,reduced:last.quiet});
+      if(shell)shell.drawAperture(ctx,width,height,drawDeck);else drawDeck();
+      // Tests may observe phase and pixels. A captured visual pose is not a
+      // runtime input. Set this after draw to pair the phase and its canvas.
+      const label=stageNames[last.data.phase]||stageNames.empty;
+      const press=last.press?'　／ 押し板 '+last.press+' / 3':'';
+      const text=label+press;
+      if(hud.textContent!==text)hud.textContent=text;
+      const meta={physicsPhase:last.data.phase,physicsAction:last.action,stroke:String(last.press),
+        buildStage:String(last.round),physicsTime:last.data.clock.toFixed(3),stackZ:(last.data.stack?.z||0).toFixed(3),stackAngle:(last.data.stack?.angle||0).toFixed(3)};
+      for(const [k,v] of Object.entries(meta))if(surface.dataset[k]!==v)surface.dataset[k]=v;
+    }
+    surface.dataset.view='physical';
+    surface.prepend(viewport,hud);
+    const ro=typeof root.ResizeObserver==='function'?new root.ResizeObserver(draw):null;
+    ro?.observe(viewport);
+    return {frame(next){last=next;shell?.quiet(next.quiet);draw();},dispose(){
+      ro?.disconnect();shell?.dispose();last=null;viewport.remove();hud.remove();
+      for(const k of ['view','physicsPhase','physicsAction','stroke','buildStage','physicsTime','stackZ','stackAngle'])delete surface.dataset[k];
+    }};
+  }
+  if(typeof module!=='undefined'&&module.exports)module.exports={createPhysicsAdapter};
+  else root.__JUN_TOWER_CANARY_ADAPTER_FACTORY=({surface})=>createPhysicsAdapter({
+    core:root.__JUN_TOWER_PHYSICS,scripted:root.__JUN_TOWER_SCRIPTED_ADAPTER(),view:makeView(surface)});
+})(globalThis);
+
+/* 潮鋼タワー / SHIOGANE TOWER. Original offline cabinet artwork only.
+ * Canvas2D pixels and mounting apertures. No input, timers, game RNG,
+ * medal state, routing, odds, rewards, storage, sound or remote assets.
+ */
+(function(root){
+  'use strict';
+  const W=760,H=1040,PI=Math.PI;
+  const finite=Number.isFinite;
+  const clip01=n=>Math.max(0,Math.min(1,n));
+  const R=(x,y,w,h)=>Object.freeze({x,y,w,h});
+  const isRect=r=>r&&[r.x,r.y,r.w,r.h].every(finite)&&r.w>0&&r.h>0;
+  const REF=Object.freeze({
+    marquee:R(96,49,568,138),
+    hoist:R(262,193,236,69),
+    playfield:R(91,251,578,608),
+    rail:R(336,270,88,490),
+    intake:R(333,248,94,37),
+    ports:Object.freeze([R(112,858,169,70),R(295,858,170,73),R(479,858,169,70)]),
+    tray:R(110,848,540,117)
+  });
+  function layoutCabinet(x,y,w,h,{protect=[],playfield}={}){
+    if(![x,y,w,h].every(finite)||w<=0||h<=0)return null;
+    const scale=Math.min(w/W,h/H);
+    const fit=R(x+(w-W*scale)/2,y+(h-H*scale)/2,W*scale,H*scale);
+    const map=r=>R(fit.x+r.x*scale,fit.y+r.y*scale,r.w*scale,r.h*scale);
+    const field=isRect(playfield)?R(playfield.x,playfield.y,playfield.w,playfield.h):map(REF.playfield);
+    const ports=Object.freeze(REF.ports.map(map));
+    const added=Array.isArray(protect)?protect.filter(isRect).slice(0,32).map(r=>R(r.x,r.y,r.w,r.h)):[];
+    return Object.freeze({fit,scale,marquee:map(REF.marquee),hoist:map(REF.hoist),playfield:field,
+      rail:map(REF.rail),intake:map(REF.intake),ports,tray:map(REF.tray),
+      holes:Object.freeze([field,map(REF.intake),...ports,...added])});
+  }
+  const grad=(c,x,y,a,b,stops)=>{
+    const g=c.createLinearGradient(x,y,a,b);
+    for(let i=0;i<stops.length;i++)g.addColorStop(stops[i][0],stops[i][1]);return g;
+  };
+  const glow=(c,x,y,r,a,b)=>{
+    const g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,a);g.addColorStop(1,b);return g;
+  };
+  const fill=(c,col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h);};
+  function poly(c,pts,col,edge,width=1){
+    c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+    if(col){c.fillStyle=col;c.fill();}
+    if(edge){c.lineWidth=width;c.strokeStyle=edge;c.stroke();}
+  }
+  function rrPath(c,x,y,w,h,r){
+    r=Math.max(0,Math.min(w*.5,h*.5,r));
+    c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);
+    c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);
+    c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();
+  }
+  function rounded(c,x,y,w,h,r,ink,edge,width=1){
+    rrPath(c,x,y,w,h,r);
+    if(ink){c.fillStyle=ink;c.fill();}
+    if(edge){c.strokeStyle=edge;c.lineWidth=width;c.stroke();}
+  }
+  function line(c,pts,ink,width=1){
+    c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));
+    c.strokeStyle=ink;c.lineWidth=width;c.stroke();
+  }
+  function disc(c,x,y,r,ink){
+    c.beginPath();c.arc(x,y,r,0,2*PI);c.fillStyle=ink;c.fill();
+  }
+  function text(c,s,x,y,{size=14,weight=700,ink='#d1d9d8',align='center',family='system-ui, sans-serif',max}={}){
+    c.textAlign=align;c.textBaseline='middle';c.font=(weight>=650?'bold':'normal')+' '+size+'px '+family;c.fillStyle=ink;
+    if(finite(max))c.fillText(s,x,y,max);else c.fillText(s,x,y);
+  }
+  const jp='"Noto Sans CJK JP","Yu Gothic","Hiragino Sans","Meiryo",system-ui,sans-serif';
+  function tracked(c,s,x,y,size,gap,ink,family='system-ui,sans-serif'){
+    c.textAlign='left';c.textBaseline='middle';c.font='bold '+size+'px '+family;c.fillStyle=ink;
+    const chars=Array.from(s),metrics=chars.map(ch=>c.measureText(ch).width);
+    let left=x-(metrics.reduce((a,b)=>a+b,0)+gap*(chars.length-1))*.5;
+    chars.forEach((ch,i)=>{c.fillText(ch,left,y);left+=metrics[i]+gap;});
+  }
+  function scuff(c,x,y,w,h,seed,amount=54){
+    // Sparse deterministic horizontal grain. Never touches the game's RNG.
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    for(let i=0;i<amount;i++){
+      const sx=x+rand()*w,sy=y+rand()*h,len=Math.min(x+w-sx,2+rand()*w*.38);
+      fill(c,i%5<2?'#f0e7d922':'#08101832',sx,sy,len,i%13?.70:1.2);
+    }
+  }
+  function bolt(c,x,y,r=5){
+    disc(c,x,y+1,r+1.1,'#061017b5');
+    const g=grad(c,x-r,y-r,x+r,y+r,[[0,'#d9e4e5'],[.34,'#7c888d'],[.61,'#394a54'],[1,'#adb6b7']]);
+    disc(c,x,y,r,g);
+    line(c,[[x-r*.52,y+r*.32],[x+r*.46,y-r*.38]],'#14212a',Math.max(1,r*.19));
+    line(c,[[x-r*.53,y+r*.54],[x+r*.51,y-r*.16]],'#d8e3d953',.75);
+  }
+  const steel=(c,x,y,a,b)=>grad(c,x,y,a,b,[[0,'#263c49'],[.14,'#84949a'],[.28,'#cfdbd8'],
+    [.42,'#77898f'],[.54,'#465c68'],[.70,'#9daaaa'],[.79,'#c2cdca'],[1,'#24343e']]);
+  const navy=(c,x,y,a,b)=>grad(c,x,y,a,b,[[0,'#102233'],[.28,'#1f3a4d'],[.55,'#10273a'],
+    [.78,'#132638'],[1,'#071521']]);
+  const brass=(c,x,y,a,b)=>grad(c,x,y,a,b,[[0,'#64502f'],[.22,'#be9551'],[.40,'#e2bd76'],
+    [.63,'#8b683c'],[.83,'#c7a367'],[1,'#725735']]);
+  function lens(c,x,y,w,h){
+    rounded(c,x-2,y-2,w+4,h+4,4,'#111b21','#09151c',1.1);
+    rounded(c,x,y,w,h,3,grad(c,x,y,x,y+h,[[0,'#568da4'],[.46,'#87cbeb'],[.59,'#d3eff5'],[1,'#5090ad']]));
+    fill(c,'#e0f6fa8a',x+3,y+1.2,w-6,1.1);
+  }
+  const silhouette=[[72,20],[688,20],[712,46],[727,967],[702,1015],[58,1015],[33,967],[48,46]];
+  function background(c){
+    // Powder-coated envelope and rolled steel cheeks, not a UI panel.
+    poly(c,silhouette,navy(c,18,32,727,885),'#030d15',5);
+    poly(c,[[48,46],[81,66],[92,945],[61,1014],[33,967]],grad(c,34,0,92,0,
+      [[0,'#030e19'],[.32,'#101e2a'],[.71,'#203849'],[1,'#0a1721']]),'#203649',1.8);
+    poly(c,[[679,67],[712,46],[727,967],[699,1014],[670,945]],grad(c,670,0,730,0,
+      [[0,'#344b55'],[.25,'#122534'],[.65,'#0c1c2b'],[1,'#07131d']]),'#304352',1.8);
+    line(c,[[60,55],[69,347],[74,830],[65,949]],'#9eb9c748',2);
+    line(c,[[704,62],[705,330],[711,833],[702,949]],'#9eb9c742',1.5);
+    fill(c,brass(c,66,0,75,0),69,190,4,57);
+    fill(c,brass(c,685,0,695,0),688,190,4,57);
+    // Kick plate and bolted corner feet imply a full-size cabinet.
+    poly(c,[[65,950],[695,950],[699,984],[680,1006],[79,1006],[59,981]],steel(c,0,949,0,1005),'#07141f',2);
+    poly(c,[[82,969],[678,969],[668,994],[93,994]],navy(c,0,970,0,994),'#070f19',1.4);
+    scuff(c,79,976,602,14,4321,38);
+    for(const x of [94,666])bolt(c,x,981,5.2);
+    tracked(c,'ONOMICHI   /   CONTAINER SYSTEMS',380,982,11.7,2.3,'#90a6ad');
+  }
+  function emblem(c,x,y,size){
+    c.save();c.translate(x,y);c.scale(size/62,size/62);
+    poly(c,[[-29,-21],[0,-34],[29,-21],[27,17],[0,34],[-27,17]],navy(c,-30,0,29,30),'#b59759',1.9);
+    poly(c,[[-21,15],[-21,-11],[-9,-17],[18,-17],[18,-13],[-5,-13],[-16,-7],[-16,15]],
+      '#d8e4df');
+    poly(c,[[-7,15],[-7,8],[6,8],[6,1],[18,1],[18,15]],'#c3a25e');
+    line(c,[[12,-12],[12,-4],[16,-4]],'#e0e8db',1.7);
+    for(const j of [0,4]){
+      line(c,[[-17,20+j],[-9,22+j],[-2,20+j],[5,22+j],[13,20+j],[21,22+j]],'#7799a4',1.35);
+    }
+    c.restore();
+  }
+  function marquee(c){
+    poly(c,[[79,31],[679,31],[701,52],[696,178],[674,192],[85,192],[63,170],[60,53]],
+      steel(c,0,28,0,200),'#0a1a22',2.6);
+    poly(c,[[93,39],[667,39],[686,58],[681,171],[662,182],[96,182],[78,166],[73,58]],
+      '#0a1826',brass(c,78,10,681,160),2);
+    const panel=[[100,48],[660,48],[675,61],[670,166],[657,175],[104,175],[89,161],[85,61]];
+    poly(c,panel,navy(c,130,41,636,187),'#546a76',1.3);
+    c.save();poly(c,panel,null);c.clip();
+    fill(c,glow(c,380,86,290,'#52748266','#24354b00'),79,45,601,130);
+    scuff(c,90,47,580,120,29,98);
+    line(c,[[128,66],[191,66]],'#b29a62aa',1.3);
+    line(c,[[565,66],[631,66]],'#b29a6290',1.3);
+    emblem(c,140,111,62);
+    tracked(c,'ONOMICHI DOCKWORKS',413,65,11.4,3.2,'#adc3bc');
+    const jpText='潮鋼タワー';
+    text(c,jpText,412,111,{size:55,weight:900,ink:'#030810',family:jp,max:365});
+    text(c,jpText,412,108,{size:55,weight:900,family:jp,max:365,
+      ink:grad(c,0,83,0,136,[[0,'#f2f5ee'],[.45,'#e2e9e4'],[.65,'#b8c9ca'],[1,'#829ba3']])});
+    tracked(c,'SHIOGANE TOWER',411,151,19.4,4.25,'#e1c382');
+    line(c,[[118,157],[174,157]],'#8cadb185',1.2);
+    c.restore();
+    for(const x of [91,670])for(const y of [58,164])bolt(c,x,y,4.6);
+  }
+  // "wide" view contract of the frozen tower renderer. Keep its solver and
+  // drawing source byte-identical. Tests read actual emitted paths and check
+  // these anchors in both CSS sizes, including integer backing view rounding.
+  function deckProjector(layout,field){
+    if(!layout||!isRect(layout.fit)||!isRect(layout.playfield)||!finite(layout.scale)||layout.scale<=0||
+       !field||![field.halfWidth,field.back,field.front,field.trayEnd,field.trayY].every(finite)||
+       field.halfWidth<=0||field.back>=field.front||field.front>=field.trayEnd||field.trayY>=0)return null;
+    const {fit,playfield:p,scale:s}=layout;
+    const w=Math.max(1,Math.round(p.w)),h=Math.max(1,Math.round(p.h));
+    const eye=[3.55,3.12,6.53],target=[0,.60,2.26];
+    const unit=v=>{const n=Math.hypot(...v);return v.map(x=>x/n);};
+    const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+    const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+    const f=unit(target.map((x,i)=>x-eye[i])),r=unit(cross(f,[0,1,0])),u=cross(r,f);
+    const focal=Math.min(w*.985,h*1.27);
+    return (x,y,z)=>{
+      const d=[x-eye[0],y-eye[1],z-eye[2]],k=focal/Math.max(.15,dot(f,d));
+      return [(p.x-fit.x+(w*.5+k*dot(d,r))*p.w/w)/s,(p.y-fit.y+(h*.49-k*dot(d,u))*p.h/h)/s];
+    };
+  }
+  function bearingCarriage(c,layout,field){
+    const P=deckProjector(layout,field);
+    if(!P||!Array.isArray(layout.ports)||layout.ports.length!==3)return;
+    const p=layout.playfield,s=layout.scale,fx=(p.x-layout.fit.x)/s,fy=(p.y-layout.fit.y)/s,
+      fw=p.w/s,fh=p.h/s,{halfWidth:a,back,front,trayY, trayEnd:end}=field;
+    c.save();
+    // Behind the viewport, never a foreground operation over coins or aim UI.
+    c.beginPath();c.rect(fx,fy,fw,fh);c.clip();
+    // Common recessed plenum, not three independent lanes on the physics table.
+    // It casts a low dark shadow into the cabinet sill before the exit collars.
+    poly(c,[[104,755],[151,701],[475,730],[642,784],[654,838],[637,869],[122,869],[103,835]],
+      grad(c,0,700,0,869,[[0,'#26353a'],[.52,'#14242b'],[.85,'#0a151e'],[1,'#15252d']]),'#101b21',2);
+    poly(c,[[128,738],[166,722],[526,756],[628,780],[648,810],[124,810]],
+      grad(c,0,719,0,815,[[0,'#33464c'],[.48,'#4e5e60'],[1,'#202f36']]),'#1a2a31',1.5);
+    line(c,[[129,756],[167,736],[521,770],[627,795]],'#8292934f',1.1);
+    // The spar edges are projected from the actual front/base geometry, not
+    // positioned relative to a screenshot. Socket plate and web meet at the
+    // lower shelf. Faces are deliberately darker than the real deck surface.
+    const xr=a+.117,xl=-xr,z0=back-.14,z1=end+.074,y0=trayY-.035,y1=trayY-.237;
+    const L=P(xl,y0,z1),Rr=P(xr,y0,z1),B=P(xr,y0,z0),
+      Ll=P(xl,y1,z1),Rl=P(xr,y1,z1),Bl=P(xr,y1,z0);
+    const rearFoot=P(xr,trayY-.70,back+.65),nearFoot=P(xr,trayY-.64,front-.27);
+    const rearHead=P(xr,y1,back+.65),nearHead=P(xr,y1,front-.27);
+    for(const [head,foot] of [[rearHead,rearFoot],[nearHead,nearFoot]]){
+      const [x,y]=head,[u,v]=foot;
+      poly(c,[[x-6,y-2],[x+9,y],[u+10,v],[u-8,v]],
+        grad(c,x-8,y,x+9,y,[[0,'#172b35'],[.46,'#525f60'],[.65,'#7a8887'],[1,'#263b43']]),'#13242c',1.2);
+      poly(c,[[u-13,v-1],[u+13,v-1],[u+18,v+4],[u-15,v+4]],'#3b4c50','#18252a',1);
+      bolt(c,u+9,v+1,2.7);
+    }
+    poly(c,[B,Rr,Rl,Bl],grad(c, B[0],B[1],Rl[0]+32,Rl[1],[
+      [0,'#506463'],[.18,'#394c53'],[.71,'#2b3b42'],[1,'#182a32']]),'#17252c',1.5);
+    line(c,[Bl,Rl],'#87969263',1.6);
+    // Gusset of the lower shelf, dark satin rather than a mirror finish.
+    poly(c,[L,Rr,Rl,Ll],grad(c,L[0],L[1],Rl[0],Rl[1],[
+      [0,'#4f625f'],[.27,'#556464'],[.66,'#30434a'],[1,'#263942']]),'#172329',2);
+    const H0=P(xl,y0-.052,z1),H1=P(xr,y0-.052,z1);
+    line(c,[H0,H1],'#889b9a98',1.85);
+    for(const x of [-a*.87,-a*.24,a*.39,a*.91]){
+      const [bx,by]=P(x,y0-.122,z1);bolt(c,bx,by,3);
+    }
+    // Concealed return header links the underside to all three visible
+    // shafts. Within the field only the inlet shadows and formed sides show.
+    poly(c,[[108,819],[159,785],[398,792],[627,813],[654,838],[650,855],[111,855]],
+      grad(c,0,785,0,860,[[0,'#33464c'],[.4,'#43565d'],[.57,'#202d31'],[1,'#263c45']]),'#192b32',1.35);
+    line(c,[[123,820],[160,797],[403,801],[626,823]],'#afb6ae60',1.6);
+    // Draw the little steel bends here too, so the same stamped surface
+    // continues through the viewport cutout into the mouth behind the trim.
+    returnHeader(c,layout,'above');
+    c.restore();
+  }
+  function returnHeader(c,layout,part){
+    if(!layout?.ports||layout.ports.length!==3)return;
+    const {fit,scale:s}=layout;
+    c.save();
+    // Keep the decorative connector away from the foreground glass and the
+    // intake. Endpoint is the existing mouth's top inner plate, not a target.
+    c.beginPath();
+    if(part==='above')c.rect(105,782,550,77);
+    else c.rect(105,829,550,46);
+    c.clip();
+    for(let j=0;j<3;j++){
+      const port=layout.ports[j],cx=(port.x+port.w*.5-fit.x)/s;
+      const top=[808,809,818][j],bend=[-14,-3,12][j],mouth=869;
+      const entry=cx+bend;
+      poly(c,[[entry-35,top],[entry+35,top],[cx+63,mouth],[cx-63,mouth]],
+        grad(c,0,top,0,mouth,[[0,'#16272d'],[.28,'#344850'],[.70,'#263941'],[1,'#17272e']]),'#0e1e25',1.6);
+      poly(c,[[entry-35,top],[entry-28,top+7],[cx-51,mouth],[cx-63,mouth]],
+        grad(c,0,top,0,mouth,[[0,'#687c80'],[.58,'#889795'],[1,'#506569']]),'#19313a',1);
+      poly(c,[[entry+28,top+7],[entry+35,top],[cx+63,mouth],[cx+51,mouth]],'#51646a','#17262f',1);
+      line(c,[[entry-34,top],[entry+34,top]],'#b6c1b291',1.6);
+      line(c,[[entry-24,top+16],[entry+24,top+16]],'#84958951',1.1);
+      if(j===1)line(c,[[entry-27,top+5],[cx-48,mouth]],'#bca6748d',1.4);
+    }
+    c.restore();
+  }
+  function railWork(c,rect,seated){
+    // Behind the mechanism. Decorative channels are not physical boundaries.
+    c.save();c.translate(rect.x,rect.y);c.scale(rect.w/578,rect.h/608);
+    const shadow=grad(c,0,0,0,608,[[0,'#101c25'],[.24,'#29414b'],[.66,'#22333b'],[1,'#0a1720']]);
+    fill(c,shadow,0,0,578,608);
+    fill(c,glow(c,268,42,410,'#8fc0c033','#24334a00'),0,0,578,540);
+    poly(c,[[0,0],[83,45],[100,437],[34,542],[0,541]],grad(c,0,0,91,0,
+      [[0,'#070f18'],[.51,'#314853'],[1,'#142331']]));
+    poly(c,[[578,0],[496,45],[476,437],[544,542],[578,541]],grad(c,490,0,578,0,
+      [[0,'#122936'],[.45,'#3a4c54'],[1,'#121e27']]));
+    // Riveted soldered back wall and the long steel material elevator.
+    poly(c,[[85,0],[492,0],[476,328],[98,328]],'#253b45','#090f15',2);
+    const plate=grad(c,103,0,420,0,[[0,'#304e5b'],[.3,'#47636c'],[.58,'#314854'],[1,'#1b3540']]);
+    for(let k=0;k<6;k++){
+      const yy=20+k*48;
+      rounded(c,108,yy,361,41,2,plate,'#0918219c',1.3);
+      line(c,[[110,yy+2],[466,yy+2]],'#bbd5d037',1.1);
+      for(const q of [115,463])disc(c,q,yy+21,1.6,'#a9b5b09e');
+    }
+    for(let j=0;j<2;j++){
+      const x=211+j*142;
+      poly(c,[[x-7,0],[x+13,0],[x+25,303],[x-11,311]],steel(c,x-10,0,x+25,0),'#0d1e28',2);
+      line(c,[[x+7,1],[x+15,305]],'#b2cdd28f',2);
+    }
+    for(let k=0;k<6;k++){
+      const yy=k*41+11;
+      fill(c,'#1c2d33',217,yy,146,14);
+      fill(c,'#81969a85',217,yy,145,1.2);
+    }
+    poly(c,[[105,336],[473,336],[559,554],[539,600],[41,600],[18,551]],grad(c,0,322,0,604,
+      seated?[[0,'#304349'],[.37,'#475859'],[.71,'#35464c'],[1,'#172831']]:
+      [[0,'#475758'],[.32,'#65706e'],[.62,'#47565a'],[.83,'#2f4348'],[1,'#172831']]),'#091821',3);
+    // Rolled deck bands and gutter break lines, under gameplay markers.
+    for(let k=0;k<7;k++){
+      const yy=341+k*k*5.05,s=1+(yy-336)/582;
+      line(c,[[289-177*s,yy],[289+177*s,yy]],k%2?'#7c898448':'#0b1a2474',k===6?2.2:1.25);
+    }
+    if(!seated)for(const d of [-1,1]){
+      const x=289+d*145,b=289+d*203;
+      poly(c,[[x-d*4,336],[x+d*4,336],[b+d*7,567],[b-d*6,567]],steel(c,x-5,0,x+7,0),'#1a2b32',1.1);
+      line(c,[[x,339],[b,561]],'#b3a1748c',1.2);
+    }
+    for(const d of [-1,1]){
+      const edge=d>0?535:43;
+      fill(c,'#14222a',edge-7,47,14,344);
+      const g=grad(c,0,48,0,390,[[0,'#79a8bd10'],[.14,'#95d0edaf'],[.55,'#bfecf5a8'],[.88,'#6ab3d388'],[1,'#5289a920']]);
+      fill(c,g,edge-1.3,48,2.6,342);
+    }
+    scuff(c,104,49,366,266,106,75);
+    scuff(c,105,358,365,178,887,65);
+    c.restore();
+  }
+  function hoist(c){
+    // Empty lifting head, cross-beam and guide clamp. Not animated or synchronised to rules.
+    poly(c,[[122,174],[638,174],[649,202],[636,222],[124,222],[111,201]],
+      steel(c,0,170,0,229),'#14222a',2);
+    fill(c,'#152735',125,186,510,20);
+    line(c,[[120,183],[640,183]],'#d5e7e48c',1.3);
+    line(c,[[124,210],[636,210]],'#c9a45cbf',1.7);
+    for(const x of [151,608]){
+      bolt(c,x,195,5.1);bolt(c,x,214,3.6);
+    }
+    const platform=[[270,191],[489,191],[507,210],[499,242],[479,259],[281,259],[262,241],[253,212]];
+    poly(c,platform,steel(c,270,192,490,258),'#0a1b23',2.2);
+    rounded(c,281,197,198,43,6,navy(c,295,187,438,249),'#08151c',2);
+    for(const x of [297,463])disc(c,x,220,11.5,'#1c2a33');
+    for(const x of [297,463])disc(c,x,219,6.2,'#a19a7c');
+    for(const x of [298,462])disc(c,x,218,3.1,'#20333c');
+    text(c,'LIFT  /  01',380,214,{size:13.6,ink:'#d3d9cb',weight:850});
+    lens(c,355,228,50,4);
+    const copper=brass(c,305,0,335,0);
+    for(const d of [-1,1]){
+      const x=380+d*49;
+      poly(c,[[x-7,240],[x+7,240],[x+7,263],[x+14,266],[x+14,274],[x,277],[x-8,267]],steel(c,x-10,0,x+14,0),'#102631',1.3);
+      fill(c,copper,x-5,247,10,2.3);
+    }
+  }
+  function funnel(c,left,top,w,h,center=false){
+    const cx=left+w*.5;
+    const rim=[[left,top],[left+w,top],[left+w-3,top+h-10],[left+w-14,top+h],[left+14,top+h],[left+3,top+h-10]];
+    poly(c,rim,steel(c,0,top,0,top+h),'#081c25',1.5);
+    poly(c,[[left+7,top+7],[left+w-7,top+7],[left+w-16,top+h-11],[left+16,top+h-11]],
+      grad(c,0,top,0,top+h,[[0,'#070f16'],[.41,'#1d2f36'],[.66,'#384951'],[1,'#0a141a']]),'#536164',1.6);
+    poly(c,[[left+9,top+8],[left+19,top+14],[left+25,top+h-17],[left+16,top+h-12]],'#b7c5c88f');
+    poly(c,[[left+w-9,top+8],[left+w-19,top+14],[left+w-25,top+h-17],[left+w-16,top+h-12]],'#7f949ca2');
+    for(let k=0;k<5;k++){
+      const y=top+32+k*5.6;
+      line(c,[[cx-w*.25+k*.7,y],[cx+w*.25-k*.7,y]],k%2?'#687a8279':'#090f1980',1.15);
+    }
+    if(center)for(const x of [left+23,left+w-23])line(c,[[x,top+13],[x+(x<cx?6:-6),top+h-21]],'#d1aa61b5',1.5);
+    else {
+      const side=left<380?-1:1;
+      // Arrow shape differentiates the side openings independently of colour.
+      line(c,[[cx-side*10,top+20],[cx+side*1,top+20],[cx+side*14,top+30]],'#c4d2d0ae',2);
+    }
+  }
+  function tray(c){
+    poly(c,[[109,832],[652,832],[685,850],[681,939],[654,967],[106,967],[77,937],[75,851]],
+      navy(c,100,827,600,966),'#071723',3);
+    poly(c,[[107,840],[654,840],[670,853],[667,930],[649,949],[110,949],[93,932],[89,855]],
+      steel(c,0,828,0,950),'#182832',3.2);
+    poly(c,[[117,848],[645,848],[657,867],[651,925],[637,940],[124,940],[109,924],[104,867]],
+      grad(c,0,844,0,946,[[0,'#16252c'],[.23,'#344c54'],[.74,'#1c2d32'],[1,'#101b20']]),'#56686e',1.6);
+    for(let j=0;j<3;j++)funnel(c,114+183.3*j,861,166,64,j===1);
+    line(c,[[110,938],[651,938]],'#bdc7bd',1.6);
+    // A brass lip grounds the centre tray; labels are not fabricated controls.
+    fill(c,brass(c,276,0,488,0),293,930,174,4);
+    for(let j=0;j<3;j++){
+      const x=198+183*j;
+      const s=['左回収','中央受け皿','右回収'][j], en=['LEFT RETURN','CENTER TRAY','RIGHT RETURN'][j];
+      text(c,s,x,947,{size:14.5,weight:850,ink:j===1?'#f4dc9d':'#d1dce0',family:jp,max:124});
+      tracked(c,en,x,960,8.5,1.4,j===1?'#dfc386':'#9cb9be');
+    }
+    for(const x of [88,671])bolt(c,x,918,4.8);
+  }
+  function guard(c,reduced){
+    // No interior wash or animated glints. Thin sloped edges are the only front glass.
+    const glass=(x,d)=>[[x,223],[x+d*19,250],[x+d*23,826],[x+d*4,854],[x,831]];
+    for(const d of [-1,1]){
+      const x=d===1?669:91,base=d===1?671:89;
+      poly(c,glass(x,d),grad(c,x,0,x+d*23,0,[[0,'#6d9aab15'],[.37,'#d7eff141'],[.81,'#b4dbe618'],[1,'#d6edf222']]),'#a8c7ce70',1.5);
+      line(c,[[x+d*14,290],[x+d*16,437],[x+d*17,551]],'#d4eff4ac',reduced?1.05:1.5);
+      line(c,[[x+d*13,699],[x+d*17,805]],'#9fb5bee0',1.6);
+      rounded(c,base+(d>0?9:-29),237,20,593,4,
+        steel(c,base+(d>0?9:-29),0,base+(d>0?30:-8),0),'#162e40',1.8);
+      const strip=base+(d>0?20:-22);
+      const g=grad(c,0,234,0,826,[[0,'#34809b07'],[.13,'#b8ddefcb'],[.48,'#94cae2b3'],[.96,'#70a3b38a'],[1,'#609fb306']]);
+      fill(c,g,strip,249,2.7,565);
+      for(const y of [259,471,708,814]){
+        const sx=base+(d>0?19:-19);
+        rounded(c,sx-8,y-8,16,16,3,'#293f4b','#4d6673',1.2);
+        bolt(c,sx,y,3.35);
+      }
+    }
+    // A halo outside the aperture, not bloom over the target area.
+    if(!reduced)line(c,[[85,249],[83,361],[83,457]],'#d2e5e656',2.1);
+  }
+  function drawCabinetFrame(c,layout,{layer='all',reducedMotion=false,deckField}={}){
+    if(!c||!layout||!isRect(layout.fit)||!finite(layout.scale)||layout.scale<=0||!isRect(layout.playfield)||
+      !['all','back','front'].includes(layer))return false;
+    const {fit,scale}=layout;
+    c.save();
+    try{
+      c.translate(fit.x,fit.y);c.scale(scale,scale);
+      c.beginPath();c.rect(0,0,W,H);c.clip();
+      if(layer!=='front'){
+        background(c);
+        railWork(c,R((layout.playfield.x-fit.x)/scale,(layout.playfield.y-fit.y)/scale,
+          layout.playfield.w/scale,layout.playfield.h/scale),!!deckProjector(layout,deckField));
+        marquee(c);hoist(c);tray(c);
+        if(deckField){
+          bearingCarriage(c,layout,deckField);
+          if(deckProjector(layout,deckField))returnHeader(c,layout,'below');
+        }
+      }
+      if(layer!=='back'){
+        // Intersect each complement separately. Unlike a combined even-odd
+        // path, overlaps between protected areas never reintroduce paint.
+        for(const box of (layout.holes||[]))if(isRect(box)){
+          c.beginPath();c.rect(-1,-1,W+2,H+2);
+          c.rect((box.x-fit.x)/scale,(box.y-fit.y)/scale,box.w/scale,box.h/scale);
+          c.clip('evenodd');
+        }
+        guard(c,reducedMotion);
+      }
+      return true;
+    }finally{c.restore();}
+  }
+  function bakeCabinetFrame(layout,{createCanvas,dpr=1,maxPixels=1120000,reducedMotion=false}={}){
+    if(!layout||!isRect(layout.fit)||!finite(layout.scale))return null;
+    const make=createCanvas||((w,h)=>{
+      if(root.OffscreenCanvas)return new root.OffscreenCanvas(w,h);
+      if(!root.document)return null;
+      const canvas=root.document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas;
+    });
+    const {fit}=layout,area=fit.w*fit.h;
+    const cap=finite(maxPixels)?Math.max(8,Math.min(1500000,maxPixels)):1120000;
+    const density=Math.min(2,finite(dpr)&&dpr>0?dpr:1,Math.sqrt(cap/(2*area)));
+    const pw=Math.max(1,Math.floor(fit.w*density)),ph=Math.max(1,Math.floor(fit.h*density));
+    if(2*pw*ph>cap)return null;
+    const mapped=r=>R(r.x-fit.x,r.y-fit.y,r.w,r.h);
+    const stable=Object.freeze({fit:R(0,0,fit.w,fit.h),scale:layout.scale,playfield:mapped(layout.playfield),
+      holes:Object.freeze((layout.holes||[]).map(mapped))});
+    const layers={};
+    for(const layer of ['back','front']){
+      const canvas=make(pw,ph),c=canvas?.getContext?.('2d');
+      if(!c)return null;
+      c.scale(pw/fit.w,ph/fit.h);
+      if(!drawCabinetFrame(c,stable,{layer,reducedMotion}))return null;
+      layers[layer]=canvas;
+    }
+    return Object.freeze({pixels:pw*ph*2,draw(c,layer){
+      if(!Object.hasOwn(layers,layer)||!c?.drawImage)return false;
+      c.drawImage(layers[layer],fit.x,fit.y,fit.w,fit.h);return true;
+    }});
+  }
+  const api=Object.freeze({layoutCabinet,drawCabinetFrame,bakeCabinetFrame,deckProjector,reference:REF});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_SHIOGANE_FRAME=api;
+})(typeof window==='object'?window:globalThis);
+
+/* Only geometry/composition: resize once, keep the input and controls inside
+   the cutout, and don't repaint the casing for each physics frame. */
+((root)=>{
+  'use strict';
+  function drawAperture(ctx,width,height,draw){
+    // The frozen physics renderer starts with a single full-canvas gradient
+    // fill. Skip only that paint when a real cabinet back exists. All deck,
+    // metal, depth and moving areas use the original projection.
+    const own=Object.getOwnPropertyDescriptor(ctx,'fillRect'),fill=ctx.fillRect;
+    ctx.clearRect(0,0,width,height);
+    Object.defineProperty(ctx,'fillRect',{configurable:true,value:function(x,y,w,h){
+      if(x!==0||y!==0||w!==width||h!==height)fill.call(ctx,x,y,w,h);
+    }});
+    try{draw();}
+    finally{if(own)Object.defineProperty(ctx,'fillRect',own);else delete ctx.fillRect;}
+  }
+  function mount(surface){
+    const api=root.__JUN_SHIOGANE_FRAME;
+    const box=surface.closest('.physical-mount');
+    if(!api||!box)return null;
+    const make=(name)=>{
+      const el=surface.ownerDocument.createElement('canvas');
+      el.className='cabinet-paint-'+name;el.setAttribute('aria-hidden','true');return el;
+    };
+    const back=make('back'),front=make('front');
+    const layers=[[back,back.getContext('2d'),'back'],[front,front.getContext('2d'),'front']];
+    if(layers.some(x=>!x[1]))return null;
+    // Only the frozen renderer's static FIELD dimensions cross this boundary.
+    const deckField=root.__JUN_TOWER_PHYSICS?.FIELD;
+    let lowMotion=false,last=null;
+    function draw(){
+      const w=box.clientWidth,h=box.clientHeight;
+      const dpr=Math.min(1.5,Math.max(1,root.devicePixelRatio||1));
+      const key=[w,h,dpr,lowMotion].join('/');
+      if(last===key||!w||!h)return;
+      last=key;
+      const layout=api.layoutCabinet(0,0,w,h);
+      if(!layout)return;
+      const field=layout.playfield;
+      for(const [label,x] of Object.entries({x:field.x,y:field.y,w:field.w,h:field.h}))
+        box.style.setProperty('--field-'+label,x+'px');
+      for(const [canvas,c,layer] of layers){
+        const a=Math.round(w*dpr),b=Math.round(h*dpr);
+        if(canvas.width!==a||canvas.height!==b){canvas.width=a;canvas.height=b;}
+        c.setTransform(a/w,0,0,b/h,0,0);
+        c.clearRect(0,0,w,h);
+        api.drawCabinetFrame(c,layout,{layer,reducedMotion:lowMotion,deckField});
+      }
+    }
+    box.dataset.cabinet='true';
+    box.prepend(back);box.append(front);
+    const ro=typeof root.ResizeObserver==='function'?new root.ResizeObserver(draw):null;
+    ro?.observe(box);draw();
+    return {
+      drawAperture,
+      quiet(next){if(lowMotion!==next){lowMotion=next;draw();}},
+      dispose(){ro?.disconnect();back.remove();front.remove();delete box.dataset.cabinet;
+        for(const k of ['x','y','w','h'])box.style.removeProperty('--field-'+k);}
+    };
+  }
+  if(typeof module!=='undefined'&&module.exports)module.exports={drawAperture};
+  else root.__JUN_TOWER_CANARY_FRAME=mount;
+})(globalThis);
+(() => {
+  'use strict';
+  const loop=globalThis.__JUN_TOWER_CANARY_LOOP;
+  const by=id=>document.getElementById(id);
+  const ui=Object.fromEntries(['lobby','lobbyHeading','floor','start','back','exit','exitReceipt','insert','beginSatellite',
+    'reroute','build','surface','aimMark','aimChoices','livePhase','message','adapterHint','towerMarks',
+    'orbs','fieldCount','trayCount','leftCount','rightCount','unassigned','duplicates','eventTrail','motion','sceneHeading'].map(id=>[id,by(id)]));
+  const names={field:'投入・押し板',satellite:'サテライト',cradle:'積み上げ',closed:'退出'};
+  const labels={left:'左',center:'中央',right:'右'};
+  const text=s=>{ui.message.textContent=s;};
+  let state=loop.makeSession(), active=false, busy=false, generation=0, sequence=0, pointer=null, requestedQuiet=false;
+  let aim={x:.5,lane:'center'},sides={left:0,right:0},duplicateCount=0,trail=[];
+  let timers=new Set(),adapter=null;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const quiet=()=>motion.matches||requestedQuiet;
+  const read=()=>Object.freeze({...state,seen:Object.freeze(state.seen.slice()),
+    towers:Object.freeze(state.towers.map(t=>Object.freeze({...t,seenGroups:Object.freeze(t.seenGroups.slice())})))});
+  function motionChanged(){
+    document.documentElement.dataset.reduced=String(quiet());
+    ui.motion.setAttribute('aria-pressed',String(quiet()));
+    ui.motion.textContent=motion.matches?'演出軽減（端末設定）':requestedQuiet?'演出軽減：入':'演出軽減';
+    if(active)adapter?.quiet?.(quiet());
+    if(active)paint();
+  }
+  ui.motion.addEventListener('click',()=>{requestedQuiet=!requestedQuiet;motionChanged();});
+  motion.addEventListener?.('change',motionChanged);
+  function addStep(s){
+    trail.push(s);
+    trail=trail.slice(-24);
+  }
+  function paint(){
+    ui.floor.dataset.phase=state.phase;
+    ui.floor.dataset.busy=String(busy);
+    ui.floor.dataset.stock=String(state.fieldStock);
+    ui.surface.dataset.aim=aim.lane;
+    ui.aimMark.style.left=(100*aim.x).toFixed(1)+'%';
+    ui.livePhase.textContent=names[state.phase]||'準備';
+    ui.orbs.textContent=state.orbs+' / 3';
+    ui.fieldCount.textContent=state.fieldStock;
+    ui.trayCount.textContent=state.tray;
+    ui.leftCount.textContent=sides.left;
+    ui.rightCount.textContent=sides.right;
+    ui.unassigned.textContent=Math.max(0,state.house-sides.left-sides.right);
+    ui.duplicates.textContent=duplicateCount;
+    for(const node of ui.aimChoices.querySelectorAll('[role=radio]')){
+      node.setAttribute('aria-checked',String(node.dataset.aim===aim.lane));
+      node.tabIndex=node.dataset.aim===aim.lane?0:-1;
+      node.disabled=!active||busy||state.phase!=='field';
+    }
+    ui.insert.hidden=state.phase!=='field';
+    ui.beginSatellite.hidden=ui.reroute.hidden=state.phase!=='satellite';
+    ui.build.hidden=state.phase!=='cradle';
+    ui.insert.textContent=state.towers.some(t=>t.phase==='standing')?'投入して押し板を送る':'メダルを投入';
+    ui.insert.setAttribute('aria-label',ui.insert.textContent+'／'+labels[aim.lane]+'を狙う');
+    ui.build.textContent=state.rounds===0?'積み上げる':'仕上げの段を積む';
+    for(const node of [ui.insert,ui.beginSatellite,ui.reroute,ui.build])node.disabled=!active||busy;
+    ui.towerMarks.replaceChildren(...state.towers.filter(t=>t.phase!=='cleared').map(t=>{
+      const node=document.createElement('div');
+      node.className='tower-mark '+t.phase;
+      node.textContent='塔'+t.id+'｜'+t.layers+'段';
+      return node;
+    }));
+    ui.eventTrail.replaceChildren(...trail.map(s=>{const el=document.createElement('li');el.textContent=s;return el;}));
+    adapter?.render?.(read(),Object.freeze({aim:Object.freeze({...aim}),reduced:quiet(),busy}));
+  }
+  function fault(code){
+    const msg={
+      'all-bays-full':'塔の置き場が満杯です。別航路から棚に戻れます。',
+      'still-supported':'まだ塔が押し板に支えられています。',
+      'not-crossed':'受け口を通るまでは枚数を計上しません。',
+      'session-limit':'試作の通知上限に達しました。退出して新しく試してください。'
+    };
+    ui.floor.dataset.lastFailure=code;
+    text(msg[code]||'試作アダプターの進行を止めました（'+code+'）。');
+  }
+  function apply(e){
+    const before=state,r=loop.transition(before,e);
+    if(r.code==='duplicate'||r.code==='group-duplicate'){
+      duplicateCount++;addStep('重複を無視：'+r.code);paint();return r.code;
+    }
+    if(r.code!=='ok'){fault(r.code);return r.code;}
+    state=r.state;
+    if(e.kind==='groupCrossed'&&e.lane==='side'&&Object.hasOwn(sides,e.side))
+      sides[e.side]+=state.house-before.house;
+    addStep(e.kind+(e.kind==='groupCrossed'?':'+(e.side||e.lane)+' +'+e.pieces:''));
+    const message={
+      orbCaptured:state.phase==='satellite'?'オーブ3個。サテライトへ進めます。':'オーブ '+state.orbs+' / 3',
+      satelliteSettled:state.phase==='cradle'?'積み上げ台へ。':'棚へ戻りました。回収は増えていません。',
+      cradleSettled:state.phase==='field'?'塔が立ちました。投入して押し板を送りましょう。':'段を追加しました。受け皿はまだ増えません。',
+      sweep:'塔が傾きました。通過を待っています。',
+      groupCrossed:e.lane==='tray'?'中央の受け皿に '+e.pieces+' 枚。':(labels[e.side]||'横')+'の回収口に '+e.pieces+' 枚。'
+    }[e.kind];
+    if(message)text(message);
+    paint();
+    return r.code;
+  }
+  function waitFor(ms,valid){
+    const duration=Number.isSafeInteger(ms)?Math.max(0,Math.min(ms,4500)):0;
+    return new Promise(resolve=>{
+      const undo=()=>{clearTimeout(timer);timers.delete(undo);resolve(false);};
+      const timer=setTimeout(()=>{timers.delete(undo);resolve(valid());},duration);
+      timers.add(undo);
+    });
+  }
+  async function act(kind){
+    if(!active||busy)return;
+    const allowed={field:['insert'],satellite:['satellite','reroute'],cradle:['build']};
+    if(!allowed[state.phase]?.includes(kind))return;
+    const session=generation,id=++sequence,before=state.phase,focused=document.activeElement;
+    const valid=()=>active&&generation===session;
+    busy=true;ui.floor.dataset.lastFailure='';paint();
+    const scope=Object.freeze({wait:ms=>waitFor(ms,valid),
+      cue(key,note){if(valid()){ui.surface.dataset.cue=key;if(typeof note==='string')text(note);}},
+      emit:e=>valid()?apply(e):'closed'});
+    try{
+      const res=await adapter.act(Object.freeze({kind,state:read(),aim:Object.freeze({...aim}),
+         key:'S'+session+':A'+id,reduced:quiet()}),scope);
+      if(valid()&&res&&res!=='ok'&&res!=='closed'&&!ui.floor.dataset.lastFailure)fault(res);
+    }catch(_){if(valid())fault('adapter-stopped');}
+    finally{if(valid()){
+      busy=false;ui.surface.dataset.cue='idle';paint();
+      if(before!==state.phase&&[ui.insert,ui.beginSatellite,ui.reroute,ui.build].includes(focused)&&
+         (document.activeElement===document.body||document.activeElement===focused))
+        ({field:ui.insert,satellite:ui.beginSatellite,cradle:ui.build})[state.phase]?.focus({preventScroll:true});
+    }}
+  }
+  const laneAt=x=>x<1/3?'left':x>2/3?'right':'center';
+  function moveAim(x){
+    if(!active||busy||state.phase!=='field')return;
+    x=Math.max(.035,Math.min(.965,x));
+    aim={x,lane:laneAt(x)};paint();
+    text(labels[aim.lane]+'を狙います。投入は下のボタンです。');
+  }
+  function aimFrom(e){
+    const rect=ui.surface.getBoundingClientRect();
+    if(rect.width)moveAim((e.clientX-rect.left)/rect.width);
+  }
+  ui.surface.addEventListener('pointerdown',e=>{
+    if(!active||busy||state.phase!=='field'||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(pointer!==null)return;
+    pointer=e.pointerId;
+    try{ui.surface.setPointerCapture(pointer);}catch(_){}
+    aimFrom(e);
+  });
+  ui.surface.addEventListener('pointermove',e=>{if(pointer===e.pointerId)aimFrom(e);});
+  for(const kind of ['pointerup','pointercancel','lostpointercapture'])
+    ui.surface.addEventListener(kind,e=>{if(pointer===e.pointerId)pointer=null;});
+  ui.aimChoices.addEventListener('click',e=>{
+    const lane=e.target.closest('[data-aim]')?.dataset.aim;
+    if(lane)moveAim({left:.167,center:.5,right:.833}[lane]);
+  });
+  ui.aimChoices.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+    if(!active||busy||state.phase!=='field')return;
+    e.preventDefault();
+    const choices=[...ui.aimChoices.querySelectorAll('[role=radio]')],x=choices.findIndex(n=>n.dataset.aim===aim.lane);
+    const next=e.key==='Home'?0:e.key==='End'?2:(x+(e.key==='ArrowLeft'?2:1))%3;
+    moveAim([.167,.5,.833][next]);choices[next].focus();
+  });
+  ui.insert.addEventListener('click',()=>act('insert'));
+  ui.beginSatellite.addEventListener('click',()=>act('satellite'));
+  ui.reroute.addEventListener('click',()=>act('reroute'));
+  ui.build.addEventListener('click',()=>act('build'));
+  function leave(reason,byHistory=false){
+    if(!active)return;
+    active=false;generation++;busy=false;pointer=null;
+    for(const undo of [...timers])undo();
+    state=loop.transition(state,{kind:'leave'}).state;
+    try{adapter?.dispose?.();}catch(_){}
+    adapter=null;
+    paint();
+    ui.floor.hidden=true;ui.lobby.hidden=false;ui.exitReceipt.hidden=false;
+    ui.exitReceipt.textContent=reason+'。中央 '+state.tray+'枚、左 '+sides.left+'枚、右 '+sides.right+
+      '枚。盤面の残りは試作の終了時に整理。持ち越しはありません。';
+    ui.start.textContent='もう一度開く';ui.lobbyHeading.focus({preventScroll:true});
+    if(!byHistory&&location.hash==='#play')history.replaceState(null,'',location.pathname+location.search);
+  }
+  function show(){
+    if(active)return;
+    try{
+      const create=globalThis.__JUN_TOWER_CANARY_ADAPTER_FACTORY||globalThis.__JUN_TOWER_SCRIPTED_ADAPTER;
+      adapter=create(Object.freeze({surface:ui.surface}));
+      if(typeof adapter?.act!=='function')throw Error('bad adapter');
+    }catch(_){ui.exitReceipt.hidden=false;ui.exitReceipt.textContent='試作アダプターを開けませんでした。';return;}
+    generation++;sequence=0;state=loop.makeSession();active=true;busy=false;
+    aim={x:.5,lane:'center'};sides={left:0,right:0};duplicateCount=0;trail=[];
+    ui.floor.dataset.lastFailure='';ui.surface.dataset.cue='idle';
+    ui.lobby.hidden=true;ui.floor.hidden=false;
+    ui.adapterHint.textContent=globalThis.__JUN_TOWER_CANARY_ADAPTER_FACTORY?'盤面は物理表示、回収計は仮の通過記録':'簡略表示 · 物理・金属の描画は別工程';
+    history.pushState({towerCanary:true},'','#play');
+    text('左右か中央を狙い、メダルを投入します。');paint();ui.sceneHeading.focus({preventScroll:true});
+  }
+  ui.start.addEventListener('click',show);
+  ui.back.addEventListener('click',()=>leave('試作入口に戻りました'));
+  ui.exit.addEventListener('click',()=>leave('試作台を退出しました'));
+  window.addEventListener('keydown',e=>{if(e.key==='Escape'&&active){e.preventDefault();leave('Escで試作を終了しました');}});
+  window.addEventListener('popstate',()=>{if(active)leave('ブラウザで戻りました',true);});
+  if(location.hash==='#play')history.replaceState(null,'',location.pathname+location.search);
+  motionChanged();
+})();
+</script>
+</body>
+</html>
