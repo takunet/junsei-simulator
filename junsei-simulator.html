@@ -5722,8 +5722,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
 #rpgSubView.shiogane-trial-active #subViewMeta,
 #rpgSubView.shiogane-trial-active .soft-guide[data-guide="center"]{display:none!important}
-.shiogane-trial-top{display:flex;justify-content:space-between;align-items:center;gap:.5rem}
-.shiogane-trial-top .shiogane-trial-back{font-size:.82rem;padding-inline:.65rem}
+.shiogane-trial-top{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:.5rem;align-items:center}
+.shiogane-trial-top .shiogane-trial-kicker{grid-area:1/1}
+.shiogane-trial-top h2{grid-area:2/1/3/3}
+.shiogane-trial-top .shiogane-trial-back{grid-area:1/2;font-size:.82rem;padding-inline:.65rem}
 
 .shiogane-trial-machine{position:relative;width:min(100%,29rem);min-width:0;margin:auto}
 .shiogane-trial-machine .shiogane-trial-canvas{width:100%}
@@ -5736,6 +5738,92 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .shiogane-trial-fine input{box-sizing:border-box;display:block;grid-column:1/-1;width:100%;height:44px;min-width:0;margin:0;
   accent-color:#e8bc77;touch-action:pan-y;cursor:pointer}
 .shiogane-trial-fine p{grid-column:1/-1;color:#dfc8b6;font-size:.73rem}
+
+.shiogane-trial-mobile{display:none}
+.shiogane-trial-help{border-top:1px solid #755141;color:#f1ce91;font-size:.82rem}
+.shiogane-trial-help summary{box-sizing:border-box;min-height:44px;padding:.7rem .15rem;cursor:pointer;font-weight:750;touch-action:manipulation}
+.shiogane-trial-help div{display:grid;gap:.5rem;padding:.1rem .15rem .45rem}
+.shiogane-trial-help p{font-size:.79rem}
+
+@media(max-width:540px){
+  #rpgSubView.shiogane-trial-active .sub-body{overflow-anchor:none}
+  .shiogane-trial{gap:.45rem}
+  .shiogane-trial .shiogane-trial-desktop{display:none}
+  .shiogane-trial-mobile{display:inline}
+  .shiogane-trial-top{grid-template-columns:minmax(0,1fr) auto auto;gap:.35rem}
+  .shiogane-trial-top h2{grid-area:1/1;margin:0;font-size:clamp(.99rem,3.9vw,1.18rem);white-space:nowrap}
+  .shiogane-trial-top .shiogane-trial-kicker{grid-area:1/2;padding:.15rem .35rem;border:1px solid #795643;
+    border-radius:4px;color:#ffdaa2;background:#382322;font-size:.68rem;white-space:nowrap}
+  .shiogane-trial-top .shiogane-trial-back{grid-area:1/3;min-height:44px;padding-inline:.5rem;font-size:.75rem;white-space:nowrap}
+  .shiogane-trial-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;
+    min-height:34px;gap:.25rem;padding:0 .35rem;background:#352123;border:1px solid #67483c;border-radius:8px;font-size:.71rem}
+  .shiogane-trial-meters > span{min-width:0;white-space:nowrap}
+  .shiogane-trial-meters > span:nth-child(2){text-align:center}
+  .shiogane-trial-meters > span:last-child{text-align:right}
+  .shiogane-trial-meters output{font-size:.97rem}
+  .shiogane-trial-tower-label{color:#ebba90}
+  .shiogane-trial-aim{gap:.35rem}
+  .shiogane-trial-aim button{min-height:44px;font-size:.91rem}
+  .shiogane-trial-fine{grid-template-columns:max-content minmax(0,1fr) auto;grid-template-areas:"label aim value";gap:0 .38rem;
+    padding:0 .45rem;font-size:.72rem}
+  .shiogane-trial-fine label{grid-area:label}
+  .shiogane-trial-fine input{grid-area:aim}
+  .shiogane-trial-fine output{grid-area:value;white-space:nowrap}
+  .shiogane-trial .shiogane-trial-primary{min-height:51px;font-size:1rem;background:linear-gradient(#f3d398,#dbad68);border-color:#e8c17d}
+  .shiogane-trial .shiogane-trial-primary[aria-disabled="true"]{background:#594337;border-color:#96735b}
+  .shiogane-trial .shiogane-trial-status{min-height:1.4em;font-size:.8rem}
+  .shiogane-trial-progress{font-size:.78rem}
+  #shioganeTrialCheckerStatus{font-size:.77rem}
+}
+@media(max-width:340px){
+  .shiogane-trial{grid-template-columns:minmax(0,1fr) minmax(7.6rem,.94fr);gap:.33rem}
+  .shiogane-trial > *{grid-column:1/-1}
+  .shiogane-trial-top{gap:.25rem}
+  .shiogane-trial-top .shiogane-trial-back{padding-inline:.4rem;font-size:.7rem}
+  .shiogane-trial-top .shiogane-trial-kicker{padding-inline:.24rem}
+  .shiogane-trial-fine{grid-column:1;grid-template-columns:minmax(0,1fr) auto;
+    grid-template-areas:"label value" "aim aim";padding:.16rem .4rem 0}
+  .shiogane-trial .shiogane-trial-primary{grid-column:2;font-size:.87rem}
+}
+
+@media (min-width:341px) and (max-width:540px){
+  /* Keep the whole range stationary as the value changes from 中央 to 左/右100%. */
+  .shiogane-trial-fine{grid-template-columns:minmax(0,max-content) minmax(44px,1fr) 5em}
+  .shiogane-trial-fine label{overflow-wrap:anywhere}
+  .shiogane-trial-fine output{justify-self:end}
+}
+
+.shiogane-trial-compact-guide,.shiogane-trial-compact-head-guide,.shiogane-trial-compact-live{display:none}
+@media (max-width:540px) and (max-height:640px){
+  .shiogane-trial-compact-live{
+    position:absolute;display:block;inline-size:1px;block-size:1px;padding:0;border:0;overflow:hidden;
+    clip-path:inset(50%);white-space:nowrap
+  }
+}
+@media (max-width:340px) and (min-height:560px) and (max-height:640px){
+  .shiogane-trial .shiogane-trial-primary{position:relative}
+  .shiogane-trial-primary[aria-disabled="true"][data-compact-guide] .shiogane-trial-insert-label{opacity:0}
+  .shiogane-trial-primary[aria-disabled="true"][data-compact-guide] .shiogane-trial-compact-guide{
+    position:absolute;inset:2px 4px;display:grid;align-content:center;gap:.15rem;
+    pointer-events:none;color:#ffebc8;font-size:.72rem;line-height:1.2;text-align:center;overflow-wrap:anywhere
+  }
+  .shiogane-trial-compact-guide strong{font-weight:800}
+  .shiogane-trial-compact-guide span{color:#ffd499;font-weight:750}
+  .shiogane-trial-compact-guide span:empty{display:none}
+}
+@media (min-width:341px) and (max-width:540px) and (max-height:640px),
+       (max-width:340px) and (max-height:559px){
+  .shiogane-trial-top{position:relative}
+  .shiogane-trial-top[data-compact-guide] > :is(.shiogane-trial-kicker,h2){opacity:0}
+  .shiogane-trial-top[data-compact-guide] .shiogane-trial-compact-head-guide{
+    position:absolute;grid-area:1/1/2/3;inset:0;display:grid;align-content:center;gap:.1rem;
+    pointer-events:none;overflow-wrap:anywhere;border:1px solid #795643;border-radius:6px;
+    padding:.15rem .35rem;background:#382322;color:#ffebc8;font-size:.72rem;line-height:1.2
+  }
+  .shiogane-trial-compact-head-guide strong{font-weight:800}
+  .shiogane-trial-compact-head-guide span{color:#ffd499;font-weight:750}
+  .shiogane-trial-compact-head-guide span:empty{display:none}
+}
 
 /* Shore instrumentation: low glare views, readable labels, consistent 44 px touch targets. */
 .shore-sim{--shore-ink:#e7eceb;--shore-muted:#c0cecc;--shore-edge:#3c5556;--shore-deep:#152627;--shore-accent:#dcebd6;width:100%;min-width:0;max-width:950px;margin:0 auto;color:var(--shore-ink);font-family:var(--font-ui,system-ui,sans-serif);line-height:1.5}
@@ -34243,6 +34331,15 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
   const RESULT=Object.freeze({lighthouse:'灯台チャレンジを突破。JACKPOTチャレンジへ。',
     'back-to-field':'盤面へ戻りました。',queued:'中央の建設口からタワーを組み立てます。',build:'タワーの建設が始まります。',erected:'中央にタワーが建ちました。投入してまっすぐ手前へ押しましょう。'});
   const REEL_WORDS=Object.freeze({miss:'今回ははずれ',satellite:'777。灯台チャレンジへ',orb:'オーブの役',medals:'メダルの役'});
+  const COMPACT_GUIDE=Object.freeze({
+    satellite:['灯台チャレンジ','下へスクロール ↓','下へスクロールし、「灯台チャレンジを始める」ボタンへ進んでください。'],
+    jackpot:['JACKPOTチャレンジ','下へスクロール ↓','下へスクロールし、「JACKPOTチャレンジを始める」ボタンへ進んでください。'],
+    preparing:['建設口を準備中','詳しくは下へ ↓','タワーの建設口を準備中です。進み具合は画面の下にあります。'],
+    building:['タワー建設中','詳しくは下へ ↓','タワー建設中です。進み具合は画面の下にあります。'],
+    exhausted:['試遊メダル終了','ゲーム選択は上へ ↑','試遊メダルを使い切りました。上へスクロールすると「ゲーム選択へ戻る」ボタンがあります。'],
+    paused:['試遊台を停止中','ゲーム選択は上へ ↑','試遊台を一時停止しました。上へスクロールすると「ゲーム選択へ戻る」ボタンがあります。'],
+    progress:['進行状況は下へ ↓','','進行状況は画面の下にあります。']
+  });
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function aimLimit(g){
     // A new extension must only narrow the launcher's real hard limits.
@@ -34315,34 +34412,28 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       return null;
     }
     const events=new win.AbortController(), comfort=win.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const compactGuide=win.matchMedia?.('(max-width:540px) and (max-height:640px)');
     const on=(node,type,fn)=>node.addEventListener(type,fn,{signal:events.signal});
     host.innerHTML=`
       <section class="shiogane-trial" id="shioganeTrialPanel" aria-labelledby="shioganeTrialHeading">
         <header class="shiogane-trial-head">
-          <div class="shiogane-trial-top">
-            <span class="shiogane-trial-kicker">無料の試遊</span>
+          <div class="shiogane-trial-top" id="shioganeTrialTop">
+            <span class="shiogane-trial-kicker">無料<span class="shiogane-trial-desktop">の試遊</span></span>
+            <h2 id="shioganeTrialHeading" tabindex="-1">潮鋼タワー<span class="shiogane-trial-desktop">（お試し）</span></h2>
             <button type="button" class="shiogane-trial-back" id="shioganeTrialBack">ゲーム選択へ戻る</button>
+            <span class="shiogane-trial-compact-head-guide" id="shioganeTrialCompactHeadGuide" aria-hidden="true" hidden><strong id="shioganeTrialHeadGuideTitle"></strong><span id="shioganeTrialHeadGuideDirection"></span></span>
           </div>
-          <h2 id="shioganeTrialHeading" tabindex="-1">潮鋼タワー（お試し）</h2>
-          <p id="shioganeTrialHelp">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
+          <p class="shiogane-trial-desktop" aria-hidden="true">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
         </header>
         <div class="shiogane-trial-machine">
           <canvas class="shiogane-trial-canvas" id="shioganeTrialCanvas" width="1" height="1"
             role="img" aria-label="潮鋼タワーの盤面。押し板が往復し、積もったメダルの塔を手前へ押します。" aria-describedby="shioganeTrialHelp"></canvas>
           <div id="shioganeTrialReels" hidden></div>
         </div>
-        <p id="shioganeTrialCheckerStatus" aria-live="polite" role="status" hidden></p>
-        <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
-          <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
-          <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
-          <button type="button" id="shioganeTrialChallenge" hidden></button>
-          <p id="shioganeTrialStageResult" class="shiogane-trial-result" role="status" hidden></p>
-          <p id="shioganeTrialRise" class="shiogane-trial-result" hidden></p>
-        </div>
         <div class="shiogane-trial-meters" aria-label="試遊メダル">
-          <span>投入できる残り <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
-          <span>回収した試遊メダル <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
-          <span id="shioganeTrialTowerMeter" hidden>うち塔から <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
+          <span><span class="shiogane-trial-desktop">投入できる残り</span><span class="shiogane-trial-mobile" aria-hidden="true">投入残り</span> <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
+          <span><span class="shiogane-trial-desktop">回収した試遊メダル</span><span class="shiogane-trial-mobile" aria-hidden="true">回収</span> <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
+          <span id="shioganeTrialTowerMeter" hidden><span class="shiogane-trial-desktop">うち塔から</span><span class="shiogane-trial-mobile shiogane-trial-tower-label" aria-hidden="true">塔</span> <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
         </div>
         <div id="shioganeTrialAim" class="shiogane-trial-aim" role="group" aria-label="メダルを入れる位置">
           <button type="button" data-lane="left" aria-pressed="false">左</button>
@@ -34353,11 +34444,27 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
           <label for="shioganeTrialAimFine">狙いの微調整</label>
           <output id="shioganeTrialAimValue" for="shioganeTrialAimFine">中央</output>
           <input type="range" id="shioganeTrialAimFine" value="0" step="0.001" min="${-limit}" max="${limit}" aria-valuetext="中央" aria-describedby="shioganeTrialAimHint">
-          <p id="shioganeTrialAimHint">左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
+          <p class="shiogane-trial-desktop" id="shioganeTrialAimHint">左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
         </div>
-        <button type="button" class="shiogane-trial-primary" id="shioganeTrialInsert">メダルを1枚投入</button>
+        <button type="button" class="shiogane-trial-primary" id="shioganeTrialInsert"><span class="shiogane-trial-insert-label">メダルを1枚投入</span><span class="shiogane-trial-compact-guide" id="shioganeTrialCompactGuide" aria-hidden="true" hidden><strong id="shioganeTrialGuideTitle"></strong><span id="shioganeTrialGuideDirection"></span></span></button>
+        <span class="shiogane-trial-compact-live" id="shioganeTrialGuideLive" role="status" aria-live="polite" aria-atomic="true"></span>
         <p id="shioganeTrialStatus" class="shiogane-trial-status" role="status" aria-live="polite">中央を選択中です。</p>
-        <p class="shiogane-trial-note">手前の中央受け口に落ちた分だけ回収。左右の脇に落ちた分は回収されません。持ち帰りや交換はできず、ゲーム内の時間も進みません。</p>
+        <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
+          <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
+          <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
+          <button type="button" id="shioganeTrialChallenge" hidden></button>
+          <p id="shioganeTrialStageResult" class="shiogane-trial-result" role="status" hidden></p>
+          <p id="shioganeTrialRise" class="shiogane-trial-result" hidden></p>
+        </div>
+        <p id="shioganeTrialCheckerStatus" aria-live="polite" role="status" hidden></p>
+        <details class="shiogane-trial-help">
+          <summary>遊び方と回収のルール</summary>
+          <div>
+            <p id="shioganeTrialHelp">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
+            <p>左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
+            <p class="shiogane-trial-note">手前の中央受け口に落ちた分だけ回収。左右の脇に落ちた分は回収されません。持ち帰りや交換はできず、ゲーム内の時間も進みません。</p>
+          </div>
+        </details>
       </section>`;
     const panel=host.querySelector('#shioganeTrialPanel'),canvas=panel.querySelector('#shioganeTrialCanvas');
     const activeCtx=canvas.getContext('2d'),aim=panel.querySelector('#shioganeTrialAim');
@@ -34380,6 +34487,10 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     }
     const challenge=panel.querySelector('#shioganeTrialChallenge'),resultEl=panel.querySelector('#shioganeTrialStageResult');
     const riseEl=panel.querySelector('#shioganeTrialRise');
+    const guide=panel.querySelector('#shioganeTrialCompactGuide'),guideTitle=panel.querySelector('#shioganeTrialGuideTitle'),
+      guideDirection=panel.querySelector('#shioganeTrialGuideDirection'),guideLive=panel.querySelector('#shioganeTrialGuideLive');
+    const top=panel.querySelector('#shioganeTrialTop'),headGuide=panel.querySelector('#shioganeTrialCompactHeadGuide'),
+      headGuideTitle=panel.querySelector('#shioganeTrialHeadGuideTitle'),headGuideDirection=panel.querySelector('#shioganeTrialHeadGuideDirection');
     if(!activeCtx){
       events.abort();
       try{engine.close(session);}catch(_){}
@@ -34391,7 +34502,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     let lastNow=null,lastPaint=null,cool=0,screen=null,screenKey='',paintNeeded=true,renderState=null;
     let shownCollected=0,shownTowerCollected=0,recoveryThrough=null;
     const queue=[],seen=new Set(),calledDraws=new Set();
-    let progress=initial;
+    let progress=initial,shownGuide=null;
     const say=s=>{if(message.textContent!==s)message.textContent=s;};
     const visible=()=>!doc.hidden&&!closed&&panel.isConnected;
     const keyText=()=>selected?WORDS[selected]+'を選択中です。':aimText(selectedX,limit)+'を狙います。';
@@ -34402,6 +34513,26 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       if(!combined)showRecovery();
       const disabled=String(!canUse||queue.length>=MAX_QUEUE);
       if(add.getAttribute('aria-disabled')!==disabled)add.setAttribute('aria-disabled',disabled);
+      showCompactGuide(disabled==='true');
+    }
+    function showCompactGuide(disabled){
+      // Presentation only. The actual challenge stays on its separate button.
+      let cue=null;
+      if(compactGuide?.matches&&disabled){
+        if(drawingFailed)cue=COMPACT_GUIDE.paused;
+        else if(!challenge.hidden&&progress.drawId)cue=COMPACT_GUIDE[progress.phase]??null;
+        else if(progress.constructing)cue=progress.title==='建設口を整えています'?COMPACT_GUIDE.preparing:COMPACT_GUIDE.building;
+        else if(left===0)cue=COMPACT_GUIDE.exhausted;
+        else if(!progress.canFeed)cue=COMPACT_GUIDE.progress;
+      }
+      if(cue===shownGuide)return;
+      shownGuide=cue;
+      guide.hidden=headGuide.hidden=!cue;
+      if(cue)add.dataset.compactGuide=top.dataset.compactGuide='on';
+      else{delete add.dataset.compactGuide;delete top.dataset.compactGuide;}
+      guideTitle.textContent=headGuideTitle.textContent=cue?.[0]??'';
+      guideDirection.textContent=headGuideDirection.textContent=cue?.[1]??'';
+      guideLive.textContent=cue?.[2]??'';
     }
     function showRecovery(){
       if(shownCollected!==collected){

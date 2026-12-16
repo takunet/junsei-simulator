@@ -9,6 +9,15 @@
   const RESULT=Object.freeze({lighthouse:'灯台チャレンジを突破。JACKPOTチャレンジへ。',
     'back-to-field':'盤面へ戻りました。',queued:'中央の建設口からタワーを組み立てます。',build:'タワーの建設が始まります。',erected:'中央にタワーが建ちました。投入してまっすぐ手前へ押しましょう。'});
   const REEL_WORDS=Object.freeze({miss:'今回ははずれ',satellite:'777。灯台チャレンジへ',orb:'オーブの役',medals:'メダルの役'});
+  const COMPACT_GUIDE=Object.freeze({
+    satellite:['灯台チャレンジ','下へスクロール ↓','下へスクロールし、「灯台チャレンジを始める」ボタンへ進んでください。'],
+    jackpot:['JACKPOTチャレンジ','下へスクロール ↓','下へスクロールし、「JACKPOTチャレンジを始める」ボタンへ進んでください。'],
+    preparing:['建設口を準備中','詳しくは下へ ↓','タワーの建設口を準備中です。進み具合は画面の下にあります。'],
+    building:['タワー建設中','詳しくは下へ ↓','タワー建設中です。進み具合は画面の下にあります。'],
+    exhausted:['試遊メダル終了','ゲーム選択は上へ ↑','試遊メダルを使い切りました。上へスクロールすると「ゲーム選択へ戻る」ボタンがあります。'],
+    paused:['試遊台を停止中','ゲーム選択は上へ ↑','試遊台を一時停止しました。上へスクロールすると「ゲーム選択へ戻る」ボタンがあります。'],
+    progress:['進行状況は下へ ↓','','進行状況は画面の下にあります。']
+  });
   const clamp=(n,a,b)=>Math.max(a,Math.min(b,n));
   function aimLimit(g){
     // A new extension must only narrow the launcher's real hard limits.
@@ -81,34 +90,28 @@
       return null;
     }
     const events=new win.AbortController(), comfort=win.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const compactGuide=win.matchMedia?.('(max-width:540px) and (max-height:640px)');
     const on=(node,type,fn)=>node.addEventListener(type,fn,{signal:events.signal});
     host.innerHTML=`
       <section class="shiogane-trial" id="shioganeTrialPanel" aria-labelledby="shioganeTrialHeading">
         <header class="shiogane-trial-head">
-          <div class="shiogane-trial-top">
-            <span class="shiogane-trial-kicker">無料の試遊</span>
+          <div class="shiogane-trial-top" id="shioganeTrialTop">
+            <span class="shiogane-trial-kicker">無料<span class="shiogane-trial-desktop">の試遊</span></span>
+            <h2 id="shioganeTrialHeading" tabindex="-1">潮鋼タワー<span class="shiogane-trial-desktop">（お試し）</span></h2>
             <button type="button" class="shiogane-trial-back" id="shioganeTrialBack">ゲーム選択へ戻る</button>
+            <span class="shiogane-trial-compact-head-guide" id="shioganeTrialCompactHeadGuide" aria-hidden="true" hidden><strong id="shioganeTrialHeadGuideTitle"></strong><span id="shioganeTrialHeadGuideDirection"></span></span>
           </div>
-          <h2 id="shioganeTrialHeading" tabindex="-1">潮鋼タワー（お試し）</h2>
-          <p id="shioganeTrialHelp">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
+          <p class="shiogane-trial-desktop" aria-hidden="true">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
         </header>
         <div class="shiogane-trial-machine">
           <canvas class="shiogane-trial-canvas" id="shioganeTrialCanvas" width="1" height="1"
             role="img" aria-label="潮鋼タワーの盤面。押し板が往復し、積もったメダルの塔を手前へ押します。" aria-describedby="shioganeTrialHelp"></canvas>
           <div id="shioganeTrialReels" hidden></div>
         </div>
-        <p id="shioganeTrialCheckerStatus" aria-live="polite" role="status" hidden></p>
-        <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
-          <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
-          <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
-          <button type="button" id="shioganeTrialChallenge" hidden></button>
-          <p id="shioganeTrialStageResult" class="shiogane-trial-result" role="status" hidden></p>
-          <p id="shioganeTrialRise" class="shiogane-trial-result" hidden></p>
-        </div>
         <div class="shiogane-trial-meters" aria-label="試遊メダル">
-          <span>投入できる残り <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
-          <span>回収した試遊メダル <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
-          <span id="shioganeTrialTowerMeter" hidden>うち塔から <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
+          <span><span class="shiogane-trial-desktop">投入できる残り</span><span class="shiogane-trial-mobile" aria-hidden="true">投入残り</span> <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
+          <span><span class="shiogane-trial-desktop">回収した試遊メダル</span><span class="shiogane-trial-mobile" aria-hidden="true">回収</span> <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
+          <span id="shioganeTrialTowerMeter" hidden><span class="shiogane-trial-desktop">うち塔から</span><span class="shiogane-trial-mobile shiogane-trial-tower-label" aria-hidden="true">塔</span> <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
         </div>
         <div id="shioganeTrialAim" class="shiogane-trial-aim" role="group" aria-label="メダルを入れる位置">
           <button type="button" data-lane="left" aria-pressed="false">左</button>
@@ -119,11 +122,27 @@
           <label for="shioganeTrialAimFine">狙いの微調整</label>
           <output id="shioganeTrialAimValue" for="shioganeTrialAimFine">中央</output>
           <input type="range" id="shioganeTrialAimFine" value="0" step="0.001" min="${-limit}" max="${limit}" aria-valuetext="中央" aria-describedby="shioganeTrialAimHint">
-          <p id="shioganeTrialAimHint">左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
+          <p class="shiogane-trial-desktop" id="shioganeTrialAimHint">左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
         </div>
-        <button type="button" class="shiogane-trial-primary" id="shioganeTrialInsert">メダルを1枚投入</button>
+        <button type="button" class="shiogane-trial-primary" id="shioganeTrialInsert"><span class="shiogane-trial-insert-label">メダルを1枚投入</span><span class="shiogane-trial-compact-guide" id="shioganeTrialCompactGuide" aria-hidden="true" hidden><strong id="shioganeTrialGuideTitle"></strong><span id="shioganeTrialGuideDirection"></span></span></button>
+        <span class="shiogane-trial-compact-live" id="shioganeTrialGuideLive" role="status" aria-live="polite" aria-atomic="true"></span>
         <p id="shioganeTrialStatus" class="shiogane-trial-status" role="status" aria-live="polite">中央を選択中です。</p>
-        <p class="shiogane-trial-note">手前の中央受け口に落ちた分だけ回収。左右の脇に落ちた分は回収されません。持ち帰りや交換はできず、ゲーム内の時間も進みません。</p>
+        <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
+          <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
+          <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
+          <button type="button" id="shioganeTrialChallenge" hidden></button>
+          <p id="shioganeTrialStageResult" class="shiogane-trial-result" role="status" hidden></p>
+          <p id="shioganeTrialRise" class="shiogane-trial-result" hidden></p>
+        </div>
+        <p id="shioganeTrialCheckerStatus" aria-live="polite" role="status" hidden></p>
+        <details class="shiogane-trial-help">
+          <summary>遊び方と回収のルール</summary>
+          <div>
+            <p id="shioganeTrialHelp">左・中央・右から投入。押し板のすぐ手前、左右の入賞口に入るたびにリールが回ります。777か、オーブ3個で灯台チャレンジへ。財布や通常メダルは使いません。</p>
+            <p>左右は入賞口、中央は手前の回収口を狙いやすい位置です。スライダーで微調整できます。</p>
+            <p class="shiogane-trial-note">手前の中央受け口に落ちた分だけ回収。左右の脇に落ちた分は回収されません。持ち帰りや交換はできず、ゲーム内の時間も進みません。</p>
+          </div>
+        </details>
       </section>`;
     const panel=host.querySelector('#shioganeTrialPanel'),canvas=panel.querySelector('#shioganeTrialCanvas');
     const activeCtx=canvas.getContext('2d'),aim=panel.querySelector('#shioganeTrialAim');
@@ -146,6 +165,10 @@
     }
     const challenge=panel.querySelector('#shioganeTrialChallenge'),resultEl=panel.querySelector('#shioganeTrialStageResult');
     const riseEl=panel.querySelector('#shioganeTrialRise');
+    const guide=panel.querySelector('#shioganeTrialCompactGuide'),guideTitle=panel.querySelector('#shioganeTrialGuideTitle'),
+      guideDirection=panel.querySelector('#shioganeTrialGuideDirection'),guideLive=panel.querySelector('#shioganeTrialGuideLive');
+    const top=panel.querySelector('#shioganeTrialTop'),headGuide=panel.querySelector('#shioganeTrialCompactHeadGuide'),
+      headGuideTitle=panel.querySelector('#shioganeTrialHeadGuideTitle'),headGuideDirection=panel.querySelector('#shioganeTrialHeadGuideDirection');
     if(!activeCtx){
       events.abort();
       try{engine.close(session);}catch(_){}
@@ -157,7 +180,7 @@
     let lastNow=null,lastPaint=null,cool=0,screen=null,screenKey='',paintNeeded=true,renderState=null;
     let shownCollected=0,shownTowerCollected=0,recoveryThrough=null;
     const queue=[],seen=new Set(),calledDraws=new Set();
-    let progress=initial;
+    let progress=initial,shownGuide=null;
     const say=s=>{if(message.textContent!==s)message.textContent=s;};
     const visible=()=>!doc.hidden&&!closed&&panel.isConnected;
     const keyText=()=>selected?WORDS[selected]+'を選択中です。':aimText(selectedX,limit)+'を狙います。';
@@ -168,6 +191,26 @@
       if(!combined)showRecovery();
       const disabled=String(!canUse||queue.length>=MAX_QUEUE);
       if(add.getAttribute('aria-disabled')!==disabled)add.setAttribute('aria-disabled',disabled);
+      showCompactGuide(disabled==='true');
+    }
+    function showCompactGuide(disabled){
+      // Presentation only. The actual challenge stays on its separate button.
+      let cue=null;
+      if(compactGuide?.matches&&disabled){
+        if(drawingFailed)cue=COMPACT_GUIDE.paused;
+        else if(!challenge.hidden&&progress.drawId)cue=COMPACT_GUIDE[progress.phase]??null;
+        else if(progress.constructing)cue=progress.title==='建設口を整えています'?COMPACT_GUIDE.preparing:COMPACT_GUIDE.building;
+        else if(left===0)cue=COMPACT_GUIDE.exhausted;
+        else if(!progress.canFeed)cue=COMPACT_GUIDE.progress;
+      }
+      if(cue===shownGuide)return;
+      shownGuide=cue;
+      guide.hidden=headGuide.hidden=!cue;
+      if(cue)add.dataset.compactGuide=top.dataset.compactGuide='on';
+      else{delete add.dataset.compactGuide;delete top.dataset.compactGuide;}
+      guideTitle.textContent=headGuideTitle.textContent=cue?.[0]??'';
+      guideDirection.textContent=headGuideDirection.textContent=cue?.[1]??'';
+      guideLive.textContent=cue?.[2]??'';
     }
     function showRecovery(){
       if(shownCollected!==collected){

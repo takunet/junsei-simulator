@@ -51,7 +51,7 @@ const getBox=q=>q.evaluate(el=>{
 });
 
 async function run(browser,w,b){
-  const touch=w<=390,h=touch?844:900;
+  const touch=w<=390,h=b.tag==='candidate'&&w===320?568:touch?844:900;
   const ctx=await browser.newContext({offline:true,serviceWorkers:'block',acceptDownloads:false,
     viewport:{width:w,height:h},hasTouch:touch,deviceScaleFactor:1,locale:'ja-JP',
     timezoneId:'Asia/Tokyo',reducedMotion:'reduce'});
@@ -168,6 +168,39 @@ async function runTrial({p,q,hit,visible,shot,trial,r,base,coreSave,center,close
     const c=document.querySelector(sel);
     return c&&c.width>=200&&c.height>=185;
   },controls.canvas);
+  // First mobile viewport of the independent candidate only. No locator
+  // screenshot or scroll-into-view on a trial control before this observation.
+  if(r.width===320||r.width===390){
+    r.layout.firstTrialViewport=await p.evaluate(({controls,w})=>{
+      const keys=w===320?['canvas','insert','fine']:['canvas','remaining','left','center','right','fine','insert','back'];
+      const box={},problems=[],page=document.scrollingElement,body=document.querySelector('#subViewBody');
+      const root=document.querySelector('#rpgSubView'),h=innerHeight;
+      const get=s=>document.querySelector(s);
+      for(const k of keys){
+        const el=get(k==='fine'?'#shioganeTrialAimFine':controls[k]);
+        if(!el){problems.push(k+' missing');continue;}
+        const rect=el.getBoundingClientRect(),css=getComputedStyle(el);
+        const x=Math.floor((rect.left+rect.right)/2),y=Math.floor((rect.top+rect.bottom)/2);
+        const hit=document.elementFromPoint(x,y);
+        const visible=rect.width>0&&rect.height>0&&rect.left>=-1&&rect.right<=w+1&&rect.top>=-1&&rect.bottom<=h+1;
+        box[k]={left:rect.left,right:rect.right,top:rect.top,bottom:rect.bottom,w:rect.width,h:rect.height,
+          hit:!!hit&&el.contains(hit),opacity:+css.opacity};
+        if(!visible||css.visibility!=='visible'||+css.opacity<.9)problems.push(k+' not fully visible');
+        if(k!=='remaining'&&!box[k].hit)problems.push(k+' occluded');
+        if(k!=='canvas'&&k!=='remaining'&&rect.height<(k==='fine'?36:43.5))problems.push(k+' small target');
+        if(k!=='canvas'&&k!=='remaining'&&box.canvas){
+          const c=box.canvas,area=Math.max(0,Math.min(c.right,rect.right)-Math.max(c.left,rect.left))*
+            Math.max(0,Math.min(c.bottom,rect.bottom)-Math.max(c.top,rect.top));
+          if(area>2)problems.push(k+' overlaps canvas');
+        }
+      }
+      const scroll=[page,body,root].map(el=>[el?.scrollLeft??0,el?.scrollTop??0]);
+      if(scroll.flat().some(x=>Math.abs(x)>1))problems.push('initial trial is already scrolled');
+      if(w!==innerWidth||h!==(w===320?568:844))problems.push('unexpected CSS viewport');
+      return {w,h,scroll,box,problems};
+    },{controls,w:r.width});
+    assert.deepEqual(r.layout.firstTrialViewport.problems,[],'First mobile viewport of separate Shiogane trial');
+  }
   r.layout.trial=await getBox(q(controls.canvas));
   r.layout.trialPaint=await q(controls.canvas).evaluate(canvas=>{
     const ctx=canvas.getContext('2d'), pixels=ctx.getImageData(0,0,canvas.width,canvas.height).data;
@@ -191,18 +224,46 @@ async function runTrial({p,q,hit,visible,shot,trial,r,base,coreSave,center,close
     assert.ok(await q(controls[k]).isEnabled(),'Visible trial control is disabled: '+k);
   }
   r.layout.trialControls=keyBoxes;
-  await shot('trial-cabinet-idle',controls.canvas);
+  // A whole viewport screenshot cannot scroll an element into view.
+  await shot('trial-cabinet-idle',r.layout.firstTrialViewport?null:controls.canvas);
   r.stage='trial actual aim + single insertion';
-  await hit(controls.left);
+  const hitFirstTrialControl=async selector=>{
+    if(!r.layout.firstTrialViewport){await hit(selector);return;}
+    const center=await p.evaluate(selector=>{
+      const el=document.querySelector(selector),r=el?.getBoundingClientRect();
+      if(!r||r.top<-.5||r.bottom>innerHeight+.5||r.left<-.5||r.right>innerWidth+.5)return null;
+      const x=(r.left+r.right)/2,y=(r.top+r.bottom)/2,hit=document.elementFromPoint(x,y);
+      return hit&&el.contains(hit)?{x,y}:null;
+    },selector);
+    assert.ok(center,'Mobile trial control must be touchable at its initial coordinates: '+selector);
+    // Locator.tap() can scroll implicitly. The touch here must not.
+    await p.touchscreen.tap(center.x,center.y);
+  };
+  await hitFirstTrialControl(controls.left);
   assert.equal(await q(controls.left).getAttribute('aria-pressed'),'true');
-  await hit(controls.center);
+  if(r.layout.firstTrialViewport){
+    const original=r.layout.firstTrialViewport.box.fine;
+    const shifted=await q('#shioganeTrialAimFine').evaluate(el=>{
+      const {left,right,top,bottom}=el.getBoundingClientRect();return {left,right,top,bottom};
+    });
+    for(const edge of ['left','right','top','bottom']){
+      assert.ok(Math.abs(shifted[edge]-original[edge])<=1,
+        'Fine aim cannot move when its displayed value changes: '+edge);
+    }
+  }
+  await hitFirstTrialControl(controls.center);
   assert.equal(await q(controls.center).getAttribute('aria-pressed'),'true');
-  await hit(controls.insert);
+  await hitFirstTrialControl(controls.insert);
   await p.waitForFunction(({sel,left})=>{
     const text=document.querySelector(sel)?.textContent?.replace(/[,，]/g,'')||'';
     return Number(text.match(/[0-9]+/)?.[0])===left;
   },{sel:controls.remaining,left:initialTrialStock-1});
   await p.waitForFunction(sel=>document.querySelector(sel)?.textContent?.includes('1枚投入しました'),controls.status);
+  if(r.layout.firstTrialViewport){
+    const after=await p.evaluate(()=>[document.scrollingElement,document.querySelector('#subViewBody'),
+      document.querySelector('#rpgSubView')].map(el=>[el?.scrollLeft??0,el?.scrollTop??0]));
+    assert.deepEqual(after,r.layout.firstTrialViewport.scroll,'First mobile aim and insertion must not scroll');
+  }
   // Catch a duplicate synthetic click or a delayed second debit without
   // requiring any particular award from a single demo coin.
   await p.waitForTimeout(400);
