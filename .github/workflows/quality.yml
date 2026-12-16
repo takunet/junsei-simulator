@@ -44,6 +44,7 @@ jobs:
         run: |
           node scripts/checker.cjs
           node scripts/avatar-mesh.cjs
+          node scripts/apartment-soft-bedding.cjs
           node scripts/town-render-quality.cjs
           node scripts/onomichi-fishing.cjs
 
