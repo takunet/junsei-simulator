@@ -1,0 +1,151 @@
+diff --git a/src/onomichi_town_clock.js b/src/onomichi_town_clock.js
+index 1e59ff6..5f95d38 100644
+--- a/src/onomichi_town_clock.js
++++ b/src/onomichi_town_clock.js
+@@ -64,5 +64,17 @@
+       boundaries:Object.freeze(boundaries)});
+   }
+ 
+-  globalThis.__JUN_TOWN_CLOCK=Object.freeze({read,plan,maxPlanMinutes:MAX_PLAN_MINUTES});
++  // An explicit wall time is available only strictly inside the current slot.
++  // Modulo handles 23:xx -> 00:xx without treating midnight as a new game day.
++  function planInSlot(save,wallMinute) {
++    if (!inRange(wallMinute,0,DAY_MINUTES-1)) return null;
++    const from=read(save);
++    if (!from) return null;
++    const minutes=(wallMinute-from.wallMinute+DAY_MINUTES)%DAY_MINUTES;
++    if (minutes===0||minutes>=from.minutesToNextBoundary) return null;
++    const route=plan(save,minutes);
++    return route&&route.boundaries.length===0 ? route : null;
++  }
++
++  globalThis.__JUN_TOWN_CLOCK=Object.freeze({read,plan,planInSlot,maxPlanMinutes:MAX_PLAN_MINUTES});
+ })();
+diff --git a/src/rpg_hub.js b/src/rpg_hub.js
+index a06f911..6b6c8f8 100644
+--- a/src/rpg_hub.js
++++ b/src/rpg_hub.js
+@@ -751,6 +751,95 @@
+     return true;
+   }
+ 
++  // Exact wait is deliberately a separate, intra-slot action. Never call the
++  // legacy transition from here, even when handed an invalid/stale target.
++  function commitExactTownWait(expected,stamp,wallMinute) {
++    if (!freeLife()||core.canReplaceSave?.()===false) return null;
++    const s=core.getSave();
++    if (s!==expected) return null;
++    const route=window.__JUN_TOWN_CLOCK?.planInSlot?.(s,wallMinute);
++    if (!route||route.from.stamp!==stamp||route.boundaries.length||
++        route.to.day!==route.from.day||route.to.slot!==route.from.slot) return null;
++    s.rpg.townClockAt=route.to.stamp;
++    return {label:route.to.label,saved:core.persist(false)!==false};
++  }
++
++  function exactWaitOverlayOpen() {
++    return document.querySelector('#rpgEventModal.open,#rpgEventModal.show,#drawerBackdrop.open,'+
++      '#travelOverlay.show,#rpgShell.hidden,#titleScreen:not(.hidden),#blackoutOverlay.active');
++  }
++
++  function openExactTownWait() {
++    if (!freeLife()||core.canReplaceSave?.()===false||exactWaitOverlayOpen()||
++        document.querySelector('#rpgSubView.open')) return;
++    const save=core.getSave(), now=readTownClock(save);
++    if (!now) return;
++    openSubView('時刻を指定して待つ',body=>{
++      body.innerHTML='<form class="mg-card" id="townWaitExactForm">'+
++        '<p id="townWaitExactRange"></p>'+
++        '<p>今の時間帯だけ指定できます。生活DAYは00:00ではなく、朝09:00に切り替わります。</p>'+
++        '<div class="mg-row2"><label>時 <select id="townWaitExactHour" aria-label="待つ時刻の時" aria-describedby="townWaitExactRange"></select></label>'+
++        '<label>分 <select id="townWaitExactMinute" aria-label="待つ時刻の分" aria-describedby="townWaitExactRange"></select></label></div>'+
++        '<p id="townWaitExactStatus" role="status" aria-atomic="true"></p>'+
++        '<button type="submit" class="mg-btn cyan" id="townWaitExactConfirm" disabled>待つ</button></form>';
++      const $=id=>body.querySelector('#townWaitExact'+id);
++      const form=$('Form'), range=$('Range'), hours=$('Hour'), minutes=$('Minute');
++      const status=$('Status'), go=$('Confirm');
++      for (const select of [hours,minutes]) {
++        select.style.cssText='display:block;width:100%;min-height:44px;padding:5px;border:1px solid #657189;'+
++          'border-radius:7px;background:#151b2b;color:#f1f5f9;color-scheme:dark';
++      }
++      go.style.minHeight='44px';
++      const options=new Map(), pad=n=>String(n).padStart(2,'0'), day='DAY '+now.day;
++      for(let delta=1;delta<now.minutesToNextBoundary;delta++) {
++        const wall=(now.wallMinute+delta)%1440, hour=Math.floor(wall/60);
++        if(!options.has(hour)) options.set(hour,[]);
++        options.get(hour).push(wall%60);
++      }
++      const add=(node,value,suffix)=>node.add(new Option(pad(value)+suffix,String(value)));
++      const format=wall=>pad(Math.floor(wall/60))+':'+pad(wall%60);
++      const first=(now.wallMinute+1)%1440,last=(now.wallMinute+now.minutesToNextBoundary-1)%1440;
++      range.textContent=day+' '+now.label+' 現在。'+(options.size
++        ? '指定範囲 '+format(first)+'〜'+format(last)+(first>last?'（00:00以降も同じ'+day+'）':'')+'。'
++        : 'この時間帯には、もう指定できる時刻がありません。');
++      for(const hour of options.keys()) add(hours,hour,'時');
++      hours.disabled=minutes.disabled=!options.size;
++      const chosen=()=>hours.value!==''&&minutes.value!=='' ? Number(hours.value)*60+Number(minutes.value) : null;
++      const refresh=()=>{
++        const wall=chosen();
++        const valid=wall!==null&&!!window.__JUN_TOWN_CLOCK.planInSlot(save,wall);
++        go.disabled=!valid;
++        status.textContent=valid?'選択：'+day+' '+format(wall):'';
++      };
++      const hourChanged=()=>{
++        const prev=minutes.value;
++        minutes.replaceChildren();
++        for(const m of options.get(Number(hours.value))||[]) add(minutes,m,'分');
++        if(Array.from(minutes.options).some(o=>o.value===prev))minutes.value=prev;
++        refresh();
++      };
++      hours.addEventListener('change',hourChanged);
++      minutes.addEventListener('change',refresh);
++      hourChanged();
++      if(options.size) hours.focus({preventScroll:true});
++      form.addEventListener('submit',event=>{
++        event.preventDefault();
++        if(go.disabled||exactWaitOverlayOpen()||!form.isConnected||
++            !form.closest('#rpgSubView.open')||document.querySelector('#hamburgerBackdrop.open')) return;
++        const result=commitExactTownWait(save,now.stamp,chosen());
++        if(!result){
++          go.disabled=true;
++          status.textContent='時刻かセーブが変わりました。画面を開き直してください。';
++          return;
++        }
++        go.disabled=true;
++        closeSubView();
++        showToast(result.saved?day+' '+result.label+'まで待ちました。'
++          :day+' '+result.label+'。保存を確認できませんでした。');
++      });
++    });
++  }
++
+   function advanceTimeSlot(steps = 1, options = {}) {
+     const s = core.getSave();
+     const rpg = ensureRpgState(s);
+@@ -968,6 +1057,8 @@
+     dayBadge.textContent = `DAY ${s.day}${freeLife() ? '' : '/'+DEADLINE_DAY}　${nowLabel}${isEv7 ? '  7の日' : ''}`;
+     const shortWait=document.getElementById('navTownWaitBtn');
+     if (shortWait) updateTownWaitControl(shortWait,document.getElementById('navTownWaitDuration'),townClock);
++    const exactWait=document.getElementById('navTownWaitExactBtn');
++    if (exactWait) exactWait.disabled=!townClock||core.canReplaceSave?.()===false;
+     dayBadge.className = 'rpg-day-badge' + (isEv7 ? ' event7' : '');
+ 
+     document.getElementById('rpgCashVal').textContent = `¥${s.walletYen.toLocaleString()}`;
+@@ -2468,6 +2559,18 @@
+       navSkip.parentElement.style.gridTemplateColumns='repeat(2,minmax(0,1fr))';
+       controls.append(duration,shortWait);
+       navSkip.after(controls);
++      const exactWait=document.createElement('button');
++      exactWait.type='button';exactWait.id='navTownWaitExactBtn';exactWait.className='mg-btn dark';
++      exactWait.textContent='時刻を指定';
++      exactWait.style.cssText='grid-column:1/-1;min-height:44px;padding:4px';
++      exactWait.addEventListener('click',()=>{
++        if(!hamBack.classList.contains('open')) return;
++        closeHam();
++        // The legacy subview restores this stable street control on close.
++        navWarp?.focus({preventScroll:true});
++        openExactTownWait();
++      });
++      navSkip.parentElement.append(exactWait);
+       const refresh=()=>updateTownWaitControl(shortWait,duration,readTownClock(core.getSave()));
+       duration.addEventListener('change',refresh);
+       shortWait.addEventListener('click',()=>{

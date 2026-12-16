@@ -1,0 +1,37 @@
+name: Verify the Junsei exact wait within the current time band
+on:
+  push:
+    branches: [dot/junsei-exact-wait-ui-proof-20261216]
+    paths: [.dot-exact-wait-feature.patch]
+permissions:
+  contents: read
+jobs:
+  wait:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Build exact same-band time selector and run existing time model tests
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = ff4b3545d27233e1f9a173ae800f8894eb2befc5
+          echo "8caa9d83f5b48d2ea667f01857ba34af0268aafb84bf2c0b0673f57b72e2b423  .dot-exact-wait-feature.patch" | sha256sum --check -
+          echo "be47bb6e019a4fd3026ee2a6e48c05e13011673bb268666904911b6b23a68ca6  .dot-exact-wait-test.patch" | sha256sum --check -
+          git apply --check .dot-exact-wait-feature.patch .dot-exact-wait-test.patch
+          git apply .dot-exact-wait-feature.patch .dot-exact-wait-test.patch
+          node scripts/onomichi-wait-exact-model.cjs
+          node scripts/onomichi-town-clock-integration.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 5b1a65a9568b15ba7d5313a00d2722e4fcc7d94e
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the real mobile time picker, save and Story protection
+        run: |
+          node scripts/onomichi-town-clock-entry.cjs
+          node scripts/onomichi-wait-exact-entry.cjs

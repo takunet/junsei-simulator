@@ -1,0 +1,190 @@
+diff --git a/scripts/onomichi-wait-exact-entry.cjs b/scripts/onomichi-wait-exact-entry.cjs
+new file mode 100644
+index 0000000..43eae86
+--- /dev/null
++++ b/scripts/onomichi-wait-exact-entry.cjs
+@@ -0,0 +1,95 @@
++'use strict';
++// Browser test proposal. Build the bundle first; run in a fresh offline context
++// with normal controls only. No injected time, RNG, save or visibility fixtures.
++const assert=require('node:assert/strict'),path=require('node:path'),{chromium}=require('playwright');
++const html=process.env.TOWN_CLOCK_HTML||path.join(__dirname,'../index.html');
++const origin='http://localhost';
++(async()=>{
++ const browser=await chromium.launch(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH,
++   args:['--no-sandbox','--enable-unsafe-swiftshader']}:undefined);
++ try{
++  for(const [mode,width] of [['free',320],['free',390],['story',390]]){
++   const c=await browser.newContext({offline:true,viewport:{width,height:790},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
++   try{
++    const p=await c.newPage(),errors=[];
++    p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(15000);
++    await c.route('**/*',r=>{
++      const u=new URL(r.request().url());
++      return u.origin===origin&&u.pathname==='/'?r.fulfill({path:html,contentType:'text/html; charset=utf-8'}):r.abort();
++    });
++    const q=id=>p.locator('#'+id), tap=id=>q(id).tap();
++    const shown=sel=>p.locator(sel).waitFor({state:'visible'});
++    const closed=sel=>p.locator(sel).waitFor({state:'detached'});
++    const time=()=>p.evaluate(()=>__JUN_TOWN_CLOCK.read(__JUN_CORE.getSave()));
++    const unchanged=()=>p.evaluate(()=>{
++     const {lastSavedAt,rpg,...s}=__JUN_CORE.getSave(),{townClockAt,...rest}=rpg;
++     return {...s,rpg:rest};
++    });
++    const goPanel=async()=>{
++      await tap('navWarpBtn');await tap('navTownWaitExactBtn');await shown('#townWaitExactForm');
++    };
++    const back=async()=>{await tap('subViewBackBtn');await closed('#rpgSubView.open');};
++    const nextSlot=async()=>{await tap('navWarpBtn');await tap('navSkipBtn');};
++    const choose=async(h,m)=>{
++      await q('townWaitExactHour').selectOption(String(h));
++      await q('townWaitExactMinute').selectOption(String(m));
++      assert.match(await q('townWaitExactStatus').innerText(),new RegExp(String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')));
++    };
++    const accept=async(h,m,expectedDay)=>{
++      const prior=await unchanged();await tap('townWaitExactConfirm');await closed('#rpgSubView.open');
++      const t=await time();
++      assert.equal(t.label,String(h).padStart(2,'0')+':'+String(m).padStart(2,'0'));assert.equal(t.day,expectedDay);
++      assert.equal(await p.locator('#rpgEventModal.open').count(),0);
++      assert.deepEqual(await unchanged(),prior,'only townClockAt and autosave time may change');
++    };
++    await p.goto(origin+'/?mode='+mode,{waitUntil:'domcontentloaded'});
++    await tap('titleNewGameBtn');await tap('wakeUpStartBtn');
++    if(await p.locator('#rpgSubView.open').count())await back();
++    if(mode==='story'){
++      await tap('navWarpBtn');
++      assert.equal(await q('navTownWaitExactBtn').count(),0);assert.equal(await q('townWaitExactForm').count(),0);
++      assert.match(await q('navSkipBtn').innerText(),/4時間/);assert.equal(await time(),null);
++    }else{
++      await goPanel();
++      const panel=await q('townWaitExactForm').evaluate(el=>{
++        const r=el.getBoundingClientRect(), controls=[...el.querySelectorAll('select,button')];
++        return {left:r.left,right:r.right,width:innerWidth,touch:controls.map(x=>x.getBoundingClientRect().height)};
++      });
++      assert.ok(panel.left>=0&&panel.right<=panel.width&&panel.touch.every(n=>n>=44),JSON.stringify(panel));
++      assert.match(await q('townWaitExactRange').innerText(),/DAY 1 09:00.*09:01〜12:59/);
++      assert.equal(await q('townWaitExactHour').locator('option[value="13"]').count(),0);
++      assert.equal(await q('townWaitExactMinute').locator('option[value="0"]').count(),0);
++      await choose(12,59);await accept(12,59,1);
++      await goPanel();
++      assert.equal(await q('townWaitExactConfirm').isDisabled(),true);
++      assert.match(await q('townWaitExactRange').innerText(),/もう指定できる時刻がありません/);
++      await back();
++      for(const label of ['13:00','17:00','21:00']){
++        await nextSlot();assert.equal((await time()).label,label);
++      }
++      await goPanel();
++      assert.match(await q('townWaitExactRange').innerText(),/00:00以降も同じDAY 1/);
++      assert.deepEqual(await q('townWaitExactHour').locator('option').allTextContents(),['21時','22時','23時','00時']);
++      assert.equal(await q('townWaitExactHour').locator('option[value="1"]').count(),0);
++      await choose(0,0);await accept(0,0,1);
++      await p.reload({waitUntil:'domcontentloaded'});await tap('titleContinueBtn');
++      if(await p.locator('#rpgSubView.open').count())await back();
++      assert.equal((await time()).label,'00:00');
++      await goPanel();await choose(0,59);await accept(0,59,1);
++      await nextSlot();assert.equal((await time()).label,'01:00');
++      await goPanel();
++      assert.match(await q('townWaitExactRange').innerText(),/01:01〜08:59/);
++      assert.equal(await q('townWaitExactHour').locator('option[value="9"]').count(),0);
++      await choose(8,59);await accept(8,59,1);
++      await goPanel();assert.equal(await q('townWaitExactConfirm').isDisabled(),true);await back();
++      // Only the existing next-slot route may settle the 09:00 rollover.
++      await nextSlot();await shown('#morningRiseBtn');
++      assert.deepEqual([(await time()).day,(await time()).label],[2,'09:00']);
++      await tap('morningRiseBtn');await closed('#rpgEventModal.open');
++    }
++    assert.deepEqual(errors,[]);
++   }finally{await c.close();}
++  }
++  console.log('ONOMICHI_EXACT_WAIT_ENTRY_OK: 320/390px, 00:00, 08:59 cap, legacy dawn, reload, Story');
++ }finally{await browser.close();}
++})().catch(e=>{console.error(e);process.exitCode=1;});
+diff --git a/scripts/onomichi-wait-exact-model.cjs b/scripts/onomichi-wait-exact-model.cjs
+new file mode 100644
+index 0000000..ac6338a
+--- /dev/null
++++ b/scripts/onomichi-wait-exact-model.cjs
+@@ -0,0 +1,83 @@
++'use strict';
++const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
++const root=path.resolve(__dirname,'..');
++const raw=fs.readFileSync(path.join(root,'src/rpg_hub.js'),'utf8');
++const ctx=vm.createContext({});
++vm.runInContext(fs.readFileSync(path.join(root,'src/onomichi_town_clock.js'),'utf8'),ctx);
++const clock=ctx.__JUN_TOWN_CLOCK;
++const legacy=(day=1,slot=0)=>({gameMode:'free',day,rpg:{timeSlot:slot}});
++const state=(day,offset)=>{
++ const at=clock.plan(legacy(day),offset).to;
++ return {gameMode:'free',day,walletYen:50200,rentArrears:0,
++   rpg:{timeSlot:at.slot,townClockAt:at.stamp,hp:80,portDays:{food:{lots:[{expires:day+1}]}}}};
++};
++let checks=0;
++for(let offset=0;offset<1440;offset++){
++ const s=state(15,offset);
++ const at=clock.read(s), left=at.minutesToNextBoundary, wall=d=>(at.wallMinute+d+1440)%1440;
++ Object.freeze(s.rpg);Object.freeze(s);
++ assert.equal(clock.planInSlot(s,wall(0)),null);
++ assert.equal(clock.planInSlot(s,wall(-1)),null);
++ assert.equal(clock.planInSlot(s,wall(left)),null);
++ if(left===1)assert.equal(clock.planInSlot(s,wall(1)),null);
++ else{
++  for(const n of [1,left-1]){
++   const p=clock.planInSlot(s,wall(n));
++   assert.equal(p.to.stamp,at.stamp+n);assert.equal(p.to.day,15);assert.equal(p.to.slot,at.slot);
++   assert.equal(p.boundaries.length,0);
++  }
++ }
++ checks++;
++}
++for(const bad of [null,undefined,Infinity,NaN,'60',-1,1440,61.5]){
++ assert.equal(clock.planInSlot(legacy(),bad),null,JSON.stringify(bad));
++}
++assert.equal(clock.planInSlot({gameMode:'story',day:1,rpg:{timeSlot:0}},544),null);
++assert.equal(clock.planInSlot(state(1000000,1439),540),null);
++assert.equal(clock.planInSlot(legacy(),541).from.source,'slot-start');
++assert.equal(clock.planInSlot(legacy(),541).to.label,'09:01');
++
++const f=raw.indexOf('  function commitExactTownWait('),e=raw.indexOf('  function exactWaitOverlayOpen(',f);
++assert.ok(f>=0&&e>f);
++let s, writes=0, persisted=true, editable=true, mode='free';
++const rig=vm.createContext({window:{__JUN_TOWN_CLOCK:clock},freeLife:()=>mode==='free',
++ core:{getSave:()=>s,canReplaceSave:()=>editable,persist:(mark)=>{assert.equal(mark,false);writes++;return persisted;}},
++ advanceTimeSlot:()=>{throw Error('must never enter legacy slot or dawn logic');},
++ maybeTriggerRandomHappening:()=>{throw Error('must never draw a street event');}
++});
++vm.runInContext(raw.slice(f,e)+'\nthis.commit=commitExactTownWait;',rig);
++const redacted=(s)=>JSON.stringify({...s,rpg:{...s.rpg,townClockAt:undefined}});
++const forbidCabinet=(s)=>Object.defineProperty(s,'clockMin',{
++ get(){throw Error('cabinet clock read');},set(){throw Error('cabinet clock write');}
++});
++{
++ s=state(7,895);forbidCabinet(s);
++ const snap=redacted(s),tick=clock.read(s).stamp;
++ const p=rig.commit(s,tick,0);
++ assert.equal(p.label,'00:00');assert.equal(p.saved,true);
++ assert.equal(s.day,7);assert.equal(s.rpg.timeSlot,3);assert.equal(redacted(s),snap);assert.equal(writes,1);
++ assert.equal(rig.commit(s,tick,1),null,'stale/duplicate commit does not write');
++ assert.equal(writes,1);
++}
++for(const day of [7,15,105,1000000]){
++ s=state(day,1420);forbidCabinet(s);
++ const old=redacted(s),tick=clock.read(s).stamp,count=writes;
++ assert.equal(rig.commit(s,tick,540),null,'09:00 including rent/pay mornings cannot run');
++ assert.equal(writes,count);
++ assert.equal(rig.commit(s,tick,539).label,'08:59');
++ assert.equal(redacted(s),old);assert.equal(s.day,day);assert.equal(writes,count+1);
++}
++{
++ s=legacy();forbidCabinet(s);
++ const tick=clock.read(s).stamp, count=writes;
++ assert.equal(rig.commit({...s},tick,541),null,'replaced save must not be changed');
++ mode='story';assert.equal(rig.commit(s,tick,541),null);
++ mode='free';editable=false;assert.equal(rig.commit(s,tick,541),null);
++ assert.equal(Object.hasOwn(s.rpg,'townClockAt'),false);
++ assert.equal(writes,count);
++ editable=true;persisted=false;
++ assert.equal(rig.commit(s,tick,541).saved,false);
++ assert.equal(clock.read(s).label,'09:01','existing unconfirmed persistence semantics retained');
++ assert.equal(writes,count+1);
++}
++console.log('ONOMICHI_EXACT_WAIT_MODEL_OK',checks,'minute boundaries; no cabinet/ledger calls; old and protected saves');
