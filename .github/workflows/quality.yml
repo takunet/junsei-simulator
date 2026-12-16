@@ -35,10 +35,10 @@ jobs:
         run: node scripts/verify.js
 
       - name: Install browser test dependency
-        run: npm install --no-save --no-package-lock playwright
+        run: npm install --no-save --no-package-lock playwright@1.62.1
 
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium
+        run: npx --no-install playwright install --only-shell chromium
 
       - name: Run deterministic cabinet verification
         run: |
