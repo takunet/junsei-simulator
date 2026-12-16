@@ -1625,3 +1625,6 @@
 :is(.om-phone,.om-pocket-lock)[data-wallpaper="dusk"] .om-watch {filter:sepia(.32) saturate(1.19)}
 :is(.om-phone,.om-pocket-lock)[data-wallpaper="night"] .om-watch {filter:hue-rotate(20deg) brightness(.80)}
 #lifeFundsConfirmation[hidden] {display:none!important}
+
+.om-ledger-dawn-list{margin:.34rem 0 .05rem;padding-inline-start:1.18em;color:#e1f0ed;font-size:.79rem;line-height:1.47}
+.om-ledger-dawn-list li+li{margin-block-start:.25rem}
