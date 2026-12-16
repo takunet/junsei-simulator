@@ -7,8 +7,8 @@
   const reference=Object.freeze({fieldWidth:2.60,comparisonWidthMm:660,diameter:.096,thickness:.0063});
   const world=Object.freeze({halfWidth:1.30,back:.30,front:3.34,trayEnd:4.37,trayY:-.64,
     raisedHeight:.30,raisedFront:1.72,raisedHalfWidth:1.20});
-  const gold={face:[192,143,68],light:[251,213,138],shade:[96,63,32]};
-  const silver={face:[155,157,154],light:[237,226,194],shade:[75,74,70]};
+  const gold={face:[192,138,57],light:[247,210,132],shade:[64,36,16]};
+  const silver={face:[154,160,161],light:[226,231,224],shade:[47,52,54]};
   const bounce=[239,165,100]; // amber reflection from the shallow cabinet lamp
   const presets=Object.freeze({
     small:Object.freeze({coinsPerCourse:16,courses:53,ring:.255}),
@@ -24,6 +24,25 @@
   const smooth=(a,b,x)=>{const q=clip((x-a)/(b-a),0,1);return q*q*(3-2*q);};
   const color=rgb=>'rgb('+rgb.map(v=>Math.round(clip(v,0,255))).join(',')+')';
   const mix=(a,b,s)=>a.map((v,i)=>v+(b[i]-v)*s);
+  // Quantisation is below one sRGB code value across the small changes in
+  // incidence; cache the palette, not the geometry or its per-medal rotation.
+  const brushSteps=64;
+  function ramp(pal){
+    return Object.freeze({
+      matte:color(mix(pal.shade,pal.face,.79)),
+      levels:Object.freeze(Array.from({length:brushSteps+1},(_,i)=>{
+        const lit=i/brushSteps;
+        return Object.freeze([
+          color(mix(pal.shade,pal.face,.44+.13*lit)),
+          color(mix(pal.shade,pal.face,.75+.13*lit)),
+          color(mix(mix(pal.face,pal.light,.42+.18*lit),bounce,pal===silver?.018:.065)),
+          color(mix(pal.face,pal.light,.21+.12*lit)),
+          color(mix(pal.shade,pal.face,.69+.08*lit))
+        ]);
+      }))
+    });
+  }
+  const silverRamp=ramp(silver),goldRamp=ramp(gold);
   function seeded(seed){
     let n=seed>>>0;
     return ()=>((n=(Math.imul(n,1664525)+1013904223)>>>0)/4294967296);
@@ -138,35 +157,39 @@
       const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
       if(dot(d,f)<-.08)continue;
       const angle=Math.max(0,dot(d,lamp)), reflected=smooth(.28,.94,angle);
-      const warm=mix(pal.shade,pal.face,.20+.59*reflected);
-      const edge=color(mix(warm,bounce,.13*Math.max(0,Math.abs(d[0])-.42)));
+      const warm=mix(pal.shade,pal.face,.09+.45*reflected);
+      const edge=color(mix(warm,bounce,(pal===silver?.046:.13)*Math.max(0,Math.abs(d[0])-.42)));
       outline(ctx,[first[j],first[k],last[k],last[j]],edge);
     }
     for(let j=0;j<n;j++){
       const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
-      const weld=.39+.26*Math.max(0,facing)+.30*Math.max(0,dot(d,lamp));
+      const weld=.23+.25*Math.max(0,facing)+.46*Math.max(0,dot(d,lamp));
       const rimTint=mix(pal.shade,pal.light,weld);
-      outline(ctx,[rounded[j],rounded[k],first[k],first[j]],color(mix(rimTint,bounce,.17*Math.max(0,Math.abs(d[0])-.27))));
+      outline(ctx,[rounded[j],rounded[k],first[k],first[j]],color(mix(rimTint,bounce,(pal===silver?.058:.17)*Math.max(0,Math.abs(d[0])-.27))));
     }
-    const near=rounded[Math.round(n*.08)%n],far=rounded[Math.round(n*.57)%n];
-    const rotated=finite(p.spin,0);
-    let finish=color(mix(pal.shade,pal.face,.74));
-    if(Math.hypot(near[0]-far[0],near[1]-far[1])>.38){
-      const reflect=ctx.createLinearGradient(far[0],far[1],near[0],near[1]);
-      const sheen=.46+.11*Math.sin(rotated*.33)+.11*Math.max(0,facing);
-      reflect.addColorStop(0,color(mix(pal.shade,pal.face,.59+.13*facing)));
-      reflect.addColorStop(.27,color(mix(pal.face,pal.light,.11+Math.max(0,facing)*.16)));
-      const key=mix(pal.face,pal.light,.39+.26*Math.max(0,facing));
-      reflect.addColorStop(sheen,color(mix(key,bounce,.065+.065*Math.abs(lx))));
-      reflect.addColorStop(.75,color(mix(pal.face,pal.light,.19+.09*facing)));
-      reflect.addColorStop(1,color(mix(pal.shade,pal.face,.76+.14*facing)));
+    // The lamp is fixed to the cabinet, not painted onto each blank disc.
+    // Find its projected span using the existing face vertices. No added
+    // projection, Canvas layer, gradient or stroke for this material.
+    const lightX=-.8660254,lightY=-.5;
+    let lo=Infinity,hi=-Infinity,x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+    for(let i=0;i<rounded.length;i++){
+      const x=rounded[i][0],y=rounded[i][1];
+      if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+      const along=(x-cp[0])*lightX+(y-cp[1])*lightY;
+      if(along<lo)lo=along;if(along>hi)hi=along;
+    }
+    const brush=pal===silver?silverRamp:goldRamp;
+    let finish=brush.matte;
+    if(hi-lo>.38){
+      const reflect=ctx.createLinearGradient(cp[0]+lo*lightX,cp[1]+lo*lightY,cp[0]+hi*lightX,cp[1]+hi*lightY);
+      const f=brush.levels[Math.round(clip(facing,0,1)*brushSteps)];
+      reflect.addColorStop(0,f[0]);reflect.addColorStop(.27,f[1]);reflect.addColorStop(.61,f[2]);
+      reflect.addColorStop(.83,f[3]);reflect.addColorStop(1,f[4]);
       finish=reflect;
     }
-    outline(ctx,rounded,finish,p.r>.036?'rgba(41,42,32,.27)':null,.33);
-    // Not lettering or a stamp. A faint existing-tooling line cut into only
-    // a minority of larger on-screen faces, clipped to a thin material glint.
-    const xs=rounded.map(p=>p[0]),ys=rounded.map(p=>p[1]);
-    const wide=Math.max(...xs)-Math.min(...xs),high=Math.max(...ys)-Math.min(...ys);
+    outline(ctx,rounded,finish,p.r>.036?(pal===silver?'rgba(39,43,43,.42)':'rgba(55,30,16,.42)'):null,.39);
+    // Faint tool wear remains physical spin, not the broad fixture reflection.
+    const wide=x1-x0,high=y1-y0,rotated=finite(p.spin,0);
     const worn=Math.sin(p.x*86.33+p.z*19.42+rotated*2.14);
     if(wide>=8.5&&high>=3.20&&worn<-.56&&facing>.20){
       ctx.save();ctx.beginPath();rounded.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.clip();
@@ -179,6 +202,33 @@
   // Below one CSS-pixel of physical thickness, project each registered,
   // horizontal medal as a minted elliptical silhouette with a separate
   // bright face and edge. No tower hull, skipped ID, or fictional transform.
+  // Pre-rasterised subpixel material for the already-eligible horizontal
+  // pieces. Screen ellipse dimensions still come from actual 3D projections.
+  const denseTiles=new Map(),tileW=64,tileTop=36,tilePad=3;
+  function denseTile(silver,span){
+    const q=clip(Math.round(span*18),0,15),key=(silver?16:0)+q;
+    if(denseTiles.has(key))return denseTiles.get(key);
+    if(typeof OffscreenCanvas!=='function')return null;
+    const edgeDepth=q/18*tileTop,h=Math.ceil(tileTop+edgeDepth+tilePad*2);
+    const image=new OffscreenCanvas(tileW+tilePad*2,h),g=image.getContext('2d');
+    if(!g)return null;
+    const x=tilePad+tileW*.5,y=tilePad+tileTop*.5,rx=tileW*.5,ry=tileTop*.5;
+    g.beginPath();g.ellipse(x,y+edgeDepth,rx,ry,0,0,tau);
+    g.fillStyle=silver?'#4b5051':'#563822';g.fill();
+    // Match the normal renderer: bottom-right shade, top-left fixture.
+    const metal=g.createLinearGradient(x+rx*.55,y+ry*.68,x-rx*.55,y-ry*.68);
+    if(silver){
+      metal.addColorStop(0,'#727c80');metal.addColorStop(.54,'#bcc4c2');
+      metal.addColorStop(.78,'#dce3de');metal.addColorStop(1,'#8d9a9c');
+    }else{
+      metal.addColorStop(0,'#946735');metal.addColorStop(.54,'#c59552');
+      metal.addColorStop(.78,'#edc373');metal.addColorStop(1,'#ac7e45');
+    }
+    g.beginPath();g.ellipse(x,y,rx*.985,ry*.987,0,0,tau);g.fillStyle=metal;g.fill();
+    g.beginPath();g.ellipse(x,y,rx*.91,ry*.82,0,Math.PI*1.08,Math.PI*1.92);
+    g.lineWidth=1.28;g.strokeStyle=silver?'rgba(234,241,236,.60)':'rgba(255,224,153,.56)';g.stroke();
+    const saved={image,edgeDepth};denseTiles.set(key,saved);return saved;
+  }
   function drawDenseFlat(c,p,center,project){
     const {x,y,z,r}=p,t=p.thickness;
     if(!(r>0&&t>0))return false;
@@ -187,17 +237,23 @@
     const near=project(x,y+t*.5,z+r)[1],far=project(x,y+t*.5,z-r)[1];
     const ry=Math.abs(near-far)*.5,py=(near+far)*.5;
     if(!(rx>0&&ry>0&&[cy,py,bottom[1],up[1]].every(Number.isFinite)))return false;
-    const silver=p.finish===1||p.finish==='silver',k=(Math.floor((x+5)*28+z*7)&3);
-    const base=silver?honedSilverEdge[k]:honedGoldEdge[k];
-    const face=silver?honedSilverFace[k]:honedGoldFace[k];
+    const silver=p.finish===1||p.finish==='silver';
+    const edgeSpan=Math.max(0,bottom[1]-up[1]),tile=denseTile(silver,edgeSpan/(ry*2));
+    if(tile){
+      const sx=rx*2/tileW,top=ry*2,sy=(top+edgeSpan)/(tileTop+tile.edgeDepth);
+      c.drawImage(tile.image,cx-rx-tilePad*sx,py-ry-tilePad*sy,tile.image.width*sx,tile.image.height*sy);
+      return true;
+    }
+    // The flat/fast path uses the same stable finish. Tiny positions no
+    // longer push a standing tower through a rectangular rainbow of shades.
+    const base=silver?'#4b5051':'#563822';
+    const face=silver?'#b5bbba':'#bc9354';
     c.beginPath();c.ellipse(cx,py+bottom[1]-up[1],rx,ry,0,0,Math.PI*2);c.fillStyle=base;c.fill();
     c.beginPath();c.ellipse(cx,py,rx*.985,ry*.987,0,0,Math.PI*2);c.fillStyle=face;c.fill();
     c.beginPath();c.ellipse(cx,py,rx*.91,ry*.82,0,Math.PI*1.08,Math.PI*1.92);
-    c.lineWidth=.27;c.strokeStyle=silver?'rgba(255,246,214,.54)':'rgba(255,225,156,.52)';c.stroke();
+    c.lineWidth=.27;c.strokeStyle=silver?'rgba(234,241,236,.60)':'rgba(255,224,153,.56)';c.stroke();
     return true;
   }
-  const honedSilverEdge=['#645c59','#78726a','#8e8376','#655e5c'],honedSilverFace=['#c0b7a6','#d4c9b5','#ddd2bb','#b5a897'];
-  const honedGoldEdge=['#644436','#916347','#ad7b49','#7b5038'],honedGoldFace=['#b18c58','#c9a468','#d4aa6c','#bb965f'];
   function drawMedals(ctx,parts,opt={}){
     const {project,order='depth',opacity=1,denseFlat=false}=opt;
     if(typeof project!=='function'||!Array.isArray(parts)||finite(opacity,1)<=0)return {drawn:0};
