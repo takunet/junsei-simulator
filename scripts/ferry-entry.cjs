@@ -85,6 +85,9 @@ async function test(b,env) {
    if(width===320){
     const canvas=page.locator('.ferry-canvas');
     const capture=()=>canvas.evaluate(el=>el.toDataURL('image/jpeg',.4));
+    // The phase label changes on click; take the reference after the new
+    // phase has painted, not between that click and its first RAF.
+    await canvas.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))));
     const first=await capture();
     await page.waitForTimeout(340);
     assert.equal(await capture(),first,'OS reduction makes the onboard scene static');
