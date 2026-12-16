@@ -687,11 +687,11 @@
     // without delaying a button, changing the outcome, or reading a target
     // before its own STOP. All positions are measured in symbol pitches.
     const wrap = p => ((p % symbols.length) + symbols.length) % symbols.length;
-    const drums=Array.from({length:3},()=>({phase:0,speed:0,turning:false,brake:null}));
+    const drums=Array.from({length:3},()=>({phase:0,speed:0,turning:false,brake:null,registered:false,seat:0}));
     const gains=[17.5,19,20.5];
     const spin=()=>{
       for (const drum of drums) {
-        drum.turning=true;drum.brake=null;
+        drum.turning=true;drum.brake=null;drum.registered=false;drum.seat=0;
       }
     };
     const stop=(i,target)=>{
@@ -699,7 +699,7 @@
       drum.turning=false;
       const from=drum.phase, distance=wrap(target-from);
       if(distance<.025){
-        drum.phase=target;drum.brake=null;drum.speed=0;return;
+        drum.phase=target;drum.brake=null;drum.speed=0;drum.registered=true;drum.seat=.19;return;
       }
       const duration=Math.min(.35,Math.max(.12,2*distance/(Math.max(drum.speed,16)+4)));
       const launch=Math.min(drum.speed,2.65*distance/duration)*duration;
@@ -707,11 +707,12 @@
     };
     const snap=positions=>{
       for(let i=0;i<drums.length;i++)Object.assign(drums[i],
-        {phase:positions[i],speed:0,turning:false,brake:null});
+        {phase:positions[i],speed:0,turning:false,brake:null,registered:true,seat:0});
     };
     const move=(dt,positions,quiet)=>{
       for(let i=0;i<drums.length;i++){
         const drum=drums[i];
+        drum.seat=quiet?0:Math.max(0,drum.seat-dt);
         if(drum.turning){
           const old=drum.speed;
           drum.speed=gains[i]+(old-gains[i])*Math.exp(-dt*(11-i));
@@ -720,8 +721,10 @@
           const b=drum.brake;
           b.t+=dt;
           const u=Math.min(1,b.t/b.duration), u2=u*u, u3=u2*u;
-          if(quiet||u>=1){drum.phase=b.target;drum.brake=null;drum.speed=0;}
-          else{
+          if(quiet||u>=1){
+            drum.phase=b.target;drum.brake=null;drum.speed=0;
+            drum.registered=true;drum.seat=quiet?0:.19;
+          }else{
             // Cubic Hermite: continuous incoming phase and near-continuous
             // speed; closes exactly at the registered symbol with zero speed.
             drum.phase=wrap(b.from+b.distance*(3*u2-2*u3)+b.launch*(u3-2*u2+u));
@@ -777,14 +780,93 @@
       glass.fillStyle = '#c91c16'; glass.fill(index); glass.restore();
     }
 
+    // Printed sight-line optics. Blackout still shades the rotating drum, but
+    // once it has registered, a fixed light pipe keeps the centre line readable.
+    const blackout = surface(94,108), settledShade=blackout.createLinearGradient(0,0,0,108);
+    [[0,'#07080baf'],[.23,'#07080b8c'],[.36,'#07080b24'],[.41,'#07080b00'],
+      [.61,'#07080b00'],[.68,'#07080b32'],[.81,'#07080b9a'],[1,'#07080bc4']]
+      .forEach(([t,col])=>settledShade.addColorStop(t,col));
+    blackout.fillStyle=settledShade;blackout.fillRect(0,0,94,108);
+    const sightGlow=surface(94,108), light=sightGlow.createLinearGradient(0,0,0,108);
+    [[0,'#fff0c600'],[.30,'#fff0c600'],[.47,'#fff5cb30'],[.52,'#fff5cb38'],
+      [.64,'#fff0c600'],[1,'#fff0c600']].forEach(([t,col])=>light.addColorStop(t,col));
+    sightGlow.fillStyle=light;sightGlow.fillRect(0,0,94,108);
+
+    // The cabinet is a mechanical second stage. These four profiles move in
+    // different ways across a short stroke and never pass through the pay line.
+    // Their only inputs are the public beat and the brake's displayed state.
+    const cues={
+      normal:{color:'#88b4bb',body:'#273f48',stroke:'#a3c7c8',teeth:1},
+      red:{color:'#ec967c',body:'#783c33',stroke:'#ffceae',teeth:2},
+      gold:{color:'#e0bc7b',body:'#655034',stroke:'#ffe8b7',teeth:3},
+      crest:{color:'#e9c97e',body:'#695231',stroke:'#fff1c1',teeth:4}
+    };
+    const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
+    const mechanism=(x,i,cue,quiet)=>{
+      const m=cues[cue.tier];
+      if(!m)return;
+      const {registered,brake}=drums[i], register=registered&&!brake;
+      const still=quiet||cue.quiet||cue.motion==='still';
+      const elapsed=Math.max(0,cue.beatElapsed||0);
+      const run=still?1:smooth((elapsed-i*29)/205);
+      const impact=(cue.beat==='impact'||cue.beat==='settle')&&run>0;
+      const closing=cue.gimmick==='rail-coupler'||cue.gimmick==='crane-sweep'||cue.motion==='cross'
+        || cue.story==='bridge'||cue.story==='rival';
+      const gate=cue.gimmick==='counterweight'||cue.motion==='gate'||cue.story==='freight';
+      const pad=register&&cue.tier==='crest'?5.5:0;
+      const piston=register?1:impact?.76:run*.51;
+      c.save();c.translate(x,0);
+      c.beginPath();c.rect(0,0,94,126);c.clip();
+      // Far edge, thick section, and light-facing edge of the sliding assembly.
+      const plate=(left,y,w,h,tip=3)=>{
+        if(w<=1)return;
+        c.fillStyle='#100d10b0';c.fillRect(left,y+1.6,w,h+1);
+        c.fillStyle=m.body;c.beginPath();
+        c.moveTo(left,y);c.lineTo(left+w,y);c.lineTo(left+w-tip,y+h);c.lineTo(left+tip,y+h);c.closePath();c.fill();
+        c.fillStyle=m.stroke;c.fillRect(left+1,y+.55,Math.max(0,w-2),.48);
+        c.fillStyle=m.color;c.fillRect(left+tip,y+h-1,Math.max(0,w-2*tip),.65);
+      };
+      if(cue.tier==='normal'){
+        const total=19+run*32;
+        plate(47-total/2,1+run, total,3.4);
+        c.fillStyle=m.color;
+        c.fillRect(47-total/2+2,3+run,total-4,.8);
+      }else if(cue.tier==='red'||closing&&cue.tier!=='crest'&&!gate){
+        const jaw=10+run*(cue.tier==='gold'?28:23),dep=3.8+2.2*piston;
+        plate(0,1,jaw,dep);
+        plate(94-jaw,1,jaw,dep);
+        if(jaw>=25){
+          c.lineWidth=1;c.strokeStyle=m.color;
+          c.beginPath();c.moveTo(jaw-6,6);c.lineTo(47,9);c.lineTo(100-jaw,6);c.stroke();
+        }
+      }else{
+        const y=-4+(gate?8:9)*run;
+        plate(6,y,82,gate?6.5:7.6,5);
+        c.fillStyle='#151519e8';
+        c.fillRect(9,y+2,12,2);c.fillRect(73,y+2,12,2);
+        c.fillStyle=m.color;
+        for(let t=0;t<m.teeth;t++)c.fillRect(46-(m.teeth-1)*2.6+t*5.2,y+2,2,3);
+        if(cue.tier==='crest'){
+          // A latch is seated separately for each actually registered reel.
+          const rise=pad*(still?1:run);
+          plate(8,125-rise,78,7,4);
+          c.strokeStyle=m.stroke;c.lineWidth=.68;
+          c.beginPath();c.moveTo(42,124-rise);c.lineTo(47,121-rise);c.lineTo(52,124-rise);c.stroke();
+        }
+      }
+      c.restore();
+    };
+
     let lastFrame = '';
     const names = ['赤7','ベル','スイカ','チェリー','ブドウ','王冠','木槌'];
-    const draw = ({reelPos, spinning, blackoutStep, lit, rainbow, quiet, sparks, winFlash, dt}) => {
+    const draw = ({reelPos, spinning, blackoutStep, lit, rainbow, quiet, sparks, winFlash, dt, cue}) => {
       move(dt,reelPos,quiet);
       // The screen reader reports the visible state during mechanical braking.
       const labels=reelPos.map((pos,i)=>spinning[i]?'回転中':drums[i].brake?'制動中':names[pos]);
-      const key = [labels.join('、'), blackoutStep, lit, rainbow, quiet].join('/');
-      const active = !quiet && (drums.some(d=>d.turning||d.brake) || sparks.length || winFlash);
+      const key=[labels.join('、'),drums.map(d=>+d.registered).join(''),blackoutStep,
+        lit,rainbow,quiet,cue?.id,cue?.beat].join('/');
+      const active=!quiet&&(drums.some(d=>d.turning||d.brake||d.seat)||sparks.length||winFlash
+        ||cue&&!cue.quiet&&cue.motion!=='still');
       if (!active && lastFrame === key) return;
       const description = 'リール左から ' + labels.join('、') + '。回転中はタップで左から順に停止。';
       if (canvas.getAttribute('aria-label') !== description) canvas.setAttribute('aria-label', description);
@@ -804,15 +886,44 @@
             c.drawImage(strip, 0, (center + start) * scale, strip.width, height * scale, x, 9 + y, 94, 3);
           }
         }
-        if (i < blackoutStep) { c.fillStyle = '#000a'; c.fillRect(x, 9, 94, 108); }
+        if (i<blackoutStep) {
+          if(drums[i].registered)c.drawImage(blackout.canvas,x,9,94,108);
+          else{c.fillStyle='#000a';c.fillRect(x,9,94,108);}
+        }
+        if(drums[i].registered)c.drawImage(sightGlow.canvas,x,9,94,108);
       }
-      c.drawImage(glass.canvas, 0, 0, 330, 126);
-      for (let i = 0; i < 3; i++) {
-        const x = 38 + i * 104;
-        c.fillStyle = '#120d0c'; c.fillRect(x - 1, 4, 48, 4);
-        c.fillStyle = drums[i].brake ? '#e28538' : spinning[i] ? '#68e4ff'
-          : rainbow ? ['#ff7a54','#fce87a','#64edff'][i] : lit ? '#ffd34b' : '#75503a';
-        c.fillRect(x, 5, 46, 2);
+      c.drawImage(glass.canvas,0,0,330,126);
+      for(let i=0;i<3;i++){
+        const x=14+i*104, d=drums[i], braking=!!d.brake, resting=d.registered;
+        if(cue)mechanism(x,i,cue,quiet);
+        // Shapes and lettering carry the state even under a coloured signal.
+        if(spinning[i]||braking||resting){
+          const color=spinning[i]?'#83ddea':braking?'#ffd092':'#ffecb9';
+          const label=spinning[i]?'回転':braking?'制動':'停止';
+          c.fillStyle='#100f11e8';
+          c.beginPath();c.roundRect(x+22,10,50,10,3);c.fill();
+          c.strokeStyle=color;c.lineWidth=.55;c.stroke();
+          c.fillStyle=color;c.textAlign='center';c.font='800 7px sans-serif';
+          c.fillText(label,x+48,17.4);
+          c.save();c.translate(x+30,15);
+          if(braking){c.fillRect(-1.7,-1.5,1,3);c.fillRect(.5,-1.5,1,3);}
+          else if(resting)c.fillRect(-1.5,-1.5,3,3);
+          else{
+            c.beginPath();c.moveTo(-1.5,-2);c.lineTo(2,0);c.lineTo(-1.5,2);c.closePath();c.fill();
+          }
+          c.restore();
+        }
+        // Etched register ticks outside the picture, not a flash over the print.
+        if(resting){
+          const over=quiet?1:1+2*d.seat/.19;
+          c.strokeStyle='#fff0bd';c.lineWidth=.75;
+          c.beginPath();
+          c.moveTo(x+4,59);c.lineTo(x+4,63);c.lineTo(x+7+over,63);
+          c.moveTo(x+90,59);c.lineTo(x+90,63);c.lineTo(x+87-over,63);c.stroke();
+        }else if(!braking&&!spinning[i]&&(rainbow||lit)){
+          c.fillStyle=rainbow?['#ff7a54','#fce87a','#64edff'][i]:'#ffd34b';
+          c.fillRect(x+34,4,26,1.4);
+        }
       }
       if (!quiet) {
         for (const p of sparks) {
@@ -1094,7 +1205,8 @@
       copy.style.cssText='min-width:0;color:#fff4e8;font:700 clamp(10px,2.9vw,13px)/1.26 system-ui;overflow-wrap:anywhere;text-shadow:0 1px 2px #000';
       caption.append(tag,copy);
       const voiceApi=window.__JUN_REVEAL_VOICE || window.__JUN_CABINET_VOICE;
-      let player=null,showGeneration=0,voice=null,spokenCaption='',voiceTail=0,lastScene=null,voiceCue=0;
+      let player=null,showGeneration=0,voice=null,voiceTail=0,lastScene=null,voiceCue=0;
+      let spokenCaption='',spokenActor='',spokenVoice='';
       let stageWidth=330;
       const fitStage=()=>{
         const {clientWidth:w,clientHeight:h}=lcdCvs;
@@ -1108,7 +1220,7 @@
         player?.cancel?.();
         voiceCue++;
         voice?.stop?.();
-        spokenCaption='';voiceTail=0;lastScene=null;
+        spokenCaption=spokenActor=spokenVoice='';voiceTail=0;lastScene=null;
         hideCaption();
       };
       try {
@@ -1116,6 +1228,7 @@
         player=showApi?.createPlayer?.(event=>{
           if(event?.voice&&!document.hidden&&!quietSlot()){
             spokenCaption=voiceApi?.line?.(event.actor,event.voice)||'';
+            spokenActor=event.actor;spokenVoice=event.voice;
             const duration=voiceApi?.duration?.(event.actor,event.voice)||0;
             voiceTail=spokenCaption?duration+.18:0;
             const cue=++voiceCue;
@@ -1151,7 +1264,7 @@
         try {
           if(quiet&&(player.snapshot()?.quiet===false||voiceTail>0)){clearShow();return;}
           voiceTail=Math.max(0,voiceTail-dt);
-          if(!voiceTail)spokenCaption='';
+          if(!voiceTail)spokenCaption=spokenActor=spokenVoice='';
           player.tick(dt*1000);
           scene=player.snapshot();
           if(scene)lastScene=scene;
@@ -1171,9 +1284,13 @@
           tag.style.color=color;copy.style.color=color;caption.style.borderColor=color;
         }
         if(caption.dataset.beat!==scene.beat)caption.dataset.beat=scene.beat;
+        if(caption.dataset.story!==scene.story)caption.dataset.story=scene.story;
+        if(caption.dataset.stage!==scene.stage)caption.dataset.stage=scene.stage;
         if(caption.dataset.slotShow!==scene.id)caption.dataset.slotShow=scene.id;
         if(tag.textContent!==mark)tag.textContent=mark;
-        const text=spokenCaption||scene.text||scene.label||'';
+        const performer=window.__JUN_SHOW_CAST?.cast?.[spokenActor]?.name;
+        const heard=spokenCaption && performer ? performer+'｜'+spokenCaption : spokenCaption;
+        const text=heard||scene.text||scene.label||'';
         if(copy.textContent!==text)copy.textContent=text;
         caption.hidden=false;
         caption.style.display='flex';
@@ -1186,10 +1303,12 @@
             lc.scale(330/stageWidth,1);
             art.draw(lc,{x:0,y:0,w:stageWidth,h:98,actor:scene.actor,opponent:scene.opponent,
               tier,beat:scene.beat,progress:quiet?0:(scene.progress||0),story:scene.story,
-              reduced:quiet||scene.quiet,variant:'slot',motion:scene.motion,gimmick:scene.gimmick});
+              reduced:quiet||scene.quiet,variant:'slot',motion:scene.motion,gimmick:scene.gimmick,
+              beatElapsed:scene.beatElapsed,voice:spokenActor===scene.actor?spokenVoice:null});
           }catch(_){}
           finally{lc.restore();}
         }
+        return scene;
       };
       const onShowVisibility=()=>{if(document.hidden)clearShow();};
       if(player)document.addEventListener('visibilitychange',onShowVisibility);
@@ -1931,7 +2050,7 @@
           }
         }
 
-        renderShow(dt,quiet);
+        const cue=renderShow(dt,quiet);
         // --- 2. 3D CYLINDRICAL DRUM REELS + LED + BLACKOUT STEPS ---
         for (let i = 0; i < 3; i++) {
           if (spinning[i]) reelPos[i] = (reelPos[i] + (17.5 + i * 1.5) * dt) % SYMS.length;
@@ -1942,7 +2061,7 @@
         sparks = sparks.filter(p => p.life > 0);
 
         drums.draw({
-          reelPos, spinning, blackoutStep, quiet, sparks, winFlash, dt,
+          reelPos, spinning, blackoutStep, quiet, sparks, winFlash, dt, cue,
           lit: gogoLit || atLeft > 0 || winFlash > 0,
           rainbow: gogoRainbow || atLeft > 0
         });

@@ -38,6 +38,7 @@ const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
 const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
 const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
 const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
+const lifeCalendarJs = optionalSource('onomichi_calendar.js');
 const portDaysJs = fs.readFileSync(path.join(SRC, 'port_days.js'), 'utf8');
 const portUiJs = fs.readFileSync(path.join(SRC, 'onomichi_ui.js'), 'utf8');
 
@@ -410,7 +411,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${portDaysJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${portDaysJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));

@@ -16,7 +16,7 @@
     if (el('goParentsTrain')) return 'platform';
     if (el('railMessage')) return document.querySelector('.rail-room.at-station') ? 'arrival' : 'train';
     if (el('momDinnerBtn')) return 'family';
-    if (el('castLine')) return 'quay';
+    if (el('castLine') || el('fishCast')) return 'quay';
     const title = el('subViewTitle')?.textContent || '';
     if (/アパート|坂の上の自宅/.test(title)) return 'home';
     if (/ゲームセンター/.test(title)) return 'arcade';
@@ -55,6 +55,10 @@
     drop(p, n) {
       n(0, .04, 5400, .8);
       p(.002, .046, 880, 1720, .26);
+    },
+    thunder(p, n) {
+      n(0, 1.78, 106, .76); n(.31, 1.49, 71, .43);
+      p(.1, 1.6, 70, 38, .17, .20, .50);
     },
     stone(p, n) {
       n(0, .059, 1300, .65);
@@ -120,7 +124,7 @@
     const end = Math.max(...parts.map(p => p.at + p.duration));
     // Low-pitched horns and bells need fewer samples. Keep the high
     // frequencies of insects, stone and small metal contacts at 24 kHz.
-    const rate = ['ferry', 'pa', 'crossing', 'attract'].includes(id) ? 12000 : RATE;
+    const rate = ['ferry', 'pa', 'crossing', 'attract', 'thunder'].includes(id) ? 12000 : RATE;
     const buffer = ctx.createBuffer(1, Math.ceil(rate * end), rate);
     const pcm = buffer.getChannelData(0);
     for (const { at, duration, a, b, gain, rise, tail, noise } of parts) {
@@ -321,6 +325,8 @@
       const s = core.getSave(), slot = s.rpg?.timeSlot || 0;
       const calendar = window.__JUN_PORT?.calendar?.(s.day);
       const rain = calendar?.weather === '雨';
+      const weatherKey=core.mode==='free'?calendar?.weatherKey:null;
+      const rainLevel=weatherKey==='drizzle'?.48:weatherKey==='thunder'?1.24:1;
       const family = place === 'family';
       const flat = place === 'home' || place === 'wake';
       const outside = ['street', 'platform', 'arrival', 'quay', 'waterfront', 'title'].includes(place);
@@ -341,8 +347,12 @@
         const room = !outside;
         bed('air', room ? 174 : 314, room ? .025 : .036 + .01 * Math.sin(t * .52));
         if (rain) {
-          bed('rain', room ? 685 : 2230, room ? .036 : .064, .18);
-          if (due('drop', .15, .14, .52)) cue('drop', room ? .011 : .026, random() - .5, 0, .65 + random());
+          bed('rain', room ? 685 : 2230, (room ? .036 : .064)*rainLevel, .18);
+          if (due('drop', .15, .14, .52)) cue('drop', (room ? .011 : .026)*rainLevel, random() - .5, 0, .65 + random());
+          if(weatherKey==='thunder'&&due('thunder',6,12,14)) {
+            const mild=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || s.settings?.flashLevel==='mild';
+            cue('thunder',(room||mild)?.022:.053,-.28);
+          }
         } else if (slot >= 3 && calendar?.season !== '冬') {
           if (due('cricket', 1.4, .84, 2.9)) cue('cricket', room ? .002 : .009, random() - .5, 0, .92 + random() * .1);
         } else if (slot < 3) {

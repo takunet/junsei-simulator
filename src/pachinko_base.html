@@ -2316,6 +2316,7 @@
   const pachiReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let pachiShowPlayer=null, pachiShowFrame=null, pachiStoryVoice=null, pachiStoryNote='', pachiStoryKey='', pachiSpokenLine='';
   let pachiCastDisabled=false, pachiVisualDuration=0;
+  let pachiCutFrom=null, pachiVisualTail=null;
   const pachiShowInQuiet=()=>saveData.settings.flashLevel==='mild' || pachiReducedMotion?.matches===true;
 
   function stopPachiStoryVoice() {
@@ -2346,6 +2347,7 @@
     pachiShowPlayer?.cancel();
     stopPachiStoryVoice();
     pachiShowFrame=null;
+    pachiCutFrom=null; pachiVisualTail=null;
     pachiStoryNote='';
     pachiSpokenLine='';
     refreshPachiStoryCaption();
@@ -2381,6 +2383,7 @@
       }
       if (!pachiShowPlayer.play(endAt>scene.duration ? {...scene,duration:endAt} : scene)) return false;
       pachiVisualDuration=scene.duration;
+      pachiCutFrom=null; pachiVisualTail=null;
       stopPachiStoryVoice();
       pachiStoryNote=note;
       pachiSpokenLine='';
@@ -2391,14 +2394,28 @@
   }
 
   function stepPachiStory(rawDt) {
-    if (!pachiShowFrame) return;
-    if (document.visibilityState==='hidden' || (!pachiShowFrame.quiet && pachiShowInQuiet())) {
+    if (!pachiShowFrame && !pachiVisualTail) return;
+    if (document.visibilityState==='hidden' || (!pachiShowFrame?.quiet && pachiShowInQuiet())) {
       cancelPachiStory();
       return;
     }
+    if (!pachiShowFrame) {
+      pachiVisualTail.age+=rawDt*1000;
+      if (pachiVisualTail.age>=230) pachiVisualTail=null;
+      return;
+    }
+    const old=pachiShowFrame;
     pachiShowPlayer.tick(rawDt*1000);
     pachiShowFrame=pachiShowPlayer.snapshot();
-    if (pachiShowFrame) pachiShowFrame.progress=Math.min(1,pachiShowFrame.elapsed/pachiVisualDuration);
+    if (pachiShowFrame) {
+      pachiShowFrame.progress=Math.min(1,pachiShowFrame.elapsed/pachiVisualDuration);
+      if (pachiShowFrame.beat!==old.beat || pachiShowFrame.actor!==old.actor) pachiCutFrom=old;
+    } else {
+      // Fade only the display pixels. The voice, caption, story scheduler,
+      // live counters and new input have already left the scene as before.
+      if (!old.quiet && !pachiShowInQuiet()) pachiVisualTail={frame:old,age:0};
+      pachiCutFrom=null;
+    }
     refreshPachiStoryCaption();
   }
 
@@ -4951,8 +4968,10 @@
     if (chrome) {
       const tier = game.zone === 'god' || game.zone === 'hyper' ? 'gold' :
         game.zone === 'preread' || game.reelState === 'reach' || game.reelState === 'push' ? 'red' : 'normal';
+      const shot=pachiShowFrame ? pachiStoryShot(pachiShowFrame) : null;
       chrome.draw(ctx, {
-        style, mild,
+        style, mild:mild||pachiShowInQuiet(),
+        performance:shot && !shot.reduced ? {drive:shot.drive,recoil:shot.recoil,flare:shot.flare} : null,
         open: game.vwingOpen, height: game.vwingDropY,
         targetOpen: game.vwingTargetOpen, targetY: game.vwingTargetY,
         tier,
@@ -5264,68 +5283,150 @@
   }
 
   const pachiStoryTone={normal:'#a1e0f2',red:'#ff7e67',gold:'#ffde8a',crest:'#fff1bc'};
-  function drawPachiStoryCast(a) {
-    const w=LCD.w-10, h=90, x=LCD.x+5, y=LCD.y+24;
-    const shade=pachiStoryTone[a.tier];
+  const shotClamp=n=>Math.min(1,Math.max(0,n));
+  const shotEase=(lo,hi,n)=>{ const x=shotClamp((n-lo)/(hi-lo)); return x*x*(3-2*x); };
+  function pachiStoryShot(a) {
     const reduced=a.quiet || pachiShowInQuiet();
-    const p=reduced?1:Math.min(1,a.beatElapsed/260);
-    const slide=(1-p)*(1-p);
-    ctx.save();
-    ctx.translate(x,y);
-    ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
-    ctx.fillStyle='#071426'; ctx.fillRect(0,0,w,h);
+    const ms=a.beatElapsed || 0, t=a.elapsed || 0;
+    const cut=a.beat==='intro'?'entrance':a.beat==='story'?'track':
+      a.beat==='impact'||a.motion==='crest'||a.motion==='brake'?'impact':'rest';
+    const close=['gold','crest'].includes(a.tier);
+    if (reduced) return {reduced:true, age:0, cut, close, scale:1, x:0, y:0, roll:0, pulse:0, drive:0, recoil:0, flare:0};
+    const sign=a.story==='rival'||a.story==='freight'?-1:1;
+    const slip=Math.sin(t*.0062)*.7;
+    const entry=1-shotEase(0,230,ms);
+    const tImpact=Math.max(0,ms-86);
+    const carry=shotEase(0,84,ms)*(1-shotEase(124,460,ms));
+    const recoil=ms>86 ? Math.sin(tImpact*.028)*Math.exp(-tImpact/95) : 0;
+    const anticipation=shotEase(0,79,ms)*(1-shotEase(79,120,ms));
+    const lead=cut==='track' ? shotEase(0,260,ms) : 0;
+    const opening=cut==='entrance' ? entry : 0;
+    const kick=cut==='impact' ? recoil : 0;
+    const drive=cut==='impact' ? .5*anticipation+.70*carry :
+      cut==='track' && a.gimmick ? .29+(1-shotEase(50,350,ms))*.32 :
+      cut==='entrance' && close ? .63*entry : 0;
+    return {
+      reduced:false, age:ms, cut, close,
+      scale:1+(cut==='track'?.026+.075*lead:cut==='impact'?.075+.08*carry:opening*.092),
+      x:sign*(-10*opening+6.4*lead-3*kick)+slip, y:3.5*opening+6*kick-2.2*lead,
+      roll:sign*(.023*opening-.015*lead+.026*kick),
+      pulse:cut==='impact'?carry:0, drive, recoil:kick,
+      flare:cut==='impact'?(1-shotEase(112,370,ms))*shotEase(69,111,ms):0
+    };
+  }
+
+  // Reusable film surfaces keep the tilt, lens transition and opacity local to
+  // the LCD. The digits, hold counter, title and all controls stay still.
+  const pachiStoryW=LCD.w-10, pachiStoryH=90;
+  const pachiFilmFrames=[];
+  let pachiFilmKey='';
+  function pachiFilm(index) {
+    if (!pachiFilmFrames[index]) {
+      const canvas=document.createElement('canvas');
+      const factor=2;
+      canvas.width=pachiStoryW*factor; canvas.height=pachiStoryH*factor;
+      const c=canvas.getContext('2d');
+      c.setTransform(factor,0,0,factor,0,0);
+      pachiFilmFrames[index]=[canvas,c];
+    }
+    return pachiFilmFrames[index];
+  }
+
+  function paintPachiFilm(c, a, motion) {
+    const w=pachiStoryW,h=pachiStoryH,shade=pachiStoryTone[a.tier] || pachiStoryTone.normal;
+    c.fillStyle='#071426'; c.fillRect(0,0,w,h);
+    c.save();
+    c.translate(w*.5+motion.x,h*.5+motion.y);
+    c.rotate(motion.roll);
+    // Fixed 4% camera margin under motion so even the longest slide has no
+    // black columns. Quiet mode uses the original full, still composition.
+    const z=motion.reduced ? 1 : motion.scale+.056;
+    c.scale(z,z);c.translate(-w*.5,-h*.5);
     const cast=window.__JUN_SHOW_CAST;
     let painted=false;
     if (!pachiCastDisabled && cast?.draw) {
-      ctx.save();
+      c.save();
       try {
-        painted=cast.draw(ctx,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,tier:a.tier,beat:a.beat,
-          progress:reduced?1:a.progress,story:a.story,reduced,variant:'pachinko',motion:a.motion})!==false;
+        painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,tier:a.tier,beat:a.beat,
+          progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
+          motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice})!==false;
       } catch (_) { pachiCastDisabled=true; }
-      finally { ctx.restore(); }
+      finally { c.restore(); }
     }
     if (!painted) {
-      // Geometric backplates are available even before the local portraits
-      // decode. The opposing halves and the actual actors remain labelled.
-      const light=ctx.createLinearGradient(0,0,w,h);
-      light.addColorStop(0,'#182739'); light.addColorStop(.46,'#0b1827'); light.addColorStop(1,'#29303d');
-      ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
-      ctx.fillStyle='#233c52';
-      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(w*.62,0);ctx.lineTo(w*.38,h);ctx.lineTo(0,h);ctx.fill();
+      const light=c.createLinearGradient(0,0,w,h);
+      light.addColorStop(0,'#243747'); light.addColorStop(.54,'#0b1827'); light.addColorStop(1,'#37414b');
+      c.fillStyle=light;c.fillRect(-18,-8,w+36,h+16);
+      for(let i=0;i<8;i++){
+        c.fillStyle=i%2?'#334e5a':'#2b4856';
+        c.fillRect(8+i*34,-8-(i%3)*4,4,h+16);
+      }
+      const rim=Math.max(4,h*.13);
+      c.lineWidth=2;c.strokeStyle=shade+'72';
+      c.strokeRect(18,rim,w-36,h-rim*2);
+      c.fillStyle='#f0e8d8';c.font='800 12px sans-serif';c.textBaseline='middle';c.textAlign='center';
+      c.fillText(a.title,w*.50,h*.49,w-34);
     }
-    ctx.strokeStyle=shade; ctx.fillStyle=shade;
-    if (a.tier==='normal') {
-      // One quiet, narrow indicator, not a wall of flashes for minor cues.
-      ctx.lineWidth=1.1;ctx.beginPath();ctx.arc(18,14,5+4*(1-slide),0,Math.PI*2);ctx.stroke();
-    } else if (a.tier==='red') {
-      // Opposing chevrons converge; the alternating beats change speaker.
-      ctx.lineWidth=3;
-      for (const side of [-1,1]) {
-        ctx.save();ctx.translate(w*.5+side*(64+31*slide),0);ctx.scale(side,1);
-        ctx.beginPath();ctx.moveTo(29,5);ctx.lineTo(9,25);ctx.lineTo(29,45);ctx.stroke();
-        ctx.restore();
+    c.restore();
+
+    // Practical lights skim the tabletop and glass, never wash out faces or
+    // introduce a whole-panel flash. The same frame drives the physical rim.
+    if (!motion.reduced) {
+      if (motion.flare>.003) {
+        const x=w*.54+motion.recoil*9,y=h*.74;
+        const radius=20+32*shotEase(86,310,motion.age);
+        const halo=c.createRadialGradient(x,y,2,x,y,radius);
+        halo.addColorStop(0,shade+Math.round(motion.flare*95).toString(16).padStart(2,'0'));
+        halo.addColorStop(.48,shade+'22');halo.addColorStop(1,shade+'00');
+        c.fillStyle=halo;c.fillRect(x-radius,y-radius,radius*2,radius*2);
+        c.lineCap='round';c.lineWidth=1;
+        for(let i=0;i<(motion.close?11:6);i++) {
+          const f=i*2.40, k=shotEase(87,333,motion.age);
+          const x0=x+Math.cos(f)*(4+k*(18+i*2)),y0=y+Math.sin(f)*k*(16+i*.6);
+          c.beginPath();c.moveTo(x0,y0);c.lineTo(x0+Math.cos(f)*(2+5*motion.flare),y0+Math.sin(f)*3);
+          c.strokeStyle=shade+Math.round(motion.flare*(i%3===0?192:106)).toString(16).padStart(2,'0');c.stroke();
+        }
       }
-    } else if (a.tier==='gold') {
-      // Segmented aperture and visible preparation teeth are unique to gold.
-      ctx.save(); ctx.translate(w*.5,25);
-      ctx.rotate((1-slide)*.38);
-      ctx.lineWidth=a.gimmick?3:1.5;
-      for (let i=0;i<6;i++) {
-        ctx.rotate(Math.PI/3);
-        ctx.beginPath();ctx.arc(0,0,18+slide*10,.10,.78);ctx.stroke();
+      if(motion.close) {
+        // A pair of metal drive plates gets out of the actor's way. Unlike a
+        // screen cut, it remains visible for the whole measured lift.
+        const travel=motion.cut==='entrance'
+          ? 16*(1-shotEase(0,205,motion.age))
+          : 3.5*motion.pulse;
+        const jamb=c.createLinearGradient(0,0,0,h);
+        jamb.addColorStop(0,'#adbfc3');jamb.addColorStop(.20,'#152936');
+        jamb.addColorStop(.74,'#132333');jamb.addColorStop(1,'#59747c');
+        for(const side of [-1,1]){
+          c.save();c.translate(side<0?0:w,0);c.scale(-side,1);
+          c.beginPath();c.moveTo(0,0);c.lineTo(9+travel,0);c.lineTo(4+travel*.7,h*.45);
+          c.lineTo(7+travel,h);c.lineTo(0,h);c.closePath();
+          c.fillStyle=jamb;c.fill();c.strokeStyle=shade+'65';c.lineWidth=1;c.stroke();c.restore();
+        }
       }
-      ctx.restore();
-    } else {
-      // The hexagonal lock only closes after the existing win is committed.
-      ctx.save(); ctx.translate(w*.5,24);
-      ctx.lineWidth=2.3;ctx.beginPath();
-      for (let i=0;i<6;i++) {
-        const angle=i*Math.PI/3, r=17+slide*10;
-        ctx.lineTo(r*Math.sin(angle),r*Math.cos(angle));
+    }
+    const foot=c.createLinearGradient(0,h-13,0,h);
+    foot.addColorStop(0,'#09132100');foot.addColorStop(1,'#091321cd');
+    c.fillStyle=foot;c.fillRect(0,h-13,w,13);
+    c.fillStyle=shade+(motion.close?'bc':'84');c.fillRect(1,h-2,w-2,.7);
+  }
+
+  function drawPachiStoryCast(a, opacity=1, tail=false) {
+    const w=pachiStoryW,h=pachiStoryH,x=LCD.x+5,y=LCD.y+24,motion=pachiStoryShot(a);
+    const [film,fc]=pachiFilm(0);
+    paintPachiFilm(fc,a,motion);
+    ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+    ctx.globalAlpha=opacity;ctx.drawImage(film,0,0,w,h);
+    // Relay the previous shot for a very brief match-cut instead of jumping
+    // to a new camera crop when the next actor starts speaking.
+    if (!tail&&!motion.reduced&&pachiCutFrom&&a.beatElapsed<118) {
+      const key=a.id+':'+a.beat+':'+a.actor;
+      const [old,oc]=pachiFilm(1);
+      if (pachiFilmKey!==key) {
+        paintPachiFilm(oc,pachiCutFrom,pachiStoryShot(pachiCutFrom));pachiFilmKey=key;
       }
-      ctx.closePath();ctx.stroke();
-      ctx.fillRect(-9,-2,18,4);
-      ctx.restore();
+      const carry=1-shotEase(0,118,a.beatElapsed);
+      ctx.globalAlpha=opacity*carry;
+      ctx.drawImage(old,(1-carry)*(motion.cut==='impact'?-3:3),0,w,h);
     }
     ctx.restore();
   }
@@ -5487,6 +5588,11 @@
       ctx.textBaseline = 'alphabetic';
     }
 
+    if (!showFrame && pachiVisualTail) {
+      const {frame,age}=pachiVisualTail;
+      const lastFrame={...frame,beatElapsed:frame.beatElapsed+age,elapsed:frame.elapsed+age};
+      drawPachiStoryCast(lastFrame,1-shotEase(12,230,age),true);
+    }
     if (!showFrame) drawOpeningCutin(t);
     if (game.reelState === 'spinning' && game.reelDuration >= 10) {
       const progress = Math.min(1, game.reelTimer / game.reelDuration);

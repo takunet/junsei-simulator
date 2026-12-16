@@ -585,9 +585,15 @@
       for(const el of [b,c]) listen(el,'click',()=>choose(spot));
       return {spot,button:b,alternate:c};
     });
+    let skyDay=-1,sky=null;
+    function readSky(s){
+      if(skyDay!==s.day){skyDay=s.day;sky=window.__JUN_PORT?.calendar(s.day)||null;}
+      return sky;
+    }
     function display(){
       const stateSave=scene();
-      const wet=window.__JUN_PORT?.calendar(stateSave.day).weather;
+      const sky=readSky(stateSave);
+      const wet=sky?.weatherLabel||sky?.weather;
       const list=['朝','昼','夕方','夜','深夜'];
       $('.apt-date').textContent='DAY '+stateSave.day+'　'+(list[stateSave.rpg.timeSlot]||list[0])+(wet?' ・ '+wet:'');
       const p=state.picked;
@@ -734,7 +740,8 @@
       return walking;
     }
     function draw(t){
-      const s=scene(),slot=s.rpg.timeSlot,rain=window.__JUN_PORT?.calendar(s.day).weather==='雨',lamp=state.lamp??slot>2;
+      const s=scene(),slot=s.rpg.timeSlot,sky=readSky(s),rain=sky?.weather==='雨',lamp=state.lamp??slot>2;
+      const wx=window.__JUN_CORE?.mode==='free'?sky?.weatherKey:null;
       const chill=useFast.matches || s.settings?.flashLevel==='mild';
       const aspect=w/h;
       const focus=[-.08,.56,.72], yaw=state.yaw, pitch=state.pitch;
@@ -766,8 +773,9 @@
         const x=fx-.43-j*.081,z=fz+sin(j*.83)*.16;
         box(buff,x,-.668,z,.117,.012,.014,color('a8c1b5'),.21);
       }
-      if(rain)for(let j=0;j<28;j++){
-        const x= -1.15+(j*43%233)/100,y=.33+((j*.431-time*.68+2500)%1.65);
+      const drops=wx==='drizzle'?10:wx==='thunder'?36:28;
+      if(rain)for(let j=0;j<drops;j++){
+        const x= -1.15+(j*43%233)/100,y=.33+((j*.431-time*(wx==='drizzle'?.39:.68)+2500)%1.65);
         rod(buff,[x,y,-2.036],[x-.026,y-.101,-2.036],.0025,color('9ebcbd'),3,.28);
       }
       furniture(buff,s,lamp);

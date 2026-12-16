@@ -2803,3 +2803,31 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 }
 .ds-mini-card.paired { opacity: 1; border-color: #facc15; box-shadow: inset 0 0 0 2.5px #fff, 0 0 12px rgba(250,204,21,0.75); transform: translateY(-2px); }
 .ds-vs { text-align: center; font-size: 13.5px; font-weight: 900; color: #fff7cc; text-shadow: 0 2px 6px rgba(0,0,0,0.7); }
+
+/* One short light pass at the first wake-up of the new day. The existing
+   Continue button is usable from the first frame; nothing blocks input. */
+.shore-morning-window{
+  --morning-sky:#77a9bc;--morning-haze:#edc8ac;--morning-hill:#435b58;
+  position:relative;color:#f9f7ed;isolation:isolate;overflow:hidden;min-height:53px;
+  display:flex;align-items:flex-end;justify-content:flex-start;margin:9px 0 12px;
+  border:1px solid #c2a68278;border-radius:7px;
+  background:linear-gradient(172deg,var(--morning-sky) 0%,var(--morning-haze) 58%,#496372 60%,#314450 100%)
+}
+.shore-morning-window[data-season="夏"]{--morning-sky:#5594bc;--morning-haze:#c7d6be;--morning-hill:#364e43}
+.shore-morning-window[data-season="秋"]{--morning-sky:#8ba3b7;--morning-haze:#eabe90;--morning-hill:#61544a}
+.shore-morning-window[data-season="冬"]{--morning-sky:#95aebb;--morning-haze:#d3d8d1;--morning-hill:#465862}
+.shore-morning-window[data-weather="fog"]{--morning-sky:#a1afb3;--morning-haze:#cdd2cf;--morning-hill:#7b8b8b}
+.shore-morning-window:is([data-weather="drizzle"],[data-weather="rain"],[data-weather="thunder"]){--morning-sky:#647d8b;--morning-haze:#a3b2af;--morning-hill:#43535b}
+.shore-morning-window::before{
+  content:"";position:absolute;inset:0;z-index:-1;background:var(--morning-hill);
+  clip-path:polygon(0 58%,9% 44%,18% 49%,34% 28%,45% 33%,58% 50%,72% 39%,90% 20%,100% 36%,100% 72%,0 70%)
+}
+.shore-morning-window i{
+  position:absolute;inset:0;z-index:-1;
+  background:linear-gradient(100deg,transparent 12%,#ffe6b842 37%,#fff4ce84 52%,transparent 76%);
+  transform:translateX(49%);animation:shore-morning-light 570ms cubic-bezier(.2,.58,.38,1) both
+}
+.shore-morning-date{font-weight:750;font-size:.81rem;letter-spacing:.032em;background:#112333dd;padding:4px 9px;text-shadow:0 1px #0f1f27}
+@keyframes shore-morning-light{from{transform:translateX(-47%);opacity:.35}to{transform:translateX(49%);opacity:.80}}
+.shore-morning-window[data-still="1"] i{animation:none}
+@media(prefers-reduced-motion:reduce){.shore-morning-window i{animation:none}}
