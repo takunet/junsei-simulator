@@ -1,0 +1,42 @@
+/* Styles are confined to the Free Life mailbox and its threads. */
+#rpgSubView .port-letter-launch {
+  flex-direction:row;align-items:center;justify-content:space-between;
+  border-color:#96bcb77a;background:#10363a;padding-bottom:12px;
+}
+#rpgSubView .port-letter-launch b,
+#rpgSubView .port-letter-launch small,
+#rpgSubView .port-letter-inbox small,
+#rpgSubView .port-letter-thread small {display:block}
+#rpgSubView .port-letter-launch small,
+#rpgSubView .port-letter-inbox small,
+#rpgSubView .port-letter-thread small {color:#bad6d5;font-size:12px}
+#rpgSubView .port-letter-list {display:grid;gap:6px}
+#rpgSubView .port-letter-list button,
+#rpgSubView .port-letter-thread header {display:flex;align-items:center;text-align:left;gap:11px}
+#rpgSubView .port-letter-list button {padding-block:8px}
+#rpgSubView .port-letter-list [data-letter-phase=new],
+#rpgSubView .port-letter-list [data-letter-phase=follow] {
+  border-color:#f1d7a992;background:linear-gradient(120deg,#264b4c,#333443)
+}
+#rpgSubView .port-letter-sender {
+  display:grid;place-items:center;width:36px;height:36px;flex:none;border-radius:11px;
+  border:1px solid var(--letter-color);color:var(--letter-color);background:#172d35;font-weight:800;font-size:15px
+}
+#rpgSubView .port-letter-thread small {margin-bottom:3px}
+#rpgSubView .port-letter-thread .port-letter-bubble {
+  padding:9px 11px;border-radius:12px 14px 14px 4px;background:#20434a;color:#e8f1ed;
+  max-width:92%;align-self:flex-start;overflow-wrap:anywhere
+}
+#rpgSubView .port-letter-thread .port-letter-mine {
+  align-self:flex-end;border-radius:14px 12px 4px 14px;background:#a8d9c8;color:#14322f
+}
+#rpgSubView .port-letter-mine small {color:#2d5350}
+#rpgSubView .port-letter-plan {
+  padding:9px 11px;border:1px solid #e1c89f55;border-radius:10px;background:#263639
+}
+#rpgSubView .port-letter-plan b {color:#edcf9f;font-size:14px}
+#rpgSubView .port-letter-actions {display:grid;gap:5px}
+#rpgSubView .port-letter-actions>button {text-align:left}
+@media (min-width:620px) {
+  #rpgSubView .port-letter-actions {grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+}
