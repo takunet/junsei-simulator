@@ -1,0 +1,42 @@
+name: Compare Junsei apartment exterior stairs in WebGL
+on:
+  push:
+    branches: [dot/junsei-apartment-stair-visual-20261216]
+    paths: [.dot-apartment-stair-visual]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify both exact offline game bundles
+        run: |
+          set -euo pipefail
+          echo "03eb6c707cc0605ceef7e2342692a373629ccae97c983f4addc9eeef0098cb6a  index.html" | sha256sum --check -
+          cp index.html "$RUNNER_TEMP/stair-before.html"
+          echo "6ae75d087b99485cbfaf967847b56a38380a2ce04123c99a09a79254d9bc60dc  .dot-apartment-stair-visual" | sha256sum --check -
+          git apply --check .dot-apartment-stair-visual
+          git apply .dot-apartment-stair-visual
+          node src/build.js
+          node scripts/verify.js
+          node scripts/town-render-quality.cjs
+          echo "0a57ae9eb11a8b9c0706944fe62a1f79b5a3d0dd4ff1513e06591d7d55548ab6  index.html" | sha256sum --check -
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Capture exterior geometry and check ordinary entrance
+        run: |
+          node scripts/dot-exterior-stair-capture.cjs --base "$RUNNER_TEMP/stair-before.html" --base-sha256 03eb6c707cc0605ceef7e2342692a373629ccae97c983f4addc9eeef0098cb6a --candidate index.html --candidate-sha256 0a57ae9eb11a8b9c0706944fe62a1f79b5a3d0dd4ff1513e06591d7d55548ab6 --output "$RUNNER_TEMP/apartment-exterior"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-apartment-exterior-stair
+          path: ${{ runner.temp }}/apartment-exterior/
+          if-no-files-found: warn
+          retention-days: 14
