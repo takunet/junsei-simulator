@@ -1082,9 +1082,11 @@
       const bounds = limits[key] || (negativeFields.includes(key)
         ? [-1000000000000, 1000000000000]
         : [0, 1000000000000]);
+      // A legacy save without a timestamp is older than a current autosave.
+      // Using the current clock here would let the old copy win every reload.
       normalized[key] = clampSaveNumber(
         parsed[key],
-        def[key],
+        key === 'lastSavedAt' ? 0 : def[key],
         bounds[0],
         bounds[1],
         Number.isInteger(def[key])

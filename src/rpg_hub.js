@@ -135,6 +135,7 @@
     if (typeof s.rpg.mirrorTrainDay !== 'number') s.rpg.mirrorTrainDay = 0;
     if (typeof s.rpg.mirrorTrainCount !== 'number') s.rpg.mirrorTrainCount = 0;
     if (!s.rpg.debtMilestones) s.rpg.debtMilestones = {};
+    if (!Array.isArray(s.rpg.diary)) s.rpg.diary = [];
     if (typeof s.junDebt !== 'number') s.junDebt = INITIAL_DEBT;
     return s.rpg;
   }
@@ -1574,6 +1575,38 @@
     return r.onomichi;
   }
 
+  function openShoreFishing() {
+    let session;
+    openSubView('尾道駅前 ｜ 岸壁釣り', (body, refresh) => {
+      const save=core.getSave(), rpg=ensureRpgState(save), life=shoreLife(rpg);
+      const slot=rpg.timeSlot, day=save.day;
+      const fresh=()=>core.getSave()===save&&save.day===day&&rpg.timeSlot===slot;
+      const host=document.createElement('section');
+      body.append(host);
+      session=window.__JUN_SHORE_UI.mount(host,{
+        core,slot,weather:window.__JUN_PORT?.calendar(day).weather||'晴れ',
+        timeLabel:TIME_SLOTS[slot].label,fishNames:shoreFish,
+        canCast:()=>fresh()&&life.basket.length<6,
+        onBack:openQuay,onAgain:openShoreFishing,
+        onFinish(outcome,message){
+          if(!outcome.started||!fresh())return '釣行をやり直してください。魚かごと時間は変更されませんでした。';
+          const id=outcome.fishId;
+          if(outcome.phase==='landed'&&Number.isInteger(id)&&shoreFish[id]){
+            if(life.basket.length<6){
+              life.basket.push(id);
+              if(!life.album.includes(id))life.album.push(id);
+              message=shoreFish[id]+'をタモ網で取り込み、魚かごに入れました。';
+            }else message='魚かごが満杯だったため、魚は海に戻しました。';
+          }
+          addDiary('尾道水道で岸壁釣り。'+message);
+          advanceTimeSlot(1);
+          refresh();
+          return message+'　魚かご '+life.basket.length+'/6';
+        }
+      });
+    },()=>session?.dispose());
+  }
+
   function openQuay() {
     let frame = 0, live = true;
     openSubView('尾道駅前 ｜ 海岸通り', (body, refresh) => {
@@ -1581,6 +1614,7 @@
       const render = (message = '') => {
         if (!live) return;
         const slot = r.timeSlot, fish = shoreFish[slot], n = life.visits;
+        const quickOpen=body.querySelector('#quayQuick')?.open;
         body.innerHTML = `
           <div class="om-view om-sea om-${slot}">
             <i class="om-float" hidden aria-hidden="true"></i>
@@ -1591,13 +1625,18 @@
           <section class="om-panel">
             <button class="mg-btn dark" id="stationRail">山陽本線　岡山行き　／　実家に帰る →</button>
           </section>
-          <section class="om-panel">
-            <b>防波堤の一本釣り</b>
+          <section class="shore-quay-card">
+            <h3>岸壁で竿を出す</h3>
+            <p>座った目線で潮を見て、仕掛け選びからタモ網での取り込みまで。</p>
+            <button class="mg-btn cyan" type="button" id="quayFishing">岸壁に腰掛けて釣る</button>
+          </section>
+          <details class="om-panel shore-quay-old" id="quayQuick" ${quickOpen?'open':''}>
+            <summary>簡易釣り（従来の操作）</summary>
             <p id="shoreNote" role="status">${message || '針を落とし、白い目印が水色の帯に入ったら引こう。中央の金色でマダイ。'}</p>
             <div class="om-track"><i></i><em id="shoreLine"></em></div>
             <button class="mg-btn cyan" id="castLine">竿を出す　·　約4時間</button>
             <p>魚かご ${life.basket.length}/6　·　釣った魚は自宅で料理できます。</p>
-          </section>
+          </details>
           <section class="om-panel">
             <b>三毛猫のミカン　${'♥'.repeat(Math.min(5,n))}${'♡'.repeat(Math.max(0,5-n))}</b>
             <p>${n>=5?'足元にすり寄って、帰り道を一緒に歩きたがっている。':n>=2?'ベンチに座ると、膝の上で丸くなった。':n?'今日は少し近くまで来てくれた。':'渡船乗り場の日陰から、じっとこちらを見ている。'}</p>
@@ -1606,6 +1645,7 @@
           <section class="om-panel"><b>尾道の釣り手帳　${life.album.length}/6</b>
           <div class="om-book">${shoreFish.map((name,i)=>`<span class="${life.album.includes(i)?'caught':''}">${life.album.includes(i)?name:'？'}<small>${i===5?'金色':TIME_SLOTS[i].label}</small></span>`).join('')}</div></section>`;
         body.querySelector('#stationRail').onclick=openParentsView;
+        body.querySelector('#quayFishing').onclick=openShoreFishing;
         const btn=body.querySelector('#castLine'), line=body.querySelector('#shoreLine'), note=body.querySelector('#shoreNote');
         let start=null, pos=0;
         const move=now=>{
