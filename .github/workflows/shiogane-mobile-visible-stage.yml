@@ -1,0 +1,59 @@
+name: Prepare the reproducible Shiogane mobile layout branch
+on:
+  push:
+    branches: [codex/shiogane-mobile-visible-controls-stage]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_SHA: 4898695245aea5bc54598ae232e8914e367fc64a
+      OUTPUT_REF: refs/heads/codex/shiogane-mobile-visible-controls
+      EXPECTED_CSS: 6eccfb2b157bf5050df787f862a238bc686fada8
+      EXPECTED_SOURCE: f0a1ced1c89471d5c571d09f02ec7b11f73f2744
+      EXPECTED_TEST: 6ae16271e9beb40d8255b5198f3ad02c53712d33
+      EXPECTED_HTML: c269e28e9aa9c6fdaadaad4565c37b86aaf47a9f
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Rebuild and verify the portable game
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/shiogane-mobile-visible-controls-stage
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          test "$(git hash-object src/onomichi_shiogane_trial.css)" = "$EXPECTED_CSS"
+          test "$(git hash-object src/onomichi_shiogane_trial.js)" = "$EXPECTED_SOURCE"
+          test "$(git hash-object scripts/shiogane-trial-browser.cjs)" = "$EXPECTED_TEST"
+          node src/build.js
+          node scripts/verify.js
+          node --check scripts/shiogane-trial-browser.cjs
+          cmp index.html junsei-simulator.html
+      - name: Prepare the isolated review commit without the staging workflow
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- .github/workflows/shiogane-mobile-visible-stage.yml
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          expected=$(printf '%s\n' index.html junsei-simulator.html scripts/shiogane-trial-browser.cjs src/onomichi_shiogane_trial.css src/onomichi_shiogane_trial.js)
+          actual=$(git diff --name-only "$BASE_SHA" "$tree")
+          test "$actual" = "$expected"
+          test "$(git rev-parse "$tree:index.html")" = "$EXPECTED_HTML"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$EXPECTED_HTML"
+          if git ls-remote --exit-code origin "$OUTPUT_REF"; then
+            echo 'Review branch already exists; refuse to replace it.'
+            exit 1
+          else
+            test "$?" = 2
+          fi
+          commit=$(printf '%s\n' 'Keep Shiogane trial controls visible with the full cabinet on mobile' | git commit-tree "$tree" -p "$BASE_SHA")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SHIOGANE_MOBILE_REVIEW_READY commit=$commit portable_blob=$EXPECTED_HTML"
