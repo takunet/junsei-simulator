@@ -431,3 +431,14 @@ jobs:
           path: ${{ runner.temp }}/shiogane-trial-evidence
           retention-days: 14
           if-no-files-found: warn
+
+  shiogane-second-tower:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build both awarded towers during a regular 72-medal visit
+        run: node scripts/shiogane-second-tower.cjs
