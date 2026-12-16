@@ -35,6 +35,37 @@
     { sky: [0.04, 0.03, 0.12], fog: [0.05, 0.04, 0.14], sun: [0.36, 0.44, 0.80], dir: [0.32, 0.88, 0.35], amb: 0.37, neon: 0.92 }  // 深夜
   ];
 
+  // Offline look-up only: one update when the day or light slot changes.
+  // Storm darkens damp surfaces; mist pulls the distance plane in without
+  // painting rain where there is none. Legacy story lighting stays intact.
+  const TOWN_WX = {
+    clear:   {storm:0,    drops:0,  mist:0,    shade:0},
+    cloudy:  {storm:.49, drops:0,  mist:.08,  shade:.24},
+    drizzle: {storm:.68, drops:25, mist:.145, shade:.31},
+    rain:    {storm:1,   drops:52, mist:.34,  shade:.48},
+    thunder: {storm:1,   drops:60, mist:.42,  shade:.62},
+    fog:     {storm:.29, drops:0,  mist:.78,  shade:.34}
+  };
+  const SEASON_AIR = {
+    春:[.51,.66,.75],夏:[.47,.65,.68],秋:[.65,.59,.47],冬:[.59,.69,.76]
+  };
+  const AUTUMN_LEAVES=[[.89,.52,.16],[.69,.27,.12],[.86,.65,.23]];
+  const RAIN_INK=[.64,.75,.89];
+  function townLight(slot, season, weatherKey, newCalendar) {
+    const base=SKY_THEMES[slot], wx=TOWN_WX[weatherKey] || TOWN_WX.clear;
+    if(!newCalendar)return {sky:base.sky,sun:base.sun,amb:base.amb,
+      fog:wx.storm ? base.fog.map((v,i)=>v*(1-wx.storm*.5)+[.28,.32,.34][i]*wx.storm*base.amb) : base.fog};
+    const skyMix=slot<3?wx.shade:wx.shade*.22, air=SEASON_AIR[season]||SEASON_AIR.春;
+    const tint=wx.mist>.6?[.65,.74,.75]:weatherKey==='thunder'?[.29,.36,.45]:[.45,.55,.61];
+    const cold=season==='冬'&&slot<3;
+    const chroma=slot<3?.072+wx.mist*.1:.016+wx.mist*.024;
+    function grade(rgb, n) {
+      return rgb.map((v,i)=>(v*(1-chroma)+air[i]*chroma)*(1-n)+tint[i]*n);
+    }
+    return {sky:grade(base.sky,skyMix),fog:grade(base.fog,Math.min(.85,skyMix+wx.mist*.46)),
+      sun:base.sun.map((v,i)=>v*(1-skyMix*.42)+(i===2&&cold?.045:0)),amb:base.amb*(1-skyMix*.25)};
+  }
+
   // 4x4 Matrix Math
   function mat4Persp(fovRad, aspect, near, far) {
     const f = 1 / Math.tan(fovRad / 2), nf = 1 / (near - far);
@@ -1560,7 +1591,7 @@
       time: 0,
       timeSlot: 0,
       sceneryTime: 0, trainX: -28,
-      season: '春', weather: '晴れ', subdued: false,
+      season: '春', weather: '晴れ', weatherKey:'clear', yearlyClimate:false, light:null, subdued: false,
       junX: -4.6,
       junZ: 4.0,
       targetX: -4.6,
@@ -1595,7 +1626,8 @@
 
     function syncCalendar(save) {
       const day = save?.day || 1;
-      const key = day * 5 + state.timeSlot;
+      const modeKey=window.__JUN_CORE?.mode==='free'?1:0;
+      const key = day * 10 + state.timeSlot * 2 + modeKey;
       if (calendarKey === key) return;
       const port = window.__JUN_PORT;
       if (!port) return;
@@ -1603,6 +1635,11 @@
       const calendar = port.calendar(day);
       state.weather = calendar.weather;
       state.season = calendar.season;
+      state.yearlyClimate=modeKey===1&&typeof calendar.weatherKey==='string';
+      state.weatherKey=state.yearlyClimate?calendar.weatherKey : calendar.weather==='雨'?'rain':calendar.weather==='くもり'?'cloudy':'clear';
+      state.light=townLight(state.timeSlot % SKY_THEMES.length,state.season,state.weatherKey,state.yearlyClimate);
+      canvas.dataset.townWeather=state.weatherKey;
+      canvas.dataset.townSeason=calendar.season;
       neighbors = [];
       const counts = {};
       for (const visitor of port.neighbors(day,state.timeSlot)) {
@@ -1672,16 +1709,27 @@
         pushRotBox(dynBuf,x+.22,1.38,z,.44,1.09,.023,Math.sin(t*2.5)*.18,0,x<0?[.64,.18,.28]:[.89,.46,.21],.13);
       }
 
-      if(!state.subdued && state.weather==='雨'){
-        for(let i=0;i<99;i++){
-          const x=state.junX-9+(i*1.796)%18,z=state.junZ-10+(i*7.37)%20;
-          const y=6-((t*7.1+i*3.73)%6);
-          pushBox(dynBuf,x,y,z,.018,.251,.014,[.64,.75,.89],.16);
+      const drops=state.yearlyClimate?(TOWN_WX[state.weatherKey]?.drops||0):state.weather==='雨'?99:0;
+      if(!state.subdued && drops>0){
+        const intensity=state.yearlyClimate?drops/60:1;
+        for(let i=0;i<drops;i++){
+          const drift=state.yearlyClimate?(t*(.16+intensity*.46))%18:0;
+          const x=state.junX-9+(i*1.796+drift)%18,z=state.junZ-10+(i*7.37)%20;
+          const y=6-((t*(4+intensity*3.1)+i*3.73)%6);
+          pushBox(dynBuf,x,y,z,.013+.005*intensity,.12+.131*intensity,.014,RAIN_INK,.16);
         }
       }else if(!state.subdued && state.season==='春' && slot<3){
         for(let i=0;i<16;i++){
           const x=-11+((i*29+t*.61)%22),z=-9+((i*17)%19);
           pushRotBox(dynBuf,x,1.2+Math.sin(t*1.73+i)*.76,z,.108,.021,.064,t*.8+i,Math.sin(t*2+i)*.62,[1,.71,.68],.18);
+        }
+      }else if(!state.subdued && state.yearlyClimate && state.season==='秋' && slot<3){
+        // Local leaf planes roll, settle and lift again in the sheltered lane.
+        for(let i=0;i<14;i++){
+          const u=((t*(.19+(i%4)*.029)+i*.381)%1);
+          const x=-8+(i*4.37)%16+1.12*u,z=-7+(i*5.21)%15+Math.sin(u*6.28+i)*.23;
+          const y=.052+1.55*(1-u)*(1-u);
+          pushRotBox(dynBuf,x,y,z,.126,.018,.069,t*.62+i,Math.sin(t*1.9+i)*.79,AUTUMN_LEAVES[i%3],.115);
         }
       }
 
@@ -1867,7 +1915,9 @@
 
       const slot = mode === 'title' ? 2 : state.timeSlot % SKY_THEMES.length;
       const theme = SKY_THEMES[slot];
-      const wet = state.weather === '雨' ? 1 : state.weather === 'くもり' ? .49 : 0;
+      const profile=TOWN_WX[state.weatherKey]||TOWN_WX.clear;
+      const wet=profile.storm, mist=state.yearlyClimate?profile.mist:0;
+      const light=state.light&&mode==='town'?state.light:theme;
       const fov = isWide ? 0.66 : 0.76;
       const proj = mat4Persp(fov, aspect, 0.5, 130);
       let view, streetEye;
@@ -1902,17 +1952,17 @@
 
       if (gl && L) {
         gl.viewport(0, 0, w, h);
-        gl.clearColor(theme.sky[0], theme.sky[1], theme.sky[2], 1);
+        gl.clearColor(light.sky[0], light.sky[1], light.sky[2], 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
         gl.useProgram(L.prog);
         gl.uniformMatrix4fv(L.uMVP, false, mvp);
         gl.uniform3fv(L.uSunDir, mode === 'title' ? TITLE_KEY : theme.dir);
-        gl.uniform3fv(L.uSunCol, theme.sun);
-        gl.uniform3fv(L.uFogCol, wet ? theme.fog.map((v,i) => v*(1-wet*.5)+[.28,.32,.34][i]*wet*theme.amb) : theme.fog);
-        gl.uniform1f(L.uAmbient, theme.amb);
+        gl.uniform3fv(L.uSunCol, light.sun);
+        gl.uniform3fv(L.uFogCol, light.fog);
+        gl.uniform1f(L.uAmbient, light.amb);
         gl.uniform1f(L.uNeonBoost, theme.neon);
-        gl.uniform1f(L.uFogStart, isWide ? 28.0 : 18.0);
-        gl.uniform1f(L.uFogSpan, isWide ? 54.0 : 30.0);
+        gl.uniform1f(L.uFogStart, (isWide?28:18)*(1-mist*.61));
+        gl.uniform1f(L.uFogSpan, (isWide?54:30)*(1-mist*.56));
 
         const key = slot + state.weather + state.season;
         if (pavementKey !== key) {
@@ -1943,7 +1993,7 @@
         bindVbo(gl, L, dynVbo);
         gl.drawArrays(gl.TRIANGLES, 0, dyn.length / 10);
       } else if (ctx2d) {
-        ctx2d.fillStyle = `rgb(${Math.round(theme.sky[0] * 255)},${Math.round(theme.sky[1] * 255)},${Math.round(theme.sky[2] * 255)})`;
+        ctx2d.fillStyle = `rgb(${Math.round(light.sky[0] * 255)},${Math.round(light.sky[1] * 255)},${Math.round(light.sky[2] * 255)})`;
         ctx2d.fillRect(0, 0, w, h);
       }
 

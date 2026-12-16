@@ -95,19 +95,84 @@
     back.focus();
   }
 
+  function annualMonth(target, model, day, tagsFor) {
+    const now=model.date(day);
+    let monthKey=(now.year-1)*12+now.month-1;
+    const shell=el('section','om-pocket-card om-annual-month');
+    const nav=el('div','');
+    Object.assign(nav.style,{display:'flex',gap:'.4rem',margin:'.55rem 0',flexWrap:'wrap'});
+    const head=el('h3','','');
+    head.setAttribute('aria-live','polite');
+    const grid=el('table','');
+    Object.assign(grid.style,{width:'100%',tableLayout:'fixed',borderSpacing:'2px',textAlign:'center',fontVariantNumeric:'tabular-nums'});
+    const marks=el('small','','季＝季節の一景 ／ ・＝予定あり');
+    marks.style.display='block';
+    const prev=button('phoneCalendarPrev','← 前月',()=>{if(monthKey>0){monthKey--; paint()}},'om-back');
+    const next=button('phoneCalendarNext','次月 →',()=>{monthKey++;paint()},'om-back');
+    const today=button('phoneCalendarToday','今月',()=>{
+      monthKey=(now.year-1)*12+now.month-1;paint();
+    },'om-back');
+    nav.append(prev,next,today);
+    shell.append(head,nav,grid,marks);
+    target.append(shell);
+    function paint() {
+      const year=Math.floor(monthKey/12)+1, month=monthKey%12+1;
+      const first=model.monthStart(year,month);
+      if (first===null) return;
+      const start=model.date(first);
+      const days=model.daysInMonth[month-1];
+      shell.dataset.calendarMonth=month;
+      shell.dataset.calendarYear=year;
+      head.textContent=year+'年目 '+month+'月';
+      grid.setAttribute('aria-label',head.textContent);
+      prev.disabled=monthKey===0;
+      next.disabled=first>=100000000;
+      const headRow=el('tr','');
+      for (const weekday of '月火水木金土日') {
+        const th=el('th','',weekday);
+        th.scope='col';headRow.append(th);
+      }
+      const tbody=el('tbody','');
+      for (let pos=0;pos<start.weekdayIndex+days; ) {
+        const row=el('tr','');
+        for (let week=0;week<7;week++,pos++) {
+          const cell=el('td','');
+          const n=pos-start.weekdayIndex+1;
+          if (n>=1 && n<=days) {
+            const index=first+n-1, selected=index===day;
+            const event=model.event(index);
+            const tags=tagsFor(index);
+            cell.dataset.day=index;
+            cell.textContent=String(n)+(event?' 季':tags.length?' ・':'');
+            cell.setAttribute('title',[model.date(index).label,event?.title,...tags].filter(Boolean).join(' ／ '));
+            Object.assign(cell.style,{padding:'3px 0',fontSize:'11px',lineHeight:'1.35',background:selected?'#226575':'#14243a',borderRadius:'4px'});
+            if (selected) cell.setAttribute('aria-current','date');
+          }
+          row.append(cell);
+        }
+        tbody.append(row);
+      }
+      const thead=el('thead','');
+      thead.append(headRow);
+      grid.replaceChildren(thead,tbody);
+    }
+    paint();
+  }
+
   function openPhone() {
     rpg.openSubView('順ちゃんのスマホ', body => {
       const s = core.getSave();
       const port = window.__JUN_PORT;
       const date = port?.calendar?.(s.day);
+      const annual=core.mode==='free'?window.__JUN_LIFE_CALENDAR:null;
       const summary = port?.summary?.();
       const slot = s.rpg.timeSlot;
       const main = el('div', 'om-phone');
       main.dataset.wallpaper = ['bay','dusk','night'].includes(s.rpg.phoneWallpaper) ? s.rpg.phoneWallpaper : 'bay';
       const clock = el('header', 'om-watch om-' + slot);
-      clock.append(el('small', '', '尾道市　／　DAY ' + s.day + (date ? '（' + date.weekday + '）' : '')),
+      clock.append(el('small', '', '尾道市　／　'+(date?.date ? date.date.label : 'DAY '+s.day+(date?'（'+date.weekday+'）':''))),
         el('strong', '', rpg.TIME_SLOTS[slot].label.split(' ').pop()),
-        el('span', '', date ? date.season + '　' + date.weather : '坂の上から、尾道水道を望む'));
+        el('span', '', date ? date.season+'　'+(date.weatherLabel || date.weather) : '坂の上から、尾道水道を望む'));
       const apps = el('div', 'om-apps');
       const app = (id, name, label, click, count) => {
         const key = button('phone' + id + 'Btn', '', click, 'om-app');
@@ -148,22 +213,46 @@
         rpg.closeSubView();
         setTimeout(() => byId(id)?.click(), 35);
       };
+      const dayTags=day=>{
+        const tags=[];
+        if(day>1 && (day-1)%7===0)tags.push('家賃');
+        if(day>1 && (day-1)%15===0)tags.push('給料日');
+        if(day%10===7)tags.push('パーラー特定日');
+        if(core.mode!=='free' && day===60)tags.push('返済期限');
+        return tags;
+      };
       app('Calendar','calendar','予定',()=>panel('phoneCalendarBtn','尾道の予定表',detail=>{
-        const rows = [];
+        if(annual) annualMonth(detail,annual,s.day,dayTags);
+        const rows=[];
         for(let offset=0;offset<8;offset++){
-          const day=s.day+offset;
-          const d=port?.calendar?.(day);
-          const tags=[];
-          if(day>1 && (day-1)%7===0)tags.push('家賃');
-          if(day>1 && (day-1)%15===0)tags.push('給料日');
-          if(day%10===7)tags.push('パーラー特定日');
-          if(core.mode!=='free' && day===60)tags.push('返済期限');
-          rows.push([(offset===0?'今日 · ':'')+'DAY '+day+(d?'・'+d.weekday+'曜':''),
-            tags.join(' ／ ')||'予定なし']);
+          const day=s.day+offset, d=port?.calendar?.(day);
+          const tags=dayTags(day);
+          const seasonEvent=d?.event;
+          if(d?.date?.holiday)tags.unshift(d.date.holiday);
+          if(seasonEvent)tags.push(seasonEvent.title);
+          const label=d?.date ? d.date.shortLabel+' · DAY '+day : 'DAY '+day+(d?'・'+d.weekday+'曜':'');
+          rows.push([(offset===0?'今日 · ':'')+label,tags.join(' ／ ')||'予定なし']);
         }
+        if(annual)detail.append(el('h3','','これから8日間'));
         detail.append(statement(rows));
+        if(date?.event) {
+          const event=date.event;
+          const card=fact(detail,'季節の一景｜'+event.title,
+            event.description+' 見ごろ '+event.slots.map(i=>rpg.TIME_SLOTS[i].label.split(' ').pop()).join('・'));
+          card.append(button('phoneCalendarVisitBtn','自宅の窓辺へ',()=>launch(event.locId),'om-back'));
+        }
       }));
       app('Weather','weather','天気',()=>panel('phoneWeatherBtn','尾道の天気予報',detail=>{
+        if(annual) {
+          detail.append(el('p','','ゲーム内の日別予報です。同じ日の天気は時刻や再開で変わりません。'));
+          for(const [offset,d] of annual.forecast(s.day,4).entries()){
+            const card=fact(detail,(offset===0?'今日 · ':'')+d.date.shortLabel+'　'+d.weather.label,
+              d.date.season+'　'+d.weather.description);
+            card.dataset.forecastDay=d.day;
+            card.dataset.weatherId=d.weather.id;
+          }
+          return;
+        }
         for(let offset=0;offset<4;offset++){
           const d=port?.calendar?.(s.day+offset);
           fact(detail,offset===0?'今日':'DAY '+(s.day+offset),
