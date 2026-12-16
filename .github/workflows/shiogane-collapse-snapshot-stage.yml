@@ -1,0 +1,52 @@
+name: Prepare a reproducible Shiogane cabinet release branch
+on:
+  push:
+    branches: [dot/junsei-shiogane-collapse-snapshot-stage]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_SHA: 9d5de23d7b436bd8fefe3e328b027cb567969f8f
+      OUTPUT_REF: refs/heads/dot/junsei-shiogane-collapse-snapshot-release
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Rebuild both portable game files and verify source
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/dot/junsei-shiogane-collapse-snapshot-stage
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          sha256sum index.html junsei-simulator.html
+      - name: Stage a clean PR head with no temporary workflow
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- .github/workflows/shiogane-collapse-snapshot-stage.yml
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          base=$(git rev-parse "$BASE_SHA^{tree}")
+          test "$tree" != "$base"
+          expected=$(printf '%s\n' index.html junsei-simulator.html src/shiogane/same-width/center-lift-board.js src/shiogane/same-width/equal-core.js src/shiogane/same-width/floor-rise.js src/shiogane/same-width/onomichi_shiogane_provider.js)
+          actual=$(git diff --name-only "$BASE_SHA" "$tree")
+          test "$actual" = "$expected"
+          echo "$actual"
+          root_html=$(git rev-parse "$tree:index.html")
+          portable=$(git rev-parse "$tree:junsei-simulator.html")
+          test "$root_html" = "$portable"
+          test "$root_html" = "deb6b1d51805b131ba27bd6186e18cfb4fdc574e"
+          git diff --quiet "$BASE_SHA" "$tree" -- src/game_gambling.js src/game_life.js src/pachinko_base.html manifest.webmanifest
+          commit=$(printf '%s\n' 'Avoid repeated snapshots in Shiogane Tower' | git commit-tree "$tree" -p "$BASE_SHA")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SHIOGANE_RELEASE_BRANCH_READY commit=$commit portable_blob=$root_html"

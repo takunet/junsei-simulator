@@ -17,7 +17,7 @@
  function create({session,settings={},openingSteps=18,rowTicks=10}={}){
   if(!Core||!Rise||!Spill||!Space||!id(session)||Core.geometry.mainHalf!==HALF||Core.geometry.carriageHalf!==HALF||
     !Number.isInteger(openingSteps)||openingSteps<4||openingSteps>120)throw Error('exact same-width geometry and lift required');
-  let board,lift=null,group=null,shutter=0,closed=false,lastBuilt=0;
+  let board,lift=null,group=null,shutter=0,closed=false,lastBuilt=0,compactAfterStep=null;
   const messages=[],protectedIds=new Set(),applied=new Set(),handoff=new Map();
   const clearance=Core.geometry.liftSweep;
   let blade=null,clearAgain=0,secured=false,settleUntil=0,assistCount=0,inputsSinceAssist=0;
@@ -52,6 +52,7 @@
   }
   board=Core.create({...settings,session,stagedTowerAdmission:true,makeTower:strataAdapter});
   function reserveRise(r){
+    compactAfterStep=null;
     if(closed||r?.session!==session)return code(false,'not-this-visit');
     if(group)return code(false,'busy');
     if(!id(r.awardId)||applied.has(r.awardId)||!Array.isArray(r.towers)||r.towers.length<1||r.towers.length>3)return code(false,'invalid-award');
@@ -79,7 +80,7 @@
     applied.add(r.awardId);for(const p of plan.pieces)protectedIds.add(p.medalId);
     return {ok:true,status:'queued',session,awardId:r.awardId,tick:s.tick,towers};
   }
-  function planState(){return lift?.inspect().states[group?.index||0];}
+  function planState(){return lift?.inspectState(group?.index||0);}
   function mobileBlocker(s,block,active){
     if(!clearance||!['medal-occupies-space','orb-occupies-space'].includes(block.reason))return false;
     if(s.coins.some(p=>p.towerId&&Math.hypot(p.x-X,p.z-Z)<active.radius+.16&&!['lower-air','checker-air'].includes(p.stage)))return false;
@@ -178,8 +179,9 @@
       }
     }
   }
-  function inspect(){
-    const s=board.inspect(),state=planState();
+  function inspect({diagnostics=true}={}){
+    const s=diagnostics||!compactAfterStep?board.inspect({diagnostics}):compactAfterStep,state=planState();
+    if(!diagnostics)compactAfterStep=null; // single-use, never expose a stale render observation
     const construction=group&&state&&(!group.blocked||shutter>0||group.lastRow>0)?{
       towerId:state.towerId,blocked:group.blocked,phase:state.phase==='await-receipt'?'close':shutter<1?'open':'rise',shutter,
       raised:group.lastRow,layerCount:state.layers,yaw:state.yaw??0,rowPhase:state.rowPhase,rowClock:state.rowClock,
@@ -191,19 +193,34 @@
     return {...s,liftAperture:aperture,construction,liftSafetyHold:secured,liftSweep:blade?{active:true,x:clearance.x,z:blade.z,halfWidth:clearance.halfWidth,y0:clearance.y0,y1:clearance.y1,mode:blade.mode}:null,coins:s.coins.concat(segments)};
   }
   return Object.freeze({
-    inspect,reserveRise,spawnOrb:req=>board.spawnOrb(req),spawnMedals:req=>board.spawnMedals(req),
-    tick(dt){if(closed)return 0;if(blade)advanceBlade();const elapsed=board.tick(dt);if(elapsed>1&&group)throw Error('lift requires one real physical step');
-      if(elapsed===1&&group)raise(board.inspect());return elapsed;},
+    inspect,reserveRise,spawnOrb(req){compactAfterStep=null;return board.spawnOrb(req);},
+    spawnMedals(req){compactAfterStep=null;return board.spawnMedals(req);},
+    tick(dt){
+      compactAfterStep=null;
+      if(closed)return 0;
+      if(blade)advanceBlade();
+      const elapsed=board.tick(dt);
+      if(elapsed>1&&group)throw Error('lift requires one real physical step');
+      if(elapsed===1&&group){
+        const observation=board.inspect({diagnostics:false});
+        raise(observation);
+        // A handoff registers body IDs and changes the underlying core on this
+        // same tick; validate it from a fresh inspection instead.
+        if(lastBuilt!==observation.tick)compactAfterStep=observation;
+      }
+      return elapsed;
+    },
     insert(req){
       if(secured||blade||shutter>0)return code(false,'lift-moving');
+      compactAfterStep=null;
       const e=board.insert(req);
       if(e?.ok&&assistCount>=ASSIST_LIMIT&&++inputsSinceAssist>=ASSIST_RETRY_INPUTS){
         assistCount=0;inputsSinceAssist=0;
       }
       return e;
     },
-    drain(){const a=board.drain().filter(e=>e.type!=='tower-built'||e.tick!==lastBuilt);return a.concat(messages.splice(0));},
-    close(s){if(closed||s!==session)return false;closed=true;lift=null;group=null;blade=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
+    drain(){compactAfterStep=null;const a=board.drain().filter(e=>e.type!=='tower-built'||e.tick!==lastBuilt);return a.concat(messages.splice(0));},
+    close(s){if(closed||s!==session)return false;closed=true;compactAfterStep=null;lift=null;group=null;blade=null;applied.clear();protectedIds.clear();messages.length=0;return board.close(s);},
   });
  }
  return Object.freeze({create,core:Core,aperture:Object.freeze({...Core?.geometry?.liftAperture,x:X,z:Z})});

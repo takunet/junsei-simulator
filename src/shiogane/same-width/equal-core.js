@@ -822,22 +822,39 @@
       while(credit+1e-10>=H&&n<20){credit-=H;step();n++;}
       credit=Math.max(0,credit);return n;
     }
-    function inspect(){
-      const inventory=Object.fromEntries(stages.filter(k=>(k!=='shaft'||rigs.length)&&
-        (catcher||!k.startsWith('checker-'))).map(k=>[k,0]));
-      for(const p of registry.values())inventory[p.stage]++;
-      const pose=p=>({key:p.key,origin:p.origin,x:p.x,y:p.y,z:p.z,tilt:p.tilt,bank:p.bank,spin:p.spin,tone:p.tone,...(p.supply?{supply:p.supply}:{}),...(p.towerBase?{finish:p.finish,towerId:p.towerBase}:{}),
-          vx:p.vx,vy:p.vy,vz:p.vz,stage:p.stage,support:p.support,stackKey:p.stackKey,asleep:p.asleep,wakeCount:p.wakeCount,wakeReason:p.wakeReason,lane:p.lane,rideDistance:p.rideDistance,rideForward:p.rideForward,rideBackward:p.rideBackward,rideTurns:p.rideTurns});
+    // Keep property order and presence identical for the authoritative and
+    // diagnostic projections; avoid per-medal conditional spread objects.
+    function coinPose(p){
+      const q={key:p.key,origin:p.origin,x:p.x,y:p.y,z:p.z,tilt:p.tilt,bank:p.bank,spin:p.spin,tone:p.tone};
+      if(p.supply)q.supply=p.supply;
+      if(p.towerBase){q.finish=p.finish;q.towerId=p.towerBase;}
+      q.vx=p.vx;q.vy=p.vy;q.vz=p.vz;q.stage=p.stage;q.support=p.support;q.stackKey=p.stackKey;q.asleep=p.asleep;
+      q.wakeCount=p.wakeCount;q.wakeReason=p.wakeReason;q.lane=p.lane;q.rideDistance=p.rideDistance;
+      q.rideForward=p.rideForward;q.rideBackward=p.rideBackward;q.rideTurns=p.rideTurns;
+      return q;
+    }
+    function inspect({diagnostics=true}={}){
+      const inventory=diagnostics?Object.fromEntries(stages.filter(k=>(k!=='shaft'||rigs.length)&&
+        (catcher||!k.startsWith('checker-'))).map(k=>[k,0])):null;
+      if(inventory)for(const p of registry.values())inventory[p.stage]++;
+      const visible=coins.map(coinPose),outlets=[];
+      const shaftKeys=[];
+      for(const p of registry.values()){
+        if(p.stage==='outlet')outlets.push(p);
+        else if(rigs.length&&p.stage==='shaft'){
+          visible.push(coinPose(p));if(diagnostics)shaftKeys.push(p.key);
+        }
+      }
       return {session,closed,tick:frame,time:frame*H,geometry:F,mechanism:{carriageZ,velocity,phase,turn,exposedDepth:carriageZ-COVER.frontZ,stripper},
-        observations:events.map(e=>({...e})),chains:forceLinks.map(e=>({...e})),contactsAudit:{...peaks,transfers},profile:{...profile,sleeping:coins.filter(p=>p.asleep).length},
+        ...(diagnostics?{observations:events.map(e=>({...e})),chains:forceLinks.map(e=>({...e})),contactsAudit:{...peaks,transfers},profile:{...profile,sleeping:coins.filter(p=>p.asleep).length}}:{}),
         ...(orbLayer?{orbs:orbLayer.inspect()}:{}),
         ...(supplyUsed?{supply:{...supplyStats,queue:pending.map(q=>({...q.meta,remaining:q.meta.pieceIds.slice(q.index)})),cancelled:cancelled.slice()}}:{}),
         ...(catcher?{checkers:holes,checkerReceipts:{...checkerSides}}:{}),
-        coins:rigs.length?coins.map(pose).concat([...registry.values()].filter(p=>p.stage==='shaft').map(pose)):coins.map(pose),
-        ...(rigs.length?{shaftKeys:[...registry.values()].filter(p=>p.stage==='shaft').map(p=>p.key),
+        coins:visible,
+        ...(rigs.length?{...(diagnostics?{shaftKeys:shaftKeys}:{}),
           towers:rigs.map(r=>({id:r.id,baseKey:r.base.key,pieceIds:[...(r.bases||[r.base]).map(p=>p.key),...r.parts.map(p=>p.key)],remaining:r.ids.size,released:r.released,phase:r.phase,audit:r.lastAudit}))}:{}),
-        lastOutlet:[...registry.values()].filter(p=>p.stage==='outlet').slice(-24).map(pose),
-        counts:{...sources,total:registry.size,active:coins.length+shaftCount,...(rigs.length?{freeBodies:coins.length,shaftCount}:{}),inventory,outlets:{...lanes},
+        lastOutlet:outlets.slice(-24).map(coinPose),
+        counts:{...sources,total:registry.size,active:coins.length+shaftCount,...(rigs.length?{freeBodies:coins.length,shaftCount}:{}),...(inventory?{inventory}:{}),outlets:{...lanes},
           ...(catcher?{checker:checkerSides.left+checkerSides.right}:{}),contacts,carriedDistance:travel}};
     }
     function drain(){return events.splice(0).map(e=>({...e}));}
