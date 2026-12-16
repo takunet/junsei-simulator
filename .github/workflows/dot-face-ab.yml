@@ -1,0 +1,46 @@
+name: Compare Junsei face and hair under matched real game cameras
+on:
+  push:
+    branches: [dot/junsei-avatar-face-ab-20261216]
+    paths: [.dot-face-ab]
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Assemble hood-only and face-plus-hood from exact artifacts
+        run: |
+          set -euo pipefail
+          test "$(git hash-object index.html)" = 4774e72ca9181746bad8810c12e901c4a1d43b4a
+          sha256sum --check .dot-face-ab
+          git apply --check .dot-original-hood.patch
+          git apply .dot-original-hood.patch
+          node src/build.js
+          test "$(git hash-object index.html)" = 76b8c47831bd23c271102dbf0ffcaeea868f2141
+          cp index.html "$RUNNER_TEMP/avatar-before.html"
+          git apply --check .dot-face-candidate.patch
+          git apply .dot-face-candidate.patch
+          node scripts/avatar-mesh.cjs
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object index.html)" = 0c6e47d5530baf7c57be8877dfbcd8208bb320a3
+          cmp index.html junsei-simulator.html
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Capture matching face, side, rear and town using regular play controls
+        run: |
+          node scripts/dot-face-capture.cjs --base "$RUNNER_TEMP/avatar-before.html" --base-blob 76b8c47831bd23c271102dbf0ffcaeea868f2141 --candidate index.html --candidate-blob 0c6e47d5530baf7c57be8877dfbcd8208bb320a3 --output "$RUNNER_TEMP/junsei-face-ab"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: junsei-face-in-game
+          path: ${{ runner.temp }}/junsei-face-ab/
+          if-no-files-found: warn
+          retention-days: 14
