@@ -1,0 +1,26 @@
+name: Verify the published Shiogane cabinet name
+on:
+  push:
+    branches: [dot/junsei-shiogane-name-live-20261216]
+    paths: [.dot-shiogane-name-live]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx playwright install --with-deps chromium
+      - name: Verify the on-cabinet title, help and accessibility on Pages
+        run: SHIO_SHOTS="$RUNNER_TEMP/live-shiogane-shots" node scripts/junsei-live-shiogane-name.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: junsei-live-shiogane-name
+          path: ${{ runner.temp }}/live-shiogane-shots
+          retention-days: 14
