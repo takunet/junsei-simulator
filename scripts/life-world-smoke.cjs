@@ -31,7 +31,7 @@ if(actual&&!/^https:\/\/takunet\.github\.io\/junsei-simulator\/\?v=[a-f0-9]+$/.t
   await apt.waitFor();
   if(width===320) {
     await p.locator('.apt-fallback').waitFor();
-    await p.locator('.apt-quick[open] #leaveRoomToTownBtn').waitFor();
+    await p.locator('.apt-first-actions #leaveRoomToTownBtn').waitFor();
   } else {
     await click('.apt-marker[data-destination="kitchen"]');
     await click('[data-apt-action="kitchen"]:enabled');

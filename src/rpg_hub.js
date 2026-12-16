@@ -1783,26 +1783,31 @@
         const slot = TIME_SLOTS[rpg.timeSlot];
         const life=shoreLife(rpg);
         body.innerHTML = `
+          <section class="apt-first-actions" aria-label="自宅からすぐにできること">
+            ${fromPrologue ? '<p>朝食を作るなら「台所」、外出するなら「玄関から街へ」。</p>' : ''}
+            <div>
+              <button class="mg-btn green" id="homeCookingQuickBtn" type="button">台所</button>
+              <button class="mg-btn gold" id="leaveRoomToTownBtn" type="button">玄関から街へ</button>
+              <button class="mg-btn cyan" id="homeQuay" type="button">駅前の海釣り</button>
+            </div>
+          </section>
           <section class="apt-host" aria-label="坂の上のアパート"></section>
           <details class="apt-quick" open>
-          <summary>クイックメニュー（料理・休養・着替え・外出）</summary>
+          <summary>クイックメニュー（料理・休養・着替え）</summary>
           <div class="om-view om-flat om-${rpg.timeSlot}"><small>ONOMICHI　／　駅裏の坂道</small>
           <strong>${property?.title || ['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
           <span>DAY ${s.day}　·　${slot.label}</span></div>
           <div class="om-panel">
             <b>尾道水道の魚かご　${life.basket.length}/6</b>
             <p>坂を下ればハローズとゲーセン。駅前で魚を釣って、今夜のおかずにしよう。</p>
-            <div class="mg-row2"><button class="mg-btn cyan" id="homeQuay">駅前で海釣り</button>
-            <button class="mg-btn dark" id="cookFish" ${life.basket.length?'':'disabled'}>${life.basket.length?shoreFish[life.basket[0]]+'を料理 ・ HP+15':'魚かごは空'}</button></div>
+            <div class="mg-row2"><button class="mg-btn dark" id="cookFish" ${life.basket.length?'':'disabled'}>${life.basket.length?shoreFish[life.basket[0]]+'を料理 ・ HP+15':'魚かごは空'}</button></div>
           </div>
           <div class="mg-card">
             <div style="font-size:12px;font-weight:900;color:#c4b5fd;">${slot.icon} ${property?.title || '坂の上のアパート'}</div>
             <div style="font-size:11px;color:#cbd5e1;line-height:1.55;">
-              ${fromPrologue ? '<strong style="color:#ffe285;">まずは部屋で準備するか、「🚪 玄関から街へ出る」で行動開始しよう！</strong><br>' : ''}
               ティッシュ残 <strong>${rpg.tissues}箱</strong> ／ HP <strong>${rpg.hp}</strong> ／ 正気 <strong>${s.sanity}%</strong> ／ コミュ力 <strong>${rpg.commu}</strong>
             </div>
             <div class="mg-row2">
-              <button class="mg-btn gold" id="leaveRoomToTownBtn">🚪 玄関から街へ出る</button>
               <button class="mg-btn cyan" id="homeWardrobeBtn">👗 髪〜靴下を着替える</button>
             </div>
           </div>
@@ -1840,6 +1845,7 @@
         window.__JUN_PORT?.home(body);
         if(freeLife())window.__JUN_FURNITURE?.mountNav(body);
         body.querySelector('#homeQuay').onclick=()=>{closeSubView();document.getElementById('locQuay').click()};
+        body.querySelector('#homeCookingQuickBtn').onclick=()=>window.__JUN_PORT?.open('kitchen');
         body.querySelector('#cookFish').onclick=()=>{
           if(!life.basket.length)return;
           const name=shoreFish[life.basket.shift()];
@@ -2263,7 +2269,7 @@
     const filterTown = index => {
       filters.forEach((btn,i)=>btn.setAttribute('aria-pressed',String(i===index)));
       hamBack.querySelectorAll('[data-group]').forEach(group=>{
-        group.hidden = index!==0 && Number(group.dataset.group)!==index;
+        group.hidden = index!==0 && !group.dataset.group.split(/\s+/).includes(String(index));
       });
       hamBack.querySelector('.ham-body').scrollTop=0;
     };
