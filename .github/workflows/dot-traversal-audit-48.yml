@@ -1,0 +1,28 @@
+name: Reproduce exact street and balcony contact defects
+on:
+  push:
+    branches: [dot/junsei-traversal-audit-48-20261216]
+    paths: [.dot-traversal-audit-48]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/dot-traversal-audit-48.cjs --verify-inputs
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: node scripts/dot-traversal-audit-48.cjs --scope all --output "$RUNNER_TEMP/junsei-48-audit"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: exact-junsei-traversal-audit
+          path: ${{ runner.temp }}/junsei-48-audit/
+          if-no-files-found: warn
+          retention-days: 14
