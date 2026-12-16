@@ -5509,6 +5509,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .apt-host button[aria-pressed="true"] {border-color:#f0d296;background:#695539;color:#fff6e6}
 .apt-over {position:absolute;z-index:1}
 .apt-backview {top:8px;left:8px;padding:0 10px}
+.apt-room-detail {top:8px;left:8px;min-width:44px;padding:0 7px;white-space:nowrap}
 .apt-controls {display:flex;right:7px;bottom:7px;gap:3px}
 .apt-controls>button {font-size:16px;padding:0;width:44px;min-width:44px;text-align:center;background:#233830eb}
 .apt-actions {min-height:68px;padding:7px 8px;background:#1c2d29;border:1px solid #4a5f51;border-radius:7px;margin-top:6px;
@@ -12982,6 +12983,82 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   // Open Full-Screen Avatar Wardrobe Studio!
+  // Studio-only crop of the existing portrait. Keeping the pose and wardrobe
+  // renderer unchanged also keeps the portrait cache and saved data unchanged.
+  function studioPreview(av,facing,action,framing) {
+    const zoom=framing==='face';
+    const svg=renderFullBodySVG(av,'normal',276,376,facing,zoom?'idle':action);
+    if(!zoom)return svg;
+    return svg.replace(/\bviewBox="0 0 (\d+) (\d+)"/, (box,width,height)=>{
+      const w=Number(width),h=Number(height);
+      if(!w||!h)return box;
+      // The fallback SVG starts nearer the crown than the rendered mesh.
+      const top=w===120&&h===160?.015:.047;
+      return `viewBox="${w*.28} ${h*top} ${w*.44} ${h*.44}"`;
+    });
+  }
+
+  const STUDIO_PREVIEW_STYLE=`
+    .av-stage.av-camera-stage {
+      box-sizing:border-box;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);
+      align-items:stretch;gap:10px; width:100%;max-width:920px;margin-inline:auto;
+    }
+    .av-camera-stage [hidden] {display:none !important}
+    .av-camera-stage .av-camera-frame {
+      position:relative;overflow:hidden;min-height:218px;border-radius:10px;
+      background:radial-gradient(ellipse at 43% 27%,#84978f,#415b62 55%,#182f3a);
+      box-shadow:inset 0 0 0 1px #ffffff2f;animation:none;
+    }
+    .av-camera-stage #avModel {position:absolute;inset:9px 6px 24px;line-height:0}
+    .av-camera-stage #avModel>svg {display:block;margin:auto;width:100%;height:100%;max-width:none}
+    .av-camera-stage .av-frame-tag {
+      position:absolute;bottom:7px;left:8px;padding:2px 5px;border-radius:3px;
+      background:#091f29bc;color:#deeee8;font:700 10px/1.45 system-ui
+    }
+    .av-camera-stage .av-controls {display:grid;gap:8px;min-width:0;align-content:center}
+    .av-camera-stage .av-camera-label {
+      color:#d0edeb;font:700 11px/1.35 system-ui;min-width:0;
+    }
+    .av-camera-stage :is(.av-view-modes,.av-view-angles) {
+      display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;
+    }
+    .av-camera-stage .av-view-heading {
+      display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px;
+    }
+    .av-camera-stage #avFacing {display:block;color:#f9dc9c}
+    .av-camera-stage :is([data-av-frame],[data-av-angle], #avRotateBtn) {
+      box-sizing:border-box;min-width:0;min-height:44px;padding:5px 3px;border-radius:7px;
+      border:1px solid #496772;background:#17313c;color:#edf6f3;
+      font:700 12px/1.25 system-ui;text-align:center;cursor:pointer;
+    }
+    .av-camera-stage #avRotateBtn {min-width:44px;padding-inline:7px;white-space:nowrap}
+    .av-camera-stage :is([data-av-frame],[data-av-angle])[aria-pressed=true] {
+      background:#a5e8d5;color:#182e34;border-color:#c6f6e9;
+      box-shadow:inset 0 -2px #1b696c52;
+    }
+    .av-camera-stage :is(button,select):focus-visible {outline:2px solid #ffe4a2;outline-offset:2px}
+    .av-camera-stage #avPoseControl {display:grid;gap:3px}
+    .av-camera-stage #avPoseSelect {
+      width:100%;min-height:44px;padding:3px 6px;border-radius:8px;
+      background:#203c46;color:#eefdf4;border:1px solid #8bbbaf;font-size:16px;
+    }
+    .av-camera-stage #avPoseSelect:disabled {opacity:.65}
+    .av-camera-stage #avFaceHint {margin:0;color:#d0edeb;font:500 11px/1.42 system-ui}
+    .av-camera-stage #avSaveCloseBtn {grid-column:1/-1;width:100%}
+    #avStudioTabs,#avStudioOptions {box-sizing:border-box;width:100%;max-width:920px;margin-inline:auto}
+    @media (min-width:700px) {
+      .av-stage.av-camera-stage {
+        grid-template-columns:minmax(180px,290px) minmax(0,1fr);
+        column-gap:24px;padding:14px;
+      }
+      .av-camera-stage .av-camera-frame {min-height:clamp(270px,39vh,366px);grid-row:1/3}
+      .av-camera-stage #avModel {inset:12px 10px 25px}
+      .av-camera-stage .av-controls {gap:11px}
+      .av-camera-stage .av-view-angles {grid-template-columns:repeat(4,minmax(0,1fr))}
+      .av-camera-stage #avSaveCloseBtn {grid-column:2;align-self:end}
+    }
+  `;
+
   function openAvatarStudio(onCloseExtra = null) {
     const core = window.__JUN_CORE;
     const rpg = window.__JUN_RPG;
@@ -12996,11 +13073,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       { key: 'low',  label: 'ボトムと靴' },
       { key: 'pre',  label: 'コーデ集' }
     ];
-    let curTab = 'hair', facing = 0, action = 'idle';
+    let curTab = 'hair', facing = 0, action = 'idle', framing = 'full';
     const directions = ['正面', '右向き', '後ろ姿', '左向き'];
     const poses = [['idle','立つ'],['walk','歩く'],['run','走る'],['sit','座る'],
       ['food','食事'],['phone','スマホを見る'],['rest','横になる']];
-    const preview = () => renderFullBodySVG(s.avatar,'normal',158,217,facing,action);
+    const hasWalker = !!window.__JUN_WALKER?.portrait;
+    const preview = () => studioPreview(s.avatar,facing,action,framing);
 
     rpg.openSubView('順ちゃんの着替え', (body) => {
       const render = (focusSelector) => {
@@ -13034,50 +13112,68 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           ` : sections[curTab].map(([id,label]) => group(id, label)).join('');
 
         body.innerHTML = `
-          <div class="av-stage">
-            <div class="av-preview-bob" style="flex:0 1 clamp(108px,37vw,158px);min-width:0;animation:none;
-              display:grid;place-items:center;border-radius:10px;background:radial-gradient(ellipse at 48% 24%,#82928d,#40565e 56%,#1b343e);
-              box-shadow:inset 0 0 0 1px #ffffff28;overflow:hidden">
-              <div id="avModel" style="line-height:0;width:100%;display:flex;justify-content:center">${preview()}</div>
+          <div class="av-stage av-camera-stage">
+            <style>${STUDIO_PREVIEW_STYLE}</style>
+            <div class="av-preview-bob av-camera-frame">
+              <div id="avModel">${preview()}</div>
+              <span id="avFrameTag" class="av-frame-tag" aria-hidden="true">${framing==='face'?'顔アップ · 約2.3倍':'全身'}</span>
             </div>
-            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:8px">
-              <div style="font-size:13px;font-weight:700">コーデ確認 <span id="avFacing" aria-live="polite"
-                style="font-size:11px;color:#abead9">${directions[facing]}</span></div>
-              <div id="avPoseControl" style="display:grid;gap:3px;">
-                <label for="avPoseSelect" style="font-size:11px;color:#c3dadc">ポーズ見本</label>
-                <select id="avPoseSelect" style="width:100%;min-height:44px;border-radius:8px;background:#203c46;color:#eefdf4;border:1px solid #8bbbaf;font-size:16px;padding:3px 6px">
+            <div class="av-controls">
+              <div class="av-view-modes" role="group" aria-label="プレビューの拡大">
+                ${[['full','全身'],['face','顔アップ']].map(([id,label])=>`<button type="button" data-av-frame="${id}"
+                  aria-pressed="${framing===id}" aria-controls="avModel">${label}</button>`).join('')}
+              </div>
+              <div id="avDirectionControl" ${hasWalker?'':'hidden'}>
+                <div class="av-view-heading">
+                  <div id="avAngleLabel" class="av-camera-label">向き <span id="avFacing" aria-live="polite">${directions[facing]}</span></div>
+                  <button type="button" id="avRotateBtn" aria-label="次の向きに回す" aria-controls="avModel"><span aria-hidden="true">↻</span> 次へ</button>
+                </div>
+                <div class="av-view-angles" role="group" aria-labelledby="avAngleLabel">
+                  ${directions.map((label,i)=>`<button type="button" data-av-angle="${i}" aria-pressed="${facing===i}"
+                    aria-label="${label}" aria-controls="avModel">${['正面','右','後ろ','左'][i]}</button>`).join('')}
+                </div>
+              </div>
+              <div id="avPoseControl" ${window.__JUN_WALKER?.drawPosed?'':'hidden'}>
+                <label class="av-camera-label" for="avPoseSelect">ポーズ見本</label>
+                <select id="avPoseSelect" ${framing==='face'?'disabled':''} aria-describedby="avFaceHint">
                   ${poses.map(([id,label])=>`<option value="${id}" ${id===action?'selected':''}>${label}</option>`).join('')}
                 </select>
+                <p id="avFaceHint">顔アップは立ち姿で表示します。</p>
               </div>
-              <button class="mg-btn dark" id="avRotateBtn">
-                <svg role="presentation" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"
-                  style="vertical-align:middle;margin-right:5px"><path d="M7 7C-2 10 2 17 11 17s15-7 6-10M8 13l4 4-4 4M12 3v8"/></svg>向きを変える
-              </button>
-              <button class="mg-btn green" id="avSaveCloseBtn">この服で決定</button>
             </div>
+            <button type="button" class="mg-btn green" id="avSaveCloseBtn">この服で決定</button>
           </div>
 
-          <div class="mg-row4">
+          <div id="avStudioTabs" class="mg-row4">
             ${TABS.map(t => `<button class="mg-btn ${curTab === t.key ? 'gold' : 'dark'} av-tab" aria-pressed="${curTab === t.key}" data-k="${t.key}" style="padding:7px 2px;font-size:10.5px;">${t.label}</button>`).join('')}
           </div>
 
-          <div class="mg-card" style="gap:8px;">${tabHtml}</div>
+          <div id="avStudioOptions" class="mg-card" style="gap:8px;">${tabHtml}</div>
         `;
 
-        const rotate = body.querySelector('#avRotateBtn');
         const renderPreview = () => {
           body.querySelector('#avModel').innerHTML = preview();
           body.querySelector('#avFacing').textContent = directions[facing];
+          body.querySelector('#avFrameTag').textContent = framing==='face'?'顔アップ · 約2.3倍':'全身';
+          body.querySelector('#avPoseSelect').disabled = framing==='face';
+          body.querySelectorAll('[data-av-frame]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.avFrame===framing)));
+          body.querySelectorAll('[data-av-angle]').forEach(b => b.setAttribute('aria-pressed',String(Number(b.dataset.avAngle)===facing)));
         };
-        if (!window.__JUN_WALKER) rotate.hidden = true;
-        if (!window.__JUN_WALKER?.drawPosed) body.querySelector('#avPoseControl').style.display = 'none';
-        rotate.addEventListener('click', () => {
+        body.querySelector('#avRotateBtn').addEventListener('click', () => {
           facing = (facing + 1) % directions.length;
           renderPreview();
         });
+        body.querySelectorAll('[data-av-angle]').forEach(b => b.addEventListener('click', () => {
+          facing = Number(b.dataset.avAngle);
+          renderPreview();
+        }));
+        body.querySelectorAll('[data-av-frame]').forEach(b => b.addEventListener('click', () => {
+          framing = b.dataset.avFrame;
+          renderPreview();
+        }));
         body.querySelector('#avPoseSelect').addEventListener('change', e => {
-          action = e.currentTarget.value;
+          if(framing==='face')return;
+          action = e.target.value;
           renderPreview();
         });
         body.querySelectorAll('.av-tab').forEach(b => b.addEventListener('click', () => {
@@ -13186,18 +13282,32 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       patch(buf,col,[x-dx,y-dy,z],[x+dx,y+dy,z],[u+dx,v+dy,w],[u-dx,v-dy,w]);
     }
   }
+  const faceRings=[[-.267,0,0,.045],[-.242,.098,.124,.042],[-.215,.149,.165,.04],
+    [-.169,.187,.186,.028],[-.103,.217,.207,.013],[-.038,.229,.212,.01],
+    [.025,.224,.211,.009],[.112,.217,.204,.004],[.188,.184,.175,-.007],[.239,.113,.115,-.018],[.268,0,0,-.018]];
+  function faceSection(y) {
+    let i=1;
+    while(i<faceRings.length-1&&faceRings[i][0]<y)i++;
+    const lo=faceRings[i-1],hi=faceRings[i], t=(y-lo[0])/(hi[0]-lo[0]);
+    return [lo[1]+(hi[1]-lo[1])*t,lo[2]+(hi[2]-lo[2])*t,lo[3]+(hi[3]-lo[3])*t];
+  }
   function face(b, a, skin, hair, mood) {
-    const rings=[[-.267,0,0,.05],[-.242,.088,.13,.046],[-.215,.149,.165,.04],
-      [-.169,.187,.186,.028],[-.103,.217,.207,.013],[-.038,.229,.212,.01],
-      [.025,.224,.211,.009],[.112,.217,.204,.004],[.188,.184,.175,-.007],[.239,.113,.115,-.018],[.268,0,0,-.018]];
-    shape(b,skin,rings,18);
+    const cheekStart=b.length;
+    shape(b,skin,faceRings,18);
+    // A diffuse cheek tint lives in the sculpted surface. The selected blush
+    // accessory still adds its own, brighter accent.
+    for(let i=cheekStart;i<b.length;i+=10) {
+      const [x,y,z]=[b[i],b[i+1],b[i+2]];
+      const glow=max(0,1-((Math.abs(x)-.141)/.081)**2-((y+.108)/.083)**2)
+        *min(1,max(0,(z-.055)/.136));
+      b[i+6]=min(1,b[i+6]+.048*glow);
+      b[i+7]*=1-.075*glow;
+      b[i+8]*=1-.052*glow;
+    }
     // Curved decals remain seated on the cheek and eyelids as the body turns.
     const profile=(x,y)=>{
-      let i=1;
-      while(i<rings.length-1&&rings[i][0]<y)i++;
-      const lo=rings[i-1],hi=rings[i], t=(y-lo[0])/(hi[0]-lo[0]);
-      const w=lo[1]+(hi[1]-lo[1])*t, d=lo[2]+(hi[2]-lo[2])*t;
-      return lo[3]+(hi[3]-lo[3])*t+d*sqrt(max(0,1-(x/w)**2));
+      const [w,d,z]=faceSection(y);
+      return z+d*sqrt(max(0,1-(x/w)**2));
     };
     const p=(x,y,depth=.005)=>[x,y,profile(x,y)+depth];
     const ovalPatch=(color,cx,cy,w,h,tilt=0,z=.006)=>{
@@ -13208,22 +13318,26 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
       for(let i=0;i<edge.length-1;i++)patch(b,color,center,edge[i],edge[i+1]);
     };
-    const shadowTone=mix(skin,[.29,.14,.16],.44);
+    const shadowTone=mix(skin,[.29,.14,.16],.29);
     const upper=mix(hair,[.084,.045,.042],.58), lower=mix(skin,[.36,.14,.13],.46);
     for(const s of [-1,1]){
       const x=s*.102, y=-.034, tired=mood==='tired';
-      oval(b,skin,s*.223,-.077,-.01,.037,.061,.047,10);
-      oval(b,mix(skin,[.56,.26,.17],.28),s*.247,-.076,.023,.015,.035,.008,8);
-      ovalPatch(mix(skin,[.8,.4,.33],a.faceAcc==='blush'?.49:.20),s*.147,-.108,.046,.026,s*.14);
+      // Upper helix arches back toward the scalp; the lobe meets the jaw.
+      shape(b,skin,[[-.135,0,0,-.038,s*.221],[-.116,.025,.024,-.035,s*.229],
+        [-.080,.030,.035,-.044,s*.235],[-.043,.023,.031,-.054,s*.229],
+        [-.021,0,0,-.057,s*.219]],8);
+      oval(b,mix(skin,[.48,.23,.19],.33),s*.249,-.074,-.016,.012,.025,.008,7);
+      if(a.faceAcc==='blush')ovalPatch(mix(skin,[.8,.4,.33],.46),s*.147,-.108,.046,.026,s*.14);
       if(a.faceAcc==='bags')ovalPatch(mix(skin,[.35,.23,.27],.32),x,-.076,.041,.011,s*.10);
-      ovalPatch(shadowTone,x,y,.047,tired?.017:.024,s*.08);
-      ovalPatch([.88,.864,.816],x,y-.002,.038,tired?.010:.016,s*.08,.008);
-      const iris=mood==='dopa'?coral:[.232,.144,.102];
-      ovalPatch(iris,x-s*.003,y-.001,.014,tired?.010:.017,0,.010);
-      ovalPatch([.06,.043,.041],x-s*.003,y-.001,.008,.012,0,.013);
-      ovalPatch([.96,.95,.88],x-.007,y+.004,.0049,.0049,0,.015);
-      line(b,upper,.0037,p(s*.057,y+.002,.011),p(s*.080,y+.015,.011),
-        p(s*.109,y+(tired?.010:.018),.01),p(s*.144,y+.005,.01));
+      // The lid, iris and small glint sit close to the face rather than above it.
+      ovalPatch(shadowTone,x,y,.045,tired?.015:.021,s*.075);
+      ovalPatch([.77,.754,.717],x,y-.002,.036,tired?.009:.014,s*.075,.007);
+      const iris=mood==='dopa'?coral:[.247,.151,.108], pupilX=x-s*.003;
+      ovalPatch(iris,pupilX,y-.001,.013,tired?.0085:.013,0,.0088);
+      ovalPatch([.06,.043,.041],pupilX,y-.001,.0074,tired?.007:.010,0,.0105);
+      ovalPatch([.97,.95,.90],pupilX-.003,y+.003,.0037,.0037,0,.0119);
+      line(b,upper,.0036,p(s*.058,y+.001,.010),p(s*.081,y+(tired?.007:.012),.010),
+        p(s*.109,y+(tired?.007:.015),.010),p(s*.144,y+.002,.009));
       line(b,upper,.007,p(s*.055,.031),p(s*.094,.046),p(s*.124,.043),p(s*.153,.028));
       if(a.faceAcc==='glass'||a.faceAcc==='shades'){
         const ends=[[.037,.005],[.069,.018],[.136,.014],[.176,-.008],[.169,-.065],[.141,-.081],[.067,-.078],[.046,-.057]];
@@ -13234,11 +13348,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
     }
     // Small sculpted planes, not a sphere pasted to the face.
-    const tip=p(0,-.097,.034), bridge=p(0,-.015,.006);
-    const left=p(-.032,-.104,.009), right=p(.032,-.104,.009), bottom=p(0,-.122,.011);
-    patch(b,mix(skin,[1,.83,.69],.30),bridge,left,tip);
-    patch(b,mix(skin,[.61,.31,.22],.24),bridge,tip,right);
-    patch(b,mix(skin,[.49,.21,.16],.29),left,bottom,right,tip);
+    const tip=p(0,-.097,.027), bridge=p(0,-.015,.006);
+    const left=p(-.030,-.104,.009), right=p(.030,-.104,.009), bottom=p(0,-.122,.011);
+    patch(b,mix(skin,[1,.83,.69],.24),bridge,left,tip);
+    patch(b,mix(skin,[.61,.31,.22],.18),bridge,tip,right);
+    patch(b,mix(skin,[.49,.21,.16],.22),left,bottom,right,tip);
     if(a.faceAcc==='band'){
       line(b,[.94,.77,.56],.012,p(-.056,-.099,.018),p(0,-.092,.040),p(.056,-.099,.018));
       line(b,[.77,.49,.32],.008,p(-.014,-.092,.039),p(0,-.092,.043),p(.014,-.092,.039));
@@ -13255,6 +13369,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const style=a.hairStyle, hat=a.hat, covered=['cap','beanie','halows'].includes(hat);
     const long=style==='long', buzz=style==='buzz', center=style==='center';
     const spiky=style==='spiky', messy=style==='messy', mash=style==='mash';
+    const loose=messy&&!covered;
     // Continuous scalp with a shaped hairline and raised sections around its part.
     // The section ends match at the nape, so there is no separate helmet layer.
     const n=20, rows=7;
@@ -13264,19 +13379,28 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const fringe=sin(3*u+.25)*sin(4*u-.18);
       const low=-.159-.043*back+(buzz?.332:center?.287:mash?.217:.263)*front**2.4
         +front*(buzz?0:messy?.037*fringe:center?.057*max(0,cos(5*u))**4:-.018*sin(u*5))
-        -(long?.27*back+.13*absSin(u):0);
+        -(long?.27*back+.13*absSin(u):0)
+        +(loose ? back*(.013*sin(3*u+.8)-.018*cos(5*u-.7))
+          +.020*max(0,1-Math.abs(cos(u))/.43)**2 : 0);
       const t=j/rows, crown=covered?.279:buzz?.276:spiky?.348:.315;
       const y=low+(crown-low)*t;
       const spread=[.93,1.006,1.023,.94,.77,.60,.375,0][j];
-      const ridge=(sin(5*u+t*.92)*.015+cos(8*u-t)*.009)*(buzz?.27:1);
-      // Keep the shell outside the forehead as the ring radius tapers.
+      const ridge=loose ? .011*sin(4*u-2.2*t)+.018*cos(3*u+2*t-.9)
+        : (sin(5*u+t*.92)*.015+cos(8*u-t)*.009)*(buzz?.27:1);
       const skull=.25*sqrt(max(0,1-(max(0,y)/.289)**2));
-      const w=max((base+ridge)*spread,skull), z=(-.024+.018*front)*t;
-
-      const col=mix(shade(c,.73+.31*t),paper,(buzz?.046:.076)*(.5+.5*sin(7*u+3*t)));
+      const z=(-.024+.018*front*(loose?1-t**4:1))*t, drop=(!buzz&&!center?.015:0)*t;
+      let w=max((base+ridge)*spread,skull), d=w*.993+.016*(1-t);
+      // Stay outside the sculpted temples as the local shell tapers. A broad
+      // rear ridge and broken nape show locks without adding a helmet layer.
+      if(loose&&y<.268) {
+        const [sw,sd,sz]=faceSection(y);
+        w=max(w,sw+.014+drop*.6);
+        d=max(d,sd+.012+(sz-z)*cos(u));
+      }
+      const lobe=loose?.47+.39*cos(3*u+2*t-.9)+.10*sin(6*u-2*t):.5+.5*sin(7*u+3*t);
+      const col=mix(shade(c,.73+.31*t),paper,(loose?.053:buzz?.046:.076)*lobe);
       const nx=sin(u)*cos(PI*.5*t),nz=cos(u)*cos(PI*.5*t),ny=sin(PI*.5*t);
-      const drop=(!buzz&&!center?.015:0)*t;
-      return [sin(u)*w+drop,y,z+cos(u)*(w*.993+.016*(1-t)),nx,ny,nz,...col,.025];
+      return [sin(u)*w+drop,y,z+cos(u)*d,nx,ny,nz,...col,.025];
     };
     const absSin=u=>Math.abs(sin(u));
     for(let j=1;j<=rows;j++)for(let i=0;i<n;i++) {
@@ -36605,6 +36729,45 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return mode==='free'&&(!property||property.id==='original')&&!preview&&!view&&slot===0&&weatherKey==='clear';
   }
 
+  const detailTarget=[-.32,.82,-1.15];
+  const detailBounds=[
+    ...[-1.34,1.34].flatMap(x=>[.25,2.15].map(y=>[x,y,-1.93])),
+    ...[-1.75,-.71].flatMap(x=>[.18,.90].flatMap(y=>[-1.53,.35].map(z=>[x,y,z])))
+  ];
+  function windowBeddingCamera(w,h,yaw,pitch,detailZoom=1) {
+    const aspect=w/h, axes=camera(detailTarget,yaw,pitch,1,aspect);
+    // Fit the actual window and bedding (including a resting character).
+    // Leave room for the 44px camera controls above and below the picture.
+    const maxX=max(.24,1-34/w), maxY=max(.24,1-116/h);
+    let distance=1.8;
+    for(const vertex of detailBounds){
+      const delta=sub(vertex,detailTarget), ahead=dot(delta,axes.back);
+      distance=max(distance,ahead+.22,
+        ahead+abs(dot(delta,axes.right))*axes.f/(maxX*aspect),
+        ahead+abs(dot(delta,axes.up))*axes.f/maxY);
+    }
+    return camera(detailTarget,yaw,pitch,distance*detailZoom,aspect);
+  }
+  function allowWindowBeddingFrame(mode,property,preview) {
+    return mode==='free'&&!preview&&(!property||property.id==='original');
+  }
+  function windowBeddingView() {
+    let active=false, zoom=1, key, cached;
+    return {
+      get active(){return active},
+      toggle(){active=!active;zoom=1},
+      reset(){active=false;zoom=1},
+      zoomBy(factor){zoom=clamp(zoom*factor,.86,1.40)},
+      get(w,h,yaw,pitch){
+        const next=[w,h,yaw,pitch,zoom];
+        if(!key||next.some((v,i)=>v!==key[i])){
+          key=next;cached=windowBeddingCamera(w,h,yaw,pitch,zoom);
+        }
+        return cached;
+      }
+    };
+  }
+
   function mount(host,{read,onAction,snapshot,property,preview=false,onExit}={}) {
     if(!host||typeof read!=='function')return null;
     const doc=host.ownerDocument;
@@ -36612,6 +36775,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       try{property=window.__JUN_HOUSING?.current?.(read())||null;}catch(_){}
     }
     const home=roomInfo(property);
+    const detailView=allowWindowBeddingFrame(window.__JUN_CORE?.mode,property,preview)?windowBeddingView():null;
     let fixtures=installed(read(),preview),furnitureKey='';
     const usable=(x,z)=>homeWalk(home,fixtures,x,z);
     const points=homeSpots(home,usable,preview);
@@ -36625,6 +36789,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <div class="apt-stage"><canvas class="apt-canvas" aria-label="六畳一間の3D室内。床をタップして移動。ドラッグで見回す。キーボードは矢印かWASDで移動。" tabindex="0"></canvas>
         <div class="apt-markers" aria-label="部屋の場所"></div>
         <button class="apt-over apt-backview" type="button" hidden>↶ 部屋を見渡す</button>
+        ${detailView?'<button class="apt-over apt-room-detail" type="button" data-apt="room-detail" aria-label="窓・布団に寄る" title="窓と布団に寄る">窓・布団</button>':''}
         <div class="apt-over apt-controls" aria-label="カメラ">
           <button type="button" data-apt="left" aria-label="左に回す">↶</button><button type="button" data-apt="right" aria-label="右に回す">↷</button>
           <button type="button" data-apt="closer" aria-label="近づく">＋</button><button type="button" data-apt="farther" aria-label="離れる">－</button>
@@ -36644,7 +36809,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       <p class="apt-fallback" hidden>この環境では3Dを表示できません。下のクイックメニューで、同じ暮らしの行動を選べます。</p>`;
     const $=sel=>host.querySelector(sel);
     const canvas=$('.apt-canvas'),stage=$('.apt-stage'),marks=$('.apt-markers'),note=$('.apt-note'),
-      back=$('.apt-backview'),items=$('.apt-items'),places=$('.apt-places');
+      back=$('.apt-backview'),detailButton=$('.apt-room-detail'),items=$('.apt-items'),places=$('.apt-places');
     const controller = new AbortController(), listen=(el,key,fn,opts={})=>el.addEventListener(key,fn,{signal:controller.signal,...opts});
     if(home){
       $('.apt-header small').textContent=home.kind.caption;
@@ -36757,17 +36922,29 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const open=$('.apt-tools [data-apt="window"]');
       open.textContent=state.windowOpen?'窓を閉める':'窓を開ける';open.setAttribute('aria-pressed',String(state.windowOpen));
       back.hidden=!state.view;
-      const focus=state.view&&marks.contains(document.activeElement);
+      if(detailButton){
+        detailButton.hidden=state.view;
+        detailButton.textContent=detailView.active?'全景':'窓・布団';
+        detailButton.setAttribute('aria-label',detailView.active?'全景に戻す':'窓・布団に寄る');
+        detailButton.title=detailView.active?'部屋全体に戻す':'窓と布団に寄る';
+      }
+      const focus=state.view&&(marks.contains(doc.activeElement)||(detailButton&&doc.activeElement===detailButton));
       marks.hidden=state.view;
       if(focus)back.focus({preventScroll:true});
       dirty=true;kick();
     }
+    const zoomRoom=(factor,divisor=1)=>{
+      if(detailView?.active&&!state.view)detailView.zoomBy(factor/divisor);
+      else state.zoom=clamp(state.zoom*factor/divisor,.62,1.77);
+    };
     listen(host,'click',(e)=>{
       const id=e.target.closest('[data-apt]')?.dataset.apt;
       if(!id)return;
       if(id==='left'||id==='right')state.yaw+=(id==='left'?-.47:.47);
-      if(id==='closer'||id==='farther')state.zoom=clamp(state.zoom*(id==='closer'?.86:1.16),.62,1.77);
+      if(id==='closer'||id==='farther')zoomRoom(id==='closer'?.86:1.16);
+      if(id==='room-detail'&&!state.view)detailView?.toggle();
       if(id==='reset'){
+        detailView?.reset();
         Object.assign(state,{yaw:startYaw,pitch:.90,zoom:1,view:false});
       }
       if(id==='cut')state.cut=!state.cut;
@@ -36800,7 +36977,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const other=[...pointers.values()].find(o=>o!==p);
       if(other){
         const old=hypot(p.x-other.x,p.y-other.y),cur=hypot(e.clientX-other.x,e.clientY-other.y);
-        if(old>0&&cur>0)state.zoom=clamp(state.zoom*old/cur,.62,1.77);
+        if(old>0&&cur>0)zoomRoom(old,cur);
         p.drag=other.drag=true;
       } else if(p.drag||hypot(e.clientX-p.ox,e.clientY-p.oy)>6) {
         if(!state.view) {
@@ -36818,7 +36995,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     });
     listen(canvas,'pointercancel',(e)=>pointers.delete(e.pointerId));
     listen(canvas,'wheel',(e)=>{
-      e.preventDefault();state.zoom=clamp(state.zoom*Math.exp(clamp(e.deltaY,-100,100)*.003),.62,1.77);dirty=true;kick();
+      e.preventDefault();zoomRoom(Math.exp(clamp(e.deltaY,-100,100)*.003));dirty=true;kick();
     },{passive:false});
     const dirs=new Map([['ArrowUp',[0,-1]],['ArrowDown',[0,1]],['ArrowLeft',[-1,0]],['ArrowRight',[1,0]],
       ['w',[0,-1]],['s',[0,1]],['a',[-1,0]],['d',[1,0]]]);
@@ -36878,7 +37055,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if(key!==furnitureKey){
         gfx.furnish(geometryOf(list));fixtures=list;furnitureKey=key;
       }
-      if(!state.view&&state.zoom===1){
+      if(!state.view&&!detailView?.active&&state.zoom===1){
         // Fit the cutaway on narrow screens, allowing fingertips the space
         // to reach even the frontmost marker without panning.
         const envelope=home?[[home.x0,0,home.z1],[home.x1,0,home.z1],[home.x0,home.high,home.z0],[home.x1,home.high,home.z0]]:
@@ -36894,6 +37071,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
       view=state.view?(home?camera([home.middle,.56,home.z0-4.78],-.02,.097,5.14*clamp(state.zoom,.92,1.15),aspect,.71):
         camera([-.53,.25,-6.8],.04,.138,5.69*clamp(state.zoom,.95,1.10),aspect,.69)):
+        detailView?.active?detailView.get(w,h,yaw,pitch):
         camera(focus,yaw,pitch,dist*state.zoom,aspect);
       const buff=[];
       const time=chill?0:t;
