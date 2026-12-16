@@ -7,7 +7,7 @@ if(shots)fs.mkdirSync(shots,{recursive:true});
 const URL0='http://localhost';
 async function test(browser,width,height,touch){
  const ctx=await browser.newContext({offline:true,serviceWorkers:'block',viewport:{width,height},hasTouch:touch,isMobile:touch,
-   deviceScaleFactor:1,locale:'ja-JP'});
+   deviceScaleFactor:1,locale:'ja-JP',...(process.env.TOWER_VIDEO?{recordVideo:{dir:process.env.TOWER_VIDEO,size:{width,height}}}:{})});
  const p=await ctx.newPage(),errors=[],net=[];
  let stage='load';
  p.setDefaultTimeout(45000);

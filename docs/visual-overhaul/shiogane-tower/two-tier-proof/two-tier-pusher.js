@@ -2,7 +2,7 @@
  * account receipts. No game RNG, wager, cash, credits, storage or integrations. */
 ((root)=>{
   'use strict';
-  const H=1/120,TAU=Math.PI*2,R=.048,T=.0063;
+  const H=1/120,TAU=Math.PI*2,R=.048,T=.0063,earthScale=9.81*2.60/.660;
   const G=Object.freeze({topY:.30,topBack:.30,topLip:1.72,topHalf:1.20,
     carrierY:.416,upperHome:.78,upperForward:1.45,lowerHome:1.68,lowerForward:2.72,
     mainY:0,mainBack:.34,mainLip:3.34,mainHalf:1.30,receiveY:-.64,end:4.37,
@@ -28,8 +28,9 @@
     for(let z=2.24;z<3.24;z+=.101)a.push({x:0,z,where:'lower'});
     return a;
   }
-  function create({seed=413,initial=defaults(),maxCoins=MAX,motor=true}={}){
+  function create({seed=413,initial=defaults(),maxCoins=MAX,motor=true,gravity=earthScale}={}){
     if(!Array.isArray(initial)||initial.length>MAX)throw Error('invalid initial deck');
+    if(!Number.isFinite(gravity)||gravity<5||gravity>43)throw Error('gravity outside calibration range');
     const cap=clamp(Math.trunc(finite(maxCoins,MAX)),1,MAX);
     if(initial.length>cap)throw Error('initial deck exceeds fixed body cap');
     const random=reseed(seed),pieces=[],byKey=new Map(),activations=new Set();
@@ -123,7 +124,7 @@
         p.vz=toward(p.vz,onCarrier?upV:0,H*(onCarrier?1.20:(p.stage==='lower'?1.55:1.95)));
         p.vx=toward(p.vx,0,H*1.95);
       }
-      p.x+=p.vx*H;p.z+=p.vz*H;p.vy-=8.2*H;p.y+=p.vy*H;
+      p.x+=p.vx*H;p.z+=p.vz*H;p.vy-=gravity*H;p.y+=p.vy*H;
       p.tilt=clamp(p.tilt+p.roll*H,-1.47,1.47);
       p.spin=(p.spin+(p.roll+.20*Math.hypot(p.vx,p.vz))*H+TAU)%TAU;
       if(!solid)p.roll*=.995;
@@ -235,14 +236,14 @@
       const pose=p=>({key:p.key,origin:p.origin,x:p.x,y:p.y,z:p.z,tilt:p.tilt,spin:p.spin,tone:p.tone,
         stage:p.stage,support:p.support,lane:p.lane});
       return {tick:f,time:f*H,mechanism:{upperFace,lowerFace,phase,contacts:{...contacts}},
-        geometry:G,coins:pieces.map(pose),lastOutlet:[...byKey.values()].filter(p=>p.stage==='outlet').slice(-32).map(pose),
+        geometry:G,gravity,coins:pieces.map(pose),lastOutlet:[...byKey.values()].filter(p=>p.stage==='outlet').slice(-32).map(pose),
         counts:{...counts,total:byKey.size,live,trayTouch,inventory,outlets:{...exits}},
         observations:events.map(e=>({...e}))};
     }
     function drain(){const a=events.splice(0);return a.map(e=>({...e}));}
     return Object.freeze({insert,tick,inspect,drain});
   }
-  const api=Object.freeze({create,geometry:G,step:H,radius:R,diameter:2*R,thickness:T,
+  const api=Object.freeze({create,geometry:G,step:H,gravity:earthScale,radius:R,diameter:2*R,thickness:T,
     design:{fieldMillimeters:660,medalMillimeters:24.4,medalThicknessMillimeters:1.6}});
   if(typeof module==='object'&&module.exports)module.exports=api;
   else root.__JUN_TWO_TIER_PUSHER=api;

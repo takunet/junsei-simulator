@@ -1,0 +1,43 @@
+name: Verify the real-scale gold and silver two-tier medal prototype
+on:
+  push:
+    branches: [dot/junsei-shiogane-two-tier-scale-proof]
+    paths: [.dot-shiogane-two-tier-scale-proof]
+permissions:
+  contents: read
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - width: 390
+            data: touch
+          - width: 1365
+            data: desktop
+          - width: 390
+            data: recorded
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: |
+          echo 'fe5006e6f8bef13c10f13d5bb2f7d54926a6bfb496517322d31bec0586e82398  docs/visual-overhaul/shiogane-tower/two-tier-proof/index-calibrated.html' | sha256sum -c -
+          node docs/visual-overhaul/shiogane-tower/two-tier-proof/two-tier-pusher.test.cjs
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --with-deps chromium
+      - run: |
+          set -euo pipefail
+          if [ '${{ matrix.data }}' = 'recorded' ]; then export TOWER_VIDEO="$RUNNER_TEMP/shiogane-two-tier-scale/recording"; fi
+          TOWER_WIDTH=${{ matrix.width }} TOWER_HTML=docs/visual-overhaul/shiogane-tower/two-tier-proof/index-calibrated.html TOWER_SHOTS="$RUNNER_TEMP/shiogane-two-tier-scale/photos" node docs/visual-overhaul/shiogane-tower/two-tier-proof/browser-entry.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shiogane-two-tier-scale-${{ matrix.data }}
+          path: ${{ runner.temp }}/shiogane-two-tier-scale/
+          if-no-files-found: warn
+          retention-days: 14

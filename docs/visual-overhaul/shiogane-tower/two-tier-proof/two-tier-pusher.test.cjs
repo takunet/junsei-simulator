@@ -41,7 +41,7 @@ function verify(events,m){
       case 'land-lower':{
         const u=record.at(-1);
         assert.equal(u.type,'upper-lip');
-        assert.ok(e.tick-u.tick>=19,'transfer skipped visible airborne frames');
+        assert.ok(e.tick-u.tick>=13&&e.tick-u.tick<=20,'transfer skipped visible airborne frames');
         largestFall=Math.max(largestFall,e.tick-u.tick);
         assert.ok(e.y<G.topY-.17&&e.y>G.mainY&&e.z>G.topLip);
         if(firstFlight?.key===e.key)firstLower=e;
@@ -53,7 +53,7 @@ function verify(events,m){
         break;
       case 'outlet':
         assert.equal(record.at(-1)?.type,'lower-lip');
-        assert.ok(e.tick-record.at(-1).tick>=34&&e.y<-.52&&e.z>G.mainLip);
+        assert.ok(e.tick-record.at(-1).tick>=19&&e.y<-.52&&e.z>G.mainLip);
         assert.equal(e.lane,e.x<-.44?'left':e.x>.44?'right':'center');
         break;
       default:throw Error('unexpected physical observation '+e.type);
@@ -96,9 +96,9 @@ for(const cadence of [1,2,4]){
   if(cadence===1)assert.ok(frames.flight&&!frames.flight.support,'a visible unsupported frame actually exists');
   checks.push({hash:hashes([s,events]),counts:s.counts,
     timings:verdict.fullReceipt.map(e=>[e.type,e.tick,r(e.y),r(e.z)]),
-    observedFlight:candenceFlight(frames),maxUpperFallTicks:verdict.largestFall});
+    observedFlight:cadenceFlight(frames),maxUpperFallTicks:verdict.largestFall});
 }
-function candenceFlight(frames){return frames.flight?.y??null;}
+function cadenceFlight(frames){return frames.flight?.y??null;}
 assert.equal(checks[0].hash,checks[1].hash);assert.equal(checks[1].hash,checks[2].hash);
 
 const idle=api.create(),idleBefore=idle.inspect();
