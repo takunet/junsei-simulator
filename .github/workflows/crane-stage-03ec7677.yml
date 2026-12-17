@@ -1,0 +1,86 @@
+name: Build the isolated Onomichi free crane trial
+on:
+  push:
+    branches: [codex/stage-arcade-crane-03ec7677]
+    paths:
+      - .github/workflows/crane-stage-03ec7677.yml
+      - docs/crane-practice-entry-03ec7677.patch
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 03ec7677e63ef8affa7b739288a1a97892025383
+      BASE_TREE: f7e7a09172a56235f305223483a37cdd3048f0ab
+      SMART_REFERENCE: e514c0e4167dfee644fee227165b869842b45141
+      OUTPUT_REF: refs/heads/codex/arcade-crane-practice-03ec7677
+      SOURCE_TREE: de3e6b66130b3d9bf3a5dbbef26e44958c7b89e6
+      OUTPUT_TREE: 1a795294fa8a46b6245a4571523f6450ca2fac2f
+      BUNDLE: b6cbef87697d74e471c688939c623640b6b38c8d
+      BUNDLE_SHA256: eb134361a4816c473316318f0bb17f18ae249fbd53df32a2779e1bcc3f7baa1c
+      PATCH_SHA256: 8d57227d09d7dea674701f0c4839a2e8a7d76ca429e08d56ed01bcc952a5f54a
+      WORKFLOW_FILE: .github/workflows/crane-stage-03ec7677.yml
+      PATCH_FILE: docs/crane-practice-entry-03ec7677.patch
+      SOURCES: scripts/crane-physical-preview.cjs scripts/crane-practice-e514.cjs src/build.js src/game_center.js src/onomichi_crane_physics.js src/onomichi_crane_practice.css src/onomichi_crane_practice.js src/onomichi_crane_view.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the exact current base and isolated change
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/stage-arcade-crane-03ec7677"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          printf '%s  %s\n' "$PATCH_SHA256" "$PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/crane-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Build both exact distributions and run the independent cabinet gates
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "$SMART_REFERENCE"
+          node src/build.js
+          node scripts/verify.js
+          node scripts/checker.cjs
+          node --test scripts/crane-physical-preview.cjs scripts/crane-practice-e514.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            printf '%s  %s\n' "$BUNDLE_SHA256" "$file" | sha256sum -c -
+          done
+      - name: Stage the independent candidate without changing main
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/crane-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Add an isolated physical crane practice to the Onomichi arcade' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "CRANE_OUTPUT_SHA=$commit" "CRANE_OUTPUT_TREE=$tree"
