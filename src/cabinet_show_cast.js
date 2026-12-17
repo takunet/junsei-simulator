@@ -1,13 +1,13 @@
-/* Original port-work cinematic atlas. Presentation only: never reads saves,
+/* Original port-work cinematic cel atlas. Presentation only: never reads saves,
    the lottery RNG, game time, odds, or result state. */
 (() => {
   'use strict';
   const WEBP='data:image/webp;base64,{{CABINET_CAST_WEBP}}';
   const cast=Object.freeze({
-    akari:{name:'灯里',group:'主人公',u:0,v:0,face:.508,eye:.222,stance:.435,workX:.54,workEye:.247,accent:'#bb7f4e',rig:[[[260,113,13.7,6.1,-.09],[302,109,14.5,6.5,-.14]],[273,149,17.3,3.9,-.04]],idx:0},
-    ren:{name:'蓮',group:'相棒',u:1,v:0,face:.516,eye:.154,stance:.508,workX:.50,workEye:.161,accent:'#719989',rig:[[[247,85,7.7,4.05,-.24],[278,78,10.4,3.9,-.26]],[268,116,16.2,4.4,-.25]],idx:1},
-    shino:{name:'志乃',group:'ライバル',u:0,v:1,face:.527,eye:.172,stance:.409,workX:.43,workEye:.180,accent:'#889abf',rig:[[[286,85,11.5,4.35,.17],[315,86,7.9,3.6,.04]],[304,121,15.1,4.13,.04]],idx:2},
-    kurogane:{name:'黒鉄',group:'監督',u:1,v:1,face:.493,eye:.157,stance:.505,workX:.55,workEye:.137,accent:'#a28a67',rig:[[[239,80,6.6,3.9,-.13],[269,76,10.7,4.2,-.14]],[264,114,16.5,4.4,-.05]],idx:3}
+    akari:{name:'田村源三',group:'桐島組・大工',u:0,v:0,face:.560,eye:.404,stance:.508,workX:.625,workEye:.302,accent:'#258ddc',rig:[[[282,206,25,13,.25],[367,233,16,11,.13]],[308,284,33,16,.30]],idx:0},
+    ren:{name:'刃渡ミカ',group:'桐島組・相棒',u:1,v:0,face:.548,eye:.344,stance:.490,workX:.573,workEye:.270,accent:'#e84985',rig:[[[245,197,24,11,.22],[331,176,24,11,-.20]],[302,239,24,11,-.16]],idx:1},
+    shino:{name:'一条凪',group:'鬼頭家・対抗役',u:0,v:1,face:.548,eye:.403,stance:.523,workX:.542,workEye:.270,accent:'#c64cba',rig:[[[242,231,26,11,.19],[330,211,20,10,-.34]],[302,273,19,7,-.02]],idx:2},
+    kurogane:{name:'鬼頭大龍',group:'鬼頭家・ライバル',u:1,v:1,face:.454,eye:.363,stance:.506,workX:.531,workEye:.324,accent:'#a55bdc',rig:[[[170,216,23,9,-.22],[259,181,24,8,-.39]],[246,270,32,7,-.27]],idx:3}
   });
   const moods={
     normal:{label:'予兆',color:'#9dc2ba',shadow:'#16313b',notches:1},
@@ -310,8 +310,24 @@
         source(px-rx,py-ry,rx*2,ry*2,-halfX+drift,lineY-compressed,halfX*2,compressed*2+1.1);
         source(px-rx,py+ry*.90,rx*2,ry*1.0,-halfX,lineY+compressed*.86,halfX*2,Math.max(.1,halfY*1.35-lineY-compressed*.86));
       }else{
-        const a=halfY*(1+.31*movement);
-        source(px-rx,py-ry,rx*2,ry*2,-halfX,-a,halfX*2,a*2);
+        // The closed lip is part of the cel. An original mouth shape
+        // opens only on audible syllables without stretching the cheeks.
+        const voice=smooth((movement-.11)/.79);
+        if(voice>0.005){
+          c.globalAlpha=voice;
+          c.rotate(tilt);
+          const u=halfX*.92,v=halfY*(.26+.79*voice);
+          c.beginPath();c.moveTo(-u,0);
+          c.quadraticCurveTo(0,-v*.93,u,0);
+          c.quadraticCurveTo(0,v*1.53,-u,0);c.closePath();
+          c.fillStyle='#391e25';c.fill();
+          if(voice>.40&&v>1.3){
+            c.beginPath();c.moveTo(-u*.59,-v*.25);
+            c.quadraticCurveTo(0,-v*.51,u*.57,-v*.27);
+            c.quadraticCurveTo(0,v*.12,-u*.59,-v*.25);
+            c.fillStyle='#ffe4c4';c.fill();
+          }
+        }
       }
       c.restore();
     }
@@ -331,7 +347,7 @@
     if(oneW>4&&oneH>4){
       // All source sampling stays inside the authored panel; the atlas seam
       // is never enlarged into a visible stripe.
-      const ratio=w/h, aimW=close?.62:opt.overview?.96:.83;
+      const ratio=w/h, aimW=close?.76:opt.overview?.96:.86;
       const sh=clamp(aimW/ratio,.32,.965),sw=clamp(sh*ratio,.37,.98);
       const trueH=ratio>.51?sw/ratio:sh;
       const finalH=Math.min(.98,trueH),finalW=Math.min(.98,finalH*ratio);
@@ -340,7 +356,7 @@
       const sample={sx:(p.u+dx)*oneW,sy:(p.v+top)*oneH,sw:finalW*oneW,sh:finalH*oneH,top,cell:oneH};
       const deformation=film(c,sample,w,h,opt.action,false);
       features(c,p,{oneW,oneH,dx,top,fw:finalW,fh:finalH},deformation,w,h,opt.action);
-      const glaze=grad(c,0,0,0,h,[[0,'#0f1d3433'],[.35,'#18222b00'],[.65,'#14222a00'],[1,'#0c151fb3']]);
+      const glaze=grad(c,0,0,0,h,[[0,'#0f1d3412'],[.35,'#18222b00'],[.70,'#14222a00'],[1,'#0c151f74']]);
       rect(c,0,0,w,h,glaze);
       if(opt.light){
         // Tiny stage sheen, not a painted expression overlay. It remains off
