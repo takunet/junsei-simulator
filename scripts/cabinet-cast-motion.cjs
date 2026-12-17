@@ -70,6 +70,39 @@ const { chromium } = require('playwright');
       assert.equal(item.reduced,0,'reduced graphics must be pixel-identical');
       assert.equal(item.still,0,'motion still must be pixel-identical');
     }
+    const dialogue = await page.evaluate(() => {
+      const art = window.__JUN_SHOW_CAST;
+      const cv = document.createElement('canvas');
+      cv.width=330;cv.height=98;
+      const c=cv.getContext('2d',{willReadFrequently:true});
+      const opts={w:330,h:98,actor:'akari',opponent:'kurogane',screenRight:'kurogane',story:'freight',
+        variant:'slot',tier:'gold',beat:'story',progress:.41,beatElapsed:136,motion:'cross',voice:'brace'};
+      const paint=(extra={})=>{
+        if(!art.draw(c,{...opts,...extra}))throw Error('dialogue draw failed');
+        return c.getImageData(0,0,330,98).data;
+      };
+      const change=(base,next,from=0,to=330)=>{
+        let pixels=0;
+        for(let y=0;y<98;y++) for(let x=from;x<to;x++){
+          const i=(y*330+x)*4;
+          if(base[i]!==next[i]||base[i+1]!==next[i+1]||base[i+2]!==next[i+2])pixels++;
+        }
+        return pixels;
+      };
+      const actorRight={actor:'kurogane',opponent:'akari'};
+      const fixed=change(paint({reduced:true}),paint({...actorRight,reduced:true}));
+      const legacy=change(paint({reduced:true,screenRight:null}),paint({...actorRight,reduced:true,screenRight:null}));
+      const left=paint(), leftOpen=paint({mouth:1});
+      const right=paint(actorRight), rightOpen=paint({...actorRight,mouth:1});
+      return {fixed,legacy,leftLip:change(left,leftOpen,0,146),leftListener:change(left,leftOpen,184),
+        rightLip:change(right,rightOpen,184),rightListener:change(right,rightOpen,0,146)};
+    });
+    assert.equal(dialogue.fixed,0,'fixed axis must preserve both character positions in reduced motion');
+    assert(dialogue.legacy>1000,'old camera axis must reproduce the side reversal');
+    assert(dialogue.leftLip>5&&dialogue.rightLip>5,'each speaker mouth must visibly move: '+JSON.stringify(dialogue));
+    assert.equal(dialogue.leftListener,0,'right listener must not lip sync');
+    assert.equal(dialogue.rightListener,0,'left listener must not lip sync');
+    console.log('CABINET_DIALOGUE_AXIS_OK', JSON.stringify(dialogue));
     assert.deepEqual(errors, []);
     console.log('CABINET_CAST_MOTION_OK', JSON.stringify(metrics));
   } finally {
