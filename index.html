@@ -5699,9 +5699,25 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   display:block;box-sizing:border-box;width:min(100%,29rem);height:auto;aspect-ratio:1.04;
   margin:auto;border-radius:10px;border:1px solid #ac8157;background:#3f2422;touch-action:pan-y
 }
-.shiogane-trial-meters{display:flex;justify-content:space-between;gap:.25rem .7rem;flex-wrap:wrap;
-  color:#e4cfb9;font-size:.82rem;font-weight:750}
-.shiogane-trial-meters output{color:#ffd58b;font-size:1.01rem;font-variant-numeric:tabular-nums}
+.shiogane-trial-meters{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);align-items:center;gap:.45rem;
+  color:#e4cfb9;font-size:.76rem;font-weight:750}
+.shiogane-trial-feed-meters,.shiogane-trial-recovery-meters{
+  display:grid;gap:.15rem .35rem;align-items:center;min-width:0
+}
+.shiogane-trial-feed-meters{grid-template-columns:repeat(3,minmax(0,1fr))}
+.shiogane-trial-recovery-meters{grid-template-columns:repeat(2,minmax(0,1fr))}
+.shiogane-trial-feed-meters > span,.shiogane-trial-recovery-meters > span{display:flex;align-items:baseline;gap:.14em;min-width:0}
+.shiogane-trial-feed-meters > span:nth-child(2){justify-content:center}
+.shiogane-trial-feed-meters > span:last-child,.shiogane-trial-recovery-meters > span:last-child{justify-content:flex-end}
+.shiogane-trial-meters output{color:#ffd58b;font-size:1.01rem;font-variant-numeric:tabular-nums;line-height:1}
+.shiogane-trial-feed-meters output{min-inline-size:2ch;text-align:right}
+.shiogane-trial-feed-meters > span:nth-child(2) output{min-inline-size:1ch}
+.shiogane-trial-input-lamps{display:inline-grid;grid-template-columns:repeat(2,.43em);gap:.11em;flex:none;align-self:center}
+.shiogane-trial-input-lamps i{box-sizing:border-box;width:.43em;height:.43em;border-radius:50%;border:1px solid #93704f;background:#4e3829}
+.shiogane-trial-input-lamps[data-pending="1"] i:first-child,.shiogane-trial-input-lamps[data-pending="2"] i{
+  background:#ffbf67;border-color:#ffd695;box-shadow:0 0 3px #ffae52a6
+}
+.shiogane-trial-input-live{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .shiogane-trial-aim{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.45rem}
 .shiogane-trial button{box-sizing:border-box;min-height:48px;min-width:0;border:1px solid #916a51;border-radius:9px;
   font:inherit;font-weight:800;color:#ffe5bd;background:#43282b;cursor:pointer;touch-action:manipulation;padding:.35rem}
@@ -5755,13 +5771,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   .shiogane-trial-top .shiogane-trial-kicker{grid-area:1/2;padding:.15rem .35rem;border:1px solid #795643;
     border-radius:4px;color:#ffdaa2;background:#382322;font-size:.68rem;white-space:nowrap}
   .shiogane-trial-top .shiogane-trial-back{grid-area:1/3;min-height:44px;padding-inline:.5rem;font-size:.75rem;white-space:nowrap}
-  .shiogane-trial-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;
-    min-height:34px;gap:.25rem;padding:0 .35rem;background:#352123;border:1px solid #67483c;border-radius:8px;font-size:.71rem}
-  .shiogane-trial-meters > span{min-width:0;white-space:nowrap}
-  .shiogane-trial-meters > span:nth-child(2){text-align:center}
-  .shiogane-trial-meters > span:last-child{text-align:right}
-  .shiogane-trial-meters output{font-size:.97rem}
-  .shiogane-trial-tower-label{color:#ebba90}
+  .shiogane-trial-meters{grid-template-columns:minmax(0,1fr);min-height:34px;gap:0 .25rem;padding:0 .35rem;
+    background:#352123;border:1px solid #67483c;border-radius:8px;font-size:.65rem;line-height:1.15}
+  .shiogane-trial-feed-meters,.shiogane-trial-recovery-meters{gap:.12rem .3rem}
+  .shiogane-trial-meters output{font-size:.85rem}
   .shiogane-trial-aim{gap:.35rem}
   .shiogane-trial-aim button{min-height:44px;font-size:.91rem}
   .shiogane-trial-fine{grid-template-columns:max-content minmax(0,1fr) auto;grid-template-areas:"label aim value";gap:0 .38rem;
@@ -34431,9 +34444,17 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
           <div id="shioganeTrialReels" hidden></div>
         </div>
         <div class="shiogane-trial-meters" aria-label="試遊メダル">
-          <span><span class="shiogane-trial-desktop">投入できる残り</span><span class="shiogane-trial-mobile" aria-hidden="true">投入残り</span> <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
-          <span><span class="shiogane-trial-desktop">回収した試遊メダル</span><span class="shiogane-trial-mobile" aria-hidden="true">回収</span> <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
-          <span id="shioganeTrialTowerMeter" hidden><span class="shiogane-trial-desktop">うち塔から</span><span class="shiogane-trial-mobile shiogane-trial-tower-label" aria-hidden="true">塔</span> <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
+          <div class="shiogane-trial-feed-meters" role="group" aria-label="投入の状況">
+            <span><span>投入可能</span><output id="shioganeTrialRemaining" aria-label="投入できる残り" aria-live="off"></output><span>枚</span></span>
+            <span><span>投入待ち</span><output id="shioganeTrialInputPending" aria-label="投入待ち" aria-live="off">0</output><span>枚</span>
+              <span class="shiogane-trial-input-lamps" id="shioganeTrialInputLamps" data-pending="0" aria-hidden="true"><i></i><i></i></span></span>
+            <span><span>投入済み</span><output id="shioganeTrialInputAccepted" aria-label="投入済み" aria-live="off">0</output><span>枚</span></span>
+          </div>
+          <div class="shiogane-trial-recovery-meters">
+            <span><span>回収</span><output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output><span>枚</span></span>
+            <span id="shioganeTrialTowerMeter" hidden><span>うち塔</span><output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output><span>枚</span></span>
+          </div>
+          <span class="shiogane-trial-input-live" id="shioganeTrialInputReadout" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
         <div id="shioganeTrialAim" class="shiogane-trial-aim" role="group" aria-label="メダルを入れる位置">
           <button type="button" data-lane="left" aria-pressed="false">左</button>
@@ -34448,7 +34469,8 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         </div>
         <button type="button" class="shiogane-trial-primary" id="shioganeTrialInsert"><span class="shiogane-trial-insert-label">メダルを1枚投入</span><span class="shiogane-trial-compact-guide" id="shioganeTrialCompactGuide" aria-hidden="true" hidden><strong id="shioganeTrialGuideTitle"></strong><span id="shioganeTrialGuideDirection"></span></span></button>
         <span class="shiogane-trial-compact-live" id="shioganeTrialGuideLive" role="status" aria-live="polite" aria-atomic="true"></span>
-        <p id="shioganeTrialStatus" class="shiogane-trial-status" role="status" aria-live="polite">中央を選択中です。</p>
+        <p id="shioganeTrialStatus" class="shiogane-trial-status" role="status" aria-live="off">中央を選択中です。</p>
+        <span id="shioganeTrialMessageReadout" class="shiogane-trial-input-live" role="status" aria-live="polite" aria-atomic="true"></span>
         <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
           <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
           <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
@@ -34470,7 +34492,10 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     const activeCtx=canvas.getContext('2d'),aim=panel.querySelector('#shioganeTrialAim');
     const focus=panel.querySelector('#shioganeTrialHeading'),add=panel.querySelector('#shioganeTrialInsert');
     const remainEl=panel.querySelector('#shioganeTrialRemaining'),catchesEl=panel.querySelector('#shioganeTrialCollected');
+    const inputPending=panel.querySelector('#shioganeTrialInputPending'),inputAccepted=panel.querySelector('#shioganeTrialInputAccepted'),
+      inputLamps=panel.querySelector('#shioganeTrialInputLamps'),inputReadout=panel.querySelector('#shioganeTrialInputReadout');
     const message=panel.querySelector('#shioganeTrialStatus'),back=panel.querySelector('#shioganeTrialBack');
+    const messageReadout=panel.querySelector('#shioganeTrialMessageReadout');
     const orbCount=panel.querySelector('#shioganeTrialOrbs'),phaseLabel=panel.querySelector('#shioganeTrialStage');
     const fine=panel.querySelector('#shioganeTrialAimFine'),aimLabel=panel.querySelector('#shioganeTrialAimValue');
     const towerEl=panel.querySelector('#shioganeTrialTowerCollected'),towerMeter=panel.querySelector('#shioganeTrialTowerMeter');
@@ -34498,18 +34523,30 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       return null;
     }
     const choices=Array.from(aim.querySelectorAll('button[data-lane]'));
-    let closed=false,drawingFailed=false,selected='center',selectedX=0,left=provider.trialTokens,collected=0,towerCollected=0,serial=0,reelResult='';
+    const trialTokens=provider.trialTokens;
+    let closed=false,drawingFailed=false,selected='center',selectedX=0,left=trialTokens,collected=0,towerCollected=0,serial=0,reelResult='';
     let lastNow=null,lastPaint=null,cool=0,screen=null,screenKey='',paintNeeded=true,renderState=null;
     let shownCollected=0,shownTowerCollected=0,recoveryThrough=null;
     const queue=[],seen=new Set(),calledDraws=new Set();
     let progress=initial,shownGuide=null;
-    const say=s=>{if(message.textContent!==s)message.textContent=s;};
+    const say=(s,announce=true)=>{
+      if(message.textContent!==s)message.textContent=s;
+      const spoken=announce?s:'';
+      if(messageReadout.textContent!==spoken)messageReadout.textContent=spoken;
+    };
     const visible=()=>!doc.hidden&&!closed&&panel.isConnected;
     const keyText=()=>selected?WORDS[selected]+'を選択中です。':aimText(selectedX,limit)+'を狙います。';
     function refresh(){
       const canUse=left-queue.length>0&&!drawingFailed&&progress.canFeed;
-      const available=String(Math.max(0,left-queue.length));
-      if(remainEl.value!==available)remainEl.value=available;
+      // A reservation is not a spent medal. Render only this existing split.
+      const available=String(Math.max(0,left-queue.length)),waiting=String(queue.length),accepted=String(trialTokens-left);
+      if(remainEl.value!==available||inputPending.value!==waiting||inputAccepted.value!==accepted){
+        if(remainEl.value!==available)remainEl.value=available;
+        if(inputPending.value!==waiting)inputPending.value=waiting;
+        if(inputAccepted.value!==accepted)inputAccepted.value=accepted;
+        if(inputLamps.dataset.pending!==waiting)inputLamps.dataset.pending=waiting;
+        inputReadout.textContent='投入可能 '+available+'枚、投入待ち '+waiting+'枚、投入済み '+accepted+'枚。';
+      }
       if(!combined)showRecovery();
       const disabled=String(!canUse||queue.length>=MAX_QUEUE);
       if(add.getAttribute('aria-disabled')!==disabled)add.setAttribute('aria-disabled',disabled);
@@ -34542,9 +34579,20 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
         shownTowerCollected=towerCollected;towerMeter.hidden=false;towerEl.value=String(shownTowerCollected);
       }
     }
+    function inputUnavailable(state){
+      if(state.constructing)return state.title==='建設口を整えています'?'建設口を準備中です。':'タワー建設中です。';
+      if(state.drawId&&!calledDraws.has(state.drawId))return state.title+'を先に進めてください。';
+      return '盤面の進行中は投入できません。';
+    }
+    const stockSpent='試遊メダルを使い切りました。盤面の動きは引き続き見られます。';
+    const returnedText=count=>'未受理の'+count+'枚を投入可能に戻しました。';
     function display(next){
       if(!next)throw Error('invalid trial progress');
-      if(!next.canFeed&&queue.length){queue.length=0;refresh();}
+      if(!next.canFeed&&queue.length){
+        const returned=queue.length;
+        queue.length=0;refresh();
+        say(inputUnavailable(next)+' '+returnedText(returned));
+      }
       progress=next;
       const orbs='オーブ '+next.orbs+' / 3';
       if(orbCount.textContent!==orbs)orbCount.textContent=orbs;
@@ -34591,12 +34639,15 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       updateAim(x,exact);
     });
     function enqueue(){
-      if(!visible()||drawingFailed||!progress.canFeed)return;
-      if(left-queue.length<=0){say('試遊メダルを使い切りました。盤面の動きは引き続き見られます。');return;}
-      if(queue.length>=MAX_QUEUE){say('投入待ちです。メダルが入ってからお試しください。');return;}
+      if(!visible()||drawingFailed)return;
+      if(!progress.canFeed){say(inputUnavailable(progress));return;}
+      if(left-queue.length<=0){
+        say(left===0?stockSpent:queue.length+'枚投入待ちです。待ち分の投入をお待ちください。');return;
+      }
+      if(queue.length>=MAX_QUEUE){say(queue.length+'枚投入待ちです。メダルが入ってからお試しください。');return;}
       const label=selected?WORDS[selected]:aimText(selectedX,limit);
       queue.push({x:selectedX,label});
-      say(label+'にメダルを送ります。');
+      say(label+'に投入を予約しました。'+queue.length+'枚投入待ちです。',false);
       refresh();
     }
     on(aim,'click',event=>{
@@ -34630,7 +34681,11 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     });
     on(doc,'visibilitychange',()=>{
       lastNow=null;lastPaint=null;paintNeeded=true;
-      if(doc.hidden&&queue.length){queue.length=0;refresh();}
+      if(doc.hidden&&queue.length){
+        const returned=queue.length;
+        queue.length=0;refresh();
+        say('画面を離れたため、'+returnedText(returned));
+      }
     });
     function consume(events){
       for(const event of events){
@@ -34679,8 +34734,9 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     }
     function failure(){
       if(drawingFailed)return;
+      const returned=queue.length;
       drawingFailed=true;queue.length=0;challenge.hidden=true;refresh();
-      say('試遊台を一時停止しました。ゲーム選択へ戻れます。');
+      say('試遊台を一時停止しました。'+(returned?' '+returnedText(returned):'ゲーム選択へ戻れます。'));
     }
     on(canvas,'contextlost',event=>{event.preventDefault();failure();});
     const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -34724,8 +34780,8 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
           cool=GAP;
           if(inserted?.ok===true){
             left--;paintNeeded=true;
-            say(left===0?'試遊メダルを使い切りました。盤面の動きは引き続き見られます。':shot.label+'にメダルを1枚投入しました。');
-          }else say('今は投入できません。少し待ってからお試しください。');
+            say(left===0?stockSpent:shot.label+'にメダルを1枚投入しました。',left===0);
+          }else say('台が投入を受け付けませんでした。 '+returnedText(1));
           refresh();
         }
         if(dt>0){
