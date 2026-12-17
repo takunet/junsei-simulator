@@ -1,0 +1,33 @@
+name: Assemble isolated lane visibility revision
+on:
+  push:
+    branches: ['codex/ux03-rail-visibility-stage-b8934b72-c78c42bc']
+    paths: ['.github/workflows/ux03-rail-visibility-stage.yml', '.ux03-lane-source.patch']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify exact source and assemble products
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 'b8934b723e17ee78b03563c71e15aab53ff10a0a'
+          git apply --check .ux03-lane-source.patch
+          git apply .ux03-lane-source.patch
+          test "$(git hash-object src/pachinko_base.html)" = 'a02a5e3062eca34eb6dccc6eeb1c72b61c63287f'
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = 'c78c42bc612ed16dda828d0ad99c3f9f6051bdef'
+          echo '4eabae87b5ee8323e4b2396ae8881ad5986010284e6e54202fe8b6daa9dca28a  index.html' | sha256sum -c -
+          git add src/pachinko_base.html index.html junsei-simulator.html
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Stage exact cabinet lane visibility candidate'
+          git push origin 'HEAD:refs/heads/codex/ux03-rail-visibility-stage-b8934b72-c78c42bc'
