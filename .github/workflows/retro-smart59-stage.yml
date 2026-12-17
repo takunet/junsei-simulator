@@ -1,0 +1,92 @@
+name: Rebuild and verify Smart Ball pull request 59
+on:
+  push:
+    branches: [codex/retro-smart59-stage-7591]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BASE: 7591c9e5fefeccc41602ba7a59acc939f175c398
+      OLD_HEAD: 668220f1306af95a91d921e85b991f9a82ac89ed
+      OLD_REF: refs/heads/codex/retro-ball
+      OUTPUT_REF: refs/heads/codex/retro-smart59-output-7591
+      BUNDLE: ea9e6ff04982cda1f2834be790a372600be805df
+      BUNDLE_SHA256: 6dd4ad5e574df8bf88656ccd54b7947587c1b2c8e5dfea7733da6e994eff50f7
+      WORKFLOW_FILE: .github/workflows/retro-smart59-stage.yml
+      PATCH_FILE: docs/retro-smart59-stage.patch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Apply the pinned source and retain the three existing PR images
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/retro-smart59-stage-7591
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          refs=$(git ls-remote origin refs/heads/main "$OLD_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test "$(awk -v ref="$OLD_REF" '$2==ref {print $1}' <<< "$refs")" = "$OLD_HEAD"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE" | LC_ALL=C sort) <(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)
+          echo "a3f6bab88d8a199d3bbc1a709be561a2a4aa973ff4cd50231308252073b269fe  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index "$PATCH_FILE"
+          git apply --index "$PATCH_FILE"
+          git fetch --depth=1 --no-tags origin "$OLD_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$OLD_HEAD"
+          git restore --source="$OLD_HEAD" --staged --worktree -- docs/retro-smart/s320.png docs/retro-smart/s390.png docs/retro-smart/s1365.png
+          cat <<'PINS' | while read -r blob file; do
+          c76346eaaf14781688986309894882aec796a279 src/game_center.js
+          d076a74a08c1957a4c70db2155cb1a8372a12b78 src/build.js
+          928b13acea361c2d1a03df029563d11b43ee4691 src/pachinko_base.html
+          db5115a3494f14b462ccc38f41be66cb076161f0 src/audio/CREDITS.md
+          95847ec7ece72ca33839808bc30b0503ebe0c656 src/audio/smart-pocket-bell.mp3
+          3b47ea869de64f3770b5290dbcb4fa23543b27ef scripts/retro-smart.cjs
+          4b28da9f1d5a1cf742de61ead04f923dbdf6a5d4 docs/retro-smart/s320.png
+          0173fb23ef75e1f3d834a38e7011049e5bd0421c docs/retro-smart/s390.png
+          5d81441d87a66c985195767426e085af88301dc5 docs/retro-smart/s1365.png
+          PINS
+            test "$(git hash-object "$file")" = "$blob"
+            test "$(git rev-parse ":$file")" = "$blob"
+          done
+      - name: Rebuild and certify the exact distribution
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node --check scripts/retro-smart.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Verify normal Smart Ball controls and settlement in Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node scripts/retro-smart.cjs
+      - name: Write an isolated candidate ref for PR CI
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- "$WORKFLOW_FILE" "$PATCH_FILE"
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          expected=$(printf '%s\n' docs/retro-smart/s1365.png docs/retro-smart/s320.png docs/retro-smart/s390.png index.html junsei-simulator.html scripts/retro-smart.cjs src/audio/CREDITS.md src/audio/smart-pocket-bell.mp3 src/build.js src/game_center.js src/pachinko_base.html | LC_ALL=C sort)
+          test "$(git diff --name-only "$BASE" "$tree" | LC_ALL=C sort)" = "$expected"
+          test "$(git rev-parse "$tree:index.html")" = "$BUNDLE"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$BUNDLE"
+          refs=$(git ls-remote origin refs/heads/main "$OLD_REF" "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test "$(awk -v ref="$OLD_REF" '$2==ref {print $1}' <<< "$refs")" = "$OLD_HEAD"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          commit=$(printf '%s\n' 'Rebuild Smart Ball first refinement against current main' | git commit-tree "$tree" -p "$BASE" -p "$OLD_HEAD")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "RETRO_SMART59_READY commit=$commit portable_blob=$BUNDLE"

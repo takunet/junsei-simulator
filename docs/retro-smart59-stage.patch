@@ -1,0 +1,383 @@
+diff --git a/scripts/retro-smart.cjs b/scripts/retro-smart.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..3b47ea869de64f3770b5290dbcb4fa23543b27ef
+--- /dev/null
++++ b/scripts/retro-smart.cjs
+@@ -0,0 +1,48 @@
++const {chromium} = require('playwright');
++const assert = require('node:assert/strict');
++const path = require('node:path');
++const html = require('node:fs').readFileSync(path.resolve(__dirname,'../index.html'));
++
++(async () => {
++  const browser = await chromium.launch();
++  try {
++    for (const width of [320,390,1365]) {
++      const p = await browser.newPage({viewport:{width,height:844},hasTouch:true,
++        reducedMotion:width===320?'reduce':'no-preference'});
++      p.setDefaultTimeout(10000);
++      const errors = [];
++      p.on('pageerror', e => errors.push(e.message));
++      await p.route('http://localhost/', r => r.fulfill({body:html,contentType:'text/html'}));
++      await p.goto('http://localhost/');
++      for(const id of ['titleNewGameBtn','wakeUpStartBtn','leaveRoomToTownBtn','navWarpBtn','locCenter']) await p.tap('#'+id);
++      await p.tap('[data-tab="smart"]');
++      const medals = async () => Number((await p.textContent('#gcMedals')).match(/\d+/)[0]);
++      const before = await medals();
++      await p.tap('#gcSbStart');
++      assert.equal(await medals(),before-20);
++      const rail = p.locator('#gcSpring');
++      await rail.scrollIntoViewIfNeeded();
++      const {x,y,width:w} = await rail.boundingBox();
++      const session = await p.context().newCDPSession(p);
++      const touch = (type,dx) => session.send('Input.dispatchTouchEvent',{type,
++        touchPoints:dx===undefined?[]:[{x:x+20+dx,y:y+20}]});
++      for (const end of ['touchCancel','touchEnd']) {
++        await touch('touchStart',0);
++        await touch('touchMove',w-36);
++        await touch(end);
++        assert.match(await p.textContent('#gcSbLaunch'),end==='touchCancel'?/残10/:/残9/);
++        assert.equal(await p.inputValue('#gcPower'),end==='touchCancel'?'62':'100');
++      }
++      for(let i=0;i<9;i++) await p.press('#gcSbLaunch','Enter');
++      await p.waitForFunction(()=>!document.querySelector('#gcSbStart').disabled);
++      const result = await p.textContent('#gcMsg');
++      const score = Number(result.match(/(\d+)点/)[1]);
++      await p.waitForTimeout(1000);
++      assert.equal(await medals(),before-20+Math.floor(score/12));
++      assert.deepEqual(errors,[]);
++      if(process.env.SHOT) await p.locator('#centerCanvas').screenshot({path:process.env.SHOT+width+'.png'});
++      console.log(width,result);
++      await p.close();
++    }
++  } finally { await browser.close(); }
++})();
+diff --git a/src/audio/CREDITS.md b/src/audio/CREDITS.md
+index b37d07de656ae7b9dbcd1d93700bc66c744f486c..db5115a3494f14b462ccc38f41be66cb076161f0 100644
+--- a/src/audio/CREDITS.md
++++ b/src/audio/CREDITS.md
+@@ -46,3 +46,10 @@ https://creativecommons.org/publicdomain/zero/1.0/
+ 店内放送の原稿とチャイムも本作用。音声は端末にインストール済みの
+ 日本語ローカル音声があればその場で読み上げ、未対応時はチャイムだけを鳴らす。
+ 端末の音声データは同梱・録音・再配布しない。上記の選定済み音源は変更なし。
++
++## スマートボールの入賞ベル
++
++- `smart-pocket-bell.mp3` · 順ちゃんシミュレーター用のオリジナル合成（2026-12-17）。
++- 外部の録音・サンプルなし。打音・複数の金属共鳴を合成したモノラル 44.1 kHz / 0.32 秒。
++- MP3 64 kbps、再生ゲイン 0.26。スマートボールの確定入賞だけに使用。
++- 試聴室の採用済みBGM・効果音は置換していない。
+diff --git a/src/audio/smart-pocket-bell.mp3 b/src/audio/smart-pocket-bell.mp3
+new file mode 100644
+index 0000000000000000000000000000000000000000..95847ec7ece72ca33839808bc30b0503ebe0c656
+GIT binary patch
+literal 3177
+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
+C5_&!W
+
+literal 0
+HcmV?d00001
+
+diff --git a/src/build.js b/src/build.js
+index f93a78b0f0cfdf3c37165801116965d7e6e64107..d076a74a08c1957a4c70db2155cb1a8372a12b78 100644
+--- a/src/build.js
++++ b/src/build.js
+@@ -29,8 +29,8 @@ const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
+ const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
+ const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
+ const portAvatarJs = fs.readFileSync(path.join(SRC, 'onomichi_avatar.js'), 'utf8');
+-// Redistributable CC0 sources and conversion notes in audio/CREDITS.md.
+-const cabinetAudio = Object.fromEntries(['clink2', ...fs.readdirSync(path.join(SRC, 'audio')).filter(f => /^[MS]\d+\.mp3$/.test(f)).sort().map(f => f.slice(0,-4))].map(name =>
++// Redistributable CC0 and original sounds; see audio/CREDITS.md.
++const cabinetAudio = Object.fromEntries(['clink2', 'smart-pocket-bell', ...fs.readdirSync(path.join(SRC, 'audio')).filter(f => /^[MS]\d+\.mp3$/.test(f)).sort().map(f => f.slice(0,-4))].map(name =>
+   [name, fs.readFileSync(path.join(SRC, 'audio', name + '.mp3'), 'base64')]));
+ 
+ const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
+diff --git a/src/game_center.js b/src/game_center.js
+index 5956f0dc87e239a78f2eb8a67bf02f063e664449..c76346eaaf14781688986309894882aec796a279 100644
+--- a/src/game_center.js
++++ b/src/game_center.js
+@@ -110,6 +110,20 @@
+     }
+     const sbPockets = [5, 10, 30, 100, 30, 10, 5];
+ 
++    // Score tokens are a visual ledger only. Never feed them back into scoring.
++    let sbTray = [], sbGate = Array(sbPockets.length).fill(0);
++    const smartPrize = (slot) => {
++      sbGate[slot] = .42;
++      core.sfx.smartPocketBell?.();
++      const start = sbTray.length;
++      while (sbTray.length < Math.floor(sbScore / 12)) {
++        const i = sbTray.length;
++        sbTray.push({ delay: (i - start) * .055, y: 19, v: 0,
++          x: 24 + 11 * (i % 29) + (Math.floor(i / 29) % 2) * 5,
++          floor: 47 - 10 * Math.floor(i / 29), done: false });
++      }
++    };
++
+     /* ---------- rhythm state ---------- */
+     let rhNotes = [], rhStart = 0, rhPlaying = false, rhScore = 0, rhCombo = 0, rhMaxCombo = 0;
+     let rhJudge = '', rhJudgeT = 0, rhHitFx = [0, 0, 0, 0];
+@@ -287,6 +301,26 @@
+     };
+ 
+     const stepSmart = (dt) => {
++      for (let i = 0; i < sbGate.length; i++) if (sbGate[i] > 0) sbGate[i] = Math.max(0, sbGate[i] - dt);
++      let struck = false;
++      const quiet = quietCabinet();
++      for (const token of sbTray) {
++        if (token.done) continue;
++        if (quiet) { token.done = true; token.y = token.floor; continue; }
++        token.delay -= dt;
++        if (token.delay > 0) continue;
++        token.v += 980 * dt;
++        token.y += token.v * dt;
++        if (token.y >= token.floor) {
++          token.y = token.floor;
++          if (token.v > 100 && !struck) {
++            core.sfx.tone?.(730 + token.x, .046, 'triangle', .055, 350);
++            struck = true;
++          }
++          token.v *= -.32;
++          token.done = Math.abs(token.v) < 24;
++        }
++      }
+       for (let i = sbBalls.length - 1; i >= 0; i--) {
+         const b = sbBalls[i];
+         b.vy += 760 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+@@ -305,6 +339,7 @@
+           const idx = clamp(Math.floor((b.x - 24) / 44.6), 0, 6);
+           const pts = sbPockets[idx];
+           sbScore += pts;
++          smartPrize(idx);
+           msg = `🎯 ${pts}点ポケット！ 合計${sbScore}点（残り${sbLeft}球）`;
+           sbBalls.splice(i, 1);
+           if (sbLeft <= 0 && sbBalls.length === 0 && sbActive) {
+@@ -936,33 +971,63 @@
+       }
+     };
+     const drawSmart = (ctx) => {
+-      bgGrad(ctx, '#3b1d0a', '#170a02');
+-      ctx.fillStyle = '#7c4a21'; ctx.beginPath(); ctx.roundRect(16, 10, 328, 282, 16); ctx.fill();
+-      const fg = ctx.createRadialGradient(180, 130, 30, 180, 160, 240);
+-      fg.addColorStop(0, '#fef3c7'); fg.addColorStop(1, '#f59e0b');
+-      ctx.fillStyle = fg; ctx.beginPath(); ctx.roundRect(24, 18, 312, 266, 12); ctx.fill();
+-      ctx.fillStyle = '#78350f'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
+-      ctx.fillText('🎯 SMART BALL', 180, 42);
+-      ctx.fillStyle = '#92400e';
+-      for (const p of sbPins) {
+-        ctx.beginPath(); ctx.arc(p.x, p.y, 3.4, 0, 6.29); ctx.fill();
+-        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(p.x - 1, p.y - 1, 1.2, 0, 6.29); ctx.fill();
+-        ctx.fillStyle = '#92400e';
++      const panel = (x,y,w,h,r,color) => {
++        ctx.fillStyle = color;
++        ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
++      };
++      const fade = (top,bottom,...colors) => {
++        const g = ctx.createLinearGradient(0,top,0,bottom);
++        colors.forEach((c,i) => g.addColorStop(i/(colors.length-1),c));
++        return g;
++      };
++      const pearl = (x,y,r,metal=false) => {
++        const g = ctx.createRadialGradient(x-r*.35,y-r*.45,0,x,y,r);
++        g.addColorStop(0,'white');
++        g.addColorStop(.36,metal?'#ffdc78':'#fffcf3');
++        g.addColorStop(.8,metal?'#a35318':'#b8bfbd');
++        g.addColorStop(1,metal?'#49200d':'#475053');
++        ctx.fillStyle = '#38170266';
++        ctx.beginPath(); ctx.arc(x+1,y+2,r,0,7); ctx.fill();
++        ctx.fillStyle = g;
++        ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
++      };
++      const label = (text,x,y,size,color) => {
++        ctx.fillStyle = color; ctx.textAlign = 'center';
++        ctx.font = '900 '+size+'px serif'; ctx.fillText(text,x,y);
++      };
++      bgGrad(ctx,'#592415','#260e08');
++      panel(5,3,350,294,14,fade(3,297,'#ffe1a0','#a75820','#ffe4a3','#834412'));
++      panel(8,6,344,288,12,'#631912');
++      panel(15,54,330,204,8,fade(54,258,'#bc7542','#f6ce89','#d38d50'));
++      for (let i=0;i<96;i++) {
++        const y = 58+i*2;
++        ctx.strokeStyle = '#74301a16';
++        ctx.beginPath(); ctx.moveTo(18,y);
++        ctx.bezierCurveTo(90,y+Math.sin(i)*7,210,y-4,342,y); ctx.stroke();
+       }
+-      sbPockets.forEach((pts, i) => {
+-        const x = 24 + i * 44.6;
+-        ctx.fillStyle = pts >= 100 ? '#dc2626' : pts >= 30 ? '#ea580c' : '#334155';
+-        ctx.beginPath(); ctx.roundRect(x + 3, 258, 38, 24, 6); ctx.fill();
+-        ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif';
+-        ctx.fillText(String(pts), x + 22, 274);
++      label('尾 道 温 泉   ◆   玉 あ そ び',180,21,13,'#ffe6a7');
++      panel(16,24,328,29,6,'#142a28');
++      for (const t of sbTray) if (t.delay <= 0 || t.done) pearl(t.x,t.y,4.9);
++      panel(18,25,324,6,3,'#ffffff18');
++      for (const x of [17,343]) for (const y of [16,284]) pearl(x,y,4,true);
++      for (const p of sbPins) pearl(p.x,p.y,4.4,true);
++      const quiet = quietCabinet();
++      sbPockets.forEach((pts,i) => {
++        const x = 46 + i*44.6;
++        const remaining = sbGate[i];
++        const lit = remaining > 0;
++        panel(x-20,257,40,23,5,lit?'#ffe591':pts===100?'#b82413':'#143939');
++        label(String(pts),x,274,14,lit?'#652012':'#fff3ce');
++        for (const sign of [-1,1]) {
++          ctx.save(); ctx.translate(x+sign*18,257);
++          ctx.rotate(sign*(lit && !quiet ? .68*Math.sin(remaining/.42*Math.PI) : -.32));
++          panel(-2,-12,4,14,2,'#793513');
++          panel(-1,-12,2,12,1,'#ffe59f');
++          ctx.restore();
++        }
+       });
+-      for (const b of sbBalls) {
+-        const bg = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, 9);
+-        bg.addColorStop(0, '#fff'); bg.addColorStop(0.5, '#cbd5e1'); bg.addColorStop(1, '#475569');
+-        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(b.x, b.y, 8.5, 0, 6.29); ctx.fill();
+-      }
+-      ctx.fillStyle = '#78350f'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'left';
+-      ctx.fillText(`残り ${sbLeft}球 / ${sbScore}点`, 30, 62);
++      label('残り '+sbLeft+' 球　　'+sbScore+' 点　　'+(sbActive ? '獲得予定 ' : '獲得 ')+sbTray.length+' 枚',180,292,11,'#ffeabf');
++      for (const b of sbBalls) pearl(b.x,b.y,8.5);
+     };
+ 
+     const drawRhythm = (ctx, now) => {
+@@ -1279,6 +1344,10 @@
+             <span>強さ</span><input type="range" id="gcPower" aria-label="発射の強さ" min="30" max="100" value="${Math.round(sbPower * 100)}" style="flex:1;min-width:0;min-height:44px;">
+             <span id="gcPowerVal">${Math.round(sbPower * 100)}%</span>
+           </div>
++          <div id="gcSpring" aria-hidden="true" style="position:relative;touch-action:none;user-select:none;cursor:grab;height:46px;border-radius:12px;background:linear-gradient(#251212,#643520 48%,#241310);border:2px solid #ca9955;display:grid;place-items:center;color:#ffe7b7;font-weight:900;font-size:13px">
++            右に引いて離す ▶
++            <span style="position:absolute;left:2%;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 32% 23%,#fff,#fc4825 15%,#9d130e 50%,#350609 78%);box-shadow:0 2px 4px #000;border:2px solid #e0ae60"></span>
++          </div>
+           <div class="mg-row2">
+             <button class="mg-btn gold" id="gcSbStart">🎯 10球スタート (-20)</button>
+             <button class="mg-btn green" id="gcSbLaunch"></button>
+@@ -1368,15 +1437,54 @@
+       });
+       on('#gcSbStart', () => {
+         if (sbActive || !spendMedals(20)) return;
++        sbTray = []; sbGate.fill(0);
+         sbLeft = 10; sbScore = 0; sbBalls = []; sbActive = true;
+         msg = '🎯 強さを決めて発射！100点ポケットを狙え'; render();
+       });
+-      on('#gcSbLaunch', () => {
+-        if (!sbActive || sbLeft <= 0) return;
++      const launchSmart = () => {
++        if (closed || tab !== 'smart' || !sbActive || sbLeft <= 0) return;
+         sbLeft -= 1;
+         sbBalls.push({ x: 180 + rand(-26, 26), y: 52, vx: rand(-36, 36), vy: 40 + sbPower * 120 });
+         render();
+-      });
++        core.sfx.tone?.(180, .075, 'triangle', .12, 62);
++      };
++      on('#gcSbLaunch', launchSmart);
++      const spring = bodyEl.querySelector('#gcSpring');
++      if (spring) {
++        let pull = null;
++        const reset = () => {
++          spring.firstElementChild.style.transform = '';
++          pull = null;
++        };
++        const drag = e => {
++          if (pull?.id !== e.pointerId) return;
++          const span = spring.clientWidth - 48;
++          const dx = clamp(e.clientX - pull.x, 0, span);
++          spring.firstElementChild.style.transform = 'translateX(' + dx + 'px)';
++          pull.ready = dx >= 8;
++          power.value = pull.ready ? Math.round(30 + 70 * dx / span) : pull.before;
++          power.dispatchEvent(new Event('input'));
++        };
++        spring.onpointerdown = e => {
++          if (!sbActive || !sbLeft || pull || e.button !== 0) return;
++          spring.setPointerCapture(e.pointerId);
++          pull = { id: e.pointerId, x: e.clientX, before: power.value };
++        };
++        spring.onpointermove = drag;
++        spring.onpointerup = e => {
++          if (pull?.id !== e.pointerId) return;
++          drag(e);
++          const fire = pull.ready;
++          reset();
++          if (fire) launchSmart();
++        };
++        spring.onlostpointercapture = spring.onpointercancel = e => {
++          if (pull?.id !== e.pointerId) return;
++          power.value = pull.before;
++          power.dispatchEvent(new Event('input'));
++          reset();
++        };
++      }
+       // rhythm
+       on('#gcRhStart', () => {
+         if (rhPlaying || !spendMedals(20)) return;
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+index bc743d401748269be484f0c5596e00c6c0b85974..928b13acea361c2d1a03df029563d11b43ee4691 100644
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -1806,6 +1806,16 @@
+       return this.canPlay() && this.playBuffer(this.samples?.[name], false, volume, rate);
+     }
+ 
++    smartPocketBell() {
++      // A single dry cue for a physically settled pocket; close bursts may share it.
++      if (document.hidden || !this.canPlay()) return false;
++      const t = this.ctx.currentTime;
++      if (t < (this.smartPocketBellAfter ?? -Infinity)) return false;
++      if (!this.playSample('smart-pocket-bell', 0.26)) return false;
++      this.smartPocketBellAfter = t + 0.075;
++      return true;
++    }
++
+     playBuffer(buffer, loop, vol, rate = 1) {
+       if (!buffer || !this.canPlay(true)) return false;
+       const src = this.ctx.createBufferSource();
