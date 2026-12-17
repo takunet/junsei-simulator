@@ -766,6 +766,7 @@
   const TOWN_SHORT_WAIT=15;
   const TOWN_WAIT_CHOICES=Object.freeze([15,30,60]);
   const TOWN_MINUTE_BOUNDARY=Symbol('free-life town boundary');
+  const TOWN_BOUNDARY_MEAL=Symbol('restaurant meal at a town boundary');
   const readTownClock=s=>freeLife()?window.__JUN_TOWN_CLOCK?.read(s):null;
 
   function waitTownMinutes(request=TOWN_SHORT_WAIT) {
@@ -975,6 +976,7 @@
       const next=window.__JUN_TOWN_CLOCK.read({gameMode:'free',day:s.day,rpg:{timeSlot:rpg.timeSlot}});
       if (next) rpg.townClockAt=next.stamp;
     }
+    if (minuteBoundary && !dayRolled) options[TOWN_BOUNDARY_MEAL]?.();
     if (!dayRolled && !skipHappening) maybeTriggerRandomHappening();
 
     if (!skipHospitalCheck && rpg.hp <= 0) {
@@ -986,11 +988,11 @@
       showToast(`🚑 体力0で倒れた！病院代 -¥${med.toLocaleString()}…`);
     }
 
-    core.persist(true);
+    const saved=core.persist(true);
     core.syncAll();
     renderHub();
 
-    if (checkSpecialEndings()) return;
+    if (checkSpecialEndings()) return saved;
 
     if (dayRolled) {
       const totalDebt = core.getTotalDebt();
@@ -1007,6 +1009,7 @@
         });
       }
     }
+    return saved;
   }
 
   function getJunAvatarSVG(s, rpg, size = 52) {
@@ -1306,7 +1309,7 @@
       [/アパート|自宅|台所|模様替え|着替え/, 'apartment'], [/尾道駅.*帰省/, 'station'],
       [/実家/, 'family'], [/大学キャンパス/, 'campus'], [/面接センター|短時間求人/, 'interview'],
       [/交番/, 'police'], [/金融/, 'finance'], [/ゲームセンター/, 'arcade'], [/ハローズ/, 'halows'],
-      [/競馬/, 'race'], [/競艇/, 'boat'], [/尾道駅前|尾道水道/, 'harbor'], [/黒薔薇/, 'casino_poker'],
+      [/競馬/, 'race'], [/競艇/, 'boat'], [/中華そば 潮路/, 'island_shop'], [/尾道駅前|尾道水道/, 'harbor'], [/黒薔薇/, 'casino_poker'],
       [/番台 S/, 'slot'], [/尾道パーラー/, 'parlor'], [/生活家具|古道具/, 'furniture'],
       [/住まいの窓口/, 'housing'], [/くじ売り場/, 'lottery'], [/コロシアム/, 'colosseum']
     ].find(([pattern]) => pattern.test(title));
@@ -1898,6 +1901,59 @@
     }, ()=>scene?.dispose());
   }
 
+  function openRamenShop() {
+    const shop=window.__JUN_RAMEN_SHOP, port=window.__JUN_PORT;
+    if(!freeLife()||!shop||!port?.feed)return;
+    const expected=core.getSave();
+    const availability=()=>{
+      const s=core.getSave(), now=readTownClock(s);
+      if(s!==expected||!now||core.canReplaceSave?.()===false) return 'いったん店を出て入り直してください。';
+      if(now.slot===4) return '閉店しました。9:00から開店します。';
+      if(s.walletYen<shop.price) return `財布に¥${shop.price}ありません。注文はできません。`;
+      return '';
+    };
+    let scene,settled=false;
+    openSubView('尾道駅前 ｜ 中華そば 潮路',(body,refresh)=>{
+      const host=document.createElement('div');
+      body.append(host);
+      scene=shop.mount(host,{
+        availability,mild:expected.settings?.flashLevel==='mild',
+        settle:()=>{
+          const reason=availability();
+          if(settled||reason) return {ok:false,message:reason||'この一杯は支払い済みです。'};
+          const s=expected,r=ensureRpgState(s),now=readTownClock(s);
+          const route=window.__JUN_TOWN_CLOCK.plan(s,Math.min(shop.minutes,now.minutesToNextBoundary));
+          if(!route) return {ok:false,message:'時刻が進められません。料金はかかりません。'};
+          settled=true;
+          const before=r.hp;
+          const meal=()=>{
+            s.walletYen-=shop.price;
+            port.feed(s);
+            r.hp=clampHp(before+shop.hp);
+            addDiary(`中華そば 潮路で尾道ラーメンを食べた（−¥${shop.price}）`);
+          };
+          let saved;
+          if(route.boundaries.length){
+            // No dawn crossing while open. Existing slot logic aligns the
+            // coarse clock first, then the meal publishes hunger and receipt.
+            saved=advanceTimeSlot(1,{[TOWN_MINUTE_BOUNDARY]:route.boundaries[0],
+              [TOWN_BOUNDARY_MEAL]:meal,skipHappening:true})!==false;
+          }else{
+            r.townClockAt=route.to.stamp;
+            meal();
+            saved=core.persist(false)!==false;
+            core.syncAll();
+          }
+          refresh();
+          return {ok:true,hp:r.hp-before,time:route.to.label,saved};
+        }
+      });
+    },()=>scene?.dispose(),{
+      backLabel:'← 海岸通りへ戻る',
+      returnTo:()=>{openQuay();document.getElementById('quayRamen')?.focus({preventScroll:true});}
+    });
+  }
+
   function openQuay() {
     let frame = 0, live = true;
     openSubView('尾道駅前 ｜ 海岸通り', (body, refresh) => {
@@ -1916,6 +1972,9 @@
           <section class="om-panel">
             <button class="mg-btn dark" id="stationRail">山陽本線　岡山行き　／　実家に帰る →</button>
           </section>
+          ${freeLife() && window.__JUN_RAMEN_SHOP ? `<section class="om-panel">
+            <button class="mg-btn dark" id="quayRamen" type="button">中華そば 潮路　／　尾道ラーメン →</button>
+          </section>` : ''}
           ${freeLife() && window.__JUN_FERRY ? `<section class="shore-quay-card">
             <h3>渡船で向島へ</h3>
             ${r.kenkichiArrival==='kenkichi'||r.kenkichiArrival==='tomihama'?
@@ -1945,6 +2004,7 @@
           core,calendar:window.__JUN_LIFE_CALENDAR,onEnter:openChannelFireworks
         });
         body.querySelector('#stationRail').onclick=openParentsView;
+        body.querySelector('#quayRamen')?.addEventListener('click',openRamenShop);
         body.querySelector('#quayFishing').onclick=openShoreFishing;
         body.querySelector('#quayFerry')?.addEventListener('click',openQuayFerry);
         body.querySelector('#quayFerryKenkichi')?.addEventListener('click',()=>openQuayFerry(true));
