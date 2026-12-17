@@ -1144,8 +1144,10 @@
     /* ================= shell ================= */
     let bodyEl = null, refreshFn = null;
     const trialApi = window.__JUN_SHIOGANE_TRIAL;
+    const craneTrialApi = window.__JUN_CRANE_PRACTICE;
     const hasTrial = trialApi?.ready() === true, trialTab = 'shiogane-trial';
-    let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0, trialOpener = null;
+    const hasCraneTrial = craneTrialApi?.ready() === true;
+    let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0, trialOpener = null, trialEpoch = 0;
     const TABS = [
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
       ['peak', '噴火峰'], ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
@@ -1171,8 +1173,10 @@
           ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button>' : ''}
           <button type="button" class="mg-btn" id="gcSmartTrial" aria-controls="shioganeTrialHost"
             style="display:none;color:#ffedc6;background:#155446;border:1px solid #e8b675;min-height:48px;padding:5px 3px;font-size:13px">瀬戸の鈴 ・ 無料30球</button>
+          ${hasCraneTrial ? '<button type="button" class="mg-btn dark" id="gcCranePhysicsPractice" aria-controls="cranePreviewHost" aria-label="港町クレーン（無料試遊）" style="display:none;min-height:48px;padding:5px 3px;font-size:13px;line-height:1.18"><span style="display:block;white-space:nowrap">港町クレーン</span><span style="display:block;white-space:nowrap">無料試遊</span></button>' : ''}
         </div>
         <div id="shioganeTrialHost" hidden></div>
+        ${hasCraneTrial ? '<div id="cranePreviewHost" hidden></div>' : ''}
         <div data-shiogane-legacy class="mg-card" style="padding:6px 10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-size:12px;font-weight:900;">
             <span id="gcMedals" style="color:var(--ui-gold-strong);"></span>
@@ -1203,6 +1207,7 @@
       }));
       on('#gcShioganeTrial', () => openTrial('tower'));
       on('#gcSmartTrial', () => openTrial('bell'));
+      on('#gcCranePhysicsPractice', () => openTrial('crane'));
       on('#gcBuy', () => {
         if (tab === trialTab) return;
         const cur = core.getSave();
@@ -1258,22 +1263,27 @@
         });
       }
     }
-    function setTrialSurface(active) {
-      bodyEl.closest('#rpgSubView')?.classList.toggle('shiogane-trial-active', active);
+    function setTrialSurface(active, crane = false) {
+      const surface = bodyEl.closest('#rpgSubView');
+      surface?.classList.toggle('shiogane-trial-active', active && !crane);
+      surface?.classList.toggle('crane-practice-active', active && crane);
       bodyEl.querySelectorAll('[data-shiogane-legacy]').forEach(el => {
         el.hidden = active;
         el.inert = active;
       });
       const towerButton = bodyEl.querySelector('#gcShioganeTrial');
       if (towerButton) towerButton.hidden = active;
-      bodyEl.querySelector('#shioganeTrialHost').hidden = !active;
+      bodyEl.querySelector('#shioganeTrialHost').hidden = !active || crane;
+      const craneHost = bodyEl.querySelector('#cranePreviewHost');
+      if (craneHost) craneHost.hidden = !active || !crane;
     }
     function finishTrial(restore = true) {
+      ++trialEpoch;
       const running = trialView;
       trialView = null;
       running?.dispose();
       if (!restore || tab !== trialTab) {
-        if (tab === trialTab) bodyEl.closest('#rpgSubView')?.classList.remove('shiogane-trial-active');
+        if (tab === trialTab) bodyEl.closest('#rpgSubView')?.classList.remove('shiogane-trial-active', 'crane-practice-active');
         return;
       }
       tab = priorTrialTab;
@@ -1285,8 +1295,10 @@
       trialOpener = null;
     }
     function openTrial(cabinet) {
-      const bell = cabinet === 'bell';
-      if (closed || tab === trialTab || (bell ? tab !== 'smart' : !hasTrial || !trialApi.ready())) return;
+      const bell = cabinet === 'bell', crane = cabinet === 'crane';
+      if (closed || tab === trialTab) return;
+      if (bell ? tab !== 'smart' : crane ? tab !== 'crane' || !hasCraneTrial || !craneTrialApi.ready()
+        : !hasTrial || !trialApi.ready()) return;
       // Legacy rounds finish on their own tab. The trial cannot pause one
       // mid-result or make its ordinary payout look like a trial action.
       const inProgress = [
@@ -1297,7 +1309,7 @@
         rpg.showToast?.(inProgress+'のプレイを終えてから、試遊台を開けます。');
         return;
       }
-      trialOpener = bodyEl.querySelector(bell ? '#gcSmartTrial' : '#gcShioganeTrial');
+      trialOpener = bodyEl.querySelector(bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
       priorTrialTab = tab;
       priorTrialScroll = bodyEl.scrollTop;
       messages[tab] = msg;
@@ -1305,29 +1317,38 @@
       const guide = document.querySelector('.soft-guide[data-guide="center"]');
       if (guide) guide.open = false;
       tab = trialTab;
-      setTrialSurface(true);
+      setTrialSurface(true, crane);
       bodyEl.scrollTop = 0;
+      const epoch = ++trialEpoch;
+      const onBack = () => { if (epoch === trialEpoch) finishTrial(); };
+      let view = null;
       try {
         if (bell) {
-          trialView = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet, sfx:core.sfx });
+          view = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx:core.sfx });
+        } else if (crane) {
+          view = craneTrialApi.mount(bodyEl.querySelector('#cranePreviewHost'), { onBack, quiet: reduceEffects });
         } else {
-          trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet,
+          view = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet,
             recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
         }
       } catch (_) {}
+      if (epoch !== trialEpoch) { view?.dispose(); return; }
+      trialView = view;
       if (!trialView) {
         finishTrial();
         rpg.showToast?.('試遊台を開けませんでした。');
       }
     }
     function mountControls() {
-      const smart = tab === 'smart';
+      const smart = tab === 'smart', crane = tab === 'crane' && hasCraneTrial;
       bodyEl.querySelector('#gcSmartTrial').style.display = smart ? 'block' : 'none';
-      bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart;
+      const craneEntry = bodyEl.querySelector('#gcCranePhysicsPractice');
+      if (craneEntry) craneEntry.style.display = crane ? 'block' : 'none';
+      bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart && !crane;
       const tower = bodyEl.querySelector('#gcShioganeTrial');
       if (tower) {
-        tower.style.fontSize = smart ? '13px' : '';
-        tower.style.padding = smart ? '5px 3px' : '';
+        tower.style.fontSize = smart || crane ? '13px' : '';
+        tower.style.padding = smart || crane ? '5px 3px' : '';
       }
       const label = TABS.find(([id]) => id === tab)[1];
       bodyEl.querySelectorAll('.gcTabBtn').forEach(b => {
