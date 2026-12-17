@@ -1,0 +1,275 @@
+diff --git a/scripts/pachinko-smoke.cjs b/scripts/pachinko-smoke.cjs
+index 435bcc6..8caf0c9 100644
+--- a/scripts/pachinko-smoke.cjs
++++ b/scripts/pachinko-smoke.cjs
+@@ -149,6 +149,59 @@ const { chromium } = require('playwright');
+     await hall.tap('#tabPachiFloor');
+     assert.match(await hall.innerText('#sitMachineBtn'), /101番台/);
+     await hall.close();
++
++    // Use the actual DAIPAN button while a bonus and a drawn hold are pending.
++    const arrest = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 }, hasTouch: true });
++    const arrestedHtml = html.replace('function renderBoard() {',
++      'function renderBoard() { window.fixture.frames = (window.fixture.frames || 0) + 1;');
++    await arrest.route('http://localhost/**', route => route.fulfill({ body: arrestedHtml, contentType: 'text/html' }));
++    await arrest.goto('http://localhost/?mode=free');
++    for (const selector of ['#titleNewGameBtn', '#wakeUpStartBtn', '#subViewBackBtn', '#navWarpBtn',
++      '#locPachinko', '.parlor-mach-card[data-no="101"]', '#sitMachineBtn']) await arrest.tap(selector);
++    await arrest.waitForFunction(() => window.fixture.sfx.activeCustomBgm?.buffer?.duration > 0);
++    // Free-life may start without any balls. Fund this isolated profile without
++    // introducing a loan timer that could refill the tray during the check.
++    await arrest.evaluate(() => { window.__JUN_CORE.getSave().balls = 50; });
++    await arrest.tap('#autoBtn');
++    await arrest.waitForFunction(() => window.fixture.balls.length > 0);
++    const oldTrack = await arrest.evaluateHandle(() => window.fixture.sfx.activeCustomBgm);
++    await oldTrack.evaluate(source => { source.addEventListener('ended', () => { window.trackStopped = true; }); });
++    await arrest.evaluate(() => {
++      const { game, queueHoryu, sfx } = window.fixture;
++      // User-imported cabinet effects may be arbitrarily long, not just short built-ins.
++      const buffer = sfx.ctx.createBuffer(1, sfx.ctx.sampleRate * 10, sfx.ctx.sampleRate);
++      buffer.getChannelData(0).fill(.025);
++      sfx.customBuffers.jackpotSe = buffer;
++      sfx.playCustomSlot('jackpotSe');
++      const source = [...sfx.cabinetSamples].find(sample => sample.buffer === buffer);
++      source.addEventListener('ended', () => { window.cabinetEffectStopped = true; });
++      window.__JUN_CORE.getSave().rpg.parlorHeat = 70;
++      queueHoryu(false);
++      Object.assign(game, {
++        reelState: 'bonus_rounds', bonusRoundsTotal: 3, bonusRoundNow: 1, bonusTargetBalls: 450,
++        bonusAwardedSoFar: 0, bonusRoundTimer: 0, bonusPendingRush: false, bonusPendingLT: false
++      });
++    });
++    await arrest.tap('#pachiDaipanBtn');
++    await arrest.locator('#arrestAckBtn').waitFor();
++    await arrest.waitForFunction(() => window.trackStopped && window.cabinetEffectStopped, null, { timeout: 3000 });
++    const stopped = await arrest.evaluate(() => {
++      const { game, sfx, balls, frames } = window.fixture;
++      const save = window.__JUN_CORE.getSave();
++      return { frames, clock: game.time, auto: game.autoShoot, airborne: balls.length, holds: game.horyu.length,
++        state: game.reelState, seated: !!sfx.seated, bgm: sfx.bgmMode, track: !!sfx.activeCustomBgm,
++        stock: save.balls, banDays: save.rpg.parlorBanUntilDay - save.day };
++    });
++    assert.deepEqual(stopped, { frames: stopped.frames, clock: stopped.clock, auto: false, airborne: 0,
++      holds: 0, state: 'idle', seated: false, bgm: 'none', track: false, stock: 0, banDays: 10 });
++    await arrest.tap('#arrestAckBtn');
++    await arrest.waitForTimeout(1100);
++    assert.ok(await arrest.evaluate(({ frames, clock }) => {
++      const f = window.fixture;
++      return f.frames === frames && f.game.time === clock && window.__JUN_CORE.getSave().balls === 0 && f.sfx.bgmMode === 'none';
++    }, stopped), 'the ejected cabinet must not draw, play music or credit a pending bonus');
++    assert.match(await arrest.locator('#locPachinko').textContent(), /出禁.*10日/);
++    await arrest.close();
+     console.log('PACHINKO_OK');
+   } finally {
+     await browser.close();
+diff --git a/src/audio_studio_v2.js b/src/audio_studio_v2.js
+index 01fc683..f3594f2 100644
+--- a/src/audio_studio_v2.js
++++ b/src/audio_studio_v2.js
+@@ -187,6 +187,12 @@
+       src.start();
+     }
+ 
++    const pachiCascadeTimers = new Set();
++    sfx.stopPachinkoFoley = function () {
++      silenceCabinet();
++      for (const timer of pachiCascadeTimers) clearTimeout(timer);
++      pachiCascadeTimers.clear();
++    };
+     sfx.arcadeCue = cabinetCue;
+     sfx.nailClink = () => cabinetCue('pin');
+     sfx.shoot = () => cabinetCue('launch');
+@@ -571,7 +577,11 @@
+         }
+         sfx.noise(0.32, 0.11, 3800, 'highpass', startOff + 0.02, 0.15, true);
+       } else {
+-        setTimeout(() => { if (sfx.ballCascade) sfx.ballCascade(); }, Math.round((0.18 + feedDur) * 1000));
++        const timer = setTimeout(() => {
++          pachiCascadeTimers.delete(timer);
++          sfx.ballCascade();
++        }, Math.round((0.18 + feedDur) * 1000));
++        pachiCascadeTimers.add(timer);
+       }
+     };
+     // ===== HALOWS SUPERMARKET SFX =====
+diff --git a/src/build.js b/src/build.js
+index 53eac21..d52cd5c 100644
+--- a/src/build.js
++++ b/src/build.js
+@@ -467,8 +467,7 @@ const bridgeSnippet = `
+       syncAllUI();
+     },
+     confiscateAllAssets: () => {
+-      stopAllAuto();
+-      game.magnetTimer = 0;
++      ejectPachinkoCabinet();
+       saveData.walletYen = 0;
+       saveData.sandCreditYen = 0;
+       saveData.balls = 0;
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+index 203b8dd..836e448 100644
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -1813,6 +1813,7 @@
+       this.customBuffers = {};
+       this.customNames = {};
+       this.activeCustomBgm = null;
++      this.cabinetSamples = new Set();
+       this.db = null;
+       this.openAudioDB();
+     }
+@@ -1905,9 +1906,18 @@
+       g.connect(this.compressor);
+       src.start();
+       if (loop) { this.stopCustomBgm(); this.activeCustomBgm = src; }
++      else if (this.seated) {
++        this.cabinetSamples.add(src);
++        src.addEventListener('ended', () => { this.cabinetSamples.delete(src); }, { once: true });
++      }
+       return true;
+     }
+ 
++    stopCabinetSamples() {
++      for (const src of this.cabinetSamples) { src.stop(); src.disconnect(); }
++      this.cabinetSamples.clear();
++    }
++
+     playShioganeRecovery(amount) {
+       // Reuse the already decoded CC0 metal impact; never initialize audio from a frame.
+       const buffer = this.samples?.clink2;
+@@ -2695,6 +2705,13 @@
+     return sc;
+   }
+ 
++  let cabinetEjected = false;
++  const cabinetEffectTimers = new Set();
++  function delayCabinetEffect(callback, ms) {
++    const timer = setTimeout(() => { cabinetEffectTimers.delete(timer); callback(); }, ms);
++    cabinetEffectTimers.add(timer);
++  }
++
+   let neighborTimer = null;
+   function triggerNeighborWinStress() {
+     const num = 12 + Math.floor(Math.random() * 68);
+@@ -2721,7 +2738,7 @@
+     game.shutterTarget = 1;
+     sfx.shutterSlam();
+     addShake(10);
+-    setTimeout(() => { game.shutterTarget = 0; }, holdMs);
++    delayCabinetEffect(() => { game.shutterTarget = 0; }, holdMs);
+   }
+ 
+   function dropVWing(holdMs = 1150) {
+@@ -2734,7 +2751,7 @@
+     triggerFlash('#ffd24c', 0.85, 340);
+     spawnShockwave(BW * 0.5, LCD.y + LCD.h * 0.5, '#ffd24c', 220, 9);
+     spawnParticles(BW * 0.5, LCD.y + LCD.h * 0.5, 42, 'rainbow', 110, 420, 3, 7, 210);
+-    setTimeout(() => {
++    delayCabinetEffect(() => {
+       game.vwingTargetY = 122;
+       game.vwingTargetOpen = game.inRush ? 0.45 : 0;
+     }, holdMs);
+@@ -2743,7 +2760,7 @@
+   function twitchVWing() {
+     game.vwingTargetOpen = 0.55; game.vwingTargetY = 142;
+     addShake(4);
+-    setTimeout(() => {
++    delayCabinetEffect(() => {
+       if (game.vwingTargetY === 142) {
+         game.vwingTargetY = 122;
+         game.vwingTargetOpen = game.inRush ? 0.35 : 0;
+@@ -2890,6 +2907,35 @@
+     sfx.setBgm('none');
+   }
+ 
++  function ejectPachinkoCabinet() {
++    cabinetEjected = true;
++    sfx.seated = false;
++    stopShooting();
++    stopAllAuto();
++    sfx.stopPachinkoFoley?.();
++    sfx.stopCabinetSamples();
++    sfx.setBgm('none');
++    for (const timer of cabinetEffectTimers) clearTimeout(timer);
++    cabinetEffectTimers.clear();
++    closePushEvent();
++    if (game.blackoutActive) showBlackoutOverlay(false);
++    for (const list of [balls, game.horyu, particles, shockwaves, floatTexts, hordeSprites]) list.length = 0;
++    game.reelSpinning.fill(false);
++    game.reelOffsets.fill(0);
++    Object.assign(game, {
++      reelState: 'idle', currentSpin: null, reelTimer: 0, zone: 'normal', magnetTimer: 0,
++      inRush: false, inLT: false, rushSpinsLeft: 0, rushStreak: 0,
++      bonusRoundNow: 0, bonusRoundsTotal: 0, bonusTargetBalls: 0, bonusAwardedSoFar: 0,
++      bonusRoundTimer: 0, bonusPendingRush: false, bonusPendingLT: false, bonusIs3000: false,
++      attackerOpen: 0, denchuOpen: 0, shootCooldown: 0, rightWarnCooldown: 0, displayBalls: 0,
++      shake: 0, zoomPunch: 0, revabullTimer: 0, shutterClose: 0, shutterTarget: 0,
++      vwingOpen: 0, vwingTargetOpen: 0, vwingDropY: 122, vwingTargetY: 122,
++      gsScenario: null, gsRival: false, gsHammerSwing: 0, gsLineTimer: 0
++    });
++    document.getElementById('cutinOverlay').replaceChildren();
++    updatePachiSequence();
++  }
++
+   function stopAllAuto() {
+     cancelPachiStory();
+     game.autoShoot = false;
+@@ -4415,7 +4461,7 @@
+     }
+     if (entersRush) {
+       if (sfx.gensanHammer) sfx.gensanHammer(true);
+-      if (is3000 || game.inLT) { markEffectSeen('gs_enbu'); if (sfx.gensanEnbu) setTimeout(() => sfx.gensanEnbu(), 600); }
++      if (is3000 || game.inLT) { markEffectSeen('gs_enbu'); if (sfx.gensanEnbu) delayCabinetEffect(() => sfx.gensanEnbu(), 600); }
+       gsSay(game.rushStreak <= 1 ? 'onigawara' : 'jungen', game.rushStreak <= 1 ? 'lose' : 'rush', '', 2.2);
+     } else {
+       gsSay('jungen', 'win', '', 1.8);
+@@ -4625,7 +4671,7 @@
+           const showingReach = openPachiStory('signal',{color:spin.color,reachType:spin.reachType});
+           if (spin.shutterEvolve) {
+             slamShutters(340);
+-            setTimeout(() => {
++            delayCabinetEffect(() => {
+               if (game.reelState === 'reach') {
+                 dropVWing(850); markEffectSeen('gs_hammer');
+                 if (sfx.gensanHammer) sfx.gensanHammer(false);
+@@ -4633,7 +4679,7 @@
+               }
+             }, 320);
+           }
+-          if (spin.horde) { setTimeout(() => { if (game.reelState === 'reach') spawnHordePreview(); }, 500); }
++          if (spin.horde) { delayCabinetEffect(() => { if (game.reelState === 'reach') spawnHordePreview(); }, 500); }
+           if (spin.reachType === 'battle') {
+             markEffectSeen('gs_battle');
+             if (!showingReach && !pachiShowFrame) triggerCharCutin('onigawara', '⚔️ VS 黒龍組・鬼瓦!!', sc ? `${sc.act}「${sc.title}」` : '尾道商店街・鉄球決戦!!', 'cutin-sakibare', 1300, 'normal', sc ? sc.act : 'SP');
+@@ -6604,10 +6650,20 @@
+     ctx.restore();
+   }
+ 
++  function stepCabinetAutosave(dt) {
++    game.autoSaveTimer += dt;
++    if (game.autoSaveTimer >= 4.0) { game.autoSaveTimer = 0; persistSave(false); }
++  }
++
+   let lastTime = performance.now();
+   function tick(now) {
+     const rawDt = Math.min(0.035, (now - lastTime) / 1000);
+     lastTime = now;
++    // Keep the shared autosave alive, but do not advance or paint a confiscated cabinet.
++    if (cabinetEjected) {
++      if (sfx.seated) cabinetEjected = false;
++      else { stepCabinetAutosave(rawDt); requestAnimationFrame(tick); return; }
++    }
+     const dt = rawDt * (game.reelState === 'blackout_event' || game.reelState === 'push' ? 1 : game.speedMult);
+     game.time += rawDt;
+ 
+@@ -6660,9 +6716,7 @@
+     game.displayBalls += (saveData.balls - game.displayBalls) * Math.min(1, rawDt * 14);
+     if (Math.abs(saveData.balls - game.displayBalls) < 0.8) game.displayBalls = saveData.balls;
+ 
+-    game.autoSaveTimer += rawDt;
+-    if (game.autoSaveTimer >= 4.0) { game.autoSaveTimer = 0; persistSave(false); }
+-
++    stepCabinetAutosave(rawDt);
+     updateHUD();
+     renderBoard();
+     requestAnimationFrame(tick);
