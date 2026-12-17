@@ -1,0 +1,36 @@
+name: CAMPUS-01 isolated generated twins
+on:
+  push:
+    branches: ['codex/campus-01-verify-c9731ff6-8e540cce']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "c9731ff672df29319d2ad96c3e71e0a9fca30f6d"
+          git apply --check .campus-01-8e540cce.patch
+          git apply .campus-01-8e540cce.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_bicycle.js)" = "6b3f4133883e4e33fc6ae4f56b9b85b6c4d0cc55"
+          test "$(git hash-object src/onomichi_campus.js)" = "ecc5f88a3e412ae3bbd17a371d6ebf042467fbd5"
+          test "$(git hash-object scripts/onomichi-campus-entry.cjs)" = "5587566fc7a8d98b8d22ee3cbd2f0096996cf477"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "8e540cce8f873b0d7dd94ab46f1b1a906556fb65"
+          echo 'f56cfa2fcfeffe4e8d4bd7cd2497237436ee59da4e84b3a566c69fae56f6767b  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_campus.js src/onomichi_bicycle.js scripts/onomichi-campus-entry.cjs index.html junsei-simulator.html
+          git commit -m 'build(campus): stage verified campus commute twins'
+          git push origin HEAD:refs/heads/codex/campus-01-verify-c9731ff6-8e540cce
