@@ -36589,7 +36589,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     let bodyEl = null, refreshFn = null;
     const trialApi = window.__JUN_SHIOGANE_TRIAL;
     const hasTrial = trialApi?.ready() === true, trialTab = 'shiogane-trial';
-    let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0;
+    let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0, trialOpener = null;
     const TABS = [
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
       ['peak', '噴火峰'], ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
@@ -36611,7 +36611,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         <div data-shiogane-legacy role="group" aria-label="ゲーム選択" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;">
           ${TABS.map(([id, label]) => `<button class="mg-btn ${tab === id ? 'gold' : 'dark'} gcTabBtn" data-tab="${id}" aria-pressed="${tab === id}" style="padding:7px 1px;font-size:10px;">${label}</button>`).join('')}
         </div>
-        ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button><div id="shioganeTrialHost" hidden></div>' : ''}
+        <div id="gcTrialStrip" data-shiogane-legacy style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px">
+          ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button>' : ''}
+          <button type="button" class="mg-btn" id="gcSmartTrial" aria-controls="shioganeTrialHost"
+            style="display:none;color:#ffedc6;background:#155446;border:1px solid #e8b675;min-height:48px;padding:5px 3px;font-size:13px">瀬戸の鈴 ・ 無料30球</button>
+        </div>
+        <div id="shioganeTrialHost" hidden></div>
         <div data-shiogane-legacy class="mg-card" style="padding:6px 10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-size:12px;font-weight:900;">
             <span id="gcMedals" style="color:var(--ui-gold-strong);"></span>
@@ -36640,7 +36645,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
         }
       }));
-      on('#gcShioganeTrial', openTrial);
+      on('#gcShioganeTrial', () => openTrial('tower'));
+      on('#gcSmartTrial', () => openTrial('bell'));
       on('#gcBuy', () => {
         if (tab === trialTab) return;
         const cur = core.getSave();
@@ -36702,7 +36708,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         el.hidden = active;
         el.inert = active;
       });
-      bodyEl.querySelector('#gcShioganeTrial').hidden = active;
+      const towerButton = bodyEl.querySelector('#gcShioganeTrial');
+      if (towerButton) towerButton.hidden = active;
       bodyEl.querySelector('#shioganeTrialHost').hidden = !active;
     }
     function finishTrial(restore = true) {
@@ -36718,10 +36725,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       setTrialSurface(false);
       render();
       bodyEl.scrollTop = priorTrialScroll;
-      bodyEl.querySelector('#gcShioganeTrial').focus({ preventScroll: true });
+      trialOpener?.focus({ preventScroll: true });
+      trialOpener = null;
     }
-    function openTrial() {
-      if (closed || !hasTrial || tab === trialTab || !trialApi.ready()) return;
+    function openTrial(cabinet) {
+      const bell = cabinet === 'bell';
+      if (closed || tab === trialTab || (bell ? tab !== 'smart' : !hasTrial || !trialApi.ready())) return;
       // Legacy rounds finish on their own tab. The trial cannot pause one
       // mid-result or make its ordinary payout look like a trial action.
       const inProgress = [
@@ -36732,6 +36741,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         rpg.showToast?.(inProgress+'のプレイを終えてから、試遊台を開けます。');
         return;
       }
+      trialOpener = bodyEl.querySelector(bell ? '#gcSmartTrial' : '#gcShioganeTrial');
       priorTrialTab = tab;
       priorTrialScroll = bodyEl.scrollTop;
       messages[tab] = msg;
@@ -36742,8 +36752,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       setTrialSurface(true);
       bodyEl.scrollTop = 0;
       try {
-        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet,
-          recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
+        if (bell) {
+          trialView = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet, sfx:core.sfx });
+        } else {
+          trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet,
+            recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
+        }
       } catch (_) {}
       if (!trialView) {
         finishTrial();
@@ -36751,6 +36765,14 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       }
     }
     function mountControls() {
+      const smart = tab === 'smart';
+      bodyEl.querySelector('#gcSmartTrial').style.display = smart ? 'block' : 'none';
+      bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart;
+      const tower = bodyEl.querySelector('#gcShioganeTrial');
+      if (tower) {
+        tower.style.fontSize = smart ? '13px' : '';
+        tower.style.padding = smart ? '5px 3px' : '';
+      }
       const label = TABS.find(([id]) => id === tab)[1];
       bodyEl.querySelectorAll('.gcTabBtn').forEach(b => {
         const active = b.dataset.tab === tab;
@@ -37013,6 +37035,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         const start = bodyEl.querySelector('#gcSbStart');
         const launch = bodyEl.querySelector('#gcSbLaunch');
         start.disabled = sbActive;
+        bodyEl.querySelector('#gcSmartTrial').disabled = sbActive;
         launch.disabled = !sbActive || sbLeft <= 0;
         launch.textContent = sbActive && !sbLeft ? '集計中…' : '🚀 発射！ (残' + sbLeft + ')';
         if (focused === start && sbActive) next = launch;
@@ -37114,6 +37137,684 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         rpg.advanceTimeSlot(1);
       }
     });
+  }
+
+  /* Seto no Suzu. The free cabinet owns only its round and its own balls.
+     Coordinates below are shared by the contact solver and the perspective view. */
+  const bellDeck = {
+    radius: 9, lane: 297, launchY: 334, bend: 46, bendY: 68, exitY: 353,
+    pins: [
+      [97, 46, 84, 123, 161, 200, 238],
+      [130, 64, 103, 142, 181, 220],
+      [177, 42, 101, 183, 242],
+      [211, 61, 100, 184, 223],
+      [253, 42, 81, 121, 163, 203, 242],
+      [289, 103, 142, 181],
+      [327, 46, 101, 142, 183, 238]
+    ].flatMap(([y,...xs],row) => xs.map((x,i) => ({ x, y, r:4.5, color:(i+row)%4 }))),
+    wells: [
+      { x:74, y:157, prize:2, ink:'#007473' }, { x:210, y:157, prize:2, ink:'#007473' },
+      { x:142, y:220, prize:3, ink:'#b53a27' },
+      { x:73, y:295, prize:2, ink:'#155492' }, { x:211, y:295, prize:2, ink:'#155492' }
+    ]
+  };
+
+  function createBellSession(mode, cue = () => {}) {
+    const d = bellDeck, radius = d.radius, hz = 240, dt = 1/hz;
+    const s = {
+      mode, phase:mode === 'preview' ? 'preview' : 'live', ticks:0, reason:'',
+      left:30, bank:0, shots:0, hits:0, won:0, missed:0, unresolved:0,
+      balls:[], drops:[], feed:0, held:false, power:0, rod:0,
+      tip:Math.PI/2 + .17, slider:{ x:142, y:171, r:5.6, vx:0 }, pulse:[], last:'', lastAt:0
+    };
+    let remainder = 0, deadline = 0, drawnAt = 0, impulseAt = -100;
+    const say = line => { s.last = line; s.lastAt = s.ticks; };
+    const inLane = () => s.balls.some(b => b.track !== undefined);
+    s.ready = () => s.phase === 'live' && s.left > 0 && s.feed === 1 && !inLane();
+    s.press = () => {
+      if (s.held || !s.ready()) return false;
+      s.held = true;
+      drawnAt = s.ticks;
+      return true;
+    };
+    s.cancel = () => {
+      if (!s.held) return;
+      s.held = false;
+      s.power = s.rod = 0;
+    };
+    s.release = (accessible = false) => {
+      if (!s.held || !s.ready()) return false;
+      if (!accessible && s.ticks - drawnAt < 12) {
+        s.cancel();
+        say('少し長く押して、離そう');
+        return false;
+      }
+      // The stop preloads the spring. Compression sets the striking rod's
+      // initial displacement, not a destination, prize or precomputed path.
+      if (accessible) s.power = .58;
+      s.held = false;
+      s.left--;
+      s.shots++;
+      s.feed = 0;
+      s.rod = s.power;
+      s.balls.push({ id:s.shots, x:d.lane, y:d.launchY, track:0, speed:0,
+        compression:.014 + .016*s.power, rodV:0, spin:0 });
+      s.power = 0;
+      return true;
+    };
+    s.deposit = () => {
+      if (s.phase !== 'live' || mode !== 'free' || s.held || s.left < 2) return;
+      const count = Math.min(5, s.left - 1);
+      s.left -= count;
+      s.bank += count;
+      say(count + '球を預けたよ。預け' + s.bank + '球');
+      cue('deposit');
+    };
+    s.finish = (reason = '終了') => {
+      if (s.phase !== 'live') return;
+      s.cancel();
+      s.reason = reason;
+      s.phase = s.balls.length ? 'draining' : 'over';
+      deadline = s.ticks + hz*15;
+    };
+    const strike = (b, x, y, r, vx = 0, vy = 0, other = null) => {
+      const dx = b.x - x, dy = b.y - y, gap = radius + r;
+      const n2 = dx*dx + dy*dy;
+      if (n2 >= gap*gap) return;
+      const n = Math.sqrt(n2);
+      const nx = n ? dx/n : 1, ny = n ? dy/n : 0;
+      const share = other ? .5 : 1;
+      const move = (gap - n + .001)*share;
+      b.x += nx*move; b.y += ny*move;
+      if (other) { other.x -= nx*move; other.y -= ny*move; }
+      const closing = (vx - b.vx)*nx + (vy - b.vy)*ny;
+      if (closing <= 0) return;
+      const kick = closing * (other ? 1.76 : 1.51)*share;
+      b.vx += nx*kick; b.vy += ny*kick;
+      if (other) { other.vx -= nx*kick; other.vy -= ny*kick; }
+      if (closing > 90 && s.ticks - impulseAt >= 14) {
+        impulseAt = s.ticks;
+        cue('tick', closing);
+      }
+    };
+    const launchTrack = b => {
+      // SI spring / rod. Four 960 Hz substeps, then a single contact impulse.
+      if (b.compression > 0) {
+        for (let i=0; i<4 && b.compression>0; i++) {
+          b.rodV += (164*b.compression - .39*b.rodV) / .032 / 960;
+          b.compression -= b.rodV/960;
+          s.rod = clamp((b.compression - .014)/.016, 0, 1);
+          if (b.compression <= 0) {
+            b.speed = 520 * 1.52 * .032 / (.032+.0065) * b.rodV;
+            cue('launch', b.speed);
+          }
+        }
+        return;
+      }
+      const straight = d.launchY - d.bendY;
+      const slope = clamp((b.track - straight)/d.bend, 0, Math.PI/2);
+      b.speed -= (410*Math.cos(slope) + .085*b.speed)*dt;
+      b.track += b.speed*dt;
+      b.spin -= b.speed*dt/radius;
+      if (b.track < straight) {
+        b.y = d.launchY - b.track;
+      } else {
+        const theta = Math.min(s.tip, (b.track - straight)/d.bend);
+        b.x = d.lane - d.bend * (1 - Math.cos(theta));
+        b.y = d.bendY - d.bend * Math.sin(theta);
+        // The rocking guide ends at the same angle drawn at the rail tip.
+        if (theta >= s.tip) {
+          b.vx = -b.speed * Math.sin(theta);
+          b.vy = -b.speed * Math.cos(theta);
+          delete b.track;
+        }
+      }
+    };
+    const step = () => {
+      s.ticks++;
+      if (mode === 'timed' && s.ticks === hz*60) s.finish('時間切れ');
+      if (s.held) s.rod = s.power = Math.min(1, (s.ticks - drawnAt)/(hz*.95));
+      if (s.phase === 'live' && s.left && !inLane())
+        s.feed = Math.min(1, s.feed + 1/(s.shots ? 72 : 120));
+      const angle = s.ticks*dt*3.45;
+      s.tip = Math.PI/2 + .17 + .16*Math.sin(angle*.83);
+      s.slider.x = 142 + Math.sin(angle)*23;
+      s.slider.vx = Math.cos(angle)*23*3.45;
+      while (s.drops.length && s.ticks - s.drops[0].at > 72) s.drops.shift();
+      for (const b of s.balls) {
+        if (b.track !== undefined) { launchTrack(b); continue; }
+        b.vy += 410*dt;
+        b.vx *= 1 - .16*dt;
+        b.x += b.vx*dt; b.y += b.vy*dt;
+        b.spin += b.vx*dt/radius;
+        if (b.x < 19) { b.x = 19; b.vx = Math.abs(b.vx)*.53; }
+        if (b.x > 265) { b.x = 265; b.vx = -Math.abs(b.vx)*.53; }
+        if (b.y < 19) { b.y = 19; b.vy = Math.abs(b.vy)*.4; }
+        for (const p of d.pins) strike(b, p.x, p.y, p.r);
+        strike(b, s.slider.x, s.slider.y, s.slider.r, s.slider.vx);
+      }
+      for (let i=0; i<s.balls.length; i++) {
+        const b = s.balls[i];
+        if (b.track !== undefined) continue;
+        for (let j=0; j<i; j++) {
+          const a = s.balls[j];
+          if (a.track === undefined) strike(b, a.x, a.y, radius, a.vx, a.vy, a);
+        }
+      }
+      // A slow pass over a well is captured. Pins, moving stud, artwork and
+      // the settling animation cannot award a ball. Each ball exits once.
+      for (let i=s.balls.length-1; i>=0; i--) {
+        const b = s.balls[i];
+        if (b.track !== undefined) continue;
+        const mouth = clamp(10.2 - Math.hypot(b.vx, b.vy)*.012, 4.8, 10.2);
+        const k = d.wells.findIndex(w => (w.x-b.x)**2 + (w.y-b.y)**2 < mouth*mouth);
+        if (k < 0 && b.y < d.exitY) continue;
+        s.balls.splice(i,1);
+        s.drops.push({ ...b, k, at:s.ticks });
+        if (k >= 0) {
+          const n = d.wells[k].prize;
+          s.pulse[k] = s.ticks;
+          s.hits++; s.won += n; s.left += n;
+          say('入賞！ ＋' + n + '球');
+          cue('bell', n);
+        } else {
+          s.missed++;
+          say('はずれ。強さを変えてみよう');
+          cue('drain');
+        }
+      }
+      if (s.phase === 'live' && !s.left && !s.balls.length) s.finish('持ち球終了');
+      if (s.phase === 'draining' && (!s.balls.length || s.ticks >= deadline)) {
+        s.unresolved = s.balls.length;
+        s.phase = 'over';
+      }
+    };
+    s.advance = elapsed => {
+      if (elapsed <= 0 || !Number.isFinite(elapsed)) return;
+      remainder += elapsed*hz;
+      while (remainder + 1e-9 >= 1 && (s.phase === 'live' || s.phase === 'draining')) {
+        remainder--;
+        step();
+      }
+    };
+    return s;
+  }
+
+  function makeBellPainter(canvas) {
+    const d = bellDeck, W = 360, H = 400;
+    const density = clamp(Math.ceil(window.devicePixelRatio || 1), 2, 3);
+    const plate = document.createElement('canvas');
+    plate.width = canvas.width = W*density;
+    plate.height = canvas.height = H*density;
+    let g = plate.getContext('2d');
+    g.scale(density, density);
+    // A single pinhole camera for the sloped wood, machined parts and contacts.
+    const pt = (x,y,z=0) => {
+      const k = .97 / (1 - ((y-205)*.5 + z*.866)/930);
+      return { x:180+(x-160)*k, y:189+((y-205)*.866-z*.5)*k, k };
+    };
+    const shade = (grad, colors) => {
+      colors.forEach((v,i) => grad.addColorStop(i/(colors.length-1),v));
+      return grad;
+    };
+    const grad = (x,y,u,v,...colors) => shade(g.createLinearGradient(x,y,u,v),colors);
+    const metal = (x,y,r) => grad(x-r,y-r,x+r,y+r,'#643d1b','#fff1a1','#ac6a2c','#fff8c3','#76451a');
+    const ellipse = (x,y,rx,ry,color) => {
+      g.beginPath(); g.ellipse(x,y,rx,ry,0,0,Math.PI*2);
+      g.fillStyle = color; g.fill();
+    };
+    const path = (points,color,width) => {
+      g.beginPath();
+      for (const [i,p] of points.entries()) {
+        const {x,y} = pt(...p);
+        if (i) g.lineTo(x,y); else g.moveTo(x,y);
+      }
+      if (width) { g.strokeStyle=color; g.lineWidth=width; g.stroke(); }
+      else { g.fillStyle=color; g.closePath(); g.fill(); }
+    };
+    const rect = (x,y,w,h,color,z=0) => path([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],color);
+    function post(p, accent) {
+      const base = pt(p.x,p.y), top = pt(p.x,p.y,11), x=top.x, y=top.y, r=p.r*top.k;
+      ellipse(base.x+2,base.y+1,r*1.36,r*.86,'#3b180666');
+      ellipse(base.x,base.y,r*1.12,r*.9,'#543018');
+      path([[p.x,p.y,0],[p.x,p.y,11]],grad(x-r,y,x+r,y,'#4a3829','#efe7ce','#85755a','#482b18'),r*1.76);
+      ellipse(x,y,r,r*.92,metal(x,y,r));
+      ellipse(x,y,r*.85,r*.76,accent);
+      ellipse(x-r*.19,y-r*.27,r*.41,r*.24,'#fffdf6d4');
+    }
+    function well(w) {
+      const {x,y,k} = pt(w.x,w.y), r = 16.7*k;
+      ellipse(x+1,y+2,r+2,.9*r+1,'#4d270d97');
+      ellipse(x,y,r+1,.89*r+1,metal(x,y,r));
+      ellipse(x,y,r-1,.89*r-1,w.ink);
+      ellipse(x,y,r*.72,r*.635,grad(x,y-r*.6,x,y+r*.6,'#0f0a08','#251719','#604b3f'));
+      ellipse(x,y+1,r*.64,r*.49,'#120f13');
+      g.fillStyle='#fff6c1'; g.textBaseline='middle'; g.textAlign='center';
+      g.font='900 '+(14*k)+'px system-ui';
+      g.fillText('+'+w.prize,x,y+.6);
+    }
+    // Cabinet and a hand-plotted evening crossing on the backboard.
+    g.fillStyle = grad(0,0,0,H,'#0b201d','#27564c','#0b231f');
+    g.fillRect(0,0,W,H);
+    path([[0,410],[320,410],[320,410,-22],[0,410,-22]],grad(0,377,0,398,'#92542c','#4e2115','#26130e'));
+    rect(0,0,320,410,grad(12,20,334,384,'#71331a','#d88d47','#733119','#b97940','#3c170d'));
+    rect(8,7,305,396,'#3a210e');
+    rect(10,9,300,392,grad(25,80,285,341,'#e4a45a','#ffde92','#e6ad63','#f1c479','#b86c36'));
+    g.save();
+    rect(11,10,263,342,'#fce2ac0d'); g.clip();
+    for (let i=0;i<172;i++) {
+      const x=10+i*1.56, q=[];
+      for (let y=0;y<400;y+=12) q.push([x+Math.sin(y/45+i*.073)*1.6+Math.sin(y/15+i*.3)*.28,y]);
+      path(q,i%3?'#79401d15':'#fff2be3d',.37+i%4*.14);
+    }
+    // Under-glaze maritime illustration. Bright paint is kept behind the steel balls.
+    rect(10,10,264,85,grad(0,40,0,100,'#127d85','#9dd3ba','#ffd28b'));
+    const sun = pt(186,56);
+    ellipse(sun.x,sun.y,16,14,'#fff6b7');
+    path([[9,69],[32,53],[48,58],[65,43],[93,56],[113,55],[140,69],[164,63],[183,70],[226,48],[249,51],[278,39],[278,94],[8,94]],'#477775');
+    path([[8,61],[24,66],[54,58],[85,70],[105,65],[142,79],[175,75],[214,69],[246,57],[280,64],[278,89],[9,87]],'#235354');
+    rect(10,78,264,21,grad(0,87,0,106,'#136875','#6ca291','#c0b87e'));
+    for (let j=0;j<22;j++) rect(13+(j*71)%248,80+(j*3)%16,7+j%13,.72,'#ffedb3bb');
+    for (let i=0;i<4;i++) {
+      const x=97+i*10,y=42+7*Math.sin(i*2);
+      path([[x-4,y-2],[x,y],[x+3,y-3]],'#f9f3d0',1.2);
+    }
+    path([[38,78],[42,38],[53,38],[57,78]],'#f9e8bd');
+    for (const y of [45,62]) rect(41,y,13,7,'#bc482b');
+    rect(39,35,17,4,'#314d45');
+    rect(42,28,11,7,'#ffc65c');
+    path([[38,28],[48,20],[57,28]],'#be3a21');
+    path([[139,80],[185,80],[177,86],[145,86]],'#9f3823');
+    rect(143,75,34,5,'#fff6d3'); rect(153,70,17,6,'#fff6d3');
+    for (let i=0;i<6;i++) rect(146+5*i,76,3,2,'#375356');
+    path([[9,94],[49,99],[138,96],[221,98],[274,91]],'#ffdda1',2);
+    for (const w of d.wells) {
+      for (let j=0;j<16;j++) {
+        const t=j*Math.PI/8;
+        path([19,23+(j%2)*3].map(r=>[w.x+Math.cos(t)*r,w.y+Math.sin(t)*r]),'#85492691',1.2);
+      }
+    }
+    for (const side of [0,1]) {
+      const x = side ? 272 : 12, dir = side ? -1 : 1;
+      path([[x,97],[x+14*dir,117],[x+6*dir,176],[x+18*dir,223],[x+7*dir,271],[x+23*dir,334],[x,346]],'#2a7164');
+      path([[x,98],[x+11*dir,119],[x+4*dir,176],[x+14*dir,224],[x+4*dir,271],[x+18*dir,333]],'#ffe498',1.1);
+    }
+    for (let j=0;j<3;j++) {
+      const y=231+j*7;
+      for (const l of [45,205]) {
+        const q=[];
+        for(let i=0;i<=34;i++)q.push([l+i,y+1.2*Math.sin(i*.33)]);
+        path(q,'#7e4b2f8c',1);
+      }
+    }
+    g.restore();
+    // Bounds, feed magazine, right guide and the starboard spring tube.
+    const track = [[d.lane,394],[d.lane,d.bendY]];
+    for (let i=1;i<=30;i++) {
+      const a=Math.PI*i/60;
+      track.push([d.lane-d.bend*(1-Math.cos(a)),d.bendY-d.bend*Math.sin(a)]);
+    }
+    g.lineJoin = g.lineCap = 'round';
+    for (const [width,color] of [[29,'#59341d'],[26,'#ecc577'],[23,'#38261e'],[19,'#775438'],[12,'#a1754a']])
+      path(track,color,width);
+    for (const x of [6,278,314]) {
+      const y=x===278?67:6;
+      rect(x-3,y,7,404-y,grad(pt(x,y).x,38,pt(x,400).x,384,'#f8cf89','#a96c33','#c99559','#754025'),5);
+      path([[x-2,y,6],[x-2,400,6]],'#fff4bb',1.1);
+      path([[x+3,y,6],[x+3,400,6]],'#472814',1.4);
+      for (const oy of [y+5,200,395]) {
+        const a=pt(x,oy,6); ellipse(a.x,a.y,2.8,2.5,metal(a.x,a.y,3));
+        path([[x-1,oy+1,6],[x+1,oy-1,6]],'#654127',.8);
+      }
+    }
+    rect(6,0,308,10,grad(0,29,0,41,'#82401b','#f7c578','#703612'),6);
+    rect(11,348,262,15,'#3a241a'); rect(14,350,256,11,'#180f0d');
+    path([[11,349],[273,349]],'#b47644',1.4);
+    path([[13,361],[272,361]],'#ffdf99',1.1);
+    rect(10,364,264,38,grad(0,342,0,377,'#443127','#0a1c1c','#292620','#7c4b28'));
+    rect(12,367,260,32,'#0c332e');
+    const tray=[[61,382],[245,382],[263,374],[272,358],[280,343],[297,334]];
+    path(tray,'#b98a52',24); path(tray,'#392619',22); path(tray,'#171516',18);
+    for (let i=0;i<3;i++) path([[23+i*8,379],[28+i*8,383],[23+i*8,387]],'#f5c97f',2);
+    path([[119,171],[165,171]],'#825327',7); path([[119,171],[165,171]],'#3a251e',4);
+    for (const w of d.wells) well(w);
+    for (const p of d.pins) post(p,['#c8432c','#0b667e','#b36c0e','#237457'][p.color]);
+    // Narrow reflected strips along the cover; the moving ball stays bright.
+    path([[33,15],[44,15],[18,176],[12,176]],'#fff7d321');
+    path([[249,103],[254,103],[211,340],[206,340]],'#fff5df16');
+    g = canvas.getContext('2d');
+    g.scale(density,density);
+    function globe(x,y,spin=0,size=1) {
+      const a=pt(x,y), p=pt(x,y,9*size), r=d.radius*p.k*size;
+      ellipse(a.x+1.7,a.y+1.1,r*1.1,r*.7,'#27140773');
+      ellipse(p.x,p.y,r+.4,r+.4,'#322729');
+      ellipse(p.x,p.y,r,r,grad(p.x,p.y-r,p.x+r*.18,p.y+r,
+        '#eaf9fc','#588694','#dff7ff','#fffcea','#253c44','#9f662e','#ffebad','#746e65','#374650'));
+      const fresnel = g.createRadialGradient(p.x-r*.23,p.y-r*.28,r*.17,p.x,p.y,r);
+      ellipse(p.x,p.y,r,r,shade(fresnel,['#ffffff4d','#ffffff00','#06172754','#091728c7']));
+      ellipse(p.x-r*.34,p.y-r*.48,r*.31,r*.2,'#ffffff');
+      ellipse(p.x+r*.36,p.y-r*.37,r*.11,r*.14,'#fcffff');
+      ellipse(p.x+Math.cos(spin)*r*.6,p.y+Math.sin(spin)*r*.6,r*.07,r*.07,'#fffee3ba');
+    }
+    return (s,quiet) => {
+      g.drawImage(plate,0,0,W,H);
+      const angle=s.tip, end=d.lane-d.bend;
+      const tongue = [[end+9,11],[end,11],
+        [end+(d.bend+10)*Math.cos(angle),d.bendY-(d.bend+10)*Math.sin(angle)]];
+      path(tongue,'#593618',7); path(tongue,'#f0c174',4);
+      post({x:end+9,y:14,r:3},'#bd3421');
+      post(s.slider,'#c33127');
+      const start=346+s.rod*22;
+      path([[d.lane,start],[d.lane,397]],'#211916',9);
+      for(let i=0;i<9;i++){
+        const y=start+(394-start)*i/9;
+        path([[289,y],[305,y+2]],'#241b18',3.5);
+        path([[289,y-.6],[305,y+1.4]],'#e7e6d0',1.6);
+        path([[292,y-.6],[297,y]],'#fff',1.45);
+      }
+      rect(287,start-4,20,7,grad(0,pt(0,start-4).y,0,pt(0,start+3).y,'#ffedbc','#875330','#f7cb81'));
+      post({x:d.lane,y:399,r:10},'#ab251c');
+      const stored = Math.min(10, s.left - (s.feed>0 ? 1 : 0));
+      for(let i=0;i<stored;i++) globe(243-19*i,382,i*.8);
+      if (s.feed>0 && s.left) {
+        const u=s.feed*3, t=Math.min(1,u), v=clamp(u-1,0,1), w=Math.max(0,u-2);
+        globe(253+t*14+v*12+w*18,378-t*10-v*24-w*10,u*3);
+      }
+      if (!quiet) {
+        s.pulse.forEach((at,index) => {
+          const dt = (s.ticks-at)/150;
+          if (dt>=1) return;
+          const well=d.wells[index], p=pt(well.x,well.y);
+          g.globalAlpha=1-dt;
+          g.fillStyle='#fff5ce';
+          g.strokeStyle='#7d3018';
+          g.lineWidth=2.8;
+          g.textAlign='center';
+          g.font='900 18px system-ui';
+          const score='+'+well.prize, y=p.y-19-24*dt;
+          g.strokeText(score,p.x,y);
+          g.fillText(score,p.x,y);
+          g.globalAlpha=1;
+        });
+      }
+      for (const b of s.drops) {
+        const u=(s.ticks-b.at)/72;
+        if (u>=1) continue;
+        const hole=d.wells[b.k];
+        const x=hole ? b.x+(hole.x-b.x)*u : b.x;
+        const y=hole ? b.y+(hole.y-b.y)*u : b.y+7*u;
+        g.globalAlpha=1-u;
+        globe(x,y,b.spin+u*2,1-u*u);
+        g.globalAlpha=1;
+      }
+      for (const b of s.balls) globe(b.x,b.y,b.spin);
+    };
+  }
+
+  function mountBell(host, { onBack, quiet, sfx }) {
+    host.innerHTML = `
+      <section id="bellCabinet" aria-label="スマートボール 瀬戸の鈴">
+        <style>
+        #bellCabinet{box-sizing:border-box;width:min(100%,455px);margin:auto;overflow:hidden;border:4px solid #884621;
+          border-radius:20px;background:linear-gradient(100deg,#e2be82,#fff2cf 48%,#e4c28d);
+          box-shadow:0 0 0 1px #eebe72,inset 0 0 0 2px #ffdc94,inset 0 0 11px #92511e;
+          color:#173e34;font:700 13px/1.4 system-ui;font-variant-numeric:tabular-nums}
+        #bellCabinet [hidden]{display:none!important}
+        #bellCabinet button{box-sizing:border-box;cursor:pointer;min-height:44px;border:1px solid #a77f4d;
+          border-radius:10px;background:linear-gradient(#fff3cd,#deb77d);font:inherit;
+          color:#45341d;padding:4px 10px;box-shadow:0 2px #6c4b2b;touch-action:manipulation}
+        #bellCabinet button:focus-visible{outline:3px solid #1077ab;outline-offset:2px}
+        #bellCabinet button:active{transform:translateY(1px);box-shadow:none}
+        #bellCabinet .bell-top{display:flex;align-items:center;justify-content:space-between;gap:5px;padding:6px 11px}
+        #bellCabinet .bell-mark{font:bold 21px/1.1 serif;letter-spacing:.12em;color:#153d33}
+        #bellCabinet .bell-mark i{font-style:normal;color:#a3341f}
+        #bellCabinet .bell-top small{display:block;font:bold 9px/1.25 Georgia,serif;letter-spacing:.13em;color:#7d4427}
+        #bellCabinet .bell-hud{display:grid;grid-template-columns:repeat(3,1fr);font-size:12px;align-items:center;
+          margin:0 8px 5px;padding:5px 0;background:linear-gradient(#102e27,#205045);
+          box-shadow:inset 0 2px 4px #041b1a;border:2px solid #92662c;border-radius:7px;color:#f4dfb0}
+        #bellCabinet .bell-hud span{display:flex;align-items:baseline;justify-content:center;gap:.44em}
+        #bellCabinet .bell-hud span+span{border-left:1px solid #dfd29a66}
+        #bellCabinet .bell-hud b{font:700 22px/1.26 Georgia,serif;color:#ffedb3}
+        #bellCabinet .bell-stage{position:relative;display:grid;place-items:center;background:#0d2a24;
+          border-block:2px solid #68331e}
+        /* Reserve the header, controls and room padding before fitting the 9:10 glass. */
+        #bellBoard{--bell-trim:330px;display:block;height:auto;aspect-ratio:9/10;
+          width:min(100%,max(212px,calc(90dvh - var(--bell-trim) - env(safe-area-inset-bottom,0px))))}
+        #bellCard{position:absolute;width:min(91%,310px);box-sizing:border-box;display:grid;gap:10px;
+          padding:16px 18px;border:2px solid #ae763b;border-radius:16px;box-shadow:0 12px 22px #1c120d70;
+          background:linear-gradient(120deg,#fff6df,#fce7ba);text-align:center}
+        #bellCard strong{font:bold 22px/1.3 serif;color:#183d30}
+        #bellCard p{margin:0;white-space:pre-line;line-height:1.54;text-wrap:balance}
+        #bellCard button{min-height:48px;font-size:15px}
+        #bellCard #bellTimed{background:linear-gradient(#d24c30,#9d2e1c);color:#fff9e5;border-color:#7c2e20}
+        #bellCard #bellFree{background:linear-gradient(#286655,#184237);color:#fff9e5;border-color:#14352c}
+        #bellCabinet .bell-panel{padding:8px 12px 11px;display:grid;gap:7px}
+        #bellCabinet .bell-row{display:grid;grid-template-columns:minmax(0,1fr) 85px;align-items:center;gap:12px}
+        #bellCabinet .bell-meter{display:flex;justify-content:space-between;color:#5c351d}
+        #bellCabinet .bell-track{height:9px;background:#725434;border-radius:8px;overflow:hidden;margin:3px 0 5px}
+        #bellFill{height:100%;background:linear-gradient(90deg,#00847d,#f9cd49 65%,#d44220);transform-origin:left;transform:scaleX(0)}
+        #bellCabinet #bellShoot{border:3px solid #fff0ba;border-radius:50%;min-height:69px;
+          background:radial-gradient(ellipse at 41% 15%,#ffae7d,#d7381d 44%,#9c2616 71%,#63160f 91%);color:#fffaf1;
+          font-size:17px;text-shadow:0 1px 1px #581208;box-shadow:0 3px #603720,0 0 0 2px #a97636;
+          touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+        #bellCabinet #bellShoot[aria-pressed="true"]{box-shadow:0 0 0 2px #875528;transform:translateY(2px)}
+        #bellCabinet #bellShoot[aria-disabled="true"]{background:linear-gradient(#97624b,#754231);text-shadow:none;font-size:14px}
+        #bellStatus{display:block;min-height:1.4em;font-size:12px;overflow-wrap:anywhere}
+        #bellCabinet .bell-actions{display:flex;gap:8px}
+        #bellCabinet .bell-actions button{flex:1}
+        #bellCabinet .bell-actions button:disabled{background:#dac6a9;color:#69533d;cursor:default}
+        #bellCabinet .bell-note{font-size:11px;text-align:center;color:#593a22}
+        @media(max-height:680px),(max-width:350px){
+          #bellBoard{--bell-trim:294px}
+          #bellCabinet .bell-panel{padding:5px 9px 8px;gap:4px}
+          #bellCabinet .bell-top{padding:3px 9px}
+          #bellCabinet .bell-hud{font-size:11px;margin:0 4px 2px;padding:2px 0}
+          #bellCabinet .bell-hud b{font-size:18px}
+          #bellCabinet .bell-row{grid-template-columns:minmax(0,1fr) 73px;gap:7px}
+          #bellCabinet #bellShoot{min-height:59px;padding:3px}
+          #bellCard{padding:10px 13px;gap:7px}
+          #bellCard button{min-height:44px;font-size:14px}
+          #bellCard strong{font-size:19px}
+          #bellStatus{font-size:11px}
+        }
+        @media(max-height:600px) and (max-width:380px){#bellBoard{--bell-trim:276px}}
+        </style>
+        <div class="bell-top">
+          <div class="bell-mark"><small>ONOMICHI • SMART BALL</small>瀬戸の<i>鈴</i></div>
+          <button type="button" id="bellBack">台選びに戻る</button>
+        </div>
+        <div class="bell-hud">
+          <span>残り<b id="bellClock">60秒</b></span>
+          <span>持ち球<b id="bellLeft">30</b></span>
+          <span><em id="bellStat" style="font-style:normal">預け</em><b id="bellCount">0</b></span>
+        </div>
+        <div class="bell-stage">
+          <canvas id="bellBoard" role="img" aria-label="右のばねで球を弾く。中央は3球、周囲の4つの穴は各2球。手前の溝ははずれ。"></canvas>
+          <div id="bellCard" role="group" aria-labelledby="bellHeading" aria-describedby="bellSummary">
+            <strong id="bellHeading" role="heading" aria-level="2">30球からスタート</strong>
+            <p id="bellSummary">中央は＋3球、周りは＋2球。
+手前の溝ははずれ。</p>
+            <button type="button" id="bellTimed">60秒チャレンジ</button>
+            <button type="button" id="bellFree">時間無制限・球預けあり</button>
+          </div>
+        </div>
+        <div class="bell-panel">
+          <div class="bell-row" id="bellOperate" hidden>
+            <div>
+              <div class="bell-meter"><span>ばねの強さ</span><b id="bellPercent">0%</b></div>
+              <div class="bell-track" aria-hidden="true"><div id="bellFill"></div></div>
+              <span id="bellStatus" role="status" aria-live="polite" aria-atomic="true"></span>
+            </div>
+            <button type="button" id="bellShoot" aria-label="長押しして離すと発射。スペースキーでも操作" aria-pressed="false">発射</button>
+          </div>
+          <div class="bell-actions" id="bellActions" hidden>
+            <button type="button" id="bellDeposit">5球預ける</button>
+            <button type="button" id="bellFinish">終了して集計</button>
+          </div>
+          <div class="bell-note" id="bellNote">無料台 ｜ 毎回リセット・メダル交換なし</div>
+        </div>
+      </section>`;
+    const $ = id => host.querySelector('#bell'+id);
+    const root = $('Cabinet'), shoot = $('Shoot'), deposit = $('Deposit'), finish = $('Finish');
+    const panel = $('Operate'), actions = $('Actions'), card = $('Card');
+    const status = $('Status'), clock = $('Clock'), held = $('Left'), count = $('Count');
+    const pct = $('Percent'), fill = $('Fill'), board = $('Board'), note = $('Note');
+    const paint = makeBellPainter(board);
+    const cue = (name, v) => {
+      if (name === 'bell') sfx.smartPocketBell?.();
+      else if (name === 'launch') sfx.tone?.(145+v*.1,.065,'triangle',.09,85);
+      else if (name === 'tick') sfx.tone?.(1240+v,.032,'sine',.037,1120);
+      else if (name === 'drain') sfx.tone?.(122,.07,'triangle',.05,60);
+      else if (name === 'deposit') sfx.tone?.(460,.12,'sine',.05,820);
+    };
+    let s=createBellSession('preview'), last=performance.now(), owner=null, disposed=false;
+    let readyAt=Infinity, pressedAt=0;
+    const text = (el,value) => { if (el.textContent!==String(value)) el.textContent=value; };
+    const update = () => {
+      const timed=s.mode==='timed', ending=s.phase==='draining';
+      text(clock,timed ? Math.max(0,Math.ceil(60-s.ticks/240))+'秒' : '∞');
+      text(held,s.left);
+      text(count,timed ? s.hits : s.bank);
+      if (s.phase==='over') {
+        owner=null;
+        panel.hidden=actions.hidden=true;
+        text($('Heading'),s.reason+' ・ 合計'+(s.left+s.bank)+'球');
+        text($('Summary'),s.shots+'球発射、'+s.hits+'回入賞（＋'+s.won+'球）\n手元'+s.left+'球・預け'+s.bank+'球'+
+          (s.unresolved ? '\n時間内に決まらなかった球：'+s.unresolved : ''));
+        text(note,'この回の記録です。メダルへの交換なし');
+        card.hidden=false;
+        $('Timed').focus({preventScroll:true});
+        return;
+      }
+      const power=Math.round(s.power*100);
+      if (pct.textContent!==power+'%') {
+        text(pct,power+'%');
+        fill.style.transform='scaleX('+s.power+')';
+      }
+      const ready=s.ready();
+      if (!ready) readyAt=Infinity;
+      else if (readyAt===Infinity) readyAt=performance.now();
+      if (shoot.getAttribute('aria-disabled')!==String(!ready)) shoot.setAttribute('aria-disabled',String(!ready));
+      if (shoot.getAttribute('aria-pressed')!==String(s.held)) shoot.setAttribute('aria-pressed',String(s.held));
+      text(shoot,ending?'集計中':s.held?'離す':ready?'発射':s.left?'装填中':'待機中');
+      text(status,ending?'最後の球を集計中…':s.held?(typeof owner==='number'?'離して発射・外すと取消':'離して発射・Escで取消'):s.last && s.ticks-s.lastAt<260?s.last:
+        ready?'長押しして離す（Space）':s.left?'発射口へ球を送っています':'盤上の球を待っています');
+      finish.disabled=ending;
+      if (!timed) {
+        deposit.disabled=ending || s.held || s.left<2;
+        text(deposit,s.left<2?'預ける':Math.min(s.left-1,5)+'球預ける');
+      }
+    };
+    const start = mode => {
+      if (disposed || !['preview','over'].includes(s.phase)) return;
+      // Optional sound may be unavailable without interrupting a physical step.
+      s=createBellSession(mode,(name,v) => { try { cue(name,v); } catch (_) {} });
+      last=performance.now(); owner=null;
+      card.hidden=true;
+      panel.hidden=actions.hidden=false;
+      deposit.hidden=mode==='timed';
+      text($('Stat'),mode==='timed'?'入賞':'預け');
+      text(note,mode==='timed'?'無料台 ｜ 60秒後、盤上の球を最長15秒集計':'無料台 ｜ 預け球はこの回だけ。1球残して預けます');
+      update();
+      paint(s,quiet());
+      shoot.focus({preventScroll:true});
+    };
+    const sync = () => {
+      const now=performance.now();
+      if (!disposed && !document.hidden && (s.phase==='live'||s.phase==='draining')) {
+        s.advance((now-last)/1000);
+        update();
+      }
+      last=now;
+    };
+    function begin(id, event) {
+      // A queued press cannot borrow the frame in which the ball arrives.
+      // Both the displayed state and the original input time must be ready.
+      const at=event.timeStamp || performance.now();
+      if (disposed || owner!==null || !s.ready() || at < readyAt) return false;
+      sync();
+      if (!s.press()) return false;
+      pressedAt=at;
+      owner=id; update(); return true;
+    }
+    function cancel() {
+      owner=null; s.cancel();
+      if (s.phase==='live') update();
+    }
+    function release(id, event) {
+      if (owner!==id) return;
+      if ((event.timeStamp || performance.now()) - pressedAt < 50) { cancel(); return; }
+      sync();
+      owner=null;
+      s.release();
+      if (s.phase==='live') update();
+    }
+    const visibility = () => { last=performance.now(); cancel(); };
+    shoot.oncontextmenu=e=>e.preventDefault();
+    shoot.onpointerdown=e=>{
+      if (e.isPrimary && e.button===0 && begin(e.pointerId,e)) {
+        shoot.setPointerCapture(e.pointerId);
+        shoot.focus({preventScroll:true});
+      }
+    };
+    shoot.onpointerup=e=>{
+      if (owner!==e.pointerId) return;
+      const area=shoot.getBoundingClientRect();
+      if (e.clientX<area.left || e.clientX>area.right || e.clientY<area.top || e.clientY>area.bottom) {
+        cancel(); return;
+      }
+      release(e.pointerId,e);
+    };
+    shoot.onlostpointercapture=shoot.onpointercancel=e=>{ if (owner===e.pointerId) cancel(); };
+    shoot.onkeydown=e=>{
+      if (e.key==='Escape' && owner!==null) {
+        // Cancel the pull before the facility's Escape-to-leave handler runs.
+        e.preventDefault(); e.stopPropagation(); cancel(); return;
+      }
+      if (e.key!==' ' && e.key!=='Enter') return;
+      e.preventDefault();
+      if (!e.repeat) begin(e.key,e);
+    };
+    shoot.onkeyup=e=>release(e.key,e);
+    shoot.onblur=cancel;
+    // A screen reader's activation need not produce pointer/key events.
+    shoot.onclick=e=>{
+      if (e.detail===0 && begin('assist',e)) {
+        owner=null;
+        s.release(true);
+        update();
+      }
+    };
+    $('Timed').onclick=()=>start('timed');
+    $('Free').onclick=()=>start('free');
+    $('Back').onclick=()=>onBack();
+    deposit.onclick=()=>{
+      sync();
+      if (s.phase!=='live') return;
+      s.deposit(); update();
+      shoot.focus({preventScroll:true});
+    };
+    finish.onclick=()=>{
+      sync();
+      if (s.phase!=='live') return;
+      cancel(); s.finish(); update();
+    };
+    paint(s,quiet());
+    $('Timed').focus({preventScroll:true});
+    window.addEventListener('blur',cancel);
+    document.addEventListener('visibilitychange',visibility);
+    return {
+      frame() {
+        if (disposed || document.hidden || s.phase==='preview'||s.phase==='over') return;
+        sync(); paint(s,quiet());
+      },
+      dispose() {
+        disposed=true; owner=null;
+        window.removeEventListener('blur',cancel);
+        document.removeEventListener('visibilitychange',visibility);
+        root.remove();
+      }
+    };
   }
 
   window.__JUN_CENTER = { openCenter };
