@@ -6,16 +6,19 @@ const s=createTrip(), t=()=>s.snapshot();
 assert.equal(t().phase,'pier');
 assert.equal(t().side,0);
 assert.equal(t().z,-22);
+for(const action of ['visitShop','soda','tote','leaveShop'])assert.equal(s.input(action),false);
 assert.equal(s.input('look'),false);
 assert.equal(s.input('land'),false);
 assert.equal(s.advance(1e6),false);
 assert.equal(s.input('board'),true);
 assert.equal(s.input('board'),false);
+assert.equal(s.input('visitShop'),false);
 assert.equal(s.input('skip'),false);
 assert.equal(s.input('cancel'),true);
 assert.equal(s.input('board'),true);
 assert.equal(s.input('depart'),true);
 assert.equal(t().dest,1);
+assert.equal(s.input('visitShop'),false);
 assert.equal(s.input('land'),false);
 assert.equal(s.advance(-6),false);
 assert.equal(s.advance(Infinity),false);
@@ -32,9 +35,28 @@ assert.ok(speeds[4]>speeds[0]&&speeds[8]<speeds[4]);
 assert.equal(t().phase,'moored');
 assert.equal(t().side,0,'cannot be counted ashore before explicitly disembarking');
 assert.equal(t().z,22);
+assert.equal(s.input('visitShop'),false,'only after leaving the ferry and reaching the lookout');
 assert.equal(s.input('land'),true);
 assert.equal(t().side,1);
+assert.equal(s.input('visitShop'),false,'the shop is not on the pier');
 assert.equal(s.input('look'),true);
+const visit=trip=>{
+ const view=trip.snapshot(), press=(action)=>assert.equal(trip.input(action),true,action);
+ const noChange=(phase,shopItem)=>assert.deepEqual(trip.snapshot(),{...view,phase,shopItem});
+ assert.equal(view.side,1);assert.equal(view.observation,true);
+ press('visitShop');noChange('shop',null);
+ for(const action of ['boardBike','visitShop','ride','look','board','depart','land','skip','brake','pedal','cancel']){
+   assert.equal(trip.input(action),false,action);
+ }
+ assert.equal(trip.advance(250000),false,'stationary shop must not advance the ride');
+ press('soda');noChange('shop','soda');
+ press('soda');noChange('shop',null);
+ press('tote');noChange('shop','tote');
+ press('leaveShop');noChange('pier',null);
+ press('visitShop');noChange('shop',null);
+ press('leaveShop');noChange('pier',null);
+};
+visit(s);
 assert.equal(t().observation,true);
 assert.equal(s.input('board'),false);
 assert.equal(s.input('look'),true);
@@ -105,8 +127,10 @@ for(const cadence of [1000/60,1000/30,100]){
   const moving=ferry.snapshot();
   assert.ok(moving.coast>0&&moving.velocity>0&&moving.spin>0&&moving.crank>0);
   assert.equal(ferry.input('board'),false);
+  assert.equal(ferry.input('visitShop'),false);
   press(ferry,'brake');ferry.advance(800);
   const stopped=ferry.snapshot();
+  assert.equal(ferry.input('visitShop'),false,'stopping mid-route does not teleport to the shop');
   assert.ok(stopped.coast>moving.coast&&stopped.velocity===0,'braking is not a teleport');
   ferry.advance(800);
   assert.deepEqual(ferry.snapshot(),stopped);
@@ -117,7 +141,11 @@ for(const cadence of [1000/60,1000/30,100]){
     assert.equal(ferry.snapshot().phase,'pier');
     assert.equal(ferry.snapshot().coast,1-n);
     assert.equal(ferry.snapshot().velocity,0);
-    if(!n)assert.equal(ferry.input('board'),false,'no ship at the lookout');
+    if(!n){
+      assert.equal(ferry.input('board'),false,'no ship at the lookout');
+      visit(ferry);
+      assert.equal(lease(),null,'browsing cannot unlock a second bike');
+    }
   }
   press(ferry,'board','cancel');
   assert.equal(rack().onFerry,true,'on the island the same bicycle stays with the player');
@@ -135,4 +163,11 @@ for(let n=0;n<=full.length;n++){
   assert.equal(local.input('boardBike'),false);
   assert.equal(local.advance(50000),false);
 }
+const unmountAtShop=createTrip(lease);
+press(unmountAtShop,'boardBike','depart','skip','land','ride','skip','visitShop','soda');
+assert.equal(rack().onFerry,true);
+unmountAtShop.dispose();unmountAtShop.dispose();
+assert.equal(rack().canBoard,true);
+for(const action of ['visitShop','soda','tote','leaveShop','ride'])assert.equal(unmountAtShop.input(action),false);
+console.log('FERRY_SHOP_OK',JSON.stringify({foot:true,bike:true,blockedPhases:true,looks:2,oneLoan:true,dispose:true,noRandom:true}));
 console.log('FERRY_BICYCLE_OK',JSON.stringify({cadences:3,interruptions:full.length+1,dock:rack().dock}));
