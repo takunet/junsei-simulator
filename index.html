@@ -37295,6 +37295,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     wire:'#1d2225', carpet:'#635c56', carpetLow:'#423e3a', back:'#555350', ashen:'#403e3c',
     pad:'#323d42', rose:'#bc806f', cream:'#f0ded0', lens:'#695434', line:'#e9d5ae',
     pupil:'#252120', mouth:'#433a37', honey:'#d3a067',
+    rail:'#4f6169', chrome:'#dae6e6', axle:'#798b96', enamel:'#245e66', copper:'#c88752',
+    chute:'#222a2e',
   }).map(([k,c])=>[k,parse(c)])));
   const EYE = [2.50,1.90,3.65], TARGET = [0,.51,.01];
   const FWD = unit(difference(TARGET,EYE)), RIGHT = unit(cross(FWD,[0,1,0])), UP = cross(RIGHT,FWD);
@@ -37389,7 +37391,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     g.box((v+xx)/2,-.023,0,xx-v,.046,2*zz,M.carpet);
     g.box((u+v)/2,-.023,(b-zz)/2,v-u,.046,b+zz,M.carpet);
     g.box((u+v)/2,-.023,(a+zz)/2,v-u,.046,zz-a,M.carpet);
-    g.box((u+v)/2,-.031,(b+a)/2,v-u,.009,a-b,M.wire);
+    // A recessed well, not a surface-colored square. Its bright front/side lips
+    // expose the actual aperture boundaries; the base and door mask the lower end.
+    g.box((u+v)/2,-.095,(b+a)/2,v-u,.010,a-b,M.wire);
+    g.box((u+v)/2,-.048,b+.008,v-u,.096,.014,M.chute);
+    g.box(u+.008,-.048,(b+a)/2,.014,.096,a-b,M.chute);
+    g.box(v-.008,-.048,(b+a)/2,.014,.096,a-b,M.rail);
     for (const x of [u,v]) g.box(x,-.005,(a+b)/2,.013,.015,a-b+.018,M.machined);
     for (const z of [b,a]) g.box((u+v)/2,-.005,z,v-u+.019,.015,.013,M.machined);
     g.setLayer(-4);
@@ -37412,7 +37419,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       g.setLayer(x>0?3:-4);
       for (const y of [1.365, -.064]) g.box(x,y,0,.052,.067,2*zz+.11,M.black);
       g.setLayer(x>0?0:-4);
-      g.rod([x>0?xx-.062:-xx+.062,1.309,-zz],[x>0?xx-.062:-xx+.062,1.309,zz],.019,M.steel);
+      const railX=x>0?xx-.062:-xx+.062, railY=f.ceilingY-.066;
+      g.rod([railX,railY,-zz],[railX,railY,zz],.026,M.machined);
+      for(const z of [-zz+.03,zz-.03]) g.box(railX,railY+.026,z,.044,.081,.037,M.rail);
       g.box(x,.550,-zz+.013,.025,.70,.013,x>0?M.steel:M.brass);
     }
     g.setLayer(3);
@@ -37434,8 +37443,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     }
     g.setLayer(3);
     g.box(.48,-.190,zz+.108,.346,.052,.007,M.pad);
-    g.box(-.52,-.188,zz+.105,.310,.070,.008,M.wire);
-    g.box(-.52,-.145,zz+.108,.364,.018,.009,M.steel);
+    g.box(f.outletX,-.190,zz+.104,.418,.131,.012,M.black);
+    g.box(f.outletX,-.193,zz+.113,.348,.090,.008,M.wire);
+    g.box(f.outletX,-.247,zz+.122,.381,.013,.022,M.rail);
+    g.box(f.outletX,-.137,zz+.125,.383,.015,.022,M.machined);
+    for(const x of [f.outletX-.193,f.outletX+.193]) g.box(x,-.193,zz+.121,.018,.101,.018,M.steel);
   }
   function addPrize(g,p) {
     if(p.state==='received') return;
@@ -37475,22 +37487,55 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   }
   function addMotor(g,m,f) {
     const {x,z,headX:hx,headY:hy,headZ:hz,jaw}=m;
-    g.box(0,f.ceilingY+.011,z,2*(f.halfX-.045),.043,.054,M.steel);
-    g.box(0,f.ceilingY+.034,z,2*(f.halfX-.053),.017,.026,M.machined);
-    g.box(x,f.ceilingY+.016,z,.137,.068,.116,M.black);
-    g.box(x,f.ceilingY+.051,z,.113,.033,.078,M.steel);
-    g.rod([x,f.ceilingY-.018,z],[hx,hy+.061,hz],.009,M.wire,6);
-    g.rod([x-.002,f.ceilingY-.02,z+.006],[hx-.002,hy+.052,hz+.006],.0027,M.machined,4);
-    g.rod([hx,hy+.005,hz],[hx,hy+.065,hz],.088,M.steel,12);
-    g.rod([hx,hy-.013,hz],[hx,hy+.006,hz],.111,M.machined,12);
+    // A low-profile carriage clears the glass header without hiding its two rails.
+    const y=f.ceilingY-.092;
+    // A twin rail carries a pair of Z trucks. The winch carriage alone moves in X.
+    for(const side of [-1,1]){
+      const railX=side*(f.halfX-.061);
+      g.box(railX,y+.023,z,.081,.047,.122,M.rail);
+      g.box(railX,y+.052,z,.068,.018,.130,M.machined);
+      g.rod([railX-.040,y+.025,z+.035],[railX+.041,y+.025,z+.035],.043,M.axle,8);
+      g.rod([railX-.040,y+.025,z-.035],[railX+.041,y+.025,z-.035],.043,M.black,8);
+    }
+    for(const rz of [z-.035,z+.035]) {
+      g.box(0,y+.020,rz,2*(f.halfX-.066),.028,.030,M.rail);
+      g.box(0,y+.038,rz,2*(f.halfX-.072),.009,.021,M.chrome);
+    }
+    g.box(x,y-.013,z,.224,.066,.155,M.enamel);
+    g.box(x-.082,y-.031,z,.048,.091,.155,M.rail);
+    g.box(x+.082,y-.031,z,.048,.091,.155,M.rail);
+    const reelY=y-.054, drumR=.042, flange=.101;
+    // Payout turns the integral axle. The spoke ends move opposite on rewind.
+    const turn=Math.max(0,m.winch-.091)/drumR;
+    g.rod([x-.071,reelY,z],[x+.075,reelY,z],.081,M.axle,12);
+    g.rod([x-.069,reelY,z],[x-.052,reelY,z],flange,M.steel,12);
+    g.rod([x+.049,reelY,z],[x+.066,reelY,z],flange,M.machined,12);
+    for(let i=0;i<3;i++){
+      const a=turn+i*PI2/3;
+      g.rod([x+.068,reelY+Math.cos(a)*.013,z+Math.sin(a)*.013],
+            [x+.069,reelY+Math.cos(a)*.040,z+Math.sin(a)*.040],.009,M.rail,5);
+    }
+    g.rod([x-.079,reelY,z],[x+.086,reelY,z],.020,M.copper,7);
+    // Twisted metal catch light ends at the same suspended swivel as the dark wire.
+    g.rod([x,reelY,z+drumR],[hx,hy+.067,hz],.010,M.wire,6);
+    g.rod([x+.004,reelY,z+drumR],[hx+.003,hy+.068,hz],.0032,M.chrome,4);
+    g.rod([hx,hy+.054,hz],[hx,hy+.081,hz],.032,M.copper,8);
+    g.rod([hx,hy+.010,hz],[hx,hy+.058,hz],.093,M.steel,12);
+    g.rod([hx,hy+.010,hz],[hx,hy+.024,hz],.101,M.chrome,12);
+    g.rod([hx,hy-.015,hz],[hx,hy+.010,hz],.116,M.rail,12);
+    g.rod([hx,hy-.021,hz],[hx,hy-.012,hz],.103,M.machined,12);
     const spread=(jaw-.139)/(.52-.139);
     for(let n=0;n<3;n++) {
-      const a=n*PI2/3+.2;
-      const p=(r,y)=>[hx+Math.cos(a)*r,hy+y,hz+Math.sin(a)*r];
-      const root=p(.037,-.013), bend=p(.081+.073*spread,-.064), knee=p(.082+.097*spread,-.111), tip=p(.053+.113*spread,-.139);
-      g.rod(root,bend,.020,M.machined);g.rod(bend,knee,.019,M.steel);g.rod(knee,tip,.017,M.machined);
-      g.blob(bend,[.013,.013,.013],M.brass,0,true);
-      g.blob(tip,[.016,.012,.013],M.pad,0,true);
+      const a=n*PI2/3+.2, c=Math.cos(a), t=Math.sin(a);
+      const p=(r,y,offset=0)=>[hx+c*r-t*offset,hy+y,hz+t*r+c*offset];
+      const root=p(.037,-.013), bend=p(.081+.073*spread,-.064),
+        knee=p(.082+.097*spread,-.111), tip=p(.053+.113*spread,-.139);
+      // A narrower drive link sits inside the actual articulated chromed fingers.
+      g.rod(p(.027,.004),p(.065+.065*spread,-.073),.010,M.rail,5);
+      g.rod(root,bend,.027,M.chrome,7);
+      g.rod(bend,knee,.025,M.steel,7);g.rod(knee,tip,.021,M.chrome,7);
+      g.rod(p(.081+.073*spread,-.064,-.017),p(.081+.073*spread,-.064,.017),.022,M.copper,7);
+      g.rod(p(.053+.113*spread,-.139,-.011),p(.053+.113*spread,-.139,.011),.018,M.pad,6);
     }
   }
   function drawRows(ctx,rows) {
