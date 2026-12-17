@@ -1,0 +1,77 @@
+name: Fit the Seto cabinet on short displays
+on:
+  push:
+    branches: [codex/smart-02-fit-stage-8202afb]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      BASE: 6c25d115ec722bae67905c50d585d63bcc80dc04
+      PREVIOUS: 8202afbffc1bc5ab84fef57b09fd72ef176db462
+      PREVIOUS_TREE: 1dbd4a6e018bd80064564c07bb8b8e21451f4cb7
+      REVIEW_REF: refs/heads/codex/smart-02-seto-spring-6c25d115
+      OUTPUT_REF: refs/heads/codex/smart-02-fit-candidate-8202afb
+      OUTPUT_TREE: f625651c986af83f1165fff15f8d8337caf160f0
+      BUNDLE: 98301639d50ad14e3a187825db5815c85d8cac2b
+      BUNDLE_SHA256: 39faaeff01ed1cf458ed36da80d30f616afda3550adddbf88cfe98196bbc4c6c
+      WORKFLOW_FILE: .github/workflows/smart-02-seto-fit.yml
+      PATCH_FILE: docs/smart-02-seto-fit.patch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the base and the cabinet-only patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/smart-02-fit-stage-8202afb
+          test "$(git rev-parse HEAD^)" = "$PREVIOUS"
+          test "$(git rev-parse "$PREVIOUS^{tree}")" = "$PREVIOUS_TREE"
+          test "$(git cat-file commit "$PREVIOUS" | sed -n 's/^parent //p')" = "$BASE"
+          refs=$(git ls-remote origin refs/heads/main "$REVIEW_REF" "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test "$(awk -v ref="$REVIEW_REF" '$2==ref {print $1}' <<< "$refs")" = "$PREVIOUS"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE" | LC_ALL=C sort) <(git diff --name-only "$PREVIOUS" HEAD | LC_ALL=C sort)
+          echo "069ca9a5c6633ef14585f60e1b28de6950ed12dd36ca79088a2f585b35cb30ce  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' src/game_center.js) <(git diff --cached --name-only | LC_ALL=C sort)
+          test "$(git hash-object src/game_center.js)" = a7e126ac6271b038024f16f419923c1f8847029f
+      - name: Rebuild and verify both standalone HTMLs
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Create a pinned, isolated candidate for the existing PR
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          export GIT_INDEX_FILE="$RUNNER_TEMP/smart-seto.index"
+          git read-tree "$PREVIOUS"
+          git add -- index.html junsei-simulator.html src/game_center.js
+          tree=$(git write-tree)
+          test "$tree" = "$OUTPUT_TREE"
+          diff -u <(printf '%s\n' index.html junsei-simulator.html src/game_center.js) <(git diff --name-only "$PREVIOUS" "$tree" | LC_ALL=C sort)
+          test "$(git rev-parse "$tree:index.html")" = "$BUNDLE"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$BUNDLE"
+          refs=$(git ls-remote origin refs/heads/main "$REVIEW_REF" "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test "$(awk -v ref="$REVIEW_REF" '$2==ref {print $1}' <<< "$refs")" = "$PREVIOUS"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          commit=$(printf '%s\n' 'Fit the glass above the controls on short displays' | git commit-tree "$tree" -p "$PREVIOUS")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SMART_SETO_READY commit=$commit tree=$tree html=$BUNDLE"
