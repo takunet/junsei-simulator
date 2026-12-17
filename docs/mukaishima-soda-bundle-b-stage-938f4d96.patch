@@ -1,0 +1,395 @@
+diff --git a/scripts/ferry-soda-entry.cjs b/scripts/ferry-soda-entry.cjs
+new file mode 100644
+index 0000000..dfc1272
+--- /dev/null
++++ b/scripts/ferry-soda-entry.cjs
+@@ -0,0 +1,112 @@
++'use strict';
++// Exercises the normal entry, controls and storage on the offline single HTML.
++const assert=require('node:assert/strict');
++const fs=require('node:fs');
++const path=require('node:path');
++const {chromium}=require('playwright');
++const file=path.resolve(process.env.SODA_HTML||path.join(__dirname,'../index.html'));
++const desktop={width:1365,height:900},mobile={width:390,height:844},short={width:320,height:568};
++const origin='http://localhost/';
++const shotDir=process.env.SODA_SHOTS;
++if(shotDir)fs.mkdirSync(shotDir,{recursive:true});
++async function test(browser,viewport,legacy) {
++  const touch=viewport.width<600, textOnly=viewport.width===320;
++  const context=await browser.newContext({viewport,hasTouch:touch,offline:true,reducedMotion:'reduce'});
++  try {
++    if(textOnly)await context.addInitScript(()=>{
++      const original=HTMLCanvasElement.prototype.getContext;
++      HTMLCanvasElement.prototype.getContext=function(kind,...args){
++        if(/webgl/i.test(kind)||this.classList.contains('ferry-canvas'))return null;
++        return original.call(this,kind,...args);
++      };
++    });
++    // Start a genuine previous-build save before switching to the new HTML.
++    let old=legacy&&process.env.SODA_BASELINE;
++    await context.route('**/*',r=>new URL(r.request().url()).href.startsWith(origin)&&new URL(r.request().url()).pathname==='/'?
++      r.fulfill({path:old||file,contentType:'text/html; charset=utf-8'}):r.abort());
++    const page=await context.newPage(),errors=[];
++    page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(25_000);
++    const Q=id=>page.locator('#'+id);
++    const hit=id=>touch?Q(id).tap():Q(id).click();
++    const snap=()=>page.evaluate(()=>{
++      const s=__JUN_CORE.getSave();
++      return {cash:s.walletYen,hp:s.rpg.hp,slot:s.rpg.timeSlot,day:s.day,bottle:s.rpg.islandLemonSoda===true,
++        ledger:(s.cashLedger||[]).slice(-1)[0]??null,version:s.version};
++    });
++    const patch=values=>page.evaluate(values=>{
++      const core=__JUN_CORE,s=core.getSave();if(values.cash!==undefined)s.walletYen=values.cash;
++      if(values.hp!==undefined)s.rpg.hp=values.hp;core.persist(false);core.syncAll();
++    },values);
++    const look=async()=>{
++      await hit('navWarpBtn');await hit('locQuay');await hit('quayFerry');
++      for(let i=0;i<4;i++)await hit('ferryPrimary');
++      await hit('ferrySecondary');await hit('ferrySecondary');
++      await page.locator('.ferry-local[data-phase="shop"]').waitFor();
++      await hit('ferryPrimary');
++    };
++    const sameTime=(a,b)=>{for(const k of ['slot','day','version'])assert.equal(b[k],a[k],k);};
++    const double=async id=>{
++      if(touch) {
++        // Real touch activation followed by a rapid repeat at the same coordinates.
++        await Q(id).scrollIntoViewIfNeeded();
++        const r=await Q(id).boundingBox(),x=r.x+r.width/2,y=r.y+r.height/2;
++        await page.touchscreen.tap(x,y);await page.touchscreen.tap(x,y);
++      } else await Q(id).dblclick();
++    };
++    const bag=async()=>{await hit('navPhoneBtn');await hit('phoneBagBtn');};
++    const shot=async(name,id)=>{
++      if(shotDir)await Q(id).screenshot({path:path.join(shotDir,name+'-'+viewport.width+'.png')});
++    };
++    const quote=async()=>{
++      assert.match(await Q('ferrySodaQuote').innerText(),/¥180/);
++      await hit('ferrySodaQuote');
++      assert.match(await Q('ferrySodaTerms').innerText(),/¥180/);
++      const fits=await Q('ferrySodaCheckout').evaluate(el=>[el,...el.querySelectorAll('button')].every((node,i)=>{
++        const box=node.getBoundingClientRect();
++        return box.left>=0&&box.right<=innerWidth&&node.scrollWidth<=node.clientWidth+1&&(!i||box.height>=44);
++      }));
++      assert.equal(fits,true,'no horizontal clipping; all purchase tap targets ≥44px');
++    };
++    await page.goto(origin);await hit('modeFreeLink');await page.waitForURL('**/?mode=free');
++    await hit('titleNewGameBtn');await hit('wakeUpStartBtn');await hit('subViewBackBtn');
++    if(old) {
++      await page.evaluate(()=>__JUN_CORE.persist(false));old=false;await page.reload();await hit('titleContinueBtn');
++      assert.equal((await snap()).bottle,false);
++    }
++    await patch({hp:75});const baseline=await snap();
++    await look();assert.deepEqual(await snap(),baseline,'free trip and browsing do not settle or move time');
++    await quote();await shot('checkout','ferrySodaCheckout');await hit('ferrySodaCancel');
++    assert.deepEqual(await snap(),baseline,'cancel leaves economy and save untouched');
++    await quote();await double('ferrySodaCarry');
++    await Q('ferrySodaReceipt').getByText(/持ち物に1本入れました/).waitFor();
++    const carried=await snap();
++    await shot("receipt","ferrySodaReceipt");
++    assert.equal(carried.cash,baseline.cash-180);assert.equal(carried.hp,75);assert.equal(carried.bottle,true);sameTime(baseline,carried);
++    assert.deepEqual(carried.ledger,{day:carried.day,delta:-180,balance:carried.cash});
++    await quote();assert.equal(await Q('ferrySodaCarry').isDisabled(),true);await hit('ferrySodaCancel');
++    await page.reload();await hit('titleContinueBtn');assert.deepEqual(await snap(),carried);
++    await bag();await shot('bag','phoneSodaDrink');await hit('phoneSodaDrink');
++    await Q('phoneSodaDrink').waitFor({state:'hidden'});
++    const drank=await snap();assert.equal(drank.cash,carried.cash);assert.equal(drank.bottle,false);assert.equal(drank.hp,81);sameTime(carried,drank);
++    await page.reload();await hit('titleContinueBtn');assert.deepEqual(await snap(),drank);
++    await look();
++    await patch({cash:179,hp:98});const shortFunds=await snap();
++    await quote();
++    assert.match(await Q('ferrySodaTerms').innerText(),/所持金が足りません/);
++    assert.equal(await Q('ferrySodaHere').isDisabled(),true);assert.equal(await Q('ferrySodaCarry').isDisabled(),true);
++    await hit('ferrySodaCancel');assert.deepEqual(await snap(),shortFunds);
++    await patch({cash:180});await quote();
++    await hit('ferrySodaHere');
++    await Q('ferrySodaReceipt').getByText(/HP＋2/).waitFor();
++    await page.locator('.ferry-local[data-phase="pier"][data-side="1"][data-observation="1"]').waitFor();
++    const onSite=await snap();assert.equal(onSite.cash,0);assert.equal(onSite.hp,100);assert.equal(onSite.bottle,false);sameTime(drank,onSite);
++    assert.deepEqual(errors,[]);
++    console.log('FERRY_SODA_ENTRY_OK',JSON.stringify({width:viewport.width,touch,textOnly,priorBuild:Boolean(legacy&&process.env.SODA_BASELINE),carry:1,charge:180,storedAfterReload:true,insufficient:179,exact:180,hpCap:100}));
++  }finally{await context.close();}
++}
++(async()=>{
++ const browser=await chromium.launch({ ...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{}),args:['--disable-accelerated-2d-canvas'] });
++ try{
++   for(const [vp,legacy] of [[desktop,false],[mobile,true],[short,false]])if(!process.env.SODA_WIDTH||Number(process.env.SODA_WIDTH)===vp.width)await test(browser,vp,legacy);
++ }finally{await browser.close();}
++})().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/scripts/ferry-trip.cjs b/scripts/ferry-trip.cjs
+index 29566f6..22a4ce2 100644
+--- a/scripts/ferry-trip.cjs
++++ b/scripts/ferry-trip.cjs
+@@ -171,3 +171,36 @@ assert.equal(rack().canBoard,true);
+ for(const action of ['visitShop','soda','tote','leaveShop','ride'])assert.equal(unmountAtShop.input(action),false);
+ console.log('FERRY_SHOP_OK',JSON.stringify({foot:true,bike:true,blockedPhases:true,looks:2,oneLoan:true,dispose:true,noRandom:true}));
+ console.log('FERRY_BICYCLE_OK',JSON.stringify({cadences:3,interruptions:full.length+1,dock:rack().dock}));
++
++// A failed write must not mutate a legacy save, and a concurrent confirmation
++// must not spend a second time even while the durable commit is waiting.
++(async()=>{
++  const {SODA,settleSoda,hasSoda}=require('../src/onomichi_ferry');
++  let save={day:8,walletYen:2*SODA.price,rpg:{hp:99,timeSlot:2,diary:[],unrelated:{kept:true}}};
++  const previous=structuredClone(save);
++  let release,passed=false;
++  const core={mode:'free',getSave:()=>save,persistHousingReplacement:(old,next,verify)=>
++    new Promise(resolve=>{release=()=>{if(passed&&save===old&&verify()){save=next;resolve(true);}else resolve(false);};})};
++  assert.equal(hasSoda(save),false);
++  const declined=settleSoda(core,'carry');release();
++  assert.equal((await declined).ok,false);
++  assert.deepEqual(save,previous,'failed save leaves wallet, diary, bag and HP unchanged');
++  passed=true;
++  let open=true;
++  const closed=settleSoda(core,'carry',()=>open);open=false;release();
++  assert.equal((await closed).ok,false);
++  assert.deepEqual(save,previous,'a closed checkout cannot settle later');
++  const charged=settleSoda(core,'carry');
++  assert.equal((await settleSoda(core,'here')).ok,false,'concurrent second buy refused');
++  release();assert.equal((await charged).ok,true);assert.equal(save.walletYen,SODA.price);
++  assert.equal(hasSoda(save),true);assert.equal(save.rpg.hp,99);
++  const onSite=settleSoda(core,'here');release();
++  assert.equal((await onSite).recovered,1);assert.equal(hasSoda(save),true,'on-site purchase leaves carried bottle alone');
++  const fromBag=settleSoda(core,'bag');release();
++  assert.equal((await fromBag).ok,true);assert.equal(save.walletYen,0);assert.equal(hasSoda(save),false);
++  assert.deepEqual(save.rpg.unrelated,{kept:true});
++  assert.equal(save.rpg.timeSlot,2);
++  assert.equal(save.cashLedger.length,2);
++  assert.equal((await settleSoda(core,'bag')).ok,false);
++  console.log('FERRY_SODA_SETTLEMENT_OK rollback, stale checkout, concurrent confirmation, HP cap, ledger and carried bottle');
++})().catch(e=>{console.error(e);process.exitCode=1;});
+diff --git a/src/onomichi_ferry.css b/src/onomichi_ferry.css
+index f52f0c9..d2b196c 100644
+--- a/src/onomichi_ferry.css
++++ b/src/onomichi_ferry.css
+@@ -22,7 +22,7 @@
+ .ferry-controls strong{font-size:1.02rem;color:#f1e6d1}
+ .ferry-controls p,.ferry-exit{margin:.29rem 0;color:#c0d3d2;font-size:.79rem;line-height:1.5}
+ .ferry-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
+-.ferry-actions button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
++.ferry-actions button,.ferry-soda-options button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
+ .ferry-actions #ferrySecondary,.ferry-actions #ferryBicycle:not([hidden])+#ferryPrimary{color:#e1efd9;background:#243f48;border-color:#647d7f}
+ .ferry-local[data-phase="shop"] .ferry-tag{color:#ead7b4;background:#32291f;border-color:#7c6750}
+ .ferry-local[data-phase="shop"] .ferry-view{border-color:#7b6652;background:#473426}
+@@ -31,8 +31,15 @@
+ .ferry-local[data-phase="shop"] .ferry-actions :is(#ferryPrimary,#ferrySecondary){background:#493b2e;color:#ffecd0;border-color:#8b7157}
+ .ferry-local[data-phase="shop"] .ferry-actions :is(#ferryPrimary,#ferrySecondary)[aria-pressed="true"]{color:#2d241a;background:#e8c38d;border-color:#efc88e}
+ .ferry-actions #ferryShopBack{flex-basis:100%;background:#223d3a;color:#e3f2e1;border-color:#688780}
++.ferry-soda-checkout{margin-top:.45rem;padding:.48rem;border:1px solid #8b7157;border-radius:6px;background:#392f25}
++.ferry-soda-options{display:flex;flex-wrap:wrap;gap:.38rem;margin-top:.37rem}
++.ferry-soda-options button{flex:1 1 75px;padding-inline:.35rem}
++.ferry-actions button:disabled,.ferry-soda-options button:disabled{opacity:.58;cursor:default;filter:none}
++.ferry-controls #ferrySodaReceipt{color:#f0d4a5}
++#ferrySodaReceipt:empty{margin:0}
++#phoneSodaDrink{min-height:44px}
+ .ferry-actions button:hover{filter:brightness(1.12)}
+-.ferry-actions button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
++.ferry-actions button:focus-visible,.ferry-soda-options button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
+ .ferry-hint{font-size:.78rem;line-height:1.55;border-left:2px solid #83bead;padding-left:.64rem;color:#bfdfd3}
+ .ferry-exit{margin-top:.52rem;color:#a9bdc0;font-size:.72rem}
+ #quayFerry{width:100%;min-height:46px}
+diff --git a/src/onomichi_ferry.js b/src/onomichi_ferry.js
+index 7db5613..377f6d9 100644
+--- a/src/onomichi_ferry.js
++++ b/src/onomichi_ferry.js
+@@ -1,5 +1,5 @@
+ /* Free-life demonstration ferry. Original procedural geometry; no network, save,
+- * fares or time progression. This local scene is not part of the town collider. */
++ * fares or time progression. The optional shop uses the free-life wallet and save. */
+ (() => {
+   'use strict';
+   const SIDES = ['尾道','向島'], DIST = 22, ROUTE_MS = 8600;
+@@ -15,6 +15,41 @@
+     soda:['島レモンのソーダ','青緑のびんに、島のレモンを使ったソーダ。小さな気泡がガラスの内側に残っています。'],
+     tote:['帆布の手提げ','買い物に使う生成りの手提げ。自転車の前かごに収まり、持ち手は太い糸で縫い留められています。']
+   });
++  const SODA=Object.freeze({name:GOODS.soda[0],price:180,hp:6});
++  const hasSoda=s=>s?.rpg?.islandLemonSoda===true;
++  const yen=n=>'¥'+Number(n).toLocaleString('ja-JP');
++  let sodaInFlight=false;
++  async function settleSoda(core,action,open=()=>true) {
++    const reject=reason=>({ok:false,reason});
++    if(!['carry','here','bag'].includes(action)||!open()||core?.mode!=='free'||core.canReplaceSave?.()===false||
++      typeof core.persistHousingReplacement!=='function')return reject('今は保存できません。');
++    if(sodaInFlight)return reject('前の操作を保存しています。');
++    const old=core.getSave();
++    if(!old?.rpg||!Number.isSafeInteger(old.walletYen)||!Number.isFinite(old.rpg.hp))return reject('財布や体力を読み込めませんでした。');
++    const buying=action!=='bag',carry=action==='carry';
++    if(buying&&old.walletYen<SODA.price)return reject('所持金が足りません。購入していません。');
++    if(carry&&hasSoda(old))return reject('持ち帰れるのは1本です。持ち物の1本を先に飲んでください。');
++    if(!buying&&!hasSoda(old))return reject('持ち物にソーダはありません。');
++    const hp=carry?old.rpg.hp:Math.min(100,old.rpg.hp+SODA.hp), recovered=hp-old.rpg.hp;
++    const walletYen=old.walletYen-(buying?SODA.price:0);
++    const story=carry?SODA.name+'を持ち帰った（−'+yen(SODA.price)+'）。':
++      SODA.name+'を'+(buying?'見晴らしで':'持ち物から')+'飲んだ。';
++    const rpg={...old.rpg,hp,diary:['DAY'+old.day+' '+story,...(Array.isArray(old.rpg.diary)?old.rpg.diary:[])].slice(0,42)};
++    if(carry)rpg.islandLemonSoda=true;
++    else if(!buying)delete rpg.islandLemonSoda;
++    const cashLedger=buying?[...(Array.isArray(old.cashLedger)?old.cashLedger:[]),{day:old.day,delta:-SODA.price,balance:walletYen}].slice(-24):old.cashLedger;
++    const next={...old,rpg,walletYen,...(buying?{cashLedger}:{})};
++    sodaInFlight=true;
++    try {
++      // Same staged save used for a wallet + deed purchase. No live changes until stored.
++      if(await core.persistHousingReplacement(old,next,open))return {ok:true,wallet:walletYen,recovered};
++    } catch (_) {
++      // Keep the committed state authoritative; never replay a failed receipt.
++    } finally {
++      sodaInFlight=false;
++    }
++    return reject('保存できなかったため、操作は取り消されました。');
++  }
+   function createTrip(takeBike) {
+     let phase='pier', side=0, elapsed=0, observation=false, sequence=0;
+     let bike=null, braking=false, disposed=false, shopItem=null;
+@@ -860,26 +895,37 @@
+     const initial=Number(slot)||0;
+     const conditions={slot:Math.trunc(cap(initial,0,4)),weather,weatherKey,still:false};
+     const motion=matchMedia('(prefers-reduced-motion: reduce)');
+-    const town=window.__JUN_3D;
++    const town=window.__JUN_3D, core=window.__JUN_CORE;
+     const trip=createTrip(()=>town?.takeFerryBike?.());
+     conditions.avatar=window.__JUN_CORE?.getSave()?.avatar;
+     let frame=0, disposed=false, prevTime=0, visualAge=0, painted=-Infinity, dirty=true;
+-    let scale=1,w=640,h=315,lastText='';
++    let scale=1,w=640,h=315,lastText='', quoting=false, settling=false, receipt='';
+     host.className='ferry-local';
+     host.innerHTML='<header class="ferry-head"><div><p>尾道水道 <span aria-hidden="true">／</span> 生活航路</p><h2>向島行きの渡し</h2></div><span class="ferry-tag">無料の体験便</span></header>'+
+       '<figure class="ferry-view"><canvas class="ferry-canvas" aria-hidden="true"></canvas><figcaption class="ferry-caption"></figcaption></figure>'+
+-      '<div class="ferry-terms"><span id="ferryConditions"></span><span>所持金・ゲーム内時刻は変わりません</span></div>'+
++      '<div class="ferry-terms"><span id="ferryConditions"></span><span>渡船では所持金・ゲーム内時刻は変わりません</span></div>'+
+       '<section class="ferry-itinerary" aria-label="渡船の行程"><div class="ferry-ports"><span>尾道駅前</span><span>向島・富浜</span></div><div class="ferry-line" aria-hidden="true"><i></i></div></section>'+
+       '<section class="ferry-controls"><div id="ferryState" role="status" aria-atomic="true"><strong></strong><p></p></div><div class="ferry-actions">'+
+       '<button type="button" id="ferryBicycle" data-action="boardBike" hidden>自転車と乗船</button>'+
+       '<button type="button" id="ferryPrimary"></button><button type="button" id="ferrySecondary"></button>'+
+-      '<button type="button" id="ferryShopBack" data-action="leaveShop" hidden>見晴らしに戻る</button></div></section>'+
++      '<button type="button" id="ferrySodaQuote" data-action="quote" hidden></button>'+
++      '<button type="button" id="ferryShopBack" data-action="leaveShop" hidden>見晴らしに戻る</button></div>'+
++      '<div class="ferry-soda-checkout" id="ferrySodaCheckout" role="group" aria-label="購入の確認" hidden>'+
++      '<p id="ferrySodaTerms"></p><div class="ferry-soda-options">'+
++      '<button type="button" id="ferrySodaHere" data-action="here">ここで飲む</button>'+
++      '<button type="button" id="ferrySodaCarry" data-action="carry">持ち帰る</button>'+
++      '<button type="button" id="ferrySodaCancel" data-action="cancelQuote">やめる</button></div></div>'+
++      '<p id="ferrySodaReceipt" role="status" aria-atomic="true"></p></section>'+
+       '<p class="ferry-hint" hidden>街で貸出自転車に乗って「尾道駅前・海岸通り」へ移動すると、自転車も船に載せられます。</p>'+
+       '<p class="ferry-exit">閉じると尾道の街に戻ります。</p>';
+     const Q=sel=>host.querySelector(sel);
+     const canvas=Q('canvas'), primary=Q('#ferryPrimary'),secondary=Q('#ferrySecondary'),line=Q('.ferry-line i');
+     const load=Q('#ferryBicycle'), hint=Q('.ferry-hint'), exit=Q('.ferry-exit');
+     const shopBack=Q('#ferryShopBack'), itinerary=Q('.ferry-itinerary'),tag=Q('.ferry-tag');
++    const quote=Q('#ferrySodaQuote'), checkout=Q('#ferrySodaCheckout'), terms=Q('#ferrySodaTerms');
++    const here=Q('#ferrySodaHere'), carry=Q('#ferrySodaCarry'), cancel=Q('#ferrySodaCancel'), status=Q('#ferrySodaReceipt');
++    const buttons=[primary,secondary,load,shopBack,quote,here,carry,cancel];
++    quote.textContent=yen(SODA.price)+'で買う';
+     const footExit=exit.textContent;
+     const available=()=>town?.getBicycle?.()?.canBoard;
+     let context=null;
+@@ -897,7 +943,21 @@
+       const home=s.phase==='pier'&&s.side===0,shop=s.phase==='shop';
+       shopBack.hidden=!shop;
+       itinerary.hidden=shop;
+-      tag.textContent=shop?'店内見学':'無料の体験便';
++      tag.textContent=shop?'向島の売店':'無料の体験便';
++      const sale=shop&&s.shopItem==='soda', save=core?.getSave();
++      const balance=save?.walletYen??0, stocked=hasSoda(save);
++      quote.hidden=!sale||quoting;
++      checkout.hidden=!sale||!quoting;
++      here.hidden=carry.hidden=cancel.hidden=checkout.hidden;
++      if(sale&&quoting) {
++        terms.textContent='1本 '+yen(SODA.price)+' ／ 財布 '+yen(balance)+
++          (balance<SODA.price?' ・ 所持金が足りません。':stocked?' ・ 持ち物に1本あります。':' ・ 飲むとHP最大＋'+SODA.hp);
++        here.disabled=settling||balance<SODA.price;
++        carry.disabled=here.disabled||stocked;
++        cancel.disabled=settling;
++      }
++      primary.disabled=secondary.disabled=shopBack.disabled=settling;
++      if(status.textContent!==receipt)status.textContent=receipt;
+       for(const [node,item] of [[primary,'soda'],[secondary,'tote']]){
+         if(shop)node.setAttribute('aria-pressed',String(s.shopItem===item));
+         else node.removeAttribute('aria-pressed');
+@@ -975,10 +1035,34 @@
+       }
+       frame=requestAnimationFrame(tick);
+     }
+-    function click(event) {
++    async function click(event) {
+       const control=event.currentTarget,action=control.dataset.action;
++      if(settling)return;
+       if(action==='back')return onBack?.();
++      const sale=()=>!disposed&&trip.snapshot().phase==='shop'&&trip.snapshot().shopItem==='soda';
++      if(action==='quote'&&sale()) {
++        quoting=true;receipt='';update();
++        (here.disabled?cancel:here).focus();
++        return;
++      }
++      if(action==='cancelQuote'&&quoting) {
++        quoting=false;receipt='';update();quote.focus();return;
++      }
++      if((action==='here'||action==='carry')&&quoting&&sale()) {
++        quoting=false;settling=true;receipt='保存しています…';update();
++        const result=await settleSoda(core,action,sale);
++        if(result.ok)core.syncAll();
++        if(disposed)return;
++        settling=false;
++        receipt=result.ok?(action==='carry'?'持ち物に1本入れました。スマホの「持ち物」から飲めます。':
++          '海を眺めながら飲みました。HP＋'+result.recovered+'。')+' 財布 '+yen(result.wallet):result.reason;
++        if(result.ok&&action==='here')trip.input('leaveShop');
++        update();
++        (result.ok&&action==='here'?secondary:quote).focus({preventScroll:true});
++        return;
++      }
+       if(trip.input(action)) {
++        quoting=false;receipt='';
+         update();
+         if(action==='leaveShop')secondary.focus({preventScroll:true});
+         else if(action==='visitShop'||(control===secondary && secondary.hidden)||control===load)
+@@ -991,7 +1075,7 @@
+     if(ro)ro.observe(canvas); else window.addEventListener('resize',resize);
+     motion.addEventListener?.('change',settings);
+     document.addEventListener('visibilitychange',visibility);
+-    for(const button of [primary,secondary,load,shopBack])button.addEventListener('click',click);
++    for(const button of buttons)button.addEventListener('click',click);
+     host.addEventListener('keydown',hold);
+     settings();resize();update();draw(trip.snapshot());frame=requestAnimationFrame(tick);
+     return Object.freeze({
+@@ -1001,13 +1085,13 @@
+         if(!ro)window.removeEventListener('resize',resize);
+         motion.removeEventListener?.('change',settings);
+         document.removeEventListener('visibilitychange',visibility);
+-        for(const button of [primary,secondary,load,shopBack])button.removeEventListener('click',click);
++        for(const button of buttons)button.removeEventListener('click',click);
+         host.removeEventListener('keydown',hold);
+       },
+       snapshot:trip.snapshot
+     });
+   }
+-  const api=Object.freeze({createTrip,mount,ROUTE_MS});
++  const api=Object.freeze({createTrip,mount,ROUTE_MS,SODA,hasSoda,settleSoda});
+   if(typeof window!=='undefined') window.__JUN_FERRY=api;
+   if(typeof module!=='undefined' && module.exports) module.exports=api;
+ })();
+diff --git a/src/onomichi_ui.js b/src/onomichi_ui.js
+index a3be22f..798201a 100644
+--- a/src/onomichi_ui.js
++++ b/src/onomichi_ui.js
+@@ -84,6 +84,22 @@
+     if (summary) goods.push(['冷蔵庫の食材', summary.stock + ' / 12 個']);
+     if (r.momFoodDays > 0) goods.push(['実家の仕送り', '食費無料 あと' + r.momFoodDays + '日']);
+     panel.append(statement(goods));
++    const ferry = window.__JUN_FERRY;
++    if (core.mode==='free' && ferry?.hasSoda(s)) {
++      const drink = button('phoneSodaDrink','島レモンのソーダを飲む',async()=>{
++        if(drink.disabled)return;
++        drink.disabled=true;
++        const result=await ferry.settleSoda(core,'bag',()=>panel.isConnected);
++        if(result.ok)core.syncAll();
++        if(!panel.isConnected)return;
++        note.textContent=result.ok?'ソーダを飲みました。HP＋'+result.recovered+'。':result.reason;
++        if(result.ok){drink.hidden=true;back.focus();}
++        else drink.disabled=false;
++      },'om-back');
++      const note=el('p','','持ち物に1本 ・ 飲むとHP最大＋'+ferry.SODA.hp);
++      note.setAttribute('role','status');
++      panel.append(drink,note);
++    }
+     panel.append(el('p', '', basket.length ? '釣った魚：' + basket.map(i => fish[i]).join('、') : '渡船乗り場で釣った魚を、自宅で料理できる。'));
+     panel.append(el('h3', '', '遊技の残高'), statement([
+       ['メダル', r.medals == null ? '未利用' : r.medals.toLocaleString() + ' 枚'],
