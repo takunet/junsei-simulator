@@ -1,0 +1,99 @@
+--- a/src/game_center.js
++++ b/src/game_center.js
+@@ -1233,7 +1233,8 @@
+       setTrialSurface(true);
+       bodyEl.scrollTop = 0;
+       try {
+-        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet });
++        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet,
++          recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
+       } catch (_) {}
+       if (!trialView) {
+         finishTrial();
+--- a/src/onomichi_shiogane_trial.js
++++ b/src/onomichi_shiogane_trial.js
+@@ -1,3 +1,3 @@
+ /* In-game Shio-gane Tower trial. Integrates observation and input only.
+- * Owns no clock loop, saved money, journal, award, storage, audio or route. */
++ * Owns no clock loop, saved money, journal, award, storage, sound engine or route. */
+ ((root)=>{
+@@ -69,3 +69,3 @@
+   }
+-  function mount(host,{onBack,quiet=()=>false}={}){
++  function mount(host,{onBack,quiet=()=>false,recoveryAudio}={}){
+     const deps=dependencies();
+@@ -214,3 +214,9 @@
+     }
++    let mutedThrough=0;
++    function stopRecoveryCue(){
++      mutedThrough=collected;
++      try{recoveryAudio?.stop?.();}catch(_){}
++    }
+     function showRecovery(){
++      const newlyShown=collected-Math.max(shownCollected,mutedThrough);
+       if(shownCollected!==collected){
+@@ -221,2 +227,7 @@
+       }
++      // Combined requires an actual post-receipt board draw before requesting this cue.
++      // A repeated paint has no newly shown credit; legacy views are silent.
++      if(combined&&newlyShown>0&&visible()){
++        try{recoveryAudio?.play?.(newlyShown);}catch(_){}
++      }
+     }
+@@ -309,2 +320,3 @@
+     on(doc,'visibilitychange',()=>{
++      if(doc.hidden)stopRecoveryCue();
+       lastNow=null;lastPaint=null;paintNeeded=true;
+@@ -358,2 +370,3 @@
+     function failure(){
++      if(!drawingFailed)stopRecoveryCue();
+       if(drawingFailed)return;
+@@ -419,3 +432,3 @@
+       if(closed)return;
+-      closed=true;events.abort();queue.length=0;seen.clear();calledDraws.clear();
++      closed=true;events.abort();queue.length=0;seen.clear();calledDraws.clear();stopRecoveryCue();
+       try{screen?.dispose?.();}catch(_){}
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -1821,6 +1821,33 @@
+       return true;
+     }
+ 
++    playShioganeRecovery(amount) {
++      // Reuse the already decoded CC0 metal impact; never initialize audio from a frame.
++      const buffer = this.samples?.clink2;
++      if (!Number.isSafeInteger(amount) || amount < 1 || document.hidden ||
++          !this.canPlay() || !buffer || this.shioganeRecoveryVoice) return false;
++      const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
++      src.buffer = buffer;
++      src.playbackRate.value = amount > 2 ? 0.84 : 0.92;
++      gain.gain.value = amount > 2 ? 0.20 : 0.16;
++      let released = false;
++      const clean = () => {
++        if (released) return;
++        released = true;
++        if (this.shioganeRecoveryVoice === voice) this.shioganeRecoveryVoice = null;
++        src.onended = null; src.disconnect(); gain.disconnect();
++      };
++      const voice = {stop: () => { try { src.stop(); } catch (_) {} clean(); }};
++      this.shioganeRecoveryVoice = voice;
++      src.onended = clean;
++      try {
++        src.connect(gain); gain.connect(this.compressor); src.start();
++        return true;
++      } catch (_) { clean(); return false; }
++    }
++
++    stopShioganeRecovery() { this.shioganeRecoveryVoice?.stop(); }
++
+     stopCustomBgm() {
+       this.musicRequest = null;
+       this.trackId = null;
+@@ -1902,6 +1929,7 @@
+     }
+ 
+     syncAmbienceGain() {
++      if (!this.canPlay()) this.stopShioganeRecovery();
+       if (!this.ambienceGain || !this.ctx) return;
+       const on = saveData.settings.sound && saveData.settings.ambience && !this.mutedForBlackout;
+       this.ambienceGain.gain.setTargetAtTime(on ? 0.085 : 0.0001, this.ctx.currentTime, 0.03);

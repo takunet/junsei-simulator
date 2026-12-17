@@ -1,0 +1,73 @@
+name: Rebuild the isolated Shiogane recovery sound candidate
+on:
+  push:
+    branches: [codex/shiogane-audio-stage-a63a0032]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      BASE: a63a0032dfeddce24ab7dbbb3aaa6a661c8fcb66
+      BASE_TREE: d20757ec62c130e3db30c7f0b7f9540d18279db3
+      OUTPUT_REF: refs/heads/codex/shiogane-center-recovery-audio-a63a0032
+      OUTPUT_TREE: 9aa9e75bd1d73415d316326c10227f6c7f4993d6
+      BUNDLE: 1a64c76885f2d820f40fa9469ceaa5d9a9415fb8
+      BUNDLE_SHA256: 324f956ebe96a30f4616bde811d7d5327793b593f768f69d491df6fef50404d6
+      WORKFLOW_FILE: .github/workflows/shiogane-audio-stage.yml
+      PATCH_FILE: docs/shiogane-audio-stage.patch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the base and the sound-only patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/shiogane-audio-stage-a63a0032
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs=$(git ls-remote origin refs/heads/main "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE" | LC_ALL=C sort) <(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)
+          echo "9f10b317d839d2241929e0123f3c0bb27f28e073f76099528cf74ecab0203416  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' src/game_center.js src/onomichi_shiogane_trial.js src/pachinko_base.html) <(git diff --cached --name-only | LC_ALL=C sort)
+          test "$(git hash-object src/game_center.js)" = a083b743e6feedbb259547ebbe0eea3f5b9a3a40
+          test "$(git hash-object src/onomichi_shiogane_trial.js)" = a9c15977c377af211295a1e6cd66b1405c099765
+          test "$(git hash-object src/pachinko_base.html)" = 5e70320e649ee4874b3151ef515239a8dab6f436
+      - name: Rebuild and verify both standalone HTMLs
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Create only the verified feature branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- "$WORKFLOW_FILE" "$PATCH_FILE"
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          test "$tree" = "$OUTPUT_TREE"
+          diff -u <(printf '%s\n' index.html junsei-simulator.html src/game_center.js src/onomichi_shiogane_trial.js src/pachinko_base.html) <(git diff --name-only "$BASE" "$tree" | LC_ALL=C sort)
+          test "$(git rev-parse "$tree:index.html")" = "$BUNDLE"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$BUNDLE"
+          refs=$(git ls-remote origin refs/heads/main "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          commit=$(printf '%s\n' 'Play a metal cue after confirmed Shiogane recovery' | git commit-tree "$tree" -p "$BASE")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SHIOGANE_AUDIO_READY commit=$commit tree=$tree html=$BUNDLE"
