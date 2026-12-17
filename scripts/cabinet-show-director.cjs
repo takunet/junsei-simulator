@@ -69,6 +69,23 @@ let callbackCount=0;
 const self=createPlayer(e=>{callbackCount++;if(e.kind==='story')self.cancel()});
 self.play(gold);self.tick(800);assert.equal(callbackCount,2);assert.equal(self.snapshot(),null);
 
+// Keep the camera axis as the original pair takes turns speaking, but
+// a cut to a guest (灯里 in 桟橋の連結) retains the normal guest framing.
+const freight = p({reachType:'mash',goldCutin:true},{sequence:3});
+const handoff = createPlayer();
+assert.equal(freight.story,'freight');
+handoff.play(freight);
+assert.deepEqual([handoff.snapshot().actor,handoff.snapshot().screenRight],['akari','kurogane']);
+handoff.tick(220);
+assert.deepEqual([handoff.snapshot().actor,handoff.snapshot().opponent,handoff.snapshot().screenRight,handoff.snapshot().voice],
+  ['kurogane','akari','kurogane','brace']);
+const bridgeGuest = Array.from({length:12},(_,sequence)=>p({reachType:'mash',color:'red'},{sequence}))
+  .find(scene=>scene.story==='bridge'&&scene.events[1]?.actor==='akari');
+assert.ok(bridgeGuest,'guest fixture');
+const guest = createPlayer();
+guest.play(bridgeGuest);guest.tick(265);
+assert.equal(guest.snapshot().screenRight,null);
+
 // No RNG or time read in either plan or playback.
 const saveRandom=Math.random, saveNow=Date.now;
 try {

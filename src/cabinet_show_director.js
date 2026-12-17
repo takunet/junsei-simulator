@@ -183,8 +183,12 @@
     function snapshot() {
       if (!active || !active.event) return null;
       const {scene,event,time}=active;
+      const pair=stories[scene.story];
+      // Dialogue names the current performer, not a new camera axis.
+      const screenRight=pair?.opponent && (event.actor===pair.actor || event.actor===pair.opponent)
+        ? pair.opponent : null;
       return { id:scene.id,stage:scene.stage,tier:scene.tier,rank:scene.rank,label:scene.label,mark:scene.mark,
-        story:scene.story,title:scene.title,quiet:scene.quiet,verdict:scene.verdict,actor:event.actor,opponent:event.opponent,
+        story:scene.story,title:scene.title,quiet:scene.quiet,verdict:scene.verdict,actor:event.actor,opponent:event.opponent,screenRight,
         beat:event.kind,text:event.text,voice:event.voice,gimmick:event.gimmick,motion:event.motion,
         elapsed:time,beatElapsed:time-event.at,duration:scene.duration,progress:time/scene.duration };
     }
