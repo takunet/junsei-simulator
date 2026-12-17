@@ -120,6 +120,7 @@ const rpgMarkup = `
     <div>広島県 尾道市　／　ONOMICHI</div>
     <h1>順ちゃん<br><span>シミュレーター</span></h1>
     <p id="titleModeIntro">海と坂の町で暮らす、返済までの60日。</p>
+    <small style="display:block;margin-top:5px;color:#edf2ff;font-size:11px;">一部の遊技演出は非公式のファン制作です。<br>音声合成：VOICEVOX Nemo</small>
   </div>
 
   <div class="title-btn-stack">

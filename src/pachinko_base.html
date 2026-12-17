@@ -2588,7 +2588,9 @@
         if (event.voice && !pachiShowInQuiet()) {
           try {
             const voice=window.__JUN_CABINET_VOICE;
-            pachiSpokenLine=voice?.line(event.actor,event.voice) || '';
+            const line=voice?.line(event.actor,event.voice) || '';
+            const name=window.__JUN_SHOW_CAST?.cast?.[event.actor]?.name;
+            pachiSpokenLine=line && name ? name+'｜'+line : line;
             if (voice && !pachiStoryVoice) pachiStoryVoice=voice.create({core:window.__JUN_CORE,volume:.49});
             pachiStoryVoice?.play(event.actor,event.voice);
           } catch (_) { /* Voice sample or speech provider may be unavailable. */ }
