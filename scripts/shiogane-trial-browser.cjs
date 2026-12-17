@@ -50,6 +50,108 @@ const getBox=q=>q.evaluate(el=>{
     backing:[el.width??null,el.height??null],label:el.getAttribute('aria-label')};
 });
 
+const trialStock=72;
+function readTrialInput(arm=false){
+  const q=s=>document.querySelector('#shioganeTrial'+s),ids=['Remaining','InputPending','InputAccepted'];
+  const snapshot=()=>{
+    const r=q('Insert').getBoundingClientRect(),live=q('InputReadout'),message=q('MessageReadout'),status=q('Status');
+    return {values:ids.map(s=>q(s)?.value??null),readout:live?.textContent??null,role:live?.getAttribute('role')??null,
+      ariaLive:live?.getAttribute('aria-live')??null,atomic:live?.getAttribute('aria-atomic')??null,
+      messageReadout:message?.textContent??null,messageRole:message?.getAttribute('role')??null,
+      messageLive:message?.getAttribute('aria-live')??null,messageAtomic:message?.getAttribute('aria-atomic')??null,
+      cta:[r.x,r.y,r.width,r.height],disabled:q('Insert').getAttribute('aria-disabled'),
+      status:status.textContent,statusLive:status.getAttribute('aria-live')};
+  };
+  if(arm){
+    // The real handler has already enqueued the reservation. Reading in this
+    // same event avoids racing the next real requestAnimationFrame.
+    delete globalThis.__shioganeFirstInput;
+    q('Insert').addEventListener('click',e=>{globalThis.__shioganeFirstInput={...snapshot(),trusted:e.isTrusted};},{once:true});
+  }
+  return snapshot();
+}
+function checkTrialInput(got,expected,label){
+  assert.ok(got,label);
+  assert.deepEqual(got.values,expected.map(String),label);
+  assert.equal(expected.reduce((a,b)=>a+b,0),trialStock);
+  assert.deepEqual([got.role,got.ariaLive,got.atomic],['status','polite','true']);
+  assert.deepEqual([got.messageRole,got.messageLive,got.messageAtomic,got.statusLive],['status','polite','true','off']);
+  ['投入可能','投入待ち','投入済み'].forEach((word,i)=>{
+    assert.ok(got.readout?.includes(word+' '+expected[i]+'枚'),label+' live readout disagrees: '+word);
+  });
+}
+function sameTrialCTA(before,after,label){
+  assert.ok(after.every((v,i)=>Math.abs(v-before[i])<=1),label+' CTA geometry changed');
+}
+async function shortTrialInputHarness(p){
+  // Isolated real UI mount with a fake engine and no renderer. This checks
+  // reservation/display branches, not physical payout, randomness, or touch.
+  // Use two available permits only for the terminal case instead of a second
+  // 72-shot physical run. The existing live visit remains the real-use check.
+  const got=await p.evaluate(()=>{
+    const root=globalThis,provider=root.__JUN_SHIOGANE_TRIAL_PROVIDER,ui=root.__JUN_SHIOGANE_TRIAL,
+      pv='__JUN_SHIOGANE_TRIAL_PROVIDER',vw='__JUN_SHIOGANE_PLAY_VIEW';
+    const old=Object.fromEntries([pv,vw].map(k=>[k,Object.getOwnPropertyDescriptor(root,k)]));
+    const set=(k,value)=>Object.defineProperty(root,k,{configurable:true,writable:true,value});
+    const host=document.createElement('div'),focused=document.activeElement;
+    host.style.cssText='position:fixed;left:0;top:68px;width:100%;visibility:hidden;pointer-events:none';
+    document.body.append(host);
+    let mount=null,accepted=[],clock;
+    function fixture(stock){
+      accepted=[];clock=1000;
+      set(pv,{...provider,trialTokens:stock,checkerPresentation:false,create:({session})=>({
+        tick:()=>0,insert:r=>{if(r.session!==session)throw Error('test engine session drift');accepted.push(r.activation);return {ok:true};},
+        inspect:()=>({geometry:provider.core.geometry,coins:[]}),drain:()=>[],
+        progress:()=>({phase:'field',orbs:0}),startStage:()=>({ok:false}),close:()=>true
+      })});
+      set(vw,{create:()=>({draw:()=>({drawn:0}),dispose:()=>{}})});
+      mount=ui.mount(host,{onBack:()=>{},quiet:()=>true});
+      if(!mount)throw Error('isolated trial input UI failed to mount');
+    }
+    const q=id=>host.querySelector('#shioganeTrial'+id);
+    const press=()=>q('Insert').click();
+    const snapshot=()=>{
+      const p=q('Insert'),r=p.getBoundingClientRect(),guide=q('CompactGuide'),head=q('CompactHeadGuide');
+      return {values:['Remaining','InputPending','InputAccepted'].map(id=>q(id)?.value??null),acceptedCalls:accepted.length,
+        disabled:p.getAttribute('aria-disabled'),status:q('Status').textContent,messageReadout:q('MessageReadout')?.textContent,
+        cta:[r.x,r.y,r.width,r.height],
+        compact:guide&&!guide.hidden?guide.textContent:'',header:head&&!head.hidden?head.textContent:''};
+    };
+    const close=()=>{mount.dispose();mount=null;};
+    try{
+      fixture(72);const initial=snapshot();press();press();press();const full=snapshot();close();
+      fixture(2);press();press();press();const lastQueued=snapshot();
+      mount.frame(clock);const lastInFlight=snapshot();
+      for(let i=0;i<6;i++){clock+=50;mount.frame(clock);}
+      const exhausted=snapshot();
+      return {initial,full,lastQueued,lastInFlight,exhausted};
+    }finally{
+      mount?.dispose();host.remove();
+      for(const k of [pv,vw])if(old[k])Object.defineProperty(root,k,old[k]);else delete root[k];
+      focused?.focus?.({preventScroll:true});
+    }
+  });
+  const check=(s,values,calls)=>{
+    assert.deepEqual(s.values,values.map(String));assert.equal(s.acceptedCalls,calls);
+  };
+  check(got.initial,[72,0,0],0);check(got.full,[70,2,0],0);
+  assert.equal(got.full.disabled,'true');assert.match(got.full.status,/2枚投入待ち/);
+  assert.equal(got.full.messageReadout,got.full.status,'Full-queue refusal is announced');
+  check(got.lastQueued,[0,2,0],0);check(got.lastInFlight,[0,1,1],1);
+  for(const row of [got.lastQueued,got.lastInFlight]){
+    assert.equal(row.disabled,'true');
+    assert.doesNotMatch([row.status,row.messageReadout,row.compact,row.header].join(' '),/使い切|試遊メダル終了/,
+      'No exhaustion announcement while the last reservation remains');
+  }
+  assert.match(got.lastQueued.status,/投入待ち/);
+  check(got.exhausted,[0,0,2],2);assert.equal(got.exhausted.disabled,'true');
+  assert.match(got.exhausted.status,/使い切/);
+  assert.equal(got.exhausted.messageReadout,got.exhausted.status,'True exhaustion is announced');
+  for(const row of [got.full,got.lastQueued,got.lastInFlight,got.exhausted])
+    sameTrialCTA(got.initial.cta,row.cta,'Isolated queue/status geometry');
+  return got;
+}
+
 async function run(browser,w,b){
   const touch=w<=390,h=b.tag==='candidate'&&w===320?568:touch?844:900;
   const ctx=await browser.newContext({offline:true,serviceWorkers:'block',acceptDownloads:false,
@@ -253,7 +355,14 @@ async function runTrial({p,q,hit,visible,shot,trial,r,base,coreSave,center,close
   }
   await hitFirstTrialControl(controls.center);
   assert.equal(await q(controls.center).getAttribute('aria-pressed'),'true');
+  assert.equal(initialTrialStock,trialStock);
+  const inputBefore=await p.evaluate(readTrialInput,true);
+  checkTrialInput(inputBefore,[trialStock,0,0],'New actual trial input meters');
   await hitFirstTrialControl(controls.insert);
+  const reserved=await p.evaluate(()=>{const r=globalThis.__shioganeFirstInput;delete globalThis.__shioganeFirstInput;return r;});
+  checkTrialInput(reserved,[trialStock-1,1,0],'Real click reserves one without accepting yet');
+  assert.equal(reserved.trusted,true);
+  assert.equal(reserved.messageReadout,'','Ordinary reservation must not duplicate the live meter announcement');
   await p.waitForFunction(({sel,left})=>{
     const text=document.querySelector(sel)?.textContent?.replace(/[,，]/g,'')||'';
     return Number(text.match(/[0-9]+/)?.[0])===left;
@@ -270,6 +379,14 @@ async function runTrial({p,q,hit,visible,shot,trial,r,base,coreSave,center,close
   r.state.trialAfterInsert={remaining:await count(controls.remaining),collected:await count(controls.collected),
     status:(await q(controls.status).innerText()).trim()};
   assert.equal(r.state.trialAfterInsert.remaining,initialTrialStock-1);assert.ok(r.state.trialAfterInsert.collected>=0);
+  const accepted=await p.evaluate(readTrialInput);
+  checkTrialInput(accepted,[trialStock-1,0,1],'One real acceptance consumes exactly one reservation');
+  assert.equal(accepted.messageReadout,'','Ordinary acceptance must not duplicate the live meter announcement');
+  r.state.trialInput={initial:inputBefore.values,reserved:reserved.values,accepted:accepted.values};
+  if(r.layout.firstTrialViewport){
+    sameTrialCTA(inputBefore.cta,reserved.cta,'Mobile real reservation');
+    sameTrialCTA(inputBefore.cta,accepted.cta,'Mobile real acceptance');
+  }
   await clean('Trial insert changes demo tokens only');
   await shot('trial-cabinet-after-one',controls.canvas);
   await q(controls.insert).scrollIntoViewIfNeeded();await shot('trial-controls');
@@ -279,10 +396,17 @@ async function runTrial({p,q,hit,visible,shot,trial,r,base,coreSave,center,close
   assert.equal(await q('#gcAim').inputValue(),'180');
   await localTrial();
   r.state.trialReopen={remaining:await count(controls.remaining),collected:await count(controls.collected)};
+  checkTrialInput(await p.evaluate(readTrialInput),[trialStock,0,0],'Reopened actual trial clears input counters');
   await close();
   await clean('Header exits trial to street without playing the old cabinet');
   await center();await oldVisible();
   await clean('Reenter game center preserves old economy');
+  if(r.layout.firstTrialViewport){
+    r.stage='short isolated trial reservation display and final queued permits';
+    r.state.isolatedInputUI=await shortTrialInputHarness(p);
+    await oldVisible();
+    await clean('Isolated input display test leaves the actual game unchanged');
+  }
 }
 
 (async()=>{
