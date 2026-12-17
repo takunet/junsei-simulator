@@ -39462,6 +39462,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       [289, 103, 142, 181],
       [327, 46, 101, 142, 183, 238]
     ].flatMap(([y,...xs],row) => xs.map((x,i) => ({ x, y, r:4.5, color:(i+row)%4 }))),
+    wings: [{ x:111, y:192, side:1 }, { x:173, y:192, side:-1 }],
+    returnRail: [[31,360],[36,374],[61,382],[91,382]],
     wells: [
       { x:74, y:157, prize:2, ink:'#007473' }, { x:210, y:157, prize:2, ink:'#007473' },
       { x:142, y:220, prize:3, ink:'#b53a27' },
@@ -39474,10 +39476,54 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const s = {
       mode, phase:mode === 'preview' ? 'preview' : 'live', ticks:0, reason:'',
       left:30, bank:0, shots:0, hits:0, won:0, missed:0, unresolved:0,
-      balls:[], drops:[], feed:0, held:false, power:0, rod:0,
+      balls:[], drops:[], wings:d.wings.map(w=>({...w})), returns:[], pending:0, feed:0, held:false, power:0, rod:0,
       tip:Math.PI/2 + .17, slider:{ x:142, y:171, r:5.6, vx:0 }, pulse:[], last:'', lastAt:0
     };
-    let remainder = 0, deadline = 0, drawnAt = 0, impulseAt = -100;
+    let remainder = 0, deadline = 0, drawnAt = 0, impulseAt = -100, nextReturn = 0;
+    const moveWings = angle => {
+      const a = .42 + .36 * Math.sin(angle);
+      const sin = Math.sin(a), cos = Math.cos(a);
+      const tipV = .36 * 3.45 * 14 * Math.cos(angle);
+      for (const w of s.wings) {
+        w.x1=w.x+w.side*14*sin; w.y1=w.y+14*cos;
+        w.vx=w.side*cos*tipV; w.vy=-sin*tipV;
+      }
+    };
+    moveWings(0);
+    const activeBalls = () => s.balls.length || s.returns.length;
+    const queueReturn = n => {
+      // An earned ball is available to shoot/deposit only at the tray exit.
+      nextReturn = Math.max(nextReturn, s.ticks+1);
+      s.pending += n;
+      for (let i=0; i<n; i++) {
+        s.returns.push({at:nextReturn, dist:0, speed:48, x:d.returnRail[0][0], y:d.returnRail[0][1]});
+        nextReturn += 72;
+      }
+    };
+    const rail = d.returnRail.slice(1).map(([x,y],i) => {
+      const [sx,sy]=d.returnRail[i];
+      return {sx,sy,dx:x-sx,dy:y-sy,length:Math.hypot(x-sx,y-sy)};
+    });
+    const railLength = rail.reduce((len,r)=>len+r.length,0);
+    // Gravity and drag along the return track, separate from the pin board.
+    const stepReturns = () => {
+      for (const b of s.returns) {
+        if (b.at > s.ticks) break;
+        let remaining=b.dist, seg=0;
+        while (seg<rail.length && remaining>=rail[seg].length) remaining-=rail[seg++].length;
+        if (seg===rail.length) continue;
+        const r=rail[seg];
+        b.speed+=(34 + 280*r.dy/r.length - .9*b.speed)*dt;
+        b.dist+=b.speed*dt;
+        b.x=r.sx+r.dx*remaining/r.length;
+        b.y=r.sy+r.dy*remaining/r.length;
+      }
+      while (s.returns.length && s.returns[0].dist>=railLength) {
+        s.returns.shift();
+        s.pending--; s.left++;
+        cue('return');
+      }
+    };
     const say = line => { s.last = line; s.lastAt = s.ticks; };
     const inLane = () => s.balls.some(b => b.track !== undefined);
     s.ready = () => s.phase === 'live' && s.left > 0 && s.feed === 1 && !inLane();
@@ -39524,7 +39570,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (s.phase !== 'live') return;
       s.cancel();
       s.reason = reason;
-      s.phase = s.balls.length ? 'draining' : 'over';
+      s.phase = activeBalls() ? 'draining' : 'over';
       deadline = s.ticks + hz*15;
     };
     const strike = (b, x, y, r, vx = 0, vy = 0, other = null) => {
@@ -39590,6 +39636,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       s.tip = Math.PI/2 + .17 + .16*Math.sin(angle*.83);
       s.slider.x = 142 + Math.sin(angle)*23;
       s.slider.vx = Math.cos(angle)*23*3.45;
+      moveWings(angle);
+      if (s.pending) stepReturns();
       while (s.drops.length && s.ticks - s.drops[0].at > 72) s.drops.shift();
       for (const b of s.balls) {
         if (b.track !== undefined) { launchTrack(b); continue; }
@@ -39602,6 +39650,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (b.y < 19) { b.y = 19; b.vy = Math.abs(b.vy)*.4; }
         for (const p of d.pins) strike(b, p.x, p.y, p.r);
         strike(b, s.slider.x, s.slider.y, s.slider.r, s.slider.vx);
+        for (const w of s.wings) {
+          const dx=w.x1-w.x, dy=w.y1-w.y;
+          const u=clamp(((b.x-w.x)*dx+(b.y-w.y)*dy)/196,0,1);
+          strike(b,w.x+u*dx,w.y+u*dy,3.5,u*w.vx,u*w.vy);
+        }
       }
       for (let i=0; i<s.balls.length; i++) {
         const b = s.balls[i];
@@ -39624,8 +39677,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (k >= 0) {
           const n = d.wells[k].prize;
           s.pulse[k] = s.ticks;
-          s.hits++; s.won += n; s.left += n;
-          say('入賞！ ＋' + n + '球');
+          s.hits++; s.won += n; queueReturn(n);
+          say('入賞！ ' + n + '球を払い出し中');
           cue('bell', n);
         } else {
           s.missed++;
@@ -39633,11 +39686,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           cue('drain');
         }
       }
-      if (s.phase === 'live' && !s.left && !s.balls.length) s.finish('持ち球終了');
-      if (s.phase === 'draining' && (!s.balls.length || s.ticks >= deadline)) {
+      if (s.phase === 'live' && !s.left && !activeBalls()) s.finish('持ち球終了');
+      if (s.phase === 'draining' && s.ticks >= deadline && s.balls.length) {
         s.unresolved = s.balls.length;
-        s.phase = 'over';
+        s.balls.length = 0;
       }
+      if (s.phase === 'draining' && !activeBalls()) s.phase = 'over';
     };
     s.advance = elapsed => {
       if (elapsed <= 0 || !Number.isFinite(elapsed)) return;
@@ -39784,6 +39838,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     rect(10,364,264,38,grad(0,342,0,377,'#443127','#0a1c1c','#292620','#7c4b28'));
     rect(12,367,260,32,'#0c332e');
     const tray=[[61,382],[245,382],[263,374],[272,358],[280,343],[297,334]];
+    path(d.returnRail,'#b98a52',17); path(d.returnRail,'#231613',14);
     path(tray,'#b98a52',24); path(tray,'#392619',22); path(tray,'#171516',18);
     for (let i=0;i<3;i++) path([[23+i*8,379],[28+i*8,383],[23+i*8,387]],'#f5c97f',2);
     path([[119,171],[165,171]],'#825327',7); path([[119,171],[165,171]],'#3a251e',4);
@@ -39814,6 +39869,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       path(tongue,'#593618',7); path(tongue,'#f0c174',4);
       post({x:end+9,y:14,r:3},'#bd3421');
       post(s.slider,'#c33127');
+      for (const w of s.wings) {
+        path([[w.x,w.y,4],[w.x1,w.y1,4]],'#643b20',8);
+        path([[w.x,w.y,7],[w.x1,w.y1,7]],'#ffcb57',6);
+        path([[w.x,w.y,10],[w.x1,w.y1,10]],'#fff3a2',2);
+        post({x:w.x,y:w.y,r:3.5},'#a83b25');
+      }
       const start=346+s.rod*22;
       path([[d.lane,start],[d.lane,397]],'#211916',9);
       for(let i=0;i<9;i++){
@@ -39826,6 +39887,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       post({x:d.lane,y:399,r:10},'#ab251c');
       const stored = Math.min(10, s.left - (s.feed>0 ? 1 : 0));
       for(let i=0;i<stored;i++) globe(243-19*i,382,i*.8);
+      for (const b of s.returns) if (b.at<=s.ticks) globe(b.x,b.y,b.dist/d.radius,.77);
       if (s.feed>0 && s.left) {
         const u=s.feed*3, t=Math.min(1,u), v=clamp(u-1,0,1), w=Math.max(0,u-2);
         globe(253+t*14+v*12+w*18,378-t*10-v*24-w*10,u*3);
@@ -39975,6 +40037,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       else if (name === 'launch') sfx.tone?.(145+v*.1,.065,'triangle',.09,85);
       else if (name === 'tick') sfx.tone?.(1240+v,.032,'sine',.037,1120);
       else if (name === 'drain') sfx.tone?.(122,.07,'triangle',.05,60);
+      else if (name === 'return') sfx.tone?.(1030,.054,'triangle',.043,505);
       else if (name === 'deposit') sfx.tone?.(460,.12,'sine',.05,820);
     };
     let s=createBellSession('preview'), last=performance.now(), owner=null, disposed=false;
@@ -40007,8 +40070,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (shoot.getAttribute('aria-disabled')!==String(!ready)) shoot.setAttribute('aria-disabled',String(!ready));
       if (shoot.getAttribute('aria-pressed')!==String(s.held)) shoot.setAttribute('aria-pressed',String(s.held));
       text(shoot,ending?'集計中':s.held?'離す':ready?'発射':s.left?'装填中':'待機中');
-      text(status,ending?'最後の球を集計中…':s.held?(typeof owner==='number'?'離して発射・外すと取消':'離して発射・Escで取消'):s.last && s.ticks-s.lastAt<260?s.last:
-        ready?'長押しして離す（Space）':s.left?'発射口へ球を送っています':'盤上の球を待っています');
+      text(status,ending?(s.pending?'最後の球を払い出し中…':'最後の球を集計中…'):s.held?(typeof owner==='number'?'離して発射・外すと取消':'離して発射・Escで取消'):s.last && s.ticks-s.lastAt<260?s.last:
+        ready?'長押しして離す（Space）':s.left?'発射口へ球を送っています':s.pending?'球を払い出し中':'盤上の球を待っています');
       finish.disabled=ending;
       if (!timed) {
         deposit.disabled=ending || s.held || s.left<2;
@@ -40024,7 +40087,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       panel.hidden=actions.hidden=false;
       deposit.hidden=mode==='timed';
       text($('Stat'),mode==='timed'?'入賞':'預け');
-      text(note,mode==='timed'?'無料台 ｜ 60秒後、盤上の球を最長15秒集計':'無料台 ｜ 預け球はこの回だけ。1球残して預けます');
+      text(note,mode==='timed'?'無料台 ｜ 盤上の球を最長15秒集計し、払い出し後に終了':'無料台 ｜ 預け球はこの回だけ。1球残して預けます');
       update();
       paint(s,quiet());
       shoot.focus({preventScroll:true});

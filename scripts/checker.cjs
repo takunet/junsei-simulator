@@ -138,3 +138,6 @@ close();
 cabinet.settlePeak();
 assert.equal(save.medals, beforeExit - 8);
 console.log('ARCADE_OK');
+
+// Run the free-table contact and return-rail check in the same arcade gate.
+require("./smart-ball-physical.cjs");
