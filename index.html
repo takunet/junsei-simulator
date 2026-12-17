@@ -5838,6 +5838,39 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   .shiogane-trial-compact-head-guide span:empty{display:none}
 }
 
+/* Local only. Do not copy the Shiogane full-game layout to the independent crane. */
+#cranePreviewHost[hidden] { display:none !important; }
+#cranePreviewHost { width:100%; min-width:0; align-self:center; }
+.crane-practice {
+  --crane-gold:#e6c798;
+  --crane-muted:#c8c0b4;
+  max-width:580px; width:100%; min-width:0; margin-inline:auto;
+  padding:6px 3px 12px; color:#f5f0e9;
+}
+.crane-practice-head {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:7px;}
+.crane-practice-head h2 {font-size:clamp(21px,6vw,28px);font-weight:780;line-height:1.15;margin:0;color:#fff6e8;}
+.crane-practice-head p {font-size:12px;color:var(--crane-muted);margin:3px 0 0;}
+.crane-practice-badge {color:var(--crane-gold);padding:4px 7px;border:1px solid #806e59;border-radius:7px;font-size:12px;white-space:nowrap;}
+.crane-practice-canvas {display:block;width:100%;aspect-ratio:1.15;border:1px solid #816a50;border-radius:11px;background:#29292e;}
+.crane-practice-info {display:flex;justify-content:space-between;align-items:flex-start;gap:7px;padding:7px 0;min-height:52px;font-size:14px;line-height:1.35;}
+.crane-practice-count {color:var(--crane-gold);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.crane-practice-controls {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.crane-practice-controls button {
+  appearance:none;min-height:46px;padding:6px 2px;border:1px solid #8c7d6c;border-radius:8px;
+  background:#32363a;color:#fff7ec;font:inherit;font-size:14px;touch-action:manipulation;
+}
+.crane-practice-controls button:focus-visible,.crane-practice-canvas:focus-visible {outline:2px solid #f8dcaa;outline-offset:2px;}
+.crane-practice-controls button:active {background:#5e5145;}
+#cranePreviewDrop {grid-column:1/span 3;background:#764534;border-color:#d1b083;font-weight:750;min-height:48px;}
+.crane-practice-controls button[aria-disabled="true"] {opacity:.55;}
+.crane-practice-help {margin:8px 0 0;color:var(--crane-muted);font-size:12px;line-height:1.55;}
+@media (max-height:580px) and (max-width:420px) {
+  .crane-practice {padding:3px 2px 7px;}
+  .crane-practice-canvas {aspect-ratio:1.26;}
+  .crane-practice-info {min-height:46px;}
+  .crane-practice-help {display:none;}
+}
+
 /* Shore instrumentation: low glare views, readable labels, consistent 44 px touch targets. */
 .shore-sim{--shore-ink:#e7eceb;--shore-muted:#c0cecc;--shore-edge:#3c5556;--shore-deep:#152627;--shore-accent:#dcebd6;width:100%;min-width:0;max-width:950px;margin:0 auto;color:var(--shore-ink);font-family:var(--font-ui,system-ui,sans-serif);line-height:1.5}
 .shore-sim *{box-sizing:border-box}
@@ -35496,6 +35529,860 @@ ul{padding-inline-start:1.4em;margin:4px 0}
 })(globalThis);
 
 
+/* Isolated, no-stakes crane practice. One metre-scale XYZ model: Y up, +Z toward the glass.
+ * No random source, currency, save, DOM, wall clock, or rendering dependency. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.__JUN_CRANE_PHYSICS = api;
+})(typeof globalThis === 'object' ? globalThis : this, function () {
+  'use strict';
+  const STEP = 1 / 120;
+  const G = 9.81;
+  const FIELD = Object.freeze({
+    halfX: .84, halfZ: .64, railX: .735, railZ: .545,
+    ceilingY: 1.315, upperY: 1.085, floorY: 0,
+    outletX: -.535, outletZ: .405, outletHalfX: .221, outletHalfZ: .196, receiverY: -.428,
+    minimumY: .045, maxOpen: .52,
+  });
+  const MAX_DELTA = .05;
+  const clamp = (x, lo, hi) => x < lo ? lo : x > hi ? hi : x;
+  const toward = (x, y, cap) => x + clamp(y - x, -cap, cap);
+  const validId = key => typeof key === 'string' && /^[a-zA-Z0-9_.:-]{1,72}$/.test(key);
+  const finite = Number.isFinite;
+  const models = Object.freeze({
+    bear: Object.freeze({ halfX: .111, halfY: .094, halfZ: .077, mass: .177, mu: .56, comX: .011, comZ: -.007 }),
+    rabbit: Object.freeze({ halfX: .092, halfY: .121, halfZ: .079, mass: .175, mu: .59, comX: -.013, comZ: .014 }),
+    seal: Object.freeze({ halfX: .133, halfY: .062, halfZ: .082, mass: .227, mu: .34, comX: .021, comZ: -.008 }),
+    case: Object.freeze({ halfX: .101, halfY: .074, halfZ: .092, mass: .266, mu: .29, comX: .026, comZ: .011 }),
+  });
+  const layout = Object.freeze([
+    Object.freeze({ key: 'bear-sand', model: 'bear', x: .14, z: .17, yaw: -.18, fabric: '#b78857' }),
+    Object.freeze({ key: 'rabbit-berry', model: 'rabbit', x: .49, z: -.26, yaw: .26, fabric: '#ae7182' }),
+    Object.freeze({ key: 'seal-blue', model: 'seal', x: -.31, z: -.24, yaw: -.25, fabric: '#8194a1' }),
+    Object.freeze({ key: 'bear-oat', model: 'bear', x: .46, z: .39, yaw: -.32, fabric: '#c5b28f' }),
+    Object.freeze({ key: 'rabbit-sage', model: 'rabbit', x: .08, z: -.43, yaw: -.14, fabric: '#81917c' }),
+    Object.freeze({ key: 'bear-cocoa', model: 'bear', x: -.64, z: -.34, yaw: .1, fabric: '#96685b' }),
+  ]);
+
+  function reachAxis(axis, goal, maximum, acceleration, dt) {
+    const dist = goal - axis.p;
+    if (Math.abs(dist) < 1e-9 && Math.abs(axis.v) < acceleration * dt) { axis.p = goal; axis.v = 0; return; }
+    const desire = Math.sign(dist) * Math.min(maximum, Math.sqrt(2 * acceleration * Math.abs(dist)));
+    axis.v = toward(axis.v, desire, acceleration * dt);
+    const step = axis.v * dt;
+    if (Math.sign(step) === Math.sign(dist) && Math.abs(step) >= Math.abs(dist)) { axis.p = goal; axis.v = 0; }
+    else axis.p += step;
+  }
+  function extent(p, yaw = p.yaw) {
+    const c = Math.abs(Math.cos(yaw)), s = Math.abs(Math.sin(yaw));
+    return [p.halfX * c + p.halfZ * s, p.halfX * s + p.halfZ * c];
+  }
+  function fits(p, x = p.x, z = p.z, yaw = p.yaw) {
+    const [ex, ez] = extent(p, yaw);
+    return Math.abs(x - FIELD.outletX) + ex <= FIELD.outletHalfX &&
+      Math.abs(z - FIELD.outletZ) + ez <= FIELD.outletHalfZ;
+  }
+  function overlapsOutlet(p) {
+    const [ex, ez] = extent(p);
+    return Math.abs(p.x - FIELD.outletX) < FIELD.outletHalfX + ex &&
+      Math.abs(p.z - FIELD.outletZ) < FIELD.outletHalfZ + ez;
+  }
+  function makePrizes(initial) {
+    if (!Array.isArray(initial) || initial.length > 14) throw new TypeError('practice layout: 0..14 pieces');
+    const keys = new Set();
+    return initial.map(spec => {
+      const model = models[spec?.model];
+      if (!model || !validId(spec.key) || keys.has(spec.key)) throw new TypeError('practice layout: invalid piece');
+      const p = { ...model, key: spec.key, model: spec.model };
+      for (const [k, low, high] of [
+        ['halfX', .048, .255], ['halfY', .035, .152], ['halfZ', .04, .23], ['mass', .09, .42],
+        ['mu', .12, .9], ['comX', -.15, .15], ['comZ', -.15, .15],
+      ]) {
+        if (spec[k] !== undefined) {
+          if (!finite(spec[k]) || spec[k] < low || spec[k] > high) throw new RangeError('practice dimensions: ' + k);
+          p[k] = spec[k];
+        }
+      }
+      if (Math.abs(p.comX) >= p.halfX || Math.abs(p.comZ) >= p.halfZ) throw new RangeError('centre of mass outside prize');
+      const yaw = spec.yaw ?? 0;
+      if (!finite(spec.x) || !finite(spec.z) || !finite(yaw) || Math.abs(yaw) > Math.PI * 2) throw new TypeError('practice layout: coordinates');
+      Object.assign(p, { x: spec.x, y: p.halfY, z: spec.z, yaw, vx: 0, vy: 0, vz: 0, av: 0,
+        fabric: typeof spec.fabric === 'string' && /^#[a-f\d]{6}$/i.test(spec.fabric) ? spec.fabric : '#a19083',
+        state: 'deck', touchedBy: null, releaseKind: null, edge: null, slip: 0, support: null });
+      const [ex, ez] = extent(p);
+      if (Math.abs(p.x) + ex > FIELD.halfX || Math.abs(p.z) + ez > FIELD.halfZ || overlapsOutlet(p)) {
+        throw new RangeError('practice layout: prize overlaps wall or outlet');
+      }
+      keys.add(spec.key);
+      return p;
+    });
+  }
+
+  function create({ session, initial = layout } = {}) {
+    if (!validId(session)) throw new TypeError('valid practice visit required');
+    const pieces = makePrizes(initial);
+    const attempts = new Set(), collected = new Set(), events = [];
+    let open = true, ticks = 0, credit = 0, seq = 0;
+    let operation = null, phase = 'idle', phaseTick = 0, held = null, candidate = null;
+    let aimX = 0, aimZ = 0, jaw = FIELD.maxOpen, moveY = FIELD.upperY;
+    const railX = { p: 0, v: 0 }, railY = { p: FIELD.upperY, v: 0 }, railZ = { p: 0, v: 0 };
+    const swayX = { p: 0, v: 0 }, swayZ = { p: 0, v: 0 };
+    let headX = 0, headZ = 0, offsetX = 0, offsetZ = 0, yawAtGrip = 0;
+    const reject = reason => ({ ok: false, reason });
+    function publish(type, fields = {}) {
+      const item = Object.freeze({ type, session, tick: ticks, sequence: ++seq, activation: operation, ...fields });
+      events.push(item);
+      return item;
+    }
+    function enter(next) {
+      phase = next; phaseTick = ticks;
+      publish('mechanism', { phase: next });
+    }
+    function gripProbe(p) {
+      const dx = headX - p.x, dz = headZ - p.z;
+      const c = Math.cos(p.yaw), s = Math.sin(p.yaw);
+      const localX = dx * c + dz * s, localZ = dz * c - dx * s;
+      const sx = Math.min(.148, p.halfX) * .96;
+      const sz = Math.min(.125, p.halfZ) * .95;
+      return { dx, dz, sx, sz, contact: Math.hypot(localX / sx, localZ / sz),
+        comX: p.x + p.comX * c - p.comZ * s, comZ: p.z + p.comX * s + p.comZ * c };
+    }
+    function pick() {
+      let best = null, rank = Infinity;
+      for (const p of pieces) {
+        if (p.state !== 'deck') continue;
+        const probe = gripProbe(p);
+        if (probe.contact > 1) continue;
+        const score = probe.contact - (p.y + p.halfY) * 1.8;
+        if (score < rank) { rank = score; best = p; }
+      }
+      return best;
+    }
+    function releases(p, reason) {
+      held = null;
+      p.state = 'air';
+      p.releaseKind = reason;
+      publish(reason === 'slip' ? 'slipped' : 'released', {
+        key: p.key, x: p.x, y: p.y, z: p.z, vx: p.vx, vy: p.vy, vz: p.vz, slip: p.slip, phase,
+      });
+    }
+    function swing(axis, dd, wire) {
+      axis.v += (-24 * axis.p - 7.1 * axis.v - dd * wire * .26) * STEP;
+      axis.p = clamp(axis.p + axis.v * STEP, -.04, .04);
+    }
+    function liftGrip(accX, accY, accZ) {
+      const p = held;
+      if (!p) return;
+      const prevX = p.x, prevY = p.y, prevZ = p.z;
+      const probe = gripProbe(p);
+      const eccentricity = Math.hypot((probe.comX - headX) / probe.sx, (probe.comZ - headZ) / probe.sz);
+      const normal = 12.0 * clamp(1 - Math.min(1.35, eccentricity) * .61, .13, 1);
+      const effectiveFriction = p.mu * normal * (1 - Math.min(.5, p.slip * 4));
+      const demand = p.mass * Math.hypot(G + accY, accX, accZ);
+      if (demand > effectiveFriction) {
+        const ds = Math.min(.16, (demand - effectiveFriction) / p.mass * .039) * STEP;
+        const dx = probe.comX - headX, dz = probe.comZ - headZ;
+        const len = Math.hypot(dx, dz);
+        if (len > 1e-7) { offsetX += dx / len * ds * .63; offsetZ += dz / len * ds * .63; }
+        p.slip += ds;
+      }
+      p.x = headX + offsetX;
+      p.y = Math.max(p.halfY, railY.p - p.halfY - .023 - p.slip);
+      p.z = headZ + offsetZ;
+      p.vx = (p.x - prevX) / STEP; p.vy = (p.y - prevY) / STEP; p.vz = (p.z - prevZ) / STEP;
+      const old = p.yaw;
+      p.yaw = yawAtGrip + (swayX.p - swayZ.p) * 1.5 + p.slip * 1.7;
+      p.av = (p.yaw - old) / STEP;
+      if (p.slip > .041 || gripProbe(p).contact > 1.16) releases(p, 'slip');
+    }
+    function walls(p) {
+      const [ex, ez] = extent(p);
+      if (Math.abs(p.x) + ex > FIELD.halfX) {
+        p.x = clamp(p.x, -FIELD.halfX + ex, FIELD.halfX - ex);
+        p.vx *= -.23;
+      }
+      if (Math.abs(p.z) + ez > FIELD.halfZ) {
+        p.z = clamp(p.z, -FIELD.halfZ + ez, FIELD.halfZ - ez);
+        p.vz *= -.24;
+      }
+    }
+    function deckSupport(p, prevY) {
+      // Conservative top bearing for low-speed landings. No soft-body, crush, or cloth simulation.
+      let result = null, top = 0;
+      for (const q of pieces) {
+        if (p === q || q.state !== 'deck' || q.support === p.key) continue;
+        const qtop = q.y + q.halfY;
+        const [ex, ez] = extent(q);
+        if (qtop > top && prevY - p.halfY >= qtop && p.y - p.halfY <= qtop &&
+          Math.abs(p.x - q.x) < ex * .75 && Math.abs(p.z - q.z) < ez * .75) { result = q; top = qtop; }
+      }
+      return { result, top };
+    }
+    function moveAir(p) {
+      const ox = p.x, oy = p.y, oz = p.z, yawBefore = p.yaw;
+      p.vy -= G * STEP;
+      p.x += p.vx * STEP; p.y += p.vy * STEP; p.z += p.vz * STEP; p.yaw += p.av * STEP;
+      p.vx *= .996; p.vz *= .996; p.av *= .984;
+      walls(p);
+      const prev = oy - p.halfY, next = p.y - p.halfY;
+      const support = deckSupport(p, oy);
+      if (support.result && p.vy < 0) {
+        p.y = support.top + p.halfY; p.vy = 0; p.av *= .4; p.vx *= .20; p.vz *= .20;
+        p.state = 'deck'; p.support = support.result.key;
+        publish('landed', { key: p.key, activation: p.touchedBy, x: p.x, y: p.y, z: p.z, support: p.support });
+        return;
+      }
+      if (p.vy < 0 && prev >= FIELD.floorY && next <= FIELD.floorY) {
+        const alpha = (prev - FIELD.floorY) / (prev - next || 1);
+        const atX = ox + (p.x - ox) * alpha, atZ = oz + (p.z - oz) * alpha;
+        if (p.touchedBy && p.releaseKind && fits(p, atX, atZ, yawBefore + (p.yaw - yawBefore) * alpha) && fits(p)) {
+          p.edge = Object.freeze({ tick: ticks, x: atX, y: FIELD.floorY, z: atZ, vy: p.vy });
+          p.state = 'chute'; p.chuteYaw = p.yaw;
+          publish('outlet-edge', { key: p.key, activation: p.touchedBy, edge: p.edge });
+        } else {
+          const speed = Math.abs(p.vy);
+          p.y = p.halfY;
+          if (speed > .76) { p.vy *= -.18; p.vx *= .45; p.vz *= .45; p.av *= .49; }
+          else {
+            p.vy = 0; p.vx *= .45; p.vz *= .45; p.av *= .46;
+            p.state = 'deck'; p.support = null;
+            publish('landed', { key: p.key, activation: p.touchedBy, x: p.x, y: p.y, z: p.z, support: 'cabinet-floor' });
+          }
+        }
+      }
+    }
+    function moveChute(p) {
+      const previous = p.y - p.halfY;
+      p.vy -= G * STEP;
+      p.x += p.vx * STEP; p.y += p.vy * STEP; p.z += p.vz * STEP; p.yaw += p.av * STEP;
+      p.vx *= .91; p.vz *= .91; p.av *= .8;
+      let [ex, ez] = extent(p);
+      if (ex > FIELD.outletHalfX || ez > FIELD.outletHalfZ) {
+        // Do not let a twisting piece grow through the wall. Restore its last fitting yaw.
+        p.yaw = p.chuteYaw;
+        p.av = 0; [ex, ez] = extent(p);
+      }
+      p.chuteYaw = p.yaw;
+      const x = clamp(p.x, FIELD.outletX - FIELD.outletHalfX + ex, FIELD.outletX + FIELD.outletHalfX - ex);
+      const z = clamp(p.z, FIELD.outletZ - FIELD.outletHalfZ + ez, FIELD.outletZ + FIELD.outletHalfZ - ez);
+      if (x !== p.x) p.vx *= -.15;
+      if (z !== p.z) p.vz *= -.15;
+      p.x = x; p.z = z;
+      if (previous > FIELD.receiverY && p.y - p.halfY <= FIELD.receiverY && p.edge && !collected.has(p.key)) {
+        const v = p.vy;
+        p.y = FIELD.receiverY + p.halfY;
+        p.state = 'received'; p.vx = p.vy = p.vz = p.av = 0;
+        collected.add(p.key);
+        publish('practice-receipt', { receiptId: session + '/' + p.key, key: p.key, activation: p.touchedBy,
+          edge: p.edge, receiver: Object.freeze({ tick: ticks, x: p.x, y: FIELD.receiverY, z: p.z, vy: v }) });
+      }
+    }
+    function moveDeck(p) {
+      if (p.support) {
+        const support = pieces.find(q => q.key === p.support && q.state === 'deck');
+        if (!support) { p.support = null; p.state = 'air'; return; }
+      }
+      if (Math.abs(p.vx) + Math.abs(p.vz) + Math.abs(p.av) < .006) { p.vx = p.vz = p.av = 0; return; }
+      const oldX = p.x, oldZ = p.z;
+      p.x += p.vx * STEP; p.z += p.vz * STEP; p.yaw += p.av * STEP;
+      const friction = STEP * G * (.23 + p.mu * .68);
+      p.vx = toward(p.vx, 0, friction); p.vz = toward(p.vz, 0, friction); p.av *= .83;
+      walls(p);
+      if (p.support) {
+        const q = pieces.find(row => row.key === p.support);
+        const [ex, ez] = extent(q);
+        if (Math.abs(p.x - q.x) > ex * .64 || Math.abs(p.z - q.z) > ez * .64) { p.support = null; p.state = 'air'; }
+      } else if (p.touchedBy && p.releaseKind && fits(p)) {
+        // Bring a recently sliding piece onto the floor plane for the next downward crossing.
+        p.y = p.halfY; p.vy = 0; p.state = 'air';
+      } else {
+        // A landed piece is allowed to move around a rim, but cannot teleport across the floor.
+        if (!finite(p.x) || !finite(p.z)) { p.x = oldX; p.z = oldZ; p.vx = p.vz = 0; }
+      }
+    }
+    function limitRail(axis, max) {
+      if (Math.abs(axis.p) > max) { axis.p = clamp(axis.p, -max, max); axis.v = 0; }
+    }
+    function advance() {
+      const oldVx = railX.v, oldVy = railY.v, oldVz = railZ.v;
+      const carrying = phase === 'carry' || phase === 'opening';
+      const home = phase === 'return';
+      const still = !carrying && !home && phase !== 'idle';
+      reachAxis(railX, carrying ? FIELD.outletX : home ? 0 : still ? railX.p : aimX, carrying ? .53 : .66, carrying ? 1.38 : 2.10, STEP);
+      reachAxis(railZ, carrying ? FIELD.outletZ : home ? 0 : still ? railZ.p : aimZ, carrying ? .46 : .55, carrying ? 1.33 : 1.82, STEP);
+      reachAxis(railY, phase === 'lower' || phase === 'closing' ? moveY : FIELD.upperY,
+        phase === 'lower' ? .46 : .55, 1.90, STEP);
+      limitRail(railX, FIELD.railX); limitRail(railZ, FIELD.railZ);
+      const ax = clamp((railX.v - oldVx) / STEP, -2.5, 2.5);
+      const ay = clamp((railY.v - oldVy) / STEP, -2.5, 2.5);
+      const az = clamp((railZ.v - oldVz) / STEP, -2.5, 2.5);
+      const wire = FIELD.ceilingY - railY.p;
+      swing(swayX, ax, wire); swing(swayZ, az, wire);
+      headX = railX.p + swayX.p; headZ = railZ.p + swayZ.p;
+      jaw = toward(jaw, phase === 'closing' || phase === 'raise' || phase === 'carry' ? .139 : FIELD.maxOpen,
+        (phase === 'opening' ? 1.44 : 1.09) * STEP);
+      if (held) liftGrip(ax, ay, az);
+      const age = ticks - phaseTick;
+      if (phase === 'lower' && railY.p === moveY) enter('closing');
+      else if (phase === 'closing' && age >= 45) {
+        const p = candidate;
+        if (p?.state === 'deck' && Math.abs(railY.p - (p.y + p.halfY + .023)) < .009 && gripProbe(p).contact <= 1) {
+          held = p; p.state = 'held'; p.support = null; p.slip = 0; p.touchedBy = operation; p.releaseKind = null; p.edge = null;
+          offsetX = p.x - headX; offsetZ = p.z - headZ; yawAtGrip = p.yaw;
+          publish('gripped', { key: p.key, x: p.x, y: p.y, z: p.z, eccentricity: gripProbe(p).contact });
+        } else publish('empty-grip');
+        candidate = null;
+        enter('raise');
+      } else if (phase === 'raise' && railY.p === FIELD.upperY) enter(held ? 'carry' : 'return');
+      else if (phase === 'carry' && !held) enter('return');
+      else if (phase === 'carry' && railX.p === FIELD.outletX && railZ.p === FIELD.outletZ &&
+        Math.abs(swayX.p) + Math.abs(swayZ.p) < .004 &&
+        Math.abs(swayX.v) + Math.abs(swayZ.v) < .020) enter('opening');
+      else if (phase === 'opening') {
+        if (held && jaw >= .365) releases(held, 'jaw-open');
+        if (age >= 57) enter('return');
+      } else if (phase === 'return' && railX.p === 0 && railZ.p === 0 && railY.p === FIELD.upperY &&
+        Math.abs(swayX.p) + Math.abs(swayZ.p) < .004 && !pieces.some(p => p.state === 'air' || p.state === 'chute')) {
+        aimX = aimZ = 0; enter('idle'); operation = null;
+      }
+      for (const p of pieces) {
+        if (p.state === 'air') moveAir(p);
+        else if (p.state === 'chute') moveChute(p);
+        else if (p.state === 'deck') moveDeck(p);
+      }
+    }
+    function aim({ session: visit, x, z } = {}) {
+      if (visit !== session || !open) return reject('inactive-visit');
+      if (phase !== 'idle') return reject('busy');
+      if (!finite(x) || !finite(z)) return reject('invalid-position');
+      aimX = clamp(x, -FIELD.railX, FIELD.railX); aimZ = clamp(z, -FIELD.railZ, FIELD.railZ);
+      return { ok: true, x: aimX, z: aimZ };
+    }
+    function nudge({ session: visit, dx, dz } = {}) {
+      return aim({ session: visit, x: aimX + dx, z: aimZ + dz });
+    }
+    function settled() {
+      return railX.p === aimX && railZ.p === aimZ && Math.abs(swayX.p) + Math.abs(swayZ.p) < .004 &&
+        Math.abs(swayX.v) + Math.abs(swayZ.v) < .026;
+    }
+    function start({ session: visit, activation } = {}) {
+      if (visit !== session || !open) return reject('inactive-visit');
+      if (!validId(activation)) return reject('invalid-activation');
+      if (attempts.has(activation)) return reject('already-started');
+      if (phase !== 'idle') return reject('busy');
+      if (!settled()) return reject('aim-moving');
+      attempts.add(activation); operation = activation;
+      candidate = pick(); moveY = candidate ? candidate.y + candidate.halfY + .023 : FIELD.minimumY;
+      publish('accepted', { x: railX.p, z: railZ.p }); enter('lower');
+      return { ok: true, tick: ticks };
+    }
+    function tick(seconds) {
+      if (!open || !finite(seconds) || seconds <= 0) return 0;
+      credit += Math.min(seconds, MAX_DELTA);
+      let count = 0;
+      while (credit + 1e-12 >= STEP) {
+        credit = Math.max(0, credit - STEP);
+        ticks++; count++;
+        advance();
+      }
+      return count;
+    }
+    function inspect() {
+      return {
+        version: 1, session, open, tick: ticks, phase, phaseTick, activation: operation,
+        field: { ...FIELD }, aim: { x: aimX, z: aimZ, settled: settled() },
+        mechanism: { x: railX.p, z: railZ.p, headX, headY: railY.p, headZ, jaw,
+          wireLength: Math.hypot(railY.p - FIELD.ceilingY, swayX.p, swayZ.p), winch: FIELD.ceilingY - railY.p,
+          speedX: railX.v, speedY: railY.v, speedZ: railZ.v },
+        pieces: pieces.map(p => ({ ...p })), practiceCollected: collected.size,
+      };
+    }
+    function drain() { return events.splice(0); }
+    function close(visit) {
+      if (visit !== session || !open) return false;
+      open = false; events.length = 0; return true;
+    }
+    return Object.freeze({ aim, nudge, start, tick, inspect, drain, close });
+  }
+  return Object.freeze({ create, STEP, geometry: FIELD, models, layout });
+});
+
+/* Perspective mesh renderer for the no-stakes crane. Draw-only: all moving positions
+ * are from the physics snapshot. Self-contained Canvas 2D, including the glass/metal. */
+(function (root, factory) {
+  const api = factory();
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.__JUN_CRANE_VIEW = api;
+})(typeof globalThis === 'object' ? globalThis : this, function () {
+  'use strict';
+  const PI2 = Math.PI * 2;
+  const add = (a, b) => [a[0]+b[0], a[1]+b[1], a[2]+b[2]];
+  const difference = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]];
+  const dot = (a, b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+  const cross = (a, b) => [a[1]*b[2]-a[2]*b[1], a[2]*b[0]-a[0]*b[2], a[0]*b[1]-a[1]*b[0]];
+  const unit = v => { const l = Math.hypot(...v) || 1; return [v[0]/l, v[1]/l, v[2]/l]; };
+  const scale = (v, n) => [v[0]*n,v[1]*n,v[2]*n];
+  const light = unit([-.65,.92,.57]);
+  const fillLight = unit([.53,.2,-.82]);
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const parse = h => [1,3,5].map(i => parseInt(h.slice(i,i+2),16));
+  const mix = (a,b,k) => a.map((v,i) => v+(b[i]-v)*k);
+  const rgb = (c,k=1) => `rgb(${c.map(v=>clamp(Math.round(v*k),0,255)).join(',')})`;
+  const M = Object.freeze(Object.fromEntries(Object.entries({
+    steel:'#83979a', machined:'#bac3bc', black:'#31383a', brass:'#b79a6e', lower:'#494342',
+    wire:'#1d2225', carpet:'#635c56', carpetLow:'#423e3a', back:'#555350', ashen:'#403e3c',
+    pad:'#323d42', rose:'#bc806f', cream:'#f0ded0', lens:'#695434', line:'#e9d5ae',
+    pupil:'#252120', mouth:'#433a37', honey:'#d3a067',
+  }).map(([k,c])=>[k,parse(c)])));
+  const EYE = [2.50,1.90,3.65], TARGET = [0,.51,.01];
+  const FWD = unit(difference(TARGET,EYE)), RIGHT = unit(cross(FWD,[0,1,0])), UP = cross(RIGHT,FWD);
+  function camera(width,height) {
+    function perspective(v) {
+      const d = difference(v,EYE), depth = dot(d,FWD);
+      return [dot(d,RIGHT)/depth, -dot(d,UP)/depth, depth];
+    }
+    const projected = [];
+    for (const x of [-.925,.925]) for (const y of [-.245,1.442]) for (const z of [-.705,.705]) projected.push(perspective([x,y,z]));
+    const minX=Math.min(...projected.map(p=>p[0])),maxX=Math.max(...projected.map(p=>p[0]));
+    const minY=Math.min(...projected.map(p=>p[1])),maxY=Math.max(...projected.map(p=>p[1]));
+    const pad = Math.min(width,height)*.024, k = Math.min((width-pad*2)/(maxX-minX),(height-pad*2)/(maxY-minY));
+    return point => { const q = perspective(point); return [width/2 + k*(q[0]-(minX+maxX)/2),height/2 + k*(q[1]-(minY+maxY)/2),q[2]]; };
+  }
+  function sphere(stacks, sectors) {
+    const vertices = [], panels = [];
+    for (let ring=0;ring<=stacks;ring++) {
+      const r = Math.PI*ring/stacks;
+      for (let n=0;n<sectors;n++) {
+        const a=PI2*n/sectors;
+        vertices.push([Math.sin(r)*Math.cos(a),Math.cos(r),Math.sin(r)*Math.sin(a)]);
+      }
+    }
+    for (let r=0;r<stacks;r++) for (let i=0;i<sectors;i++) {
+      const j=(i+1)%sectors;
+      panels.push(r===0 ? [i,sectors+j,sectors+i] : r===stacks-1 ? [r*sectors+i,r*sectors+j,(r+1)*sectors+i] :
+        [r*sectors+i,r*sectors+j,(r+1)*sectors+j,(r+1)*sectors+i]);
+    }
+    return {vertices,panels};
+  }
+  const LARGE=sphere(9,15), SMALL=sphere(6,10);
+  const FACES=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]];
+  function scene(project) {
+    const faces=[], lines=[];
+    let layer=0;
+    function face(points, palette, plain=false, hint) {
+      const normal = unit(cross(difference(points[1],points[0]),difference(points[2],points[0])));
+      const dir = difference(EYE,points[0]);
+      if (!plain && dot(normal,dir)<=0) return;
+      const lighting = plain ? 1 : .60 + Math.max(0,dot(normal,light))*.40 + Math.max(0,dot(normal,fillLight))*.10;
+      const projected=points.map(project);
+      const depth=hint??projected.reduce((a,p)=>a+p[2],0)/projected.length;
+      faces.push({ points:projected, depth, layer, color: typeof palette === 'string' ? palette : rgb(palette,lighting) });
+    }
+    function box(x,y,z,dx,dy,dz,palette, angle=0) {
+      const c=Math.cos(angle),s=Math.sin(angle),a=dx/2,b=dy/2,d=dz/2;
+      const v=[[-a,-b,-d],[a,-b,-d],[a,b,-d],[-a,b,-d],[-a,-b,d],[a,-b,d],[a,b,d],[-a,b,d]]
+        .map(([i,j,k])=>[x+i*c-k*s,y+j,z+i*s+k*c]);
+      for(const f of FACES) face(f.map(i=>v[i]),palette);
+    }
+    function blob(centre,radii,palette,yaw=0,tiny=false) {
+      const {vertices,panels}=tiny?SMALL:LARGE, c=Math.cos(yaw),s=Math.sin(yaw);
+      const v=vertices.map(([x,y,z])=>add(centre,[x*radii[0]*c-z*radii[2]*s,y*radii[1],x*radii[0]*s+z*radii[2]*c]));
+      for(const f of panels) face(f.map(i=>v[i]),palette);
+    }
+    function rod(a,b,diameter,palette,segments=7) {
+      const delta=unit(difference(b,a));
+      const u=unit(cross(delta,Math.abs(delta[1])>.90?[1,0,0]:[0,1,0]));
+      const v=cross(delta,u), dist=diameter/2, near=[],far=[];
+      for (let i=0;i<segments;i++) {
+        const t=PI2*i/segments,d=add(scale(u,Math.cos(t)*dist),scale(v,Math.sin(t)*dist));
+        near.push(add(a,d));far.push(add(b,d));
+      }
+      face(near.slice().reverse(),palette); face(far,palette);
+      for(let i=0;i<segments;i++) {
+        const j=(i+1)%segments;face([near[i],near[j],far[j],far[i]],palette);
+      }
+    }
+    function line(a,b,color,width=1) {
+      const from=project(a),to=project(b);
+      lines.push({ points:[from,to],depth:(from[2]+to[2])/2,layer,color,width });
+    }
+    function plane(x0,x1,z0,z1,y,color) { face([[x0,y,z1],[x1,y,z1],[x1,y,z0],[x0,y,z0]],color,true); }
+    return {faces,lines,face,box,blob,rod,line,plane,setLayer(n){layer=n;}};
+  }
+  function addCabinet(g, f) {
+    const wall=.058, hy=.635, xx=f.halfX, zz=f.halfZ;
+    const u=f.outletX-f.outletHalfX, v=f.outletX+f.outletHalfX;
+    const b=f.outletZ-f.outletHalfZ, a=f.outletZ+f.outletHalfZ;
+    g.setLayer(-7);
+    g.box(0,.495,-zz-.028,2*xx+.11,1.57,wall,M.back);
+    g.box(-xx-.02,.646,0,.041,1.278,2*zz,M.ashen);
+    g.setLayer(-5);
+    g.box(0,-.141,0,2*xx+.12,.228,2*zz+.105,M.lower);
+    for (const x of [-.53,0,.53]) {
+      g.box(x,.67,-zz+.012,.009,1.25,.010,M.ashen);
+      g.box(x+.012,.67,-zz+.014,.005,1.22,.006,M.steel);
+    }
+    // Separate floor geometry forms a real opening; no fake shadow painted over a flat floor.
+    g.box((u-xx)/2,-.023,0,u+xx,.046,2*zz,M.carpet);
+    g.box((v+xx)/2,-.023,0,xx-v,.046,2*zz,M.carpet);
+    g.box((u+v)/2,-.023,(b-zz)/2,v-u,.046,b+zz,M.carpet);
+    g.box((u+v)/2,-.023,(a+zz)/2,v-u,.046,zz-a,M.carpet);
+    g.box((u+v)/2,-.031,(b+a)/2,v-u,.009,a-b,M.wire);
+    for (const x of [u,v]) g.box(x,-.005,(a+b)/2,.013,.015,a-b+.018,M.machined);
+    for (const z of [b,a]) g.box((u+v)/2,-.005,z,v-u+.019,.015,.013,M.machined);
+    g.setLayer(-4);
+    for (let iz=0;iz<19;iz++) for(let ix=0;ix<28;ix++) {
+      const x=-xx+.02+ix*.060 + (iz%2)*.009, z=-zz+.03+iz*.067;
+      if(x>=u-.013&&x<=v+.013&&z>=b-.013&&z<=a+.013) continue;
+      const shade=(ix*23+iz*7)%31;
+      g.line([x,.0005,z],[x+.008+shade*.00015,.0005,z-.004],
+        shade%4===0?'#ac9b8124':'#2f2b2942',.30);
+    }
+    g.setLayer(3);
+    g.box(0,-.197,zz+.057,1.70,.132,.083,M.black);
+    g.box(0,-.126,zz+.076,1.68,.020,.047,M.brass);
+    for (const x of [-xx-.035,xx+.035]) {
+      for (const z of [-zz-.035,zz+.035]) {
+        g.setLayer(z>0?3:-4);
+        g.box(x,.65,z,.051,1.50,.050,M.black);
+        g.box(x+.012,.65,z+.023,.014,1.45,.009,M.brass);
+      }
+      g.setLayer(x>0?3:-4);
+      for (const y of [1.365, -.064]) g.box(x,y,0,.052,.067,2*zz+.11,M.black);
+      g.setLayer(x>0?0:-4);
+      g.rod([x>0?xx-.062:-xx+.062,1.309,-zz],[x>0?xx-.062:-xx+.062,1.309,zz],.019,M.steel);
+      g.box(x,.550,-zz+.013,.025,.70,.013,x>0?M.steel:M.brass);
+    }
+    g.setLayer(3);
+    g.box(0,1.392,zz+.032,2*xx+.10,.112,.085,M.black);
+    g.box(0,1.352,zz+.069,2*xx+.064,.015,.012,M.brass);
+    g.setLayer(-4);
+    g.box(0,1.344,-zz-.034,2*xx+.09,.099,.055,M.black);
+    g.box(0,hy,-zz+.029,1.60,.022,.022,M.brass);
+    g.box(0,1.314,-zz+.075,1.49,.025,.060,M.cream);
+    for (const x of [-.66,.66]) g.box(x,.79,-zz+.031,.013,.92,.017,M.cream);
+    g.box(0,.705,-zz+.038,.403,.192,.013,M.back);
+    g.box(0,.705,-zz+.048,.412,.196,.006,M.brass);
+    g.box(0,.705,-zz+.055,.396,.178,.022,M.black);
+    g.rod([-.121,.678,-zz+.070],[-.041,.752,-zz+.070],.011,M.brass);
+    g.rod([-.041,.752,-zz+.071],[.027,.688,-zz+.071],.011,M.brass);
+    g.rod([.027,.688,-zz+.072],[.104,.729,-zz+.072],.011,M.brass);
+    for (const x of [-.745,.745]) for (const y of [.137,1.186]) {
+      g.blob([x,y,-zz+.024],[.012,.012,.007],M.steel,0,true);
+    }
+    g.setLayer(3);
+    g.box(.48,-.190,zz+.108,.346,.052,.007,M.pad);
+    g.box(-.52,-.188,zz+.105,.310,.070,.008,M.wire);
+    g.box(-.52,-.145,zz+.108,.364,.018,.009,M.steel);
+  }
+  function addPrize(g,p) {
+    if(p.state==='received') return;
+    const mat=parse(p.fabric), dark=mix(mat,M.pupil,.20), pale=mix(mat,M.cream,.61);
+    const xx=p.halfX, yy=p.halfY, zz=p.halfZ, yaw=p.yaw, c=Math.cos(yaw),s=Math.sin(yaw);
+    const point=(x,y,z)=>[p.x+x*xx*c-z*zz*s,p.y+y*yy,p.z+x*xx*s+z*zz*c];
+    const lobe=(x,y,z,a,b,d,color,small=false)=>g.blob(point(x,y,z),[a*xx,b*yy,d*zz],color,yaw,small);
+    if(p.model==='case') {
+      g.box(p.x,p.y,p.z,xx*1.91,yy*1.76,zz*1.93,mat,yaw);
+      const edge=point(0,.24,.968); g.box(...edge,xx*1.9,yy*.12,zz*.047,pale,yaw);
+      const tab=point(.61,.14,.99); g.box(...tab,xx*.18,yy*.27,zz*.076,M.brass,yaw);
+    } else if(p.model==='seal') {
+      lobe(0,-.04,-.11,.79,.88,.83,mat);
+      lobe(.51,-.03,-.54,.46,.21,.39,dark,true); lobe(-.48,-.04,-.58,.46,.22,.34,dark,true);
+      lobe(.04,.08,.51,.58,.63,.51,mat);
+      lobe(0,-.11,.83,.38,.31,.29,pale,true);
+      for(const x of [-.225,.225]) lobe(x,.16,.925,.080,.093,.095,M.pupil,true);
+      lobe(0,.008,1.048,.13,.11,.081,dark,true);
+    } else {
+      const rabbit=p.model==='rabbit';
+      lobe(0,-.29,0,.61,.62,.78,mat); lobe(0,-.31,.59,.43,.45,.25,pale,true);
+      for(const x of [-1,1]) {
+        lobe(x*.67,-.30,.03,.29,.45,.38,dark,true);
+        lobe(x*.34,-.68,.44,.31,.30,.44,mat,true);
+        lobe(x*.34,-.75,.72,.19,.18,.13,pale,true);
+      }
+      lobe(0,.27,.025,rabbit?.58:.70,rabbit?.45:.55,.68,mat);
+      for(const x of [-1,1]) {
+        lobe(x*(rabbit?.30:.56),rabbit?.73:.68,-.03,rabbit?.17:.245,rabbit?.30:.27,.24,dark,true);
+        lobe(x*(rabbit?.30:.58),rabbit?.74:.70,.145,rabbit?.095:.151,rabbit?.22:.16,.082,rabbit?M.rose:pale,true);
+        lobe(x*.254,.31,.654,.082,.090,.10,M.pupil,true);
+        lobe(x*.253-.023,.34,.726,.025,.031,.021,M.cream,true);
+      }
+      lobe(0,.105,.655,.31,.23,.25,pale,true);
+      lobe(0,.172,.858,.122,.078,.108,M.mouth,true);
+    }
+  }
+  function addMotor(g,m,f) {
+    const {x,z,headX:hx,headY:hy,headZ:hz,jaw}=m;
+    g.box(0,f.ceilingY+.011,z,2*(f.halfX-.045),.043,.054,M.steel);
+    g.box(0,f.ceilingY+.034,z,2*(f.halfX-.053),.017,.026,M.machined);
+    g.box(x,f.ceilingY+.016,z,.137,.068,.116,M.black);
+    g.box(x,f.ceilingY+.051,z,.113,.033,.078,M.steel);
+    g.rod([x,f.ceilingY-.018,z],[hx,hy+.061,hz],.009,M.wire,6);
+    g.rod([x-.002,f.ceilingY-.02,z+.006],[hx-.002,hy+.052,hz+.006],.0027,M.machined,4);
+    g.rod([hx,hy+.005,hz],[hx,hy+.065,hz],.088,M.steel,12);
+    g.rod([hx,hy-.013,hz],[hx,hy+.006,hz],.111,M.machined,12);
+    const spread=(jaw-.139)/(.52-.139);
+    for(let n=0;n<3;n++) {
+      const a=n*PI2/3+.2;
+      const p=(r,y)=>[hx+Math.cos(a)*r,hy+y,hz+Math.sin(a)*r];
+      const root=p(.037,-.013), bend=p(.081+.073*spread,-.064), knee=p(.082+.097*spread,-.111), tip=p(.053+.113*spread,-.139);
+      g.rod(root,bend,.020,M.machined);g.rod(bend,knee,.019,M.steel);g.rod(knee,tip,.017,M.machined);
+      g.blob(bend,[.013,.013,.013],M.brass,0,true);
+      g.blob(tip,[.016,.012,.013],M.pad,0,true);
+    }
+  }
+  function drawRows(ctx,rows) {
+    const ordered=rows.slice().sort((a,b)=>a.layer-b.layer||b.depth-a.depth);
+    ctx.lineJoin='round';ctx.lineCap='round';
+    for(const p of ordered) {
+      ctx.beginPath();ctx.moveTo(p.points[0][0],p.points[0][1]);
+      for(let i=1;i<p.points.length;i++) ctx.lineTo(p.points[i][0],p.points[i][1]);
+      if(p.width) {ctx.strokeStyle=p.color;ctx.lineWidth=p.width;ctx.stroke();}
+      else {ctx.closePath();ctx.fillStyle=p.color;ctx.fill();}
+    }
+  }
+  function paintBackground(ctx,width,height) {
+    const bg=ctx.createLinearGradient(0,0,width,height);
+    bg.addColorStop(0,'#56473d');bg.addColorStop(.5,'#292c30');bg.addColorStop(1,'#201f21');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,width,height);
+  }
+  function addShadow(g,p,f) {
+    const r=p.halfX*(1+Math.max(0,p.y-p.halfY)*.37),d=p.halfZ;
+    const dim=Math.max(.045,.17-(p.y-p.halfY)*.16);
+    if(Math.abs(p.x-f.outletX)<=f.outletHalfX+r&&Math.abs(p.z-f.outletZ)<=f.outletHalfZ+d) return;
+    g.setLayer(-2);
+    g.face(Array.from({length:16},(_,i)=>[p.x+Math.cos(i*PI2/16)*r,.001,p.z+Math.sin(i*PI2/16)*d]),`rgba(22,18,17,${dim})`,true);
+    g.setLayer(0);
+  }
+  function nativeSurface(ctx,w,h) {
+    if (typeof OffscreenCanvas==='function') return new OffscreenCanvas(w,h);
+    const canvas=ctx.canvas?.ownerDocument?.createElement('canvas');
+    if(canvas) {canvas.width=w;canvas.height=h;}
+    return canvas;
+  }
+  function createRenderer({surfaceFactory=nativeSurface}={}) {
+    let fixed=null, floor=null;
+    function draw(ctx,s,{width=ctx.canvas?.width,height=ctx.canvas?.height,reduced=false}={}) {
+      if (!s?.field || !Number.isFinite(width) || !Number.isFinite(height) || width<=0 || height<=0) return false;
+      const project=camera(width,height), dynamic=scene(project),f=s.field;
+      const ratio=Math.min(1.6,Math.max(1,(ctx.canvas?.width||width)/width));
+      const key=[width,height,ratio,f.halfX,f.halfZ,f.outletX,f.outletZ,f.outletHalfX,f.outletHalfZ].join('/');
+      function raster(previous,rows,background=false) {
+        const surface=previous||surfaceFactory(ctx,Math.ceil(width*ratio),Math.ceil(height*ratio));
+        if(!surface) return null;
+        const cache=surface.getContext('2d');
+        if(!cache) return null;
+        cache.setTransform(ratio,0,0,ratio,0,0);cache.clearRect(0,0,width+1,height+1);
+        if(background) paintBackground(cache,width,height);
+        drawRows(cache,rows);
+        return surface;
+      }
+      if(fixed?.key!==key) {
+        const mesh=scene(project);
+        addCabinet(mesh,f);
+        const rows=mesh.faces.concat(mesh.lines);
+        const back=rows.filter(p=>p.layer<0), front=rows.filter(p=>p.layer>=0);
+        fixed={key,back,front,frontImage:raster(null,front)};floor=null;
+      }
+      const nearLanding=s.pieces.some(p=>p.state==='air' && p.y < p.halfY+.28);
+      const useCache=!!fixed.frontImage&&!nearLanding;
+      if(useCache) {
+        // Keep stationary poses exact; rebuild only on a real deck position/material change.
+        const stationary=s.pieces.filter(p=>p.state==='deck');
+        const deckKey=JSON.stringify(stationary.map(p=>[p.key,p.x,p.y,p.z,p.yaw,p.model,p.halfX,p.halfY,p.halfZ,p.fabric]));
+        if(floor?.key!==deckKey) {
+          const base=scene(project);
+          for(const p of stationary) {addShadow(base,p,f);addPrize(base,p);}
+          const image=raster(floor?.image,fixed.back.concat(base.faces,base.lines),true);
+          floor={key:deckKey,image};
+        }
+      }
+      const cached=useCache&&!!floor.image;
+      if(cached) ctx.drawImage(floor.image,0,0,width,height);
+      else paintBackground(ctx,width,height);
+      for(const p of s.pieces) {
+        if(p.state==='received'||p.state==='chute'||(cached&&p.state==='deck')) continue;
+        addShadow(dynamic,p,f);
+        addPrize(dynamic,p);
+      }
+      if(s.phase==='idle') {
+        dynamic.setLayer(-1);
+        for(let i=0;i<18;i++) if(i%3!==2) {
+          const a=i*PI2/18,b=(i+1)*PI2/18,r=.100;
+          dynamic.line([s.aim.x+Math.cos(a)*r,.010,s.aim.z+Math.sin(a)*r],[s.aim.x+Math.cos(b)*r,.010,s.aim.z+Math.sin(b)*r],
+            s.aim.settled?'#dec18c':'#aebbc1',1.45);
+        }
+      }
+      dynamic.setLayer(0);addMotor(dynamic,s.mechanism,f);
+      const rows=dynamic.faces.concat(dynamic.lines);
+      if(cached) {drawRows(ctx,rows);ctx.drawImage(fixed.frontImage,0,0,width,height);}
+      else drawRows(ctx,fixed.back.concat(rows,fixed.front));
+    // Subtle reflection on the actual front glass plane, no moving bloom or gameplay dependency.
+    const glass=[[-f.halfX,.07,f.halfZ+.006],[f.halfX,.07,f.halfZ+.006],[f.halfX,1.31,f.halfZ+.006],[-f.halfX,1.31,f.halfZ+.006]].map(project);
+    ctx.save();ctx.beginPath();ctx.moveTo(...glass[0].slice(0,2));for(const p of glass.slice(1)) ctx.lineTo(p[0],p[1]);ctx.closePath();ctx.clip();
+    const refl=ctx.createLinearGradient(width*.17,height*.11,width*.61,height*.86);
+    refl.addColorStop(0,'#e2f4ff33');refl.addColorStop(.30,'#d2f0ff19');refl.addColorStop(.32,'#d2f0ff00');
+    if(!reduced) {refl.addColorStop(.71,'#b2d3e700');refl.addColorStop(.725,'#b2d3e711');refl.addColorStop(.753,'#b2d3e700');}
+    ctx.fillStyle=refl;ctx.fillRect(0,0,width,height);ctx.restore();
+      return true;
+    }
+    function reset(){fixed=floor=null;}
+    return Object.freeze({draw,reset});
+  }
+  const direct=createRenderer();
+  return Object.freeze({draw:direct.draw,createRenderer,project:camera});
+});
+
+/* Game-center practice panel. Its only state authority is the local crane visit.
+ * The host supplies frames and a back callback; no global game, wallet, RNG, or save is read. */
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else root.__JUN_CRANE_PRACTICE = api;
+})(typeof globalThis === 'object' ? globalThis : this, function (root) {
+  'use strict';
+  let nextVisit = 0;
+  const mounted = new WeakSet();
+  const labels = Object.freeze({
+    lower:'爪を降ろしています。',closing:'爪を閉じています。',raise:'巻き上げています。',
+    carry:'取り出し口の上まで運んでいます。',opening:'爪を開いています。',return:'クレーンが戻っています。',
+  });
+  const instructions='前後左右で狙い、爪を降ろします。';
+  function ready() {
+    return typeof root.__JUN_CRANE_PHYSICS?.create==='function' && typeof root.__JUN_CRANE_VIEW?.createRenderer==='function';
+  }
+  function mount(host,{onBack,quiet=false}={}) {
+    if(!host||!host.ownerDocument||!ready()||mounted.has(host)||typeof onBack!=='function') return null;
+    const doc=host.ownerDocument,win=doc.defaultView||root;
+    host.innerHTML=`
+      <section class="crane-practice" aria-labelledby="cranePreviewTitle">
+        <header class="crane-practice-head">
+          <div><h2 id="cranePreviewTitle">港町クレーン</h2><p>メダルとセーブに影響しません。</p></div>
+          <span class="crane-practice-badge">無料試遊</span>
+        </header>
+        <canvas id="cranePreviewCanvas" class="crane-practice-canvas" tabindex="0"
+          role="group" aria-label="3Dクレーン盤面。矢印で前後左右、スペースで爪を降ろす。"></canvas>
+        <div class="crane-practice-info">
+          <div id="cranePreviewStatus" role="status" aria-live="polite" aria-atomic="true">${instructions}</div>
+          <div id="cranePreviewCount" class="crane-practice-count">景品 0</div>
+        </div>
+        <div id="cranePreviewControls" class="crane-practice-controls" role="group" aria-label="クレーン操作">
+          <button type="button" data-x="-1" data-z="0">← 左</button>
+          <button type="button" data-x="1" data-z="0">右 →</button>
+          <button type="button" data-x="0" data-z="-1">↑ 奥</button>
+          <button type="button" data-x="0" data-z="1">手前 ↓</button>
+          <button type="button" id="cranePreviewDrop">爪を降ろす</button>
+          <button type="button" id="cranePreviewBack">戻る</button>
+        </div>
+        <p class="crane-practice-help">爪を合わせる位置で、持ち上がり方が変わります。キーボード：矢印・Space、Shift＋矢印で微調整。</p>
+      </section>`;
+    const canvas=host.querySelector('#cranePreviewCanvas');
+    let ctx;
+    try {ctx=canvas?.getContext('2d');} catch (_) {}
+    if(!ctx) {host.replaceChildren();return null;}
+    const renderer=root.__JUN_CRANE_VIEW.createRenderer();
+    const session='crane-practice-'+(++nextVisit),sim=root.__JUN_CRANE_PHYSICS.create({session});
+    const status=host.querySelector('#cranePreviewStatus'),count=host.querySelector('#cranePreviewCount');
+    const drop=host.querySelector('#cranePreviewDrop'),back=host.querySelector('#cranePreviewBack');
+    const buttons=Array.from(host.querySelectorAll('#cranePreviewControls [data-x][data-z]'));
+    const motion=win.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let disposed=false,inProgress=false,aiming=false,dirty=true,width=0,height=0,ratio=1,last=null,seenPhase=null;
+    let serial=0,resultAtReturn='';
+    const unlisten=[];
+    const listen=(target,type,fn)=>{
+      if(!target?.addEventListener) return;
+      target.addEventListener(type,fn);
+      unlisten.push(()=>target.removeEventListener(type,fn));
+    };
+    function say(value){if(status.textContent!==value)status.textContent=value;}
+    function move(dx,dz,fine=false){
+      if(disposed) return;
+      const distance=fine?.015:.045;
+      const ok=sim.nudge({session,dx:dx*distance,dz:dz*distance});
+      if(ok.ok){aiming=true;dirty=true;say('照準を移動しています。停止後に爪を降ろせます。');}
+    }
+    function lower(){
+      if(disposed) return;
+      const result=sim.start({session,activation:'attempt-'+(serial+1)});
+      if(result.ok){
+        serial++;resultAtReturn='';aiming=false;inProgress=true;dirty=true;
+        check();
+      } else if(result.reason==='aim-moving') say('照準が止まってから、もう一度押してください。');
+    }
+    function check(){
+      for(const e of sim.drain()){
+        if(e.type==='empty-grip') {resultAtReturn='景品をつかめませんでした。';say(resultAtReturn);}
+        if(e.type==='slipped') {resultAtReturn='景品が途中で滑り落ちました。';say(resultAtReturn);}
+        if(e.type==='released') resultAtReturn='景品は投入口に入りませんでした。';
+        if(e.type==='outlet-edge') say('景品が投入口を通過しました。');
+        if(e.type==='practice-receipt') {resultAtReturn='景品を1個受け取りました。';say(resultAtReturn);}
+      }
+      const state=sim.inspect();
+      inProgress=state.phase!=='idle';
+      if(state.phase!==seenPhase){
+        seenPhase=state.phase;
+        if(!inProgress) say(resultAtReturn||instructions);
+        else if(state.phase!=='return'||!resultAtReturn) say(labels[state.phase]||'爪が動いています。');
+        for(const el of buttons.concat(drop)) el.setAttribute('aria-disabled',String(inProgress));
+      }
+      if(!inProgress&&aiming&&state.aim.settled){aiming=false;say('狙いが止まりました。爪を降ろせます。');}
+      const total='景品 '+state.practiceCollected;
+      if(count.textContent!==total) count.textContent=total;
+      return state;
+    }
+    function paint(state){
+      const rect=canvas.getBoundingClientRect();
+      if(!rect.width||!rect.height) return;
+      const dpr=Math.min(2,win.devicePixelRatio||1);
+      if(width!==rect.width||height!==rect.height||ratio!==dpr){
+        width=rect.width;height=rect.height;ratio=dpr;
+        canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+      }
+      ctx.setTransform(ratio,0,0,ratio,0,0);
+      const locallyQuiet=typeof quiet==='function'?quiet():quiet;
+      renderer.draw(ctx,state,{width,height,reduced:!!(motion?.matches||locallyQuiet)});
+    }
+    function frame(now){
+      if(disposed||doc.hidden||!Number.isFinite(now)) {last=null;return;}
+      if(!dirty&&!inProgress&&!aiming) {last=null;return;}
+      const dt=last===null?0:Math.max(0,(now-last)/1000);
+      last=now;dirty=false;
+      sim.tick(dt);paint(check());
+      if(!inProgress&&!aiming) last=null;
+    }
+    const leave=()=>{if(!disposed) onBack();};
+    for(const button of buttons) listen(button,'click',()=>move(Number(button.dataset.x),Number(button.dataset.z)));
+    listen(drop,'click',lower);listen(back,'click',leave);
+    listen(host,'keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||disposed) return;
+      const arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+      if(arrow) {e.preventDefault();move(arrow[0],arrow[1],e.shiftKey);}
+      else if(e.key===' '&&e.target===canvas&&!e.repeat){e.preventDefault();lower();}
+    });
+    const invalidate=()=>{dirty=true;};
+    listen(doc,'visibilitychange',()=>{last=null;dirty=true;});
+    listen(win,'resize',invalidate);listen(motion,'change',invalidate);
+    const ro=typeof win.ResizeObserver==='function'?new win.ResizeObserver(invalidate):null;
+    ro?.observe(canvas);
+    mounted.add(host);
+    canvas.focus({preventScroll:true});
+    return Object.freeze({
+      frame,
+      dispose(){
+        if(disposed) return;
+        disposed=true;last=null;
+        ro?.disconnect();
+        for(const unbind of unlisten.splice(0)) unbind();
+        sim.close(session);renderer.reset();mounted.delete(host);
+        host.replaceChildren();
+      },
+    });
+  }
+  return Object.freeze({ready,mount});
+});
+
+
 /* =========================================================
    JUNCHAN GAME CENTER — medal pusher / smart ball / rhythm
    + provisional crane & air hockey. Canvas 2.5D, 60fps physics.
@@ -36642,8 +37529,10 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     /* ================= shell ================= */
     let bodyEl = null, refreshFn = null;
     const trialApi = window.__JUN_SHIOGANE_TRIAL;
+    const craneTrialApi = window.__JUN_CRANE_PRACTICE;
     const hasTrial = trialApi?.ready() === true, trialTab = 'shiogane-trial';
-    let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0, trialOpener = null;
+    const hasCraneTrial = craneTrialApi?.ready() === true;
+    let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0, trialOpener = null, trialEpoch = 0;
     const TABS = [
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
       ['peak', '噴火峰'], ['crane', '🧸 クレーン'], ['air', '🏒 ホッケー']
@@ -36669,8 +37558,10 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button>' : ''}
           <button type="button" class="mg-btn" id="gcSmartTrial" aria-controls="shioganeTrialHost"
             style="display:none;color:#ffedc6;background:#155446;border:1px solid #e8b675;min-height:48px;padding:5px 3px;font-size:13px">瀬戸の鈴 ・ 無料30球</button>
+          ${hasCraneTrial ? '<button type="button" class="mg-btn dark" id="gcCranePhysicsPractice" aria-controls="cranePreviewHost" aria-label="港町クレーン（無料試遊）" style="display:none;min-height:48px;padding:5px 3px;font-size:13px;line-height:1.18"><span style="display:block;white-space:nowrap">港町クレーン</span><span style="display:block;white-space:nowrap">無料試遊</span></button>' : ''}
         </div>
         <div id="shioganeTrialHost" hidden></div>
+        ${hasCraneTrial ? '<div id="cranePreviewHost" hidden></div>' : ''}
         <div data-shiogane-legacy class="mg-card" style="padding:6px 10px;">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;overflow-wrap:anywhere;font-size:12px;font-weight:900;">
             <span id="gcMedals" style="color:var(--ui-gold-strong);"></span>
@@ -36701,6 +37592,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       }));
       on('#gcShioganeTrial', () => openTrial('tower'));
       on('#gcSmartTrial', () => openTrial('bell'));
+      on('#gcCranePhysicsPractice', () => openTrial('crane'));
       on('#gcBuy', () => {
         if (tab === trialTab) return;
         const cur = core.getSave();
@@ -36756,22 +37648,27 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         });
       }
     }
-    function setTrialSurface(active) {
-      bodyEl.closest('#rpgSubView')?.classList.toggle('shiogane-trial-active', active);
+    function setTrialSurface(active, crane = false) {
+      const surface = bodyEl.closest('#rpgSubView');
+      surface?.classList.toggle('shiogane-trial-active', active && !crane);
+      surface?.classList.toggle('crane-practice-active', active && crane);
       bodyEl.querySelectorAll('[data-shiogane-legacy]').forEach(el => {
         el.hidden = active;
         el.inert = active;
       });
       const towerButton = bodyEl.querySelector('#gcShioganeTrial');
       if (towerButton) towerButton.hidden = active;
-      bodyEl.querySelector('#shioganeTrialHost').hidden = !active;
+      bodyEl.querySelector('#shioganeTrialHost').hidden = !active || crane;
+      const craneHost = bodyEl.querySelector('#cranePreviewHost');
+      if (craneHost) craneHost.hidden = !active || !crane;
     }
     function finishTrial(restore = true) {
+      ++trialEpoch;
       const running = trialView;
       trialView = null;
       running?.dispose();
       if (!restore || tab !== trialTab) {
-        if (tab === trialTab) bodyEl.closest('#rpgSubView')?.classList.remove('shiogane-trial-active');
+        if (tab === trialTab) bodyEl.closest('#rpgSubView')?.classList.remove('shiogane-trial-active', 'crane-practice-active');
         return;
       }
       tab = priorTrialTab;
@@ -36783,8 +37680,10 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       trialOpener = null;
     }
     function openTrial(cabinet) {
-      const bell = cabinet === 'bell';
-      if (closed || tab === trialTab || (bell ? tab !== 'smart' : !hasTrial || !trialApi.ready())) return;
+      const bell = cabinet === 'bell', crane = cabinet === 'crane';
+      if (closed || tab === trialTab) return;
+      if (bell ? tab !== 'smart' : crane ? tab !== 'crane' || !hasCraneTrial || !craneTrialApi.ready()
+        : !hasTrial || !trialApi.ready()) return;
       // Legacy rounds finish on their own tab. The trial cannot pause one
       // mid-result or make its ordinary payout look like a trial action.
       const inProgress = [
@@ -36795,7 +37694,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         rpg.showToast?.(inProgress+'のプレイを終えてから、試遊台を開けます。');
         return;
       }
-      trialOpener = bodyEl.querySelector(bell ? '#gcSmartTrial' : '#gcShioganeTrial');
+      trialOpener = bodyEl.querySelector(bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
       priorTrialTab = tab;
       priorTrialScroll = bodyEl.scrollTop;
       messages[tab] = msg;
@@ -36803,29 +37702,38 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const guide = document.querySelector('.soft-guide[data-guide="center"]');
       if (guide) guide.open = false;
       tab = trialTab;
-      setTrialSurface(true);
+      setTrialSurface(true, crane);
       bodyEl.scrollTop = 0;
+      const epoch = ++trialEpoch;
+      const onBack = () => { if (epoch === trialEpoch) finishTrial(); };
+      let view = null;
       try {
         if (bell) {
-          trialView = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet, sfx:core.sfx });
+          view = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx:core.sfx });
+        } else if (crane) {
+          view = craneTrialApi.mount(bodyEl.querySelector('#cranePreviewHost'), { onBack, quiet: reduceEffects });
         } else {
-          trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet,
+          view = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet,
             recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
         }
       } catch (_) {}
+      if (epoch !== trialEpoch) { view?.dispose(); return; }
+      trialView = view;
       if (!trialView) {
         finishTrial();
         rpg.showToast?.('試遊台を開けませんでした。');
       }
     }
     function mountControls() {
-      const smart = tab === 'smart';
+      const smart = tab === 'smart', crane = tab === 'crane' && hasCraneTrial;
       bodyEl.querySelector('#gcSmartTrial').style.display = smart ? 'block' : 'none';
-      bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart;
+      const craneEntry = bodyEl.querySelector('#gcCranePhysicsPractice');
+      if (craneEntry) craneEntry.style.display = crane ? 'block' : 'none';
+      bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart && !crane;
       const tower = bodyEl.querySelector('#gcShioganeTrial');
       if (tower) {
-        tower.style.fontSize = smart ? '13px' : '';
-        tower.style.padding = smart ? '5px 3px' : '';
+        tower.style.fontSize = smart || crane ? '13px' : '';
+        tower.style.padding = smart || crane ? '5px 3px' : '';
       }
       const label = TABS.find(([id]) => id === tab)[1];
       bodyEl.querySelectorAll('.gcTabBtn').forEach(b => {

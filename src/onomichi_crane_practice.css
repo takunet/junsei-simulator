@@ -1,0 +1,32 @@
+/* Local only. Do not copy the Shiogane full-game layout to the independent crane. */
+#cranePreviewHost[hidden] { display:none !important; }
+#cranePreviewHost { width:100%; min-width:0; align-self:center; }
+.crane-practice {
+  --crane-gold:#e6c798;
+  --crane-muted:#c8c0b4;
+  max-width:580px; width:100%; min-width:0; margin-inline:auto;
+  padding:6px 3px 12px; color:#f5f0e9;
+}
+.crane-practice-head {display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:7px;}
+.crane-practice-head h2 {font-size:clamp(21px,6vw,28px);font-weight:780;line-height:1.15;margin:0;color:#fff6e8;}
+.crane-practice-head p {font-size:12px;color:var(--crane-muted);margin:3px 0 0;}
+.crane-practice-badge {color:var(--crane-gold);padding:4px 7px;border:1px solid #806e59;border-radius:7px;font-size:12px;white-space:nowrap;}
+.crane-practice-canvas {display:block;width:100%;aspect-ratio:1.15;border:1px solid #816a50;border-radius:11px;background:#29292e;}
+.crane-practice-info {display:flex;justify-content:space-between;align-items:flex-start;gap:7px;padding:7px 0;min-height:52px;font-size:14px;line-height:1.35;}
+.crane-practice-count {color:var(--crane-gold);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.crane-practice-controls {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
+.crane-practice-controls button {
+  appearance:none;min-height:46px;padding:6px 2px;border:1px solid #8c7d6c;border-radius:8px;
+  background:#32363a;color:#fff7ec;font:inherit;font-size:14px;touch-action:manipulation;
+}
+.crane-practice-controls button:focus-visible,.crane-practice-canvas:focus-visible {outline:2px solid #f8dcaa;outline-offset:2px;}
+.crane-practice-controls button:active {background:#5e5145;}
+#cranePreviewDrop {grid-column:1/span 3;background:#764534;border-color:#d1b083;font-weight:750;min-height:48px;}
+.crane-practice-controls button[aria-disabled="true"] {opacity:.55;}
+.crane-practice-help {margin:8px 0 0;color:var(--crane-muted);font-size:12px;line-height:1.55;}
+@media (max-height:580px) and (max-width:420px) {
+  .crane-practice {padding:3px 2px 7px;}
+  .crane-practice-canvas {aspect-ratio:1.26;}
+  .crane-practice-info {min-height:46px;}
+  .crane-practice-help {display:none;}
+}
