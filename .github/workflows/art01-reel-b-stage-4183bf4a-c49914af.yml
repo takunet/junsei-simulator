@@ -1,0 +1,81 @@
+name: Build isolated slot reel B candidate
+on:
+  push:
+    branches: [codex/art01-reel-b-stage-4183bf4a-c49914af]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 4183bf4a1a6d1fb03bbdcdc9d3dfdbccad6ceff3
+      BASE_TREE: a670c2a084415096e1780b7a26914f56cdd29a89
+      OUTPUT_REF: refs/heads/codex/art-01-reel-b-4183bf4a-c49914af
+      SOURCE_TREE: 97c22d4a5fcc8ee21d25b7e1bd263847b5729dc4
+      OUTPUT_TREE: c49914af4858cf72f39708ef1122c09cce5e51a2
+      BUNDLE: eb665d920f7698d58ca4c006df3d9934f6e20216
+      BUNDLE_SHA256: 4129389dd52dffc52aa15336c2faf0acd649199edcc71d7bc9b8a23a6ca39341
+      WORKFLOW_FILE: .github/workflows/art01-reel-b-stage-4183bf4a-c49914af.yml
+      PATCH_FILE: docs/art01-reel-b-stage-4183bf4a-c49914af.patch
+      SOURCES: src/game_gambling.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the exact base and source patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/art01-reel-b-stage-4183bf4a-c49914af"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "bcdf79d9e96f2760560e034d6f481cf0bb0b8425f89a44ffc2da4468b336cd40  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/slot-reel-b-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Validate both offline builds
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node --check src/game_gambling.js
+          test "$(git hash-object src/game_gambling.js)" = "1a28f0728eabce5cf9afff32bf7978a9b78e2b8c"
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22708725"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Publish only three verified files to the isolated PR branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/slot-reel-b-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Give slot drums curved metal rims and match film sampling to shutter speed' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "SLOT_REEL_B_OUTPUT_SHA=$commit" "SLOT_REEL_B_OUTPUT_TREE=$tree"
