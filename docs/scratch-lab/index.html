@@ -1,0 +1,76 @@
+<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾道港の銀はがし｜独立試遊</title>
+<style>
+*{box-sizing:border-box}body{background:#082c33;color:ivory;margin:0;font:16px system-ui}main{max-width:450px;margin:4vh auto;padding:16px}header,footer{display:flex;justify-content:space-between;align-items:center;gap:8px}article{border-radius:14px;background:repeating-radial-gradient(circle at 50% 130%,transparent 0 10px,#a9763412 11px 12px),#fff1cc;color:#10393e;padding:12px;margin:18px 0;text-align:center;box-shadow:0 8px 30px #00191f}h1{font:900 28px serif;margin:8px}small{letter-spacing:2px}canvas{width:100%;touch-action:none;display:block}button{padding:12px;border:0;border-radius:9px;background:#ffd88c;color:#14363a;font:bold 15px system-ui;min-height:48px;flex:1}button:disabled{opacity:.45}p{min-height:44px;font-weight:bold}details{margin-top:18px;line-height:1.8}summary{cursor:pointer}#take{background:#c1ebdf}
+</style>
+<main><header>独立試遊・仮想残高<strong id="cash"></strong></header>
+<article><small>ONOMICHI • 港町くじ</small><h1>尾道港の銀はがし</h1>
+<svg viewBox="0 0 320 65" aria-hidden="true"><circle cx="230" cy="26" r="23" fill="#eb7547"/><path fill="#47918a" d="M0 36Q55 -5 114 27T213 37L320 11V60H0Z"/><path fill="#15474c" d="M0 40L58 21 99 47H320V65H0Z"/><path fill="#fff4d5" d="M140 45h64l-12 9h-44zM156 43V33h31v10zM166 31v-9h5v9zM73 51h59v1H73zM108 57h58v1h-58z"/></svg>
+同じ絵柄が3つで当たり
+<canvas width="640" height="420" aria-label="銀色の6か所を指で削るか、すべて削るを選択"></canvas>
+<p id="status" role="status"></p></article>
+<footer><button id="buy">購入 200円</button><button id="take">すべて削る</button></footer>
+<details><summary>試作の当せん表・遊び方</summary>灯台 100万円 × 1本<br>渡船 1万円 × 99本<br>橙 1千円 × 900本<br>猫 200円 × 5,000本<br>はずれ 24,000本<br>毎回3万通りから独立抽選。1枚の平均払戻は約130円。初期資金は試遊専用の1万円。ゲーム本編とは連動しません。1タブ内で再読み込みに対応します。</details></main>
+<script>
+const $=id=>document.getElementById(id), c=document.querySelector('canvas'), g=c.getContext('2d');
+const key='onomichi.scratch.lab.v1', symbols=['錨','猫','橙','船','灯','波'], values=[0,200,1000,10000,1000000];
+function pick(n){
+  const limit=2**32-2**32%n;
+  let x;
+  do{x=crypto.getRandomValues(new Uint32Array(1))[0]}while(x>=limit);
+  return x%n;
+}
+function issue(n){
+  const win=n<1?4:n<100?3:n<1000?2:n<6000?1:0;
+  const cards=win?[win,win,win,0,5,win%4+1]:[0,1,2,3,4,5];
+  for(let i=5;i;i--){const j=pick(i+1);[cards[i],cards[j]]=[cards[j],cards[i]]}
+  return {cards,win,bits:Array(6).fill(0),paid:false};
+}
+let state=JSON.parse(sessionStorage.getItem(key)||'null')||{balance:10000,ticket:null};
+function update(next){
+  const t=next.ticket;
+  if(t&&!t.paid&&t.bits.every(x=>x===65535)){
+    next.balance+=values[t.win];t.paid=true;
+  }
+  sessionStorage.setItem(key,JSON.stringify(next));
+  state=next;draw();
+}
+function draw(){
+  const t=state.ticket,active=t&&!t.paid;
+  $('cash').textContent=state.balance.toLocaleString('ja-JP')+' 円';
+  $('buy').disabled=!!active||state.balance<200;
+  $('take').disabled=!active;
+  $('status').textContent=!t?'1枚購入してスタート':active?'指で銀色の部分を削ろう':(t.win?symbols[t.win]+'  '+values[t.win].toLocaleString()+'円 受取済み':'はずれ')+(state.balance<200?'・試遊終了':'');
+  g.clearRect(0,0,640,420);
+  for(let i=0;i<6;i++){
+    const x=20+i%3*210,y=20+Math.floor(i/3)*200;
+    g.fillStyle='#15474c';g.fillRect(x,y,180,180);
+    g.fillStyle='#fff2be';g.font='bold 84px serif';g.textAlign='center';
+    g.fillText(t?symbols[t.cards[i]]:'',x+90,y+118);
+    const foil=g.createLinearGradient(x,y,x+180,y+130);
+    ['#82939a','#fafafa','#9aaab1','#dce3e7','#828d98'].forEach((v,j)=>foil.addColorStop(j/4,v));
+    g.fillStyle=foil;
+    for(let j=0;j<16;j++)if(!t||!(t.bits[i]&(1<<j)))g.fillRect(x+j%4*45,y+Math.floor(j/4)*45,45,45);
+  }
+}
+function scratch(e){
+  if(!c.hasPointerCapture(e.pointerId)||!state.ticket||state.ticket.paid)return;
+  const r=c.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*420/r.height;
+  const next=structuredClone(state);
+  let changed=false;
+  next.ticket.bits.forEach((mask,i)=>{
+    for(let j=0;j<16;j++){
+      const dx=x-(42.5+i%3*210+j%4*45),dy=y-(42.5+Math.floor(i/3)*200+Math.floor(j/4)*45);
+      if(Math.hypot(dx,dy)<66)mask|=1<<j;
+    }
+    if(mask!==next.ticket.bits[i])changed=true;
+    next.ticket.bits[i]=mask;
+  });
+  if(changed)update(next);
+}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);scratch(e)};
+c.onpointermove=scratch;
+$('buy').onclick=()=>{if(state.balance>=200&&(!state.ticket||state.ticket.paid))update({balance:state.balance-200,ticket:issue(pick(30000))})};
+$('take').onclick=()=>{if(!state.ticket||state.ticket.paid)return;const next=structuredClone(state);next.ticket.bits.fill(65535);update(next)};
+draw();
+</script></html>
