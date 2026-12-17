@@ -2789,7 +2789,7 @@
       core.sfx.setBgm('none');
       document.getElementById('rpgShell').classList.remove('hidden');
       if (window.__JUN_GAMBLE && window.__JUN_GAMBLE.openParlorHall) {
-        window.__JUN_GAMBLE.openParlorHall('pachi');
+        window.__JUN_GAMBLE.openParlorHall('pachi', window.__JUN_PACHI_MACHINE?.no);
       }
     });
     const pDaipanBtn = document.getElementById('pachiDaipanBtn');
