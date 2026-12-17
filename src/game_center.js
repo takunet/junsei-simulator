@@ -2133,7 +2133,9 @@
         #bellCabinet .bell-hud b{font:700 22px/1.26 Georgia,serif;color:#ffedb3}
         #bellCabinet .bell-stage{position:relative;display:grid;place-items:center;background:#0d2a24;
           border-block:2px solid #68331e}
-        #bellBoard{display:block;width:min(100%, max(212px, calc(90dvh - 276px)));height:auto;aspect-ratio:9/10}
+        /* Reserve the header, controls and room padding before fitting the 9:10 glass. */
+        #bellBoard{--bell-trim:330px;display:block;height:auto;aspect-ratio:9/10;
+          width:min(100%,max(212px,calc(90dvh - var(--bell-trim) - env(safe-area-inset-bottom,0px))))}
         #bellCard{position:absolute;width:min(91%,310px);box-sizing:border-box;display:grid;gap:10px;
           padding:16px 18px;border:2px solid #ae763b;border-radius:16px;box-shadow:0 12px 22px #1c120d70;
           background:linear-gradient(120deg,#fff6df,#fce7ba);text-align:center}
@@ -2159,6 +2161,7 @@
         #bellCabinet .bell-actions button:disabled{background:#dac6a9;color:#69533d;cursor:default}
         #bellCabinet .bell-note{font-size:11px;text-align:center;color:#593a22}
         @media(max-height:680px),(max-width:350px){
+          #bellBoard{--bell-trim:294px}
           #bellCabinet .bell-panel{padding:5px 9px 8px;gap:4px}
           #bellCabinet .bell-top{padding:3px 9px}
           #bellCabinet .bell-hud{font-size:11px;margin:0 4px 2px;padding:2px 0}
@@ -2170,6 +2173,7 @@
           #bellCard strong{font-size:19px}
           #bellStatus{font-size:11px}
         }
+        @media(max-height:600px) and (max-width:380px){#bellBoard{--bell-trim:276px}}
         </style>
         <div class="bell-top">
           <div class="bell-mark"><small>ONOMICHI • SMART BALL</small>瀬戸の<i>鈴</i></div>
