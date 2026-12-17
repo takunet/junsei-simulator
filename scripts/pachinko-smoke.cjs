@@ -96,7 +96,23 @@ const { chromium } = require('playwright');
       }
       sfx.init();
     });
-    await page.waitForFunction(() => Object.keys(window.fixture.sfx.samples).length === 5);
+    // Every startup SE bundled offline must decode, and the expected bank is exact.
+    // Music is lazily decoded and does not belong in the startup sample cache.
+    const expectedSamples = ['S100', 'S57', 'S61', 'S76', 'clink2', 'smart-pocket-bell'];
+    const bundledSamples = await page.evaluate(() => Object.keys(window.fixture.sfx.bundled)
+      .filter(name => !name.startsWith('M')).sort());
+    assert.deepEqual(bundledSamples, expectedSamples, 'exact offline startup SE bank');
+    await page.waitForFunction(names => names.every(name => window.fixture.sfx.samples[name] instanceof AudioBuffer),
+      expectedSamples);
+    const decoded = await page.evaluate(() => Object.keys(window.fixture.sfx.samples).sort().map(name => {
+      const sample = window.fixture.sfx.samples[name];
+      return { name, frames: sample.length, channels: sample.numberOfChannels, duration: sample.duration };
+    }));
+    assert.deepEqual(decoded.map(sample => sample.name), expectedSamples, 'exact decoded startup SE bank');
+    assert.ok(decoded.every(sample => sample.frames > 0 && sample.channels > 0 && sample.duration > 0),
+      'every bundled SE must decode to a non-empty AudioBuffer');
+    const bell = decoded.find(sample => sample.name === 'smart-pocket-bell');
+    assert.ok(bell.channels === 1 && bell.duration >= .30 && bell.duration <= .37, 'expected short mono Smart Ball bell');
     console.log('PACHINKO_OK');
   } finally {
     await browser.close();
