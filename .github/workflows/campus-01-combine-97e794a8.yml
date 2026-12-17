@@ -1,0 +1,36 @@
+name: CAMPUS-01 isolated combination with Smart Ball
+on:
+  push:
+    branches: ['codex/campus-01-combine-55b6e9fa-97e794a8']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "55b6e9fad3c5854a216666749c5a83aafa3e21a0"
+          git apply --check .campus-01-97e794a8.patch
+          git apply .campus-01-97e794a8.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_bicycle.js)" = "6b3f4133883e4e33fc6ae4f56b9b85b6c4d0cc55"
+          test "$(git hash-object src/onomichi_campus.js)" = "ecc5f88a3e412ae3bbd17a371d6ebf042467fbd5"
+          test "$(git hash-object scripts/onomichi-campus-entry.cjs)" = "5587566fc7a8d98b8d22ee3cbd2f0096996cf477"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "97e794a865bc15f1b80a52e6792912fca2f8670e"
+          echo 'aa7b0e880037ce73f1d25888668d5ef892e4f5930c5fcc36ac5422633a748f3f  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_campus.js src/onomichi_bicycle.js scripts/onomichi-campus-entry.cjs index.html junsei-simulator.html
+          git commit -m 'build(campus): stage verified commute and Smart Ball twins'
+          git push origin HEAD:refs/heads/codex/campus-01-combine-55b6e9fa-97e794a8
