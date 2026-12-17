@@ -1,0 +1,38 @@
+name: LIFE ramen isolated generated twins
+on:
+  push:
+    branches: ['codex/ramen-stage-14c0c1db-2b05f631-r2']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "14c0c1db7e490e6ccc522b49c55865c0dac24774"
+          git apply --check .ramen-stage-2b05f631.patch
+          git apply .ramen-stage-2b05f631.patch
+          git diff --check
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object src/build.js)" = "8836ca12e9171ef0d4837f514b7f6ddfef252463"
+          test "$(git hash-object src/rpg_hub.js)" = "28b69a764307fb0262db8bca9bead804400d5896"
+          test "$(git hash-object src/onomichi_ramen_shop.js)" = "55dfb65fc5575fdde2c11cd8a838ac906b7ee977"
+          test "$(git hash-object scripts/onomichi-ramen-shop.cjs)" = "b47c80e950933089bc4c2ea1bca1dcf1eef9430f"
+          test "$(git hash-object index.html)" = "2b05f6318b80897be2135dd486b285004b37b9ff"
+          test "$(git hash-object junsei-simulator.html)" = "2b05f6318b80897be2135dd486b285004b37b9ff"
+          echo 'bcaa1085f1208f4c581dcd394b379e5de9a971759c495cd30dc89c2f098fe558  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/build.js src/rpg_hub.js src/onomichi_ramen_shop.js scripts/onomichi-ramen-shop.cjs index.html junsei-simulator.html
+          git commit -m 'build(life): stage verified ramen restaurant twins'
+          git push origin HEAD:refs/heads/codex/ramen-stage-14c0c1db-2b05f631-r2
