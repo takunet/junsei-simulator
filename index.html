@@ -28605,57 +28605,296 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
       const pockets = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
       const wheelColor = i => i === 0 ? '緑' : i % 2 ? '赤' : '黒';
-      let wheelIndex = 0, wheelBet = '赤';
+      let wheelIndex = null, wheelBet = '赤';
       let wheelLog = '赤・黒・奇数・偶数は2倍（0は対象外）。数字1点は36倍。倍率は元金込み。';
 
+      // Angular drag and two short bounces only animate the outcome already drawn.
+      // Angle zero is the seat-facing pocket. Clearing whole turns at rest keeps
+      // the next spin continuous even if the same number is drawn twice.
+      function wheelPose(from, to, t) {
+        const n = pockets.length, step = 2 * Math.PI / n;
+        const arc = 2 * Math.PI + ((from - to + n) % n) * step;
+        const remaining = arc * (1 - t) ** 2;
+        const flight = Math.max(0, 1 - t / .84);
+        const fall = Math.max(0, Math.min(1, (t - .54) / .30));
+        const drop = fall * fall * (3 - 2 * fall);
+        const settle = Math.max(0, (t - .84) / .16);
+        const bounce = (a, b) => {
+          const u = (t - a) / (b - a);
+          return Math.max(0, 4 * u * (1 - u));
+        };
+        return {
+          rotor: -to * step - remaining,
+          ball: -remaining + (4 * Math.PI + 2.3 + arc) * flight ** 2
+            + .31 * step * Math.sin(settle * 3 * Math.PI) * (1 - settle) ** 2,
+          radius: 389 - 119 * drop + 8 * bounce(.84, .93),
+          lift: 24 * (1 - drop) + 20 * bounce(.68, .84) + 9 * bounce(.84, .93) + 3 * bounce(.93, 1)
+        };
+      }
+
+      function makeWheelScene(canvas) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return () => {};
+        const tau = Math.PI * 2, step = tau / pockets.length;
+        const cx = 480, cy = 309, depth = 2350, tilt = .555;
+        // Project each height at the same table camera. A level circle is an
+        // ellipse whose centre moves towards the viewer as its radius grows.
+        function point(angle, r, h) {
+          const z = r * Math.cos(angle), k = 1 / (1 - z / depth);
+          return [cx - r * Math.sin(angle) * k, cy + (z * tilt - h) * k, k];
+        }
+        const back = document.createElement('canvas');
+        back.width = canvas.width;
+        back.height = canvas.height;
+        let c = back.getContext('2d');
+        if (!c) return () => {};
+        const gradient = (x, y, u, v, ...cols) => {
+          const g = c.createLinearGradient(x, y, u, v);
+          cols.forEach((col, i) => g.addColorStop(i / (cols.length - 1), col));
+          return g;
+        };
+        const oval = (x, y, w, h, color) => {
+          c.fillStyle = color;
+          c.beginPath();
+          c.ellipse(x, y, w, h, 0, 0, tau);
+          c.fill();
+        };
+        const ring = (r, h, color) => {
+          const k = 1 / (1 - (r / depth) ** 2);
+          oval(cx, cy + (tilt * r * r / depth - h) * k,
+            r * Math.sqrt(k), r * (tilt - h / depth) * k, color);
+        };
+        const cap = (x, y, r) => {
+          const g = c.createRadialGradient(x - r * .32, y - r * .57, 1, x, y, r);
+          ['#fff6d5', '#f4c475', '#5d2c12', '#edb562'].forEach((col, j) => g.addColorStop(j / 3, col));
+          oval(x, y, r, r, g);
+        };
+        const metal = (x, w) => gradient(x - w, 0, x + w, 0,
+          '#442411', '#c5823a', '#ffeab1', '#ab6126', '#613215', '#f7c477', '#fff7d3', '#9d5620', '#522c19');
+        const wood = gradient(30, 0, 930, 0,
+          '#160e0b', '#69271d', '#a65329', '#5f2417', '#36120d', '#803b21', '#45150d', '#170908');
+
+        // The room, rail, fixed track and chips are painted only on mounting.
+        c.fillStyle = gradient(0, 0, 0, 180, '#120e10', '#42211a', '#150c0b', '#06170e');
+        c.fillRect(0, 0, 960, 660);
+        for (let x = 0; x <= 960; x += 96) {
+          c.fillStyle = metal(x, 4);
+          c.fillRect(x - 4, 0, 8, 140);
+          const light = c.createRadialGradient(x + 48, 28, 2, x + 48, 28, 52);
+          light.addColorStop(0, '#ffdfa0');
+          light.addColorStop(.16, '#dc863c88');
+          light.addColorStop(1, '#b5551200');
+          oval(x + 48, 28, 52, 52, light);
+        }
+        c.fillStyle = metal(cx, 405);
+        c.fillRect(0, 60, 960, 5);
+        c.fillStyle = gradient(0, 65, 0, 114, '#512a18', '#180e0a', '#412013', '#07090a');
+        c.fillRect(0, 65, 960, 50);
+        c.fillStyle = metal(cx, 180);
+        c.fillRect(293, 0, 374, 66);
+        c.fillStyle = '#160f10';
+        c.fillRect(297, 0, 366, 62);
+        c.textAlign = 'center';
+        c.font = 'bold 25px Georgia, serif';
+        c.fillStyle = '#fce2a7';
+        c.fillText('B L A C K   R O S E', cx, 43);
+        for (const x of [329, 631]) {
+          c.save();
+          c.translate(x, 32);
+          c.rotate(Math.PI / 4);
+          c.strokeStyle = '#b6914d';
+          c.lineWidth = 2;
+          c.strokeRect(-9, -9, 18, 18);
+          c.fillRect(-4, -4, 8, 8);
+          c.restore();
+        }
+
+        const felt = c.createRadialGradient(410, 475, 195, 480, 380, 556);
+        felt.addColorStop(0, '#23825e');
+        felt.addColorStop(.7, '#0c4b38');
+        felt.addColorStop(1, '#061c1c');
+        c.fillStyle = felt;
+        c.fillRect(0, 114, 960, 546);
+        c.fillStyle = '#c0ffda19';
+        for (let i = 0; i < 9000; i++) {
+          const x = (i * 317) % 960;
+          if (x < 175 || x > 785) c.fillRect(x, 114 + (i * i * 7.13) % 546, 2, 1);
+        }
+        c.shadowBlur = 28;
+        c.shadowColor = '#000';
+        oval(cx, 373, 459, 281, '#040a09');
+        c.shadowBlur = 0;
+        const rail = metal(cx, 448);
+        ring(441, -20, '#120905');
+        ring(441, -15, rail);
+        ring(441, -9, wood);
+        ring(441, 17, '#2b120b');
+        ring(441, 21, rail);
+        ring(441, 26, '#481f11');
+        ring(439, 28, wood);
+        for (let i = 0; i < 14; i++) ring(436 - i * 1.45, 28, i % 2 ? '#22090328' : '#fff4c718');
+        ring(415, 28, rail);
+        ring(411, 26, '#381c0e');
+        ring(405, 20, '#100908');
+        ring(401, 18, gradient(65, 0, 895, 0, '#2a1009', '#7a3317', '#b56237', '#481c0d', '#1c0a05', '#69321a', '#221009'));
+        ring(380, 18, rail);
+        ring(377, 18, wood);
+        ring(358, 9, '#130907');
+        ring(353, 9, rail);
+        ring(350, 7, '#170d0d');
+        for (let i = 0; i < 12; i++) {
+          const [x, y, k] = point((i + .5) * tau / 12, 371, 11);
+          oval(x, y, 8 * k, 5 * k, '#250f05');
+          oval(x, y - 3, 7 * k, 5 * k, metal(x, 7));
+        }
+
+        function chips(x, y, count, ink, edge) {
+          oval(x + 5, y + 3, 52, 23, '#001405ad');
+          for (let i = 0; i < count; i++) {
+            const top = y - i * 9;
+            oval(x, top, 45, 20, '#160d0a');
+            oval(x, top - 2, 45, 20, edge);
+            oval(x, top - 8, 45, 20, ink);
+            for (let j = 0; j < 8; j++) {
+              const a = j * tau / 8 + i * .3;
+              const u = x + 40 * Math.sin(a), v = top + 18 * Math.cos(a);
+              oval(u, v - 8, 5, 2.4, '#fff4c9');
+              if (Math.cos(a) > 0) oval(u, v - 4, 4, 4, '#d4c3a1');
+            }
+          }
+          oval(x, y - count * 9, 32, 14, '#ebd7a8');
+          oval(x, y - count * 9, 29, 12, ink);
+          oval(x, y - count * 9, 12, 5, '#ddbb7a');
+        }
+        chips(69, 585, 7, '#b53736', '#681118');
+        chips(143, 616, 4, '#273248', '#111826');
+        chips(883, 573, 5, '#273248', '#111826');
+        chips(809, 605, 3, '#b53736', '#681118');
+        chips(900, 632, 1, '#1c766a', '#103d34');
+
+        function sector(angle, inner, outer, height, color) {
+          c.beginPath();
+          for (const sign of [-1, 1]) {
+            const a = angle + sign * step / 2;
+            const [x, y] = point(a, sign < 0 ? inner : outer, height);
+            const [u, v] = point(a, sign < 0 ? outer : inner, height);
+            c.lineTo(x, y);
+            c.lineTo(u, v);
+          }
+          c.closePath();
+          c.fillStyle = color;
+          c.fill();
+          c.strokeStyle = rail;
+          c.lineWidth = 2;
+          c.stroke();
+        }
+
+        // Turned wood catches the two fixed sources of light over the table.
+        function cone() {
+          ring(252, 4, rail);
+          ring(242, 10, '#2e1108');
+          ring(236, 14, wood);
+          ring(226, 15, rail);
+          ring(223, 15, gradient(264, 0, 696, 0, '#642313', '#b36437', '#742611', '#43170f', '#280d0e', '#661d12', '#b36029'));
+          for (let i = 0; i < 80; i++) ring(221 - i * 1.475, 16 + i * .407, i % 2 ? '#58120504' : '#ffc78202');
+          c.shadowColor = '#100301d6';
+          c.shadowBlur = 32;
+          c.shadowOffsetX = 21;
+          c.shadowOffsetY = 12;
+          ring(103, 50, rail);
+          c.shadowBlur = c.shadowOffsetX = c.shadowOffsetY = 0;
+          ring(94, 52, wood);
+          ring(76, 59, metal(cx, 76));
+          ring(60, 64, '#58250c');
+          ring(58, 71, metal(cx, 56));
+          ring(49, 76, '#3a1909');
+        }
+
+        cone();
+        c = ctx;
+        function hub(angle) {
+          c.fillStyle = metal(cx, 27);
+          c.fillRect(cx - 27, cy - 168, 54, 101);
+          for (const h of [79, 89, 143, 166]) ring(33, h, metal(cx, 33));
+          for (let i = 0; i < 4; i++) {
+            const [x, y, k] = point(angle + i * tau / 4, 87, 145);
+            c.beginPath();
+            c.moveTo(cx, cy - 145);
+            c.lineTo(x, y);
+            c.lineWidth = 11;
+            c.strokeStyle = '#652f14';
+            c.stroke();
+            c.lineWidth = 6;
+            c.strokeStyle = '#f0c984';
+            c.stroke();
+            cap(x, y, 13 * k);
+          }
+          cap(cx, cy - 176, 26);
+          oval(cx - 7, cy - 189, 10, 5, '#fff6d2');
+        }
+
+        function ivory(pose) {
+          const [x, y, k] = point(pose.ball, pose.radius, pose.lift + 16);
+          const r = 16 * k;
+          oval(x + 3, y + r, r, .41 * r, '#0b0004a8');
+          const pearl = c.createRadialGradient(x - r * .4, y - r * .45, 1, x, y, r);
+          pearl.addColorStop(0, '#fff');
+          pearl.addColorStop(.4, '#fffdf1');
+          pearl.addColorStop(.82, '#ddcba6');
+          pearl.addColorStop(1, '#83715c');
+          oval(x, y, r, r, pearl);
+        }
+
+        return (pose, showBall) => {
+          c.drawImage(back, 0, 0);
+          c.textAlign = 'center';
+          c.textBaseline = 'middle';
+          c.font = 'bold 31px Arial, sans-serif';
+          pockets.forEach((number, i) => {
+            const a = i * step + pose.rotor;
+            sector(a, 296, 347, 4, !i ? '#007057' : i % 2 ? '#ac1623' : '#101016');
+            sector(a, 246, 296, 4, !i ? '#084034' : i % 2 ? '#520c17' : '#09080c');
+            const [x, y, k] = point(a, 322, 4);
+            const tx = Math.cos(a) - 322 / depth, ty = tilt * Math.sin(a);
+            c.save();
+            c.translate(x, y);
+            c.rotate(Math.atan2(ty, tx));
+            c.scale(Math.min(k, k * k * Math.hypot(tx, ty)), k * .85);
+            c.fillStyle = '#fff8e9';
+            c.fillText(number, 0, 0);
+            c.restore();
+          });
+          const far = Math.cos(pose.ball) < 0;
+          if (showBall && far) ivory(pose);
+          hub(pose.rotor);
+          if (showBall && !far) ivory(pose);
+        };
+      }
+
       function mountWheel(table) {
+        // Keep all five rates on a single row even on the 320px portrait table.
+        // These nodes belong to this tab and are replaced on a game switch.
+        for (const section of [table.parentElement, body.querySelector('.casino-game-tabs')]) {
+          section.style.width = 'min(100%, 680px)';
+          section.style.marginInline = 'auto';
+        }
+        body.querySelector('.casino-rate-options').style.gridTemplateColumns = 'repeat(auto-fit, minmax(44px, 1fr))';
+        table.style.paddingBlock = '6px';
+        table.style.gap = '6px';
         const choices = ['赤', '黒', '奇数', '偶数', ...Array.from({ length: 37 }, (_, i) => String(i))];
         table.innerHTML = `
-          <div style="position:relative;width:min(100%,265px,36vh);align-self:center;margin:8px auto">
-            <canvas width="640" height="640" style="width:100%;display:block" aria-label="黒薔薇 シングルゼロ・ルーレット"></canvas>
-            <span style="position:absolute;top:-12px;left:50%;transform:translateX(-50%);color:#fff4ac;font-size:22px;text-shadow:0 2px 4px black">▼</span>
-          </div>
+          <canvas width="960" height="660" style="display:block;align-self:center;width:min(100%,625px,59vh);height:auto;border-radius:8px" role="img" aria-label="黒薔薇 シングルゼロ・ルーレット。手前の白い球が出目を示します。"></canvas>
           <div class="mg-row2">
-            <select id="wheelBet" aria-label="賭け先" style="min-width:0;background:#102e28;color:white;border:1px solid #b89b60;border-radius:7px;font-size:16px">
+            <select id="wheelBet" aria-label="賭け先" style="min-width:0;min-height:48px;background:#102e28;color:white;border:1px solid #b89b60;border-radius:7px;font-size:16px">
               ${choices.map((v,i) => `<option ${v === wheelBet ? 'selected' : ''} value="${v}">${v}　×${i < 4 ? 2 : 36}</option>`).join('')}
             </select>
-            <button id="wheelSpin" class="mg-btn gold">回す ¥${betYen.toLocaleString()}</button>
+            <button id="wheelSpin" class="mg-btn gold" style="min-height:48px">回す ¥${betYen.toLocaleString()}</button>
           </div>`;
         const log = body.querySelector('#casinoLog');
         log.textContent = wheelLog;
         const canvas = table.querySelector('canvas');
-        const ctx = canvas.getContext('2d');
-        const step = 2 * Math.PI / pockets.length;
-        ctx.translate(320, 320);
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        const rim = ctx.createRadialGradient(0, 0, 0, 0, 0, 320);
-        ['#edcf85','#714020','#22110a','#ab6536','#402416','#f7d692'].forEach((color,i) => rim.addColorStop(i / 5,color));
-        ctx.fillStyle = rim;
-        ctx.beginPath();
-        ctx.arc(0,0,319,0,Math.PI * 2);
-        ctx.fill();
-        ctx.font = 'bold 28px sans-serif';
-        pockets.forEach((number, i) => {
-          ctx.save();
-          ctx.rotate(i * step);
-          ctx.beginPath();
-          ctx.arc(0,0,300, -Math.PI/2-step/2, -Math.PI/2+step/2);
-          ctx.arc(0,0,208, -Math.PI/2+step/2, -Math.PI/2-step/2,true);
-          ctx.closePath();
-          ctx.fillStyle = !i ? '#08775a' : i % 2 ? '#ad2436' : '#11161e';
-          ctx.fill();
-          ctx.strokeStyle = '#e0b472';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-          ctx.fillStyle = 'white';
-          ctx.fillText(number,0,-268);
-          ctx.restore();
-        });
-        ctx.fillStyle = '#ffde96';
-        ctx.font = 'bold 42px serif';
-        ctx.fillText('黒薔薇',0,0);
-        canvas.style.transform = `rotate(${-wheelIndex * step}rad)`;
+        const draw = makeWheelScene(canvas);
+        draw(wheelPose(0, wheelIndex ?? 0, 1), wheelIndex !== null);
         const select = table.querySelector('select');
         select.onchange = () => { wheelBet = select.value; };
         const spin = table.querySelector('#wheelSpin');
@@ -28663,7 +28902,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           const save = core.getSave();
           if (spin.disabled || !spin.isConnected) return;
           if (save.walletYen < betYen) { log.textContent = '所持金が足りません。'; return; }
-          const start = canvas.style.transform;
+          const from = wheelIndex ?? 0;
           wheelIndex = Math.floor(Math.random() * pockets.length);
           const number = pockets[wheelIndex];
           const color = wheelColor(wheelIndex);
@@ -28685,17 +28924,27 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           controls.forEach(el => { el.disabled = true; });
           log.textContent = '回転中…';
           table.scrollIntoView({ block: 'center' });
-          const end = `rotate(${6 * Math.PI - wheelIndex * step}rad)`;
-          canvas.style.transform = end;
+          const stillHere = () => spin.isConnected && table.closest('#rpgSubView.open');
           const finish = () => {
-            if (!spin.isConnected) return;
+            if (!stillHere()) return;
+            draw(wheelPose(from, wheelIndex, 1), true);
             controls.forEach(el => { el.disabled = false; });
             log.textContent = wheelLog;
             if (win) core.sfx.cashCount?.();
             spin.focus({ preventScroll: true });
           };
           if (matchMedia('(prefers-reduced-motion: reduce)').matches || save.settings.flashLevel === 'mild') finish();
-          else canvas.animate([{ transform: start }, { transform: end }], { duration: 2300, easing: 'cubic-bezier(.13,.6,.27,1)' }).finished.then(finish, finish);
+          else {
+            const start = performance.now();
+            const tick = now => {
+              if (!stillHere()) return;
+              const t = Math.max(0, (now - start) / 2300);
+              if (t >= 1) return finish();
+              draw(wheelPose(from, wheelIndex, t), true);
+              requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+          }
           rpg.checkSpecialEndings();
         };
       }
