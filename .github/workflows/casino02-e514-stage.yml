@@ -1,0 +1,73 @@
+name: Build the isolated Black Rose balance change
+on:
+  push:
+    branches: [codex/casino-02-stage-e514c0e4]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: e514c0e4167dfee644fee227165b869842b45141
+      BASE_TREE: f625651c986af83f1165fff15f8d8337caf160f0
+      OUTPUT_REF: refs/heads/codex/casino-02-balance-reveal
+      OUTPUT_TREE: fb30def605a44fb05b608472c31343df0ac1c82c
+      SOURCE_OLD: 8363cf66ddb5515bd26d99bb713a23d686f3784b
+      SOURCE_NEW: d7b9f300e9d8b3a22700a51b27d2dda172cc8703
+      BUNDLE: d1ef41463f54d8623a3e1a38127b9cc67127a56a
+      BUNDLE_SHA256: 0c13b2fcf63d62a3a29b7f1fa9c717bac5b2eacce77ee0c39ca2798c09a967c7
+      WORKFLOW_FILE: .github/workflows/casino02-e514-stage.yml
+      PATCH_FILE: docs/casino02-e514-stage.patch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify isolated branch and immutable patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/casino-02-stage-e514c0e4"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$PATCH_FILE" "$WORKFLOW_FILE"|LC_ALL=C sort) <(git diff --name-only "$BASE" HEAD|LC_ALL=C sort)
+          echo "80bb8717cb55e7689419ad9f9239718e8ba1d17783b61b43533e50b711be1ad2  $PATCH_FILE" | sha256sum -c -
+          test "$(git hash-object src/game_gambling.js)" = "$SOURCE_OLD"
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          test "$(git diff --cached --name-only)" = src/game_gambling.js
+          test "$(git hash-object src/game_gambling.js)" = "$SOURCE_NEW"
+      - name: Rebuild and verify the two offline HTMLs
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Publish only the verified three-file candidate ref
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/black-rose-clean-output.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- src/game_gambling.js index.html junsei-simulator.html
+          diff -u <(printf '%s\n' index.html junsei-simulator.html src/game_gambling.js) <(git diff --cached --name-only "$BASE")
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Reveal the Black Rose balance with the ball outcome' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF"|cut -f1)" = "$commit"
+          printf '%s\n' "CASINO_OUTPUT_SHA=$commit" "CASINO_OUTPUT_TREE=$tree"

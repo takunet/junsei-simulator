@@ -1,0 +1,30 @@
+diff --git a/src/game_gambling.js b/src/game_gambling.js
+index 8363cf6..d7b9f30 100644
+--- a/src/game_gambling.js
++++ b/src/game_gambling.js
+@@ -4704,7 +4704,6 @@
+           rpg.addDiary('裏カジノ・ルーレット ' + wheelLog);
+           core.shiftPsyche(win ? 8 : -10, 8);
+           core.persist(true);
+-          refreshMeta();
+           const controls = body.querySelectorAll('.casino-game-tab,.casBetBtn,#wheelBet,#wheelSpin');
+           controls.forEach(el => { el.disabled = true; });
+           log.textContent = '回転中…';
+@@ -4713,6 +4712,7 @@
+           const finish = () => {
+             if (!stillHere()) return;
+             draw(wheelPose(from, wheelIndex, 1), true);
++            refreshMeta();
+             controls.forEach(el => { el.disabled = false; });
+             log.textContent = wheelLog;
+             if (win) core.sfx.cashCount?.();
+@@ -4720,6 +4720,9 @@
+           };
+           if (matchMedia('(prefers-reduced-motion: reduce)').matches || save.settings.flashLevel === 'mild') finish();
+           else {
++            // The bet is already saved. Reveal the balance with the ball, not before it.
++            const balance = table.closest('#rpgSubView.open')?.querySelector('#subViewMeta');
++            if (balance) balance.textContent = '結果待ち';
+             const start = performance.now();
+             const tick = now => {
+               if (!stillHere()) return;
