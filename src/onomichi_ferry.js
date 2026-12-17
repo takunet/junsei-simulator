@@ -1,8 +1,12 @@
-/* Free-life demonstration ferry. Original procedural geometry; no network, save,
- * fares or time progression. The optional shop uses the free-life wallet and save. */
+/* Free-life harbor routes. Original procedural geometry; no network or time progression.
+ * The paid harbor crossing and the optional shop use the free-life wallet and save. */
 (() => {
   'use strict';
   const SIDES = ['尾道','向島'], DIST = 22, ROUTE_MS = 8600;
+  const KENKICHI=Object.freeze(['尾道・土堂','向島・兼吉']);
+  const TOMIHAMA=Object.freeze(['尾道駅前','向島・富浜']);
+  const fare=s=>s.kenkichi?(s.carrying?110:100):0;
+  const ports=s=>s.kenkichi?KENKICHI:TOMIHAMA;
   const ss = x => x*x*(3-2*x);
   const cap = (x,a=0,b=1) => Math.max(a,Math.min(b,x));
   const lerp = (a,b,t) => a+(b-a)*t;
@@ -50,8 +54,31 @@
     }
     return reject('保存できなかったため、操作は取り消されました。');
   }
-  function createTrip(takeBike) {
-    let phase='pier', side=0, elapsed=0, observation=false, sequence=0;
+  async function settleCrossing(core,s,open) {
+    const amount=fare(s),old=core?.getSave();
+    if(!amount&&!old?.rpg?.kenkichiArrival)return {ok:true,amount};
+    if(core?.mode!=='free'||core.canReplaceSave?.()===false||!old?.rpg||
+      !Number.isSafeInteger(old.walletYen)||typeof core.persistHousingReplacement!=='function')
+      return {ok:false,reason:'今は運賃と到着先を保存できません。'};
+    if(old.walletYen<amount)return {ok:false,reason:'所持金が足りません。運賃は引かれていません。'};
+    const walletYen=old.walletYen-amount, rpg={...old.rpg};
+    if(s.dest)rpg.kenkichiArrival=s.kenkichi?'kenkichi':'tomihama';
+    else delete rpg.kenkichiArrival;
+    const next={...old,rpg,walletYen};
+    if(amount){
+      next.cashLedger=[...(Array.isArray(old.cashLedger)?old.cashLedger:[]),
+        {day:old.day,delta:-amount,balance:walletYen}].slice(-24);
+      rpg.diary=['DAY'+old.day+' '+ports(s)[s.side]+'から'+ports(s)[s.dest]+'へ渡った（−'+yen(amount)+'）。',
+        ...(Array.isArray(old.rpg.diary)?old.rpg.diary:[])].slice(0,42);
+    }
+    try{
+      if(await core.persistHousingReplacement(old,next,open))return {ok:true,amount,old,walletYen};
+    }catch(_){}
+    return {ok:false,reason:'保存できなかったため、運賃は引かれていません。'};
+  }
+  function createTrip(takeBike,arrival) {
+    let kenkichi=arrival==='kenkichi'||arrival==='tsuchido';
+    let phase='pier', side=(arrival==='kenkichi'||arrival==='tomihama')?1:0, elapsed=0, observation=false, sequence=0;
     let bike=null, braking=false, disposed=false, shopItem=null;
     function returnBike(){
       bike?.release();
@@ -67,7 +94,8 @@
     return Object.freeze({
       input(action) {
         if (disposed) return false;
-        if(action==='visitShop'&&canVisit({phase,side,observation}))phase='shop';
+        if(action==='otherPier'&&phase==='pier'&&!observation){kenkichi=!kenkichi;elapsed=0;}
+        else if(action==='visitShop'&&canVisit({phase,side,observation}))phase='shop';
         else if(phase==='shop'&&action==='leaveShop'){phase='pier';shopItem=null;}
         else if(phase==='shop'&&(action==='soda'||action==='tote'))shopItem=shopItem===action?null:action;
         else if (phase==='pier' && !observation && (action==='board'||action==='boardBike')) {
@@ -120,6 +148,7 @@
         phase='moored';
         return true;
       },
+      adoptSave(old,next){bike?.adoptSave?.(old,next);},
       dispose(){disposed=true;returnBike();},
       snapshot() {
         const dest=1-side, dir=side===0 ? 1 : -1;
@@ -127,7 +156,7 @@
         const speed=phase==='sailing' ? 4*progress*(1-progress) : 0;
         const m=bike?.motion;
         const along=phase==='riding'&&m?cap(m.z/COAST):0;
-        return {phase,side,dest,dir,progress,speed,sequence,observation,shopItem,z:dir*lerp(-DIST,DIST,position),
+        return {phase,side,dest,dir,progress,speed,sequence,observation,shopItem,kenkichi,z:dir*lerp(-DIST,DIST,position),
           carrying:!!bike,braking,coast:observation?1-along:along,
           spin:m?.spin||0,crank:m?.crank||0,velocity:m?.speed||0};
       }
@@ -223,7 +252,7 @@
     return out;
   }
   const hull=buildBoat();
-  function buildPier(side) {
+  function buildPier(side,kenkichi=false) {
     const out=[], d=side===0?-1:1, land=side===0?'#7f8580':'#747e6c';
     const put=(x,y,z,w,h,l,c)=>box(out,x,y,d*z,w,h,l,c);
     for(let i=-5;i<=5;i++) {
@@ -250,11 +279,22 @@
     for(const z of [20.5,22.7,24.65]){
       put(1.38,.52,z,.19,.14,.21,'#445b5b'); put(1.38,.66,z,.26,.039,.29,'#344949');
     }
+    if(kenkichi) {
+      // Wider piled apron and two ochre wheel guides distinguish the eastern pier.
+      put(-1.75,.35,25.60,5.45,.18,5.20,'#979282');
+      for(const x of [-3.68,.05]){
+        put(x,.533,25.25,.12,.036,4.25,'#ce9d51');
+        put(x,.52,23.55,.27,.58,.32,'#535d59');
+      }
+      put(-2.85,.48,27.48,.13,1.55,.13,'#546d68');
+      put(-2.85,1.39,27.4,1.40,.52,.10,'#a06a43');
+      put(-2.85,1.47,27.34,1.26,.35,.045,'#e1c9a0');
+    }
     for(const x of [1.10,4.7])for(const z of [25.53,27.05]){
       put(x,.51,z,.087,1.92,.087,'#547471');
       put(x,2.403,z,.13,.057,.13,'#678984');
     }
-    put(2.88,2.446,26.28,3.89,.106,1.96,side===0?'#41646c':'#4b675e');
+    put(2.88,2.446,26.28,3.89,.106,1.96,kenkichi?'#8c5836':side===0?'#41646c':'#4b675e');
     put(2.88,2.56,26.29,3.72,.043,1.87,'#899b8a');
     put(2.60,.58,27.03,2.63,.20,.405,'#766656');
     put(2.60,.88,27.19,2.6,.242,.068,'#7b6d58');
@@ -262,7 +302,7 @@
     for(let i=0;i<2;i++)put(4.45,1.57+i*.15,25.475,.514,.036,.022,'#566d68');
     // A pair of aids to navigation, visible above the roof of the waiting shelter.
     const lighthouse=side===0?-6.2:7.3;
-    put(lighthouse,.46,27.5,.43,2.74,.45,side===0?'#d1cbbc':'#9c433b');
+    put(lighthouse,.46,27.5,.43,2.74,.45,kenkichi?'#b89a55':side===0?'#d1cbbc':'#9c433b');
     put(lighthouse,3.2,27.5,.61,.21,.58,'#b0a188');
     put(lighthouse,3.42,27.5,.42,.29,.41,side===0?'#efe4a9':'#e4765e');
     put(lighthouse,3.70,27.5,.61,.13,.58,side===0?'#ded6bb':'#844d43');
@@ -277,7 +317,7 @@
     }
     return out;
   }
-  const pier=[buildPier(0),buildPier(1)];
+  const pier=[buildPier(0),buildPier(1)], kenkichiPier=[buildPier(0,true),buildPier(1,true)];
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
   const unit=a=>{const m=Math.hypot(...a)||1;return a.map(n=>n/m)};
@@ -838,7 +878,7 @@
     for(const idx of [0,1]){
       const shoreZ=idx===0?-DIST:DIST;
       const alpha=ss(cap((16-Math.abs(z-shoreZ))/6));
-      if(alpha>0)for(const [ps,col] of pier[idx])gather(ps,col,alpha);
+      if(alpha>0)for(const [ps,col] of (trip.kenkichi?kenkichiPier:pier)[idx])gather(ps,col,alpha);
     }
     for(const [ps,col] of hull)gather(ps.map(part),col);
     // Gangway is aligned only when stationary against a terminal.
@@ -866,19 +906,28 @@
     if(wet&&!opts.still)rain(c,w,h,t);
   }
   const ui=(s)=>{
-    const a=SIDES[s.side],b=SIDES[s.dest];
+    const p=ports(s),a=s.kenkichi?p[s.side]:SIDES[s.side],b=s.kenkichi?p[s.dest]:SIDES[s.dest];
     if(s.phase==='shop'){
       const info=GOODS[s.shopItem]||[SHOP,'海を向く木枠の窓と古い棚。気になる品物を近くで眺められます。'];
       return [...info,'ソーダの瓶','soda','帆布の手提げ','tote'];
     }
+    if(s.kenkichi&&!s.observation&&s.phase!=='riding'){
+      const charge=yen(fare(s)),ride=s.carrying?'海沿いを走る':'海峡の見晴らしまで歩く';
+      if(s.phase==='pier')return s.side?
+        [a+'の桟橋','土堂行きの有料便。富浜へ移動すると駅前行きの無料便も使えます。',s.carrying?ride:b+'行きに乗船',s.carrying?'ride':'board',s.carrying?b+'行きに乗船':ride,s.carrying?'board':'look']:
+        [a+'の桟橋','兼吉行き。片道・徒歩 ¥100 ／ 自転車込み ¥110。',b+'行きに乗船','board','海岸通りに戻る','back'];
+      if(s.phase==='aboard')return [s.carrying?'自転車を甲板に固定':'乗船済み',b+'行き。下船時に'+charge+'を払います。出航前の取消は無料です。','出航する','depart','乗船を取りやめる','cancel'];
+      if(s.phase==='sailing')return ['航行中',a+'を出航。'+b+'へ向かいます。','到着まで進める','skip','',null];
+      return [b+'に着岸',s.carrying?'自転車を押して渡り板を渡ります。':'足元の渡り板から下船できます。',charge+'を払って下船','land','',null];
+    }
     if(s.carrying){
       if(s.phase==='riding'){
-        const dest=s.observation?'富浜の桟橋':'海峡の見晴らし';
+        const dest=s.observation?p[1]+'の桟橋':'海峡の見晴らし';
         return [s.braking?'海沿いでひと休み':'向島の海沿い',s.braking?'「こぎ出す」で'+dest+'へ向かいます。':dest+'へ。好きな場所で停まって海を眺められます。',
           s.braking?'こぎ出す':'ブレーキで停まる',s.braking?'pedal':'brake',(s.observation?'桟橋':'見晴らし')+'まで進む','skip'];
       }
       if(s.phase==='pier')return s.observation?
-        ['海峡の見晴らし','自転車を停めました。窓辺に海が見えるよろず店もあります。','自転車で富浜へ戻る','ride','よろず店に入る','visitShop']:
+        ['海峡の見晴らし','自転車を停めました。窓辺に海が見えるよろず店もあります。',s.kenkichi?'自転車で兼吉へ戻る':'自転車で富浜へ戻る','ride','よろず店に入る','visitShop']:
         ['向島・富浜の桟橋','自転車と一緒に上陸しました。海沿いの道を走れます。','海沿いを走る','ride','尾道へ乗船','board'];
       if(s.phase==='aboard')return ['自転車を甲板に固定',b+'行き。出航前なら自転車と一緒に桟橋へ戻れます。','出航する','depart','乗船を取りやめる','cancel'];
       if(s.phase==='sailing')return ['航行中',a+'を出航しました。自転車は甲板のラックに固定しています。','到着まで進める','skip','',null];
@@ -891,19 +940,20 @@
     if(s.phase==='sailing')return ['航行中',a+'を出航しました。'+b+'側の桟橋へ向かいます。','到着まで進める','skip','',null];
     return [b+'側に着岸',b+'側の桟橋に着岸しました。足元の渡り板から下船できます。',b+'側の桟橋に降りる','land','',null];
   };
-  function mount(host,{slot,weather,weatherKey,timeLabel,weatherLabel,mild=false,onBack}={}) {
+  function mount(host,{slot,weather,weatherKey,timeLabel,weatherLabel,mild=false,fromTsuchido=false,onBack}={}) {
     const initial=Number(slot)||0;
     const conditions={slot:Math.trunc(cap(initial,0,4)),weather,weatherKey,still:false};
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const town=window.__JUN_3D, core=window.__JUN_CORE;
-    const trip=createTrip(()=>town?.takeFerryBike?.());
+    const arrival=core?.getSave()?.rpg?.kenkichiArrival;
+    const trip=createTrip(()=>town?.takeFerryBike?.(),arrival==='kenkichi'||arrival==='tomihama'?arrival:fromTsuchido?'tsuchido':undefined);
     conditions.avatar=window.__JUN_CORE?.getSave()?.avatar;
     let frame=0, disposed=false, prevTime=0, visualAge=0, painted=-Infinity, dirty=true;
-    let scale=1,w=640,h=315,lastText='', quoting=false, settling=false, receipt='';
+    let scale=1,w=640,h=315,lastText='', quoting=false, settling=false, receipt='', crossingNote='';
     host.className='ferry-local';
     host.innerHTML='<header class="ferry-head"><div><p>尾道水道 <span aria-hidden="true">／</span> 生活航路</p><h2>向島行きの渡し</h2></div><span class="ferry-tag">無料の体験便</span></header>'+
       '<figure class="ferry-view"><canvas class="ferry-canvas" aria-hidden="true"></canvas><figcaption class="ferry-caption"></figcaption></figure>'+
-      '<div class="ferry-terms"><span id="ferryConditions"></span><span>渡船では所持金・ゲーム内時刻は変わりません</span></div>'+
+      '<div class="ferry-terms"><span id="ferryConditions"></span><span id="ferryFare"></span></div>'+
       '<section class="ferry-itinerary" aria-label="渡船の行程"><div class="ferry-ports"><span>尾道駅前</span><span>向島・富浜</span></div><div class="ferry-line" aria-hidden="true"><i></i></div></section>'+
       '<section class="ferry-controls"><div id="ferryState" role="status" aria-atomic="true"><strong></strong><p></p></div><div class="ferry-actions">'+
       '<button type="button" id="ferryBicycle" data-action="boardBike" hidden>自転車と乗船</button>'+
@@ -916,6 +966,8 @@
       '<button type="button" id="ferrySodaCarry" data-action="carry">持ち帰る</button>'+
       '<button type="button" id="ferrySodaCancel" data-action="cancelQuote">やめる</button></div></div>'+
       '<p id="ferrySodaReceipt" role="status" aria-atomic="true"></p></section>'+
+      '<button type="button" id="ferryOtherPier" class="ferry-other" data-action="otherPier" hidden></button>'+
+      '<p id="ferryCrossingNote" class="ferry-crossing-note" role="status" hidden></p>'+
       '<p class="ferry-hint" hidden>街で貸出自転車に乗って「尾道駅前・海岸通り」へ移動すると、自転車も船に載せられます。</p>'+
       '<p class="ferry-exit">閉じると尾道の街に戻ります。</p>';
     const Q=sel=>host.querySelector(sel);
@@ -924,7 +976,8 @@
     const shopBack=Q('#ferryShopBack'), itinerary=Q('.ferry-itinerary'),tag=Q('.ferry-tag');
     const quote=Q('#ferrySodaQuote'), checkout=Q('#ferrySodaCheckout'), terms=Q('#ferrySodaTerms');
     const here=Q('#ferrySodaHere'), carry=Q('#ferrySodaCarry'), cancel=Q('#ferrySodaCancel'), status=Q('#ferrySodaReceipt');
-    const buttons=[primary,secondary,load,shopBack,quote,here,carry,cancel];
+    const other=Q('#ferryOtherPier'), crossing=Q('#ferryCrossingNote'), fareDisplay=Q('#ferryFare');
+    const buttons=[primary,secondary,load,shopBack,quote,here,carry,cancel,other];
     quote.textContent=yen(SODA.price)+'で買う';
     const footExit=exit.textContent;
     const available=()=>town?.getBicycle?.()?.canBoard;
@@ -936,6 +989,7 @@
     function update(s=trip.snapshot()) {
       const [name,note,label,action,alt,altAction]=ui(s);
       host.dataset.phase=s.phase;
+      host.dataset.route=s.kenkichi?'kenkichi':'tomihama';
       host.dataset.side=String(s.side);
       host.dataset.observation=s.observation?'1':'0';
       host.dataset.still=conditions.still?'1':'0';
@@ -943,9 +997,18 @@
       const home=s.phase==='pier'&&s.side===0,shop=s.phase==='shop';
       shopBack.hidden=!shop;
       itinerary.hidden=shop;
-      tag.textContent=shop?'向島の売店':'無料の体験便';
+      tag.textContent=shop?'向島の売店':s.kenkichi?'兼吉渡し':'無料の体験便';
       const sale=shop&&s.shopItem==='soda', save=core?.getSave();
-      const balance=save?.walletYen??0, stocked=hasSoda(save);
+      const balance=save?.walletYen??0, stocked=hasSoda(save), paid=fare(s);
+      const short=s.kenkichi&&balance<paid;
+      fareDisplay.textContent=s.kenkichi?'片道 徒歩 ¥100 ／ 自転車込み ¥110':'渡船では所持金・ゲーム内時刻は変わりません';
+      other.hidden=s.phase!=='pier'||s.observation||(!s.side&&!s.kenkichi);
+      other.disabled=settling;
+      const terminal=(s.kenkichi?TOMIHAMA:KENKICHI)[s.side];
+      other.textContent=(s.carrying?'自転車で':'海沿いを通って')+terminal+'の桟橋へ';
+      const message=crossingNote||(short?'所持金が足りません。別の桟橋から無料便を利用できます。':'');
+      crossing.hidden=shop||!message;
+      if(crossing.textContent!==message)crossing.textContent=message;
       quote.hidden=!sale||quoting;
       checkout.hidden=!sale||!quoting;
       here.hidden=carry.hidden=cancel.hidden=checkout.hidden;
@@ -956,7 +1019,11 @@
         carry.disabled=here.disabled||stocked;
         cancel.disabled=settling;
       }
-      primary.disabled=secondary.disabled=shopBack.disabled=settling;
+      const blocked=a=>short&&['board','boardBike','depart','land'].includes(a);
+      primary.disabled=settling||blocked(action);
+      secondary.disabled=settling||blocked(altAction);
+      load.disabled=settling||s.kenkichi&&balance<110;
+      shopBack.disabled=settling;
       if(status.textContent!==receipt)status.textContent=receipt;
       for(const [node,item] of [[primary,'soda'],[secondary,'tote']]){
         if(shop)node.setAttribute('aria-pressed',String(s.shopItem===item));
@@ -965,16 +1032,20 @@
       load.hidden=!(home&&available());
       conditions.waitingBike=!load.hidden;
       hint.hidden=!home||!load.hidden||document.getElementById('town3dCanvas')?.dataset.townWebgl!=='active';
-      exit.textContent=s.carrying?'画面を閉じると尾道に戻り、自転車は駅前の駐輪場に戻ります。':footExit;
+      const savedPier=save?.rpg?.kenkichiArrival;
+      exit.textContent=savedPier||s.kenkichi?
+        '下船前に閉じても運賃はかかりません。下船後は、画面を開き直すと最後に下船した向島の桟橋から再開します。'+(s.carrying?' 貸出自転車は駅前に戻ります。':''):
+        s.carrying?'画面を閉じると尾道に戻り、自転車は駅前の駐輪場に戻ります。':footExit;
       Q('h2').textContent=shop?SHOP:s.phase==='riding'||s.observation&&s.carrying?'向島の海沿い':s.side?'尾道行きの渡し':'向島行きの渡し';
-      primary.textContent=load.hidden?label:'徒歩で乗船';
+      primary.textContent=load.hidden?label:s.kenkichi?'徒歩で乗船 ¥100':'徒歩で乗船';
+      load.textContent=s.kenkichi?'自転車と乗船 ¥110':'自転車と乗船';
       primary.dataset.action=action;
       secondary.hidden=!altAction;
       secondary.textContent=alt;
       secondary.dataset.action=altAction||'';
       if(lastText!==name){
         title.textContent=name;
-        desc.textContent=load.hidden?note:'駅前の貸出自転車を載せるか、駐輪して徒歩で渡れます。';
+        desc.textContent=load.hidden||s.kenkichi?note:'駅前の貸出自転車を載せるか、駐輪して徒歩で渡れます。';
         caption.textContent=shop?(s.shopItem?name:'向島の海沿い・店内'):s.phase==='riding'?(s.observation?'桟橋へ':'見晴らしへ'):s.observation?'向島側・見晴らし':s.phase==='sailing'?'尾道水道・航行中':name;
         lastText=name;
       }
@@ -991,10 +1062,12 @@
       }
       const road=s.carrying&&(s.phase==='riding'||s.observation);
       const ports=Q('.ferry-ports');
-      if(ports.dataset.coast!==String(road)){
+      const marks=s.kenkichi?KENKICHI:TOMIHAMA;
+      if(ports.dataset.coast!==String(road)||ports.dataset.kenkichi!==String(s.kenkichi)){
         ports.dataset.coast=String(road);
-        ports.firstElementChild.textContent=road?'富浜':'尾道駅前';
-        ports.lastElementChild.textContent=road?'海峡の見晴らし':'向島・富浜';
+        ports.dataset.kenkichi=String(s.kenkichi);
+        ports.firstElementChild.textContent=road?(s.kenkichi?'兼吉':'富浜'):marks[0];
+        ports.lastElementChild.textContent=road?'海峡の見晴らし':marks[1];
       }
       const pos=road?s.coast:s.side===0?s.progress:1-s.progress;
       line.style.left=(100*pos).toFixed(1)+'%';
@@ -1050,8 +1123,9 @@
       }
       if((action==='here'||action==='carry')&&quoting&&sale()) {
         quoting=false;settling=true;receipt='保存しています…';update();
+        const prior=core?.getSave();
         const result=await settleSoda(core,action,sale);
-        if(result.ok)core.syncAll();
+        if(result.ok){trip.adoptSave(prior,core.getSave());core.syncAll();}
         if(disposed)return;
         settling=false;
         receipt=result.ok?(action==='carry'?'持ち物に1本入れました。スマホの「持ち物」から飲めます。':
@@ -1061,9 +1135,27 @@
         (result.ok&&action==='here'?secondary:quote).focus({preventScroll:true});
         return;
       }
+      if(action==='land'){
+        const before=trip.snapshot();
+        if(before.phase!=='moored')return;
+        settling=true;crossingNote='';update();
+        const valid=()=>!disposed&&trip.snapshot().phase==='moored';
+        const settlement=await settleCrossing(core,before,valid);
+        if(disposed)return;
+        settling=false;
+        if(settlement.ok){
+          if(settlement.old)trip.adoptSave(settlement.old,core.getSave());
+          trip.input('land');
+          if(settlement.old)core.syncAll();
+          if(settlement.amount)crossingNote=yen(settlement.amount)+'を支払い、'+ports(before)[before.dest]+'に着きました。 財布 '+yen(settlement.walletYen);
+        } else crossingNote=settlement.reason;
+        if(!settlement.ok)(primary.disabled?other:primary).focus({preventScroll:true});
+        update();return;
+      }
       if(trip.input(action)) {
-        quoting=false;receipt='';
+        quoting=false;receipt='';crossingNote='';
         update();
+        if(action==='otherPier')primary.focus({preventScroll:true});
         if(action==='leaveShop')secondary.focus({preventScroll:true});
         else if(action==='visitShop'||(control===secondary && secondary.hidden)||control===load)
           primary.focus({preventScroll:true});

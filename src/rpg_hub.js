@@ -1876,18 +1876,18 @@
     },()=>session?.dispose());
   }
 
-  function openQuayFerry() {
+  function openQuayFerry(fromTsuchido = false) {
     if (!freeLife() || !window.__JUN_FERRY) return;
     let scene;
-    openSubView('尾道駅前 ｜ 向島への渡船', (body) => {
+    openSubView('尾道水道 ｜ 向島への渡船', (body) => {
       const save = core.getSave(), slot = ensureRpgState(save).timeSlot;
       const sky = window.__JUN_PORT?.calendar(save.day);
       const host = document.createElement('section');
       body.append(host);
       scene = window.__JUN_FERRY.mount(host, {
         slot, timeLabel:TIME_SLOTS[slot]?.label, weather:sky?.weather, weatherKey:sky?.weatherKey,
-        weatherLabel:sky?.weatherLabel, mild:save.settings?.flashLevel==='mild',
-        onBack:()=>{openQuay();document.getElementById('quayFerry')?.focus({preventScroll:true});}
+        weatherLabel:sky?.weatherLabel, mild:save.settings?.flashLevel==='mild', fromTsuchido:fromTsuchido===true,
+        onBack:()=>{openQuay();(document.getElementById(fromTsuchido===true?'quayFerryKenkichi':'quayFerry')||document.getElementById('quayFerry'))?.focus({preventScroll:true});}
       });
     }, ()=>scene?.dispose());
   }
@@ -1912,8 +1912,9 @@
           </section>
           ${freeLife() && window.__JUN_FERRY ? `<section class="shore-quay-card">
             <h3>渡船で向島へ</h3>
-            <p>尾道水道を渡り、向島側の桟橋から港を眺める。無料の往復体験。</p>
-            <button class="mg-btn cyan" type="button" id="quayFerry">向島行き渡船の桟橋へ</button>
+            ${r.kenkichiArrival==='kenkichi'||r.kenkichiArrival==='tomihama'?
+              '<p>向島の最後に下船した桟橋から再開します。</p><button class="mg-btn cyan" type="button" id="quayFerry">向島の桟橋に戻る</button>':
+              '<p>駅前からは富浜へ。土堂からは兼吉へ渡れます。</p><button class="mg-btn cyan" type="button" id="quayFerry">駅前→富浜の桟橋へ（無料体験）</button><button class="mg-btn dark" type="button" id="quayFerryKenkichi">土堂→兼吉の桟橋へ（徒歩 ¥100・自転車込み ¥110）</button>'}
           </section>` : ''}
           <section class="shore-quay-card">
             <h3>岸壁で竿を出す</h3>
@@ -1940,6 +1941,7 @@
         body.querySelector('#stationRail').onclick=openParentsView;
         body.querySelector('#quayFishing').onclick=openShoreFishing;
         body.querySelector('#quayFerry')?.addEventListener('click',openQuayFerry);
+        body.querySelector('#quayFerryKenkichi')?.addEventListener('click',()=>openQuayFerry(true));
         const btn=body.querySelector('#castLine'), line=body.querySelector('#shoreLine'), note=body.querySelector('#shoreNote');
         let start=null, pos=0;
         const move=now=>{

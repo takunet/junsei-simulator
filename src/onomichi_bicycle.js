@@ -387,6 +387,9 @@
           const brake=braking||remaining<motion.speed**2/(2*brakingRate)+.22;
           if(loan===motion)physics(motion,{gas:brake?0:.58,braking:brake},dt,()=>true);
         },
+        adoptSave(expected,next){
+          if(loan===motion&&owner===expected&&next===root()?.getSave())owner=next;
+        },
         release(){
           if(loan!==motion)return;
           loan=null;
