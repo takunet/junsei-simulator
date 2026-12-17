@@ -11225,7 +11225,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (!pachiCastDisabled && cast?.draw) {
       c.save();
       try {
-        painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,tier:a.tier,beat:a.beat,
+        painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
           progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
           motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice,
           mouth:motion.reduced?0:(pachiStoryVoice?.mouth?.(a.actor)||0)})!==false;
@@ -26008,7 +26008,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           // Hold the final still and matching line if the performer is
           // speaking after the quick mechanical cut. Any new input can
           // replace it; this is not a second timer on the game or a lock.
-          if(!scene&&voiceTail>0&&lastScene)scene={...lastScene,actor:spokenActor||lastScene.actor,progress:1,motion:'still'};
+          if(!scene&&voiceTail>0&&lastScene){
+            const actor=spokenActor||lastScene.actor;
+            const swapped=lastScene.screenRight && actor===lastScene.opponent;
+            scene={...lastScene,actor,opponent:swapped?lastScene.actor:lastScene.opponent,progress:1,motion:'still'};
+          }
           if(!scene?.actor||!scene.tier){
             if(!caption.hidden)clearShow();
             return;
@@ -26038,7 +26042,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             // The legacy LCD scales independently by axis on desktop. Draw
             // the cinematic in screen-aspect units so faces keep their shape.
             lc.scale(330/stageWidth,1);
-            art.draw(lc,{x:0,y:0,w:stageWidth,h:98,actor:scene.actor,opponent:scene.opponent,
+            art.draw(lc,{x:0,y:0,w:stageWidth,h:98,actor:scene.actor,opponent:scene.opponent,screenRight:scene.screenRight,
               tier,beat:scene.beat,progress:quiet?0:(scene.progress||0),story:scene.story,
               reduced:quiet||scene.quiet,variant:'slot',motion:scene.motion,gimmick:scene.gimmick,
               beatElapsed:scene.beatElapsed,voice:spokenActor===scene.actor?spokenVoice:null,mouth:!quiet&&!scene.quiet?(voice?.mouth?.(scene.actor)||0):0});
@@ -49533,7 +49537,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   const durations=[560,900,1240,1400];
   const rows=()=>photo&&photo.naturalWidth?clamp(Math.round(photo.naturalHeight/photo.naturalWidth*2),2,6):0;
   const cellH=()=>rows()?photo.naturalHeight/rows():0;
-  function actAt(p,opt,listener=false){
+  function actAt(p,opt,listener=false,inward=0){
     if(opt.reduced)return null;
     const time=opt.time, whole=opt.progress*durations[opt.level-1];
     const seek=smooth(time/185);
@@ -49549,7 +49553,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const react=listener?smooth(time/153)*(1-smooth((time-279)/155))*.69:0;
     const mouth=listener?0:clamp(num(opt.mouth));
     return {blink, breath:drawBreath, reach:applying, wind:anticipation, react,
-      look:(listener?-1:1)*(seek-.42)*(p.idx===2?.74:1),mouth};
+      look:(inward
+        ? inward*(listener ? .49+.62*seek : (seek-.33)*.76)
+        : (listener?-1:1)*(seek-.42))*(p.idx===2?.74:1),mouth};
   }
 
   // Rocking the drawn torso uses a continuous strip deformation rather than
@@ -49770,8 +49776,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const time=clamp(statedTime>=0?statedTime:(progress-({intro:0,story:.26,impact:.43,settle:.46}[phase]))*durations[level-1],0,1500);
     const aperture=opt.reduced===true?0:clamp(num(opt.mouth));
     const shot={reduced,local:phase,time,progress,level,motion:opt.motion,mouth:aperture,gimmick:opt.gimmick};
-    const actorMove=reduced&&aperture>.015?{blink:0,breath:0,reach:0,wind:0,react:0,look:0,mouth:aperture}:actAt(actor,shot);
-    const otherMove=other?actAt(other,shot,true):null;
+    const fixedAxis=isDuo&&(opt.screenRight===opt.actor||opt.screenRight===opt.opponent);
+    const onRight=fixedAxis&&opt.screenRight===opt.actor;
+    const focus=fixedAxis&&!reduced&&(phase==='story'||phase==='settle')&&Boolean(opt.voice);
+    const inward=fixedAxis?(onRight?-1:1):0;
+    const actorMove=reduced&&aperture>.015?{blink:0,breath:0,reach:0,wind:0,react:0,look:0,mouth:aperture}:actAt(actor,shot,false,inward);
+    const otherMove=other?actAt(other,shot,true,-inward):null;
     const working=!reduced&&(phase==='impact'||(phase==='story'||phase==='settle')&&opt.gimmick);
     const breadth=isDuo?(level>=3?.55:.52):(isPanoramic?.64:.64);
     const boundary=w*breadth, strip=Math.max(3,Math.min(11,h*.059));
@@ -49792,13 +49802,21 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const close=phase==='impact'||level>=3&&phase!=='intro';
       if(isDuo){
         const gap=level===4?Math.min(14,w*.053):Math.min(6,w*.032);
-        const cut=reduced?boundary:boundary+w*(Math.sin(progress*Math.PI)*.055-(phase==='impact'?.031:0));
-        portrait(c,other,cut-gap,0,w-cut+gap,h,{close:level>=3,left:false,accent:rank.color,offset:-offset,light:true,action:otherMove});
-        const fromWide=phase==='intro'&&(reduced||progress<.43);
-        if(!fromWide||!wide(c,actor,0,0,cut+gap,h,{progress,reduced,accent:rank.color,action:actorMove})){
-          portrait(c,actor,0,0,cut+gap,h,{close,left:true,accent:rank.color,offset,light:true,action:actorMove});
+        const pull=focus?smooth(time/135)*(onRight?-.084:.025):0;
+        const cut=reduced?boundary:boundary+w*(Math.sin(progress*Math.PI)*.055-(phase==='impact'?.031:0)+pull);
+        const rightActor=onRight?actor:other, leftActor=onRight?other:actor;
+        const rightMove=onRight?actorMove:otherMove, leftMove=onRight?otherMove:actorMove;
+        portrait(c,rightActor,cut-gap,0,w-cut+gap,h,{close:focus?onRight:level>=3,
+          left:false,accent:rank.color,offset:-offset,light:true,action:rightMove});
+        const fromWide=!onRight&&phase==='intro'&&(reduced||progress<.43);
+        if(!fromWide||!wide(c,leftActor,0,0,cut+gap,h,{progress,reduced,accent:rank.color,action:leftMove})){
+          portrait(c,leftActor,0,0,cut+gap,h,{close:focus?!onRight:close,
+            left:true,accent:rank.color,offset,light:true,action:leftMove});
         }
-        if(working)workingShot(c,actor,0,0,cut-gap*.45,h,{time,accent:rank.color,action:actorMove});
+        if(working){
+          const workX=onRight?cut+gap*.45:0, workW=onRight?w-workX:cut-gap*.45;
+          workingShot(c,actor,workX,0,workW,h,{time,accent:rank.color,action:actorMove});
+        }
         fill(c,[[cut-3,0],[cut+2,0],[cut-gap+1,h],[cut-gap-2,h]],rank.color+'60');
         if(level>=3){
           const y0=phase==='impact'?h*.61:h*.745;
@@ -49866,7 +49884,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     // Cache at most one picture for each ~30ms. Break on an actor, beat or
     // event change so a line or result can never inherit a previous frame.
     const bucket=quiet?0:Math.floor(Math.max(0,beat>=0?beat:p*1200)/30);
-    const key=[opt.actor,opt.opponent,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
+    const key=[opt.actor,opt.opponent,opt.screenRight,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
       opt.gimmick,quiet,bucket,opt.reduced===true?0:Math.round(clamp(num(opt.mouth))*13),w,h,pixelsW,pixelsH,photo?.naturalWidth||0].join('|');
     if(pass.key!==key){
       const {buffer,context}=pass;
@@ -50067,8 +50085,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     function snapshot() {
       if (!active || !active.event) return null;
       const {scene,event,time}=active;
+      const pair=stories[scene.story];
+      // Dialogue names the current performer, not a new camera axis.
+      const screenRight=pair?.opponent && (event.actor===pair.actor || event.actor===pair.opponent)
+        ? pair.opponent : null;
       return { id:scene.id,stage:scene.stage,tier:scene.tier,rank:scene.rank,label:scene.label,mark:scene.mark,
-        story:scene.story,title:scene.title,quiet:scene.quiet,verdict:scene.verdict,actor:event.actor,opponent:event.opponent,
+        story:scene.story,title:scene.title,quiet:scene.quiet,verdict:scene.verdict,actor:event.actor,opponent:event.opponent,screenRight,
         beat:event.kind,text:event.text,voice:event.voice,gimmick:event.gimmick,motion:event.motion,
         elapsed:time,beatElapsed:time-event.at,duration:scene.duration,progress:time/scene.duration };
     }
