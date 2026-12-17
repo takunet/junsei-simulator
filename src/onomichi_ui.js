@@ -84,6 +84,22 @@
     if (summary) goods.push(['冷蔵庫の食材', summary.stock + ' / 12 個']);
     if (r.momFoodDays > 0) goods.push(['実家の仕送り', '食費無料 あと' + r.momFoodDays + '日']);
     panel.append(statement(goods));
+    const ferry = window.__JUN_FERRY;
+    if (core.mode==='free' && ferry?.hasSoda(s)) {
+      const drink = button('phoneSodaDrink','島レモンのソーダを飲む',async()=>{
+        if(drink.disabled)return;
+        drink.disabled=true;
+        const result=await ferry.settleSoda(core,'bag',()=>panel.isConnected);
+        if(result.ok)core.syncAll();
+        if(!panel.isConnected)return;
+        note.textContent=result.ok?'ソーダを飲みました。HP＋'+result.recovered+'。':result.reason;
+        if(result.ok){drink.hidden=true;back.focus();}
+        else drink.disabled=false;
+      },'om-back');
+      const note=el('p','','持ち物に1本 ・ 飲むとHP最大＋'+ferry.SODA.hp);
+      note.setAttribute('role','status');
+      panel.append(drink,note);
+    }
     panel.append(el('p', '', basket.length ? '釣った魚：' + basket.map(i => fish[i]).join('、') : '渡船乗り場で釣った魚を、自宅で料理できる。'));
     panel.append(el('h3', '', '遊技の残高'), statement([
       ['メダル', r.medals == null ? '未利用' : r.medals.toLocaleString() + ' 枚'],

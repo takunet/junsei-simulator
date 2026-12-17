@@ -22,7 +22,7 @@
 .ferry-controls strong{font-size:1.02rem;color:#f1e6d1}
 .ferry-controls p,.ferry-exit{margin:.29rem 0;color:#c0d3d2;font-size:.79rem;line-height:1.5}
 .ferry-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
-.ferry-actions button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
+.ferry-actions button,.ferry-soda-options button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
 .ferry-actions #ferrySecondary,.ferry-actions #ferryBicycle:not([hidden])+#ferryPrimary{color:#e1efd9;background:#243f48;border-color:#647d7f}
 .ferry-local[data-phase="shop"] .ferry-tag{color:#ead7b4;background:#32291f;border-color:#7c6750}
 .ferry-local[data-phase="shop"] .ferry-view{border-color:#7b6652;background:#473426}
@@ -31,8 +31,15 @@
 .ferry-local[data-phase="shop"] .ferry-actions :is(#ferryPrimary,#ferrySecondary){background:#493b2e;color:#ffecd0;border-color:#8b7157}
 .ferry-local[data-phase="shop"] .ferry-actions :is(#ferryPrimary,#ferrySecondary)[aria-pressed="true"]{color:#2d241a;background:#e8c38d;border-color:#efc88e}
 .ferry-actions #ferryShopBack{flex-basis:100%;background:#223d3a;color:#e3f2e1;border-color:#688780}
+.ferry-soda-checkout{margin-top:.45rem;padding:.48rem;border:1px solid #8b7157;border-radius:6px;background:#392f25}
+.ferry-soda-options{display:flex;flex-wrap:wrap;gap:.38rem;margin-top:.37rem}
+.ferry-soda-options button{flex:1 1 75px;padding-inline:.35rem}
+.ferry-actions button:disabled,.ferry-soda-options button:disabled{opacity:.58;cursor:default;filter:none}
+.ferry-controls #ferrySodaReceipt{color:#f0d4a5}
+#ferrySodaReceipt:empty{margin:0}
+#phoneSodaDrink{min-height:44px}
 .ferry-actions button:hover{filter:brightness(1.12)}
-.ferry-actions button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
+.ferry-actions button:focus-visible,.ferry-soda-options button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
 .ferry-hint{font-size:.78rem;line-height:1.55;border-left:2px solid #83bead;padding-left:.64rem;color:#bfdfd3}
 .ferry-exit{margin-top:.52rem;color:#a9bdc0;font-size:.72rem}
 #quayFerry{width:100%;min-height:46px}
