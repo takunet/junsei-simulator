@@ -110,6 +110,22 @@
     }
     const sbPockets = [5, 10, 30, 100, 30, 10, 5];
 
+    // Score tokens are a visual ledger only. Never feed them back into scoring.
+    let sbTray = [], sbGate = -1, sbBell = 0;
+    const smartPrize = (slot) => {
+      sbGate = slot;
+      sbBell = .42;
+      core.sfx.tone?.(1318, .42, 'sine', .13);
+      core.sfx.tone?.(3510, .17, 'sine', .045);
+      const start = sbTray.length;
+      while (sbTray.length < Math.floor(sbScore / 12)) {
+        const i = sbTray.length;
+        sbTray.push({ delay: (i - start) * .055, y: 19, v: 0,
+          x: 24 + 11 * (i % 29) + (Math.floor(i / 29) % 2) * 5,
+          floor: 47 - 10 * Math.floor(i / 29), done: false });
+      }
+    };
+
     /* ---------- rhythm state ---------- */
     let rhNotes = [], rhStart = 0, rhPlaying = false, rhScore = 0, rhCombo = 0, rhMaxCombo = 0;
     let rhJudge = '', rhJudgeT = 0, rhHitFx = [0, 0, 0, 0];
@@ -287,6 +303,26 @@
     };
 
     const stepSmart = (dt) => {
+      sbBell = Math.max(0, sbBell - dt);
+      let struck = false;
+      const quiet = quietCabinet();
+      for (const token of sbTray) {
+        if (token.done) continue;
+        if (quiet) { token.done = true; token.y = token.floor; continue; }
+        token.delay -= dt;
+        if (token.delay > 0) continue;
+        token.v += 980 * dt;
+        token.y += token.v * dt;
+        if (token.y >= token.floor) {
+          token.y = token.floor;
+          if (token.v > 100 && !struck) {
+            core.sfx.tone?.(730 + token.x, .046, 'triangle', .055, 350);
+            struck = true;
+          }
+          token.v *= -.32;
+          token.done = Math.abs(token.v) < 24;
+        }
+      }
       for (let i = sbBalls.length - 1; i >= 0; i--) {
         const b = sbBalls[i];
         b.vy += 760 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
@@ -305,6 +341,7 @@
           const idx = clamp(Math.floor((b.x - 24) / 44.6), 0, 6);
           const pts = sbPockets[idx];
           sbScore += pts;
+          smartPrize(idx);
           msg = `🎯 ${pts}点ポケット！ 合計${sbScore}点（残り${sbLeft}球）`;
           sbBalls.splice(i, 1);
           if (sbLeft <= 0 && sbBalls.length === 0 && sbActive) {
@@ -936,33 +973,62 @@
       }
     };
     const drawSmart = (ctx) => {
-      bgGrad(ctx, '#3b1d0a', '#170a02');
-      ctx.fillStyle = '#7c4a21'; ctx.beginPath(); ctx.roundRect(16, 10, 328, 282, 16); ctx.fill();
-      const fg = ctx.createRadialGradient(180, 130, 30, 180, 160, 240);
-      fg.addColorStop(0, '#fef3c7'); fg.addColorStop(1, '#f59e0b');
-      ctx.fillStyle = fg; ctx.beginPath(); ctx.roundRect(24, 18, 312, 266, 12); ctx.fill();
-      ctx.fillStyle = '#78350f'; ctx.font = '900 15px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('🎯 SMART BALL', 180, 42);
-      ctx.fillStyle = '#92400e';
-      for (const p of sbPins) {
-        ctx.beginPath(); ctx.arc(p.x, p.y, 3.4, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(p.x - 1, p.y - 1, 1.2, 0, 6.29); ctx.fill();
-        ctx.fillStyle = '#92400e';
+      const panel = (x,y,w,h,r,color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
+      };
+      const fade = (top,bottom,...colors) => {
+        const g = ctx.createLinearGradient(0,top,0,bottom);
+        colors.forEach((c,i) => g.addColorStop(i/(colors.length-1),c));
+        return g;
+      };
+      const pearl = (x,y,r,metal=false) => {
+        const g = ctx.createRadialGradient(x-r*.35,y-r*.45,0,x,y,r);
+        g.addColorStop(0,'white');
+        g.addColorStop(.36,metal?'#ffdc78':'#fffcf3');
+        g.addColorStop(.8,metal?'#a35318':'#b8bfbd');
+        g.addColorStop(1,metal?'#49200d':'#475053');
+        ctx.fillStyle = '#38170266';
+        ctx.beginPath(); ctx.arc(x+1,y+2,r,0,7); ctx.fill();
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      };
+      const label = (text,x,y,size,color) => {
+        ctx.fillStyle = color; ctx.textAlign = 'center';
+        ctx.font = '900 '+size+'px serif'; ctx.fillText(text,x,y);
+      };
+      bgGrad(ctx,'#592415','#260e08');
+      panel(5,3,350,294,14,fade(3,297,'#ffe1a0','#a75820','#ffe4a3','#834412'));
+      panel(8,6,344,288,12,'#631912');
+      panel(15,54,330,204,8,fade(54,258,'#bc7542','#f6ce89','#d38d50'));
+      for (let i=0;i<96;i++) {
+        const y = 58+i*2;
+        ctx.strokeStyle = '#74301a16';
+        ctx.beginPath(); ctx.moveTo(18,y);
+        ctx.bezierCurveTo(90,y+Math.sin(i)*7,210,y-4,342,y); ctx.stroke();
       }
-      sbPockets.forEach((pts, i) => {
-        const x = 24 + i * 44.6;
-        ctx.fillStyle = pts >= 100 ? '#dc2626' : pts >= 30 ? '#ea580c' : '#334155';
-        ctx.beginPath(); ctx.roundRect(x + 3, 258, 38, 24, 6); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif';
-        ctx.fillText(String(pts), x + 22, 274);
+      label('尾 道 温 泉   ◆   玉 あ そ び',180,21,13,'#ffe6a7');
+      panel(16,24,328,29,6,'#142a28');
+      for (const t of sbTray) if (t.delay <= 0 || t.done) pearl(t.x,t.y,4.9);
+      panel(18,25,324,6,3,'#ffffff18');
+      for (const x of [17,343]) for (const y of [16,284]) pearl(x,y,4,true);
+      for (const p of sbPins) pearl(p.x,p.y,4.4,true);
+      const quiet = quietCabinet();
+      sbPockets.forEach((pts,i) => {
+        const x = 46 + i*44.6;
+        const lit = sbGate === i && sbBell > 0;
+        panel(x-20,257,40,23,5,lit?'#ffe591':pts===100?'#b82413':'#143939');
+        label(String(pts),x,274,14,lit?'#652012':'#fff3ce');
+        for (const sign of [-1,1]) {
+          ctx.save(); ctx.translate(x+sign*18,257);
+          ctx.rotate(sign*(lit && !quiet ? .68*Math.sin(sbBell/.42*Math.PI) : -.32));
+          panel(-2,-12,4,14,2,'#793513');
+          panel(-1,-12,2,12,1,'#ffe59f');
+          ctx.restore();
+        }
       });
-      for (const b of sbBalls) {
-        const bg = ctx.createRadialGradient(b.x - 3, b.y - 3, 1, b.x, b.y, 9);
-        bg.addColorStop(0, '#fff'); bg.addColorStop(0.5, '#cbd5e1'); bg.addColorStop(1, '#475569');
-        ctx.fillStyle = bg; ctx.beginPath(); ctx.arc(b.x, b.y, 8.5, 0, 6.29); ctx.fill();
-      }
-      ctx.fillStyle = '#78350f'; ctx.font = '900 11px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText(`残り ${sbLeft}球 / ${sbScore}点`, 30, 62);
+      label('残り '+sbLeft+' 球　　'+sbScore+' 点　　獲得 '+sbTray.length+' 枚',180,292,11,'#ffeabf');
+      for (const b of sbBalls) pearl(b.x,b.y,8.5);
     };
 
     const drawRhythm = (ctx, now) => {
@@ -1279,6 +1345,10 @@
             <span>強さ</span><input type="range" id="gcPower" aria-label="発射の強さ" min="30" max="100" value="${Math.round(sbPower * 100)}" style="flex:1;min-width:0;min-height:44px;">
             <span id="gcPowerVal">${Math.round(sbPower * 100)}%</span>
           </div>
+          <div id="gcSpring" aria-hidden="true" style="position:relative;touch-action:none;user-select:none;cursor:grab;height:46px;border-radius:12px;background:linear-gradient(#251212,#643520 48%,#241310);border:2px solid #ca9955;display:grid;place-items:center;color:#ffe7b7;font-weight:900;font-size:13px">
+            右に引いて離す ▶
+            <span style="position:absolute;left:2%;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 32% 23%,#fff,#fc4825 15%,#9d130e 50%,#350609 78%);box-shadow:0 2px 4px #000;border:2px solid #e0ae60"></span>
+          </div>
           <div class="mg-row2">
             <button class="mg-btn gold" id="gcSbStart">🎯 10球スタート (-20)</button>
             <button class="mg-btn green" id="gcSbLaunch"></button>
@@ -1368,15 +1438,54 @@
       });
       on('#gcSbStart', () => {
         if (sbActive || !spendMedals(20)) return;
+        sbTray = []; sbBell = 0; sbGate = -1;
         sbLeft = 10; sbScore = 0; sbBalls = []; sbActive = true;
         msg = '🎯 強さを決めて発射！100点ポケットを狙え'; render();
       });
-      on('#gcSbLaunch', () => {
-        if (!sbActive || sbLeft <= 0) return;
+      const launchSmart = () => {
+        if (closed || tab !== 'smart' || !sbActive || sbLeft <= 0) return;
         sbLeft -= 1;
         sbBalls.push({ x: 180 + rand(-26, 26), y: 52, vx: rand(-36, 36), vy: 40 + sbPower * 120 });
         render();
-      });
+        core.sfx.tone?.(180, .075, 'triangle', .12, 62);
+      };
+      on('#gcSbLaunch', launchSmart);
+      const spring = bodyEl.querySelector('#gcSpring');
+      if (spring) {
+        let pull = null;
+        const reset = () => {
+          spring.firstElementChild.style.transform = '';
+          pull = null;
+        };
+        const drag = e => {
+          if (pull?.id !== e.pointerId) return;
+          const span = spring.clientWidth - 48;
+          const dx = clamp(e.clientX - pull.x, 0, span);
+          spring.firstElementChild.style.transform = 'translateX(' + dx + 'px)';
+          pull.ready = dx >= 8;
+          power.value = pull.ready ? Math.round(30 + 70 * dx / span) : pull.before;
+          power.dispatchEvent(new Event('input'));
+        };
+        spring.onpointerdown = e => {
+          if (!sbActive || !sbLeft || pull || e.button !== 0) return;
+          spring.setPointerCapture(e.pointerId);
+          pull = { id: e.pointerId, x: e.clientX, before: power.value };
+        };
+        spring.onpointermove = drag;
+        spring.onpointerup = e => {
+          if (pull?.id !== e.pointerId) return;
+          drag(e);
+          const fire = pull.ready;
+          reset();
+          if (fire) launchSmart();
+        };
+        spring.onlostpointercapture = spring.onpointercancel = e => {
+          if (pull?.id !== e.pointerId) return;
+          power.value = pull.before;
+          power.dispatchEvent(new Event('input'));
+          reset();
+        };
+      }
       // rhythm
       on('#gcRhStart', () => {
         if (rhPlaying || !spendMedals(20)) return;
