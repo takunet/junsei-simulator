@@ -1,0 +1,122 @@
+/* The normal LCD's port-life film. Only consumes exhibition time and geometry. */
+(() => {
+  'use strict';
+  const atlas=typeof Image==='function'?new Image():null;
+  if(atlas){
+    atlas.decoding='async';
+    atlas.src='data:image/webp;base64,{{GENZO_IDLE_CEL_WEBP}}';
+  }
+  // The three cuts form a quiet ten-second cycle. Action deliberately
+  // stops short of anticipation graphics: no cue labels, rank, flash or sound.
+  const cuts=[
+    {end:3.4, swap:1.37, bias:-.22,scale:.45,anchor:.655,water:.57,wind:1, tilt:.008},
+    {end:6.6, swap:1.04, bias:.02,scale:.64,anchor:.625,water:.55,wind:-1,tilt:-.008},
+    {end:10,  swap:1.48, bias:.17,scale:.55,anchor:.67,water:.61,wind:1,tilt:.009}
+  ];
+  const pi=Math.PI*2;
+  const clampDock=(x,w)=>Math.max(0,Math.min(w,x));
+  function fill(c,color,x,y,w,h){c.fillStyle=color;c.fillRect(x,y,w,h);}
+  function poly(c,color,p){
+    c.fillStyle=color;c.beginPath();c.moveTo(p[0],p[1]);
+    for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1]);
+    c.closePath();c.fill();
+  }
+  function stroke(c,color,width,from,to,bend){
+    c.strokeStyle=color;c.lineWidth=width;c.beginPath();c.moveTo(from[0],from[1]);
+    if(bend)c.quadraticCurveTo(bend[0],bend[1],to[0],to[1]);else c.lineTo(to[0],to[1]);
+    c.stroke();
+  }
+  let skyCan=null,skyKey='';
+  function landscape(w,h,index){
+    const key=w+':'+h+':'+index;
+    if(skyCan&&key===skyKey)return skyCan;
+    const canvas=skyCan||(skyCan=document.createElement('canvas'));
+    canvas.width=Math.ceil(w);canvas.height=Math.ceil(h);skyKey=key;
+    const c=canvas.getContext('2d');
+    const horizon=h*cuts[index].water;
+    const sky=c.createLinearGradient(0,0,0,horizon);
+    sky.addColorStop(0,index===1?'#8fbad1':'#77aabc');sky.addColorStop(1,'#d7e6d8');
+    fill(c,sky,0,0,w,horizon+1);
+    poly(c,'#b5cacc',[0,horizon*.79,w*.11,horizon*.66,w*.28,horizon*.74,w*.46,horizon*.58,w*.58,horizon*.68,w*.695,horizon*.80,w*.82,horizon*.61,w,horizon*.76,w,horizon+1,0,horizon+1]);
+    poly(c,'#739c9c',[0,horizon*.79,w*.14,horizon*.71,w*.32,horizon*.84,w*.44,horizon*.8,w*.55,horizon*.93,w*.77,horizon*.81,w,horizon*.87,w,horizon+1,0,horizon+1]);
+    // Darker orchard contours and the stepped roofs of a small coastal town.
+    poly(c,'#86a8a2',[0,horizon*.9,w*.09,horizon*.84,w*.18,horizon*.87,w*.32,horizon*.94,w*.38,horizon*.86,w*.49,horizon*.88,w*.54,horizon*.94,w*.65,horizon*.92,w*.72,horizon*.87,w*.82,horizon*.94,w*.94,horizon*.865,w,horizon*.886,w,horizon+1,0,horizon+1]);
+    for(let i=0;i<15;i++){
+      const x=(i+.3)*w/15, y=horizon*(.86+(i*7%8)*.011);
+      stroke(c,'#c7d9c877',.75,[x,y],[x+w*.022,y-1.5],[x+w*.011,y-2.1]);
+    }
+    const water=c.createLinearGradient(0,horizon,0,h);
+    water.addColorStop(0,'#7eb6b9');water.addColorStop(1,'#284e62');
+    fill(c,water,0,horizon,w,h-horizon);
+    // Stepped distant roofline and dock beams, subdued behind the performer.
+    for(let i=0;i<12;i++){
+      const from=(i*(w+17)/12)%w;
+      const drop=horizon-(5+((i*7)%10));
+      fill(c,i%3===0?'#c8cfc4':'#b0c5bf',from,drop,10+i%4*4,horizon-drop+1);
+      poly(c,'#698989',[from-1,drop,from+5+i%3*4,drop-3,from+11+i%4*4,drop]);
+    }
+    const railX=index===0?w*.86:w*.10;
+    fill(c,'#5a6e70',railX,h*.13,w*.019,h*.75);
+    fill(c,'#cad5cc88',railX+2,h*.14,2,h*.69);
+    return canvas;
+  }
+  function draw(c,{w,h,t}){
+    if(!atlas?.complete||atlas.naturalWidth!==3*atlas.naturalHeight/2||!atlas.naturalHeight||w<160||h<120||!Number.isFinite(t))return false;
+    const stamp=((t%10)+10)%10;
+    const group=stamp<cuts[0].end?0:stamp<cuts[1].end?1:2;
+    const config=cuts[group],age=stamp-(group?cuts[group-1].end:0);
+    const ready=age>=config.swap;
+    c.save();
+    try{
+      c.drawImage(landscape(w,h,group),0,0,w,h);
+      const horizon=h*config.water;
+      for(let i=0;i<12;i++){
+        const y=horizon+((i+1)/13)**1.6*(h-horizon);
+        const x=((i*73+t*(i%3+1)*6)%(w+45))+config.bias*w-30;
+        const len=(6+i*.7)*(1+Math.sin(i*.73+t*1.48)*.28);
+        stroke(c,i%3===0?'#e6f0c264':'#c1e3da52',i%4===0?1.1:.65,[x,y],[x+len,y+.5],[x+len/2,y-1.2]);
+        stroke(c,'#deede237',.62,[x+w*.47,y+1],[x+w*.47+len*1.6,y+1]);
+      }
+      // A small workboat moving behind the foreground dock, with a short wake.
+      const boat=((t*7.6+group*102)%(w+48))-24, boatY=horizon+h*.103;
+      stroke(c,'#cbebdf8c',.85,[boat-22,boatY+3],[boat+11,boatY+1],[boat-2,boatY-1]);
+      poly(c,'#315c66',[boat-11,boatY,boat+12,boatY,boat+8,boatY+4,boat-6,boatY+4]);
+      poly(c,'#e1e0c6',[boat-6,boatY,boat+3,boatY,boat+1,boatY-5,boat-4,boatY-5]);
+      // The bench edge and corner rails mark place without creating another
+      // band across the front and blocking the actor or reel interface.
+      const fy=h*.838, end=group===0?w*.34:group===1?w*.25:w*.20;
+      poly(c,'#486a70',[0,fy,end,fy-4,end+w*.095,fy+5,0,fy+11]);
+      stroke(c,'#9ab3a5',1.2,[0,fy+2],[end,fy-2]);
+      const base=h*config.anchor;
+      const edge=atlas.naturalHeight/2;
+      const s=Math.min(w*config.scale,h*1.15*Math.min(1,config.scale+.035));
+      const cx=w*(.5+config.bias)+Math.sin(age*pi*.3)*w*.009;
+      const anchorY=base+Math.sin(age*pi*.47)*h*.009;
+      // Adjacent cel frames move the head, hands and tool. The small sway
+      // between them describes breathing and the sea wind; scenery never flashes.
+      c.save();c.translate(cx,anchorY);c.rotate(config.tilt*Math.sin(age*pi*.41));
+      c.drawImage(atlas,group*edge,(ready?1:0)*edge,edge,edge,-s/2,-s*.54,s,s);
+      c.restore();
+      // The cel is a waist-up cut. Set its bottom behind the dock rail
+      // so the person stands on the pier instead of floating on the water.
+      const railY=Math.min(h*.93,anchorY+s*.38), endRight=group!==0;
+      const near=clampDock(cx+(endRight?-s*.56:s*.57),w);
+      const x0=endRight?near:0,x1=endRight?w:near;
+      const rise=endRight?5:-5;
+      poly(c,'#6b7976',[x0,railY,x1,railY+rise,x1,railY+14+rise,x0,railY+14]);
+      poly(c,'#b3bcac',[x0,railY-2,x1,railY+rise-3,x1,railY+rise+3,x0,railY+5]);
+      stroke(c,'#364f54',1,[x0,railY+11],[x1,railY+rise+8]);
+      const leg=endRight?x0+12:x1-10;
+      fill(c,'#536b6b',leg,railY+11,5,h-railY-11);
+      const railX=group===0?w*.86:w*.10;
+      const top=h*.158;
+      const flutter=5.7*Math.sin(t*4.1+group);
+      poly(c,'#e6ebcbdd',[railX,top,railX-config.wind*(w*.113),top+1+flutter,railX-config.wind*(w*.087),top+h*.040+flutter*.49,railX,top+h*.035]);
+      const shade=c.createLinearGradient(0,h*.79,0,h);
+      shade.addColorStop(0,'#12273700');shade.addColorStop(1,'#12273742');
+      fill(c,shade,0,h*.78,w,h*.22);
+    }finally{c.restore();}
+    return true;
+  }
+  window.__JUN_PACHI_IDLE_2D=Object.freeze({draw});
+})();

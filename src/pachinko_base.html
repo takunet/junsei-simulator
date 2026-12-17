@@ -5511,7 +5511,9 @@
         tier:battle?'red':'normal',beat:'intro',elapsed:quiet?0:t*380,beatElapsed:quiet?0:t*380%600,
         progress:quiet?0:.54,story:battle?'rival':'freight',motion:quiet?'still':'drift',quiet};
       ctx.translate(movie.x,movie.y);
-      paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
+      const ordinary=!quiet&&!tuck&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&game.reelState==='idle';
+      const idlePainted=ordinary&&window.__JUN_PACHI_IDLE_2D?.draw(ctx,{w:movie.w,h:movie.h,t})===true;
+      if(!idlePainted)paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
     }
     ctx.restore();
     ctx.strokeStyle=judge?'#caa0ff':'#9ccdf0';ctx.lineWidth=1.6;
