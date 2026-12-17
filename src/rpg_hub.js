@@ -1290,7 +1290,7 @@
     // entry. The rest of the facility navigation keeps its existing behavior.
     const backAction = typeof navigation?.returnTo === 'function' ? navigation.returnTo : null;
     const retainEntry = wasOpen && Boolean(activeSubReturn || backAction);
-    closeSubView(false, retainEntry);
+    closeSubView(false, retainEntry, false);
     const s = core.getSave();
 
     // Auto-select custom game typography per scene!
@@ -1300,14 +1300,18 @@
     else if (/黒薔薇|カジノ/.test(title)) fontCls = 'font-luxury';
     else if (/返済|金融|日記|交番/.test(title)) fontCls = 'font-drama';
 
-    // closeSubView restores the street ambience, so select the room after cleanup.
+    // Resolve before rendering, so special actions can deliberately take over
+    // afterward (races, Dopa Royale, etc.). Furniture shopping is not the home.
     const music = [
-      [/ボロアパート|坂の上の自宅/, 'apartment'], [/実家/, 'family'], [/大学キャンパス/, 'campus'],
-      [/面接センター/, 'interview'], [/交番/, 'police'], [/金融/, 'finance'],
-      [/ゲームセンター/, 'arcade'], [/ハローズ/, 'halows'], [/競馬/, 'race'],
-      [/競艇|尾道駅前/, 'harbor'], [/黒薔薇/, 'casino_poker'], [/番台 S/, 'slot'], [/尾道パーラー/, 'parlor']
+      [/アパート|自宅|台所|模様替え|着替え/, 'apartment'], [/尾道駅.*帰省/, 'station'],
+      [/実家/, 'family'], [/大学キャンパス/, 'campus'], [/面接センター|短時間求人/, 'interview'],
+      [/交番/, 'police'], [/金融/, 'finance'], [/ゲームセンター/, 'arcade'], [/ハローズ/, 'halows'],
+      [/競馬/, 'race'], [/競艇/, 'boat'], [/尾道駅前|尾道水道/, 'harbor'], [/黒薔薇/, 'casino_poker'],
+      [/番台 S/, 'slot'], [/尾道パーラー/, 'parlor'], [/生活家具|古道具/, 'furniture'],
+      [/住まいの窓口/, 'housing'], [/くじ売り場/, 'lottery'], [/コロシアム/, 'colosseum']
     ].find(([pattern]) => pattern.test(title));
     if (music) core.sfx.playSceneBgm?.(music[1]);
+    else syncTownBgm();
 
     titleEl.className = `sub-title ${fontCls}`;
     titleEl.textContent = title;
@@ -1361,7 +1365,7 @@
     core.sfx.playSceneBgm(slot >= 2 ? 'town_night' : 'town_day');
   }
 
-  function closeSubView(restoreFocus = true, retainEntry = false) {
+  function closeSubView(restoreFocus = true, retainEntry = false, restoreTownScore = true) {
     if (restoreFocus && activeSubReturn) {
       activeSubReturn();
       return;
@@ -1377,7 +1381,7 @@
     subViewReturnFocus = null;
     try { if (!retainEntry && history.state?.junSub) history.replaceState(null, ''); } catch (_) {}
     renderHub();
-    syncTownBgm();
+    if (restoreTownScore) syncTownBgm();
     if (restoreFocus && returnFocus && returnFocus.isConnected && !returnFocus.disabled) {
       try { returnFocus.focus({ preventScroll: true }); } catch (_) { returnFocus.focus(); }
     }
@@ -1623,6 +1627,7 @@
         body.querySelector('#borrowParent50').addEventListener('click', () => tryParentLoan(50000, loan50Prob));
         body.querySelector('#borrowParent150').addEventListener('click', () => tryParentLoan(150000, loan150Prob));
 
+        core.sfx.playSceneBgm?.('family');
         body.querySelector('#momDinnerBtn').addEventListener('click', () => {
           window.__JUN_PORT?.feed(cur);
           r.hp = clampHp(r.hp + 55); r.momFoodDays = Math.max(r.momFoodDays, 3); r.momTrust = clamp100(r.momTrust + 8);
@@ -1887,6 +1892,7 @@
       scene = window.__JUN_FERRY.mount(host, {
         slot, timeLabel:TIME_SLOTS[slot]?.label, weather:sky?.weather, weatherKey:sky?.weatherKey,
         weatherLabel:sky?.weatherLabel, mild:save.settings?.flashLevel==='mild', fromTsuchido:fromTsuchido===true,
+        onShopChange:shop=>core.sfx.playSceneBgm?.(shop?'island_shop':'harbor'),
         onBack:()=>{openQuay();(document.getElementById(fromTsuchido===true?'quayFerryKenkichi':'quayFerry')||document.getElementById('quayFerry'))?.focus({preventScroll:true});}
       });
     }, ()=>scene?.dispose());
@@ -2759,8 +2765,6 @@
       rpgSoundBtn.addEventListener('click', () => {
         const s = core.getSave();
         s.settings.sound = !s.settings.sound;
-        if (!s.settings.sound && core.sfx.stopSceneBgm) core.sfx.stopSceneBgm();
-        else syncTownBgm();
         core.persist(false);
         core.syncAll();
         syncBtn();

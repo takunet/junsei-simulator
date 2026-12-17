@@ -1,0 +1,42 @@
+name: AUDIO-01 isolated offline HTML
+on:
+  push:
+    branches: ['codex/audio01-building-bgm-stage-d3917368-5b8a2c66']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "d3917368670c2bebf85d5c002d1d0e14948e9264"
+          test "$(git hash-object src/audio/M40.mp3)" = "51a89004fee06b4d9ee3cbbe38c7d23fad91ad4d"
+          test "$(git hash-object src/audio/M41.mp3)" = "a035e29264406056ae749d418372d64735b45d7b"
+          test "$(git hash-object src/audio/M42.mp3)" = "945b14b1202d332cfd7047320159595c5e25de0a"
+          test "$(git hash-object src/audio/M43.mp3)" = "ede7c7f443050f6170e80a5aaae74c569c065e23"
+          test "$(git hash-object src/audio/M44.mp3)" = "048dbcdcd0d5954324609b29685e79482e95ca14"
+          test "$(git hash-object src/audio/M45.mp3)" = "49b517ba22a34b891b0f710edacbcb020917fcf9"
+          test "$(git hash-object scripts/soundscape-smoke.cjs)" = "6612eb2d976d759bb09e76dd8cdef00a0048e6e4"
+          test "$(git hash-object src/audio/CREDITS.md)" = "2b31ebb24672ba569a35af5200eed08cd1c5896f"
+          test "$(git hash-object src/audio_studio_v2.js)" = "bd939c0f4cd9c29f6d0658089c9ea9d86acd5b4c"
+          test "$(git hash-object src/onomichi_ferry.js)" = "31ba425bd1e17ad2698e486de330eb8a7d7b8aae"
+          test "$(git hash-object src/rpg_hub.js)" = "17767a946964ff1ae0a5fa2f50b3bb89605e56a0"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "5b8a2c66c651c8201d9759694aed82098850fb8d"
+          echo '0d70c57c480bbc8b357058f519aa6209b731ced49b5c126435fbf93ec3712bb8  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html junsei-simulator.html
+          git commit -m 'build(audio): verify and stage matching offline HTML twins'
+          git push origin HEAD:refs/heads/codex/audio01-building-bgm-stage-d3917368-5b8a2c66

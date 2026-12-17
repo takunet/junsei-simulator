@@ -22,6 +22,7 @@
 
     let v2Ready = false;
     let musicBus = null;
+    let sceneBus = null;
     let fxBus = null;
     let delayNode = null;
     let delayFb = null;
@@ -31,6 +32,8 @@
     let sceneStep = 0;
     let pendingScene = 'none';
     let sceneRoute = null;
+    let sceneSource = null;
+    let roomBuffer = null;
     let writingScore = null;
     let musicEnabled = false;
     sfx.soundscape = window.__JUN_COAST_AUDIO?.install(core);
@@ -50,6 +53,9 @@
       // Dedicated Music & FX buses feeding into the mastered compressor/reverb
       musicBus = ctx.createGain();
       musicBus.gain.value = 0.44;
+      sceneBus = ctx.createGain();
+      sceneBus.gain.value = 0.44;
+      sceneBus.connect(sfx.master);
 
       // Warm stereo ping-pong-like echo for lead synths & brass
       delayNode = ctx.createDelay(0.6);
@@ -207,11 +213,11 @@
       if (!settings?.sound || sfx.mutedForBlackout) silenceCabinet();
       const wasEnabled = musicEnabled;
       musicEnabled = !!(settings?.sound && settings.bgm && !sfx.mutedForBlackout);
-      if (!musicEnabled) pauseScore(true);
+      if (!musicEnabled) pauseScore();
       else if (!wasEnabled && pendingScene !== 'none' && !sfx.seated) {
         // Do not recurse through init() while it is installing the graph.
         queueMicrotask(() => {
-          if (musicEnabled && !sceneTimer && !sfx.seated) sfx.playSceneBgm(pendingScene);
+          if (musicEnabled && currentScene === 'none' && !sfx.seated) sfx.playSceneBgm(pendingScene);
         });
       }
     };
@@ -1243,62 +1249,104 @@
       }
     };
 
-    // Each location score gets its own dry and delay sends. Only the note
-    // scheduler sees these sends: fanfares and action cues share the same
-    // instruments, but should not fade out when a player changes rooms.
-    function pauseScore(quiet = false) {
+    // Building masters stay local to the bundled HTML. Cabinet modes, street and
+    // event arrangements still have their own cues. See audio/CREDITS.md.
+    const VENUE_TRACKS = {
+      apartment: 'M40', family: 'M30', campus: 'M31', interview: 'M07',
+      police: 'M25', finance: 'M43', arcade: 'M41', harbor: 'M32',
+      parlor: 'M09', halows: 'M44', race: 'M08', slot: 'M01',
+      casino: 'M45', casino_poker: 'M45', furniture: 'M42',
+      housing: 'M10', lottery: 'M33', station: 'M29', island_shop: 'M07',
+      boat: 'M04', colosseum: 'M21'
+    };
+
+    function pauseScore() {
       if (sceneTimer) { clearInterval(sceneTimer); sceneTimer = null; }
+      if (sceneSource) { sceneSource.stop(); sceneSource.disconnect(); sceneSource = null; }
       if (sceneRoute) {
-        const now = sfx.ctx.currentTime;
-        for (const node of Object.values(sceneRoute)) {
-          node.gain.cancelScheduledValues(now);
-          node.gain.setTargetAtTime(0, now, quiet ? .008 : .083);
-        }
-        // Upstream sources have finite durations. No feedback path leads
-        // back to this pair, so it is released with the final note.
+        // Disconnect the whole scene, including delay output. SE use the original
+        // graph, so their tails and volume controls work as before.
+        sceneRoute.output.disconnect();
+        sceneRoute.dry.disconnect();
+        sceneRoute.wet?.disconnect();
         sceneRoute = null;
       }
       currentScene = 'none';
     }
 
     sfx.stopSceneBgm = function () {
-      const muted = !core.getSave()?.settings?.sound;
-      if (muted) silenceCabinet();
+      if (!core.getSave()?.settings?.sound) silenceCabinet();
       pendingScene = 'none';
-      pauseScore(muted);
+      pauseScore();
     };
 
-    sfx.playSceneBgm = function (sceneName) {
-      if (!Object.hasOwn(SCENES, sceneName)) { sfx.stopSceneBgm(); return; }
-      pendingScene = sceneName;
-      const settings = core.getSave()?.settings;
-      if (!settings?.sound || !settings.bgm || sfx.mutedForBlackout || sfx.seated) {
-        pauseScore(true); return;
-      }
-      if (currentScene === sceneName && sceneTimer) return;
-      pauseScore();
-      if (!ensureV2()) return;
-      currentScene = sceneName;
-      sceneStep = 0;
-      const sc = SCENES[sceneName];
+    function startArrangement(sc, route) {
+      const ctx = sfx.ctx;
       const stepMs = (60 / sc.bpm / 4) * 1000;
-      const fadeIn = output => {
-        const node = sfx.ctx.createGain();
-        node.gain.value = 0;
-        node.gain.setTargetAtTime(1, sfx.ctx.currentTime + stepMs / 1000, .092);
-        node.connect(output);
-        return node;
-      };
-      sceneRoute = { dry: fadeIn(musicBus), wet: fadeIn(delayNode) };
+      route.wet = ctx.createDelay(.6);
+      route.wet.delayTime.value = .24;
+      route.wet.connect(route.output);
       sceneTimer = setInterval(() => {
-        const settings = core.getSave()?.settings;
-        if (!settings?.sound || !settings.bgm || sfx.mutedForBlackout) { pauseScore(true); return; }
-        if (document.hidden || sfx.ctx.state !== 'running') return;
-        writingScore = sceneRoute;
-        try { sc.stepFn(sfx.ctx.currentTime + .02, sceneStep); }
+        if (document.hidden || ctx.state !== 'running') return;
+        writingScore = route;
+        try { sc.stepFn(ctx.currentTime + .02, sceneStep); }
         finally { writingScore = null; }
         sceneStep = (sceneStep + 1) % 128;
       }, stepMs);
+    }
+
+    sfx.playSceneBgm = function (sceneName) {
+      const track = VENUE_TRACKS[sceneName];
+      if (!track && !Object.hasOwn(SCENES, sceneName)) { sfx.stopSceneBgm(); return; }
+      pendingScene = sceneName;
+      const settings = core.getSave()?.settings;
+      if (!settings?.sound || !settings.bgm || sfx.mutedForBlackout || sfx.seated || document.hidden) {
+        pauseScore(); return;
+      }
+      // Multiple views of the same building share the current playback.
+      const key = track || sceneName;
+      if (currentScene === key) return;
+      pauseScore();
+      if (!ensureV2()) return;
+      // Location scores and cabinet/custom previews share exclusive ownership.
+      // Calling the underlying method here avoids clearing this location request.
+      if (sfx.bgmMode !== 'none') origSetBgm('none');
+      currentScene = key;
+      sceneStep = 0;
+      const ctx = sfx.ctx;
+      const output = ctx.createGain();
+      const dry = ctx.createGain();
+      output.gain.setValueAtTime(0, ctx.currentTime);
+      output.gain.linearRampToValueAtTime(1, ctx.currentTime + .09);
+      dry.connect(output);
+      output.connect(sceneBus);
+      const route = sceneRoute = { dry, output, wet: null };
+      if (!track) { startArrangement(SCENES[sceneName], route); return; }
+      // Keep at most one decoded music buffer; long stereo assets otherwise
+      // accumulate tens of megabytes after a walk through several buildings.
+      if (roomBuffer?.track !== track) {
+        const entry = { track, promise: sfx.decodeCabinet(track) };
+        roomBuffer = entry;
+        entry.promise.catch(() => { if (roomBuffer === entry) roomBuffer = null; });
+      }
+      // A decoded result is useful for next time but may only start in its
+      // original route. Mutes, new rooms, and taking a seat invalidate that route.
+      roomBuffer.promise.then(buffer => {
+        if (sceneRoute !== route || sfx.seated || document.hidden) return;
+        const src = ctx.createBufferSource();
+        src.buffer = buffer;
+        src.loop = true;
+        dry.gain.value = .76;
+        output.gain.setValueAtTime(0, ctx.currentTime);
+        output.gain.linearRampToValueAtTime(1, ctx.currentTime + .08);
+        src.connect(dry);
+        src.start();
+        sceneSource = src;
+      }).catch(() => {
+        if (sceneRoute !== route) return;
+        if (Object.hasOwn(SCENES, sceneName)) startArrangement(SCENES[sceneName], route);
+        else pauseScore();
+      });
     };
 
     // =========================================================
@@ -1407,6 +1455,8 @@
         try {
           musicBus.gain.cancelScheduledValues(now);
           musicBus.gain.setTargetAtTime(target, now, 0.08);
+          sceneBus.gain.cancelScheduledValues(now);
+          sceneBus.gain.setTargetAtTime(target, now, 0.08);
         } catch (_) {}
       }
 
@@ -1508,8 +1558,14 @@
     sfx.setBgm = function (mode, preview = false) {
       if (mode !== 'none' && !sfx.seated && !preview) return;
       if (!core.getSave()?.settings?.sound) silenceCabinet();
-      if (mode && mode !== 'none') sfx.stopSceneBgm();
+      if (mode && mode !== 'none') {
+        if (preview && !sfx.seated) pauseScore();
+        else sfx.stopSceneBgm();
+      }
       origSetBgm(mode);
+      if (mode === 'none' && !sfx.seated && pendingScene !== 'none' && currentScene === 'none') {
+        sfx.playSceneBgm(pendingScene);
+      }
     };
 
     // Auto-start appropriate BGM on first user pointer interaction anywhere!
@@ -1526,6 +1582,13 @@
         }
       }
     };
+    const syncVisibility = () => {
+      if (document.hidden) pauseScore();
+      else if (!sfx.seated && pendingScene !== 'none') sfx.playSceneBgm(pendingScene);
+    };
+    document.addEventListener('visibilitychange', syncVisibility);
+    window.addEventListener('pagehide', pauseScore);
+    window.addEventListener('pageshow', syncVisibility);
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', e => {
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || (e.key !== 'Enter' && e.key !== ' ')) return;
