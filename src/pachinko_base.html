@@ -1806,6 +1806,16 @@
       return this.canPlay() && this.playBuffer(this.samples?.[name], false, volume, rate);
     }
 
+    smartPocketBell() {
+      // A single dry cue for a physically settled pocket; close bursts may share it.
+      if (document.hidden || !this.canPlay()) return false;
+      const t = this.ctx.currentTime;
+      if (t < (this.smartPocketBellAfter ?? -Infinity)) return false;
+      if (!this.playSample('smart-pocket-bell', 0.26)) return false;
+      this.smartPocketBellAfter = t + 0.075;
+      return true;
+    }
+
     playBuffer(buffer, loop, vol, rate = 1) {
       if (!buffer || !this.canPlay(true)) return false;
       const src = this.ctx.createBufferSource();
