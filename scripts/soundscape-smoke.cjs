@@ -9,6 +9,30 @@ const assert = require('node:assert/strict');
     const width = Number(process.env.WIDTH || 360);
     const page = await browser.newPage({viewport: {width, height: 800}, hasTouch: true});
     page.setDefaultTimeout(60000);
+    // Inspect real Web Audio starts, not just a requested scene name. Location
+    // music is one long loop; the procedural beds and SE are shorter buffers.
+    await page.addInitScript(() => {
+      const playing = new Set();
+      const trace = window.roomMusic = { count: () => playing.size, peak: 0 };
+      const prototype = AudioBufferSourceNode.prototype;
+      const start = prototype.start, stop = prototype.stop;
+      prototype.start = function (...args) {
+        const result = start.apply(this, args);
+        if (this.loop && this.buffer?.duration >= 10) {
+          playing.add(this);
+          trace.peak = Math.max(trace.peak, playing.size);
+          this.addEventListener('ended', () => playing.delete(this), { once: true });
+        }
+        return result;
+      };
+      prototype.stop = function (...args) {
+        const result = stop.apply(this, args);
+        playing.delete(this);
+        return result;
+      };
+    });
+    const roomMusic = count => page.waitForFunction(n => window.roomMusic.count() === n, count);
+
     const errors = [];
     page.on('pageerror', e => errors.push(e.message));
     if (!process.argv[2]) {
@@ -39,6 +63,7 @@ const assert = require('node:assert/strict');
     await wait('wake', 'air', 'ferry');
     await tap('wakeUpStartBtn');
     await wait('home', 'air');
+    await roomMusic(1);
     await page.evaluate(() => {
       const sfx = window.__JUN_CORE.sfx;
       const analyser = sfx.ctx.createAnalyser();
@@ -59,6 +84,7 @@ const assert = require('node:assert/strict');
     await wait('train', 'wheels', 'rail');
     await tap('skipRail');
     await wait('family', 'air', 'wood');
+    await roomMusic(1);
     assert(!(await status()).beds.includes('wheels'));
     await tap('subViewBackBtn');
     await wait('street', 'traffic', 'stone');
@@ -108,10 +134,13 @@ const assert = require('node:assert/strict');
       await tap('navWarpBtn');
       await tap(id);
       await wait(scene, layer, cue);
+      await roomMusic(1);
       assert(!(await status()).beds.includes('traffic'));
       await tap('subViewBackBtn');
       await wait('street', 'traffic');
+      await roomMusic(0);
     }
+    assert.equal(await page.evaluate(() => window.roomMusic.peak), 1);
     const stats = await status();
     assert(stats.bytes < 1.5 * 1024 * 1024, 'oversized ambient buffer cache');
     assert.deepEqual(errors, []);

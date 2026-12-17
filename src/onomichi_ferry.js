@@ -940,7 +940,7 @@
     if(s.phase==='sailing')return ['航行中',a+'を出航しました。'+b+'側の桟橋へ向かいます。','到着まで進める','skip','',null];
     return [b+'側に着岸',b+'側の桟橋に着岸しました。足元の渡り板から下船できます。',b+'側の桟橋に降りる','land','',null];
   };
-  function mount(host,{slot,weather,weatherKey,timeLabel,weatherLabel,mild=false,fromTsuchido=false,onBack}={}) {
+  function mount(host,{slot,weather,weatherKey,timeLabel,weatherLabel,mild=false,fromTsuchido=false,onBack,onShopChange}={}) {
     const initial=Number(slot)||0;
     const conditions={slot:Math.trunc(cap(initial,0,4)),weather,weatherKey,still:false};
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -988,6 +988,7 @@
     const caption=Q('.ferry-caption'), box=Q('#ferryState'), title=box.querySelector('strong'), desc=box.querySelector('p');
     function update(s=trip.snapshot()) {
       const [name,note,label,action,alt,altAction]=ui(s);
+      const wasShop=host.dataset.phase==='shop';
       host.dataset.phase=s.phase;
       host.dataset.route=s.kenkichi?'kenkichi':'tomihama';
       host.dataset.side=String(s.side);
@@ -995,6 +996,7 @@
       host.dataset.still=conditions.still?'1':'0';
       host.dataset.bike=s.carrying?'1':'0';
       const home=s.phase==='pier'&&s.side===0,shop=s.phase==='shop';
+      if (wasShop!==shop) onShopChange?.(shop);
       shopBack.hidden=!shop;
       itinerary.hidden=shop;
       tag.textContent=shop?'向島の売店':s.kenkichi?'兼吉渡し':'無料の体験便';
