@@ -18,6 +18,7 @@
     const rules=window.__JUN_FISHING;
     if (!rules) throw new Error('Fishing controls are unavailable.');
     const lighter=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const shortPhone=window.matchMedia('(max-width:480px) and (max-height:760px)');
     const sim=rules.create({slot,weather,seed:(Math.random()*4294967296)>>>0,assisted:false});
     host.className='shore-sim';
     host.dataset.phase='setup';
@@ -57,7 +58,7 @@
           <button id="fishReel" type="button" aria-pressed="false">リールを巻く</button>
           <button id="fishNet" class="shore-primary" type="button" disabled>タモ網で取り込む</button>
         </div>
-        <label class="shore-slider" id="fishDragRow">ドラグ（糸が出るときの抵抗）<output id="fishDragValue" for="fishDrag">54%</output><input id="fishDrag" type="range" min="0" max="100" step="1" value="54"></label>
+        <div class="shore-slider" id="fishDragRow"><label for="fishDrag" id="fishDragLabel" aria-hidden="true">ドラグ（糸が出るときの抵抗）</label><output id="fishDragValue" for="fishDrag">54%</output><input id="fishDrag" aria-labelledby="fishDragLabel" type="range" min="0" max="100" step="1" value="54"></div>
         <div class="shore-foot"><button id="fishChumWater" type="button">撒き餌を足す</button><button id="fishAbort" type="button">仕掛けを回収して終える</button></div>
       </fieldset>
       <section class="shore-controls shore-finish" hidden aria-label="釣果">
@@ -108,7 +109,11 @@
         if(previous==='air'&&phase==='wait')sound('splash',s);
         if(phase==='bite')sound('nibble',s);
         if(moveToPlay&&!done)$('fishAbort').focus({preventScroll:true});
-        if(phase==='fight'&&active===$('fishStrike'))reel.focus({preventScroll:true});
+        if(phase==='fight'&&active===$('fishStrike')){
+          // The compact layout removes the disabled strike button from view.
+          if(shortPhone.matches)reel.disabled=false;
+          reel.focus({preventScroll:true});
+        }
         if(done&&!committed){
           committed=true;
           sound(phase==='landed'?'land':'miss',s);
@@ -123,6 +128,10 @@
         (s.hint||guides.none);
       const words=now<noticeUntil&&phase!=='bite'&&phase!=='fight'&&!done? notice:defaultHelp;
       if(lastWords!==words){help.textContent=words;lastWords=words;}
+      if(done&&previous==='fight'&&shortPhone.matches&&
+         resultPanel.getBoundingClientRect().bottom>host.parentElement.getBoundingClientRect().bottom){
+        resultPanel.scrollIntoView({block:'nearest',behavior:'instant'});
+      }
       $('fishCast').disabled=!canCast();
       $('fishRigGuide').textContent=guides[$('fishRig').value];
       $('fishNet').disabled=!s.landable;

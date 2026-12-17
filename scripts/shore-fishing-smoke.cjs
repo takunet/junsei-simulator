@@ -242,6 +242,22 @@ async function landing(browser,opts) {
     await f.press('fishStrike');
     assert.equal((await f.ui()).phase,'fight');
     await f.fit();
+    if (opts.width===320) {
+      const size=f.p.viewportSize();
+      await f.p.setViewportSize({width:320,height:568});
+      await f.fit();
+      assert.equal(await f.p.getByRole('slider',{name:'ドラグ（糸が出るときの抵抗）',exact:true}).count(),1);
+      const clipped=await f.p.locator('.shore-sim').evaluate(el=>{
+        const body=document.getElementById('subViewBody').getBoundingClientRect();
+        return ['.shore-visual','#fishHint','.shore-meters','#fishReel','#fishNet','#fishDrag','#fishAbort'].filter(selector=>{
+          const r=el.querySelector(selector).getBoundingClientRect();
+          return !r.width||!r.height||r.top<body.top||r.bottom>body.bottom;
+        });
+      });
+      assert.deepEqual(clipped,[],'Short phone must show the whole fishing scene, meters and controls together');
+      await f.snap('fight-short');
+      await f.p.setViewportSize(size);
+    }
     // Midpoint of drag range, then ordinary reel toggle. Stop when the
     // currently rendered meters say the fish can be netted.
     if(await f.pick('fishReel').getAttribute('aria-pressed')!=='true') await f.press('fishReel');
