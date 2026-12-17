@@ -1,0 +1,81 @@
+name: Build isolated WINS hoof animation candidate
+on:
+  push:
+    branches: [codex/art01-hoof-stage-aa592a1b]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: aa592a1b9a97254a2d9f582812232b9287aee2b5
+      BASE_TREE: a88007ec4c11f7c7b767b4634a5673b004241af1
+      OUTPUT_REF: refs/heads/codex/art-01-horse-footfall-aa592a1b
+      SOURCE_TREE: f741981e96235648013f9843f94ffc11a256a2c1
+      OUTPUT_TREE: 83817efade729e9807526cd35cdbae8557e982fa
+      BUNDLE: b7b42b3d31e08655a97baa7736c3ba3115b27dc7
+      BUNDLE_SHA256: 4a7a219bed62581913cbc8cf7d556a74c065299d79b22ce139f7abd5b1179a36
+      WORKFLOW_FILE: .github/workflows/art01-hoof-stage-aa592a1b.yml
+      PATCH_FILE: docs/art01-hoof-stage-aa592a1b.patch
+      SOURCES: src/engine_3d.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the exact base and source patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/art01-hoof-stage-aa592a1b"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "8677dc0897f16d4e3680871632bf936532f85709f1e75718a09e7dfe3126f1dd  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/horse-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Validate both offline builds
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node --check src/engine_3d.js
+          test "$(git hash-object src/engine_3d.js)" = "0ca6c333bafe3aa3a8b5a488449067f978fbd7bd"
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22684838"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Publish only three verified files to the isolated PR branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/horse-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Match WINS hoof contact to track speed and arc length' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "WINS_OUTPUT_SHA=$commit" "WINS_OUTPUT_TREE=$tree"
