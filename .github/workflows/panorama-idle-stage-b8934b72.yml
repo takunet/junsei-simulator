@@ -1,0 +1,36 @@
+name: Build isolated normal 2D panorama candidate
+on:
+  push:
+    branches: ["dot/panorama-idle-cels-stage-b8934b72"]
+    paths: [".github/workflows/panorama-idle-stage-b8934b72.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Produce and verify the exact candidate
+        run: |
+          test "$GITHUB_REF_NAME" = 'dot/panorama-idle-cels-stage-b8934b72'
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = 'b8934b723e17ee78b03563c71e15aab53ff10a0a'
+          test "$(git hash-object src/art/genzo_idle_2d.webp)" = '45ca1158d1a6916690d48aec25451fab589c9ade'
+          git apply --check .panorama-idle-stage-b8934b72.patch
+          git apply .panorama-idle-stage-b8934b72.patch
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = '7725108320671475c1b758cea13f2a4de14112a7'
+          printf '%s  %s\n' '7fd5a83d9e96cabe43de627fd6adafc826e470702e9de2d9d350e7e67c3ffb26' index.html | sha256sum -c -
+      - name: Save the candidate objects on staging
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html src/build.js src/cabinet_idle_2d.js src/pachinko_base.html
+          git commit -m 'Generate pinned normal 2D panorama candidate'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
