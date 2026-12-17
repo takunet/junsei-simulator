@@ -7362,6 +7362,33 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       return true;
     }
 
+    playShioganeRecovery(amount) {
+      // Reuse the already decoded CC0 metal impact; never initialize audio from a frame.
+      const buffer = this.samples?.clink2;
+      if (!Number.isSafeInteger(amount) || amount < 1 || document.hidden ||
+          !this.canPlay() || !buffer || this.shioganeRecoveryVoice) return false;
+      const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      src.buffer = buffer;
+      src.playbackRate.value = amount > 2 ? 0.84 : 0.92;
+      gain.gain.value = amount > 2 ? 0.20 : 0.16;
+      let released = false;
+      const clean = () => {
+        if (released) return;
+        released = true;
+        if (this.shioganeRecoveryVoice === voice) this.shioganeRecoveryVoice = null;
+        src.onended = null; src.disconnect(); gain.disconnect();
+      };
+      const voice = {stop: () => { try { src.stop(); } catch (_) {} clean(); }};
+      this.shioganeRecoveryVoice = voice;
+      src.onended = clean;
+      try {
+        src.connect(gain); gain.connect(this.compressor); src.start();
+        return true;
+      } catch (_) { clean(); return false; }
+    }
+
+    stopShioganeRecovery() { this.shioganeRecoveryVoice?.stop(); }
+
     stopCustomBgm() {
       this.musicRequest = null;
       this.trackId = null;
@@ -7443,6 +7470,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
 
     syncAmbienceGain() {
+      if (!this.canPlay()) this.stopShioganeRecovery();
       if (!this.ambienceGain || !this.ctx) return;
       const on = saveData.settings.sound && saveData.settings.ambience && !this.mutedForBlackout;
       this.ambienceGain.gain.setTargetAtTime(on ? 0.085 : 0.0001, this.ctx.currentTime, 0.03);
@@ -34688,7 +34716,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
 });
 
 /* In-game Shio-gane Tower trial. Integrates observation and input only.
- * Owns no clock loop, saved money, journal, award, storage, audio or route. */
+ * Owns no clock loop, saved money, journal, award, storage, sound engine or route. */
 ((root)=>{
   'use strict';
   const MAX_QUEUE=2, GAP=.235;
@@ -34756,7 +34784,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       Number.isInteger(provider.trialTokens)&&provider.trialTokens>=1&&provider.trialTokens<=512&&provider.core?.geometry&&
       typeof provider.create==='function'&&typeof view?.create==='function'?{provider,view,combined}:null;
   }
-  function mount(host,{onBack,quiet=()=>false}={}){
+  function mount(host,{onBack,quiet=()=>false,recoveryAudio}={}){
     const deps=dependencies();
     if(!deps||!host||typeof onBack!=='function')return null;
     const {provider,view,combined}=deps,doc=host.ownerDocument,win=doc.defaultView;
@@ -34925,12 +34953,23 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       guideDirection.textContent=headGuideDirection.textContent=cue?.[1]??'';
       guideLive.textContent=cue?.[2]??'';
     }
+    let mutedThrough=0;
+    function stopRecoveryCue(){
+      mutedThrough=collected;
+      try{recoveryAudio?.stop?.();}catch(_){}
+    }
     function showRecovery(){
+      const newlyShown=collected-Math.max(shownCollected,mutedThrough);
       if(shownCollected!==collected){
         shownCollected=collected;catchesEl.value=String(shownCollected);
       }
       if(shownTowerCollected!==towerCollected){
         shownTowerCollected=towerCollected;towerMeter.hidden=false;towerEl.value=String(shownTowerCollected);
+      }
+      // Combined requires an actual post-receipt board draw before requesting this cue.
+      // A repeated paint has no newly shown credit; legacy views are silent.
+      if(combined&&newlyShown>0&&visible()){
+        try{recoveryAudio?.play?.(newlyShown);}catch(_){}
       }
     }
     function inputUnavailable(state){
@@ -35034,6 +35073,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       }
     });
     on(doc,'visibilitychange',()=>{
+      if(doc.hidden)stopRecoveryCue();
       lastNow=null;lastPaint=null;paintNeeded=true;
       if(doc.hidden&&queue.length){
         const returned=queue.length;
@@ -35087,6 +35127,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       }
     }
     function failure(){
+      if(!drawingFailed)stopRecoveryCue();
       if(drawingFailed)return;
       const returned=queue.length;
       drawingFailed=true;queue.length=0;challenge.hidden=true;refresh();
@@ -35149,7 +35190,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     }
     function dispose(){
       if(closed)return;
-      closed=true;events.abort();queue.length=0;seen.clear();calledDraws.clear();
+      closed=true;events.abort();queue.length=0;seen.clear();calledDraws.clear();stopRecoveryCue();
       try{screen?.dispose?.();}catch(_){}
       try{reels?.dispose?.();}catch(_){}reels=null;
       try{flap?.dispose?.();}catch(_){}flap=null;reelFacts.clear();supplyCues.length=0;
@@ -36701,7 +36742,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       setTrialSurface(true);
       bodyEl.scrollTop = 0;
       try {
-        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet });
+        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet,
+          recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
       } catch (_) {}
       if (!trialView) {
         finishTrial();

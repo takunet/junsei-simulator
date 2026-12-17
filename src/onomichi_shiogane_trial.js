@@ -1,5 +1,5 @@
 /* In-game Shio-gane Tower trial. Integrates observation and input only.
- * Owns no clock loop, saved money, journal, award, storage, audio or route. */
+ * Owns no clock loop, saved money, journal, award, storage, sound engine or route. */
 ((root)=>{
   'use strict';
   const MAX_QUEUE=2, GAP=.235;
@@ -67,7 +67,7 @@
       Number.isInteger(provider.trialTokens)&&provider.trialTokens>=1&&provider.trialTokens<=512&&provider.core?.geometry&&
       typeof provider.create==='function'&&typeof view?.create==='function'?{provider,view,combined}:null;
   }
-  function mount(host,{onBack,quiet=()=>false}={}){
+  function mount(host,{onBack,quiet=()=>false,recoveryAudio}={}){
     const deps=dependencies();
     if(!deps||!host||typeof onBack!=='function')return null;
     const {provider,view,combined}=deps,doc=host.ownerDocument,win=doc.defaultView;
@@ -236,12 +236,23 @@
       guideDirection.textContent=headGuideDirection.textContent=cue?.[1]??'';
       guideLive.textContent=cue?.[2]??'';
     }
+    let mutedThrough=0;
+    function stopRecoveryCue(){
+      mutedThrough=collected;
+      try{recoveryAudio?.stop?.();}catch(_){}
+    }
     function showRecovery(){
+      const newlyShown=collected-Math.max(shownCollected,mutedThrough);
       if(shownCollected!==collected){
         shownCollected=collected;catchesEl.value=String(shownCollected);
       }
       if(shownTowerCollected!==towerCollected){
         shownTowerCollected=towerCollected;towerMeter.hidden=false;towerEl.value=String(shownTowerCollected);
+      }
+      // Combined requires an actual post-receipt board draw before requesting this cue.
+      // A repeated paint has no newly shown credit; legacy views are silent.
+      if(combined&&newlyShown>0&&visible()){
+        try{recoveryAudio?.play?.(newlyShown);}catch(_){}
       }
     }
     function inputUnavailable(state){
@@ -345,6 +356,7 @@
       }
     });
     on(doc,'visibilitychange',()=>{
+      if(doc.hidden)stopRecoveryCue();
       lastNow=null;lastPaint=null;paintNeeded=true;
       if(doc.hidden&&queue.length){
         const returned=queue.length;
@@ -398,6 +410,7 @@
       }
     }
     function failure(){
+      if(!drawingFailed)stopRecoveryCue();
       if(drawingFailed)return;
       const returned=queue.length;
       drawingFailed=true;queue.length=0;challenge.hidden=true;refresh();
@@ -460,7 +473,7 @@
     }
     function dispose(){
       if(closed)return;
-      closed=true;events.abort();queue.length=0;seen.clear();calledDraws.clear();
+      closed=true;events.abort();queue.length=0;seen.clear();calledDraws.clear();stopRecoveryCue();
       try{screen?.dispose?.();}catch(_){}
       try{reels?.dispose?.();}catch(_){}reels=null;
       try{flap?.dispose?.();}catch(_){}flap=null;reelFacts.clear();supplyCues.length=0;

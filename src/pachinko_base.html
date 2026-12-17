@@ -1831,6 +1831,33 @@
       return true;
     }
 
+    playShioganeRecovery(amount) {
+      // Reuse the already decoded CC0 metal impact; never initialize audio from a frame.
+      const buffer = this.samples?.clink2;
+      if (!Number.isSafeInteger(amount) || amount < 1 || document.hidden ||
+          !this.canPlay() || !buffer || this.shioganeRecoveryVoice) return false;
+      const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
+      src.buffer = buffer;
+      src.playbackRate.value = amount > 2 ? 0.84 : 0.92;
+      gain.gain.value = amount > 2 ? 0.20 : 0.16;
+      let released = false;
+      const clean = () => {
+        if (released) return;
+        released = true;
+        if (this.shioganeRecoveryVoice === voice) this.shioganeRecoveryVoice = null;
+        src.onended = null; src.disconnect(); gain.disconnect();
+      };
+      const voice = {stop: () => { try { src.stop(); } catch (_) {} clean(); }};
+      this.shioganeRecoveryVoice = voice;
+      src.onended = clean;
+      try {
+        src.connect(gain); gain.connect(this.compressor); src.start();
+        return true;
+      } catch (_) { clean(); return false; }
+    }
+
+    stopShioganeRecovery() { this.shioganeRecoveryVoice?.stop(); }
+
     stopCustomBgm() {
       this.musicRequest = null;
       this.trackId = null;
@@ -1912,6 +1939,7 @@
     }
 
     syncAmbienceGain() {
+      if (!this.canPlay()) this.stopShioganeRecovery();
       if (!this.ambienceGain || !this.ctx) return;
       const on = saveData.settings.sound && saveData.settings.ambience && !this.mutedForBlackout;
       this.ambienceGain.gain.setTargetAtTime(on ? 0.085 : 0.0001, this.ctx.currentTime, 0.03);
