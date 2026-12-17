@@ -53,3 +53,24 @@ https://creativecommons.org/publicdomain/zero/1.0/
 - 外部の録音・サンプルなし。打音・複数の金属共鳴を合成したモノラル 44.1 kHz / 0.32 秒。
 - MP3 64 kbps、再生ゲイン 0.26。スマートボールの確定入賞だけに使用。
 - 試聴室の採用済みBGM・効果音は置換していない。
+
+## 建物・施設のBGM（AUDIO-01）
+
+追加した6曲も、作者本人の配布ページに記載の [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。
+音量をおおむね -20 LUFS に揃え、MP3（32 kHz・64 kbps）に変換した。
+ループ版を優先し、通常版に長い無音がある場合は削って継ぎ目を整えた。ゲーム内で外部サイトへ通信しない。
+
+| ファイル | 曲・作者 | 作者による配布元 | 使用先 |
+|---|---|---|---|
+| M40.mp3 | peacefull ville (2023) · Bobjt | [OpenGameArt](https://opengameart.org/content/peacefull-ville) | 自宅・台所 |
+| M41.mp3 | City Loop · Wipics | [OpenGameArt](https://opengameart.org/content/city-loop-0) | ゲームセンター |
+| M42.mp3 | Furniture Shop (loop) · SkyleTheFrench | [OpenGameArt](https://opengameart.org/content/furniture-shop) | 家具店 |
+| M43.mp3 | relax_background1 · Joaquinton | [OpenGameArt](https://opengameart.org/content/relaxbackground1) | 金融窓口 |
+| M44.mp3 | Buy Something! (Radio Edit) · Cleyton Kauffman | [OpenGameArt](https://opengameart.org/content/shop-theme) | ハローズ |
+| M45.mp3 | Public Domain Jazz · Alex McCulloch (Pro Sensory) | [OpenGameArt](https://opengameart.org/content/public-domain-jazz) | 黒薔薇 |
+
+同梱済み音源の再利用：実家 M30、大学 M31、面接センター・向島の売店 M07、
+交番 M25、尾道駅／列車 M29、尾道駅前の海辺・渡船 M32、競艇 M04、競馬 WINS M08、
+ドパロワの対戦ロビー M21、
+尾道パーラーの遊技フロア M09、スロット台 M01、住まいの窓口 M10、くじ売り場 M33。
+パチンコの着席中・RUSH 等は従来の曲を使用する。
