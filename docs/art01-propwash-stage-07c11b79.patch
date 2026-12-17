@@ -1,0 +1,77 @@
+diff --git a/src/engine_3d.js b/src/engine_3d.js
+index 0ca6c33..17f99b6 100644
+--- a/src/engine_3d.js
++++ b/src/engine_3d.js
+@@ -3725,6 +3725,8 @@
+     // than allocating new vertices and arrays for every segment each frame.
+     const rows=Array.from({length:6},()=>Array.from({length:3},()=>new Float32Array(6)));
+     const weave=[0,1,4,0,4,3,1,2,5,1,5,4];
++    // One reusable prop-wash spine: centre and lateral axis at each water section.
++    const segments=17, jet=new Float32Array((segments+1)*5);
+     function trail(p,time) {
+       const {x,z,yaw,load,turn,i,progress,drift,boost}=p;
+       const c=Math.cos(yaw),s=Math.sin(yaw);
+@@ -3735,7 +3737,10 @@
+       if (load<.01) return;
+       // Re-sample the course in *arc length*, not equal increments of race
+       // progress. Each jet starts at its real attachment point, even in a turn.
+-      const length=1.18+load*4.8, segments=17, step=length/segments;
++      const length=1.18+load*4.8, step=length/segments;
++      // Ease in only under power on the bends, never on the run-up.
++      const bank=progress>10 ? Math.max(0,Math.min(1,(turn-.32)*2.1,(load-.53)*3.5)):0;
++      const sweep=bank*bank*(3-2*bank);
+       let at=progress;
+       for (let j=0;j<=segments;j++) {
+         const t=j/segments, d=t*length;
+@@ -3746,8 +3751,8 @@
+           const origin=side ? .13 : 1.09;
+           const spread=side*(.36+d*(.245+turn*.078*side)+ripple*.66);
+           const width=side ? .055+.12*load+.16*t : .11+.174*load+.57*t;
+-          const crest=side ? .044+.086*turn : .237+.075*turn;
+-          const y=.019+load*(crest*Math.sin(Math.min(Math.PI,d*2.91))+Math.abs(ripple))*(1-t);
++          const crest=side ? .044+.086*turn : .237+.075*turn+.10*sweep;
++          const y=.019+load*(crest*Math.sin(Math.min(Math.PI,d*(side ? 2.91:2.91-.72*sweep)))+Math.abs(ripple))*(1-t);
+           const alpha=load*(side ? .87:1.22)*(1-t*t);
+           const row=rows[side+1+(j%2)*3], old=rows[side+1+(1-j%2)*3];
+           const col=boost && !side && d<.7 ? boost:froth;
+@@ -3758,6 +3763,11 @@
+             pt[2]=q.z+origin*si+co*out;
+             pt[3]=u; pt[4]=t; pt[5]=alpha;
+           }
++          if (!side && sweep) {
++            const k=j*5;
++            jet[k]=row[1][0]; jet[k+1]=y; jet[k+2]=row[1][2];
++            jet[k+3]=si; jet[k+4]=co;
++          }
+           if(j) for(const k of weave) {
+             const pt=k<3 ? old[k]:row[k-3];
+             fxPoint(pt[0],pt[1],pt[2],pt[3],pt[4],pt[5],col,-3);
+@@ -3766,14 +3776,23 @@
+         const angle=at*tau/100, rx=13.6+.85*i+drift, rz=5.6+.85*i+.65*drift;
+         at-=step*100/(tau*Math.hypot(rx*Math.cos(angle),rz*Math.sin(angle)));
+       }
+-      // Fine, deterministic ballistic droplets from the lower unit. The racing
+-      // system's own splashes remain separate and keep their existing lifetime.
++      // Carry spray above the curved prop wash, not along an infinite tangent.
++      // The race's separate splash simulation and particle lifetimes are unchanged.
+       for(let j=0;j<34;j++) {
+         const life=(time*(.98+load*.62)+j*.618+i*.37)%1;
+-        const aft=1.11+life*(1.1+load*(1.1+.57*Math.sin(j*7.2)));
++        const d=life*(1.1+load*(1.1+.57*Math.sin(j*7.2)));
+         const width=life*(.13+.48*load)*Math.sin(j*2.22);
+-        const y=.057+load*life*(1-life)*(1.1+.89*Math.cos(j*3.8));
+-        droplet(x-c*aft+s*width,y,z+s*aft+c*width,.046*load*(1-life),c,s);
++        let px=x-c*(1.11+d)+s*width, pz=z+s*(1.11+d)+c*width;
++        let y=.057+load*life*(1-life)*(1.1+.89*Math.cos(j*3.8));
++        if (sweep) {
++          // Always inside the final section: d < 1.1+1.67*load < length.
++          const at=d/step, a=Math.floor(at), k=a*5, f=at-a, g=1-f;
++          const si=jet[k+3]*g+jet[k+8]*f, co=jet[k+4]*g+jet[k+9]*f;
++          px+=sweep*(jet[k]*g+jet[k+5]*f+si*width*.75-px);
++          pz+=sweep*(jet[k+2]*g+jet[k+7]*f+co*width*.75-pz);
++          y+=sweep*(jet[k+1]*g+jet[k+6]*f+.04-.45*y);
++        }
++        droplet(px,y,pz,.046*load*(1-life),c,s);
+       }
+     }
+     function droplet(x,y,z,r,c,s) {

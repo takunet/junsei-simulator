@@ -1,0 +1,81 @@
+name: Build isolated boat turn spray candidate
+on:
+  push:
+    branches: [codex/art01-propwash-stage-07c11b79]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 07c11b792ca748582bf339da37255b9a941db153
+      BASE_TREE: 83817efade729e9807526cd35cdbae8557e982fa
+      OUTPUT_REF: refs/heads/codex/art-01-boat-propwash-07c11b79
+      SOURCE_TREE: 5ec4dda108eb2d2d573aba45329cf8a3c2327d4a
+      OUTPUT_TREE: 9cb393e9014fead7a45ffaf30e2ad79763043bce
+      BUNDLE: ec92938ab5173e65b7c91f08dbf6ed40b6fdd900
+      BUNDLE_SHA256: 7a7cf71c838434d0781b5256514154b1797e99015c08a47389dcc83252d99c38
+      WORKFLOW_FILE: .github/workflows/art01-propwash-stage-07c11b79.yml
+      PATCH_FILE: docs/art01-propwash-stage-07c11b79.patch
+      SOURCES: src/engine_3d.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the exact base and source patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/art01-propwash-stage-07c11b79"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "fbc44d35678fa5412c6576efc87e1d6511970cc597caa1d8681da5c47f70e4c8  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/boat-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Validate both offline builds
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node --check src/engine_3d.js
+          test "$(git hash-object src/engine_3d.js)" = "17f99b625e72376baad3a120c59a6ac2e86aa6e7"
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22685815"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Publish only three verified files to the isolated PR branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/boat-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Keep outboard spray on the curved boat wake under power' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "BOAT_OUTPUT_SHA=$commit" "BOAT_OUTPUT_TREE=$tree"
