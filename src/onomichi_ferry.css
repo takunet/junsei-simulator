@@ -11,6 +11,7 @@
 .ferry-local[data-no-canvas] .ferry-canvas{display:none}
 .ferry-local[data-no-canvas] .ferry-view{height:72px;background:#223f4c}
 .ferry-caption{position:absolute;left:.7rem;bottom:.65rem;max-width:calc(100% - 1.4rem);padding:.32rem .55rem;background:rgba(13,30,38,.92);color:#edf2ed;border-radius:4px;font-size:.77rem;font-weight:730}
+.ferry-local[data-phase="riding"] .ferry-caption{top:.55rem;bottom:auto}
 .ferry-terms,.ferry-ports{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .ferry-terms{font-size:.7rem;color:#bdcdc8;padding:.42rem .05rem .18rem}
 .ferry-itinerary{padding:.49rem .56rem .73rem}
@@ -22,9 +23,26 @@
 .ferry-controls p,.ferry-exit{margin:.29rem 0;color:#c0d3d2;font-size:.79rem;line-height:1.5}
 .ferry-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
 .ferry-actions button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
-.ferry-actions button+button{color:#e1efd9;background:#243f48;border-color:#647d7f}
+.ferry-actions #ferrySecondary,.ferry-actions #ferryBicycle:not([hidden])+#ferryPrimary{color:#e1efd9;background:#243f48;border-color:#647d7f}
 .ferry-actions button:hover{filter:brightness(1.12)}
 .ferry-actions button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
+.ferry-hint{font-size:.78rem;line-height:1.55;border-left:2px solid #83bead;padding-left:.64rem;color:#bfdfd3}
 .ferry-exit{margin-top:.52rem;color:#a9bdc0;font-size:.72rem}
 #quayFerry{width:100%;min-height:46px}
-@media (max-height:630px){.ferry-canvas{height:clamp(152px,29vh,226px)}}
+@media (max-width:520px){
+  .ferry-canvas{height:clamp(181px,calc(100svh - 500px),min(67vw,320px))}
+  .ferry-actions button{flex-basis:calc(50% - .3rem);min-width:0;padding-inline:.35rem}
+  .ferry-actions #ferryBicycle:not([hidden])~#ferrySecondary{flex-basis:100%}
+}
+@media (max-height:630px){
+  .ferry-local{padding-bottom:4px}
+  .ferry-canvas{height:clamp(152px,29vh,226px)}
+  .ferry-head p{display:none}
+  .ferry-head{margin-bottom:6px}
+  .ferry-head h2{font-size:1.15rem;margin-top:0}
+  .ferry-terms{padding-block:.35rem .1rem}
+  .ferry-itinerary{padding:.26rem .56rem .57rem}
+  .ferry-controls{padding-block:.42rem}
+  .ferry-actions{margin-top:.38rem}
+  .ferry-exit{margin-top:.38rem}
+}

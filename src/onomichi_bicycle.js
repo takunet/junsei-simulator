@@ -12,14 +12,15 @@
   const racks=[
     {id:'home',name:'坂の下',x:-4.56,z:2.35,yaw:Math.PI/2,outX:-4.63,outZ:3.48},
     {id:'shops',name:'商店街',x:5.84,z:2.30,yaw:-Math.PI/2,outX:5.78,outZ:3.38},
-    {id:'station',name:'駅前',x:-.98,z:-8.36,yaw:0,outX:-1.81,outZ:-8.70},
+    // Keep both handlebars clear of the police box on the west curb.
+    {id:'station',name:'駅前',x:-.62,z:-8.36,yaw:0,outX:-1.81,outZ:-8.70},
     {id:'south',name:'坂の入口',x:.98,z:8.49,yaw:Math.PI,outX:1.90,outZ:8.99}
   ].map(Object.freeze);
   const frontZ=.68, rearZ=-.65, radius=.424, floor=.081, wheelY=.433;
   const pivotZ=.46, barY=1.157, barZ=.53, crankZ=-.04, crankY=.49, crankR=.164;
   const within=(x,z,[a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d;
   const AHEAD=[[-.23,-.63],[.23,-.63],[-.25,.62],[.25,.62],[0,-1.07],[0,1.10],[0,0]];
-  const maxSpeed=11.1, maxSteer=.68;
+  const maxSpeed=11.1, maxSteer=.68, brakingRate=15.4;
   function supported(x,z,heading,buildings=[]){
     const c=Math.cos(heading),s=Math.sin(heading);
     return AHEAD.every(([w,a])=>{
@@ -41,7 +42,7 @@
       const aligning=angle>1.45;
       const desired=input.braking ? 0 : gas*maxSpeed*(aligning?.115:
         clamp(1-.60*angle,.22,1))*(1-Math.abs(p.steer)*.37);
-      const rate=input.braking ? 15.4 : gas<.08 ? 4.3 : p.speed>desired ? 9.0 : 7.9;
+      const rate=input.braking ? brakingRate : gas<.08 ? 4.3 : p.speed>desired ? 9.0 : 7.9;
       p.speed=toward(p.speed,desired,h*rate);
       const speedYaw=p.speed*Math.tan(p.steer)/1.29;
       // Near rest the player can balance with a foot down and turn the bars;
@@ -209,7 +210,7 @@
   function create(state,{canvas=null,buildings=[]}={}){
     // Only a borrowed bicycle in this town, not a purchase or another save slot.
     let dock=racks[0],mounted=false,brake=false,manualBrake=false,edge='',ui=null,obs=null;
-    let owner=null, lastStatus='',lastSpeed='';
+    let owner=null, loan=null, lastStatus='',lastSpeed='';
     const p={x:dock.x,z:dock.z,yaw:dock.yaw,speed:0,steer:0,lean:0,spin:0,crank:0};
     const root=()=>window.__JUN_CORE;
     const free=()=>root()?.mode==='free';
@@ -232,15 +233,18 @@
       if(!mounted)return;
       consume();p.speed=0;p.steer=0;p.lean=0;
     }
-    function stopAt(q){
+    function park(q){
       mounted=false; dock=q; consume();
       Object.assign(p,{x:q.x,z:q.z,yaw:q.yaw,speed:0,steer:0,lean:0});
-      state.junX=state.targetX=q.outX;state.junZ=state.targetZ=q.outZ;
-      state.heading=q.yaw;state.walking=false;state.onArrive=null;
       edge='';
     }
+    function stopAt(q){
+      park(q);
+      state.junX=state.targetX=q.outX;state.junZ=state.targetZ=q.outZ;
+      state.heading=q.yaw;state.walking=false;state.onArrive=null;
+    }
     function toggle(){
-      if(!visible())return false;
+      if(!visible()||loan)return false;
       if(!mounted){
         if(!inReach(dock,state.junX,state.junZ)||!fixed(dock.x,dock.z,dock.yaw))return false;
         Object.assign(p,{x:dock.x,z:dock.z,yaw:dock.yaw,speed:0,steer:0,lean:0,spin:0,crank:0});
@@ -331,7 +335,7 @@
       const message=mounted?
         (edge || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
           '道なりに進む。停めるときは駐輪場へ。'))
-        : (close ? q.name+'の貸出自転車。無料・時間消費なし。' : q.name+'の駐輪場に自転車があります。');
+        : (close ? q.name+'の貸出自転車。無料・時間消費なし。海岸通りで渡船に載せられます。' : q.name+'の駐輪場に自転車があります。');
       if(lastStatus!==message){ui.help.textContent=message;lastStatus=message;}
     }
     function tick(dt){
@@ -354,6 +358,7 @@
         emit(out,rackMesh,n);
         emit(out,inkStrip,q);
       }
+      if(loan)return false;
       const lean=mounted?p.lean:-.096;
       emit(out,bodyMesh,p,{lean});
       emit(out,tireMesh,p,{oy:wheelY,oz:rearZ,spin:p.spin,lean});
@@ -369,13 +374,38 @@
         {x:p.x,y:floor,z:p.z,yaw:p.yaw,time:state.time,action:'bicycle',ride:linkTargets(p)});
       return true;
     }
-    function leaveForTravel(){
+    const canBoard=()=>free()&&canvas?.dataset.townWebgl==='active'&&!mounted&&!loan&&
+      dock.id==='station'&&owner===root().getSave();
+    function takeFerryBike(){
+      if(!canBoard())return null;
+      // One session-only commuter. Hide it from the street until cancellation,
+      // disembarkation or closing the local scene returns this exact loan.
+      const motion=loan={...p,x:0,z:0,yaw:0};
+      return Object.freeze({
+        motion,
+        step(dt,braking,remaining){
+          const brake=braking||remaining<motion.speed**2/(2*brakingRate)+.22;
+          if(loan===motion)physics(motion,{gas:brake?0:.58,braking:brake},dt,()=>true);
+        },
+        release(){
+          if(loan!==motion)return;
+          loan=null;
+          p.spin=motion.spin;p.crank=motion.crank;
+        }
+      });
+    }
+    function leaveForTravel(locId){
       if(!mounted)return;
       // One-touch facility travel remains a walking action. Return the loan
       // bike to its pickup rack without teleporting the player's body.
       const x=p.x,z=p.z,yaw=p.yaw;
       stopAt(dock);
       state.junX=state.targetX=x;state.junZ=state.targetZ=z;state.heading=yaw;
+      // Commit the transfer only if this trip actually reaches the station.
+      // A cancelled walk must not send a bike ahead of its rider.
+      if(locId==='locQuay')return ()=>{
+        if(!mounted&&free()&&owner===root().getSave())park(racks.find(r=>r.id==='station'));
+      };
       window.__JUN_RPG?.showToast?.(dock.name+'に貸出自転車を返し、徒歩で移動します。');
       update();
     }
@@ -387,7 +417,8 @@
       window.removeEventListener('blur',cancelMomentum);
       document.removeEventListener('visibilitychange',update);
     }
-    return {tick,draw,leaveForTravel,dispose,mounted:()=>mounted,snapshot:()=>({...p,mounted,dock:dock.id})};
+    return {tick,draw,leaveForTravel,takeFerryBike,dispose,mounted:()=>mounted,
+      snapshot:()=>({...p,mounted,dock:dock.id,canBoard:canBoard(),onFerry:!!loan})};
   }
   window.__JUN_BICYCLE=Object.freeze({create,physics,supported,racks:Object.freeze(racks)});
 })();
