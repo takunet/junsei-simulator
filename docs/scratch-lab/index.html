@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>尾道港の銀はがし｜独立試遊</title>
+<style>html{background:#08282e;color:#fff5d9}body{margin:0;padding:clamp(8px, 3vw, 28px) 0}</style>
+</head>
+<body>
+<div id="scratch-lab"></div>
+<script data-jun-scratch-runtime>
+(function(root){
+  'use strict';
+  const KEY='onomichi.scratch.lab.v1';
+  const PRICE=200;
+  const SYMBOLS=Object.freeze(['錨','猫','橙','船','灯','波']);
+  const VALUES=Object.freeze([0,200,1000,10000,1000000]);
+  const FULL=65535;
+  const W=640,H=420,BRUSH=60;
+  const initial=()=>({balance:10000,ticket:null});
+  const yen=(n)=>n.toLocaleString('ja-JP')+'円';
+  function pick(n,random=arr=>root.crypto.getRandomValues(arr)){
+    const limit=2**32-2**32%n;
+    let x;
+    do{x=random(new Uint32Array(1))[0];}while(x>=limit);
+    return x%n;
+  }
+  function tier(n){return n<1?4:n<100?3:n<1000?2:n<6000?1:0;}
+  function cardSet(win){return win?[win,win,win,0,5,win%4+1]:[0,1,2,3,4,5];}
+  function issue(n,select=pick){
+    const win=tier(n),cards=cardSet(win);
+    for(let i=5;i;i--){const j=select(i+1);[cards[i],cards[j]]=[cards[j],cards[i]];}
+    return {cards,win,bits:Array(6).fill(0),paid:false};
+  }
+  function valid(state){
+    if(!state||!Number.isSafeInteger(state.balance)||state.balance<0||!Object.hasOwn(state,'ticket'))return false;
+    const t=state.ticket;
+    if(t===null)return true;
+    if(!t||!Number.isInteger(t.win)||t.win<0||t.win>=VALUES.length||!Array.isArray(t.cards)||t.cards.length!==6||
+       !t.cards.every(x=>Number.isInteger(x)&&x>=0&&x<SYMBOLS.length)||
+       !Array.isArray(t.bits)||t.bits.length!==6||!t.bits.every(x=>Number.isInteger(x)&&x>=0&&x<=FULL)||
+       t.paid!==t.bits.every(x=>x===FULL))return false;
+    const sorted=t.cards.slice().sort();
+    return cardSet(t.win).sort().every((v,i)=>v===sorted[i]);
+  }
+  function buy(state,select=pick){
+    if(state.balance<PRICE||state.ticket&&!state.ticket.paid)return state;
+    return {balance:state.balance-PRICE,ticket:issue(select(30000),select)};
+  }
+  function reveal(state,bits){
+    const t=state.ticket;
+    if(!t||t.paid||bits.length!==6)return state;
+    const next=t.bits.map((mask,i)=>mask|bits[i]);
+    if(next.every((mask,i)=>mask===t.bits[i]))return state;
+    const paid=next.every(x=>x===FULL);
+    const balance=state.balance+(paid?VALUES[t.win]:0);
+    if(!Number.isSafeInteger(balance))throw Error('invalid trial amount');
+    return {balance,ticket:{...t,bits:next,paid}};
+  }
+  function along(a,b){
+    const dx=b.x-a.x,dy=b.y-a.y,n=dx*dx+dy*dy;
+    return Array.from({length:6},(_,i)=>{
+      let mask=0;
+      for(let j=0;j<16;j++){
+        const px=42.5+i%3*210+j%4*45-a.x,py=42.5+Math.floor(i/3)*200+Math.floor(j/4)*45-a.y;
+        const q=n?Math.max(0,Math.min(1,(px*dx+py*dy)/n)):0;
+        if((px-q*dx)**2+(py-q*dy)**2<BRUSH**2)mask|=1<<j;
+      }
+      return mask;
+    });
+  }
+  function store(readStorage){
+    return Object.freeze({
+      read(){
+        const raw=readStorage().getItem(KEY);
+        const state=raw===null?initial():JSON.parse(raw);
+        if(!valid(state))throw Error('invalid trial state');
+        return state;
+      },
+      write(state){readStorage().setItem(KEY,JSON.stringify(state));}
+    });
+  }
+  const sheet=`
+<style>
+:host{display:block;max-width:478px;margin:auto;color:#fff5d9;font:400 16px/1.45 system-ui,sans-serif;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+#stall{width:min(100%,478px);margin-inline:auto;background:#082c33;padding:clamp(10px,3%,16px);border-radius:16px;border:1px solid #487778}
+header,footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+small,.note{color:#d1e6d7;font-size:12px}h1{font:900 clamp(1.25rem,6vw,1.8rem)/1.2 serif;margin:5px 0 8px}
+#cash{font:700 17px/1.3 system-ui;font-variant-numeric:tabular-nums}
+article{border:1px solid #dda955;border-radius:12px;background:repeating-radial-gradient(circle at 50% 130%,transparent 0 10px,#a9763412 11px 12px),#fff1cc;color:#10393e;padding:clamp(8px,3%,13px);margin:10px 0;text-align:center;box-shadow:0 7px 20px #00191f66}
+svg{display:block;width:100%;height:auto}canvas{width:100%;height:auto;aspect-ratio:640/420;display:block;touch-action:pan-y}
+canvas[data-active]{touch-action:none;cursor:crosshair}
+button{color:#14363a;background:#ffd88c;border:0;border-radius:8px;min-height:44px;min-width:0;font:700 14px/1.25 system-ui;cursor:pointer;padding:7px 8px}
+button:disabled{opacity:.58;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #90e9df;outline-offset:2px}
+article button:focus-visible,#result:focus-visible{outline:3px solid #166966;outline-offset:2px}footer{margin:5px 0 8px}footer button{flex:1 1 110px}
+.safety-note{margin:2px 0 5px;color:#415b55;font-size:12px}
+#take,#fold{background:#c1ebdf}#fold{flex:0 0 auto}
+#result{margin:6px 0;font-weight:750;min-height:2.8em;display:grid;place-content:center;overflow-wrap:anywhere}
+fieldset{border:0;padding:0;margin:4px 0 6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+fieldset[hidden]{display:none}legend{font-size:12px;margin:0 auto 4px}
+fieldset button{font-size:12px;background:#dae4d8;border:1px solid #9cb2a5;padding:4px}
+details{margin-top:7px;font-size:13px;line-height:1.65}summary{padding:9px 1px;min-height:44px;cursor:pointer;color:#e7e6bc}
+ul{padding-inline-start:1.4em;margin:4px 0}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<section id="stall" aria-labelledby="title">
+<header><small>尾道港のくじ売り場 ｜ 独立試遊</small><strong id="cash" aria-label="試遊残高"></strong><button type="button" id="fold" hidden>売り場を出る</button></header>
+<article>
+<h1 id="title">尾道港の銀はがし</h1>
+<svg viewBox="0 0 320 47" aria-hidden="true"><circle cx="230" cy="20" r="16" fill="#eb7547"/><path fill="#47918a" d="M0 25Q55 -3 114 19T213 25L320 8V43H0Z"/><path fill="#15474c" d="M0 27L58 14 99 33H320V47H0Z"/><path fill="#fff4d5" d="M140 32h64l-12 7h-44zM156 30v-7h31v7zM166 21v-8h5v8zM73 38h59v1H73zM108 42h58v1h-58z"/></svg>
+<div id="hint">六つの区画から同じ絵柄が三つ出たら当たり</div>
+<p class="safety-note">独立試遊。実際のお金は使いません。</p>
+<canvas width="640" height="420" aria-hidden="true"></canvas>
+<p id="result" tabindex="-1" role="status" aria-live="polite" aria-atomic="true"></p>
+<footer><button id="buy" type="button">1枚購入（試遊200円）</button><button id="take" type="button">すべて削る</button></footer>
+<fieldset id="places" hidden><legend>区画を選んで削る</legend></fieldset>
+</article>
+<details><summary>試遊の当せん表・遊び方</summary>
+<ul><li>灯台 100万円 × 1本</li><li>渡船 1万円 × 99本</li><li>橙 1千円 × 900本</li><li>猫 200円 × 5,000本</li><li>はずれ 24,000本</li></ul>
+<p>この試遊では毎回3万通りから抽選し、購入時に結果が決まります。全部削ると試遊残高へ自動精算されます。平均払戻は約130円（試遊用の配分）。初期の試遊残高は1万円です。本編の財布・セーブや現実のお金とは連動しません。同一タブでは途中の券を読み込み直せます。</p>
+</details></section>`;
+  function mount(host,{onBack}={}){
+    if(!host||host.shadowRoot)throw Error('use a fresh trial host');
+    const page=host.attachShadow({mode:'open'});
+    page.innerHTML=sheet;
+    const $=id=>page.getElementById(id),canvas=page.querySelector('canvas'),ctx=canvas.getContext('2d');
+    const disk=store(()=>root.sessionStorage);
+    const ctrl=new AbortController(),opts={signal:ctrl.signal};
+    let state=null,blocked=false,disposed=false,stroke=null;
+    const placeLabels=['上段左','上段中央','上段右','下段左','下段中央','下段右'];
+    const places=placeLabels.map((label,i)=>{
+      const b=host.ownerDocument.createElement('button');
+      b.type='button';
+      b.addEventListener('click',e=>{
+        const before=state?.ticket;
+        action(s=>reveal(s,Array.from({length:6},(_,k)=>k===i?FULL:0)));
+        if(e.detail===0&&before&&!before.paid&&state?.ticket){
+          if(state.ticket.paid)$('result').focus({preventScroll:true});
+          else (places.slice(i+1).find(x=>!x.disabled)||places.find(x=>!x.disabled))?.focus({preventScroll:true});
+        }
+      },opts);
+      $('places').append(b);return b;
+    });
+    // Gradients cover fixed rectangles, so just one six-entry cache per visit.
+    const metal=Array.from({length:6},(_,i)=>{
+      const x=20+i%3*210,y=20+Math.floor(i/3)*200;
+      if(!ctx)return null;
+      const foil=ctx.createLinearGradient(x,y,x+180,y+130);
+      ['#657984','#f6fbfc','#9aaab1','#e5e9ea','#71848d'].forEach((v,j)=>foil.addColorStop(j/4,v));
+      return foil;
+    });
+    function paint(){
+      if(!ctx)return;
+      ctx.clearRect(0,0,W,H);
+      const t=state?.ticket;
+      for(let i=0;i<6;i++){
+        const x=20+i%3*210,y=20+Math.floor(i/3)*200;
+        ctx.fillStyle='#164e53';ctx.fillRect(x,y,180,180);
+        if(t){
+          ctx.fillStyle='#fff0bb';ctx.font='bold 84px serif';ctx.textAlign='center';
+          ctx.fillText(SYMBOLS[t.cards[i]],x+90,y+119);
+        }
+        ctx.fillStyle=metal[i];
+        for(let j=0;j<16;j++)if(!t||!(t.bits[i]&(1<<j)))ctx.fillRect(x+j%4*45,y+Math.floor(j/4)*45,45,45);
+        ctx.strokeStyle='#7d775d';ctx.lineWidth=2;ctx.strokeRect(x+.5,y+.5,179,179);
+      }
+    }
+    function draw(){
+      const t=state?.ticket,active=!!(t&&!t.paid&&!blocked);
+      $('cash').textContent=state?yen(state.balance):'残高を確認できません';
+      $('cash').setAttribute('aria-label',state?'試遊残高 '+yen(state.balance):'試遊残高を確認できません');
+      $('buy').disabled=blocked||active||!state||state.balance<PRICE;
+      $('take').disabled=!active;
+      canvas.toggleAttribute('data-active',active);
+      $('places').hidden=!active;
+      places.forEach((b,i)=>{
+        const cell=t?.bits[i]===FULL;
+        b.disabled=!active||cell;
+        b.textContent=placeLabels[i]+(cell?'：'+SYMBOLS[t.cards[i]]:'');
+      });
+      const message=blocked?'試遊の状態を読み書きできません。変更は反映していません。時間をおいて、同じタブで開き直してください。':
+        !t?'1枚購入してスタート':active?'銀色をなぞるか、区画を選んで削れます。':
+        (t.win?SYMBOLS[t.win]+' '+yen(VALUES[t.win])+' 受取済み':'はずれ')+(state.balance<PRICE?'・試遊終了':'');
+      if($('result').textContent!==message)$('result').textContent=message;
+      paint();
+    }
+    function action(change){
+      if(blocked||disposed)return;
+      try{
+        const prior=disk.read(),next=change(prior);
+        if(prior!==next)disk.write(next);
+        state=next;
+      }catch(_){blocked=true;stroke=null;}
+      draw();
+    }
+    function xy(e){
+      const r=canvas.getBoundingClientRect();
+      if(!r.width||!r.height)return null;
+      return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
+    }
+    function scratch(e){
+      if(!stroke||stroke.id!==e.pointerId||!canvas.hasPointerCapture(e.pointerId))return;
+      const points=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents().slice():[];
+      points.push(e);
+      const mask=Array(6).fill(0);
+      for(const ev of points){
+        const p=xy(ev);
+        if(!p)continue;
+        along(stroke.last,p).forEach((v,i)=>{mask[i]|=v;});
+        stroke.last=p;
+      }
+      const t=state?.ticket;
+      if(t&&mask.some((bits,i)=>(bits|t.bits[i])!==t.bits[i]))action(s=>reveal(s,mask));
+    }
+    canvas.addEventListener('pointerdown',e=>{
+      const t=state?.ticket,p=xy(e);
+      if(blocked||stroke||!t||t.paid||e.button!==0||!e.isPrimary||!p)return;
+      canvas.setPointerCapture(e.pointerId);
+      stroke={id:e.pointerId,last:p};scratch(e);
+    },opts);
+    canvas.addEventListener('pointermove',scratch,opts);
+    canvas.addEventListener('pointerup',e=>{scratch(e);if(stroke?.id===e.pointerId)stroke=null;},opts);
+    for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
+      if(stroke?.id===e.pointerId)stroke=null;
+    },opts);
+    $('buy').addEventListener('click',e=>{
+      const mayBuy=!state?.ticket||state.ticket.paid;
+      action(s=>buy(s));
+      if(e.detail===0&&mayBuy&&state?.ticket&&!state.ticket.paid)places[0].focus({preventScroll:true});
+    },opts);
+    $('take').addEventListener('click',e=>{
+      action(s=>reveal(s,Array(6).fill(FULL)));
+      if(e.detail===0&&state?.ticket?.paid)$('result').focus({preventScroll:true});
+    },opts);
+    $('fold').hidden=typeof onBack!=='function';
+    if(onBack)$('fold').addEventListener('click',onBack,opts);
+    action(s=>s);
+    return Object.freeze({focus(){($('fold').hidden?($('buy').disabled?$('take'):$('buy')):$('fold')).focus({preventScroll:true});},
+      dispose(){disposed=true;stroke=null;ctrl.abort();page.replaceChildren();}});
+  }
+  root.__JUN_SCRATCH_LAB=Object.freeze({mount,model:Object.freeze({KEY,PRICE,SYMBOLS,VALUES,FULL,initial,pick,tier,issue,valid,buy,reveal,along,store})});
+})(globalThis);
+</script>
+<script>globalThis.__JUN_SCRATCH_LAB.mount(document.getElementById('scratch-lab'));</script>
+</body>
+</html>

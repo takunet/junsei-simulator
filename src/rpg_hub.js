@@ -1192,6 +1192,12 @@
     setLocCard('locHorse', horseOpen, horseOpen ? 'G1発走中' : 'レース終了', horseOpen ? 'open' : 'off');
     setLocCard('locBoat', boatOpen, boatOpen ? (rpg.timeSlot === 3 ? 'ナイター開催' : '開催中') : 'ナイター終了', boatOpen ? 'open' : 'off');
     setLocCard('locCasino', true, casinoOpen ? '🔥裏営業中' : '🍄3Dポーカー営業', casinoOpen ? 'hot' : 'open');
+    const scratchCard = document.getElementById('locScratchTrial');
+    if (scratchCard) {
+      const showScratch = freeLife() && typeof window.__JUN_SCRATCH_LAB?.mount === 'function';
+      scratchCard.hidden = !showScratch;
+      scratchCard.style.display = showScratch ? '' : 'none';
+    }
     const furnitureCard=document.getElementById('locFurniture');
     if(furnitureCard){
       const showFurniture=freeLife()&&!!window.__JUN_FURNITURE;
@@ -2558,6 +2564,89 @@
       closeHam();
       travelTo('🕹️', 'ドパミンゲームセンター', () => { if (window.__JUN_CENTER) window.__JUN_CENTER.openCenter(); }, 'locCenter');
     });
+    document.getElementById('locScratchTrial')?.addEventListener('click', () => {
+      const scratch = window.__JUN_SCRATCH_LAB;
+      if (!freeLife() || typeof scratch?.mount !== 'function') return;
+      // This is a standalone trial, not a town action: no travel, clock,
+      // diary, game money or save mutations from opening it or playing.
+      closeHam();
+      const opener = navWarp || hamBtn;
+      opener?.focus({ preventScroll: true });
+      let stall = null, touch = null, exiting = false, denyTouchClick = false, exitTimer = null;
+      let back = null, savedTouchAction = '';
+      const lifetime = new AbortController();
+      const cancelExitWait = () => {
+        clearTimeout(exitTimer);
+        exitTimer = null;
+      };
+      const exit = () => {
+        if (exiting) return;
+        exiting = true;
+        cancelExitWait();
+        if (history.state?.junSub) history.back();
+        else closeSubView();
+      };
+      openSubView('尾道港のくじ売り場', body => {
+        const host = document.createElement('div');
+        host.id = 'scratchTrialHost';
+        body.append(host);
+        document.getElementById('subViewMeta').textContent = '独立試遊';
+        stall = scratch.mount(host);
+        stall.focus();
+        back = document.getElementById('subViewBackBtn');
+        savedTouchAction = back.style.touchAction;
+        back.style.touchAction = 'manipulation';
+        const opts = { signal: lifetime.signal };
+        window.addEventListener('pointerdown', cancelExitWait, { ...opts, capture:true });
+        window.addEventListener('focusin', e => {
+          if (!back.contains(e.target)) cancelExitWait();
+        }, { ...opts, capture:true });
+        // Mobile Chrome can deliver a clean touch release after a foil swipe
+        // without synthesizing the click. Accept that same small primary tap.
+        back.addEventListener('pointerdown', e => {
+          if (e.isTrusted && e.pointerType === 'touch' && e.isPrimary && e.button === 0) {
+            denyTouchClick = false;
+            touch = { id:e.pointerId, x:e.clientX, y:e.clientY, moved:false };
+          }
+        }, opts);
+        const slipped = e => touch.moved || Math.hypot(e.clientX-touch.x,e.clientY-touch.y) > 12;
+        back.addEventListener('pointermove', e => {
+          if (touch?.id === e.pointerId) touch.moved = slipped(e);
+        }, opts);
+        back.addEventListener('pointercancel', e => {
+          if (touch?.id === e.pointerId) { touch = null; denyTouchClick = true; }
+        }, opts);
+        back.addEventListener('pointerup', e => {
+          if (touch?.id !== e.pointerId) return;
+          const at = document.elementFromPoint(e.clientX,e.clientY);
+          const tapped = e.isTrusted && !slipped(e) && back.contains(at);
+          touch = null;
+          denyTouchClick = !tapped;
+          // Do not remove the target on pointerup: the compatibility click
+          // could land on the town menu at the same screen coordinates.
+          // Accept the normal click first; only bypass it if none arrives.
+          if (tapped && exitTimer===null) exitTimer = setTimeout(exit,350);
+        }, opts);
+        back.addEventListener('click', e => {
+          e.stopImmediatePropagation();
+          if (exitTimer!==null && !e.isTrusted) return;
+          if (e.pointerType!=='touch'||!denyTouchClick) exit();
+        }, { ...opts, capture:true });
+      }, () => {
+        lifetime.abort();
+        cancelExitWait();
+        if (back) back.style.touchAction = savedTouchAction;
+        stall?.dispose();
+        // A compatibility touch event may clear focus as the dialog hides.
+        // Restore it only if nothing else received focus in the meantime.
+        requestAnimationFrame(() => {
+          const focused = document.activeElement;
+          if (!document.getElementById('rpgSubView')?.classList.contains('open') &&
+              (!focused || focused===document.body || focused===document.documentElement || focused.id==='subViewBackBtn'))
+            opener?.focus({ preventScroll: true });
+        });
+      });
+    });
     document.getElementById('locFurniture')?.addEventListener('click', () => {
       if(!freeLife()||!window.__JUN_FURNITURE)return;
       closeHam();
@@ -2668,6 +2757,7 @@
     }
 
     document.getElementById('subViewBackBtn').addEventListener('click', () => {
+      if (!document.getElementById('rpgSubView')?.classList.contains('open')) return;
       if (activeSubReturn) closeSubView();
       else if (history.state && history.state.junSub) history.back();
       else closeSubView();
