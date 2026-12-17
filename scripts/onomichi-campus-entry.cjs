@@ -79,6 +79,22 @@ const story={version:5,day:29,walletYen:123456,junDebt:650000,
   assert.equal(await academic().getAttribute('data-campus-status'),'active');
   assert.match(await loc('campusScheduleHeading').textContent(),/1年目 12月31日/);
   assert.doesNotMatch(await loc('subGuideSlot').textContent(),/DAY30/);
+  // The new route also works offline with WebGL disabled. Exercise the
+  // actual controls and use the real life save as the regression oracle.
+  const beforeCommute=await state();
+  await click('campusCommuteBtn');
+  await loc('campusPedalBtn').focus();
+  await p.keyboard.press('Enter');
+  assert.equal(await loc('campusPedalBtn').getAttribute('aria-pressed'),'true');
+  await loc('campusCommuteParkBtn').waitFor({state:'visible',timeout:90000});
+  assert.match(await loc('campusCommuteTitle').textContent(),/駐輪場/);
+  await click('campusCommuteParkBtn');
+  assert.match(await loc('campusCommuteTitle').textContent(),/正門/);
+  await click('campusEnterRoomBtn');
+  assert.match(await loc('campusCommuteTitle').textContent(),/E棟 講義室/);
+  await capture('physical-classroom');
+  await click('campusCommuteScheduleBtn');
+  assert.deepEqual(await state(),beforeCommute,'ride, parking and room must not charge or attend');
   await click('campusTomorrowBtn');
   assert.match(await loc('campusScheduleHeading').textContent(),/2年目 1月1日/);
   await capture('future-timetable');
