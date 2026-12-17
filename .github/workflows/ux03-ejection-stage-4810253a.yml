@@ -1,0 +1,37 @@
+name: UX03 pachinko ejection isolated generated twins
+on:
+  push:
+    branches: ['codex/ux03-ejection-stage-4810253a-863722d5']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "4810253af826c925c62b756ddc101ecaa3cf8799"
+          git apply --check .ux03-ejection-4810253a.patch
+          git apply .ux03-ejection-4810253a.patch
+          git diff --check
+          test "$(git hash-object src/pachinko_base.html)" = "a675828f9731c6cc60e923a9e813cdaf69e1cb17"
+          test "$(git hash-object src/build.js)" = "d52cd5cb300e49f73398683d0404750584b74de8"
+          test "$(git hash-object src/audio_studio_v2.js)" = "f3594f28d58da96b1644e2a9bd1e45a196146f91"
+          test "$(git hash-object scripts/pachinko-smoke.cjs)" = "06a9b081cdcd6519100dd46f75db3d967d138a26"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "863722d5cfed3afa1d0f8dbc36b5a8abb8348312"
+          echo 'abf109bb7300d903d0a3383ac82fd00c36ef9392017b8125c090a91d5d0fd867  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/pachinko_base.html src/build.js src/audio_studio_v2.js scripts/pachinko-smoke.cjs index.html junsei-simulator.html
+          git commit -m 'build(pachinko): stage verified ejection cleanup twins'
+          git push origin HEAD:refs/heads/codex/ux03-ejection-stage-4810253a-863722d5
