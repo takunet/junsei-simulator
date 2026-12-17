@@ -669,6 +669,13 @@
           film.fillRect(x,19+q*6.3,q===2?4.5:2,.52);
         }
       }
+      // One pair of pressed registration slots per pitch, exposed
+      // with the printed strip, without adding a second animation clock.
+      for (const x of [6,91]) {
+        film.fillStyle='#fff4d5';film.fillRect(x,13,3,7);
+        film.fillStyle='#897557';film.fillRect(x,12,3,7);
+        film.fillStyle='#564635';film.fillRect(x+.5,12.5,2,4.5);
+      }
       printSlotSymbol(film, symbols[(row + symbols.length - 2) % symbols.length]);
       film.restore();
     }
@@ -736,15 +743,52 @@
 
     // A point at y = R sin(angle) samples the film at angle / pitchAngle.
     // At the sight line y = 0 the source is always the actual reel position.
-    const bands = [];
-    const offset = y => pitch * Math.asin((y - 54) / 55.5) * symbols.length / (2 * Math.PI);
-    for (let y = 0; y < 108; y += 3) bands.push([y, offset(y), offset(y + 3) - offset(y)]);
+    const radius = 55.5;
+    const offset = y => pitch * Math.asin((y - 54) / radius) * symbols.length / (2 * Math.PI);
+    // Only the longest shutter can share samples on the low-curvature
+    // shoulders (at most .072 film px of interpolation error). Keep the
+    // sight line, silhouette and the entire braking stroke at full detail.
+    const projection = fast => {
+      const rows = [];
+      for (let y = 0; y < 108;) {
+        const h = fast && ((y >= 24 && y < 48) || (y >= 60 && y < 84)) ? 6 : 3;
+        const start = offset(y);
+        rows.push([y, start, offset(y + h) - start, h]);
+        y += h;
+      }
+      return rows;
+    };
+    const bands = projection(false), fastBands = projection(true);
 
     const glass = surface(330, 126);
     const glaze = (x, y, w, h, stops, across = false) => {
       const grad = glass.createLinearGradient(x, y, x + (across ? w : 0), y + (across ? 0 : h));
       for (const [step, color] of stops) grad.addColorStop(step, color);
       glass.fillStyle = grad; glass.fillRect(x, y, w, h);
+    };
+    // A half ellipse follows the same radius as the projected film. The
+    // rim reflects the light bank above and a warm bounce from the sill.
+    const lip = new Path2D();
+    lip.ellipse(10,0,7,radius,0,Math.PI*.5,Math.PI*1.5);
+    const recess = new Path2D(lip);
+    recess.lineTo(0,-radius);recess.lineTo(0,radius);recess.closePath();
+    const metal = glass.createLinearGradient(0,-54,0,54);
+    [[0,'#15141a'],[.10,'#80603c'],[.19,'#fff2ce'],[.22,'#e1f7ff'],
+      [.27,'#948161'],[.40,'#35383f'],[.59,'#252029'],[.76,'#777066'],
+      [.82,'#ffdf97'],[.88,'#956c43'],[1,'#1a111a']]
+      .forEach(([t,col])=>metal.addColorStop(t,col));
+    const wall = glass.createLinearGradient(0,0,9,0);
+    wall.addColorStop(0,'#090811');wall.addColorStop(.45,'#363339');wall.addColorStop(1,'#120e10');
+    const rim = (x,dir) => {
+      glass.save();glass.translate(x,63);glass.scale(dir,1);
+      glass.beginPath();glass.rect(0,-54,15,108);glass.clip();
+      glass.fillStyle=wall;glass.fill(recess);
+      glass.strokeStyle='#150f18a2';glass.lineWidth=6.8;glass.stroke(lip);
+      glass.strokeStyle=metal;glass.lineWidth=3.8;glass.stroke(lip);
+      glass.strokeStyle='#0e0e18a8';glass.lineWidth=1;glass.stroke(lip);
+      glass.translate(1.5,0);
+      glass.strokeStyle=dir===1?'#fffce7cc':'#fff5d778';glass.lineWidth=.72;glass.stroke(lip);
+      glass.restore();
     };
     const chrome = [[0,'#130f13'],[.12,'#fffbe3'],[.2,'#a38960'],[.39,'#42342a'],[.49,'#1a1819'],[.61,'#413d3a'],[.85,'#e8d3a5'],[1,'#382716']];
     glaze(0, 0, 330, 126, [[0,'#867457'],[.04,'#393c40'],[.08,'#121315'],[.5,'#080709'],[.92,'#15151c'],[.98,'#544a39'],[1,'#0c0b0e']]);
@@ -760,9 +804,7 @@
       glaze(x,92,94,3,[[0,'#ffd8a800'],[.85,'#fff2be42'],[1,'#ffffff00']]);
       glass.strokeStyle = '#000b'; glass.lineWidth = 2;
       glass.beginPath(); glass.roundRect(x - .5, 8, 95, 110, 4); glass.stroke();
-      for (const xx of [x+3,x+91]) {
-        glass.fillStyle = '#ffffff60'; glass.fillRect(xx,13,.45,99);
-      }
+      rim(x,1);rim(x+94,-1);
     }
     // Shallow reflections in the protective glass span the separate drums.
     glaze(9,6,312,1,[[0,'#ffffff15'],[.2,'#fff8dddb'],[.52,'#f3ead315'],[.81,'#fff8dd88'],[1,'#ffffff16']],true);
@@ -882,8 +924,9 @@
           const shutter=exposures[speed>14?3:speed>7?2:speed>2?1:0];
           const center=(phase+2.5)*pitch-shutter.shift;
           const strip=shutter.image;
-          for (const [y, start, height] of bands) {
-            c.drawImage(strip, 0, (center + start) * scale, strip.width, height * scale, x, 9 + y, 94, 3);
+          const rows = spinning[i] && shutter === exposures[3] ? fastBands : bands;
+          for (const [y, start, height, h] of rows) {
+            c.drawImage(strip, 0, (center + start) * scale, strip.width, height * scale, x, 9 + y, 94, h);
           }
         }
         if (i<blackoutStep) {
