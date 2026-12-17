@@ -1,0 +1,82 @@
+name: Build the isolated seat notification fix
+on:
+  push:
+    branches: [codex/ux03-seat-stage-c7e95ae0]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: c7e95ae0fb1a6d4047f531c564bd41a127ae2705
+      BASE_TREE: dd2dd5cc4791bd871238808fe21d42f683ec0b54
+      OUTPUT_REF: refs/heads/codex/ux-03-seat-notice-c7e95ae0
+      SOURCE_TREE: 27a90eb37d8e9d0c05543130ef7d20ba1878811a
+      OUTPUT_TREE: 30b22481b80eebeecd13a14216cbf2491d0bd068
+      BUNDLE: fc8a902d93e63e01849c3bbb3d9f4692f6fa8fb3
+      BUNDLE_SHA256: 95e83d78409f235bf37424a6ea20f96b366d8014c57f1af15a76c67c0c27c0fc
+      WORKFLOW_FILE: .github/workflows/ux03-seat-stage-c7e95ae0.yml
+      PATCH_FILE: docs/ux03-seat-stage-c7e95ae0.patch
+      SOURCES: scripts/pachinko-smoke.cjs src/pachinko_base.html src/rpg_hub.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the pinned main and isolated patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/ux03-seat-stage-c7e95ae0"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "dc0e1e75e00bbde4b59a18f95c8a98c54f7cd40ec8486a687ca95cf2dc5074c7  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/seat-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Build and verify the single-file distribution
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node --check scripts/pachinko-smoke.cjs
+          node --check src/rpg_hub.js
+          node scripts/cabinet-show-director.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22684142"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Create only the isolated five-file PR candidate
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/seat-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Keep the floor switch clear when taking a pachinko seat' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "SEAT_OUTPUT_SHA=$commit" "SEAT_OUTPUT_TREE=$tree"

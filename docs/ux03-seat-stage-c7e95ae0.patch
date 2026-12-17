@@ -1,0 +1,116 @@
+diff --git a/scripts/pachinko-smoke.cjs b/scripts/pachinko-smoke.cjs
+index 1cd0607..ff3eb1b 100644
+--- a/scripts/pachinko-smoke.cjs
++++ b/scripts/pachinko-smoke.cjs
+@@ -113,6 +113,26 @@ const { chromium } = require('playwright');
+       'every bundled SE must decode to a non-empty AudioBuffer');
+     const bell = decoded.find(sample => sample.name === 'smart-pocket-bell');
+     assert.ok(bell.channels === 1 && bell.duration >= .30 && bell.duration <= .37, 'expected short mono Smart Ball bell');
++    // A Playwright locator would silently wait for an overlapping toast to fade.
++    // Hit the actual button once while the seat notification is still visible.
++    const hall = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 }, hasTouch: true });
++    await hall.route('http://localhost/**', route => route.fulfill({ path: require.resolve('../index.html'), contentType: 'text/html' }));
++    await hall.goto('http://localhost/?mode=free');
++    for (const selector of ['#titleNewGameBtn', '#wakeUpStartBtn', '#subViewBackBtn', '#navWarpBtn',
++      '#locPachinko', '.parlor-mach-card[data-no="101"]', '#sitMachineBtn']) await hall.tap(selector);
++    const point = await hall.locator('#pachiFloorBtn').evaluate(button => {
++      const r = button.getBoundingClientRect();
++      button.addEventListener('pointerdown', e => {
++        const notice = document.getElementById('pachiSeatNotice');
++        window.seatTap = e.isTrusted && notice.textContent.includes('101番台') && notice.offsetHeight > 0 &&
++          getComputedStyle(notice).visibility === 'visible' && getComputedStyle(notice).opacity === '1';
++      }, { once: true });
++      return [r.x + r.width / 2, r.y + r.height / 2];
++    });
++    await hall.touchscreen.tap(...point);
++    assert.ok(await hall.evaluate(() => window.seatTap), 'button receives the tap while the seat number is visible');
++    assert.ok(await hall.locator('#rpgSubView.open #tabPachiFloor').isVisible(), 'first tap returns to the floor');
++    await hall.close();
+     console.log('PACHINKO_OK');
+   } finally {
+     await browser.close();
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+index 7eec39e..ac6e020 100644
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -239,6 +239,18 @@
+     pointer-events: none; font-size: 9.5px; font-weight: 800;
+   }
+ 
++  /* Reuse the status strip without shifting the board or hiding its controls. */
++  #pachiSeatNotice {
++    position: absolute; top: -3px; left: 0; right: 0; max-width: 400px; margin: auto;
++  }
++  #pachiSeatNotice:not(:empty) {
++    padding: 2px 4px; border: 1px solid var(--gold); border-radius: 9px;
++    background: #100d1d; color: #fff; font-size: 12px; line-height: 1.35;
++    text-align: center; pointer-events: auto; cursor: pointer;
++  }
++  #pachiSeatNotice:not(:empty) ~ .psyche-pill { opacity: 0; }
++  #rpgShell:not(.hidden) ~ #app #pachiSeatNotice { visibility: hidden; }
++
+   .psyche-pill {
+     background: rgba(8, 6, 18, 0.82); border: 1px solid rgba(255, 255, 255, 0.16);
+     border-radius: 99px; padding: 2px 8px; color: #d6d0f0;
+@@ -733,6 +745,7 @@
+ 
+     <!-- PSYCHE / DAY / RENT MINI-HUD -->
+     <div class="psyche-strip">
++      <div id="pachiSeatNotice" role="status" aria-live="polite" title="タップで閉じる"></div>
+       <div class="psyche-pill" id="dayStatusPill">📅 DAY 1 (家賃あと7日)</div>
+       <div class="psyche-pill" id="psychePill">🧠正気100% 🔥依存10%</div>
+     </div>
+@@ -6189,7 +6202,7 @@
+   function stopShooting() { game.isHoldingShoot = false; els.shootBtn.classList.remove('firing'); }
+ 
+   // Focused controls take precedence over the hall's global Space/Enter keys.
+-  for (const btn of document.querySelectorAll('.control-deck button, .sand-actions button')) {
++  for (const btn of document.querySelectorAll('.control-deck button, .sand-actions button, #pachiFloorBtn')) {
+     btn.addEventListener('keydown', e => {
+       if (e.code !== 'Space' && e.key !== 'Enter') return;
+       e.stopPropagation();
+diff --git a/src/rpg_hub.js b/src/rpg_hub.js
+index 1078115..4149eac 100644
+--- a/src/rpg_hub.js
++++ b/src/rpg_hub.js
+@@ -59,6 +59,7 @@
+   let activeSubReturn = null;
+   let subViewReturnFocus = null;
+   let toastTimer = null;
++  let seatNoticeTimer = null;
+ 
+   function ensureRpgState(s) {
+     if (!s.rpg) {
+@@ -141,6 +142,9 @@
+     return s.rpg;
+   }
+ 
++  function toastDuration(msg) {
++    return Math.max(2400, Math.min(5200, 1500 + msg.length * 55));
++  }
+   const toastQueue = [];
+   let toastShowing = false;
+   function showToast(msg) {
+@@ -157,7 +161,7 @@
+     el.classList.add('show');
+     el.onclick = () => { clearTimeout(toastTimer); el.classList.remove('show'); setTimeout(nextToast, 120); };
+     clearTimeout(toastTimer);
+-    const ms = Math.max(2400, Math.min(5200, 1500 + msg.length * 55));
++    const ms = toastDuration(msg);
+     toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 160); }, ms);
+   }
+ 
+@@ -1396,7 +1400,12 @@
+     core.sfx.resumeCabinet();
+     const label = machine ? `${machine.no}番台(${machine.name})` : 'パチンコ台';
+     addDiary(`尾道パーラー ${label} に着席！`);
+-    showToast(`💺 ${label} に着席！`);
++    // A cabinet-local notice must not cover bill, loan or floor controls.
++    const notice = document.getElementById('pachiSeatNotice');
++    clearTimeout(seatNoticeTimer);
++    notice.textContent = `💺 ${label} に着席！`;
++    notice.onclick = () => { notice.textContent = ''; };
++    seatNoticeTimer = setTimeout(notice.onclick, toastDuration(notice.textContent));
+   }
+ 
+   function returnFromPachinkoHall() {
