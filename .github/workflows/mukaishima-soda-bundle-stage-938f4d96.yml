@@ -1,0 +1,79 @@
+name: Build isolated Mukaishima soda bundles
+on:
+  push:
+    branches: [codex/mukaishima-soda-bundle-stage-938f4d96]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 938f4d96f89cf0ce29ae9148e7a1a053ec4f16ae
+      BASE_TREE: c49914af4858cf72f39708ef1122c09cce5e51a2
+      OUTPUT_REF: refs/heads/codex/mukaishima-soda-bundles-938f4d96
+      SOURCE_TREE: 4d1731f13e105921499863caca89d7abd6a81bcc
+      OUTPUT_TREE: 15e74fec187dafe8e26821fc492a870c8affd76f
+      BUNDLE: 162d64b2d7582c1dca8b2c813d7d2097002b488d
+      BUNDLE_SHA256: f365a75b0d5a1a3302419889ea56da8bd864cb30589d89ada441a03bb776c5da
+      WORKFLOW_FILE: .github/workflows/mukaishima-soda-bundle-stage-938f4d96.yml
+      PATCH_FILE: docs/mukaishima-soda-bundle-stage-938f4d96.patch
+      SOURCES: scripts/ferry-soda-entry.cjs scripts/ferry-trip.cjs src/onomichi_ferry.css src/onomichi_ferry.js src/onomichi_ui.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate pinned base and patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/mukaishima-soda-bundle-stage-938f4d96"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "269a415b36c8dd5854461c4c0f12de334b66ab7c677e9e5207e37e559a38e13b  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/mukaishima-soda-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Validate both generated bundles
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node scripts/ferry-trip.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22715412"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Push isolated exact PR branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/mukaishima-soda-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES index.html junsei-simulator.html
+          diff -u <(printf '%s\n' $SOURCES index.html junsei-simulator.html | sort) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Add island lemon soda purchases at Nagi general store' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "MUKAISHIMA_SODA_OUTPUT_SHA=$commit" "MUKAISHIMA_SODA_OUTPUT_TREE=$tree"
