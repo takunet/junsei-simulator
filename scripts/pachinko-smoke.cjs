@@ -149,6 +149,49 @@ const { chromium } = require('playwright');
     await hall.tap('#tabPachiFloor');
     assert.match(await hall.innerText('#sitMachineBtn'), /101番台/);
     await hall.close();
+
+    // Use the actual DAIPAN button while a bonus and a drawn hold are pending.
+    const arrest = await browser.newPage({ offline: true, viewport: { width: 390, height: 844 }, hasTouch: true });
+    const arrestedHtml = html.replace('function renderBoard() {',
+      'function renderBoard() { window.fixture.frames = (window.fixture.frames || 0) + 1;');
+    await arrest.route('http://localhost/**', route => route.fulfill({ body: arrestedHtml, contentType: 'text/html' }));
+    await arrest.goto('http://localhost/?mode=free');
+    for (const selector of ['#titleNewGameBtn', '#wakeUpStartBtn', '#subViewBackBtn', '#navWarpBtn',
+      '#locPachinko', '.parlor-mach-card[data-no="101"]', '#sitMachineBtn']) await arrest.tap(selector);
+    await arrest.waitForFunction(() => window.fixture.sfx.activeCustomBgm?.buffer?.duration > 0);
+    await arrest.tap('#autoBtn');
+    await arrest.waitForFunction(() => window.fixture.balls.length > 0);
+    const oldTrack = await arrest.evaluateHandle(() => window.fixture.sfx.activeCustomBgm);
+    await oldTrack.evaluate(source => { source.addEventListener('ended', () => { window.trackStopped = true; }); });
+    await arrest.evaluate(() => {
+      const { game, saveData, queueHoryu } = window.fixture;
+      saveData.rpg.parlorHeat = 70;
+      queueHoryu(false);
+      Object.assign(game, {
+        reelState: 'bonus_rounds', bonusRoundsTotal: 3, bonusRoundNow: 1, bonusTargetBalls: 450,
+        bonusAwardedSoFar: 0, bonusRoundTimer: 0, bonusPendingRush: false, bonusPendingLT: false
+      });
+    });
+    await arrest.tap('#pachiDaipanBtn');
+    await arrest.locator('#arrestAckBtn').waitFor();
+    await arrest.waitForFunction(() => window.trackStopped);
+    const stopped = await arrest.evaluate(() => {
+      const { game, sfx, balls, frames } = window.fixture;
+      const save = window.__JUN_CORE.getSave();
+      return { frames, clock: game.time, auto: game.autoShoot, airborne: balls.length, holds: game.horyu.length,
+        state: game.reelState, seated: !!sfx.seated, bgm: sfx.bgmMode, track: !!sfx.activeCustomBgm,
+        stock: save.balls, banDays: save.rpg.parlorBanUntilDay - save.day };
+    });
+    assert.deepEqual(stopped, { frames: stopped.frames, clock: stopped.clock, auto: false, airborne: 0,
+      holds: 0, state: 'idle', seated: false, bgm: 'none', track: false, stock: 0, banDays: 10 });
+    await arrest.tap('#arrestAckBtn');
+    await arrest.waitForTimeout(1100);
+    assert.ok(await arrest.evaluate(({ frames, clock }) => {
+      const f = window.fixture;
+      return f.frames === frames && f.game.time === clock && f.saveData.balls === 0 && f.sfx.bgmMode === 'none';
+    }, stopped), 'the ejected cabinet must not draw, play music or credit a pending bonus');
+    assert.match(await arrest.locator('#locPachinko').textContent(), /出禁.*10日/);
+    await arrest.close();
     console.log('PACHINKO_OK');
   } finally {
     await browser.close();
