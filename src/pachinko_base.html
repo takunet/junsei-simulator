@@ -5161,13 +5161,24 @@
     if (chrome) {
       const tier = game.zone === 'god' || game.zone === 'hyper' ? 'gold' :
         game.zone === 'preread' || game.reelState === 'reach' || game.reelState === 'push' ? 'red' : 'normal';
-      const shot=pachiShowFrame ? pachiStoryShot(pachiShowFrame) : null;
+      const frame=pachiShowFrame, shot=frame ? pachiStoryShot(frame) : null;
+      // The horizontal clutch uses the visible scene clock, not a second
+      // drop command. A gold signal cannot engage the outer latch. The short
+      // normal award clears the roof before its third 300 ms round ends.
+      let clutch=0;
+      if (shot && !shot.reduced && game.speedMult===1 && !game.turboRemainingBalls) {
+        const t=frame.elapsed;
+        if (frame.stage==='signal' && frame.tier==='gold')
+          clutch=.60*shotEase(310,640,t)*(1-shotEase(715,1080,t));
+        else if (game.reelState==='bonus_rounds' && !game.inRush && frame.verdict==='win')
+          clutch=shotEase(90,418,t)*(1-shotEase(585,845,t));
+      }
       chrome.draw(ctx, {
         style, mild:mild||pachiShowInQuiet(),
-        performance:shot && !shot.reduced ? {drive:shot.drive,recoil:shot.recoil,flare:shot.flare} : null,
+        performance:shot && !shot.reduced ? {drive:shot.drive,recoil:shot.recoil,flare:shot.flare,clutch} : null,
         open: game.vwingOpen, height: game.vwingDropY,
         targetOpen: game.vwingTargetOpen, targetY: game.vwingTargetY,
-        tier,
+        tier:clutch && frame.tier==='gold' ? 'gold' : tier,
         // Only the confirmed payout scene takes the amber crown; never
         // inspect currentSpin.win, reach outcome or the lottery ticket here.
         winScene: game.reelState === 'bonus_rounds'

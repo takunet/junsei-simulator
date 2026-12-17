@@ -316,7 +316,7 @@ async function run(browser, file, mode, tag) {
       if(name==='lt-win')await snapshot('pachinko-lt','#gameCanvas');
     }
     await p.evaluate(()=>__cabinetClock.timers(false));
-    const mechanic=await p.evaluate(async()=>{
+    const mechanic=await p.evaluate(candidate=>{
       const m=window.__JUN_PACHI_MECH;
       if(!m?.draw)return null;
       const canvas=document.createElement('canvas'); canvas.width=640; canvas.height=760;
@@ -339,9 +339,29 @@ async function run(browser, file, mode, tag) {
         for(let i=0;i<pix.length;i++){if(pix[i])nonzero++;hash=Math.imul(hash^pix[i],16777619)>>>0;}
         hashes.push({nonzero,hash});
       }
+      if(candidate){
+        // The roof fan is separate from the existing full vertical drop.
+        // Check the silhouettes, not just a tint or a changed image hash.
+        const roof=(clutch,winScene=false,mild=false)=>{
+          c.clearRect(0,0,640,760);
+          m.draw(c,{style:0,...cases[0],tier:'gold',performance:{clutch},winScene,mild});
+          const pixels=c.getImageData(0,0,450,332).data;
+          let left=450,hash=0;
+          for(let i=3;i<pixels.length;i+=4)if(pixels[i]){
+            const x=(i>>2)%450, y=Math.floor((i>>2)/450);
+            if(y>=176||y<=73||x<=62||x>=387)throw Error('roof clipped or crossed into LCD');
+            left=Math.min(left,x);
+            hash=Math.imul(hash^i^pixels[i],16777619)>>>0;
+          }
+          return {left,hash};
+        };
+        const idle=roof(0),gold=roof(.60),normal=roof(1,true);
+        if(!(idle.left>gold.left+15 && gold.left>normal.left+20))throw Error('roof fan stages indistinct');
+        if(roof(1,true,true).hash!==roof(0,true,true).hash)throw Error('reduced roof must stay parked');
+      }
       if(start!==read())throw Error('mechanism renderer mutated game/RNG');
       return hashes;
-    });
+    },tag==='after');
     if(mechanic){
       assert.ok(mechanic.every(x=>x.nonzero>100),'all mechanism states painted');
       assert.ok(new Set(mechanic.map(x=>x.hash)).size>=4,'signals/formation/quiet paint are distinct');
