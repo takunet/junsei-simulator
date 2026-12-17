@@ -1,0 +1,58 @@
+name: Prepare the reproducible Shiogane input receipt
+on:
+  push:
+    branches: [codex/shiogane-input-receipt-stage]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      BASE_SHA: 868e60e60872a3820f8d754e1dcee0bcbff17917
+      OUTPUT_REF: refs/heads/codex/shiogane-input-receipt
+      EXPECTED_CSS: df60c0e7306e8957e8f136f49aec1a34894da94c
+      EXPECTED_SOURCE: d65fdd916ab6267346e1fefbe8ca06701df8d6fb
+      EXPECTED_TEST: 9414475eb70c111cc1bee48aab78e4e0ee9c749e
+      EXPECTED_HTML: be01f1442c9ea2617fde97833cdd48caae0bbe53
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Rebuild and verify both HTML bundles
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/shiogane-input-receipt-stage
+          test "$(git rev-parse HEAD^)" = "$BASE_SHA"
+          test "$(git hash-object src/onomichi_shiogane_trial.css)" = "$EXPECTED_CSS"
+          test "$(git hash-object src/onomichi_shiogane_trial.js)" = "$EXPECTED_SOURCE"
+          test "$(git hash-object scripts/shiogane-trial-browser.cjs)" = "$EXPECTED_TEST"
+          node src/build.js
+          node scripts/verify.js
+          node --check scripts/shiogane-trial-browser.cjs
+          cmp index.html junsei-simulator.html
+      - name: Build an exact child commit for review, never targeting main
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- .github/workflows/shiogane-input-receipt-stage.yml
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          expected=$(printf '%s\n' index.html junsei-simulator.html scripts/shiogane-trial-browser.cjs src/onomichi_shiogane_trial.css src/onomichi_shiogane_trial.js)
+          test "$(git diff --name-only "$BASE_SHA" "$tree")" = "$expected"
+          test "$(git rev-parse "$tree:index.html")" = "$EXPECTED_HTML"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$EXPECTED_HTML"
+          if git ls-remote --exit-code origin "$OUTPUT_REF"; then
+            echo 'Never replace an existing candidate.'
+            exit 1
+          else
+            test "$?" = 2
+          fi
+          commit=$(printf '%s\n' 'Show Shiogane input backlog and rejected input reasons' | git commit-tree "$tree" -p "$BASE_SHA")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SHIOGANE_P2_REVIEW_READY commit=$commit portable_blob=$EXPECTED_HTML"

@@ -109,9 +109,17 @@
           <div id="shioganeTrialReels" hidden></div>
         </div>
         <div class="shiogane-trial-meters" aria-label="試遊メダル">
-          <span><span class="shiogane-trial-desktop">投入できる残り</span><span class="shiogane-trial-mobile" aria-hidden="true">投入残り</span> <output id="shioganeTrialRemaining" aria-label="投入できる残り"></output> 枚</span>
-          <span><span class="shiogane-trial-desktop">回収した試遊メダル</span><span class="shiogane-trial-mobile" aria-hidden="true">回収</span> <output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output> 枚</span>
-          <span id="shioganeTrialTowerMeter" hidden><span class="shiogane-trial-desktop">うち塔から</span><span class="shiogane-trial-mobile shiogane-trial-tower-label" aria-hidden="true">塔</span> <output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output> 枚</span>
+          <div class="shiogane-trial-feed-meters" role="group" aria-label="投入の状況">
+            <span><span>投入可能</span><output id="shioganeTrialRemaining" aria-label="投入できる残り" aria-live="off"></output><span>枚</span></span>
+            <span><span>投入待ち</span><output id="shioganeTrialInputPending" aria-label="投入待ち" aria-live="off">0</output><span>枚</span>
+              <span class="shiogane-trial-input-lamps" id="shioganeTrialInputLamps" data-pending="0" aria-hidden="true"><i></i><i></i></span></span>
+            <span><span>投入済み</span><output id="shioganeTrialInputAccepted" aria-label="投入済み" aria-live="off">0</output><span>枚</span></span>
+          </div>
+          <div class="shiogane-trial-recovery-meters">
+            <span><span>回収</span><output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output><span>枚</span></span>
+            <span id="shioganeTrialTowerMeter" hidden><span>うち塔</span><output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output><span>枚</span></span>
+          </div>
+          <span class="shiogane-trial-input-live" id="shioganeTrialInputReadout" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
         <div id="shioganeTrialAim" class="shiogane-trial-aim" role="group" aria-label="メダルを入れる位置">
           <button type="button" data-lane="left" aria-pressed="false">左</button>
@@ -126,7 +134,8 @@
         </div>
         <button type="button" class="shiogane-trial-primary" id="shioganeTrialInsert"><span class="shiogane-trial-insert-label">メダルを1枚投入</span><span class="shiogane-trial-compact-guide" id="shioganeTrialCompactGuide" aria-hidden="true" hidden><strong id="shioganeTrialGuideTitle"></strong><span id="shioganeTrialGuideDirection"></span></span></button>
         <span class="shiogane-trial-compact-live" id="shioganeTrialGuideLive" role="status" aria-live="polite" aria-atomic="true"></span>
-        <p id="shioganeTrialStatus" class="shiogane-trial-status" role="status" aria-live="polite">中央を選択中です。</p>
+        <p id="shioganeTrialStatus" class="shiogane-trial-status" role="status" aria-live="off">中央を選択中です。</p>
+        <span id="shioganeTrialMessageReadout" class="shiogane-trial-input-live" role="status" aria-live="polite" aria-atomic="true"></span>
         <div class="shiogane-trial-progress" aria-label="タワーの進み具合">
           <span id="shioganeTrialOrbs">オーブ 0 / 3</span>
           <span id="shioganeTrialStage" tabindex="-1" role="status" aria-live="polite">盤面</span>
@@ -148,7 +157,10 @@
     const activeCtx=canvas.getContext('2d'),aim=panel.querySelector('#shioganeTrialAim');
     const focus=panel.querySelector('#shioganeTrialHeading'),add=panel.querySelector('#shioganeTrialInsert');
     const remainEl=panel.querySelector('#shioganeTrialRemaining'),catchesEl=panel.querySelector('#shioganeTrialCollected');
+    const inputPending=panel.querySelector('#shioganeTrialInputPending'),inputAccepted=panel.querySelector('#shioganeTrialInputAccepted'),
+      inputLamps=panel.querySelector('#shioganeTrialInputLamps'),inputReadout=panel.querySelector('#shioganeTrialInputReadout');
     const message=panel.querySelector('#shioganeTrialStatus'),back=panel.querySelector('#shioganeTrialBack');
+    const messageReadout=panel.querySelector('#shioganeTrialMessageReadout');
     const orbCount=panel.querySelector('#shioganeTrialOrbs'),phaseLabel=panel.querySelector('#shioganeTrialStage');
     const fine=panel.querySelector('#shioganeTrialAimFine'),aimLabel=panel.querySelector('#shioganeTrialAimValue');
     const towerEl=panel.querySelector('#shioganeTrialTowerCollected'),towerMeter=panel.querySelector('#shioganeTrialTowerMeter');
@@ -176,18 +188,30 @@
       return null;
     }
     const choices=Array.from(aim.querySelectorAll('button[data-lane]'));
-    let closed=false,drawingFailed=false,selected='center',selectedX=0,left=provider.trialTokens,collected=0,towerCollected=0,serial=0,reelResult='';
+    const trialTokens=provider.trialTokens;
+    let closed=false,drawingFailed=false,selected='center',selectedX=0,left=trialTokens,collected=0,towerCollected=0,serial=0,reelResult='';
     let lastNow=null,lastPaint=null,cool=0,screen=null,screenKey='',paintNeeded=true,renderState=null;
     let shownCollected=0,shownTowerCollected=0,recoveryThrough=null;
     const queue=[],seen=new Set(),calledDraws=new Set();
     let progress=initial,shownGuide=null;
-    const say=s=>{if(message.textContent!==s)message.textContent=s;};
+    const say=(s,announce=true)=>{
+      if(message.textContent!==s)message.textContent=s;
+      const spoken=announce?s:'';
+      if(messageReadout.textContent!==spoken)messageReadout.textContent=spoken;
+    };
     const visible=()=>!doc.hidden&&!closed&&panel.isConnected;
     const keyText=()=>selected?WORDS[selected]+'を選択中です。':aimText(selectedX,limit)+'を狙います。';
     function refresh(){
       const canUse=left-queue.length>0&&!drawingFailed&&progress.canFeed;
-      const available=String(Math.max(0,left-queue.length));
-      if(remainEl.value!==available)remainEl.value=available;
+      // A reservation is not a spent medal. Render only this existing split.
+      const available=String(Math.max(0,left-queue.length)),waiting=String(queue.length),accepted=String(trialTokens-left);
+      if(remainEl.value!==available||inputPending.value!==waiting||inputAccepted.value!==accepted){
+        if(remainEl.value!==available)remainEl.value=available;
+        if(inputPending.value!==waiting)inputPending.value=waiting;
+        if(inputAccepted.value!==accepted)inputAccepted.value=accepted;
+        if(inputLamps.dataset.pending!==waiting)inputLamps.dataset.pending=waiting;
+        inputReadout.textContent='投入可能 '+available+'枚、投入待ち '+waiting+'枚、投入済み '+accepted+'枚。';
+      }
       if(!combined)showRecovery();
       const disabled=String(!canUse||queue.length>=MAX_QUEUE);
       if(add.getAttribute('aria-disabled')!==disabled)add.setAttribute('aria-disabled',disabled);
@@ -220,9 +244,20 @@
         shownTowerCollected=towerCollected;towerMeter.hidden=false;towerEl.value=String(shownTowerCollected);
       }
     }
+    function inputUnavailable(state){
+      if(state.constructing)return state.title==='建設口を整えています'?'建設口を準備中です。':'タワー建設中です。';
+      if(state.drawId&&!calledDraws.has(state.drawId))return state.title+'を先に進めてください。';
+      return '盤面の進行中は投入できません。';
+    }
+    const stockSpent='試遊メダルを使い切りました。盤面の動きは引き続き見られます。';
+    const returnedText=count=>'未受理の'+count+'枚を投入可能に戻しました。';
     function display(next){
       if(!next)throw Error('invalid trial progress');
-      if(!next.canFeed&&queue.length){queue.length=0;refresh();}
+      if(!next.canFeed&&queue.length){
+        const returned=queue.length;
+        queue.length=0;refresh();
+        say(inputUnavailable(next)+' '+returnedText(returned));
+      }
       progress=next;
       const orbs='オーブ '+next.orbs+' / 3';
       if(orbCount.textContent!==orbs)orbCount.textContent=orbs;
@@ -269,12 +304,15 @@
       updateAim(x,exact);
     });
     function enqueue(){
-      if(!visible()||drawingFailed||!progress.canFeed)return;
-      if(left-queue.length<=0){say('試遊メダルを使い切りました。盤面の動きは引き続き見られます。');return;}
-      if(queue.length>=MAX_QUEUE){say('投入待ちです。メダルが入ってからお試しください。');return;}
+      if(!visible()||drawingFailed)return;
+      if(!progress.canFeed){say(inputUnavailable(progress));return;}
+      if(left-queue.length<=0){
+        say(left===0?stockSpent:queue.length+'枚投入待ちです。待ち分の投入をお待ちください。');return;
+      }
+      if(queue.length>=MAX_QUEUE){say(queue.length+'枚投入待ちです。メダルが入ってからお試しください。');return;}
       const label=selected?WORDS[selected]:aimText(selectedX,limit);
       queue.push({x:selectedX,label});
-      say(label+'にメダルを送ります。');
+      say(label+'に投入を予約しました。'+queue.length+'枚投入待ちです。',false);
       refresh();
     }
     on(aim,'click',event=>{
@@ -308,7 +346,11 @@
     });
     on(doc,'visibilitychange',()=>{
       lastNow=null;lastPaint=null;paintNeeded=true;
-      if(doc.hidden&&queue.length){queue.length=0;refresh();}
+      if(doc.hidden&&queue.length){
+        const returned=queue.length;
+        queue.length=0;refresh();
+        say('画面を離れたため、'+returnedText(returned));
+      }
     });
     function consume(events){
       for(const event of events){
@@ -357,8 +399,9 @@
     }
     function failure(){
       if(drawingFailed)return;
+      const returned=queue.length;
       drawingFailed=true;queue.length=0;challenge.hidden=true;refresh();
-      say('試遊台を一時停止しました。ゲーム選択へ戻れます。');
+      say('試遊台を一時停止しました。'+(returned?' '+returnedText(returned):'ゲーム選択へ戻れます。'));
     }
     on(canvas,'contextlost',event=>{event.preventDefault();failure();});
     const cap=(n,min,max)=>Math.max(min,Math.min(max,n));
@@ -402,8 +445,8 @@
           cool=GAP;
           if(inserted?.ok===true){
             left--;paintNeeded=true;
-            say(left===0?'試遊メダルを使い切りました。盤面の動きは引き続き見られます。':shot.label+'にメダルを1枚投入しました。');
-          }else say('今は投入できません。少し待ってからお試しください。');
+            say(left===0?stockSpent:shot.label+'にメダルを1枚投入しました。',left===0);
+          }else say('台が投入を受け付けませんでした。 '+returnedText(1));
           refresh();
         }
         if(dt>0){
