@@ -159,13 +159,23 @@ const { chromium } = require('playwright');
     for (const selector of ['#titleNewGameBtn', '#wakeUpStartBtn', '#subViewBackBtn', '#navWarpBtn',
       '#locPachinko', '.parlor-mach-card[data-no="101"]', '#sitMachineBtn']) await arrest.tap(selector);
     await arrest.waitForFunction(() => window.fixture.sfx.activeCustomBgm?.buffer?.duration > 0);
+    // Free-life may start without any balls. Fund this isolated profile without
+    // introducing a loan timer that could refill the tray during the check.
+    await arrest.evaluate(() => { window.__JUN_CORE.getSave().balls = 50; });
     await arrest.tap('#autoBtn');
     await arrest.waitForFunction(() => window.fixture.balls.length > 0);
     const oldTrack = await arrest.evaluateHandle(() => window.fixture.sfx.activeCustomBgm);
     await oldTrack.evaluate(source => { source.addEventListener('ended', () => { window.trackStopped = true; }); });
     await arrest.evaluate(() => {
-      const { game, saveData, queueHoryu } = window.fixture;
-      saveData.rpg.parlorHeat = 70;
+      const { game, queueHoryu, sfx } = window.fixture;
+      // User-imported cabinet effects may be arbitrarily long, not just short built-ins.
+      const buffer = sfx.ctx.createBuffer(1, sfx.ctx.sampleRate * 10, sfx.ctx.sampleRate);
+      buffer.getChannelData(0).fill(.025);
+      sfx.customBuffers.jackpotSe = buffer;
+      sfx.playCustomSlot('jackpotSe');
+      const source = [...sfx.cabinetSamples].find(sample => sample.buffer === buffer);
+      source.addEventListener('ended', () => { window.cabinetEffectStopped = true; });
+      window.__JUN_CORE.getSave().rpg.parlorHeat = 70;
       queueHoryu(false);
       Object.assign(game, {
         reelState: 'bonus_rounds', bonusRoundsTotal: 3, bonusRoundNow: 1, bonusTargetBalls: 450,
@@ -174,7 +184,7 @@ const { chromium } = require('playwright');
     });
     await arrest.tap('#pachiDaipanBtn');
     await arrest.locator('#arrestAckBtn').waitFor();
-    await arrest.waitForFunction(() => window.trackStopped);
+    await arrest.waitForFunction(() => window.trackStopped && window.cabinetEffectStopped, null, { timeout: 3000 });
     const stopped = await arrest.evaluate(() => {
       const { game, sfx, balls, frames } = window.fixture;
       const save = window.__JUN_CORE.getSave();
@@ -188,7 +198,7 @@ const { chromium } = require('playwright');
     await arrest.waitForTimeout(1100);
     assert.ok(await arrest.evaluate(({ frames, clock }) => {
       const f = window.fixture;
-      return f.frames === frames && f.game.time === clock && f.saveData.balls === 0 && f.sfx.bgmMode === 'none';
+      return f.frames === frames && f.game.time === clock && window.__JUN_CORE.getSave().balls === 0 && f.sfx.bgmMode === 'none';
     }, stopped), 'the ejected cabinet must not draw, play music or credit a pending bonus');
     assert.match(await arrest.locator('#locPachinko').textContent(), /出禁.*10日/);
     await arrest.close();

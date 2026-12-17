@@ -7481,6 +7481,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       this.customBuffers = {};
       this.customNames = {};
       this.activeCustomBgm = null;
+      this.cabinetSamples = new Set();
       this.db = null;
       this.openAudioDB();
     }
@@ -7573,7 +7574,16 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       g.connect(this.compressor);
       src.start();
       if (loop) { this.stopCustomBgm(); this.activeCustomBgm = src; }
+      else if (this.seated) {
+        this.cabinetSamples.add(src);
+        src.addEventListener('ended', () => { this.cabinetSamples.delete(src); }, { once: true });
+      }
       return true;
+    }
+
+    stopCabinetSamples() {
+      for (const src of this.cabinetSamples) { src.stop(); src.disconnect(); }
+      this.cabinetSamples.clear();
     }
 
     playShioganeRecovery(amount) {
@@ -8572,6 +8582,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     stopShooting();
     stopAllAuto();
     sfx.stopPachinkoFoley?.();
+    sfx.stopCabinetSamples();
     sfx.setBgm('none');
     for (const timer of cabinetEffectTimers) clearTimeout(timer);
     cabinetEffectTimers.clear();

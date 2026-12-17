@@ -1813,6 +1813,7 @@
       this.customBuffers = {};
       this.customNames = {};
       this.activeCustomBgm = null;
+      this.cabinetSamples = new Set();
       this.db = null;
       this.openAudioDB();
     }
@@ -1905,7 +1906,16 @@
       g.connect(this.compressor);
       src.start();
       if (loop) { this.stopCustomBgm(); this.activeCustomBgm = src; }
+      else if (this.seated) {
+        this.cabinetSamples.add(src);
+        src.addEventListener('ended', () => { this.cabinetSamples.delete(src); }, { once: true });
+      }
       return true;
+    }
+
+    stopCabinetSamples() {
+      for (const src of this.cabinetSamples) { src.stop(); src.disconnect(); }
+      this.cabinetSamples.clear();
     }
 
     playShioganeRecovery(amount) {
@@ -2903,6 +2913,7 @@
     stopShooting();
     stopAllAuto();
     sfx.stopPachinkoFoley?.();
+    sfx.stopCabinetSamples();
     sfx.setBgm('none');
     for (const timer of cabinetEffectTimers) clearTimeout(timer);
     cabinetEffectTimers.clear();
