@@ -927,6 +927,49 @@
   }
 }
 
+/* WINS: scroll the course and the full betting sheet above the ticket, never behind it. */
+#rpgSubView .sub-body > .horse-race-layout {
+  flex: 1 1 auto;
+  min-height: 100px;
+  overflow-y: auto;
+  scroll-padding-block: 6px;
+}
+.horse-race-layout > .pc-split-main,
+.horse-race-layout > .pc-split-side { flex: none; }
+.horse-ticket-dock #horseStartBtn {
+  position: static;
+  grid-column: 2;
+  min-height: 56px;
+  padding: 6px 8px;
+  background: linear-gradient(#086347, #054033);
+  border-color: #75d7b4;
+  box-shadow: inset 0 1px #ffffff30;
+  font-variant-numeric: tabular-nums;
+}
+.horse-ticket-dock #horseStartBtn strong {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 10px;
+  font-size: 14px;
+}
+.horse-ticket-dock #horseStartBtn strong span:last-child { color: #ffe592; }
+.horse-ticket-dock #horseStartBtn small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+}
+.horse-ticket-dock #horseStartBtn.needs-selection {
+  background: #482c16;
+  border-color: #f2ba74;
+}
+.horse-ticket-dock #horseStartBtn:disabled {
+  background: #19313c;
+  border-color: #628895;
+  opacity: 1;
+  filter: none;
+}
+
 /* Black Rose casino: clearer game navigation, legible hands, and compact mobile betting. */
 #rpgSubView .casino-game-tabs {
   display: grid;
