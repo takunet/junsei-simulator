@@ -1,5 +1,5 @@
 /* Free-life demonstration ferry. Original procedural geometry; no network, save,
- * fares or time progression. This local scene is not part of the town collider. */
+ * fares or time progression. The optional shop uses the free-life wallet and save. */
 (() => {
   'use strict';
   const SIDES = ['尾道','向島'], DIST = 22, ROUTE_MS = 8600;
@@ -15,6 +15,41 @@
     soda:['島レモンのソーダ','青緑のびんに、島のレモンを使ったソーダ。小さな気泡がガラスの内側に残っています。'],
     tote:['帆布の手提げ','買い物に使う生成りの手提げ。自転車の前かごに収まり、持ち手は太い糸で縫い留められています。']
   });
+  const SODA=Object.freeze({name:GOODS.soda[0],price:180,hp:6});
+  const hasSoda=s=>s?.rpg?.islandLemonSoda===true;
+  const yen=n=>'¥'+Number(n).toLocaleString('ja-JP');
+  let sodaInFlight=false;
+  async function settleSoda(core,action,open=()=>true) {
+    const reject=reason=>({ok:false,reason});
+    if(!['carry','here','bag'].includes(action)||!open()||core?.mode!=='free'||core.canReplaceSave?.()===false||
+      typeof core.persistHousingReplacement!=='function')return reject('今は保存できません。');
+    if(sodaInFlight)return reject('前の操作を保存しています。');
+    const old=core.getSave();
+    if(!old?.rpg||!Number.isSafeInteger(old.walletYen)||!Number.isFinite(old.rpg.hp))return reject('財布や体力を読み込めませんでした。');
+    const buying=action!=='bag',carry=action==='carry';
+    if(buying&&old.walletYen<SODA.price)return reject('所持金が足りません。購入していません。');
+    if(carry&&hasSoda(old))return reject('持ち帰れるのは1本です。持ち物の1本を先に飲んでください。');
+    if(!buying&&!hasSoda(old))return reject('持ち物にソーダはありません。');
+    const hp=carry?old.rpg.hp:Math.min(100,old.rpg.hp+SODA.hp), recovered=hp-old.rpg.hp;
+    const walletYen=old.walletYen-(buying?SODA.price:0);
+    const story=carry?SODA.name+'を持ち帰った（−'+yen(SODA.price)+'）。':
+      SODA.name+'を'+(buying?'見晴らしで':'持ち物から')+'飲んだ。';
+    const rpg={...old.rpg,hp,diary:['DAY'+old.day+' '+story,...(Array.isArray(old.rpg.diary)?old.rpg.diary:[])].slice(0,42)};
+    if(carry)rpg.islandLemonSoda=true;
+    else if(!buying)delete rpg.islandLemonSoda;
+    const cashLedger=buying?[...(Array.isArray(old.cashLedger)?old.cashLedger:[]),{day:old.day,delta:-SODA.price,balance:walletYen}].slice(-24):old.cashLedger;
+    const next={...old,rpg,walletYen,...(buying?{cashLedger}:{})};
+    sodaInFlight=true;
+    try {
+      // Same staged save used for a wallet + deed purchase. No live changes until stored.
+      if(await core.persistHousingReplacement(old,next,open))return {ok:true,wallet:walletYen,recovered};
+    } catch (_) {
+      // Keep the committed state authoritative; never replay a failed receipt.
+    } finally {
+      sodaInFlight=false;
+    }
+    return reject('保存できなかったため、操作は取り消されました。');
+  }
   function createTrip(takeBike) {
     let phase='pier', side=0, elapsed=0, observation=false, sequence=0;
     let bike=null, braking=false, disposed=false, shopItem=null;
@@ -860,26 +895,37 @@
     const initial=Number(slot)||0;
     const conditions={slot:Math.trunc(cap(initial,0,4)),weather,weatherKey,still:false};
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    const town=window.__JUN_3D;
+    const town=window.__JUN_3D, core=window.__JUN_CORE;
     const trip=createTrip(()=>town?.takeFerryBike?.());
     conditions.avatar=window.__JUN_CORE?.getSave()?.avatar;
     let frame=0, disposed=false, prevTime=0, visualAge=0, painted=-Infinity, dirty=true;
-    let scale=1,w=640,h=315,lastText='';
+    let scale=1,w=640,h=315,lastText='', quoting=false, settling=false, receipt='';
     host.className='ferry-local';
     host.innerHTML='<header class="ferry-head"><div><p>尾道水道 <span aria-hidden="true">／</span> 生活航路</p><h2>向島行きの渡し</h2></div><span class="ferry-tag">無料の体験便</span></header>'+
       '<figure class="ferry-view"><canvas class="ferry-canvas" aria-hidden="true"></canvas><figcaption class="ferry-caption"></figcaption></figure>'+
-      '<div class="ferry-terms"><span id="ferryConditions"></span><span>所持金・ゲーム内時刻は変わりません</span></div>'+
+      '<div class="ferry-terms"><span id="ferryConditions"></span><span>渡船では所持金・ゲーム内時刻は変わりません</span></div>'+
       '<section class="ferry-itinerary" aria-label="渡船の行程"><div class="ferry-ports"><span>尾道駅前</span><span>向島・富浜</span></div><div class="ferry-line" aria-hidden="true"><i></i></div></section>'+
       '<section class="ferry-controls"><div id="ferryState" role="status" aria-atomic="true"><strong></strong><p></p></div><div class="ferry-actions">'+
       '<button type="button" id="ferryBicycle" data-action="boardBike" hidden>自転車と乗船</button>'+
       '<button type="button" id="ferryPrimary"></button><button type="button" id="ferrySecondary"></button>'+
-      '<button type="button" id="ferryShopBack" data-action="leaveShop" hidden>見晴らしに戻る</button></div></section>'+
+      '<button type="button" id="ferrySodaQuote" data-action="quote" hidden></button>'+
+      '<button type="button" id="ferryShopBack" data-action="leaveShop" hidden>見晴らしに戻る</button></div>'+
+      '<div class="ferry-soda-checkout" id="ferrySodaCheckout" role="group" aria-label="購入の確認" hidden>'+
+      '<p id="ferrySodaTerms"></p><div class="ferry-soda-options">'+
+      '<button type="button" id="ferrySodaHere" data-action="here">ここで飲む</button>'+
+      '<button type="button" id="ferrySodaCarry" data-action="carry">持ち帰る</button>'+
+      '<button type="button" id="ferrySodaCancel" data-action="cancelQuote">やめる</button></div></div>'+
+      '<p id="ferrySodaReceipt" role="status" aria-atomic="true"></p></section>'+
       '<p class="ferry-hint" hidden>街で貸出自転車に乗って「尾道駅前・海岸通り」へ移動すると、自転車も船に載せられます。</p>'+
       '<p class="ferry-exit">閉じると尾道の街に戻ります。</p>';
     const Q=sel=>host.querySelector(sel);
     const canvas=Q('canvas'), primary=Q('#ferryPrimary'),secondary=Q('#ferrySecondary'),line=Q('.ferry-line i');
     const load=Q('#ferryBicycle'), hint=Q('.ferry-hint'), exit=Q('.ferry-exit');
     const shopBack=Q('#ferryShopBack'), itinerary=Q('.ferry-itinerary'),tag=Q('.ferry-tag');
+    const quote=Q('#ferrySodaQuote'), checkout=Q('#ferrySodaCheckout'), terms=Q('#ferrySodaTerms');
+    const here=Q('#ferrySodaHere'), carry=Q('#ferrySodaCarry'), cancel=Q('#ferrySodaCancel'), status=Q('#ferrySodaReceipt');
+    const buttons=[primary,secondary,load,shopBack,quote,here,carry,cancel];
+    quote.textContent=yen(SODA.price)+'で買う';
     const footExit=exit.textContent;
     const available=()=>town?.getBicycle?.()?.canBoard;
     let context=null;
@@ -897,7 +943,21 @@
       const home=s.phase==='pier'&&s.side===0,shop=s.phase==='shop';
       shopBack.hidden=!shop;
       itinerary.hidden=shop;
-      tag.textContent=shop?'店内見学':'無料の体験便';
+      tag.textContent=shop?'向島の売店':'無料の体験便';
+      const sale=shop&&s.shopItem==='soda', save=core?.getSave();
+      const balance=save?.walletYen??0, stocked=hasSoda(save);
+      quote.hidden=!sale||quoting;
+      checkout.hidden=!sale||!quoting;
+      here.hidden=carry.hidden=cancel.hidden=checkout.hidden;
+      if(sale&&quoting) {
+        terms.textContent='1本 '+yen(SODA.price)+' ／ 財布 '+yen(balance)+
+          (balance<SODA.price?' ・ 所持金が足りません。':stocked?' ・ 持ち物に1本あります。':' ・ 飲むとHP最大＋'+SODA.hp);
+        here.disabled=settling||balance<SODA.price;
+        carry.disabled=here.disabled||stocked;
+        cancel.disabled=settling;
+      }
+      primary.disabled=secondary.disabled=shopBack.disabled=settling;
+      if(status.textContent!==receipt)status.textContent=receipt;
       for(const [node,item] of [[primary,'soda'],[secondary,'tote']]){
         if(shop)node.setAttribute('aria-pressed',String(s.shopItem===item));
         else node.removeAttribute('aria-pressed');
@@ -975,10 +1035,34 @@
       }
       frame=requestAnimationFrame(tick);
     }
-    function click(event) {
+    async function click(event) {
       const control=event.currentTarget,action=control.dataset.action;
+      if(settling)return;
       if(action==='back')return onBack?.();
+      const sale=()=>!disposed&&trip.snapshot().phase==='shop'&&trip.snapshot().shopItem==='soda';
+      if(action==='quote'&&sale()) {
+        quoting=true;receipt='';update();
+        (here.disabled?cancel:here).focus();
+        return;
+      }
+      if(action==='cancelQuote'&&quoting) {
+        quoting=false;receipt='';update();quote.focus();return;
+      }
+      if((action==='here'||action==='carry')&&quoting&&sale()) {
+        quoting=false;settling=true;receipt='保存しています…';update();
+        const result=await settleSoda(core,action,sale);
+        if(result.ok)core.syncAll();
+        if(disposed)return;
+        settling=false;
+        receipt=result.ok?(action==='carry'?'持ち物に1本入れました。スマホの「持ち物」から飲めます。':
+          '海を眺めながら飲みました。HP＋'+result.recovered+'。')+' 財布 '+yen(result.wallet):result.reason;
+        if(result.ok&&action==='here')trip.input('leaveShop');
+        update();
+        (result.ok&&action==='here'?secondary:quote).focus({preventScroll:true});
+        return;
+      }
       if(trip.input(action)) {
+        quoting=false;receipt='';
         update();
         if(action==='leaveShop')secondary.focus({preventScroll:true});
         else if(action==='visitShop'||(control===secondary && secondary.hidden)||control===load)
@@ -991,7 +1075,7 @@
     if(ro)ro.observe(canvas); else window.addEventListener('resize',resize);
     motion.addEventListener?.('change',settings);
     document.addEventListener('visibilitychange',visibility);
-    for(const button of [primary,secondary,load,shopBack])button.addEventListener('click',click);
+    for(const button of buttons)button.addEventListener('click',click);
     host.addEventListener('keydown',hold);
     settings();resize();update();draw(trip.snapshot());frame=requestAnimationFrame(tick);
     return Object.freeze({
@@ -1001,13 +1085,13 @@
         if(!ro)window.removeEventListener('resize',resize);
         motion.removeEventListener?.('change',settings);
         document.removeEventListener('visibilitychange',visibility);
-        for(const button of [primary,secondary,load,shopBack])button.removeEventListener('click',click);
+        for(const button of buttons)button.removeEventListener('click',click);
         host.removeEventListener('keydown',hold);
       },
       snapshot:trip.snapshot
     });
   }
-  const api=Object.freeze({createTrip,mount,ROUTE_MS});
+  const api=Object.freeze({createTrip,mount,ROUTE_MS,SODA,hasSoda,settleSoda});
   if(typeof window!=='undefined') window.__JUN_FERRY=api;
   if(typeof module!=='undefined' && module.exports) module.exports=api;
 })();
