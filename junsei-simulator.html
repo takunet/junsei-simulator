@@ -239,6 +239,18 @@
     pointer-events: none; font-size: 9.5px; font-weight: 800;
   }
 
+  /* Reuse the status strip without shifting the board or hiding its controls. */
+  #pachiSeatNotice {
+    position: absolute; top: -3px; left: 0; right: 0; max-width: 400px; margin: auto;
+  }
+  #pachiSeatNotice:not(:empty) {
+    padding: 2px 4px; border: 1px solid var(--gold); border-radius: 9px;
+    background: #100d1d; color: #fff; font-size: 12px; line-height: 1.35;
+    text-align: center; pointer-events: auto; cursor: pointer;
+  }
+  #pachiSeatNotice:not(:empty) ~ .psyche-pill { opacity: 0; }
+  #rpgShell:not(.hidden) ~ #app #pachiSeatNotice { visibility: hidden; }
+
   .psyche-pill {
     background: rgba(8, 6, 18, 0.82); border: 1px solid rgba(255, 255, 255, 0.16);
     border-radius: 99px; padding: 2px 8px; color: #d6d0f0;
@@ -6321,6 +6333,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
     <!-- PSYCHE / DAY / RENT MINI-HUD -->
     <div class="psyche-strip">
+      <div id="pachiSeatNotice" role="status" aria-live="polite" title="タップで閉じる"></div>
       <div class="psyche-pill" id="dayStatusPill">📅 DAY 1 (家賃あと7日)</div>
       <div class="psyche-pill" id="psychePill">🧠正気100% 🔥依存10%</div>
     </div>
@@ -11780,7 +11793,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   function stopShooting() { game.isHoldingShoot = false; els.shootBtn.classList.remove('firing'); }
 
   // Focused controls take precedence over the hall's global Space/Enter keys.
-  for (const btn of document.querySelectorAll('.control-deck button, .sand-actions button')) {
+  for (const btn of document.querySelectorAll('.control-deck button, .sand-actions button, #pachiFloorBtn')) {
     btn.addEventListener('keydown', e => {
       if (e.code !== 'Space' && e.key !== 'Enter') return;
       e.stopPropagation();
@@ -21452,6 +21465,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   let activeSubReturn = null;
   let subViewReturnFocus = null;
   let toastTimer = null;
+  let seatNoticeTimer = null;
 
   function ensureRpgState(s) {
     if (!s.rpg) {
@@ -21534,6 +21548,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return s.rpg;
   }
 
+  function toastDuration(msg) {
+    return Math.max(2400, Math.min(5200, 1500 + msg.length * 55));
+  }
   const toastQueue = [];
   let toastShowing = false;
   function showToast(msg) {
@@ -21550,7 +21567,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     el.classList.add('show');
     el.onclick = () => { clearTimeout(toastTimer); el.classList.remove('show'); setTimeout(nextToast, 120); };
     clearTimeout(toastTimer);
-    const ms = Math.max(2400, Math.min(5200, 1500 + msg.length * 55));
+    const ms = toastDuration(msg);
     toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 160); }, ms);
   }
 
@@ -22789,7 +22806,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     core.sfx.resumeCabinet();
     const label = machine ? `${machine.no}番台(${machine.name})` : 'パチンコ台';
     addDiary(`尾道パーラー ${label} に着席！`);
-    showToast(`💺 ${label} に着席！`);
+    // A cabinet-local notice must not cover bill, loan or floor controls.
+    const notice = document.getElementById('pachiSeatNotice');
+    clearTimeout(seatNoticeTimer);
+    notice.textContent = `💺 ${label} に着席！`;
+    notice.onclick = () => { notice.textContent = ''; };
+    seatNoticeTimer = setTimeout(notice.onclick, toastDuration(notice.textContent));
   }
 
   function returnFromPachinkoHall() {

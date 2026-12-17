@@ -59,6 +59,7 @@
   let activeSubReturn = null;
   let subViewReturnFocus = null;
   let toastTimer = null;
+  let seatNoticeTimer = null;
 
   function ensureRpgState(s) {
     if (!s.rpg) {
@@ -141,6 +142,9 @@
     return s.rpg;
   }
 
+  function toastDuration(msg) {
+    return Math.max(2400, Math.min(5200, 1500 + msg.length * 55));
+  }
   const toastQueue = [];
   let toastShowing = false;
   function showToast(msg) {
@@ -157,7 +161,7 @@
     el.classList.add('show');
     el.onclick = () => { clearTimeout(toastTimer); el.classList.remove('show'); setTimeout(nextToast, 120); };
     clearTimeout(toastTimer);
-    const ms = Math.max(2400, Math.min(5200, 1500 + msg.length * 55));
+    const ms = toastDuration(msg);
     toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 160); }, ms);
   }
 
@@ -1396,7 +1400,12 @@
     core.sfx.resumeCabinet();
     const label = machine ? `${machine.no}番台(${machine.name})` : 'パチンコ台';
     addDiary(`尾道パーラー ${label} に着席！`);
-    showToast(`💺 ${label} に着席！`);
+    // A cabinet-local notice must not cover bill, loan or floor controls.
+    const notice = document.getElementById('pachiSeatNotice');
+    clearTimeout(seatNoticeTimer);
+    notice.textContent = `💺 ${label} に着席！`;
+    notice.onclick = () => { notice.textContent = ''; };
+    seatNoticeTimer = setTimeout(notice.onclick, toastDuration(notice.textContent));
   }
 
   function returnFromPachinkoHall() {
