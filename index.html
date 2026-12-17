@@ -10751,13 +10751,24 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (chrome) {
       const tier = game.zone === 'god' || game.zone === 'hyper' ? 'gold' :
         game.zone === 'preread' || game.reelState === 'reach' || game.reelState === 'push' ? 'red' : 'normal';
-      const shot=pachiShowFrame ? pachiStoryShot(pachiShowFrame) : null;
+      const frame=pachiShowFrame, shot=frame ? pachiStoryShot(frame) : null;
+      // The horizontal clutch uses the visible scene clock, not a second
+      // drop command. A gold signal cannot engage the outer latch. The short
+      // normal award clears the roof before its third 300 ms round ends.
+      let clutch=0;
+      if (shot && !shot.reduced && game.speedMult===1 && !game.turboRemainingBalls) {
+        const t=frame.elapsed;
+        if (frame.stage==='signal' && frame.tier==='gold')
+          clutch=.60*shotEase(310,640,t)*(1-shotEase(715,1080,t));
+        else if (game.reelState==='bonus_rounds' && !game.inRush && frame.verdict==='win')
+          clutch=shotEase(90,418,t)*(1-shotEase(585,845,t));
+      }
       chrome.draw(ctx, {
         style, mild:mild||pachiShowInQuiet(),
-        performance:shot && !shot.reduced ? {drive:shot.drive,recoil:shot.recoil,flare:shot.flare} : null,
+        performance:shot && !shot.reduced ? {drive:shot.drive,recoil:shot.recoil,flare:shot.flare,clutch} : null,
         open: game.vwingOpen, height: game.vwingDropY,
         targetOpen: game.vwingTargetOpen, targetY: game.vwingTargetY,
-        tier,
+        tier:clutch && frame.tier==='gold' ? 'gold' : tier,
         // Only the confirmed payout scene takes the amber crown; never
         // inspect currentSpin.win, reach outcome or the lottery ticket here.
         winScene: game.reelState === 'bonus_rounds'
@@ -49673,9 +49684,13 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     // This small decorative counterweight follows the actor even if the
     // game never commands a full V-wing drop. It never touches that command.
     const perf=state.mild ? null : state.performance;
-    const pre=clamp(perf?.drive || 0)*(1-smooth(.47,.91,p));
-    const rebound=(perf?.recoil || 0)*(1-smooth(.79,.99,p));
-    const drive=smooth(.19,.82,p), extension=smooth(.58,.982,p), lock=smooth(.91,.996,p);
+    // A second linkage can fan the wings above the LCD independently of
+    // the vertical carriage. The actual drop always takes precedence.
+    const clutch=going ? 0 : clamp(perf?.clutch || 0)*(1-smooth(0,.20,p));
+    const span=max(p,clutch);
+    const pre=clamp(perf?.drive || 0)*(1-smooth(.47,.91,span));
+    const rebound=(perf?.recoil || 0)*(1-smooth(.79,.99,span));
+    const drive=smooth(.19,.82,span), extension=smooth(.58,.982,span), lock=smooth(.91,.996,span);
     const hints=clamp(state.open)*.67;
     const a=state.mild?drive*.56:drive, b=state.mild?extension*.57:extension;
     // Let a real falling carriage ease onto a hard stop. On the return trip
@@ -49684,13 +49699,13 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       : -.065*sin(PI*smooth(.05,.37,p));
     const charge=state.mild ? 0 : going ? (1-a)*smooth(.02,.40,state.open) : preview?hints:0;
     return {
-      drive,extension,lock,p,preview,charge,
+      drive,extension,lock,p,preview,charge,clutch,
       angle:1.34-a*1.49-hints*.20+brake-pre*.25+rebound*.08,
       outer:1.19-b*1.5-charge*.17-pre*.44-rebound*.16,
       height:122+(state.mild?68:109)*smooth(.04,.984,p)-(state.mild?2:7)*charge+
-        pre*11+rebound*3.5,
+        pre*11+rebound*3.5-2*clutch,
       aperture:17+6*drive+4*lock+pre*1.5, spread:31+19*a+pre*6,
-      active:p>.012||hints>.014||pre>.013
+      active:p>.012||hints>.014||pre>.013||drive>.001
     };
   }
 
@@ -49774,13 +49789,34 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       ctx.strokeStyle=ink(glow,(state.mild?.40:.37+.48*pose.lock)*(.83+.17*(i%2)));
       ctx.lineWidth=2.5;ctx.stroke();
     }
+    // Twin shutter leaves coupled to the outer wing axles expose the
+    // harbour sun only at the roof. A real vertical drop needs a clear bore.
+    if (pose.clutch && pose.drive>=.33) {
+      const radius=r-3, gap=radius*(.09+.68*pose.extension);
+      ctx.save();
+      ctx.beginPath();ctx.arc(0,0,radius,0,TAU);ctx.clip();
+      const lens=ctx.createRadialGradient(-4,-5,1,0,0,radius);
+      lens.addColorStop(0,'#fffad5');lens.addColorStop(.42,'#ffd069');
+      lens.addColorStop(.68,'#de652c');lens.addColorStop(1,'#3b1421');
+      circle(ctx,0,0,radius,lens);
+      for (const side of [-1,1]) {
+        ctx.save();ctx.scale(side,1);
+        const x=gap+1;
+        path(ctx,[[x-4,-r],[x+r,-r],[x+r,r],[x-4,r],[x+2,0]],
+          alloy(ctx,0,-r,0,r,state.style===0),'#0c101d',1.2);
+        path(ctx,[[x+1,-r],[x+r,-r],[x+r,r],[x+1,r],[x+7,0]],'#102032');
+        beam(ctx,x+2,-6,x+4,0,1.4,ink(glow,.95));
+        ctx.restore();
+      }
+      ctx.restore();
+    }
     if(pose.drive<.33) {
       circle(ctx,0,0,r-3,'#102032');
       ctx.fillStyle=theme.accent;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 15px serif';
       ctx.fillText(theme.key,0,0);
     }
     if(pose.lock>.44) {
-      const cap=confirm?'大当り':'潮 門';
+      const cap=confirm ? (pose.clutch ? '通常大当り' : '大当り') : '潮 門';
       const y=r+17+depth*.22;
       // The caption bridges under the aperture rather than covering the reels.
       path(ctx,[[-37,y-8],[37,y-8],[31,y+8],[-31,y+8]],'#111927',ink(glow,.58),1.2);
@@ -49804,11 +49840,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     // its projection as the second panel rolls, not just its 2D scale.
     const list=[];
     for(const side of [-1,1]) {
-      const main=rotation(pose.angle,.16-.44*pose.drive,-.20+pose.drive*.10);
-      const outer=rotation(pose.outer,.18-pose.extension*.45,-.25-pose.extension*.10);
+      // A shallower rake keeps the crown clear of the glass and the LCD.
+      const main=rotation(pose.angle,.16-.44*pose.drive,-.20+pose.drive*.10+pose.clutch*.20);
+      const outer=rotation(pose.outer,.18-pose.extension*.45,-.25-pose.extension*.10+pose.clutch*.38);
       const project=p=>{
         const [x,y,z]=main(p);
-        return V(side*(x*.85+pose.spread),y-5,z+7);
+        return V(side*(x*(.85-.24*pose.clutch*pose.extension)+pose.spread),y-5,z+7);
       };
       const extend=p=>{
         const q=outer(p);
