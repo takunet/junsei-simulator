@@ -1,0 +1,108 @@
+--- a/src/build.js
++++ b/src/build.js
+@@ -21,7 +21,8 @@
+ const castAtlas = path.join(SRC, 'art', 'cabinet_cast.webp');
+ const castSource = optionalSource('cabinet_show_cast.js');
+ const cabinetCastJs = castSource && fs.existsSync(castAtlas)
+-  ? castSource.replace('{{CABINET_CAST_WEBP}}', () => fs.readFileSync(castAtlas).toString('base64')) : '';
++  ? castSource.replace('{{CABINET_CAST_WEBP}}', () => fs.readFileSync(castAtlas).toString('base64'))
++    .replace('{{GENZO_ACTION_CEL_WEBP}}', () => fs.readFileSync(path.join(SRC, 'art', 'genzo_action_2d.webp')).toString('base64')) : '';
+ const cabinetShowCss = optionalSource('cabinet_show.css');
+ const cabinetShowJs = [optionalSource('reveal_voice.js'), cabinetCastJs, optionalSource('cabinet_show_director.js'),
+   optionalSource('onomichi_pachi_mechanism.js')].filter(Boolean).join('\n');
+--- a/src/cabinet_show_cast.js
++++ b/src/cabinet_show_cast.js
+@@ -40,6 +40,23 @@
+     return img;
+   }
+   const photo=source();
++  const actionCel=typeof Image==='function'?new Image():null;
++  if(actionCel){
++    actionCel.decoding='async';
++    actionCel.src='data:image/webp;base64,{{GENZO_ACTION_CEL_WEBP}}';
++  }
++  // These are drawings, not cameras: hands, hair, tool and mouth occupy
++  // distinct authored silhouettes on anticipation, wind-up and follow-through.
++  const celHold=(t)=>t<120?0:t<190?1:t<270?2:3;
++  function animateGenzoCel(c,w,h,t){
++    if(!actionCel?.complete||actionCel.naturalWidth!==4*actionCel.naturalHeight)return false;
++    const f=celHold(t),edge=actionCel.naturalHeight;
++    const size=Math.min(w*.86,h*.94);
++    const drift=[.008,.015,.025,.014][f]*w;
++    const x=(w-size)/2+drift,y=h*.54-size*.51;
++    c.drawImage(actionCel,f*edge,0,edge,edge,x,y,size,size);
++    return true;
++  }
+   function ready(){
+     if(!photo)return Promise.resolve(false);
+     if(photo.complete)return Promise.resolve(photo.naturalWidth>0);
+@@ -420,7 +437,9 @@
+     rect(c,0,0,w,h,grad(c,0,0,w,h,[[0,'#142630'],[.5,'#2c4246'],[1,'#263337']]));
+     c.save();c.translate(left,0);
+     c.beginPath();c.rect(-.5,0,span+1,h);c.clip();
+-    film(c,{sx:(p.u+dx)*oneW,sy:(4+p.v+top)*oneH,sw:fw*oneW,sh:fh*oneH,top,cell:oneH},span,h,action,true);
++    if(!opt.cel||!animateGenzoCel(c,span,h,time)){
++      film(c,{sx:(p.u+dx)*oneW,sy:(4+p.v+top)*oneH,sw:fw*oneW,sh:fh*oneH,top,cell:oneH},span,h,action,true);
++    }
+     c.restore();
+     if(left>2){
+       rect(c,left,0,span*.12,h,grad(c,left,0,left+span*.12,0,[[0,'#26393eea'],[1,'#26393e00']]));
+@@ -487,6 +506,13 @@
+     const actorMove=reduced&&aperture>.015?{blink:0,breath:0,reach:0,wind:0,react:0,look:0,mouth:aperture}:actAt(actor,shot,false,inward);
+     const otherMove=other?actAt(other,shot,true,-inward):null;
+     const working=!reduced&&(phase==='impact'||(phase==='story'||phase==='settle')&&opt.gimmick);
++    // A silent equipment cut only. Speaking, the other actors and reduced
++    // motion retain their normal portraits. The cabinet never calls this
++    // 2D painter if its optional battle painter has already supplied a shot.
++    const useActionCel=working&&phase==='impact'&&!opt.voice&&!opt.voicedCarry&&aperture<.015&&
++      opt.variant==='pachinko'&&actor===cast.akari&&level===3&&
++      (story===stories.freight||story===stories.beacon)&&
++      actionCel?.complete&&actionCel.naturalWidth>0&&actionCel.naturalWidth===4*actionCel.naturalHeight;
+     const breadth=isDuo?(level>=3?.55:.52):(isPanoramic?.64:.64);
+     const boundary=w*breadth, strip=Math.max(3,Math.min(11,h*.059));
+     const motion=reduced?0:Math.sin(progress*Math.PI*.86);
+@@ -507,7 +533,9 @@
+       if(isDuo){
+         const gap=level===4?Math.min(14,w*.053):Math.min(6,w*.032);
+         const pull=focus?smooth(time/135)*(onRight?-.084:.025):0;
+-        const cut=reduced?boundary:boundary+w*(Math.sin(progress*Math.PI)*.055-(phase==='impact'?.031:0)+pull);
++        const largeLead=useActionCel&&!onRight&&w>=300&&h>=218&&w/h<1.42;
++        const cut=largeLead?w-Math.max(88,w*.26):
++          reduced?boundary:boundary+w*(Math.sin(progress*Math.PI)*.055-(phase==='impact'?.031:0)+pull);
+         const rightActor=onRight?actor:other, leftActor=onRight?other:actor;
+         const rightMove=onRight?actorMove:otherMove, leftMove=onRight?otherMove:actorMove;
+         portrait(c,rightActor,cut-gap,0,w-cut+gap,h,{close:focus?onRight:level>=3,
+@@ -519,10 +547,10 @@
+         }
+         if(working){
+           const workX=onRight?cut+gap*.45:0, workW=onRight?w-workX:cut-gap*.45;
+-          workingShot(c,actor,workX,0,workW,h,{time,accent:rank.color,action:actorMove});
++          workingShot(c,actor,workX,0,workW,h,{time,accent:rank.color,action:actorMove,cel:useActionCel});
+         }
+         fill(c,[[cut-3,0],[cut+2,0],[cut-gap+1,h],[cut-gap-2,h]],rank.color+'60');
+-        if(level>=3){
++        if(level>=3&&!largeLead){
+           const y0=phase==='impact'?h*.61:h*.745;
+           machine(c,[w*.438,y0],w*.18,h*.24,{...story,color:rank.color},progress,reduced);
+         }
+@@ -533,7 +561,7 @@
+         }else if(!establish||!wide(c,actor,0,0,boundary+2,h,{progress,reduced,accent:rank.color,action:actorMove})){
+           portrait(c,actor,0,0,boundary+2,h,{close,left:true,accent:rank.color,offset,light:level>1,overview:level===1,action:actorMove});
+         }
+-        if(working)workingShot(c,actor,0,0,boundary-1,h,{time,accent:rank.color,action:actorMove});
++        if(working)workingShot(c,actor,0,0,boundary-1,h,{time,accent:rank.color,action:actorMove,cel:useActionCel});
+         const right=Math.max(w*.62,boundary-2);
+         const rightW=w-right;
+         machine(c,[right-w*.006,h*(level===1?.245:.288)],rightW*.94,h*.73,{...story,color:rank.color},progress,reduced);
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -5680,6 +5680,9 @@
+         painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
+           progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
+           motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice,
++          // A previous cue can still speak across the silent impact boundary.
++          // The cel cut must not blink in and out with that voice's waveform.
++          voicedCarry:!!pachiSpokenLine&&pachiSpokenLine.startsWith(cast.cast?.[a.actor]?.name+'｜'),
+           mouth:motion.reduced?0:(pachiStoryVoice?.mouth?.(a.actor)||0)})!==false;
+       } catch (_) { pachiCastDisabled=true; }
+       finally { c.restore(); }

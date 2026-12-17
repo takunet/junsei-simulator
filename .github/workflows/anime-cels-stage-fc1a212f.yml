@@ -1,0 +1,36 @@
+name: Build isolated Genzo 2D cell candidate
+on:
+  push:
+    branches: ["dot/anime-2d-cels-stage-fc1a212f"]
+    paths: [".github/workflows/anime-cels-stage-fc1a212f.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify exact build
+        run: |
+          test "$GITHUB_REF_NAME" = 'dot/anime-2d-cels-stage-fc1a212f'
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = 'fc1a212f9a80f3484c3bc68e766d48b2f824d72c'
+          test "$(git hash-object src/art/genzo_action_2d.webp)" = '9a07a95b5faa40d8712eb36e519d165897b32bd1'
+          git apply --check .anime-cels-stage-fc1a212f.patch
+          git apply .anime-cels-stage-fc1a212f.patch
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = 'bc130c49c9ef71a5c55e14904c57a02b7750e5f2'
+          printf '%s  %s\n' '63f3228ec48da6a48a3008b895a2f53e45bfe1c1ad73ca6227bfe108ff878dd9' index.html | sha256sum -c -
+      - name: Save output as Git objects on staging only
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html src/build.js src/cabinet_show_cast.js src/pachinko_base.html
+          git commit -m 'Generate pinned Genzo 2D candidate'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
