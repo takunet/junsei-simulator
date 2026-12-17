@@ -2695,6 +2695,13 @@
     return sc;
   }
 
+  let cabinetEjected = false;
+  const cabinetEffectTimers = new Set();
+  function delayCabinetEffect(callback, ms) {
+    const timer = setTimeout(() => { cabinetEffectTimers.delete(timer); callback(); }, ms);
+    cabinetEffectTimers.add(timer);
+  }
+
   let neighborTimer = null;
   function triggerNeighborWinStress() {
     const num = 12 + Math.floor(Math.random() * 68);
@@ -2721,7 +2728,7 @@
     game.shutterTarget = 1;
     sfx.shutterSlam();
     addShake(10);
-    setTimeout(() => { game.shutterTarget = 0; }, holdMs);
+    delayCabinetEffect(() => { game.shutterTarget = 0; }, holdMs);
   }
 
   function dropVWing(holdMs = 1150) {
@@ -2734,7 +2741,7 @@
     triggerFlash('#ffd24c', 0.85, 340);
     spawnShockwave(BW * 0.5, LCD.y + LCD.h * 0.5, '#ffd24c', 220, 9);
     spawnParticles(BW * 0.5, LCD.y + LCD.h * 0.5, 42, 'rainbow', 110, 420, 3, 7, 210);
-    setTimeout(() => {
+    delayCabinetEffect(() => {
       game.vwingTargetY = 122;
       game.vwingTargetOpen = game.inRush ? 0.45 : 0;
     }, holdMs);
@@ -2743,7 +2750,7 @@
   function twitchVWing() {
     game.vwingTargetOpen = 0.55; game.vwingTargetY = 142;
     addShake(4);
-    setTimeout(() => {
+    delayCabinetEffect(() => {
       if (game.vwingTargetY === 142) {
         game.vwingTargetY = 122;
         game.vwingTargetOpen = game.inRush ? 0.35 : 0;
@@ -2888,6 +2895,34 @@
     game.closingWarned = false;
     stopAllAuto();
     sfx.setBgm('none');
+  }
+
+  function ejectPachinkoCabinet() {
+    cabinetEjected = true;
+    sfx.seated = false;
+    stopShooting();
+    stopAllAuto();
+    sfx.stopPachinkoFoley?.();
+    sfx.setBgm('none');
+    for (const timer of cabinetEffectTimers) clearTimeout(timer);
+    cabinetEffectTimers.clear();
+    closePushEvent();
+    if (game.blackoutActive) showBlackoutOverlay(false);
+    for (const list of [balls, game.horyu, particles, shockwaves, floatTexts, hordeSprites]) list.length = 0;
+    game.reelSpinning.fill(false);
+    game.reelOffsets.fill(0);
+    Object.assign(game, {
+      reelState: 'idle', currentSpin: null, reelTimer: 0, zone: 'normal', magnetTimer: 0,
+      inRush: false, inLT: false, rushSpinsLeft: 0, rushStreak: 0,
+      bonusRoundNow: 0, bonusRoundsTotal: 0, bonusTargetBalls: 0, bonusAwardedSoFar: 0,
+      bonusRoundTimer: 0, bonusPendingRush: false, bonusPendingLT: false, bonusIs3000: false,
+      attackerOpen: 0, denchuOpen: 0, shootCooldown: 0, rightWarnCooldown: 0, displayBalls: 0,
+      shake: 0, zoomPunch: 0, revabullTimer: 0, shutterClose: 0, shutterTarget: 0,
+      vwingOpen: 0, vwingTargetOpen: 0, vwingDropY: 122, vwingTargetY: 122,
+      gsScenario: null, gsRival: false, gsHammerSwing: 0, gsLineTimer: 0
+    });
+    document.getElementById('cutinOverlay').replaceChildren();
+    updatePachiSequence();
   }
 
   function stopAllAuto() {
@@ -4415,7 +4450,7 @@
     }
     if (entersRush) {
       if (sfx.gensanHammer) sfx.gensanHammer(true);
-      if (is3000 || game.inLT) { markEffectSeen('gs_enbu'); if (sfx.gensanEnbu) setTimeout(() => sfx.gensanEnbu(), 600); }
+      if (is3000 || game.inLT) { markEffectSeen('gs_enbu'); if (sfx.gensanEnbu) delayCabinetEffect(() => sfx.gensanEnbu(), 600); }
       gsSay(game.rushStreak <= 1 ? 'onigawara' : 'jungen', game.rushStreak <= 1 ? 'lose' : 'rush', '', 2.2);
     } else {
       gsSay('jungen', 'win', '', 1.8);
@@ -4625,7 +4660,7 @@
           const showingReach = openPachiStory('signal',{color:spin.color,reachType:spin.reachType});
           if (spin.shutterEvolve) {
             slamShutters(340);
-            setTimeout(() => {
+            delayCabinetEffect(() => {
               if (game.reelState === 'reach') {
                 dropVWing(850); markEffectSeen('gs_hammer');
                 if (sfx.gensanHammer) sfx.gensanHammer(false);
@@ -4633,7 +4668,7 @@
               }
             }, 320);
           }
-          if (spin.horde) { setTimeout(() => { if (game.reelState === 'reach') spawnHordePreview(); }, 500); }
+          if (spin.horde) { delayCabinetEffect(() => { if (game.reelState === 'reach') spawnHordePreview(); }, 500); }
           if (spin.reachType === 'battle') {
             markEffectSeen('gs_battle');
             if (!showingReach && !pachiShowFrame) triggerCharCutin('onigawara', '⚔️ VS 黒龍組・鬼瓦!!', sc ? `${sc.act}「${sc.title}」` : '尾道商店街・鉄球決戦!!', 'cutin-sakibare', 1300, 'normal', sc ? sc.act : 'SP');
@@ -6604,10 +6639,20 @@
     ctx.restore();
   }
 
+  function stepCabinetAutosave(dt) {
+    game.autoSaveTimer += dt;
+    if (game.autoSaveTimer >= 4.0) { game.autoSaveTimer = 0; persistSave(false); }
+  }
+
   let lastTime = performance.now();
   function tick(now) {
     const rawDt = Math.min(0.035, (now - lastTime) / 1000);
     lastTime = now;
+    // Keep the shared autosave alive, but do not advance or paint a confiscated cabinet.
+    if (cabinetEjected) {
+      if (sfx.seated) cabinetEjected = false;
+      else { stepCabinetAutosave(rawDt); requestAnimationFrame(tick); return; }
+    }
     const dt = rawDt * (game.reelState === 'blackout_event' || game.reelState === 'push' ? 1 : game.speedMult);
     game.time += rawDt;
 
@@ -6660,9 +6705,7 @@
     game.displayBalls += (saveData.balls - game.displayBalls) * Math.min(1, rawDt * 14);
     if (Math.abs(saveData.balls - game.displayBalls) < 0.8) game.displayBalls = saveData.balls;
 
-    game.autoSaveTimer += rawDt;
-    if (game.autoSaveTimer >= 4.0) { game.autoSaveTimer = 0; persistSave(false); }
-
+    stepCabinetAutosave(rawDt);
     updateHUD();
     renderBoard();
     requestAnimationFrame(tick);

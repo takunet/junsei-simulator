@@ -467,8 +467,7 @@ const bridgeSnippet = `
       syncAllUI();
     },
     confiscateAllAssets: () => {
-      stopAllAuto();
-      game.magnetTimer = 0;
+      ejectPachinkoCabinet();
       saveData.walletYen = 0;
       saveData.sandCreditYen = 0;
       saveData.balls = 0;

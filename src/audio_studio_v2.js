@@ -187,6 +187,12 @@
       src.start();
     }
 
+    const pachiCascadeTimers = new Set();
+    sfx.stopPachinkoFoley = function () {
+      silenceCabinet();
+      for (const timer of pachiCascadeTimers) clearTimeout(timer);
+      pachiCascadeTimers.clear();
+    };
     sfx.arcadeCue = cabinetCue;
     sfx.nailClink = () => cabinetCue('pin');
     sfx.shoot = () => cabinetCue('launch');
@@ -571,7 +577,11 @@
         }
         sfx.noise(0.32, 0.11, 3800, 'highpass', startOff + 0.02, 0.15, true);
       } else {
-        setTimeout(() => { if (sfx.ballCascade) sfx.ballCascade(); }, Math.round((0.18 + feedDur) * 1000));
+        const timer = setTimeout(() => {
+          pachiCascadeTimers.delete(timer);
+          sfx.ballCascade();
+        }, Math.round((0.18 + feedDur) * 1000));
+        pachiCascadeTimers.add(timer);
       }
     };
     // ===== HALOWS SUPERMARKET SFX =====
