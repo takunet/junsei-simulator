@@ -1,0 +1,90 @@
+name: Rebuild and verify scratch trial PR 60
+on:
+  push:
+    branches: [codex/scratch60-stage-e6cc740]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      BASE: e6cc7400d6e62b837c3fe415cb45832644ebeb60
+      OLD_HEAD: b60a49fc0686f121851894f0fc898a35ec3c79d0
+      OLD_REF: refs/heads/codex/onomichi-scratch
+      OUTPUT_REF: refs/heads/codex/scratch60-output-e6cc740
+      BUNDLE: 818e770a34c7506f3ba9189184310e636b621f16
+      BUNDLE_SHA256: 1a0cac2c052a68b9a205e77878e241bb5b20c95db3c9f246fedd54683aef7cfe
+      WORKFLOW_FILE: .github/workflows/scratch60-stage.yml
+      PATCH_FILE: docs/scratch60-stage.patch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Apply the exact scratch-only source changes
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/scratch60-stage-e6cc740
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          refs=$(git ls-remote origin refs/heads/main "$OLD_REF" "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test "$(awk -v ref="$OLD_REF" '$2==ref {print $1}' <<< "$refs")" = "$OLD_HEAD"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE" | LC_ALL=C sort) <(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)
+          echo "8dc91fc6aeb6cdcc15dcac774d5ad0521ff6bd24c3a4512f6ede194c16f907be  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          git fetch --depth=1 --no-tags origin "$OLD_REF"
+          test "$(git rev-parse FETCH_HEAD)" = "$OLD_HEAD"
+          cat <<'PINS' | while read -r blob file; do
+          482501e1d47a967605eb1e2dcfbe4898f37ebdfb docs/scratch-lab/index.html
+          98be89955261080452a9fe294c75237efe242aed scripts/scratch-lab.cjs
+          73e88e13728a63cff6b04fdc115a9c2476128455 src/build.js
+          1078115b4fb2dd1f93dd228943ff6b5e6e95f00d src/rpg_hub.js
+          PINS
+            test "$(git hash-object "$file")" = "$blob"
+            test "$(git rev-parse ":$file")" = "$blob"
+          done
+      - name: Rebuild and certify both exact offline HTML copies
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node scripts/scratch-lab.cjs --node-only
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Verify ordinary trial controls and official game storage in Chromium
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+          node scripts/scratch-lab.cjs --sizes 320,390,1365
+          node scripts/scratch-lab.cjs --integrated --html index.html --sizes 320,390,1365
+      - name: Publish only a separate candidate ref, keeping the existing PR ancestry
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- "$WORKFLOW_FILE" "$PATCH_FILE"
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          expected=$(printf '%s\n' docs/scratch-lab/index.html index.html junsei-simulator.html scripts/scratch-lab.cjs src/build.js src/rpg_hub.js | LC_ALL=C sort)
+          test "$(git diff --name-only "$BASE" "$tree" | LC_ALL=C sort)" = "$expected"
+          test "$(git rev-parse "$tree:index.html")" = "$BUNDLE"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$BUNDLE"
+          test "$tree" = 0ccc854d711d8fd573ecfaa65c0144bd91f57065
+          refs=$(git ls-remote origin refs/heads/main "$OLD_REF" "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test "$(awk -v ref="$OLD_REF" '$2==ref {print $1}' <<< "$refs")" = "$OLD_HEAD"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          commit=$(printf '%s\n' 'Rebuild the Onomichi scratch trial against current main' | git commit-tree "$tree" -p "$BASE" -p "$OLD_HEAD")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "SCRATCH60_STAGE_READY commit=$commit portable_blob=$BUNDLE"

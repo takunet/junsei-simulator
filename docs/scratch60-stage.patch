@@ -1,0 +1,950 @@
+diff --git a/docs/scratch-lab/index.html b/docs/scratch-lab/index.html
+new file mode 100644
+index 0000000000000000000000000000000000000000..482501e1d47a967605eb1e2dcfbe4898f37ebdfb
+--- /dev/null
++++ b/docs/scratch-lab/index.html
+@@ -0,0 +1,248 @@
++<!doctype html>
++<html lang="ja">
++<head>
++<meta charset="utf-8">
++<meta name="viewport" content="width=device-width,initial-scale=1">
++<meta name="color-scheme" content="dark">
++<title>尾道港の銀はがし｜独立試遊</title>
++<style>html{background:#08282e;color:#fff5d9}body{margin:0;padding:clamp(8px, 3vw, 28px) 0}</style>
++</head>
++<body>
++<div id="scratch-lab"></div>
++<script data-jun-scratch-runtime>
++(function(root){
++  'use strict';
++  const KEY='onomichi.scratch.lab.v1';
++  const PRICE=200;
++  const SYMBOLS=Object.freeze(['錨','猫','橙','船','灯','波']);
++  const VALUES=Object.freeze([0,200,1000,10000,1000000]);
++  const FULL=65535;
++  const W=640,H=420,BRUSH=60;
++  const initial=()=>({balance:10000,ticket:null});
++  const yen=(n)=>n.toLocaleString('ja-JP')+'円';
++  function pick(n,random=arr=>root.crypto.getRandomValues(arr)){
++    const limit=2**32-2**32%n;
++    let x;
++    do{x=random(new Uint32Array(1))[0];}while(x>=limit);
++    return x%n;
++  }
++  function tier(n){return n<1?4:n<100?3:n<1000?2:n<6000?1:0;}
++  function cardSet(win){return win?[win,win,win,0,5,win%4+1]:[0,1,2,3,4,5];}
++  function issue(n,select=pick){
++    const win=tier(n),cards=cardSet(win);
++    for(let i=5;i;i--){const j=select(i+1);[cards[i],cards[j]]=[cards[j],cards[i]];}
++    return {cards,win,bits:Array(6).fill(0),paid:false};
++  }
++  function valid(state){
++    if(!state||!Number.isSafeInteger(state.balance)||state.balance<0||!Object.hasOwn(state,'ticket'))return false;
++    const t=state.ticket;
++    if(t===null)return true;
++    if(!t||!Number.isInteger(t.win)||t.win<0||t.win>=VALUES.length||!Array.isArray(t.cards)||t.cards.length!==6||
++       !t.cards.every(x=>Number.isInteger(x)&&x>=0&&x<SYMBOLS.length)||
++       !Array.isArray(t.bits)||t.bits.length!==6||!t.bits.every(x=>Number.isInteger(x)&&x>=0&&x<=FULL)||
++       t.paid!==t.bits.every(x=>x===FULL))return false;
++    const sorted=t.cards.slice().sort();
++    return cardSet(t.win).sort().every((v,i)=>v===sorted[i]);
++  }
++  function buy(state,select=pick){
++    if(state.balance<PRICE||state.ticket&&!state.ticket.paid)return state;
++    return {balance:state.balance-PRICE,ticket:issue(select(30000),select)};
++  }
++  function reveal(state,bits){
++    const t=state.ticket;
++    if(!t||t.paid||bits.length!==6)return state;
++    const next=t.bits.map((mask,i)=>mask|bits[i]);
++    if(next.every((mask,i)=>mask===t.bits[i]))return state;
++    const paid=next.every(x=>x===FULL);
++    const balance=state.balance+(paid?VALUES[t.win]:0);
++    if(!Number.isSafeInteger(balance))throw Error('invalid trial amount');
++    return {balance,ticket:{...t,bits:next,paid}};
++  }
++  function along(a,b){
++    const dx=b.x-a.x,dy=b.y-a.y,n=dx*dx+dy*dy;
++    return Array.from({length:6},(_,i)=>{
++      let mask=0;
++      for(let j=0;j<16;j++){
++        const px=42.5+i%3*210+j%4*45-a.x,py=42.5+Math.floor(i/3)*200+Math.floor(j/4)*45-a.y;
++        const q=n?Math.max(0,Math.min(1,(px*dx+py*dy)/n)):0;
++        if((px-q*dx)**2+(py-q*dy)**2<BRUSH**2)mask|=1<<j;
++      }
++      return mask;
++    });
++  }
++  function store(readStorage){
++    return Object.freeze({
++      read(){
++        const raw=readStorage().getItem(KEY);
++        const state=raw===null?initial():JSON.parse(raw);
++        if(!valid(state))throw Error('invalid trial state');
++        return state;
++      },
++      write(state){readStorage().setItem(KEY,JSON.stringify(state));}
++    });
++  }
++  const sheet=`
++<style>
++:host{display:block;max-width:478px;margin:auto;color:#fff5d9;font:400 16px/1.45 system-ui,sans-serif;color-scheme:dark}
++*,*::before,*::after{box-sizing:border-box}
++#stall{width:min(100%,478px);margin-inline:auto;background:#082c33;padding:clamp(10px,3%,16px);border-radius:16px;border:1px solid #487778}
++header,footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
++small,.note{color:#d1e6d7;font-size:12px}h1{font:900 clamp(1.25rem,6vw,1.8rem)/1.2 serif;margin:5px 0 8px}
++#cash{font:700 17px/1.3 system-ui;font-variant-numeric:tabular-nums}
++article{border:1px solid #dda955;border-radius:12px;background:repeating-radial-gradient(circle at 50% 130%,transparent 0 10px,#a9763412 11px 12px),#fff1cc;color:#10393e;padding:clamp(8px,3%,13px);margin:10px 0;text-align:center;box-shadow:0 7px 20px #00191f66}
++svg{display:block;width:100%;height:auto}canvas{width:100%;height:auto;aspect-ratio:640/420;display:block;touch-action:pan-y}
++canvas[data-active]{touch-action:none;cursor:crosshair}
++button{color:#14363a;background:#ffd88c;border:0;border-radius:8px;min-height:44px;min-width:0;font:700 14px/1.25 system-ui;cursor:pointer;padding:7px 8px}
++button:disabled{opacity:.58;cursor:default}button:focus-visible,summary:focus-visible{outline:3px solid #90e9df;outline-offset:2px}
++article button:focus-visible,#result:focus-visible{outline:3px solid #166966;outline-offset:2px}footer{margin:5px 0 8px}footer button{flex:1 1 110px}
++.safety-note{margin:2px 0 5px;color:#415b55;font-size:12px}
++#take,#fold{background:#c1ebdf}#fold{flex:0 0 auto}
++#result{margin:6px 0;font-weight:750;min-height:2.8em;display:grid;place-content:center;overflow-wrap:anywhere}
++fieldset{border:0;padding:0;margin:4px 0 6px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
++fieldset[hidden]{display:none}legend{font-size:12px;margin:0 auto 4px}
++fieldset button{font-size:12px;background:#dae4d8;border:1px solid #9cb2a5;padding:4px}
++details{margin-top:7px;font-size:13px;line-height:1.65}summary{padding:9px 1px;min-height:44px;cursor:pointer;color:#e7e6bc}
++ul{padding-inline-start:1.4em;margin:4px 0}
++@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
++</style>
++<section id="stall" aria-labelledby="title">
++<header><small>尾道港のくじ売り場 ｜ 独立試遊</small><strong id="cash" aria-label="試遊残高"></strong><button type="button" id="fold" hidden>売り場を出る</button></header>
++<article>
++<h1 id="title">尾道港の銀はがし</h1>
++<svg viewBox="0 0 320 47" aria-hidden="true"><circle cx="230" cy="20" r="16" fill="#eb7547"/><path fill="#47918a" d="M0 25Q55 -3 114 19T213 25L320 8V43H0Z"/><path fill="#15474c" d="M0 27L58 14 99 33H320V47H0Z"/><path fill="#fff4d5" d="M140 32h64l-12 7h-44zM156 30v-7h31v7zM166 21v-8h5v8zM73 38h59v1H73zM108 42h58v1h-58z"/></svg>
++<div id="hint">六つの区画から同じ絵柄が三つ出たら当たり</div>
++<p class="safety-note">独立試遊。実際のお金は使いません。</p>
++<canvas width="640" height="420" aria-hidden="true"></canvas>
++<p id="result" tabindex="-1" role="status" aria-live="polite" aria-atomic="true"></p>
++<footer><button id="buy" type="button">1枚購入（試遊200円）</button><button id="take" type="button">すべて削る</button></footer>
++<fieldset id="places" hidden><legend>区画を選んで削る</legend></fieldset>
++</article>
++<details><summary>試遊の当せん表・遊び方</summary>
++<ul><li>灯台 100万円 × 1本</li><li>渡船 1万円 × 99本</li><li>橙 1千円 × 900本</li><li>猫 200円 × 5,000本</li><li>はずれ 24,000本</li></ul>
++<p>この試遊では毎回3万通りから抽選し、購入時に結果が決まります。全部削ると試遊残高へ自動精算されます。平均払戻は約130円（試遊用の配分）。初期の試遊残高は1万円です。本編の財布・セーブや現実のお金とは連動しません。同一タブでは途中の券を読み込み直せます。</p>
++</details></section>`;
++  function mount(host,{onBack}={}){
++    if(!host||host.shadowRoot)throw Error('use a fresh trial host');
++    const page=host.attachShadow({mode:'open'});
++    page.innerHTML=sheet;
++    const $=id=>page.getElementById(id),canvas=page.querySelector('canvas'),ctx=canvas.getContext('2d');
++    const disk=store(()=>root.sessionStorage);
++    const ctrl=new AbortController(),opts={signal:ctrl.signal};
++    let state=null,blocked=false,disposed=false,stroke=null;
++    const placeLabels=['上段左','上段中央','上段右','下段左','下段中央','下段右'];
++    const places=placeLabels.map((label,i)=>{
++      const b=host.ownerDocument.createElement('button');
++      b.type='button';
++      b.addEventListener('click',e=>{
++        const before=state?.ticket;
++        action(s=>reveal(s,Array.from({length:6},(_,k)=>k===i?FULL:0)));
++        if(e.detail===0&&before&&!before.paid&&state?.ticket){
++          if(state.ticket.paid)$('result').focus({preventScroll:true});
++          else (places.slice(i+1).find(x=>!x.disabled)||places.find(x=>!x.disabled))?.focus({preventScroll:true});
++        }
++      },opts);
++      $('places').append(b);return b;
++    });
++    // Gradients cover fixed rectangles, so just one six-entry cache per visit.
++    const metal=Array.from({length:6},(_,i)=>{
++      const x=20+i%3*210,y=20+Math.floor(i/3)*200;
++      if(!ctx)return null;
++      const foil=ctx.createLinearGradient(x,y,x+180,y+130);
++      ['#657984','#f6fbfc','#9aaab1','#e5e9ea','#71848d'].forEach((v,j)=>foil.addColorStop(j/4,v));
++      return foil;
++    });
++    function paint(){
++      if(!ctx)return;
++      ctx.clearRect(0,0,W,H);
++      const t=state?.ticket;
++      for(let i=0;i<6;i++){
++        const x=20+i%3*210,y=20+Math.floor(i/3)*200;
++        ctx.fillStyle='#164e53';ctx.fillRect(x,y,180,180);
++        if(t){
++          ctx.fillStyle='#fff0bb';ctx.font='bold 84px serif';ctx.textAlign='center';
++          ctx.fillText(SYMBOLS[t.cards[i]],x+90,y+119);
++        }
++        ctx.fillStyle=metal[i];
++        for(let j=0;j<16;j++)if(!t||!(t.bits[i]&(1<<j)))ctx.fillRect(x+j%4*45,y+Math.floor(j/4)*45,45,45);
++        ctx.strokeStyle='#7d775d';ctx.lineWidth=2;ctx.strokeRect(x+.5,y+.5,179,179);
++      }
++    }
++    function draw(){
++      const t=state?.ticket,active=!!(t&&!t.paid&&!blocked);
++      $('cash').textContent=state?yen(state.balance):'残高を確認できません';
++      $('cash').setAttribute('aria-label',state?'試遊残高 '+yen(state.balance):'試遊残高を確認できません');
++      $('buy').disabled=blocked||active||!state||state.balance<PRICE;
++      $('take').disabled=!active;
++      canvas.toggleAttribute('data-active',active);
++      $('places').hidden=!active;
++      places.forEach((b,i)=>{
++        const cell=t?.bits[i]===FULL;
++        b.disabled=!active||cell;
++        b.textContent=placeLabels[i]+(cell?'：'+SYMBOLS[t.cards[i]]:'');
++      });
++      const message=blocked?'試遊の状態を読み書きできません。変更は反映していません。時間をおいて、同じタブで開き直してください。':
++        !t?'1枚購入してスタート':active?'銀色をなぞるか、区画を選んで削れます。':
++        (t.win?SYMBOLS[t.win]+' '+yen(VALUES[t.win])+' 受取済み':'はずれ')+(state.balance<PRICE?'・試遊終了':'');
++      if($('result').textContent!==message)$('result').textContent=message;
++      paint();
++    }
++    function action(change){
++      if(blocked||disposed)return;
++      try{
++        const prior=disk.read(),next=change(prior);
++        if(prior!==next)disk.write(next);
++        state=next;
++      }catch(_){blocked=true;stroke=null;}
++      draw();
++    }
++    function xy(e){
++      const r=canvas.getBoundingClientRect();
++      if(!r.width||!r.height)return null;
++      return {x:(e.clientX-r.left)*W/r.width,y:(e.clientY-r.top)*H/r.height};
++    }
++    function scratch(e){
++      if(!stroke||stroke.id!==e.pointerId||!canvas.hasPointerCapture(e.pointerId))return;
++      const points=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents().slice():[];
++      points.push(e);
++      const mask=Array(6).fill(0);
++      for(const ev of points){
++        const p=xy(ev);
++        if(!p)continue;
++        along(stroke.last,p).forEach((v,i)=>{mask[i]|=v;});
++        stroke.last=p;
++      }
++      const t=state?.ticket;
++      if(t&&mask.some((bits,i)=>(bits|t.bits[i])!==t.bits[i]))action(s=>reveal(s,mask));
++    }
++    canvas.addEventListener('pointerdown',e=>{
++      const t=state?.ticket,p=xy(e);
++      if(blocked||stroke||!t||t.paid||e.button!==0||!e.isPrimary||!p)return;
++      canvas.setPointerCapture(e.pointerId);
++      stroke={id:e.pointerId,last:p};scratch(e);
++    },opts);
++    canvas.addEventListener('pointermove',scratch,opts);
++    canvas.addEventListener('pointerup',e=>{scratch(e);if(stroke?.id===e.pointerId)stroke=null;},opts);
++    for(const type of ['pointercancel','lostpointercapture'])canvas.addEventListener(type,e=>{
++      if(stroke?.id===e.pointerId)stroke=null;
++    },opts);
++    $('buy').addEventListener('click',e=>{
++      const mayBuy=!state?.ticket||state.ticket.paid;
++      action(s=>buy(s));
++      if(e.detail===0&&mayBuy&&state?.ticket&&!state.ticket.paid)places[0].focus({preventScroll:true});
++    },opts);
++    $('take').addEventListener('click',e=>{
++      action(s=>reveal(s,Array(6).fill(FULL)));
++      if(e.detail===0&&state?.ticket?.paid)$('result').focus({preventScroll:true});
++    },opts);
++    $('fold').hidden=typeof onBack!=='function';
++    if(onBack)$('fold').addEventListener('click',onBack,opts);
++    action(s=>s);
++    return Object.freeze({focus(){($('fold').hidden?($('buy').disabled?$('take'):$('buy')):$('fold')).focus({preventScroll:true});},
++      dispose(){disposed=true;stroke=null;ctrl.abort();page.replaceChildren();}});
++  }
++  root.__JUN_SCRATCH_LAB=Object.freeze({mount,model:Object.freeze({KEY,PRICE,SYMBOLS,VALUES,FULL,initial,pick,tier,issue,valid,buy,reveal,along,store})});
++})(globalThis);
++</script>
++<script>globalThis.__JUN_SCRATCH_LAB.mount(document.getElementById('scratch-lab'));</script>
++</body>
++</html>
+diff --git a/scripts/scratch-lab.cjs b/scripts/scratch-lab.cjs
+new file mode 100644
+index 0000000000000000000000000000000000000000..98be89955261080452a9fe294c75237efe242aed
+--- /dev/null
++++ b/scripts/scratch-lab.cjs
+@@ -0,0 +1,537 @@
++'use strict';
++const assert=require('node:assert/strict');
++const fs=require('node:fs');
++const path=require('node:path');
++const vm=require('node:vm');
++const {createHash,webcrypto}=require('node:crypto');
++const local=path.resolve(__dirname,'../docs/scratch-lab/index.html');
++const KEY='onomichi.scratch.lab.v1';
++const sha256=body=>createHash('sha256').update(body).digest('hex');
++const getHTML=()=>fs.readFileSync(local,'utf8');
++const runtime=html=>{
++  const found=html.match(/<script data-jun-scratch-runtime>([\s\S]*?)<\/script>/);
++  assert.ok(found,'single shared runtime region');
++  const context=vm.createContext({crypto:webcrypto});
++  vm.runInContext(found[1],context,{filename:local});
++  return context.__JUN_SCRATCH_LAB.model;
++};
++const JSONCopy=v=>JSON.parse(JSON.stringify(v));
++
++function modelChecks(){
++  const m=runtime(getHTML());
++  const counts=[0,0,0,0,0];
++  for(let i=0;i<30000;i++){
++    const {cards,win}=m.issue(i,bound=>(i*7+bound)%bound);
++    const trip=cards.find(k=>cards.filter(x=>x===k).length===3);
++    assert.equal(trip??0,win);
++    counts[win]++;
++  }
++  assert.deepEqual(counts,[24000,5000,900,99,1]);
++  assert.equal(counts.reduce((sum,n,i)=>sum+n*m.VALUES[i],0),3890000);
++  let calls=0;
++  assert.equal(m.pick(30000,arr=>{
++    arr[0]=calls++===0?4294967295:60001;return arr;
++  }),1);
++  function selected(values){const q=[...values];return n=>{const x=q.shift()??0;assert.ok(x>=0&&x<n);return x;};}
++  for(const [n,value] of [[0,1000000],[1,10000],[99,10000],[100,1000],[999,1000],[1000,200],[5999,200],[6000,0],[29999,0]]){
++    const b=m.buy(m.initial(),selected([n,1,2,3,0,1]));
++    assert.equal(b.balance,9800);
++    assert.equal(m.valid(b),true);
++    assert.equal(m.buy(b,()=>{throw Error('waiting ticket rerolled');}),b);
++    const partial=m.reveal(b,[m.FULL,0,0,m.FULL,0,0]);
++    assert.equal(partial.balance,9800);
++    assert.equal(partial.ticket.paid,false);
++    assert.deepEqual(JSONCopy(partial.ticket.cards),JSONCopy(b.ticket.cards));
++    const paid=m.reveal(partial,new Array(6).fill(m.FULL));
++    assert.equal(paid.balance,9800+value);
++    assert.equal(paid.ticket.paid,true);
++    assert.equal(m.valid(paid),true);
++    assert.equal(m.reveal(paid,new Array(6).fill(m.FULL)),paid);
++  }
++  const under={balance:199,ticket:null};assert.equal(m.buy(under,()=>{throw Error('drew without funds');}),under);
++  const exact=m.buy({balance:200,ticket:null},selected([29999]));assert.equal(exact.balance,0);
++  assert.equal(m.reveal(exact,new Array(6).fill(m.FULL)).balance,0);
++  for(const invalid of [null,[],{balance:-1,ticket:null},{balance:1,ticket:null,x:1,bad:true,ticket:undefined},
++    {balance:1,ticket:{win:1,cards:[0,1,2,3,4,5],bits:Array(6).fill(0),paid:false}},
++    {balance:1,ticket:{...JSONCopy(exact.ticket),paid:true}}])assert.equal(m.valid(invalid),false);
++  let saved=null,writes=0;
++  const fake={getItem(k){assert.equal(k,KEY);return saved;},setItem(k,v){assert.equal(k,KEY);saved=v;writes++;}};
++  assert.equal(m.store(()=>fake).read().balance,10000);
++  m.store(()=>fake).write(exact);
++  assert.deepEqual(JSONCopy(m.store(()=>fake).read()),JSONCopy(exact));
++  assert.equal(writes,1);saved='{broken';
++  assert.throws(()=>m.store(()=>fake).read(),error=>error.name==='SyntaxError');
++  assert.throws(()=>m.store(()=>{throw Error('blocked');}).read(),/blocked/);
++  const refused={...fake,setItem(){throw Error('quota');}};assert.throws(()=>m.store(()=>refused).write(exact),/quota/);
++  assert.equal(saved,'{broken');
++  const xy=(x,y)=>({x,y});
++  const sweep=m.along(xy(20,86),xy(620,86));
++  assert.ok(sweep.slice(0,3).every(v=>v===4095));
++  assert.ok(sweep.slice(3).every(v=>!v));
++  assert.deepEqual(JSONCopy(m.along(xy(620,86),xy(20,86))),JSONCopy(sweep));
++  assert.ok(m.along(xy(-200,-200),xy(-150,-150)).every(v=>!v));
++  console.log('SCRATCH_MODEL_OK',JSON.stringify(counts),'sum=3890000','same-ticket/invalid-storage/segmented-input');
++}
++
++async function browserChecks(){
++  const {chromium}=require('playwright');
++  const browser=await chromium.launch({executablePath:process.env.SCRATCH_CHROMIUM||undefined,args:['--disable-dev-shm-usage']});
++  const args=process.argv.slice(2);
++  const flag=(name)=>args.includes(name)?args[args.indexOf(name)+1]:null;
++  const target=flag('--html');
++  const widths=(flag('--sizes')||'320,360,390,430,768,1365').split(',').map(Number);
++  const evidence=flag('--evidence');if(evidence)fs.mkdirSync(evidence,{recursive:true});
++  const integrated=args.includes('--integrated');
++  const baseline=args.includes('--baseline');
++  const body=target?fs.readFileSync(target):Buffer.from(getHTML());
++  assert.ok(!(baseline&&integrated));
++  const reports=[];
++  const locate=(page,id)=>page.locator('#'+id);
++  const save=(page)=>page.evaluate(k=>JSON.parse(sessionStorage.getItem(k)),KEY);
++  const installFixture=(ctx)=>ctx.addInitScript(()=>{
++    // No award/commit is injected: deterministic words only for the first real buy.
++    const original=crypto.getRandomValues.bind(crypto);
++    let used=0;
++    crypto.getRandomValues=function(array){
++      if(array instanceof Uint32Array&&array.length===1&&used<6){array[0]=0;used++;return array;}
++      return original(array);
++    };
++  });
++  const hit=(page,sel,touch)=>touch?locate(page,sel).tap():locate(page,sel).click();
++  const shot=async(page,width,phase)=>{
++    if(evidence)await page.screenshot({path:path.join(evidence,width+'-'+phase+'.png'),animations:'disabled'});
++  };
++  async function setup(ctx,errors,uses,mode='free'){
++    const p=await ctx.newPage();
++    p.setDefaultTimeout(9000);
++    p.on('pageerror',e=>errors.push(e.message));
++    p.on('request',r=>{if(!r.url().startsWith('data:')&&!r.url().startsWith('blob:'))uses.push(r.url());});
++    await p.route('**/*',route=>{
++      const url=new URL(route.request().url());
++      if(url.origin==='http://localhost'&&url.pathname==='/')return route.fulfill({body,contentType:'text/html; charset=utf-8'});
++      return route.abort();
++    });
++    await p.goto('http://localhost/?mode='+mode);
++    return p;
++  }
++  const fullSave=p=>p.evaluate(()=>{
++    const s=JSON.parse(JSON.stringify(window.__JUN_CORE.getSave()));
++    delete s.lastSavedAt;
++    const read=(storage)=>{
++      const result={};
++      for(let i=0;i<storage.length;i++){
++        const key=storage.key(i);
++        if(!/^(junchan_gamble_rpg_v7|dopamine_pachinko_debt_hell_v4)/.test(key))continue;
++        const raw=storage.getItem(key);
++        try{
++          const value=JSON.parse(raw);
++          if(value&&typeof value==='object')delete value.lastSavedAt;
++          result[key]=value;
++        }catch(_){result[key]=raw;}
++      }
++      return result;
++    };
++    return {save:s,local:read(localStorage),session:read(sessionStorage),mode:window.__JUN_CORE.mode};
++  });
++  async function stableOfficialSave(p){
++    // The native timer rotates the just-created prologue snapshot into backup
++    // once. Wait for that ordinary startup transition instead of hiding diffs.
++    await p.waitForFunction(()=>{
++      const p=Object.keys(localStorage).find(k=>k.endsWith('::free_life_v1')&&
++        /^(junchan_gamble_rpg_v7|dopamine_pachinko_debt_hell_v4)/.test(k));
++      if(!p)return false;
++      return [localStorage,sessionStorage].every(storage=>{
++        const latest=JSON.parse(storage.getItem(p)||'null');
++        const backup=JSON.parse(storage.getItem(p+'::backup')||'null');
++        if(!latest?.rpg?.prologueSeen||!backup?.rpg?.prologueSeen)return false;
++        delete latest.lastSavedAt;delete backup.lastSavedAt;
++        return JSON.stringify(latest)===JSON.stringify(backup);
++      });
++    },null,{timeout:10000});
++    return fullSave(p);
++  }
++  async function town(p,touch){
++    if(!integrated)return;
++    if(await p.locator('#titleScreen').isVisible()){
++      const loaded=await locate(p,'titleContinueBtn').isVisible();
++      await hit(p,loaded?'titleContinueBtn':'titleNewGameBtn',touch);
++      if(!loaded){
++        const wake=await locate(p,'wakeUpSkipBtn').isVisible()?'wakeUpSkipBtn':'wakeUpStartBtn';
++        await hit(p,wake,touch);
++        if(await p.locator('#rpgSubView.open').isVisible()){
++          await hit(p,'subViewBackBtn',touch);
++          await p.locator('#rpgSubView.open').waitFor({state:'detached'});
++        }
++      }
++    }
++    await locate(p,'navWarpBtn').waitFor({state:'visible'});
++  }
++  async function open(p,touch,mode='free'){
++    if(!integrated)return;
++    await town(p,touch);
++    await hit(p,'navWarpBtn',touch);
++    if(mode==='story'){
++      assert.equal(await locate(p,'locScratchTrial').isVisible(),false);
++      await locate(p,'locScratchTrial').dispatchEvent('click');
++      assert.equal(await locate(p,'scratchTrialHost').count(),0);
++      return;
++    }
++    await hit(p,'locScratchTrial',touch);
++    await locate(p,'scratchTrialHost').waitFor({state:'visible'});
++  }
++  async function back(p,touch){
++    await hit(p,'subViewBackBtn',touch);
++    await p.locator('#rpgSubView.open').waitFor({state:'detached'});
++    await p.waitForFunction(()=>document.activeElement.id==='navWarpBtn',null,{timeout:2500});
++  }
++  async function finishAndCheck(p,before,touch){
++    await hit(p,'take',touch);
++    const done=await save(p);assert.equal(done.ticket.paid,true);assert.equal(done.balance,1009800);
++    assert.deepEqual(done.ticket.cards,before.ticket.cards);
++    if(!baseline)assert.match(await locate(p,'result').textContent(),/1,000,000円 受取済み/);
++    // Explicit second synthetic event exercises handler idempotence even though native control is disabled.
++    await locate(p,'take').dispatchEvent('click');
++    assert.deepEqual(await save(p),done);
++    return done;
++  }
++  const cases=[];
++  try{
++    for(const width of widths){
++      const touch=width<900, quiet=width===360||width===768;
++      const ctx=await browser.newContext({viewport:{width,height:width===320?700:900},hasTouch:touch,reducedMotion:quiet?'reduce':'no-preference'});
++      const errors=[],requests=[];
++      if(!integrated)await installFixture(ctx);
++      if(integrated){
++        // Leave the much larger game's native stochastic consumers untouched.
++        // Install deterministic crypto only when the trusted UI says we are buying a blank ticket.
++        await ctx.addInitScript(()=>{
++          const native=crypto.getRandomValues.bind(crypto);let used=0;
++          const trace=[];
++          window.__scratchQAInputTrace=trace;
++          window.__scratchQAFocus=[];
++          for(const type of ['focusin','focusout'])addEventListener(type,e=>{
++            const el=e.composedPath()[0];
++            window.__scratchQAFocus.push([type,el?.tagName,el?.id,el?.className,performance.now()]);
++          },true);
++          for(const type of ['pointerdown','pointerup','pointercancel','click','popstate']){
++            addEventListener(type,e=>{
++              const target=e.composedPath()[0];
++              const internal=e.composedPath().some(n=>n?.id==='scratchTrialHost');
++              if(internal||target?.id==='subViewBackBtn'||type==='popstate'){
++                trace.push({type,id:target?.id||target?.tagName||null,at:performance.now(),trusted:e.isTrusted,
++                  primary:e.isPrimary??null,pointer:e.pointerId??null,pointerType:e.pointerType??null,history:history.state?.junSub===true});
++              }
++            },true);
++          }
++          crypto.getRandomValues=function(a){
++            const h=document.querySelector('#scratchTrialHost')?.shadowRoot;
++            if(h?.getElementById('buy')&&!sessionStorage.getItem('onomichi.scratch.lab.v1')&&
++               a instanceof Uint32Array&&a.length===1&&used<6){a[0]=0;used++;return a;}
++            return native(a);
++          };
++        });
++      }
++      try{
++        console.log('SCRATCH_WIDTH',width,integrated?'integrated':(baseline?'baseline':'standalone'));
++        const p=await setup(ctx,errors,requests);
++        await town(p,touch);
++        assert.equal(await p.evaluate(()=>matchMedia('(prefers-reduced-motion: reduce)').matches),quiet);
++        let start=null;
++        if(integrated){
++          // A real load initializes the base game's empty cashLedger field.
++          // Make that load with no trial open, before freezing all official data.
++          const created=await stableOfficialSave(p);
++          await p.reload();
++          await town(p,touch);
++          start=await stableOfficialSave(p);
++          for (const key of ['day','clockMin','walletYen','version'])
++            assert.equal(start.save[key],created.save[key],key+' changed on native boot');
++          assert.equal(await save(p),null);
++        }
++        await open(p,touch);
++        const original=await save(p);
++        assert.equal(original,null);
++        assert.equal(await locate(p,'take').isDisabled(),true);
++        const box=()=>p.locator(integrated?'#scratchTrialHost canvas':'canvas').boundingBox({timeout:4000});
++        let canvas=await box();
++        await shot(p,width,'before');
++        const h=await p.evaluate(()=>[document.documentElement.scrollWidth,innerWidth]);
++        assert.ok(h[0]<=h[1]+1,JSON.stringify(h));
++        if(!baseline){
++          const buttons=[await locate(p,'buy').boundingBox(),await locate(p,'take').boundingBox()];
++          const view=p.viewportSize();
++          assert.ok(buttons.every(b=>b&&b.height>=44&&b.y>=0&&b.y+b.height<=view.height),JSON.stringify(buttons));
++          if(integrated){
++            const title=await locate(p,'subViewTitle').boundingBox();
++            assert.ok(title.width>=64&&title.height<74,JSON.stringify(title));
++          }
++        }
++        if(width>=900&&!baseline){
++          await locate(p,'buy').focus();
++          await p.keyboard.press('Enter');
++          assert.equal(await p.evaluate(()=>document.activeElement.shadowRoot.activeElement.textContent),'上段左');
++          await p.keyboard.press('Space');
++          assert.equal((await save(p)).ticket.bits[0],65535);
++          assert.equal(await p.evaluate(()=>document.activeElement.shadowRoot.activeElement.textContent),'上段中央');
++        }else await hit(p,'buy',touch);
++        let partial=await save(p);
++        assert.equal(partial.balance,9800);assert.equal(partial.ticket.win,4);assert.equal(partial.ticket.paid,false);
++        assert.ok(await locate(p,'buy').isDisabled());
++        await locate(p,'buy').dispatchEvent('click');
++        assert.deepEqual(await save(p),partial);
++        canvas=await box();
++        const x=n=>canvas.x+canvas.width*n/640,y=n=>canvas.y+canvas.height*n/420;
++        let cdp=null;
++        if(touch){
++          cdp=await ctx.newCDPSession(p);
++          const point=(id,px,py)=>({id,x:x(px),y:y(py)});
++          const via=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
++          if(!baseline&&(width===320||width===390)){
++            const main=point(31,42,70),secondary=point(32,430,303);
++            await via('touchStart',[main]);
++            await via('touchStart',[main,secondary]);
++            await via('touchMove',[main,point(32,608,303)]);
++            await via('touchEnd');
++            const multi=await save(p);
++            assert.ok(multi.ticket.bits[0],'primary touch really applied');
++            assert.deepEqual(multi.ticket.bits.slice(3),[0,0,0],'secondary finger did not scratch the lower row');
++            assert.equal(multi.ticket.paid,false);
++            assert.equal(multi.balance,9800,'multi-touch cannot settle');
++          }
++          await via('touchStart',[point(7,23,90)]);
++          await via('touchMove',[point(7,615,90)]); // Only the original down and far end in this rapid swipe.
++          await via('touchEnd');
++          // Keep the same CDP connection alive through the first ordinary return tap.
++
++        }else{
++          await p.mouse.click(x(520),y(77),{button:'right'});
++          if(!baseline)assert.deepEqual(await save(p),partial,'right click did not alter live foil');
++          await p.mouse.move(x(23),y(90));await p.mouse.down();await p.mouse.move(x(615),y(90));await p.mouse.up();
++        }
++        partial=await save(p);
++        assert.equal(partial.balance,9800);
++        assert.equal(partial.ticket.paid,false);
++        assert.equal(Boolean(partial.ticket.bits[1]),!baseline,'middle cell detects dropped swipe samples');
++        await shot(p,width,'partial');
++        let exitedOffline=false,returnTrace=null;
++        if(integrated){
++          assert.deepEqual(await fullSave(p),start,'ordinary saver changed by trial');
++          if(cdp){
++            // Natural hand reposition after lifting from the foil. Measure rather
++            // than dispatching a synthetic click or letting play pretend it closed.
++            await p.waitForTimeout(420);
++            const button=locate(p,'subViewBackBtn');
++            await button.scrollIntoViewIfNeeded();
++            const box=await button.boundingBox();
++            assert.ok(box);
++            const point={id:8,x:box.x+box.width/2,y:box.y+box.height/2};
++            const backTouch=(type,touchPoints=[])=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
++            if(width===320||width===390){
++              await backTouch('touchStart',[{...point,id:51}]);
++              await backTouch('touchCancel');
++              assert.ok(await p.locator('#rpgSubView.open').isVisible(),'cancel must not exit');
++              await backTouch('touchStart',[{...point,id:52}]);
++              await backTouch('touchMove',[{...point,id:52,x:point.x-18}]);
++              await backTouch('touchMove',[{...point,id:52}]);
++              await backTouch('touchEnd');
++              assert.ok(await p.locator('#rpgSubView.open').isVisible(),'drag must not exit');
++              // Adverse second click in the same task, before the history
++              // traversal commits. This does not replace the trusted touch.
++              await button.evaluate(el=>el.addEventListener('pointerup',()=>el.click(),{once:true}));
++            }
++            if(width===390){
++              // Independent fallback lane: a trusted touchscreen gesture
++              // whose compatibility click is observed but may not reach UI.
++              await p.evaluate(()=>{
++                const suspend=e=>{
++                  if(e.isTrusted&&e.composedPath()[0]?.id==='subViewBackBtn')e.stopPropagation();
++                };
++                window.addEventListener('click',suspend,true);
++                window.addEventListener('popstate',()=>window.removeEventListener('click',suspend,true),{once:true});
++              });
++              const tapRaw=async(pt)=>{
++                await backTouch('touchStart',[pt]);
++                await backTouch('touchEnd');
++              };
++              await button.focus();
++              await tapRaw({...point,id:61});
++              await locate(p,'take').focus();
++              await p.waitForTimeout(415);
++              assert.ok(await p.locator('#rpgSubView.open').isVisible(),'new focus cancels an old exit fallback');
++              await tapRaw({...point,id:62});
++              const note=await locate(p,'hint').boundingBox();
++              assert.ok(note);
++              await tapRaw({id:63,x:note.x+note.width/2,y:note.y+note.height/2});
++              await p.waitForTimeout(415);
++              assert.ok(await p.locator('#rpgSubView.open').isVisible(),'new touch cancels an old exit fallback');
++              await button.focus();
++              await tapRaw({...point,id:64});
++              await p.keyboard.press('Escape');
++              await p.locator('#rpgSubView.open').waitFor({state:'detached'});
++              await open(p,touch);
++              await p.waitForTimeout(415);
++              assert.ok(await p.locator('#rpgSubView.open').isVisible(),'closing cleans old fallback before another visit');
++            }
++            await backTouch('touchStart',[point]);
++            await backTouch('touchEnd');
++            try{await p.locator('#rpgSubView.open').waitFor({state:'detached',timeout:4300});}
++            catch(error){
++              console.error('RETURN_FAILED',JSON.stringify(await p.evaluate(()=>({history:history.state,
++                historyLength:history.length,trace:window.__scratchQAInputTrace,focus:document.activeElement.id}))));
++              await shot(p,width,'return-failed').catch(()=>{});
++              throw error;
++            }
++            try{await p.waitForFunction(()=>document.activeElement.id==='navWarpBtn',null,{timeout:2500});}
++            catch(error){
++              console.error('FOCUS_FAILED',JSON.stringify(await p.evaluate(()=>({
++                active:document.activeElement?.outerHTML?.slice(0,220),history:history.state,
++                events:window.__scratchQAFocus.slice(-23),
++                interactions:window.__scratchQAInputTrace.slice(-13)
++              }))));
++              throw error;
++            }
++          }else await back(p,touch);
++          returnTrace=await p.evaluate(()=>window.__scratchQAInputTrace.slice());
++          const released=returnTrace.findLast(e=>e.type==='pointerup'&&e.id==='CANVAS'&&e.primary&&e.trusted);
++          const clicked=returnTrace.findLast(e=>e.id==='subViewBackBtn'&&e.type==='click'&&e.trusted);
++          const tapped=returnTrace.findLast(e=>e.id==='subViewBackBtn'&&e.type==='pointerup'&&e.primary&&e.trusted);
++          const popped=returnTrace.findLast(e=>e.type==='popstate'&&e.trusted);
++          const exit=touch?tapped:clicked;
++          assert.ok(released&&exit&&popped,JSON.stringify(returnTrace));
++          assert.ok(released.at<=exit.at&&exit.at<=popped.at,JSON.stringify(returnTrace));
++          assert.equal(returnTrace.filter(e=>e.type==='popstate').length,1,'at most one history exit per user action');
++          if(touch)assert.ok(exit.at-released.at>=350,'return followed the actual primary release');
++          if(width===390)assert.ok(popped.at-exit.at>=320,'missing-click lane exercised delayed fallback');
++          if(clicked&&clicked.at>exit.at&&width!==390)
++            assert.ok(popped.at-clicked.at<300,'native click uses immediate history, not the fallback delay');
++          assert.equal(await locate(p,'hamburgerBackdrop').evaluate(el=>el.classList.contains('open')),false,'no click-through to the street menu');
++          if(touch&&(width===320||width===390)){
++            const secondary=returnTrace.find(e=>e.type==='pointerdown'&&e.id==='CANVAS'&&e.primary===false&&e.trusted);
++            assert.ok(secondary,'second touch physically occurred');
++            assert.ok(returnTrace.some(e=>e.type==='pointercancel'&&e.id==='subViewBackBtn'&&e.trusted),'touch was actually cancelled');
++            assert.ok(returnTrace.some(e=>e.type==='click'&&e.id==='subViewBackBtn'&&!e.trusted),'duplicate click adversarial test executed');
++          }
++          assert.deepEqual(await fullSave(p),start,'exit altered ordinary saver');
++          await open(p,touch);
++          assert.deepEqual(await save(p),partial);
++          if(width===1365){
++            // Simulate the user giving another town control focus immediately
++            // after the native exit, before the following paint.
++            await p.evaluate(()=>addEventListener('popstate',()=>{
++              document.getElementById('navDiaryBtn').focus({preventScroll:true});
++            },{once:true}));
++            await hit(p,'subViewBackBtn',touch);
++            await p.locator('#rpgSubView.open').waitFor({state:'detached'});
++            await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
++            assert.equal(await p.evaluate(()=>document.activeElement.id),'navDiaryBtn','late trial focus would steal the next action');
++            await open(p,touch);
++            assert.deepEqual(await save(p),partial);
++          }
++          if(width===390){
++            await p.reload();
++            await town(p,touch);
++            await stableOfficialSave(p);
++            await open(p,touch);
++            assert.deepEqual(await save(p),partial,'official UI restores in-progress trial after reload');
++            assert.deepEqual(await fullSave(p),start,'reload exposed a main save difference');
++          }
++          await ctx.setOffline(true);
++          exitedOffline=true;
++        }
++        if(exitedOffline){
++          // Offline input still works with the already-loaded portable bundle.
++          await locate(p,'take').focus();
++          await p.keyboard.press('Space');
++          assert.equal((await save(p)).balance,1009800);
++          assert.match(await locate(p,'result').textContent(),/1,000,000円 受取済み/);
++          await locate(p,'take').dispatchEvent('click');
++          assert.equal((await save(p)).balance,1009800);
++          await ctx.setOffline(false);
++        }
++        if(cdp)await cdp.detach();
++        if(!integrated){
++          await p.reload();
++          assert.deepEqual(await save(p),partial);
++        }
++        const paid=exitedOffline?await save(p):await finishAndCheck(p,partial,touch);
++        assert.equal(paid.ticket.paid,true);
++        await shot(p,width,'paid');
++        if(integrated){
++          assert.deepEqual(await fullSave(p),start);
++          // Exercise native Escape exit as well as the visible back control.
++          await p.keyboard.press('Escape');
++          await p.locator('#rpgSubView.open').waitFor({state:'detached'});
++          await p.waitForFunction(()=>document.activeElement.id==='navWarpBtn',null,{timeout:2500});
++        }
++        await p.reload();
++        if(integrated){await town(p,touch);await stableOfficialSave(p);}
++        await open(p,touch);
++        assert.deepEqual(await save(p),paid);
++        assert.equal(await locate(p,'take').isDisabled(),true);
++        await locate(p,'take').dispatchEvent('click');
++        assert.deepEqual(await save(p),paid);
++        if(integrated)assert.deepEqual(await fullSave(p),start,'fully normalized game save changed after trial and reload');
++        assert.deepEqual(errors,[]);
++        assert.ok(requests.every(u=>new URL(u).origin==='http://localhost'));
++        if(!integrated)assert.ok(requests.every(u=>new URL(u).pathname==='/'));
++        console.log('SCRATCH_WIDTH_PASS',width,integrated?'integrated':(baseline?'baseline':'standalone'));
++        cases.push({width,touch,quiet,ticket:partial.ticket.cards,afterPurchase:9800,afterSettle:paid.balance,requests:[...new Set(requests)],errors,returnTrace,passed:true});
++      }finally{await ctx.close();}
++    }
++    if(integrated){
++      const ctrl=await browser.newContext({viewport:{width:390,height:900},hasTouch:true,offline:true});
++      try {
++        const p=await setup(ctrl,[],[]);
++        await town(p,true);
++        const key=await p.evaluate(()=>Object.keys(localStorage).find(k=>k.endsWith('::free_life_v1')&&
++          /^(junchan_gamble_rpg_v7|dopamine_pachinko_debt_hell_v4)/.test(k)));
++        assert.ok(key);
++        const created=await stableOfficialSave(p);
++        await p.reload();await town(p,true);
++        const before=await stableOfficialSave(p);
++        assert.deepEqual(before.save.cashLedger,[]);
++        assert.equal(before.save.walletYen,created.save.walletYen);
++        const stamp=await p.evaluate(key=>JSON.parse(localStorage.getItem(key)).lastSavedAt,key);
++        await p.waitForFunction(({key,stamp})=>JSON.parse(localStorage.getItem(key)).lastSavedAt>stamp,{key,stamp});
++        assert.deepEqual(await fullSave(p),before,'unchanged game performs periodic saves with stable payload');
++        assert.equal(await save(p),null);
++        reports.push({name:'Free idle autonomous autosave control without opening trial',pass:true});
++      }finally{await ctrl.close();}
++      const ctx=await browser.newContext({viewport:{width:1365,height:900},offline:true});
++      try{
++        const p=await setup(ctx,[],[],'story');await open(p,false,'story');
++        assert.equal((await fullSave(p)).mode,'story');assert.equal(await save(p),null);
++        reports.push({name:'Story excluded',pass:true});
++      }finally{await ctx.close();}
++    }else if(!baseline){
++      const ctx=await browser.newContext({viewport:{width:390,height:810}});
++      try{
++        const errors=[],requests=[],p=await setup(ctx,errors,requests);
++        await p.evaluate(k=>sessionStorage.setItem(k,'{bad json'),KEY);
++        await p.reload();
++        assert.equal(await locate(p,'buy').isDisabled(),true);
++        assert.match(await locate(p,'result').textContent(),/読み書きできません/);
++        assert.equal(await p.evaluate(k=>sessionStorage.getItem(k),KEY),'{bad json');
++        assert.deepEqual(errors,[]);
++        const bad=await browser.newContext();
++        try{
++          await bad.addInitScript(k=>{
++            const set=Storage.prototype.setItem;
++            Storage.prototype.setItem=function(key,value){if(key===k)throw new DOMException('Quota failure','QuotaExceededError');return set.call(this,key,value);};
++          },KEY);
++          const p2=await setup(bad,[],[]);
++          await locate(p2,'buy').click();
++          assert.equal(await save(p2),null);
++          assert.equal(await locate(p2,'buy').isDisabled(),true);
++          assert.match(await locate(p2,'result').textContent(),/読み書きできません/);
++        }finally{await bad.close();}
++        reports.push({name:'corrupt and quota fail-closed',pass:true});
++      }finally{await ctx.close();}
++    }
++    const evidenceJson={sha256:sha256(body),browser:browser.version(),integrated,baseline,widths,cases,reports};
++    if(evidence)fs.writeFileSync(path.join(evidence,'results.json'),JSON.stringify(evidenceJson,null,2)+'\n');
++    console.log('SCRATCH_BROWSER_OK',JSON.stringify(evidenceJson));
++  }finally{await browser.close();}
++}
++modelChecks();
++if(!process.argv.includes('--node-only'))browserChecks().catch(e=>{console.error(e);process.exitCode=1;});
+diff --git a/src/build.js b/src/build.js
+index d076a74a08c1957a4c70db2155cb1a8372a12b78..73e88e13728a63cff6b04fdc115a9c2476128455 100644
+--- a/src/build.js
++++ b/src/build.js
+@@ -66,6 +66,12 @@ const shioganeTrialJs = [
+   'shiogane/same-width/trial-policy.js',
+   'onomichi_shiogane_trial.js'
+ ].map(optionalSource).filter(Boolean).join('\n');
++// Bundle the same isolated scratch trial used by the standalone HTML, without fetch.
++const scratchPath = path.join(ROOT, 'docs', 'scratch-lab', 'index.html');
++const scratchDoc = fs.readFileSync(scratchPath, 'utf8');
++const scratchMatch = scratchDoc.match(/<script data-jun-scratch-runtime>([\s\S]*?)<\/script>/);
++if (!scratchMatch) throw new Error('Missing scratch trial runtime');
++const scratchJs = scratchMatch[1];
+ const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
+ const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
+ const careerJs = optionalSource('onomichi_career.js');
+@@ -261,6 +267,11 @@ const rpgMarkup = `
+           <div class="loc-title">ドパミンゲームセンター</div>
+           <div class="loc-desc">メダル/スマートボール/音ゲー/クレーン/ホッケー</div>
+         </button>
++        <button class="loc-card" id="locScratchTrial" hidden style="display:none">
++          <div class="loc-head"><span class="loc-ico" aria-hidden="true">⚓</span><span class="loc-tag open">独立試遊</span></div>
++          <div class="loc-title">尾道港のくじ売り場</div>
++          <div class="loc-desc">銀はがし・本編の財布と連動しません</div>
++        </button>
+         <button class="loc-card loc-pachi" id="locPachinko" style="grid-column:1/-1;">
+           <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">P6台/S6台 営業中</span></div>
+           <div class="loc-title">尾道パーラー</div>
+@@ -463,7 +474,7 @@ const bridgeSnippet = `
+ 
+ html = html.replace(
+   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
+-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
++  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+ );
+ 
+ html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
+diff --git a/src/rpg_hub.js b/src/rpg_hub.js
+index 3c4e28e563bea04a1291400f20b8591e66deac7e..1078115b4fb2dd1f93dd228943ff6b5e6e95f00d 100644
+--- a/src/rpg_hub.js
++++ b/src/rpg_hub.js
+@@ -1192,6 +1192,12 @@
+     setLocCard('locHorse', horseOpen, horseOpen ? 'G1発走中' : 'レース終了', horseOpen ? 'open' : 'off');
+     setLocCard('locBoat', boatOpen, boatOpen ? (rpg.timeSlot === 3 ? 'ナイター開催' : '開催中') : 'ナイター終了', boatOpen ? 'open' : 'off');
+     setLocCard('locCasino', true, casinoOpen ? '🔥裏営業中' : '🍄3Dポーカー営業', casinoOpen ? 'hot' : 'open');
++    const scratchCard = document.getElementById('locScratchTrial');
++    if (scratchCard) {
++      const showScratch = freeLife() && typeof window.__JUN_SCRATCH_LAB?.mount === 'function';
++      scratchCard.hidden = !showScratch;
++      scratchCard.style.display = showScratch ? '' : 'none';
++    }
+     const furnitureCard=document.getElementById('locFurniture');
+     if(furnitureCard){
+       const showFurniture=freeLife()&&!!window.__JUN_FURNITURE;
+@@ -2558,6 +2564,89 @@
+       closeHam();
+       travelTo('🕹️', 'ドパミンゲームセンター', () => { if (window.__JUN_CENTER) window.__JUN_CENTER.openCenter(); }, 'locCenter');
+     });
++    document.getElementById('locScratchTrial')?.addEventListener('click', () => {
++      const scratch = window.__JUN_SCRATCH_LAB;
++      if (!freeLife() || typeof scratch?.mount !== 'function') return;
++      // This is a standalone trial, not a town action: no travel, clock,
++      // diary, game money or save mutations from opening it or playing.
++      closeHam();
++      const opener = navWarp || hamBtn;
++      opener?.focus({ preventScroll: true });
++      let stall = null, touch = null, exiting = false, denyTouchClick = false, exitTimer = null;
++      let back = null, savedTouchAction = '';
++      const lifetime = new AbortController();
++      const cancelExitWait = () => {
++        clearTimeout(exitTimer);
++        exitTimer = null;
++      };
++      const exit = () => {
++        if (exiting) return;
++        exiting = true;
++        cancelExitWait();
++        if (history.state?.junSub) history.back();
++        else closeSubView();
++      };
++      openSubView('尾道港のくじ売り場', body => {
++        const host = document.createElement('div');
++        host.id = 'scratchTrialHost';
++        body.append(host);
++        document.getElementById('subViewMeta').textContent = '独立試遊';
++        stall = scratch.mount(host);
++        stall.focus();
++        back = document.getElementById('subViewBackBtn');
++        savedTouchAction = back.style.touchAction;
++        back.style.touchAction = 'manipulation';
++        const opts = { signal: lifetime.signal };
++        window.addEventListener('pointerdown', cancelExitWait, { ...opts, capture:true });
++        window.addEventListener('focusin', e => {
++          if (!back.contains(e.target)) cancelExitWait();
++        }, { ...opts, capture:true });
++        // Mobile Chrome can deliver a clean touch release after a foil swipe
++        // without synthesizing the click. Accept that same small primary tap.
++        back.addEventListener('pointerdown', e => {
++          if (e.isTrusted && e.pointerType === 'touch' && e.isPrimary && e.button === 0) {
++            denyTouchClick = false;
++            touch = { id:e.pointerId, x:e.clientX, y:e.clientY, moved:false };
++          }
++        }, opts);
++        const slipped = e => touch.moved || Math.hypot(e.clientX-touch.x,e.clientY-touch.y) > 12;
++        back.addEventListener('pointermove', e => {
++          if (touch?.id === e.pointerId) touch.moved = slipped(e);
++        }, opts);
++        back.addEventListener('pointercancel', e => {
++          if (touch?.id === e.pointerId) { touch = null; denyTouchClick = true; }
++        }, opts);
++        back.addEventListener('pointerup', e => {
++          if (touch?.id !== e.pointerId) return;
++          const at = document.elementFromPoint(e.clientX,e.clientY);
++          const tapped = e.isTrusted && !slipped(e) && back.contains(at);
++          touch = null;
++          denyTouchClick = !tapped;
++          // Do not remove the target on pointerup: the compatibility click
++          // could land on the town menu at the same screen coordinates.
++          // Accept the normal click first; only bypass it if none arrives.
++          if (tapped && exitTimer===null) exitTimer = setTimeout(exit,350);
++        }, opts);
++        back.addEventListener('click', e => {
++          e.stopImmediatePropagation();
++          if (exitTimer!==null && !e.isTrusted) return;
++          if (e.pointerType!=='touch'||!denyTouchClick) exit();
++        }, { ...opts, capture:true });
++      }, () => {
++        lifetime.abort();
++        cancelExitWait();
++        if (back) back.style.touchAction = savedTouchAction;
++        stall?.dispose();
++        // A compatibility touch event may clear focus as the dialog hides.
++        // Restore it only if nothing else received focus in the meantime.
++        requestAnimationFrame(() => {
++          const focused = document.activeElement;
++          if (!document.getElementById('rpgSubView')?.classList.contains('open') &&
++              (!focused || focused===document.body || focused===document.documentElement || focused.id==='subViewBackBtn'))
++            opener?.focus({ preventScroll: true });
++        });
++      });
++    });
+     document.getElementById('locFurniture')?.addEventListener('click', () => {
+       if(!freeLife()||!window.__JUN_FURNITURE)return;
+       closeHam();
+@@ -2668,6 +2757,7 @@
+     }
+ 
+     document.getElementById('subViewBackBtn').addEventListener('click', () => {
++      if (!document.getElementById('rpgSubView')?.classList.contains('open')) return;
+       if (activeSubReturn) closeSubView();
+       else if (history.state && history.state.junSub) history.back();
+       else closeSubView();
