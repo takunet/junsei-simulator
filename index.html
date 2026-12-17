@@ -11124,29 +11124,101 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
     return quiet?(selected?1:0):panoramaTuckFrom+((panoramaTuck?1:0)-panoramaTuckFrom)*ease(age);
   }
-  function drawPanoramaDigits(display,movie,reelY,blend) {
-    const {x,w}=display, cx=x+w/2, scale=1-(.61*blend);
-    const one=Math.min(92,(w-48)/3);
-    const span=3*one+18;
-    const right=(x+w-14-span*.39/2);
-    const center=cx+(right-cx)*blend;
-    const y=reelY+(movie.y+movie.h-42-reelY)*blend;
-    ctx.save();ctx.translate(center,y);ctx.scale(scale,scale);
-    ctx.fillStyle='#0a1426eb';ctx.strokeStyle=blend>.55?'#cde9ff':'#375674';ctx.lineWidth=1.6/scale;
-    drawRoundedRectPath(ctx,-span/2-6,blend>.55?-27:0,span+12,blend>.55?104:76,12);
-    ctx.fill();ctx.stroke();
-    if(blend>.55){
-      ctx.fillStyle='#f1f7ff';ctx.font='900 34px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.fillText('抽 選',0,-10,span-14);
+  const panoramaDrawMoving=[false,false,false];
+  const panoramaPrintAt=[-30,-30,-30];
+
+  // A projected LCD glyph, not a physical drum. Read exactly the same live
+  // value and outgoing/arriving pair as the existing pachinko renderer.
+  function paintPanoramaGlyph(i,cx,w,t,quiet,blend) {
+    const moving=game.reelSpinning[i]===true;
+    if (panoramaDrawMoving[i]&&!moving) panoramaPrintAt[i]=t;
+    panoramaDrawMoving[i]=moving;
+    const offset=moving&&!quiet?game.reelOffsets[i]%1:0;
+    const age=t-panoramaPrintAt[i];
+    const confirm=quiet||moving||age<0?0:Math.max(0,1-age/.28);
+    ctx.save();ctx.translate(cx,37);
+    ctx.beginPath();ctx.rect(-w*.49,-36,w*.98,72);ctx.clip();
+    ctx.font='1000 '+(53+blend*4)+'px sans-serif'; ctx.textAlign='center';ctx.textBaseline='middle';
+    for(let j=0;j<=(offset?1:0);j++){
+      const n=(game.reels[i]+j-1)%9+1;
+      const y=(offset-j)*59;
+      const squash=1-Math.min(.36,Math.abs(offset-j)*.36);
+      ctx.save();ctx.translate(0,y);ctx.scale(1,squash);
+      const paint=ctx.createLinearGradient(0,-26,0,23);
+      paint.addColorStop(0,'#f8fbf3');
+      const ink=n===7?'#fff09e':n%2?'#ed8b70':'#8ecffa';
+      paint.addColorStop(.46,ink);paint.addColorStop(.50,'#fff8de');
+      paint.addColorStop(1,n%2?'#9a3d31':'#245d8e');
+      ctx.lineWidth=5;ctx.strokeStyle='#071626';ctx.lineJoin='round';ctx.strokeText(n,0,1);
+      ctx.lineWidth=2.1;ctx.strokeStyle='#ffe4ab';ctx.strokeText(n,0,0);
+      ctx.fillStyle=paint;ctx.fillText(n,0,0);
+      ctx.restore();
     }
-    for(let i=0;i<3;i++){
-      const rx=(i-1)*(one+9)-one/2;
-      ctx.fillStyle='#0b1425';ctx.strokeStyle='#6f90ac';ctx.lineWidth=1.6;
-      drawRoundedRectPath(ctx,rx,0,one,74,9);ctx.fill();ctx.stroke();drawReel(i,rx,0,one,74);
+    if (confirm>0) {
+      const flare=confirm*confirm;
+      ctx.strokeStyle=`rgba(247,223,166,${flare*.70})`;ctx.lineWidth=2;
+      ctx.beginPath();ctx.moveTo(-w*.34,26);ctx.lineTo(w*.34,26);ctx.stroke();
+      const z=ctx.createLinearGradient(0,13,0,34);
+      z.addColorStop(0,'#fff7c300');z.addColorStop(1,`rgba(255,205,123,${flare*.31})`);
+      ctx.fillStyle=z;ctx.fillRect(-w*.40,13,w*.8,21);
     }
     ctx.restore();
   }
 
+  function drawPanoramaDigits(display,movie,reelY,blend,t,quiet) {
+    const {x,w}=display,cx=x+w/2,scale=1-(.59*blend);
+    const one=Math.min(92,(w-48)/3),span=3*one+18;
+    const right=x+w-15-span*.41/2;
+    const center=cx+(right-cx)*blend,y=reelY+(movie.y+movie.h-42-reelY)*blend;
+    ctx.save();ctx.translate(center,y);ctx.scale(scale,scale);
+    const sheen=ctx.createLinearGradient(0,-27,0,78);
+    sheen.addColorStop(0,'#0b203000');
+    sheen.addColorStop(.31,blend>.55?'#183044ea':'#12243721');
+    sheen.addColorStop(.75,blend>.55?'#132a3ee8':'#12243740');
+    sheen.addColorStop(1,'#06132110');
+    ctx.fillStyle=sheen;
+    // A continuous shadow/gilt along a quayside beam, never three attached boxes.
+    ctx.fillRect(-span/2-7,-23,span+14,99);
+    ctx.beginPath();ctx.moveTo(-span/2-2,12);ctx.lineTo(span/2+2,12);
+    ctx.strokeStyle=blend>.55?'#a9d9f031':'#e4bd794b';ctx.lineWidth=1.35;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(-span/2-3,69);ctx.lineTo(span/2+3,69);
+    ctx.strokeStyle=blend>.55?'#9dcde34d':'#a1c7e58c';ctx.lineWidth=1.5;ctx.stroke();
+    // Tiny graduating strokes evoke bundled waterfront lights rather than
+    // new stops or mechanics. They need no image, shader or random stream.
+    for(let i=0;i<8;i++){
+      const xx=-span*.48+i*span*.137;
+      ctx.fillStyle=i%2?'#b3d5e416':'#efd4a226';ctx.fillRect(xx,58,span*.083,1.1);
+    }
+    if(blend>.55){
+      ctx.fillStyle='#f1f9ff';ctx.strokeStyle='#0e172d';ctx.lineWidth=3;
+      ctx.font='900 31px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.strokeText('抽 選',0,-2,span-14);ctx.fillText('抽 選',0,-2,span-14);
+    }
+    for(let i=0;i<3;i++)paintPanoramaGlyph(i,(i-1)*(one+9),one,t,quiet,blend);
+    ctx.restore();
+  }
+  // The quayside foreground is drawn inside the same LCD clip as the film.
+  // Keep the film's pose/caption geometry; the wharf carries on below it.
+  function paintPanoramaWharf(movie,bottom,stage) {
+    const {x,y,w,h}=movie, water=y+h, floor=bottom-32;
+    const deck=ctx.createLinearGradient(0,water-43,0,floor);
+    deck.addColorStop(0,'#102a4100');
+    deck.addColorStop(.30,stage?.id==='matsuri'?'#403448e6':'#314e61e6');
+    deck.addColorStop(.57,'#274054');
+    deck.addColorStop(1,'#12273c');
+    ctx.fillStyle=deck;ctx.fillRect(x,water-43,w,floor-water+43);
+    // Long edges and wall reflections tie the three symbols into one berth.
+    for(let i=0;i<3;i++){
+      const yy=water+18+i*25;
+      ctx.strokeStyle=i===0?'#d7b98251':'#a8c1cb32';ctx.lineWidth=i===0?1.9:1.1;
+      ctx.beginPath();ctx.moveTo(x+4,yy);ctx.lineTo(x+w-4,yy-7+i*1.5);ctx.stroke();
+    }
+    ctx.strokeStyle='#08182769';ctx.lineWidth=2;
+    for(const px of [.13,.87]){
+      ctx.beginPath();ctx.moveTo(x+w*px,water+18);
+      ctx.lineTo(x+w*(px<.5?.04:.96),floor);ctx.stroke();
+    }
+  }
   function drawPanoramaLCD(t,stage) {
     const {x,y,w,h,r}=panoramaLCD, cx=x+w*.5, bottom=y+h;
     const frame=pachiShowFrame;
@@ -11168,7 +11240,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     dark.addColorStop(0,'#111f3a'); dark.addColorStop(.78,'#071224'); dark.addColorStop(1,'#0b293f');
     ctx.fillStyle=dark; ctx.fillRect(x,y,w,h);
     drawPachiSequence(panoramaLCD);
-    ctx.save(); drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,movie.h,12); ctx.clip();
+    const wharf=!tuck&&!bonus&&!game.inRush;
+    const surfaceHeight=wharf?bottom-32-movie.y:movie.h;
+    ctx.save(); drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,surfaceHeight,12); ctx.clip();
+    ctx.save();
     if (frame || pachiVisualTail) {
       const tail=!frame&&pachiVisualTail, source=frame||tail.frame;
       ctx.translate(movie.x,movie.y);
@@ -11185,8 +11260,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if(!idlePainted)paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
     }
     ctx.restore();
+    if(wharf)paintPanoramaWharf(movie,bottom,stage);
+    ctx.restore();
     ctx.strokeStyle=judge?'#caa0ff':'#9ccdf0';ctx.lineWidth=1.6;
-    drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,movie.h,12);ctx.stroke();
+    drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,surfaceHeight,12);ctx.stroke();
 
     const label=bonus ? 'ROUND '+game.bonusRoundNow+' / '+game.bonusRoundsTotal+' 消化中' :
       game.inRush ? (judge?'最終ジャッジ':game.inLT?'極源炎舞LT':'超源RUSH')+'　残'+game.rushSpinsLeft+'回｜'+game.rushStreak+'連' :
@@ -11204,7 +11281,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
 
     const words=frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:'');
-    ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();
+    if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();}
     if (words) {
       ctx.fillStyle='#ffffff';ctx.font='800 21px sans-serif';
       const chars=Array.from(words), cap=w-35;
@@ -11223,7 +11300,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+'発',cx,reelY+34,w-26);
       ctx.fillStyle='#d5edff';ctx.font='800 19px sans-serif';
       ctx.fillText('目標 '+game.bonusTargetBalls.toLocaleString()+'発',cx,reelY+65,w-25);
-    } else drawPanoramaDigits(panoramaLCD,movie,reelY,blend);
+    } else drawPanoramaDigits(panoramaLCD,movie,reelY,blend,t,quiet);
     ctx.fillStyle='#070e1e';ctx.fillRect(x,bottom-32,w,32);
     ctx.fillStyle='#e6f2ff';ctx.font='900 17px sans-serif';
     ctx.fillText(game.horyu.length+'/'+STOCK_LIMIT,x+35,bottom-16);
