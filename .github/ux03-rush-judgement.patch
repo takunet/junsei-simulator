@@ -1,0 +1,201 @@
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+index ac6e020..132b13f 100644
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -393,7 +393,34 @@
+     cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center;
+     animation: pushPulse 0.34s ease-in-out infinite alternate; touch-action: manipulation;
+   }
+-  #pushBtn:active { transform: translateY(5px) scale(0.94); }
++  #pushBtn:active {
++    animation: none; transform: translateY(6px) scale(.98);
++    box-shadow: inset 0 3px 9px #300010, 0 2px 0 #4d0010;
++  }
++  #pushBtn:focus-visible, #pachiJudgePress:focus-visible { outline: 3px solid #fff5cc; outline-offset: 3px; }
++  #pachiJudgePanel {
++    position: absolute; inset: auto 8px 12px auto; z-index: 26;
++    display: grid; justify-items: end; gap: 3px; pointer-events: none;
++  }
++  #pachiJudgePanel[hidden] { display: none; }
++  #pachiJudgePress {
++    min-height: 44px; padding: 5px 12px; touch-action: manipulation;
++    border: 2px solid #edcbff; border-radius: 9px; cursor: pointer; pointer-events: auto;
++    font-weight: 900; color: #fff7fa; background: linear-gradient(#7434a9 0%,#33154b 56%,#482062 60%,#21092e);
++    box-shadow: inset 0 1px #fff8, 0 5px #100517, 0 6px 0 1px #c284e9;
++    transition: transform .14s ease-out, box-shadow .14s ease-out;
++  }
++  #pachiJudgePress:active, #pachiJudgePress[data-latch] {
++    transform: translateY(3px); transition-duration: .035s;
++    background: #431966; box-shadow: inset 0 2px 5px #180622, 0 2px #100517, 0 3px 0 1px #c284e9;
++  }
++  #pachiJudgeHelp { background: #180e24; color: #fff4ff; font-size: 10px; border-radius: 4px; padding: 2px 4px; }
++  @media (prefers-reduced-motion: reduce) {
++    #pachiJudgePress, #pushBtn { transform: none !important; transition: none !important; animation: none !important; }
++  }
++  .stage-wrap[data-quiet-judgement] #pachiJudgePress, .stage-wrap[data-quiet-judgement] #pushBtn {
++    transform: none !important; transition: none !important; animation: none !important;
++  }
+   #pushBtn.lever-style {
+     width: 176px; height: 82px; border-radius: 18px;
+     background: linear-gradient(180deg, #ffe26a 0%, #ff7b00 50%, #b51700 100%);
+@@ -767,6 +794,10 @@
+ 
+     <button id="brokeFloatBtn">🕶️ 資金ショート！質屋・金融・債務整理へ…</button>
+ 
++    <div id="pachiJudgePanel" hidden>
++      <button id="pachiJudgePress" type="button" aria-describedby="pachiJudgeHelp">最終ジャッジ・PUSH</button>
++      <span id="pachiJudgeHelp">押さなくても進みます</span>
++    </div>
+     <div id="pushOverlay">
+       <div class="push-meter-wrap" id="pushMeterWrap">
+         <div class="push-meter-fill" id="pushMeterFill"></div>
+@@ -4185,6 +4216,7 @@
+ 
+   function handlePushTap() {
+     if (!game.pushActive) return;
++    pachiBattlePressAt=game.time;
+     sfx.init();
+     if (game.pushMode === 'lever' || game.pushMode === 'heartbeat_one') {
+       game.gsHammerSwing = 1;
+@@ -4386,6 +4418,85 @@
+     recordSlumpPoint(); persistSave(true);
+   }
+ 
++  // Display projection only: no RNG, audio, payout, queue, or reel mutation.
++  // A last-spin reveal is the existing last chance, never an extra chance.
++  const judgePanel=document.getElementById('pachiJudgePanel');
++  const judgePress=document.getElementById('pachiJudgePress');
++  const judgeStage=judgePanel.parentElement;
++  let pachiSequence='', pachiSequenceStart=-10, judgePressAt=-10, pachiBattlePressAt=-10;
++  let pachiLastSequence='';
++  function pachiSequenceFor(state) {
++    const reel=state.reelState;
++    if (reel==='bonus_rounds') return state.inRush ? 'bonus' : '';
++    if (state.inRush && state.rushSpinsLeft>0) return state.rushSpinsLeft===1 ? 'judge' : 'rush';
++    return (reel==='reach' || reel==='push') && state.gsRival ? 'battle' : '';
++  }
++  function updatePachiSequence() {
++    const phase=pachiSequenceFor(game);
++    if (phase!==pachiSequence) {
++      pachiLastSequence=pachiSequence;
++      pachiSequence=phase;
++      pachiSequenceStart=game.time;
++      judgePressAt=-10;
++    }
++    const prompt=phase==='judge' && !game.pushActive && !game.blackoutActive;
++    if (judgePanel.hidden===prompt) judgePanel.hidden=!prompt;
++    const latch=prompt && game.time-judgePressAt<.11;
++    if (judgePress.hasAttribute('data-latch')!==latch) judgePress.toggleAttribute('data-latch',latch);
++    const quiet=pachiShowInQuiet();
++    if (judgeStage.hasAttribute('data-quiet-judgement')!==quiet) judgeStage.toggleAttribute('data-quiet-judgement',quiet);
++  }
++  judgePress.addEventListener('click', () => {
++    if (!judgePanel.hidden && pachiSequenceFor(game)==='judge') judgePressAt=game.time;
++  });
++  judgePress.addEventListener('keydown', e => {
++    if (e.code!=='Space' && e.key!=='Enter') return;
++    e.stopPropagation();
++    if (e.repeat) e.preventDefault();
++  });
++
++  function drawPachiSequence() {
++    const age=game.time-pachiSequenceStart;
++    const quiet=pachiShowInQuiet();
++    const phase=pachiSequence && pachiSequence!=='bonus' ? pachiSequence : '';
++    const tail=!quiet && !phase && pachiLastSequence && pachiLastSequence!=='bonus' ? Math.max(0,1-age/.21) : 0;
++    if (!phase && !tail) return;
++    const look=phase || pachiLastSequence;
++    const judge=look==='judge', battle=look==='battle';
++    const accent=judge ? '#e3abff' : battle ? '#f39661' : '#ffd482';
++    const incoming=quiet ? 1 : Math.min(1,age/.23);
++    const flash=!quiet && (judge || battle) ? Math.max(0,1-(game.time-(judge ? judgePressAt : pachiBattlePressAt))/.3) : 0;
++    const x=LCD.x, y=LCD.y, w=LCD.w, bottom=y+LCD.h-24;
++    // Place moving artwork behind the existing characters and figures; keep
++    // subtitles, reels, held-ball indicators, and hit readouts unobstructed.
++    ctx.save();
++    ctx.globalAlpha=(phase ? .42 : 0) + flash*.24;
++    const split=ctx.createLinearGradient(x,y,x+w,bottom);
++    split.addColorStop(0,judge ? '#421666' : battle ? '#721e19' : '#a2400f');
++    split.addColorStop(.5,'#180e1d');
++    split.addColorStop(1,judge ? '#122746' : battle ? '#172247' : '#631c18');
++    ctx.fillStyle=split; ctx.fillRect(x,y+22,w,bottom-y-22);
++    ctx.globalAlpha=phase ? .58+flash*.24 : tail*.56; ctx.fillStyle=accent;
++    const battleProgress=battle && game.reelState==='reach' ? Math.min(1,game.reelTimer/Math.max(.001,game.reelDuration)) : 1;
++    const pressure=quiet ? 0 : battle ? battleProgress*12 : game.rushSpinsLeft<=3 ? (4-game.rushSpinsLeft)*3 : 0;
++    const offset=phase ? 16*(1-incoming)+pressure : 14*(1-tail);
++    for (const side of [1,-1]) {
++      const edge=side===1 ? x : x+w;
++      ctx.beginPath();
++      ctx.moveTo(edge,y+22); ctx.lineTo(edge+side*(30+offset),y+22);
++      ctx.lineTo(edge+side*(3+offset),y+81); ctx.lineTo(edge,bottom);
++      ctx.closePath(); ctx.fill();
++      if (phase) {
++        const cx=edge+side*(43+pressure), cy=y+24;
++        ctx.beginPath(); ctx.moveTo(cx,cy); ctx.lineTo(cx-side*11,cy+45);
++        ctx.lineTo(cx+side*2,cy+45); ctx.closePath(); ctx.fill();
++        ctx.beginPath(); ctx.moveTo(edge+side*5,bottom-2); ctx.lineTo(edge+side*(31+pressure),bottom-29);
++        ctx.lineTo(edge+side*18,bottom-2); ctx.closePath(); ctx.fill();
++      }
++    }
++    ctx.restore();
++  }
++
+   function stepLottery(dt) {
+     if (game.countdownTimer > 0) {
+       game.countdownTimer = Math.max(0, game.countdownTimer - dt);
+@@ -5685,6 +5796,7 @@
+     else if (game.inRush || game.reelState === 'reach' || game.reelState === 'push') { bg.addColorStop(0, '#7f1d1d'); bg.addColorStop(1, '#160412'); }
+     else { bg.addColorStop(0, stage.bgTop); bg.addColorStop(1, '#080512'); }
+     ctx.fillStyle = bg; ctx.fillRect(LCD.x, LCD.y, LCD.w, LCD.h);
++    drawPachiSequence();
+ 
+     // Gen-san Stage Scenic Backdrop inside LCD!
+     ctx.save();
+@@ -5756,11 +5868,15 @@
+     if (game.reelState === 'bonus_rounds') {
+       ctx.fillStyle = '#ffd24c'; ctx.fillText(`🔥 ROUND ${game.bonusRoundNow} / ${game.bonusRoundsTotal} 消化中`, LCD.x + LCD.w * 0.5, LCD.y + 15);
+     } else if (game.inRush) {
+-      ctx.fillStyle = game.inLT ? '#7df9ff' : '#ffd24c';
+-      ctx.fillText(`${game.inLT ? '🌈 極源炎舞LT(90%)' : '🔥 超源RUSH(72%)'} | 残${game.rushSpinsLeft}回 (${game.rushStreak}連)`, LCD.x + LCD.w * 0.5, LCD.y + 15);
++      const isJudge=pachiSequence==='judge';
++      ctx.fillStyle=isJudge ? '#eac3ff' : game.inLT ? '#7df9ff' : '#ffd24c';
++      const phaseLabel=isJudge ? '最終ジャッジ' : game.inLT ? '極源炎舞LT' : '超源RUSH';
++      ctx.fillText(`${phaseLabel}   残${game.rushSpinsLeft}回   ${game.rushStreak}連`, LCD.x + LCD.w * 0.5, LCD.y + 15);
+     } else if (isBattleScene && game.gsScenario) {
+       ctx.fillStyle = '#fde047';
+-      ctx.fillText(`⚔️ ${game.gsScenario.act}「${game.gsScenario.title}」`, LCD.x + LCD.w * 0.5, LCD.y + 15);
++      const battleProgress=game.reelTimer/Math.max(.001,game.reelDuration);
++      const beat=game.reelState==='push' ? '決めの一撃' : battleProgress<.29 ? '構え' : '攻防';
++      ctx.fillText(`${game.gsScenario.act}・${beat}  ${game.gsScenario.title}`, LCD.x + LCD.w * 0.5, LCD.y + 15, LCD.w-14);
+     } else {
+       ctx.fillStyle = stage.accent; ctx.fillText(`${stage.name} | ${saveData.currentSpinCount}回転`, LCD.x + LCD.w * 0.5, LCD.y + 15);
+     }
+@@ -5918,6 +6034,7 @@
+     stepPhysics(Math.min(0.055, dt));
+     stepLottery(Math.min(0.055, dt));
+     stepPachiStory(rawDt);
++    updatePachiSequence();
+ 
+     for (let i = particles.length - 1; i >= 0; i--) {
+       const p = particles[i]; p.life -= rawDt;
+@@ -6242,6 +6359,12 @@
+   });
+ 
+   els.pushBtn.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); handlePushTap(); });
++  els.pushBtn.addEventListener('click', e => { if (e.detail===0) handlePushTap(); });
++  els.pushBtn.addEventListener('keydown', e => {
++    if (e.code!=='Space' && e.key!=='Enter') return;
++    e.stopPropagation();
++    if (e.repeat) e.preventDefault();
++  });
+ 
+   els.soundToggleBtn.addEventListener('click', () => {
+     sfx.init();
+@@ -6688,6 +6811,7 @@
+           const n = clone.querySelector(sel); if (n) n.classList.remove('open', 'active');
+         });
+         const ci = clone.querySelector('#cutinOverlay'); if (ci) ci.innerHTML = '';
++        const jp=clone.querySelector('#pachiJudgePanel'); if (jp) jp.hidden=true;
+         const blob = new Blob(['<!DOCTYPE html>\n' + clone.outerHTML], { type: 'text/html;charset=utf-8' });
+         const url = URL.createObjectURL(blob);
+         const a = document.createElement('a'); a.href = url; a.download = 'junsei-simulator.html'; a.click();

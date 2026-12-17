@@ -1,0 +1,35 @@
+name: Assemble isolated RUSH judgement release candidate
+on:
+  push:
+    branches: ["codex/ux03-rush-judgement-stage-0987852d-9704b8b1"]
+permissions:
+  contents: write
+jobs:
+  assemble:
+    if: ${{ github.actor != 'github-actions[bot]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Rebuild and pin source and exact bundle
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF_NAME" = "codex/ux03-rush-judgement-stage-0987852d-9704b8b1"
+          test "$(git rev-parse HEAD^)" = "0987852d010bb156e2c54c4eab68cf7e50f61f49"
+          git apply --check .github/ux03-rush-judgement.patch
+          git apply .github/ux03-rush-judgement.patch
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object src/pachinko_base.html)" = "9ffbfa7770878a239ed3915cbfd94c51b8b71fa7"
+          test "$(git hash-object index.html)" = "9704b8b1604414800a7560530522083afa31396a"
+          printf '%s  index.html\n' 47efe664d826ebc034d0cc23ed22fa949cca03a1bd07bf6f3dd3a8844624b078 | sha256sum --check
+          git add src/pachinko_base.html index.html junsei-simulator.html
+          git -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Assemble exact RUSH judgement candidate"
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"
