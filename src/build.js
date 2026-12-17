@@ -66,6 +66,12 @@ const shioganeTrialJs = [
   'shiogane/same-width/trial-policy.js',
   'onomichi_shiogane_trial.js'
 ].map(optionalSource).filter(Boolean).join('\n');
+// Bundle the same isolated scratch trial used by the standalone HTML, without fetch.
+const scratchPath = path.join(ROOT, 'docs', 'scratch-lab', 'index.html');
+const scratchDoc = fs.readFileSync(scratchPath, 'utf8');
+const scratchMatch = scratchDoc.match(/<script data-jun-scratch-runtime>([\s\S]*?)<\/script>/);
+if (!scratchMatch) throw new Error('Missing scratch trial runtime');
+const scratchJs = scratchMatch[1];
 const centerJs = fs.readFileSync(path.join(SRC, 'game_center.js'), 'utf8');
 const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
 const careerJs = optionalSource('onomichi_career.js');
@@ -260,6 +266,11 @@ const rpgMarkup = `
           <div class="loc-head"><span class="loc-ico">🕹️🪙</span><span class="loc-tag open">営業中</span></div>
           <div class="loc-title">ドパミンゲームセンター</div>
           <div class="loc-desc">メダル/スマートボール/音ゲー/クレーン/ホッケー</div>
+        </button>
+        <button class="loc-card" id="locScratchTrial" hidden style="display:none">
+          <div class="loc-head"><span class="loc-ico" aria-hidden="true">⚓</span><span class="loc-tag open">独立試遊</span></div>
+          <div class="loc-title">尾道港のくじ売り場</div>
+          <div class="loc-desc">銀はがし・本編の財布と連動しません</div>
         </button>
         <button class="loc-card loc-pachi" id="locPachinko" style="grid-column:1/-1;">
           <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">P6台/S6台 営業中</span></div>
@@ -463,7 +474,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
