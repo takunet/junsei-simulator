@@ -1,0 +1,72 @@
+name: Rebuild the isolated Black Rose roulette candidate
+on:
+  push:
+    branches: [codex/casino-01-stage-6c4aca34]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      BASE: 6c4aca3456bea56d2badfc201aa0c88a829f3a3a
+      OUTPUT_REF: refs/heads/codex/casino-01-wheel-seat
+      BUNDLE: ba1b3aeeb55e0daf0430e280fce47f39f998c6cc
+      BUNDLE_SHA256: 2c09d642ddbb8f869a6e0abb037c72830d2ff4d833f09a3faacf50fcc78de003
+      WORKFLOW_FILE: .github/workflows/casino01-stage.yml
+      PATCH_FILE: docs/casino01-stage.patch
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify the base and the one-file patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = refs/heads/codex/casino-01-stage-6c4aca34
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = 0ccc854d711d8fd573ecfaa65c0144bd91f57065
+          refs=$(git ls-remote origin refs/heads/main "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE" | LC_ALL=C sort) <(git diff --name-only "$BASE" HEAD | LC_ALL=C sort)
+          echo "4b908742ddd65b0a7db691d785192466d426105bc20a639d2122773cfe3a9950  $PATCH_FILE" | sha256sum -c -
+          test "$(git hash-object src/game_gambling.js)" = 670e1c40a9d91334da2c9830ef45c33c96ea322e
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          test "$(git diff --cached --name-only)" = src/game_gambling.js
+          test "$(git hash-object src/game_gambling.js)" = 8363cf66ddb5515bd26d99bb713a23d686f3784b
+      - name: Rebuild and certify the two standalone HTMLs
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Create only the verified candidate branch
+        run: |
+          set -euo pipefail
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git rm -- "$WORKFLOW_FILE" "$PATCH_FILE"
+          git add -- index.html junsei-simulator.html
+          tree=$(git write-tree)
+          test "$tree" = d20757ec62c130e3db30c7f0b7f9540d18279db3
+          diff -u <(printf '%s\n' index.html junsei-simulator.html src/game_gambling.js) <(git diff --name-only "$BASE" "$tree" | LC_ALL=C sort)
+          test "$(git rev-parse "$tree:index.html")" = "$BUNDLE"
+          test "$(git rev-parse "$tree:junsei-simulator.html")" = "$BUNDLE"
+          test "$(git rev-parse "$tree:src/game_gambling.js")" = 8363cf66ddb5515bd26d99bb713a23d686f3784b
+          refs=$(git ls-remote origin refs/heads/main "$OUTPUT_REF")
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v ref="$OUTPUT_REF" '$2==ref {print $1}' <<< "$refs")"
+          commit=$(printf '%s\n' 'Project the Black Rose wheel and ball from the player seat' | git commit-tree "$tree" -p "$BASE")
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          echo "CASINO01_READY commit=$commit tree=$tree html=$BUNDLE"
+
