@@ -1,0 +1,80 @@
+name: Build isolated WINS ticket candidate
+on:
+  push:
+    branches: [codex/ux06-wins-stage-fb3f053e]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: fb3f053e9e142b07335ce0965ed020a395101f6b
+      BASE_TREE: 9cb393e9014fead7a45ffaf30e2ad79763043bce
+      OUTPUT_REF: refs/heads/codex/ux-06-wins-ticket-fb3f053e
+      SOURCE_TREE: ae76a0ef660e29cd199d0a2d0561cbd80851d5fe
+      OUTPUT_TREE: 057cd288807aa3b8232889a8e8c859357b9f44a5
+      BUNDLE: 4f1b25548429bec8204f0be16cbea6b59980eb97
+      BUNDLE_SHA256: b78676c9531ec4b69abc11b7c15fb28de2997cf93f9944e287712bfcb59c4c65
+      WORKFLOW_FILE: .github/workflows/ux06-wins-stage-fb3f053e.yml
+      PATCH_FILE: docs/ux06-wins-stage-fb3f053e.patch
+      SOURCES: scripts/browser-smoke.cjs src/design_system.css src/game_gambling.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate base and three-file source patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/ux06-wins-stage-fb3f053e"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "85e636e7627a7a298c2a87358fdcb5f1d18c578cc8675aac4d746e67a1933d10  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/wins-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Validate source syntax and both offline builds
+        run: |
+          set -euo pipefail
+          node --check scripts/browser-smoke.cjs
+          node --check src/game_gambling.js
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22688209"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Push only the five verified files to a new PR branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/wins-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Keep the WINS ticket, order and stake visible without covering runners' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "WINS_OUTPUT_SHA=$commit" "WINS_OUTPUT_TREE=$tree"

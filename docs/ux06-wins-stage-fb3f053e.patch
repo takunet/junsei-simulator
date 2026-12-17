@@ -1,0 +1,242 @@
+diff --git a/scripts/browser-smoke.cjs b/scripts/browser-smoke.cjs
+index 441161a..f78d9cc 100644
+--- a/scripts/browser-smoke.cjs
++++ b/scripts/browser-smoke.cjs
+@@ -291,6 +291,16 @@ const server = http.createServer((req, res) => {
+       window.__JUN_CORE.persist(true);
+     }, originalSlotSave);
+ 
++    // Direct slot tests can leave the opening scene above the next facility.
++    // Complete its normal action before exercising actual pointer input in WINS.
++    const raceWakeup = page.locator('#rpgEventModal.open #wakeUpStartBtn');
++    if (await raceWakeup.count()) {
++      await raceWakeup.click();
++      await page.locator('#rpgEventModal.open').waitFor({ state: 'detached' });
++      await page.locator('#subViewBackBtn').click();
++      await page.locator('#rpgSubView.open').waitFor({ state: 'detached' });
++    }
++    assert.equal(await page.locator('#rpgEventModal.open').count(), 0, 'the WINS controls should be unobstructed');
+     const originalRaceSave = await page.evaluate(() => JSON.stringify(window.__JUN_CORE.getSave()));
+     await page.setViewportSize({ width: 360, height: 740 });
+     await page.evaluate(() => window.__JUN_GAMBLE.openHorse());
+@@ -306,7 +316,7 @@ const server = http.createServer((req, res) => {
+         betTabs: card.querySelectorAll('.race-bet-tab').length,
+         stakeCount: card.querySelectorAll('.race-stake-options button').length,
+         cardWidth: card.clientWidth, cardScrollWidth: card.scrollWidth,
+-        targets: Array.from(card.querySelectorAll('.race-bet-tab, .race-stake-options button, #horseStartBtn')).map(el => {
++        targets: Array.from(body.querySelectorAll('#horseBetCard .race-bet-tab, #horseBetCard .race-stake-options button, #horseStartBtn')).map(el => {
+           const r = el.getBoundingClientRect(); return { width: r.width, height: r.height };
+         })
+       };
+@@ -317,7 +327,10 @@ const server = http.createServer((req, res) => {
+     assert.equal(horse360.stakeCount, 5, 'horse screen should retain four stakes and MAX');
+     assert.ok(horse360.bodyScrollWidth <= horse360.bodyWidth + 2, 'horse screen should fit at 360px');
+     assert.ok(horse360.cardScrollWidth <= horse360.cardWidth + 2, 'horse bet card should fit at 360px');
++    assert.equal(horse360.targets.length, 12, 'all ticket, stake and start controls should be measured');
+     assert.ok(horse360.targets.every(t => t.width >= 44 && t.height >= 44), 'horse bet and start controls should be touch friendly');
++    const ticket = page.locator('#horseStartBtn');
++    assert.match(await ticket.textContent(), /単勝1番¥1,000/, 'the default ticket must be visible before buying');
+     await page.locator('#horseList .racer-row[data-racer-index="1"]').focus();
+     await page.keyboard.press('Enter');
+     await page.waitForTimeout(120);
+@@ -347,6 +360,21 @@ const server = http.createServer((req, res) => {
+     assert.ok(horse320.bodyScrollWidth <= horse320.bodyWidth + 2, 'horse screen should fit at 320px');
+     assert.ok(horse320.cardScrollWidth <= horse320.cardWidth + 2, 'horse betting controls should fit at 320px');
+     assert.ok(horse320.tabs.every(t => t.width >= 44 && t.height >= 44), 'horse ticket tabs should remain tappable at 320px');
++    await page.setViewportSize({ width: 320, height: 568 });
++    await page.locator('[data-htype="trifecta"]').click();
++    await page.locator('#horseList [data-racer-index="1"]').click();
++    assert.match(await ticket.textContent(), /あと1頭必要/, 'incomplete tickets should indicate the missing pick');
++    await page.locator('#horseList [data-racer-index="5"]').click();
++    await page.locator('.hBetBtn[data-v="3000"]').click();
++    assert.match(await ticket.textContent(), /3連単1番 → 3番 → 6番¥3,000/, 'the ticket must show picks in finish order and the stake');
++    assert.match(await ticket.getAttribute('aria-label'), /3連単、1着1番、2着3番、3着6番、3,000円/);
++    assert.ok(await ticket.evaluate(btn => {
++      const view = document.querySelector('.horse-race-layout').getBoundingClientRect();
++      const r = btn.getBoundingClientRect();
++      return view.bottom <= r.top && r.bottom <= innerHeight && btn.scrollWidth <= btn.clientWidth + 2;
++    }), 'the ticket must fit below the runners without covering them at 320×568');
++    assert.equal(await page.evaluate(() => window.__JUN_CORE.getSave().walletYen), JSON.parse(originalRaceSave).walletYen,
++      'editing a ticket must not spend cash');
+     await page.evaluate(() => window.__JUN_RPG.closeSubView());
+     await page.evaluate(original => {
+       window.__JUN_CORE.setSave(JSON.parse(original));
+diff --git a/src/design_system.css b/src/design_system.css
+index fbfa0e1..0095a03 100644
+--- a/src/design_system.css
++++ b/src/design_system.css
+@@ -927,6 +927,49 @@
+   }
+ }
+ 
++/* WINS: scroll the course and the full betting sheet above the ticket, never behind it. */
++#rpgSubView .sub-body > .horse-race-layout {
++  flex: 1 1 auto;
++  min-height: 100px;
++  overflow-y: auto;
++  scroll-padding-block: 6px;
++}
++.horse-race-layout > .pc-split-main,
++.horse-race-layout > .pc-split-side { flex: none; }
++.horse-ticket-dock #horseStartBtn {
++  position: static;
++  grid-column: 2;
++  min-height: 56px;
++  padding: 6px 8px;
++  background: linear-gradient(#086347, #054033);
++  border-color: #75d7b4;
++  box-shadow: inset 0 1px #ffffff30;
++  font-variant-numeric: tabular-nums;
++}
++.horse-ticket-dock #horseStartBtn strong {
++  display: flex;
++  flex-wrap: wrap;
++  justify-content: center;
++  gap: 0 10px;
++  font-size: 14px;
++}
++.horse-ticket-dock #horseStartBtn strong span:last-child { color: #ffe592; }
++.horse-ticket-dock #horseStartBtn small {
++  display: block;
++  margin-top: 2px;
++  font-size: 12px;
++}
++.horse-ticket-dock #horseStartBtn.needs-selection {
++  background: #482c16;
++  border-color: #f2ba74;
++}
++.horse-ticket-dock #horseStartBtn:disabled {
++  background: #19313c;
++  border-color: #628895;
++  opacity: 1;
++  filter: none;
++}
++
+ /* Black Rose casino: clearer game navigation, legible hands, and compact mobile betting. */
+ #rpgSubView .casino-game-tabs {
+   display: grid;
+diff --git a/src/game_gambling.js b/src/game_gambling.js
+index 86594dc..9f5b724 100644
+--- a/src/game_gambling.js
++++ b/src/game_gambling.js
+@@ -2499,11 +2499,15 @@
+         }
+       };
+ 
+-      const render = () => {
++      const render = (focusTarget) => {
++        const scrollTop = body.querySelector('.horse-race-layout')?.scrollTop || 0;
+         const meta = BET_META[betType];
+         const estMult = picked.length === meta.need ? calcHorseOdds(betType, picked) : 0;
+         const estPayout = estMult ? Math.round(betYen * estMult) : 0;
+         const sep = meta.ordered ? ' → ' : ' - ';
++        const numbers = picked.map(x => `${x + 1}番`);
++        const choice = numbers.join(sep) || '未選択';
++        const spoken = meta.ordered ? numbers.map((n, i) => `${i + 1}着${n}`).join('、') : numbers.join('と');
+         const voiceOn = !core.sfx.announcer || core.sfx.announcer.isEnabled();
+         const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
+ 
+@@ -2564,7 +2568,7 @@
+                   `).join('')}
+                 </div>
+                 <div class="race-ticket-summary" role="status" aria-live="polite" aria-atomic="true" style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
+-                  <span style="color:#86efac;">買い目: <strong>${picked.length ? picked.map(x => `${x + 1}番`).join(sep) : '未選択'}</strong></span>
++                  <span style="color:#86efac;">買い目: <strong>${choice}</strong></span>
+                   <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍 → 的中¥${estPayout.toLocaleString()}!!` : `${meta.need}頭選択`}</span>
+                 </div>
+                 <div id="horseList" role="group" aria-label="出走馬を選択" style="display:flex;flex-direction:column;gap:4px;"></div>
+@@ -2572,12 +2576,29 @@
+                   ${[500, 1000, 3000, 10000].map(v => `<button type="button" class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" aria-pressed="${betYen === v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
+                   <button type="button" class="mg-btn red" id="hBetMaxBtn" aria-label="所持金から購入金額を最大にする" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
+                 </div>
+-                <button type="button" class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
+               </div>
+             </div>
+           </div>
++          <div class="pc-split-layout horse-ticket-dock">
++            <button type="button" class="mg-btn green" id="horseStartBtn">
++              <strong><span>${meta.label}</span><span>${choice}</span><span>¥${betYen.toLocaleString()}</span></strong>
++              <small></small>
++            </button>
++          </div>
+         `;
+ 
++        const start = body.querySelector('#horseStartBtn');
++        const refreshTicket = () => {
++          const missing = meta.need - picked.length;
++          const issue = missing ? `あと${missing}頭必要` : core.getSave().walletYen < betYen ? '所持金不足' : '';
++          const action = racing ? '購入済み' : issue || '購入して発走';
++          start.disabled = racing;
++          start.classList.toggle('needs-selection', !racing && !!issue);
++          start.querySelector('small').textContent = `${action}　2周・約4時間・${speedMult}倍速`;
++          start.setAttribute('aria-label', `${meta.label}、${spoken || '未選択'}、${betYen.toLocaleString()}円、${action}、2周・約4時間・${speedMult}倍速`);
++        };
++        refreshTicket();
++
+         const list = body.querySelector('#horseList');
+         horses.forEach((h, idx) => {
+           const orderPos = picked.indexOf(idx);
+@@ -2609,12 +2630,13 @@
+             else if (picked.includes(idx)) picked = picked.filter(x => x !== idx);
+             else if (picked.length < need) picked.push(idx);
+             else picked = [...picked.slice(1), idx];
+-            render();
+-            const nextRow = body.querySelector('.racer-row[data-racer-index="' + idx + '"]');
+-            if (nextRow) nextRow.focus({ preventScroll: true });
++            render(`#horseList [data-racer-index="${idx}"]`);
+           });
+           list.appendChild(row);
+         });
++        const viewport = body.querySelector('.horse-race-layout');
++        viewport.scrollTop = scrollTop;
++        if (focusTarget) body.querySelector(focusTarget)?.focus({ preventScroll: true });
+ 
+         // Wire HUD controls (Voice toggle, Camera mode, Speed 1x/2x/4x)
+         const vBtn = body.querySelector('#hVoiceBtn');
+@@ -2634,6 +2656,7 @@
+         if (sBtn) sBtn.addEventListener('click', () => {
+           speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : speedMult === 4 ? 8 : 1;
+           sBtn.textContent = `⏩${speedMult}×`;
++          refreshTicket();
+         });
+ 
+         // Wire Yaji buttons & custom yaji input
+@@ -2656,14 +2679,17 @@
+           betType = btn.dataset.htype;
+           const need = BET_META[betType].need;
+           picked = need === 1 ? [0] : need === 2 ? [0, 1] : [0, 1, 2];
+-          render();
++          render(`[data-htype="${betType}"]`);
++        }));
++        body.querySelectorAll('.hBetBtn').forEach(btn => btn.addEventListener('click', () => {
++          betYen = Number(btn.dataset.v);
++          render(`.hBetBtn[data-v="${betYen}"]`);
+         }));
+-        body.querySelectorAll('.hBetBtn').forEach(btn => btn.addEventListener('click', () => { betYen = Number(btn.dataset.v); render(); }));
+         const maxB = body.querySelector('#hBetMaxBtn');
+         if (maxB) maxB.addEventListener('click', () => {
+           const w = core.getSave().walletYen || 0;
+           betYen = Math.max(500, Math.min(100000, Math.floor(w / 500) * 500));
+-          render();
++          render('#hBetMaxBtn');
+         });
+ 
+         if (horse3d && horse3d.destroy) { horse3d.destroy(); horse3d = null; }
+@@ -2678,7 +2704,7 @@
+         drawTrack();
+         idleRafId = requestAnimationFrame(idleLoop);
+ 
+-        body.querySelector('#horseStartBtn').addEventListener('click', () => {
++        start.addEventListener('click', () => {
+           const cur = core.getSave();
+           const need = BET_META[betType].need;
+           if (picked.length < need) { rpg.showToast(`🐴 ${BET_META[betType].label}は${need}頭選んでください！`); return; }
+@@ -2695,6 +2721,8 @@
+           if (ydk) ydk.style.display = 'flex';
+           if (bcd) bcd.style.opacity = '0.62';
+           body.querySelectorAll('#horseBetCard button').forEach(b => { b.disabled = true; });
++          refreshTicket();
++          viewport.scrollTop = 0;
+           runHorseRace(refreshMeta, render);
+         });
+       };
