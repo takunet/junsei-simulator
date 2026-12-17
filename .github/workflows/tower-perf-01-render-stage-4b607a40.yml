@@ -1,0 +1,35 @@
+name: TOWER-PERF-01 isolated medal renderer generation
+on:
+  push:
+    branches: ['codex/tower-perf-01-render-stage-188191e-4b607a40']
+    paths: ['.tower-perf-01-render-4b607a40.patch']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD~2)" = "188191e5ea60472ed2e8a0cabd66ef4d3ace50a8"
+          git apply --check .tower-perf-01-render-4b607a40.patch
+          git apply .tower-perf-01-render-4b607a40.patch
+          git diff --check
+          test "$(git hash-object src/shiogane/same-width/render/onomichi_tower_medal_art.js)" = "d56ca1e402c70d46304f6c4eca36312cfa0d5482"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "4b607a403322f9a5911547107b22cec28ef9a913"
+          echo '8641f8c3a5f1dc49a262e230d9777c55295b35b4ff43f403333e4754548c279d  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/shiogane/same-width/render/onomichi_tower_medal_art.js index.html junsei-simulator.html
+          git commit -m 'build(tower): stage exact medal rendering bundles'
+          git push origin HEAD:refs/heads/codex/tower-perf-01-render-stage-188191e-4b607a40
