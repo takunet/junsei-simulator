@@ -1,0 +1,489 @@
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+index 9ffbfa7..006e89d 100644
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -428,6 +428,39 @@
+   }
+   #pushBtn.rainbow-btn { background: conic-gradient(#ff0055, #ff9900, #ffee00, #00ff88, #00e5ff, #b300ff, #ff0055); color: #fff; }
+   #pushBtn span.small { font-size: 11px; letter-spacing: 0.12em; opacity: 0.95; }
++  .stage-wrap[data-modern-cabinet] #pachiStoryCaption:not([hidden]) {
++    width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
++    clip-path: inset(50%); white-space: nowrap; border: 0;
++  }
++  .stage-wrap[data-modern-cabinet] #pachiJudgePanel {
++    left: 50%; right: auto; bottom: 4px; transform: translateX(-50%);
++  }
++  .stage-wrap[data-modern-cabinet] #pachiJudgeHelp {
++    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
++    overflow: hidden; clip-path: inset(50%); white-space: nowrap;
++  }
++  .stage-wrap[data-modern-cabinet] #pushOverlay {
++    bottom: 4px; flex-direction: row; gap: 8px;
++  }
++  .stage-wrap[data-modern-cabinet] #pushMeterWrap { width: clamp(46px, 12vw, 78px); }
++  .stage-wrap[data-modern-cabinet] #pushBtn,
++  .stage-wrap[data-modern-cabinet] #pushBtn.lever-style {
++    width: 116px; height: 44px; min-height: 44px; border-radius: 11px;
++    border-width: 2px; font-size: 16px; line-height: 1.05;
++  }
++  .stage-wrap[data-modern-cabinet] #pushBtn:active { transform: translateY(2px); }
++  .stage-wrap[data-modern-cabinet] #pushBtn:not(.lever-style):not(.rainbow-btn),
++  .stage-wrap[data-modern-cabinet] #pachiJudgePress {
++    border-color: #b7e7ff;
++    background: linear-gradient(156deg,#c8f4ff 0%,#2a88db 28%,#1e45a6 54%,#09366d 55%,#152962 89%,#1c0c39);
++    box-shadow: inset 0 3px 2px #e8f8ffc9, inset 0 -7px 4px #142044, 0 5px 0 #321329, 0 7px 0 #ee5530;
++    text-shadow: 0 2px 2px #081139;
++  }
++  .stage-wrap[data-modern-cabinet] #pushBtn:not(.lever-style):not(.rainbow-btn):active,
++  .stage-wrap[data-modern-cabinet] #pachiJudgePress:active,
++  .stage-wrap[data-modern-cabinet] #pachiJudgePress[data-latch] {
++    box-shadow: inset 0 4px 7px #071634,0 2px 0 #793326;
++  }
+ 
+   /* ===== 4. BOTTOM CONTROLS (HANDLE + 3X + ¥1K TURBO!) ===== */
+   .control-deck {
+@@ -2291,7 +2324,7 @@
+   // 3. BOARD GEOMETRY & RUNTIME STATE
+   // =========================================================
+   const canvas = document.getElementById('gameCanvas');
+-  const ctx = canvas.getContext('2d');
++  let ctx = canvas.getContext('2d');
+   let viewScale = 1, viewOffsetX = 0, viewOffsetY = 0;
+ 
+   function resizeCanvas() {
+@@ -4455,7 +4488,7 @@
+     if (e.repeat) e.preventDefault();
+   });
+ 
+-  function drawPachiSequence() {
++  function drawPachiSequence(display=LCD) {
+     const age=game.time-pachiSequenceStart;
+     const quiet=pachiShowInQuiet();
+     const phase=pachiSequence && pachiSequence!=='bonus' ? pachiSequence : '';
+@@ -4466,7 +4499,7 @@
+     const accent=judge ? '#e3abff' : battle ? '#f39661' : '#ffd482';
+     const incoming=quiet ? 1 : Math.min(1,age/.23);
+     const flash=!quiet && (judge || battle) ? Math.max(0,1-(game.time-(judge ? judgePressAt : pachiBattlePressAt))/.3) : 0;
+-    const x=LCD.x, y=LCD.y, w=LCD.w, bottom=y+LCD.h-24;
++    const x=display.x, y=display.y, w=display.w, bottom=y+display.h-24;
+     // Place moving artwork behind the existing characters and figures; keep
+     // subtitles, reels, held-ball indicators, and hit readouts unobstructed.
+     ctx.save();
+@@ -4793,6 +4826,97 @@
+     c.restore();
+   }
+ 
++  // Molded crown and gloss blue kick plate. All geometry here is cosmetic and
++  // cached in the backplate: playfield rails and pins remain on their own layer.
++  function drawMoldedCabinet(c) {
++    const palette = ['#512319','#ad3521','#ff7428','#fff4ae','#f75831','#862324'];
++    for (const side of [1, -1]) {
++      c.save();
++      if (side < 0) { c.translate(BW, 0); c.scale(-1, 1); }
++      const plastic = c.createLinearGradient(10, 85, 167, 168);
++      palette.forEach((color, i) => plastic.addColorStop([0,.18,.34,.43,.54,1][i], color));
++      const blue = c.createLinearGradient(20, 589, 137, 696);
++      for (const [at,col] of [[0,'#030d38'],[.23,'#10307e'],[.38,'#248ff7'],[.49,'#83dcff'],[.55,'#205ecb'],[1,'#080b33']]) blue.addColorStop(at,col);
++      const crownPath = () => {
++        c.beginPath(); c.moveTo(8,176); c.lineTo(8,49); c.quadraticCurveTo(9,11,42,10);
++        c.bezierCurveTo(101,1,171,12,222,37);
++        c.quadraticCurveTo(217,56,225,64);
++        c.quadraticCurveTo(183,68,158,54);
++        c.bezierCurveTo(107,78,72,117,49,174);
++        c.quadraticCurveTo(29,197,11,201);
++        c.closePath();
++      };
++      const pinstripe = (color, width) => { c.strokeStyle = color; c.lineWidth = width; c.stroke(); };
++      crownPath(); c.fillStyle = '#210814'; c.fill(); pinstripe('#1a090f',8);
++      crownPath(); c.fillStyle = plastic; c.fill(); pinstripe('#f57c53',1.35);
++      c.beginPath(); c.moveTo(17,166); c.lineTo(16,54); c.quadraticCurveTo(17,21,47,18);
++      c.bezierCurveTo(111,11,179,23,197,33);
++      pinstripe('#fff0beba',2.3);
++      c.beginPath(); c.moveTo(23,173); c.quadraticCurveTo(45,121,75,97); c.quadraticCurveTo(112,62,162,48);
++      pinstripe('#681321',5); pinstripe('#fed86c',1.4);
++      // Side skirt flares around the clear ball lane. The drawing stays behind
++      // the authoritative guide rails, chrome peg heads and the moving ball.
++      const sideShell = c.createLinearGradient(7,0,53,0);
++      for (const [at,col] of [[0,'#270917'],[.19,'#70152a'],[.38,'#ff5232'],[.55,'#ffaf5b'],[.63,'#e93e2a'],[.80,'#9d1831'],[1,'#23101c']]) sideShell.addColorStop(at,col);
++      c.beginPath(); c.moveTo(8,147); c.bezierCurveTo(29,154,35,189,34,221);
++      c.bezierCurveTo(27,325,27,449,44,536);
++      c.bezierCurveTo(54,585,74,623,104,645);
++      c.quadraticCurveTo(50,632,31,600);
++      c.bezierCurveTo(20,577,14,562,8,555); c.closePath();
++      c.fillStyle=sideShell; c.fill(); pinstripe('#300f22',3); pinstripe('#ed633e',1.25);
++      c.beginPath(); c.moveTo(12,193); c.bezierCurveTo(23,216,22,301,20,366);
++      c.bezierCurveTo(19,461,28,551,48,588); pinstripe('#ffb08db8',1.4);
++      // Upper fixed speaker: black recess, mesh and bevel, not a control.
++      c.save(); c.translate(51,55); c.rotate(-.22);
++      drawRoundedRectPath(c,-25,-19,50,38,11);
++      c.fillStyle='#0e1120'; c.fill(); pinstripe('#4d1127',4); pinstripe('#ffc060',1.1);
++      c.save(); c.clip(); c.lineWidth=.9;
++      for (let k=-54;k<57;k+=4) {
++        c.beginPath(); c.moveTo(k,-23); c.lineTo(k+30,23); pinstripe('#77849375',.9);
++        c.beginPath(); c.moveTo(k,23); c.lineTo(k+30,-23); pinstripe('#373e50',.8);
++      }
++      c.restore(); c.restore();
++      // Blue removable shell wraps around the lower cover, below the side rail.
++      c.beginPath(); c.moveTo(8,567); c.quadraticCurveTo(20,578,32,608);
++      c.bezierCurveTo(50,651,120,668,156,686); c.quadraticCurveTo(197,704,224,701);
++      c.lineTo(224,708); c.lineTo(27,708); c.quadraticCurveTo(9,705,8,686); c.closePath();
++      c.fillStyle=blue; c.fill(); pinstripe('#090e25',3.5); pinstripe('#3178e3',1.1);
++      c.beginPath(); c.moveTo(13,584); c.bezierCurveTo(30,653,98,667,163,694); pinstripe('#a9e8ffb0',1.55);
++      c.restore();
++    }
++    c.save();
++    c.beginPath(); c.moveTo(198,18); c.lineTo(225,25); c.lineTo(252,18);
++    c.quadraticCurveTo(246,48,225,60); c.quadraticCurveTo(204,48,198,18); c.closePath();
++    const crest = c.createLinearGradient(0,18,0,58);
++    for (const [at,col] of [[0,'#6c1c17'],[.21,'#e66e29'],[.32,'#fff5b1'],[.66,'#d38c35'],[1,'#64200f']]) crest.addColorStop(at,col);
++    c.fillStyle=crest; c.fill(); c.strokeStyle='#722018'; c.lineWidth=2; c.stroke();
++    c.beginPath(); c.moveTo(225,29); c.lineTo(237,38); c.lineTo(225,51); c.lineTo(213,38); c.closePath();
++    c.fillStyle='#ffce5b'; c.fill(); c.strokeStyle='#fff6b9'; c.lineWidth=.9; c.stroke();
++    c.restore();
++  }
++
++  // Idle appearance of the real event button, not an additional hit target.
++  // The actual pressable control remains the existing DOM button.
++  let cabinetPushPlate;
++  function getCabinetPushMount() {
++    if (cabinetPushPlate) return cabinetPushPlate;
++    cabinetPushPlate=document.createElement('canvas');
++    cabinetPushPlate.width=168; cabinetPushPlate.height=120;
++    const c=cabinetPushPlate.getContext('2d');
++    c.scale(2,2); c.translate(42,26);
++    const collar=rolledMetal(c,0,-24,0,30,true);
++    c.beginPath(); c.ellipse(0,6,38,22,0,0,Math.PI*2);
++    c.fillStyle='#050818'; c.fill(); c.lineWidth=3; c.strokeStyle=collar; c.stroke();
++    const cap=c.createLinearGradient(-19,-20,10,22);
++    for (const [at,col] of [[0,'#93e0ff'],[.25,'#2560bd'],[.54,'#132e70'],[.59,'#1b4390'],[1,'#060d2d']]) cap.addColorStop(at,col);
++    c.beginPath(); c.moveTo(-19,-20); c.lineTo(19,-20); c.lineTo(30,-8);
++    c.lineTo(25,10); c.lineTo(13,18); c.lineTo(-13,18); c.lineTo(-25,10); c.lineTo(-30,-8); c.closePath();
++    c.fillStyle=cap; c.fill(); c.lineWidth=1.4; c.strokeStyle='#79b6ff'; c.stroke();
++    c.fillStyle='#d9eeff'; c.font='900 10px sans-serif'; c.textAlign='center';
++    c.fillText('PUSH',0,1); c.fillStyle='#adc4e4'; c.font='800 8px sans-serif'; c.fillText('待機',0,12);
++    return cabinetPushPlate;
++  }
++
+   // Build the engraved backplate and steel rails once, in board coordinates.
+   // Keep cosmetic drawing deterministic: no new random calls in the draw loop.
+   let cabinetTrim = null, trimStyle = -1;
+@@ -4891,9 +5015,11 @@
+       c.fillStyle = '#02040c'; c.fill(); stroke(rolledMetal(c, 0, 663, 0, 679), 2.6);
+       c.fillStyle = '#aab7c7'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText('OUT', x, 674);
+     }
++    if (style === 2) drawMoldedCabinet(c);
+     // Recessed display housing casts a fixed shadow on the lacquer.
+     c.shadowColor = '#03030cdb'; c.shadowBlur = 18; c.shadowOffsetX = 7; c.shadowOffsetY = 17;
+-    drawRoundedRectPath(c, 106, 171, 238, 168, 19);
++    if (style === 2) drawRoundedRectPath(c, 85, 164, 280, 196, 22);
++    else drawRoundedRectPath(c, 106, 171, 238, 168, 19);
+     c.fillStyle = '#101016'; c.fill(); c.shadowColor = 'transparent';
+     stroke(rolledMetal(c, 0, 308, 0, 343), 3);
+     c.restore();
+@@ -5076,6 +5202,210 @@
+     ctx.restore();
+   }
+ 
++  // The physics board and the cabinet presentation have separate coordinate
++  // systems. Project the complete lane surface with one monotone mapping, then
++  // project each ball centre with the same mapping and keep the balls round.
++  const panoramaLCD=Object.freeze({x:48,y:75,w:354,h:523,r:17});
++  const panoramaGlass=Object.freeze({x:19,y:59,w:412,h:631});
++  const laneSourceX=[0,LCD.x,LCD.x+LCD.w,BW], laneSourceY=[0,LCD.y,LCD.y+LCD.h,BH];
++  const laneTargetX=[0,panoramaLCD.x,panoramaLCD.x+panoramaLCD.w,BW];
++  const laneTargetY=[0,panoramaLCD.y,panoramaLCD.y+panoramaLCD.h,BH];
++  let panoramaLanes=null, panoramaLaneCanvas=null;
++  const panoramaTrail={x:0,y:0};
++  const panoramaBall={x:0,y:0,r:0,trail:[]};
++  function projectLane(n,source,target) {
++    const i=n<source[1]?0:n<source[2]?1:2;
++    const fraction=(n-source[i])/(source[i+1]-source[i]);
++    return target[i]+fraction*(target[i+1]-target[i]);
++  }
++
++  function projectedContactRadius(x,y,r) {
++    const rx=(projectLane(x+r,laneSourceX,laneTargetX)-projectLane(x-r,laneSourceX,laneTargetX))*.5;
++    const ry=(projectLane(y+r,laneSourceY,laneTargetY)-projectLane(y-r,laneSourceY,laneTargetY))*.5;
++    return Math.min(r,rx,ry);
++  }
++
++  function paintPanorama(t,style,mild,stage) {
++    if (!panoramaLanes) {
++      panoramaLaneCanvas=document.createElement('canvas');
++      panoramaLaneCanvas.width=BW; panoramaLaneCanvas.height=BH;
++      panoramaLanes=panoramaLaneCanvas.getContext('2d');
++    }
++    const output=ctx;
++    panoramaLanes.setTransform(1,0,0,1,0,0);
++    panoramaLanes.clearRect(0,0,BW,BH);
++    try {
++      ctx=panoramaLanes;
++      drawBoardContent(t,style,mild,stage,true);
++    } finally {
++      ctx=output;
++    }
++    for (let ix=0;ix<3;ix++) for (let iy=0;iy<3;iy++) {
++      ctx.drawImage(panoramaLaneCanvas,laneSourceX[ix],laneSourceY[iy],laneSourceX[ix+1]-laneSourceX[ix],laneSourceY[iy+1]-laneSourceY[iy],
++        laneTargetX[ix],laneTargetY[iy],laneTargetX[ix+1]-laneTargetX[ix],laneTargetY[iy+1]-laneTargetY[iy]);
++    }
++    drawPanoramaLCD(t,stage);
++    for (const peg of pegs) drawBoardPeg(peg,mild,projectLane(peg.x,laneSourceX,laneTargetX),projectLane(peg.y,laneSourceY,laneTargetY),projectedContactRadius(peg.x,peg.y,peg.r));
++    const rightWingX=projectLane(DENCHU.x,laneSourceX,laneTargetX), rightWingY=projectLane(DENCHU.y-10,laneSourceY,laneTargetY);
++    ctx.save();ctx.translate(rightWingX,rightWingY);ctx.scale(.76,.76);
++    drawFeathers(0,0,game.denchuOpen,27,game.denchuOpen>.35);
++    ctx.restore();
++    if (!game.pushActive && judgePanel.hidden) ctx.drawImage(getCabinetPushMount(),188,666,74,38);
++    const crestY=game.vwingDropY;
++    ctx.save(); ctx.translate(0,projectLane(crestY,laneSourceY,laneTargetY)-crestY);
++    renderVWingGimmick(t,style,mild);
++    ctx.restore();
++    for (const b of balls) {
++      const p=panoramaBall;
++      p.x=projectLane(b.x,laneSourceX,laneTargetX);p.y=projectLane(b.y,laneSourceY,laneTargetY);
++      p.r=projectedContactRadius(b.x,b.y,b.r);
++      const last=b.trail[b.trail.length-1];
++      if (last&&!mild) {
++        panoramaTrail.x=projectLane(last.x,laneSourceX,laneTargetX);
++        panoramaTrail.y=projectLane(last.y,laneSourceY,laneTargetY);
++        p.trail[0]=panoramaTrail;
++      } else p.trail.length=0;
++      drawChromeBall(p,style,mild);
++    }
++  }
++
++  // These values animate presentation only; the same three live digits feed
++  // the wide and compact compositions. No value is held back or anticipated.
++  let panoramaTuck=false, panoramaTuckAt=-1, panoramaTuckFrom=0;
++  function panoramaDigitLayout(selected,t,quiet) {
++    const ease=x=>x*x*(3-2*x);
++    const age=Math.max(0,Math.min(1,(t-panoramaTuckAt)/.24));
++    if (selected!==panoramaTuck) {
++      panoramaTuckFrom=panoramaTuckFrom+((panoramaTuck?1:0)-panoramaTuckFrom)*ease(age);
++      panoramaTuck=selected;panoramaTuckAt=t;
++      return quiet?(selected?1:0):panoramaTuckFrom;
++    }
++    return quiet?(selected?1:0):panoramaTuckFrom+((panoramaTuck?1:0)-panoramaTuckFrom)*ease(age);
++  }
++  function drawPanoramaDigits(display,movie,reelY,blend) {
++    const {x,w}=display, cx=x+w/2, scale=1-(.61*blend);
++    const one=Math.min(92,(w-48)/3);
++    const span=3*one+18;
++    const right=(x+w-14-span*.39/2);
++    const center=cx+(right-cx)*blend;
++    const y=reelY+(movie.y+movie.h-42-reelY)*blend;
++    ctx.save();ctx.translate(center,y);ctx.scale(scale,scale);
++    ctx.fillStyle='#0a1426eb';ctx.strokeStyle=blend>.55?'#cde9ff':'#375674';ctx.lineWidth=1.6/scale;
++    drawRoundedRectPath(ctx,-span/2-6,blend>.55?-27:0,span+12,blend>.55?104:76,12);
++    ctx.fill();ctx.stroke();
++    if(blend>.55){
++      ctx.fillStyle='#f1f7ff';ctx.font='900 34px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
++      ctx.fillText('抽 選',0,-10,span-14);
++    }
++    for(let i=0;i<3;i++){
++      const rx=(i-1)*(one+9)-one/2;
++      ctx.fillStyle='#0b1425';ctx.strokeStyle='#6f90ac';ctx.lineWidth=1.6;
++      drawRoundedRectPath(ctx,rx,0,one,74,9);ctx.fill();ctx.stroke();drawReel(i,rx,0,one,74);
++    }
++    ctx.restore();
++  }
++
++  function drawPanoramaLCD(t,stage) {
++    const {x,y,w,h,r}=panoramaLCD, cx=x+w*.5, bottom=y+h;
++    const frame=pachiShowFrame;
++    const battle=(game.reelState==='reach'||game.reelState==='push')&&game.gsRival;
++    const bonus=game.reelState==='bonus_rounds', judge=pachiSequence==='judge';
++    const quiet=pachiShowInQuiet();
++    const tuck=Boolean(frame||battle||pachiSequence||pachiVisualTail||game.shutterClose>.1)&&!bonus;
++    const blend=panoramaDigitLayout(tuck,t,quiet);
++    // Keep the two film layouts at fixed sizes so shot changes do not create
++    // a continuum of raster-cache dimensions. Only the digits slide/scale.
++    const movie={x:x+9,y:y+54,w:w-18,h:h-214+(tuck?66:0)};
++    const subtitleY=movie.y+movie.h+6, reelY=bottom-114;
++    const bezel=ctx.createLinearGradient(x,y,x+w,bottom);
++    for (const [at,col] of [[0,'#fff4b1'],[.22,'#ad411f'],[.47,'#ff8636'],[.68,'#63301c'],[1,'#d7edff']]) bezel.addColorStop(at,col);
++    ctx.save();
++    drawRoundedRectPath(ctx,x,y,w,h,r);
++    ctx.fillStyle='#101826'; ctx.fill(); ctx.clip();
++    const dark=ctx.createLinearGradient(x,y,x,bottom);
++    dark.addColorStop(0,'#111f3a'); dark.addColorStop(.78,'#071224'); dark.addColorStop(1,'#0b293f');
++    ctx.fillStyle=dark; ctx.fillRect(x,y,w,h);
++    drawPachiSequence(panoramaLCD);
++    ctx.save(); drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,movie.h,12); ctx.clip();
++    if (frame || pachiVisualTail) {
++      const tail=!frame&&pachiVisualTail, source=frame||tail.frame;
++      ctx.translate(movie.x,movie.y);
++      if (tail) ctx.globalAlpha=1-shotEase(12,230,tail.age);
++      paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h);
++    } else {
++      // A composed 2D attract frame. Tier does not predict an unresolved hit.
++      const idle={actor:'akari',opponent:battle?'kurogane':null,screenRight:battle?'kurogane':null,
++        tier:battle?'red':'normal',beat:'intro',elapsed:quiet?0:t*380,beatElapsed:quiet?0:t*380%600,
++        progress:quiet?0:.54,story:battle?'rival':'freight',motion:quiet?'still':'drift',quiet};
++      ctx.translate(movie.x,movie.y);
++      paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
++    }
++    ctx.restore();
++    ctx.strokeStyle=judge?'#caa0ff':'#9ccdf0';ctx.lineWidth=1.6;
++    drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,movie.h,12);ctx.stroke();
++
++    const label=bonus ? 'ROUND '+game.bonusRoundNow+' / '+game.bonusRoundsTotal+' 消化中' :
++      game.inRush ? (judge?'最終ジャッジ':game.inLT?'極源炎舞LT':'超源RUSH')+'　残'+game.rushSpinsLeft+'回｜'+game.rushStreak+'連' :
++      battle&&game.gsScenario ? game.gsScenario.act+'・'+(game.reelState==='push'?'決めの一撃':game.reelTimer/Math.max(.001,game.reelDuration)<.29?'構え':'攻防')+'　'+game.gsScenario.title :
++      stage.name+'　｜　'+saveData.currentSpinCount+'回転';
++    ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=judge?'#f1d8ff':'#ebf5ff';
++    ctx.font='900 24px sans-serif';ctx.fillText(label,cx,y+(game.inRush?22:27),w-28);
++    if (game.inRush) {
++      ctx.fillStyle='#ffdf9d';ctx.font='750 17px sans-serif';
++      ctx.fillText(judge?'右打ち｜押さなくても進みます':'右打ちで消化',cx,y+43,w-25);
++    }
++    if (game.countdownTimer>0) {
++      ctx.fillStyle='#88142eea';drawRoundedRectPath(ctx,x+w-103,movie.y+9,91,31,7);ctx.fill();
++      ctx.fillStyle='#fff';ctx.font='900 21px monospace';ctx.fillText('00:0'+Math.ceil(game.countdownTimer),x+w-57,movie.y+24);
++    }
++
++    const words=frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:'');
++    ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();
++    if (words) {
++      ctx.fillStyle='#ffffff';ctx.font='800 21px sans-serif';
++      const chars=Array.from(words), cap=w-35;
++      const midpoint=Math.ceil(chars.length/2);
++      const punctuation=chars.findIndex((ch,i)=>i>=Math.max(3,midpoint-4)&&i<midpoint+4&&/[、。！!？?]/.test(ch));
++      const split=punctuation>=0?punctuation+1:midpoint;
++      const lines=ctx.measureText(words).width<=cap?[words]:[chars.slice(0,split).join(''),chars.slice(split).join('')];
++      for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],cx,subtitleY+(lines.length===1?21:11+i*22),cap);
++    } else {
++      ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
++      ctx.fillText(game.inRush?'右打ちで消化':'雷光｜遊技中',cx,subtitleY+20,w-35);
++    }
++
++    if (bonus) {
++      ctx.fillStyle='#fbd685';ctx.font='900 34px sans-serif';
++      ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+'発',cx,reelY+34,w-26);
++      ctx.fillStyle='#d5edff';ctx.font='800 19px sans-serif';
++      ctx.fillText('目標 '+game.bonusTargetBalls.toLocaleString()+'発',cx,reelY+65,w-25);
++    } else drawPanoramaDigits(panoramaLCD,movie,reelY,blend);
++    ctx.fillStyle='#070e1e';ctx.fillRect(x,bottom-32,w,32);
++    ctx.fillStyle='#e6f2ff';ctx.font='900 17px sans-serif';
++    ctx.fillText(game.horyu.length+'/'+STOCK_LIMIT,x+35,bottom-16);
++    const orbCols={white:'#e2e8f0',blue:'#00b4ff',green:'#39ff14',red:'#ff1e42',gold:'#ffd24c',rainbow:quiet?'#ffe59c':`hsl(${(t*360)%360},100%,65%)`};
++    for(let i=0;i<STOCK_LIMIT;i++){
++      const held=game.horyu[i];
++      ctx.beginPath();ctx.arc(x+71+i*((w-90)/STOCK_LIMIT),bottom-16,8,0,Math.PI*2);
++      ctx.fillStyle=held?(orbCols[held.color]||'#fff'):'#172539';
++      ctx.strokeStyle=held?.sakibare?'#ff254f':held?'#f6faff':'#3e5973';
++      ctx.lineWidth=held?.sakibare?2.6:1.4;ctx.fill();ctx.stroke();
++    }
++    if (game.shutterClose>.01) {
++      const sw=(w*.5+2)*game.shutterClose;
++      for (const side of [-1,1]) {
++        const dx=side===-1?x:x+w-sw;
++        const shutter=ctx.createLinearGradient(dx,y,dx+sw,bottom);
++        shutter.addColorStop(0,'#1b2438');shutter.addColorStop(.5,'#455875');shutter.addColorStop(1,'#121728');
++        ctx.fillStyle=shutter;ctx.fillRect(dx,y,sw,h);
++        ctx.fillStyle='#e0b965';ctx.fillRect(side===-1?dx+sw-3:dx,y,3,h);
++      }
++    }
++    ctx.restore();
++    drawRoundedRectPath(ctx,x+.9,y+.9,w-1.8,h-1.8,r);
++    ctx.strokeStyle=bezel;ctx.lineWidth=3.3;ctx.stroke();
++  }
++
+   function renderBoard() {
+     const wrap = document.getElementById('stageWrap');
+     const rect = wrap.getBoundingClientRect();
+@@ -5094,7 +5424,14 @@
+     ctx.translate(-BW * 0.5, -BH * 0.5);
+ 
+     const t = game.time, style = cabinetStyle();
++    if (wrap.hasAttribute('data-modern-cabinet') !== (style === 2)) wrap.toggleAttribute('data-modern-cabinet', style === 2);
+     const stage = STAGES[game.stageIdx];
++    if (style === 2) paintPanorama(t,style,mild,stage);
++    else drawBoardContent(t,style,mild,stage,false);
++    ctx.restore();
++  }
++
++  function drawBoardContent(t,style,mild,stage,compact) {
+     const isHot = game.inRush || game.zone === 'hyper' || game.zone === 'god' || game.reelState === 'bonus_rounds';
+ 
+     const bgGrad = ctx.createRadialGradient(BW * 0.5, 250, 24, BW * 0.5, 340, 440);
+@@ -5171,7 +5508,14 @@
+     ctx.fillStyle = rolledMetal(ctx, 0, -2, 0, 3, true); ctx.fillRect(-24,-2,24,5);
+     metalPiece(0,0,4,'peg'); ctx.restore();
+ 
+-    renderCenterLCD(t, stage);
++    if (!compact) renderCenterLCD(t, stage);
++    else {
++      for (const edge of LCD_ROOF) {
++        ctx.beginPath(); ctx.moveTo(edge.x1,edge.y1); ctx.lineTo(edge.x2,edge.y2);
++        ctx.strokeStyle='#11182b';ctx.lineWidth=6;ctx.stroke();
++        ctx.strokeStyle='#a4bfdb';ctx.lineWidth=2;ctx.stroke();
++      }
++    }
+     const spinning = game.reelState === 'spinning';
+     const raised = ['reach', 'push', 'gijiren'].includes(game.reelState);
+     const beat = Math.min(1, game.reelTimer / Math.max(.01, game.reelDuration));
+@@ -5181,18 +5525,12 @@
+       if (!cabinetStyle()) drawFeathers(x, 369, drive, 32, raised || (spinning && beat >= stop));
+       else drawRotor(x, 355, drive, mild ? 0 : t);
+     }
+-    drawFeathers(DENCHU.x, DENCHU.y - 10, game.denchuOpen, 24, game.denchuOpen > .35);
++    if (!compact) drawFeathers(DENCHU.x,DENCHU.y-10,game.denchuOpen,24,game.denchuOpen>.35);
+     drawFeathers(ATTACKER.x, ATTACKER.y - 12, game.attackerOpen, 30, game.attackerOpen > .35);
+ 
+     for (const p of pegs) {
+-      if (p.glow > 0) p.glow = Math.max(0, p.glow - 0.08);
+-      metalPiece(p.x, p.y, p.r, p.kind === '命釘' ? 'start' : 'peg');
+-      if (!mild && p.glow > 0.05) {
+-        // Existing impact envelope: the head glints, then the light fades.
+-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 1, -3.4, -.15);
+-        ctx.strokeStyle = `rgba(255, 243, 190, ${p.glow})`; ctx.lineWidth = 2.2; ctx.stroke();
+-        ctx.fillStyle = `rgba(255, 235, 166, ${p.glow * .32})`; ctx.fill();
+-      }
++      if (p.glow>0) p.glow=Math.max(0,p.glow-.08);
++      if (!compact) drawBoardPeg(p,mild);
+     }
+ 
+     for (const pw of pinwheels) drawWindmill(pw);
+@@ -5251,9 +5589,11 @@
+     drawLauncher(mild);
+     // The mechanism lives behind the foremost playfield layer. Even as the
+     // wings span the LCD, a steel ball is never mistaken for part of a crest.
+-    renderVWingGimmick(t, style, mild);
+-    for (const b of balls) drawChromeBall(b, style, mild);
+-    drawCoverGlass();
++    if (!compact) {
++      renderVWingGimmick(t, style, mild);
++      for (const b of balls) drawChromeBall(b, style, mild);
++      drawCoverGlass();
++    }
+ 
+     for (const sw of shockwaves) {
+       ctx.save(); ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+@@ -5277,7 +5617,15 @@
+       ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); ctx.restore();
+     }
+ 
+-    ctx.restore();
++  }
++
++  function drawBoardPeg(p,mild,x=p.x,y=p.y,r=p.r) {
++    metalPiece(x,y,r,p.kind==='命釘'?'start':'peg');
++    if (!mild && p.glow>.05) {
++      ctx.beginPath();ctx.arc(x,y,r+1,-3.4,-.15);
++      ctx.strokeStyle=`rgba(255,243,190,${p.glow})`;ctx.lineWidth=2.2;ctx.stroke();
++      ctx.fillStyle=`rgba(255,235,166,${p.glow*.32})`;ctx.fill();
++    }
+   }
+ 
+   function renderVWingGimmick(t, style, mild) {
+@@ -5660,8 +6008,8 @@
+     return pachiFilmFrames[index];
+   }
+ 
+-  function paintPachiFilm(c, a, motion) {
+-    const w=pachiStoryW,h=pachiStoryH,shade=pachiStoryTone[a.tier] || pachiStoryTone.normal;
++  function paintPachiFilm(c, a, motion, w=pachiStoryW, h=pachiStoryH) {
++    const shade=pachiStoryTone[a.tier] || pachiStoryTone.normal;
+     c.fillStyle='#071426'; c.fillRect(0,0,w,h);
+     c.save();
+     c.translate(w*.5+motion.x,h*.5+motion.y);

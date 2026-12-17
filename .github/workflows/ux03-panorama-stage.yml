@@ -1,0 +1,34 @@
+name: Build isolated panoramic LCD candidate
+on:
+  push:
+    branches: ['codex/ux03-panorama-stage-6c10b60e-eb2216f2']
+    paths: ['.github/workflows/ux03-panorama-stage.yml', '.ux03-panorama-source.patch']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Assemble only the pinned candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = '6c10b60e39f0a94d53e859b4b8f3b8265c1661d8'
+          test "$(git rev-parse HEAD^{tree})" != '88e77d8e793b8766e83fe89928cd1fc102c4d8d5'
+          git apply --check .ux03-panorama-source.patch
+          git apply .ux03-panorama-source.patch
+          test "$(git hash-object src/pachinko_base.html)" = 'a0c95e5654bed26c3dd7f29a4760f7c769603d9c'
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = 'eb2216f27fdea724883f383e7880354911a6877c'
+          echo '1bdc5188a8616cfdb862fd7197383cf86d76e507b7c66731024a2dee0e793ad8  index.html' | sha256sum -c -
+          git add -- src/pachinko_base.html index.html junsei-simulator.html
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Stage exact panoramic cabinet artifacts'
+          git push origin 'HEAD:refs/heads/codex/ux03-panorama-stage-6c10b60e-eb2216f2'
