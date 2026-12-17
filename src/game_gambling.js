@@ -2499,11 +2499,15 @@
         }
       };
 
-      const render = () => {
+      const render = (focusTarget) => {
+        const scrollTop = body.querySelector('.horse-race-layout')?.scrollTop || 0;
         const meta = BET_META[betType];
         const estMult = picked.length === meta.need ? calcHorseOdds(betType, picked) : 0;
         const estPayout = estMult ? Math.round(betYen * estMult) : 0;
         const sep = meta.ordered ? ' → ' : ' - ';
+        const numbers = picked.map(x => `${x + 1}番`);
+        const choice = numbers.join(sep) || '未選択';
+        const spoken = meta.ordered ? numbers.map((n, i) => `${i + 1}着${n}`).join('、') : numbers.join('と');
         const voiceOn = !core.sfx.announcer || core.sfx.announcer.isEnabled();
         const camLbl = camMode === 'auto' ? '🎥TV' : camMode === 'closeup' ? '🎥接写' : '🎥俯瞰';
 
@@ -2564,7 +2568,7 @@
                   `).join('')}
                 </div>
                 <div class="race-ticket-summary" role="status" aria-live="polite" aria-atomic="true" style="display:flex;justify-content:space-between;align-items:center;background:rgba(0,0,0,0.42);border:1px solid rgba(250,204,21,0.35);border-radius:8px;padding:5px 8px;font-size:10.5px;font-weight:900;">
-                  <span style="color:#86efac;">買い目: <strong>${picked.length ? picked.map(x => `${x + 1}番`).join(sep) : '未選択'}</strong></span>
+                  <span style="color:#86efac;">買い目: <strong>${choice}</strong></span>
                   <span style="color:#fde047;">${estMult ? `${estMult.toFixed(1)}倍 → 的中¥${estPayout.toLocaleString()}!!` : `${meta.need}頭選択`}</span>
                 </div>
                 <div id="horseList" role="group" aria-label="出走馬を選択" style="display:flex;flex-direction:column;gap:4px;"></div>
@@ -2572,11 +2576,28 @@
                   ${[500, 1000, 3000, 10000].map(v => `<button type="button" class="mg-btn ${betYen === v ? 'cyan' : 'dark'} hBetBtn" data-v="${v}" aria-pressed="${betYen === v}" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>${v >= 1000 ? `¥${v / 1000}k` : `¥${v}`}</button>`).join('')}
                   <button type="button" class="mg-btn red" id="hBetMaxBtn" aria-label="所持金から購入金額を最大にする" style="padding:6px 2px;font-size:10px;" ${racing ? 'disabled' : ''}>MAX</button>
                 </div>
-                <button type="button" class="mg-btn green" id="horseStartBtn" style="padding:10px;" ${racing ? 'disabled' : ''}>🔥 ${meta.label} 購入＆2周レース発走!! (-¥${betYen.toLocaleString()})<br><small style="opacity:0.88;">⏰約4時間 / 現在${speedMult}×（右上の⏩で1〜8×切替）</small></button>
               </div>
             </div>
           </div>
+          <div class="pc-split-layout horse-ticket-dock">
+            <button type="button" class="mg-btn green" id="horseStartBtn">
+              <strong><span>${meta.label}</span><span>${choice}</span><span>¥${betYen.toLocaleString()}</span></strong>
+              <small></small>
+            </button>
+          </div>
         `;
+
+        const start = body.querySelector('#horseStartBtn');
+        const refreshTicket = () => {
+          const missing = meta.need - picked.length;
+          const issue = missing ? `あと${missing}頭必要` : core.getSave().walletYen < betYen ? '所持金不足' : '';
+          const action = racing ? '購入済み' : issue || '購入して発走';
+          start.disabled = racing;
+          start.classList.toggle('needs-selection', !racing && !!issue);
+          start.querySelector('small').textContent = `${action}　2周・約4時間・${speedMult}倍速`;
+          start.setAttribute('aria-label', `${meta.label}、${spoken || '未選択'}、${betYen.toLocaleString()}円、${action}、2周・約4時間・${speedMult}倍速`);
+        };
+        refreshTicket();
 
         const list = body.querySelector('#horseList');
         horses.forEach((h, idx) => {
@@ -2609,12 +2630,13 @@
             else if (picked.includes(idx)) picked = picked.filter(x => x !== idx);
             else if (picked.length < need) picked.push(idx);
             else picked = [...picked.slice(1), idx];
-            render();
-            const nextRow = body.querySelector('.racer-row[data-racer-index="' + idx + '"]');
-            if (nextRow) nextRow.focus({ preventScroll: true });
+            render(`#horseList [data-racer-index="${idx}"]`);
           });
           list.appendChild(row);
         });
+        const viewport = body.querySelector('.horse-race-layout');
+        viewport.scrollTop = scrollTop;
+        if (focusTarget) body.querySelector(focusTarget)?.focus({ preventScroll: true });
 
         // Wire HUD controls (Voice toggle, Camera mode, Speed 1x/2x/4x)
         const vBtn = body.querySelector('#hVoiceBtn');
@@ -2634,6 +2656,7 @@
         if (sBtn) sBtn.addEventListener('click', () => {
           speedMult = speedMult === 1 ? 2 : speedMult === 2 ? 4 : speedMult === 4 ? 8 : 1;
           sBtn.textContent = `⏩${speedMult}×`;
+          refreshTicket();
         });
 
         // Wire Yaji buttons & custom yaji input
@@ -2656,14 +2679,17 @@
           betType = btn.dataset.htype;
           const need = BET_META[betType].need;
           picked = need === 1 ? [0] : need === 2 ? [0, 1] : [0, 1, 2];
-          render();
+          render(`[data-htype="${betType}"]`);
         }));
-        body.querySelectorAll('.hBetBtn').forEach(btn => btn.addEventListener('click', () => { betYen = Number(btn.dataset.v); render(); }));
+        body.querySelectorAll('.hBetBtn').forEach(btn => btn.addEventListener('click', () => {
+          betYen = Number(btn.dataset.v);
+          render(`.hBetBtn[data-v="${betYen}"]`);
+        }));
         const maxB = body.querySelector('#hBetMaxBtn');
         if (maxB) maxB.addEventListener('click', () => {
           const w = core.getSave().walletYen || 0;
           betYen = Math.max(500, Math.min(100000, Math.floor(w / 500) * 500));
-          render();
+          render('#hBetMaxBtn');
         });
 
         if (horse3d && horse3d.destroy) { horse3d.destroy(); horse3d = null; }
@@ -2678,7 +2704,7 @@
         drawTrack();
         idleRafId = requestAnimationFrame(idleLoop);
 
-        body.querySelector('#horseStartBtn').addEventListener('click', () => {
+        start.addEventListener('click', () => {
           const cur = core.getSave();
           const need = BET_META[betType].need;
           if (picked.length < need) { rpg.showToast(`🐴 ${BET_META[betType].label}は${need}頭選んでください！`); return; }
@@ -2695,6 +2721,8 @@
           if (ydk) ydk.style.display = 'flex';
           if (bcd) bcd.style.opacity = '0.62';
           body.querySelectorAll('#horseBetCard button').forEach(b => { b.disabled = true; });
+          refreshTicket();
+          viewport.scrollTop = 0;
           runHorseRace(refreshMeta, render);
         });
       };

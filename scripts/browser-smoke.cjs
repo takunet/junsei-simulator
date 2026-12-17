@@ -291,6 +291,16 @@ const server = http.createServer((req, res) => {
       window.__JUN_CORE.persist(true);
     }, originalSlotSave);
 
+    // Direct slot tests can leave the opening scene above the next facility.
+    // Complete its normal action before exercising actual pointer input in WINS.
+    const raceWakeup = page.locator('#rpgEventModal.open #wakeUpStartBtn');
+    if (await raceWakeup.count()) {
+      await raceWakeup.click();
+      await page.locator('#rpgEventModal.open').waitFor({ state: 'detached' });
+      await page.locator('#subViewBackBtn').click();
+      await page.locator('#rpgSubView.open').waitFor({ state: 'detached' });
+    }
+    assert.equal(await page.locator('#rpgEventModal.open').count(), 0, 'the WINS controls should be unobstructed');
     const originalRaceSave = await page.evaluate(() => JSON.stringify(window.__JUN_CORE.getSave()));
     await page.setViewportSize({ width: 360, height: 740 });
     await page.evaluate(() => window.__JUN_GAMBLE.openHorse());
@@ -306,7 +316,7 @@ const server = http.createServer((req, res) => {
         betTabs: card.querySelectorAll('.race-bet-tab').length,
         stakeCount: card.querySelectorAll('.race-stake-options button').length,
         cardWidth: card.clientWidth, cardScrollWidth: card.scrollWidth,
-        targets: Array.from(card.querySelectorAll('.race-bet-tab, .race-stake-options button, #horseStartBtn')).map(el => {
+        targets: Array.from(body.querySelectorAll('#horseBetCard .race-bet-tab, #horseBetCard .race-stake-options button, #horseStartBtn')).map(el => {
           const r = el.getBoundingClientRect(); return { width: r.width, height: r.height };
         })
       };
@@ -317,7 +327,10 @@ const server = http.createServer((req, res) => {
     assert.equal(horse360.stakeCount, 5, 'horse screen should retain four stakes and MAX');
     assert.ok(horse360.bodyScrollWidth <= horse360.bodyWidth + 2, 'horse screen should fit at 360px');
     assert.ok(horse360.cardScrollWidth <= horse360.cardWidth + 2, 'horse bet card should fit at 360px');
+    assert.equal(horse360.targets.length, 12, 'all ticket, stake and start controls should be measured');
     assert.ok(horse360.targets.every(t => t.width >= 44 && t.height >= 44), 'horse bet and start controls should be touch friendly');
+    const ticket = page.locator('#horseStartBtn');
+    assert.match(await ticket.textContent(), /単勝1番¥1,000/, 'the default ticket must be visible before buying');
     await page.locator('#horseList .racer-row[data-racer-index="1"]').focus();
     await page.keyboard.press('Enter');
     await page.waitForTimeout(120);
@@ -347,6 +360,21 @@ const server = http.createServer((req, res) => {
     assert.ok(horse320.bodyScrollWidth <= horse320.bodyWidth + 2, 'horse screen should fit at 320px');
     assert.ok(horse320.cardScrollWidth <= horse320.cardWidth + 2, 'horse betting controls should fit at 320px');
     assert.ok(horse320.tabs.every(t => t.width >= 44 && t.height >= 44), 'horse ticket tabs should remain tappable at 320px');
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.locator('[data-htype="trifecta"]').click();
+    await page.locator('#horseList [data-racer-index="1"]').click();
+    assert.match(await ticket.textContent(), /あと1頭必要/, 'incomplete tickets should indicate the missing pick');
+    await page.locator('#horseList [data-racer-index="5"]').click();
+    await page.locator('.hBetBtn[data-v="3000"]').click();
+    assert.match(await ticket.textContent(), /3連単1番 → 3番 → 6番¥3,000/, 'the ticket must show picks in finish order and the stake');
+    assert.match(await ticket.getAttribute('aria-label'), /3連単、1着1番、2着3番、3着6番、3,000円/);
+    assert.ok(await ticket.evaluate(btn => {
+      const view = document.querySelector('.horse-race-layout').getBoundingClientRect();
+      const r = btn.getBoundingClientRect();
+      return view.bottom <= r.top && r.bottom <= innerHeight && btn.scrollWidth <= btn.clientWidth + 2;
+    }), 'the ticket must fit below the runners without covering them at 320×568');
+    assert.equal(await page.evaluate(() => window.__JUN_CORE.getSave().walletYen), JSON.parse(originalRaceSave).walletYen,
+      'editing a ticket must not spend cash');
     await page.evaluate(() => window.__JUN_RPG.closeSubView());
     await page.evaluate(original => {
       window.__JUN_CORE.setSave(JSON.parse(original));
