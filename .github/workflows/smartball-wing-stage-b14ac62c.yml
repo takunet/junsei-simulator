@@ -1,0 +1,39 @@
+name: Smart Ball second wave isolated twins
+on:
+  push:
+    branches: ['codex/arcade-smartball-wing-stage-c9731ff6-b14ac62c']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "c9731ff672df29319d2ad96c3e71e0a9fca30f6d"
+          git apply --check '.smartball-wing-b14ac62c.patch'
+          git apply '.smartball-wing-b14ac62c.patch'
+          git diff --check
+          node src/build.js
+          node scripts/verify.js
+          node scripts/smart-ball-physical.cjs
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object 'src/game_center.js')" = "28286192573a01a88a0b44b7e021e12de6649d46"
+          test "$(git hash-object '.github/workflows/quality.yml')" = "7454d0fae98216e228d8b34955f58e26a7e9f94a"
+          test "$(git hash-object 'scripts/smart-ball-physical.cjs')" = "0cd367098c41347cbffc8e96a45e29e59be0bd7b"
+          test "$(git hash-object 'scripts/smart-ball-physical-browser.cjs')" = "778697063f4552adeebaa3b668cfca4c4e121dfd"
+          test "$(git hash-object 'index.html')" = "b14ac62cbc45b819041cf710176a42632f49c602"
+          test "$(git hash-object 'junsei-simulator.html')" = "b14ac62cbc45b819041cf710176a42632f49c602"
+          echo 'b074141825256324369c2ac03d8d52d7964e49d11db5529f127c60146f1bd6dc  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/game_center.js .github/workflows/quality.yml scripts/smart-ball-physical.cjs scripts/smart-ball-physical-browser.cjs index.html junsei-simulator.html
+          git commit -m 'build(arcade): stage verified smart-ball twins'
+          git push origin HEAD:refs/heads/codex/arcade-smartball-wing-stage-c9731ff6-b14ac62c
