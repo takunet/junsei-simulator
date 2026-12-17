@@ -1,0 +1,658 @@
+diff --git a/scripts/ferry-entry.cjs b/scripts/ferry-entry.cjs
+index ff8b1ed..8d3e0a6 100644
+--- a/scripts/ferry-entry.cjs
++++ b/scripts/ferry-entry.cjs
+@@ -2,6 +2,7 @@
+ // Run against the built single HTML under an offline context. No live save access.
+ const assert = require('node:assert/strict');
+ const fs = require('node:fs');
++const {createHash} = require('node:crypto');
+ const path = require('node:path');
+ const {chromium} = require('playwright');
+ const html=path.resolve(process.env.FERRY_HTML||path.join(__dirname,'../index.html'));
+@@ -11,6 +12,7 @@ const origin='http://localhost/';
+ const widthCases=[
+  {width:1365,height:830,wait:true},
+  {width:320,height:620,still:true,noGL:true},
++ {width:320,height:568,still:true,noGL:true,noCanvas:true},
+  {width:360,height:680,still:true},
+  {width:390,height:690,story:true,still:true},
+  {width:1365,height:830,bike:true},
+@@ -19,14 +21,17 @@ const widthCases=[
+  {width:390,height:844,bike:true}
+ ];
+ async function test(b,env) {
+- const {width,height,wait,still,noGL,story}=env;
++ const {width,height,wait,still,noGL,noCanvas,story}=env;
+  const touch=width<600;
+  const ctx=await b.newContext({viewport:{width,height},offline:true,hasTouch:touch,reducedMotion:still?'reduce':'no-preference'});
+  try {
+-  if(noGL)await ctx.addInitScript(()=>{
++  if(noGL||noCanvas)await ctx.addInitScript(({noGL,noCanvas})=>{
+    const before=HTMLCanvasElement.prototype.getContext;
+-   HTMLCanvasElement.prototype.getContext=function(kind,...rest){return /webgl/i.test(kind)?null:before.call(this,kind,...rest);};
+-  });
++   HTMLCanvasElement.prototype.getContext=function(kind,...rest){
++    if(noGL&&/webgl/i.test(kind)||noCanvas&&kind==='2d'&&this.classList.contains('ferry-canvas'))return null;
++    return before.call(this,kind,...rest);
++   };
++  },{noGL,noCanvas});
+   await ctx.route('**/*',r=>r.request().url().startsWith(origin)&&new URL(r.request().url()).pathname==='/'?
+    r.fulfill({path:html,contentType:'text/html; charset=utf-8'}):r.abort());
+   const page=await ctx.newPage(),errors=[];
+@@ -51,6 +56,49 @@ async function test(b,env) {
+    assert.ok(info.scroll<=info.width+2&&info.viewport<=info.view+2&&info.width<=info.drawer+2,JSON.stringify(info));
+    assert.ok(info.button>=44);
+   };
++  const browseShop=async carrying=>{
++   const canvas=page.locator('.ferry-canvas');
++   const frame=async()=>createHash('sha256').update(await canvas.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(el.toDataURL('image/png'))))))).digest('hex');
++   const selected=()=>Q('ferryPrimary').getAttribute('aria-pressed');
++   const side=()=>page.locator('.ferry-local').getAttribute('data-side');
++   const atLookout=()=>page.locator('.ferry-local').getAttribute('data-observation');
++   const before=await economy();
++   const opening=touch?hit:keyHit;
++   assert.equal(await Q('ferrySecondary').getAttribute('data-action'),'visitShop');
++   await opening('ferrySecondary');await phase('shop');
++   assert.equal(await page.evaluate(()=>document.activeElement.id),'ferryPrimary');
++   assert.equal(await side(),'1');assert.equal(await atLookout(),'1');
++   assert.equal(await canvas.isVisible(),!noCanvas);
++   assert.match(await Q('ferryState').innerText(),/凪のよろず店/);
++   await fits();
++   const controls=await page.locator('.ferry-actions').evaluate(el=>Array.from(el.querySelectorAll('button:not([hidden])'),node=>{
++    const r=node.getBoundingClientRect();return r.height>=44&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth&&node.scrollWidth<=node.clientWidth+1;
++   }));
++   assert.deepEqual(controls,[true,true,true],JSON.stringify({width,height,noCanvas,carrying}));
++   const room=noCanvas?null:await frame();
++   await shot('shop-room-'+(noCanvas?'text':carrying?'cycle':'foot'));
++   if(!noCanvas){await page.waitForTimeout(180);assert.equal(await frame(),room,'shop has no idle camera or animation');}
++   await opening('ferryPrimary');
++   assert.match(await Q('ferryState').innerText(),/島レモン/);
++   assert.equal(await selected(),'true');assert.equal(await Q('ferrySecondary').getAttribute('aria-pressed'),'false');
++   const soda=noCanvas?null:await frame();if(!noCanvas)assert.notEqual(soda,room);
++   if(width===390||width===1365)await shot('shop-soda-'+(carrying?'cycle':'foot'));
++   await opening('ferrySecondary');
++   assert.match(await Q('ferryState').innerText(),/帆布/);
++   assert.equal(await selected(),'false');assert.equal(await Q('ferrySecondary').getAttribute('aria-pressed'),'true');
++   if(!noCanvas)assert.notEqual(await frame(),soda);
++   assert.equal(await Q('ferryBicycle').isVisible(),false);
++   if(width===320||width===390)await shot('shop-tote-'+(noCanvas?'text':carrying?'cycle':'foot'));
++   await opening('ferrySecondary');
++   assert.match(await Q('ferryState').innerText(),/凪のよろず店/);
++   assert.equal(await Q('ferrySecondary').getAttribute('aria-pressed'),'false');
++   if(!noCanvas)assert.equal(await frame(),room,'closing the item view returns to the same room');
++   await opening('ferryShopBack');
++   await phase('pier');assert.equal(await atLookout(),'1');assert.equal(await side(),'1');
++   assert.equal(await page.evaluate(()=>document.activeElement.id),'ferrySecondary');
++   assert.equal(await selected(),null);assert.deepEqual(await economy(),before);
++   console.log('FERRY_SHOP_ENTRY_OK',JSON.stringify({width,height,touch,carrying,canvas:!noCanvas,focus:true,save:true}));
++  };
+   await page.goto(origin);
+   if(!story){await hit('modeFreeLink');await page.waitForURL('**/?mode=free');}
+   await hit('titleNewGameBtn');await hit('wakeUpStartBtn');await hit('subViewBackBtn');
+@@ -121,6 +169,7 @@ async function test(b,env) {
+    await phase('pier');await station(true);
+    assert.match(await Q('ferryState').innerText(),/海峡の見晴らし/);
+    await shot('cycle-lookout');
++   await browseShop(true);await station(true);
+    await rideBack();await station(true);
+    await click('ferrySecondary','aboard');await click('ferrySecondary','pier');await station(true);
+    await click('ferrySecondary','aboard');await leave();await station(false);
+@@ -131,6 +180,10 @@ async function test(b,env) {
+    await hit('junBikeToggle');await station(false);
+    await harbor();await click('ferryBicycle','aboard');await leave();
+    await click('ferryPrimary','riding');
++   if(width===320){
++    await click('ferrySecondary','pier');
++    await click('ferrySecondary','shop');
++   }
+    await hit('subViewBackBtn');await station(false);await mount();
+    assert.deepEqual(await economy(),start,'closing the activity does not settle a second time');
+    if(!touch){
+@@ -139,7 +192,10 @@ async function test(b,env) {
+     await station(false);
+     await hit('subViewBackBtn');
+    }else{
+-    await harbor();await click('ferryBicycle','aboard');await click('ferryPrimary','sailing');
++    await harbor();await click('ferryBicycle','aboard');
++    if(width===390){
++      await leave();await click('ferryPrimary','riding');await click('ferrySecondary','pier');await click('ferrySecondary','shop');
++    }else await click('ferryPrimary','sailing');
+     await page.reload();
+     await page.waitForFunction(()=>window.__JUN_3D?.getBicycle?.());
+     const reset=await bike(),after=await economy();
+@@ -184,7 +240,7 @@ async function test(b,env) {
+    await shot('ferry-channel');
+    await phase('moored'); // normal speed natural arrival, not testing with a forced time
+   }else{
+-   if(width===320){
++   if(width===320&&!noCanvas){
+     const canvas=page.locator('.ferry-canvas');
+     const capture=()=>canvas.evaluate(el=>el.toDataURL('image/jpeg',.4));
+     // The phase label changes on click; take the reference after the new
+@@ -204,6 +260,7 @@ async function test(b,env) {
+   await hit('ferrySecondary');
+   assert.equal(await page.locator('.ferry-local').getAttribute('data-observation'),'1');
+   if(width===320)await shot('ferry-overlook-touch');
++  await browseShop(false);
+   await hit('ferryPrimary');
+   assert.equal(await page.locator('.ferry-local').getAttribute('data-observation'),'0');
+   await hit('ferryPrimary');await phase('aboard');
+diff --git a/scripts/ferry-trip.cjs b/scripts/ferry-trip.cjs
+index 471df2f..29566f6 100644
+--- a/scripts/ferry-trip.cjs
++++ b/scripts/ferry-trip.cjs
+@@ -6,16 +6,19 @@ const s=createTrip(), t=()=>s.snapshot();
+ assert.equal(t().phase,'pier');
+ assert.equal(t().side,0);
+ assert.equal(t().z,-22);
++for(const action of ['visitShop','soda','tote','leaveShop'])assert.equal(s.input(action),false);
+ assert.equal(s.input('look'),false);
+ assert.equal(s.input('land'),false);
+ assert.equal(s.advance(1e6),false);
+ assert.equal(s.input('board'),true);
+ assert.equal(s.input('board'),false);
++assert.equal(s.input('visitShop'),false);
+ assert.equal(s.input('skip'),false);
+ assert.equal(s.input('cancel'),true);
+ assert.equal(s.input('board'),true);
+ assert.equal(s.input('depart'),true);
+ assert.equal(t().dest,1);
++assert.equal(s.input('visitShop'),false);
+ assert.equal(s.input('land'),false);
+ assert.equal(s.advance(-6),false);
+ assert.equal(s.advance(Infinity),false);
+@@ -32,9 +35,28 @@ assert.ok(speeds[4]>speeds[0]&&speeds[8]<speeds[4]);
+ assert.equal(t().phase,'moored');
+ assert.equal(t().side,0,'cannot be counted ashore before explicitly disembarking');
+ assert.equal(t().z,22);
++assert.equal(s.input('visitShop'),false,'only after leaving the ferry and reaching the lookout');
+ assert.equal(s.input('land'),true);
+ assert.equal(t().side,1);
++assert.equal(s.input('visitShop'),false,'the shop is not on the pier');
+ assert.equal(s.input('look'),true);
++const visit=trip=>{
++ const view=trip.snapshot(), press=(action)=>assert.equal(trip.input(action),true,action);
++ const noChange=(phase,shopItem)=>assert.deepEqual(trip.snapshot(),{...view,phase,shopItem});
++ assert.equal(view.side,1);assert.equal(view.observation,true);
++ press('visitShop');noChange('shop',null);
++ for(const action of ['boardBike','visitShop','ride','look','board','depart','land','skip','brake','pedal','cancel']){
++   assert.equal(trip.input(action),false,action);
++ }
++ assert.equal(trip.advance(250000),false,'stationary shop must not advance the ride');
++ press('soda');noChange('shop','soda');
++ press('soda');noChange('shop',null);
++ press('tote');noChange('shop','tote');
++ press('leaveShop');noChange('pier',null);
++ press('visitShop');noChange('shop',null);
++ press('leaveShop');noChange('pier',null);
++};
++visit(s);
+ assert.equal(t().observation,true);
+ assert.equal(s.input('board'),false);
+ assert.equal(s.input('look'),true);
+@@ -105,8 +127,10 @@ for(const cadence of [1000/60,1000/30,100]){
+   const moving=ferry.snapshot();
+   assert.ok(moving.coast>0&&moving.velocity>0&&moving.spin>0&&moving.crank>0);
+   assert.equal(ferry.input('board'),false);
++  assert.equal(ferry.input('visitShop'),false);
+   press(ferry,'brake');ferry.advance(800);
+   const stopped=ferry.snapshot();
++  assert.equal(ferry.input('visitShop'),false,'stopping mid-route does not teleport to the shop');
+   assert.ok(stopped.coast>moving.coast&&stopped.velocity===0,'braking is not a teleport');
+   ferry.advance(800);
+   assert.deepEqual(ferry.snapshot(),stopped);
+@@ -117,7 +141,11 @@ for(const cadence of [1000/60,1000/30,100]){
+     assert.equal(ferry.snapshot().phase,'pier');
+     assert.equal(ferry.snapshot().coast,1-n);
+     assert.equal(ferry.snapshot().velocity,0);
+-    if(!n)assert.equal(ferry.input('board'),false,'no ship at the lookout');
++    if(!n){
++      assert.equal(ferry.input('board'),false,'no ship at the lookout');
++      visit(ferry);
++      assert.equal(lease(),null,'browsing cannot unlock a second bike');
++    }
+   }
+   press(ferry,'board','cancel');
+   assert.equal(rack().onFerry,true,'on the island the same bicycle stays with the player');
+@@ -135,4 +163,11 @@ for(let n=0;n<=full.length;n++){
+   assert.equal(local.input('boardBike'),false);
+   assert.equal(local.advance(50000),false);
+ }
++const unmountAtShop=createTrip(lease);
++press(unmountAtShop,'boardBike','depart','skip','land','ride','skip','visitShop','soda');
++assert.equal(rack().onFerry,true);
++unmountAtShop.dispose();unmountAtShop.dispose();
++assert.equal(rack().canBoard,true);
++for(const action of ['visitShop','soda','tote','leaveShop','ride'])assert.equal(unmountAtShop.input(action),false);
++console.log('FERRY_SHOP_OK',JSON.stringify({foot:true,bike:true,blockedPhases:true,looks:2,oneLoan:true,dispose:true,noRandom:true}));
+ console.log('FERRY_BICYCLE_OK',JSON.stringify({cadences:3,interruptions:full.length+1,dock:rack().dock}));
+diff --git a/src/onomichi_ferry.css b/src/onomichi_ferry.css
+index 5079213..f52f0c9 100644
+--- a/src/onomichi_ferry.css
++++ b/src/onomichi_ferry.css
+@@ -24,6 +24,13 @@
+ .ferry-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
+ .ferry-actions button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
+ .ferry-actions #ferrySecondary,.ferry-actions #ferryBicycle:not([hidden])+#ferryPrimary{color:#e1efd9;background:#243f48;border-color:#647d7f}
++.ferry-local[data-phase="shop"] .ferry-tag{color:#ead7b4;background:#32291f;border-color:#7c6750}
++.ferry-local[data-phase="shop"] .ferry-view{border-color:#7b6652;background:#473426}
++.ferry-local[data-phase="shop"] .ferry-controls{border-color:#705c4a;background:#2b2620;margin-top:.35rem}
++.ferry-local[data-phase="shop"] .ferry-controls p{color:#e3d1b8}
++.ferry-local[data-phase="shop"] .ferry-actions :is(#ferryPrimary,#ferrySecondary){background:#493b2e;color:#ffecd0;border-color:#8b7157}
++.ferry-local[data-phase="shop"] .ferry-actions :is(#ferryPrimary,#ferrySecondary)[aria-pressed="true"]{color:#2d241a;background:#e8c38d;border-color:#efc88e}
++.ferry-actions #ferryShopBack{flex-basis:100%;background:#223d3a;color:#e3f2e1;border-color:#688780}
+ .ferry-actions button:hover{filter:brightness(1.12)}
+ .ferry-actions button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
+ .ferry-hint{font-size:.78rem;line-height:1.55;border-left:2px solid #83bead;padding-left:.64rem;color:#bfdfd3}
+diff --git a/src/onomichi_ferry.js b/src/onomichi_ferry.js
+index c88fb0c..7db5613 100644
+--- a/src/onomichi_ferry.js
++++ b/src/onomichi_ferry.js
+@@ -9,9 +9,15 @@
+   const TAU = Math.PI*2;
+   // A short, fictional waterfront stretch, measured in the town bike's units.
+   const COAST=34;
++  const SHOP='凪のよろず店';
++  const canVisit=s=>s.phase==='pier'&&s.side===1&&s.observation;
++  const GOODS=Object.freeze({
++    soda:['島レモンのソーダ','青緑のびんに、島のレモンを使ったソーダ。小さな気泡がガラスの内側に残っています。'],
++    tote:['帆布の手提げ','買い物に使う生成りの手提げ。自転車の前かごに収まり、持ち手は太い糸で縫い留められています。']
++  });
+   function createTrip(takeBike) {
+     let phase='pier', side=0, elapsed=0, observation=false, sequence=0;
+-    let bike=null, braking=false, disposed=false;
++    let bike=null, braking=false, disposed=false, shopItem=null;
+     function returnBike(){
+       bike?.release();
+       bike=null;
+@@ -26,7 +32,10 @@
+     return Object.freeze({
+       input(action) {
+         if (disposed) return false;
+-        if (phase==='pier' && !observation && (action==='board'||action==='boardBike')) {
++        if(action==='visitShop'&&canVisit({phase,side,observation}))phase='shop';
++        else if(phase==='shop'&&action==='leaveShop'){phase='pier';shopItem=null;}
++        else if(phase==='shop'&&(action==='soda'||action==='tote'))shopItem=shopItem===action?null:action;
++        else if (phase==='pier' && !observation && (action==='board'||action==='boardBike')) {
+           if(action==='boardBike'){
+             if(side!==0)return false;
+             bike=takeBike?.();
+@@ -83,7 +92,7 @@
+         const speed=phase==='sailing' ? 4*progress*(1-progress) : 0;
+         const m=bike?.motion;
+         const along=phase==='riding'&&m?cap(m.z/COAST):0;
+-        return {phase,side,dest,dir,progress,speed,sequence,observation,z:dir*lerp(-DIST,DIST,position),
++        return {phase,side,dest,dir,progress,speed,sequence,observation,shopItem,z:dir*lerp(-DIST,DIST,position),
+           carrying:!!bike,braking,coast:observation?1-along:along,
+           spin:m?.spin||0,crank:m?.crank||0,velocity:m?.speed||0};
+       }
+@@ -419,6 +428,16 @@
+       for(const y of [-.74,-.56,-.34])c.fillRect(-.79,y,1.58,.135);
+       c.restore();
+     }
++    if(q>.8){
++      // A small wayfinding sign sits beyond the bench, off the cycle lane.
++      const x=w*.91+(1-q)*h*2.92,y=h*.722;
++      stroke(c,dark,h*.011,[x,y],[x,y-h*.167]);
++      const wood=c.createLinearGradient(x,y-h*.191,x,y-h*.123);
++      wood.addColorStop(0,'#bc9b69');wood.addColorStop(1,'#70543a');
++      c.fillStyle=wood;c.fillRect(x-h*.105,y-h*.194,h*.21,h*.071);
++      c.fillStyle='#fcf0ce';c.font='700 '+Math.max(7,h*.038)+'px sans-serif';c.textAlign='center';
++      c.fillText('よろず店',x,y-h*.147);
++    }
+     const mounted=s.phase==='riding',size=h*.291;
+     c.translate(w*(mounted?.48:.367),h*.81);
+     c.scale(s.observation&&mounted?-size:size,size);
+@@ -430,6 +449,222 @@
+     commuter(c,s,mounted?(opts.avatar||{}):null);
+     c.restore();
+   }
++  // Draw the room from a stopped visitor's eye line. The same geometry moves
++  // closer when inspecting a bottle or bag; the room never reads the game state.
++  function drawShop(c,w,h,opts,item){
++    const [sky,haze,sea,deep,glint,rock,sand]=palette[opts.slot];
++    const rainy=/rain|storm|drizzle|thunder/i.test(opts.weatherKey||'')||/雨/.test(opts.weather||'');
++    const late=opts.slot>=3, interior=late?.82:1;
++    const look=item==='soda'?[1.19,1.09,3.04]:item==='tote'?[-1.03,1.17,3.16]:[.03,1.38,4.65];
++    const eye=item?[look[0]*.87,1.50,1.69]:[.06,1.60,.46];
++    const width=Math.min(w,h*1.68), frame=projector(width,h,eye,look);
++    const project=point=>{
++      const q=frame(point);
++      return q?[q[0]+(w-width)*.5,q[1],q[2]]:null;
++    };
++    const wall='#bba786', near=eye[2]+.72, back=4.86;
++    const tone=hex=>fade(hex,interior,'#b19c76');
++    const flat=(points,color)=>{
++      const p=points.map(project);
++      if(p.every(Boolean))paintPolygon(c,p,color);
++    };
++    const shade=c.createLinearGradient(0,0,0,h);
++    shade.addColorStop(0,tone('#69533d'));shade.addColorStop(.63,tone('#9c7d5b'));shade.addColorStop(1,tone('#332b24'));
++    // Overpaint the last physical pixel when CSS sizes are fractional.
++    c.fillStyle=shade;c.fillRect(0,0,w+1,h+1);
++    flat([[-3,2.88,near],[3,2.88,near],[3,2.88,back],[-3,2.88,back]],tone('#887153'));
++    flat([[-3,0,near],[-3,0,back],[-3,2.88,back],[-3,2.88,near]],tone('#ad8f68'));
++    flat([[3,0,near],[3,2.88,near],[3,2.88,back],[3,0,back]],tone('#977c60'));
++    const backLight=c.createRadialGradient(w*.52,h*.45,h*.08,w*.51,h*.44,w*.62);
++    backLight.addColorStop(0,tone(late?'#bc9466':'#e3ccb0'));
++    backLight.addColorStop(1,tone(late?'#806b55':wall));
++    flat([[-3,0,back],[3,0,back],[3,2.88,back],[-3,2.88,back]],backLight);
++    for(let i=0;i<82;i++){
++      const x=-3+(i*.61803%1)*6,y=(i*.41421%1)*2.88,k=.008+(i%4)*.003;
++      flat([[x,y,back],[x+k,y+.002,back],[x+k*.91,y+k*.45,back],[x,y+k*.55,back]],i%3?'#714b3030':'#e9d8be54');
++    }
++    const wood=['#8d6041','#a4744f','#996644','#806048','#956e4c'];
++    for(let i=0;i<16;i++){
++      const x=-3.35+i*.42;
++      flat([[x,0,near],[x+.414,0,near],[x+.414,0,back],[x,0,back]],tone(wood[i%5]));
++      const z=near+(i*.618%1)*(back-near);
++      flat([[x,0,z],[x+.414,0,z],[x+.414,0,z+.014],[x,0,z+.014]],'#25251f3a');
++      for(let k=0;k<3;k++){
++        const v=x+.065+k*.111,d=near+(i*.456+k*.17)%(back-near-.22);
++        flat([[v,0,d],[v+.015,0,d],[v+.030,0,Math.min(back,d+.6)],[v+.026,0,Math.min(back,d+.54)]],'#39271834');
++      }
++    }
++    // Glass: perspective frame, cool strait light, tiny roofs and wakes behind the counter.
++    const opening=[[-.975,1.31,4.84],[.975,1.31,4.84],[.975,2.44,4.84],[-.975,2.44,4.84]].map(project);
++    if(opening.every(Boolean)){
++      const left=Math.min(...opening.map(p=>p[0])),right=Math.max(...opening.map(p=>p[0]));
++      const top=Math.min(...opening.map(p=>p[1])),bottom=Math.max(...opening.map(p=>p[1]));
++      const dw=right-left,dh=bottom-top,horizon=top+dh*.53;
++      c.save();c.beginPath();c.moveTo(...opening[0].slice(0,2));
++      for(const p of opening.slice(1))c.lineTo(...p.slice(0,2));
++      c.closePath();c.clip();
++      const out=c.createLinearGradient(0,top,0,bottom);
++      out.addColorStop(0,rainy?fade(sky,.76,rock):sky);out.addColorStop(.48,haze);
++      out.addColorStop(.54,sea);out.addColorStop(1,deep);
++      c.fillStyle=out;c.fillRect(left,top,dw,dh);
++      const bank=[[left,horizon]];
++      for(let i=0;i<=28;i++)bank.push([left+i*dw/28,horizon-dh*(.18+.092*Math.sin(i*.29)**2+.034*Math.cos(i*.36))]);
++      bank.push([right,horizon]);paintPolygon(c,bank,fade(rock,.91,haze));
++      for(let i=0;i<25;i++){
++        const x=left+dw*i/24,y=horizon-dh*(.078+.087*Math.sin(i*1.77)**2);
++        c.fillStyle=i%3?tone('#adab90'):tone('#8d715b');c.fillRect(x,y,dw*.034,horizon-y);
++        paintPolygon(c,[[x,y],[x+dw*.017,y-dh*.035],[x+dw*.036,y]],tone('#555548'));
++      }
++      for(let i=0;i<21;i++){
++        const x=left+dw*((i*.618)%1),y=horizon+dh*.45*((i*.256)%1);
++        stroke(c,rgba(glint,.37),dh*.014,[x,y],[x+dw*(.03+(i%4)*.012),y+.4]);
++      }
++      const fx=left+dw*.62,fy=horizon+dh*.244;
++      paintPolygon(c,[[fx-dw*.071,fy-dh*.035],[fx+dw*.067,fy-dh*.035],[fx+dw*.043,fy],[fx-dw*.059,fy]],'#eee2c9');
++      c.fillStyle='#c9d8cb';c.fillRect(fx-dw*.048,fy-dh*.097,dw*.093,dh*.064);
++      c.fillStyle='#4f727e';c.fillRect(fx-dw*.045,fy-dh*.079,dw*.087,dh*.024);
++      if(rainy)for(let i=0;i<14;i++){
++        const x=left+dw*((i*.721)%1),y=top+dh*((i*.517)%1);
++        stroke(c,'#dbeee75a',1,[x,y],[x-dh*.012,y+dh*.064]);
++      }
++      paintPolygon(c,[[left+dw*.40,top],[left+dw*.52,top],[left+dw*.72,bottom],[left+dw*.65,bottom]],'#f2fbff1a');
++      c.restore();
++    }
++    if(!late&&!rainy)
++      flat([[-.68,.003,4.35],[.98,.003,4.35],[2.28,.003,near],[.54,.003,near]],'#fff0c52a');
++    const forms=[];
++    const put=(x,y,z,dx,dy,dz,color)=>box(forms,x,y,z,dx,dy,dz,color,null,interior);
++    // Window joinery, lower wall panels and cross-beams on the ceiling.
++    for(const x of [-.981,.004,.981])put(x,1.28,4.81,.078,1.20,.086,'#4b675b');
++    for(const y of [1.29,1.92,2.435])put(0,y,4.81,2.066,.065,.086,'#546c5b');
++    put(0,1.255,4.78,2.29,.058,.265,'#b18356');
++    put(.085,1.838,4.75,.099,.029,.036,'#a18b66');
++    put(.085,1.855,4.708,.081,.041,.018,'#d4b373');
++    put(0,.10,4.79,5.9,.094,.12,'#6c4d3f');
++    put(0,2.68,4.74,5.9,.16,.18,'#71553b');
++    put(0,2.76,3.42,5.9,.115,.152,'#77543b');
++    const counter=(x,z,wide,depth)=>{
++      put(x,.13,z,wide-.19,.77,depth-.17,'#76523a');
++      put(x,.90,z,wide,.092,depth,'#b48960');
++      const face=z-(depth-.17)*.505;
++      for(let i=0;i<6;i++){
++        const k=x+(i-2.5)*(wide-.24)/6;
++        put(k,.25,face,.028,.61,.025,'#8e6547');
++        for(let j=1;j<=6;j++){
++          const g=k+Math.sin(j*42.13)*.078, y=.20+(j*.119)% .65;
++          quad(forms,[g,y,face-.016],[g+.005,y,face-.016],[g+.012,y+.135,face-.016],[g+.009,y+.153,face-.016],'#36251424');
++        }
++      }
++      for(let i=0;i<36;i++){
++        const z0=z+depth*((i*.2679)%1-.5)*.95, x0=x+wide*((i*.61803)%1-.5)*.91;
++        const span=Math.min(wide*.47,x+wide*.49-x0), k=Math.sin(i)*.009;
++        quad(forms,[x0,.994,z0],[x0+span,.994,z0+k],[x0+span,.994,z0+k+.008],[x0,.994,z0+.006],i%3?'#5c3d2828':'#efcea83f');
++      }
++      put(x,.18,face,wide-.14,.086,.072,'#5d4633');
++    };
++    counter(1.17,3.17,1.54,1.30);
++    counter(-1.24,3.60,1.74,1.16);
++    put(1.38,1.00,3.51,1.01,.046,.42,'#6e684d');
++    put(-1.12,1.00,3.35,.96,.023,.68,'#b98c60');
++    put(-2.23,.25,4.57,1.31,.62,.51,'#654d3c');
++    put(-2.23,.86,4.57,1.42,.071,.56,'#79573f');
++    put(-2.23,1.51,4.57,1.41,.068,.48,'#967050');
++    put(-2.23,2.09,4.59,1.38,.065,.43,'#a37a54');
++    for(const x of [-2.88,-1.60])put(x,.25,4.50,.063,1.94,.38,'#7a5b41');
++    for(let i=0;i<6;i++){
++      put(-2.74+i*.204,.93,4.52,.16,.21+(i%3)*.068,.21,['#b1a580','#77745c','#8c7857'][i%3]);
++      put(-2.74+i*.204,1.32,4.72,.139,.066,.015,'#c7b489');
++    }
++    for(let i=0;i<4;i++){
++      put(-2.61+i*.217,1.575,4.54,.172,.24,.163,i%2?'#9c7953':'#5d7469');
++      put(-2.61+i*.217,1.647,4.453,.094,.061,.016,'#d8c098');
++    }
++    put(2.26,.51,4.76,1.22,1.25,.094,'#766755');
++    put(2.26,.54,4.704,1.12,1.18,.032,'#979482');
++    for(let i=0;i<6;i++)put(1.83+i*.165,.714,4.68,.021,.83,.036,'#a69c81');
++    put(2.22,.50,4.657,1.01,.074,.034,'#9f8a58');
++    // A little stool by the window gives scale to the walk-in gap.
++    for(const [x,z] of [[-.34,4.41],[.24,4.41],[-.34,4.73],[.24,4.73]])put(x,.022,z,.064,.50,.064,'#6a503e');
++    put(-.053,.505,4.58,.73,.078,.438,'#9a734e');
++    // Contact falls immediately under the things sitting on the counters.
++    const shadow=(x,z,rx,rz)=>{
++      for(let ring=3;ring>0;ring--){
++        const path=Array.from({length:18},(_,i)=>[x+Math.cos(i*TAU/18)*rx*(1+ring*.18),1.000+ring*.001,z+Math.sin(i*TAU/18)*rz*(1+ring*.18)]);
++        forms.push([path,rgba('#483327',.079)]);
++      }
++    };
++    shadow(1.10,3.02,.083,.081);
++    shadow(-1.075,3.47,.297,.095);
++    // Curved glass shoulder and separate neck, contents, paper label and cap.
++    function bottle(x,z,scale,highlight){
++      const levels=[[0,.076],[.025,.079],[.247,.078],[.286,.066],[.323,.027],[.385,.024],[.399,.036],[.43,.038]];
++      const bands=['#255d50','#659c79','#adc289','#619c7b','#3a8876','#8ab9aa','#cdaa55'];
++      const vertex=(row,i)=>[x+Math.cos(i*TAU/16)*row[1]*scale,1.004+row[0]*scale,z+Math.sin(i*TAU/16)*row[1]*scale];
++      for(let k=0;k<levels.length-1;k++)for(let i=0;i<16;i++){
++        const a=levels[k],b=levels[k+1],shine=Math.max(0,Math.sin(i*TAU/16+.69))**7;
++        const col=fade(bands[k],interior*(.62+.28*Math.sin(i*TAU/16+.8)**2+shine*.19),highlight?'#e9deb0':'#abae93');
++        quad(forms,vertex(a,i),vertex(a,i+1),vertex(b,i+1),vertex(b,i),col);
++      }
++      forms.push([Array.from({length:16},(_,i)=>vertex(levels[7],i)),'#bc9c4b']);
++      put(x,1.026+scale*.082,z-.075*scale,.102*scale,.071*scale,.022*scale,'#efe0ae');
++      put(x+.049*scale,1.026+scale*.040,z-.075*scale,.009*scale,.138*scale,.005*scale,'#d5e4b9');
++      if(highlight){
++        const labelY=1.027+scale*.118,front=z-.088*scale;
++        forms.push([Array.from({length:12},(_,i)=>[x+Math.cos(i*TAU/12)*.027*scale,labelY+Math.sin(i*TAU/12)*.014*scale,front]),'#d1a757']);
++        for(let i=0;i<6;i++){
++          const b=x+Math.sin(i*13)*.024*scale, y=1.021+(i*.019+.146)*scale;
++          put(b,y,z-.078*scale,.007*scale,.008*scale,.004*scale,'#cbe0b7');
++        }
++      }
++    }
++    for(let i=0;i<4;i++)bottle(1.07+i*.206,3.52+(i%2)*.105,.78,i===1);
++    bottle(1.10,3.02,1.15,true);
++    put(1.40,1.023,2.97,.36,.046,.23,'#ad9c68');
++    put(1.40,1.06,2.93,.27,.029,.126,'#ceb870');
++    // The bag has pinched corners, a deep opening, and two cotton straps.
++    const x=-1.075, z=3.47, bottom=1.025, top=1.369;
++    const body=(y,dx,dz)=>[[-dx,-.57],[-dx*.92,-1],[dx*.9,-1],[dx,-.59],[dx,.59],[dx*.86,1],[-dx*.93,1],[-dx,.62]].map(([a,b])=>[x+a,y,z+b*dz]);
++    const low=body(bottom,.255,.092),wide=body(bottom+.099,.305,.114),lip=body(top,.328,.097);
++    for(const [a,b] of [[low,wide],[wide,lip]])for(let i=0;i<8;i++){
++      const j=(i+1)%8;
++      quad(forms,a[i],a[j],b[j],b[i],tone(['#a48760','#d1b58b','#bea177','#9c805f','#b59a73','#b39a73','#8b7150','#8d7458'][i]));
++    }
++    forms.push([lip,tone('#8a7457')]);
++    for(let i=0;i<8;i++){
++      const j=(i+1)%8, p=lip[i], q=lip[j];
++      quad(forms,p,q,[q[0]*.971+x*.029,top+.012,q[2]*.80+z*.20],[p[0]*.971+x*.029,top+.012,p[2]*.80+z*.20],tone('#d7b98c'));
++    }
++    for(const sign of [-1,1]){
++      const at=t=>[x+Math.cos(t)*.233,1.294+.266*Math.sin(t),z+sign*.104];
++      for(let i=0;i<14;i++){
++        const a=at(i*Math.PI/14),b=at((i+1)*Math.PI/14);
++        quad(forms,a,b,[b[0]+.042*Math.cos(i*Math.PI/14),b[1]+.031*Math.sin(i*Math.PI/14),b[2]-.018],[a[0]+.042*Math.cos(i*Math.PI/14),a[1]+.031*Math.sin(i*Math.PI/14),a[2]-.018],tone(sign>0?'#a88761':'#dbc19a'));
++      }
++      for(const k of [-.231,.231])put(x+k,1.21,z+sign*.11,.046,.098,.020,'#b39166');
++    }
++    for(let i=0;i<17;i++){
++      const g=x-.24+i*.028;
++      put(g,1.091,z-.117,.012,.010,.003,'#876e50');
++      if(i%2===0)put(g,1.19,z-.115,.009,.102,.003,'#ceb087');
++    }
++    put(-1.43,.999,3.45,.288,.106,.438,'#7c9287');
++    put(-1.43,1.104,3.45,.265,.022,.407,'#a2a799');
++    put(1.22,2.43,3.68,.028,.39,.028,'#39382e');
++    const lamp=(y,r,i)=>[1.22+r*Math.cos(i*TAU/16),y,3.68+r*Math.sin(i*TAU/16)];
++    forms.push([Array.from({length:16},(_,i)=>lamp(2.327,.213,i)),late?'#ffe5ad':'#d9c299']);
++    for(let i=0;i<16;i++)
++      quad(forms,lamp(2.33,.219,i),lamp(2.33,.219,i+1),lamp(2.458,.112,i+1),lamp(2.458,.112,i),fade('#af8d56',.72+.27*Math.sin(i*.40)**2,sand));
++    const painted=forms.flatMap(([coords,ink])=>{
++      const p=coords.map(project);
++      if(!p.every(Boolean))return [];
++      return [[p.reduce((z,q)=>z+q[2],0)/p.length,p,ink]];
++    }).sort((a,b)=>b[0]-a[0]);
++    for(const [,p,ink] of painted)paintPolygon(c,p,ink);
++    // Falloff at the doorway, without a white overlay over the materials.
++    const surround=c.createRadialGradient(w*.50,h*.43,h*.28,w*.50,h*.46,Math.max(h*.77,w*.66));
++    surround.addColorStop(0,'#261e1800');surround.addColorStop(1,late?'#24140d88':'#1917125b');
++    c.fillStyle=surround;c.fillRect(0,0,w,h);
++  }
+   function rain(c,w,h,t){
+     c.strokeStyle=rgba('#cce8e9',.19);c.lineWidth=.65;c.beginPath();
+     for(let i=0;i<28;i++){
+@@ -597,6 +832,10 @@
+   }
+   const ui=(s)=>{
+     const a=SIDES[s.side],b=SIDES[s.dest];
++    if(s.phase==='shop'){
++      const info=GOODS[s.shopItem]||[SHOP,'海を向く木枠の窓と古い棚。気になる品物を近くで眺められます。'];
++      return [...info,'ソーダの瓶','soda','帆布の手提げ','tote'];
++    }
+     if(s.carrying){
+       if(s.phase==='riding'){
+         const dest=s.observation?'富浜の桟橋':'海峡の見晴らし';
+@@ -604,14 +843,14 @@
+           s.braking?'こぎ出す':'ブレーキで停まる',s.braking?'pedal':'brake',(s.observation?'桟橋':'見晴らし')+'まで進む','skip'];
+       }
+       if(s.phase==='pier')return s.observation?
+-        ['海峡の見晴らし','自転車を停めました。対岸に見えるのは尾道の街と山並み。','自転車で富浜へ戻る','ride','',null]:
++        ['海峡の見晴らし','自転車を停めました。窓辺に海が見えるよろず店もあります。','自転車で富浜へ戻る','ride','よろず店に入る','visitShop']:
+         ['向島・富浜の桟橋','自転車と一緒に上陸しました。海沿いの道を走れます。','海沿いを走る','ride','尾道へ乗船','board'];
+       if(s.phase==='aboard')return ['自転車を甲板に固定',b+'行き。出航前なら自転車と一緒に桟橋へ戻れます。','出航する','depart','乗船を取りやめる','cancel'];
+       if(s.phase==='sailing')return ['航行中',a+'を出航しました。自転車は甲板のラックに固定しています。','到着まで進める','skip','',null];
+       return [b+'側に着岸','自転車を押して渡り板を渡ります。','自転車と'+b+'に降りる','land','',null];
+     }
+     if(s.phase==='pier') return s.observation ?
+-      ['向島側・海峡の見晴らし','尾道の山並みと街灯が水道の向こうに見えます。ここから広域の移動はできません。','向島側の桟橋へ戻る','look','',null] :
++      ['向島側・海峡の見晴らし','水道の向こうに尾道の山並み。道沿いによろず店の看板が出ています。','向島側の桟橋へ戻る','look','よろず店に入る','visitShop'] :
+       [a+'側の桟橋',s.side?'向島に上陸しました。見晴らしへ歩くか、折り返し便で尾道へ。':'係留中。案内に沿って、船が動く前に乗り込みます。',b+'行きに乗船','board',s.side?'海峡の見晴らしまで歩く':'海岸通りに戻る',s.side?'look':'back'];
+     if(s.phase==='aboard')return ['乗船済み',b+'行き。出航前ならそのまま桟橋へ戻れます。','出航する','depart','乗船を取りやめる','cancel'];
+     if(s.phase==='sailing')return ['航行中',a+'を出航しました。'+b+'側の桟橋へ向かいます。','到着まで進める','skip','',null];
+@@ -633,12 +872,14 @@
+       '<section class="ferry-itinerary" aria-label="渡船の行程"><div class="ferry-ports"><span>尾道駅前</span><span>向島・富浜</span></div><div class="ferry-line" aria-hidden="true"><i></i></div></section>'+
+       '<section class="ferry-controls"><div id="ferryState" role="status" aria-atomic="true"><strong></strong><p></p></div><div class="ferry-actions">'+
+       '<button type="button" id="ferryBicycle" data-action="boardBike" hidden>自転車と乗船</button>'+
+-      '<button type="button" id="ferryPrimary"></button><button type="button" id="ferrySecondary"></button></div></section>'+
++      '<button type="button" id="ferryPrimary"></button><button type="button" id="ferrySecondary"></button>'+
++      '<button type="button" id="ferryShopBack" data-action="leaveShop" hidden>見晴らしに戻る</button></div></section>'+
+       '<p class="ferry-hint" hidden>街で貸出自転車に乗って「尾道駅前・海岸通り」へ移動すると、自転車も船に載せられます。</p>'+
+       '<p class="ferry-exit">閉じると尾道の街に戻ります。</p>';
+     const Q=sel=>host.querySelector(sel);
+     const canvas=Q('canvas'), primary=Q('#ferryPrimary'),secondary=Q('#ferrySecondary'),line=Q('.ferry-line i');
+     const load=Q('#ferryBicycle'), hint=Q('.ferry-hint'), exit=Q('.ferry-exit');
++    const shopBack=Q('#ferryShopBack'), itinerary=Q('.ferry-itinerary'),tag=Q('.ferry-tag');
+     const footExit=exit.textContent;
+     const available=()=>town?.getBicycle?.()?.canBoard;
+     let context=null;
+@@ -653,12 +894,19 @@
+       host.dataset.observation=s.observation?'1':'0';
+       host.dataset.still=conditions.still?'1':'0';
+       host.dataset.bike=s.carrying?'1':'0';
+-      const home=s.phase==='pier'&&s.side===0;
++      const home=s.phase==='pier'&&s.side===0,shop=s.phase==='shop';
++      shopBack.hidden=!shop;
++      itinerary.hidden=shop;
++      tag.textContent=shop?'店内見学':'無料の体験便';
++      for(const [node,item] of [[primary,'soda'],[secondary,'tote']]){
++        if(shop)node.setAttribute('aria-pressed',String(s.shopItem===item));
++        else node.removeAttribute('aria-pressed');
++      }
+       load.hidden=!(home&&available());
+       conditions.waitingBike=!load.hidden;
+       hint.hidden=!home||!load.hidden||document.getElementById('town3dCanvas')?.dataset.townWebgl!=='active';
+       exit.textContent=s.carrying?'画面を閉じると尾道に戻り、自転車は駅前の駐輪場に戻ります。':footExit;
+-      Q('h2').textContent=s.phase==='riding'||s.observation&&s.carrying?'向島の海沿い':s.side?'尾道行きの渡し':'向島行きの渡し';
++      Q('h2').textContent=shop?SHOP:s.phase==='riding'||s.observation&&s.carrying?'向島の海沿い':s.side?'尾道行きの渡し':'向島行きの渡し';
+       primary.textContent=load.hidden?label:'徒歩で乗船';
+       primary.dataset.action=action;
+       secondary.hidden=!altAction;
+@@ -667,13 +915,14 @@
+       if(lastText!==name){
+         title.textContent=name;
+         desc.textContent=load.hidden?note:'駅前の貸出自転車を載せるか、駐輪して徒歩で渡れます。';
+-        caption.textContent=s.phase==='riding'?(s.observation?'桟橋へ':'見晴らしへ'):s.observation?'向島側・見晴らし':s.phase==='sailing'?'尾道水道・航行中':name;
++        caption.textContent=shop?(s.shopItem?name:'向島の海沿い・店内'):s.phase==='riding'?(s.observation?'桟橋へ':'見晴らしへ'):s.observation?'向島側・見晴らし':s.phase==='sailing'?'尾道水道・航行中':name;
+         lastText=name;
+       }
+       route(s);
+       dirty=true;
+     }
+     function route(s) {
++      if(s.phase==='shop')return;
+       if(s.phase==='riding'){
+         const speed=conditions.still?(s.braking?'ひと休み':'走行中'):
+           s.velocity<.1?'停車中':Math.max(1,Math.round(s.velocity*2.2))+' km/h';
+@@ -703,7 +952,8 @@
+       context.setTransform(scale,0,0,scale,0,0);
+       // Reduction mode draws only one still per phase, never pans or bobs on successive frames.
+       const still=s.phase==='sailing'?{...s,progress:.44,z:-s.dir*3.82,speed:.68}:s;
+-      shadeScene(context,w,h,conditions,conditions.still?still:s,conditions.still?0:visualAge);
++      if(s.phase==='shop')drawShop(context,w,h,conditions,s.shopItem);
++      else shadeScene(context,w,h,conditions,conditions.still?still:s,conditions.still?0:visualAge);
+     };
+     function settings(){
+       conditions.still=Boolean(mild||motion.matches);
+@@ -719,7 +969,7 @@
+         if(trip.advance(dt))update();
+         const s=trip.snapshot();
+         if((s.phase==='sailing'||s.phase==='riding')&&!conditions.still)route(s);
+-        if(context&&(dirty||(!conditions.still&&now-painted>31))){
++        if(context&&(dirty||(s.phase!=='shop'&&!conditions.still&&now-painted>31))){
+           draw(s); dirty=false; painted=now;
+         }
+       }
+@@ -730,7 +980,8 @@
+       if(action==='back')return onBack?.();
+       if(trip.input(action)) {
+         update();
+-        if((control===secondary && secondary.hidden)||control===load)
++        if(action==='leaveShop')secondary.focus({preventScroll:true});
++        else if(action==='visitShop'||(control===secondary && secondary.hidden)||control===load)
+           primary.focus({preventScroll:true});
+       }
+     }
+@@ -740,7 +991,7 @@
+     if(ro)ro.observe(canvas); else window.addEventListener('resize',resize);
+     motion.addEventListener?.('change',settings);
+     document.addEventListener('visibilitychange',visibility);
+-    primary.addEventListener('click',click);secondary.addEventListener('click',click);load.addEventListener('click',click);
++    for(const button of [primary,secondary,load,shopBack])button.addEventListener('click',click);
+     host.addEventListener('keydown',hold);
+     settings();resize();update();draw(trip.snapshot());frame=requestAnimationFrame(tick);
+     return Object.freeze({
+@@ -750,7 +1001,7 @@
+         if(!ro)window.removeEventListener('resize',resize);
+         motion.removeEventListener?.('change',settings);
+         document.removeEventListener('visibilitychange',visibility);
+-        primary.removeEventListener('click',click);secondary.removeEventListener('click',click);load.removeEventListener('click',click);
++        for(const button of [primary,secondary,load,shopBack])button.removeEventListener('click',click);
+         host.removeEventListener('keydown',hold);
+       },
+       snapshot:trip.snapshot

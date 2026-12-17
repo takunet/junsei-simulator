@@ -1,0 +1,82 @@
+name: Build the isolated Mukaishima lookout shop
+on:
+  push:
+    branches: [codex/life04-nagi-stage-ab4c5749]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: ab4c5749be7a2decce9f3ee72ca957f05f6362ac
+      BASE_TREE: 1127bd02b72721c42ac1d0e98795dccb6f879acd
+      OUTPUT_REF: refs/heads/codex/life04-nagi-ab4c5749
+      SOURCE_TREE: d2ea9fc86983bf601505ee10547a59465d994cc5
+      OUTPUT_TREE: a8a87a8d2dbca84e8b99a7ba5ab3ab762caa99a7
+      BUNDLE: 683911d40f318107a2ee62b65b29d111d09b4aeb
+      BUNDLE_SHA256: b4d5746d294d504c01f082033e278fd509fa2df55d26a742e30417ea60e348aa
+      WORKFLOW_FILE: .github/workflows/life04-nagi-stage-ab4c5749.yml
+      PATCH_FILE: docs/life04-nagi-stage-ab4c5749.patch
+      SOURCES: scripts/ferry-entry.cjs scripts/ferry-trip.cjs src/onomichi_ferry.css src/onomichi_ferry.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the pinned main and isolated patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/life04-nagi-stage-ab4c5749"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "48597c5d0fd3868d6319a89a15593e0ea9b5e573e229b0acadf016332a55590d  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/nagi-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Build and verify the single-file distribution
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node scripts/bicycle-model.cjs
+          node scripts/ferry-trip.cjs
+          node scripts/town-render-quality.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22680879"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Create only the isolated six-file PR candidate
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/nagi-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Add the lookout general store in Mukaishima' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "NAGI_OUTPUT_SHA=$commit" "NAGI_OUTPUT_TREE=$tree"
