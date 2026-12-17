@@ -1,0 +1,33 @@
+name: Assemble isolated physical rail depth revision
+on:
+  push:
+    branches: ['codex/ux03-rail-depth-stage-b8934b72-33337dcf']
+    paths: ['.github/workflows/ux03-rail-depth-stage.yml', '.ux03-rail-depth.patch']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Verify exact rail source and assemble
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 'b8934b723e17ee78b03563c71e15aab53ff10a0a'
+          git apply --check .ux03-rail-depth.patch
+          git apply .ux03-rail-depth.patch
+          test "$(git hash-object src/pachinko_base.html)" = 'ba24d57181477ed90e6d5b9614e5eaa7b1e1a6b7'
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = '33337dcf90bbf801b08258e9dbd971a618eb7510'
+          echo '359315a9113bed317804bb81f9a2b5395ece89b7497ea8b95efff2186a2853d6  index.html' | sha256sum -c -
+          git add src/pachinko_base.html index.html junsei-simulator.html
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Stage exact deeper physical rail candidate'
+          git push origin 'HEAD:refs/heads/codex/ux03-rail-depth-stage-b8934b72-33337dcf'

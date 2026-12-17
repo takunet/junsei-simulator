@@ -1,0 +1,256 @@
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+index 2fc17f6..ba24d57 100644
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -5207,7 +5207,7 @@
+   // The physics board and the cabinet presentation have separate coordinate
+   // systems. Project the complete lane surface with one monotone mapping, then
+   // project each ball centre with the same mapping and keep the balls round.
+-  const panoramaLCD=Object.freeze({x:48,y:75,w:354,h:523,r:17});
++  const panoramaLCD=Object.freeze({x:60,y:66,w:330,h:505,r:17});
+   const panoramaGlass=Object.freeze({x:19,y:59,w:412,h:631});
+   const laneSourceX=[0,LCD.x,LCD.x+LCD.w,BW], laneSourceY=[0,LCD.y,LCD.y+LCD.h,BH];
+   const laneTargetX=[0,panoramaLCD.x,panoramaLCD.x+panoramaLCD.w,BW];
+@@ -5227,6 +5227,174 @@
+     return Math.min(r,rx,ry);
+   }
+ 
++  const laneX=x=>projectLane(x,laneSourceX,laneTargetX);
++  const laneY=y=>projectLane(y,laneSourceY,laneTargetY);
++
++  // Surface detail is deliberately different from channels: warm silver /
++  // brass pinheads cast a short directional shadow. No extra pin is created.
++  function paintPanoramaNail(peg) {
++    const x=laneX(peg.x),y=laneY(peg.y),r=projectedContactRadius(peg.x,peg.y,peg.r);
++    const first=peg.kind==='命釘', side=peg.x<225?-1:1;
++    // Counterbore and cast shadow on the glass-backed plate. The actual
++    // contact axis stays on (x,y); the small raised head is lit from above.
++    const head=Math.max(2.95,r*1.22), tailX=x+side*4.5,tailY=y+5.5;
++    ctx.save();ctx.lineCap='round';
++    ctx.beginPath();ctx.ellipse(tailX,tailY,head*.83,head*.65,.55,0,Math.PI*2);
++    ctx.fillStyle='#050b15d8';ctx.fill();
++    ctx.beginPath();ctx.moveTo(tailX,tailY+.3);ctx.lineTo(x+.55,y+.35);
++    ctx.strokeStyle='#020810ba';ctx.lineWidth=head*1.48;ctx.stroke();
++    ctx.beginPath();ctx.moveTo(tailX-.15,tailY-.55);ctx.lineTo(x-.35,y-.30);
++    const shank=ctx.createLinearGradient(x-3,y-2,tailX+2,tailY+2);
++    shank.addColorStop(0,'#eefaff');shank.addColorStop(.4,'#7694aa');shank.addColorStop(.63,'#b3c8d2');shank.addColorStop(1,'#263e53');
++    ctx.strokeStyle=shank;ctx.lineWidth=head*.87;ctx.stroke();
++    ctx.beginPath();ctx.moveTo(tailX-.73,tailY-.85);ctx.lineTo(x-.75,y-.63);
++    ctx.strokeStyle='#f1fbffba';ctx.lineWidth=.92;ctx.stroke();
++    drawBoardPeg(peg,true,x,y,r);
++    ctx.beginPath();ctx.ellipse(x,y,head,head*.76,-.25,0,Math.PI*2);
++    const face=ctx.createLinearGradient(x-2,y-3,x+3,y+3);
++    face.addColorStop(0,first?'#fff1a2':'#fff5ce');
++    face.addColorStop(.38,first?'#ecac52':'#d9c190');
++    face.addColorStop(.53,'#725640');face.addColorStop(1,'#312e40');
++    ctx.fillStyle=face;ctx.fill();ctx.strokeStyle='#152033';ctx.lineWidth=.75;ctx.stroke();
++    ctx.beginPath();ctx.ellipse(x-head*.20,y-head*.31,head*.59,head*.28,-.42,0,Math.PI*2);
++    ctx.fillStyle=first?'#ffefbc':'#fbfdff';ctx.fill();
++    ctx.restore();
++  }
++
++  let panoramaPinPlate=null, panoramaPinFirst=null;
++  function paintPanoramaNails(mild) {
++    // buildPegs() replaces the first peg when the real geometry changes.
++    // Both the bevel and its shank are baked together; only hit light moves.
++    if (!panoramaPinPlate || panoramaPinFirst!==pegs[0]) {
++      if (!panoramaPinPlate) {
++        panoramaPinPlate=document.createElement('canvas');
++        panoramaPinPlate.width=BW*2;panoramaPinPlate.height=BH*2;
++      }
++      const out=ctx,pane=panoramaPinPlate.getContext('2d');
++      pane.setTransform(2,0,0,2,0,0);pane.clearRect(0,0,BW,BH);
++      try {ctx=pane;for(const peg of pegs)paintPanoramaNail(peg);} finally {ctx=out;}
++      panoramaPinFirst=pegs[0];
++    }
++    ctx.drawImage(panoramaPinPlate,0,0,BW,BH);
++    if (!mild) for(const peg of pegs) if(peg.glow>.05) {
++      const x=laneX(peg.x),y=laneY(peg.y),r=projectedContactRadius(peg.x,peg.y,peg.r);
++      ctx.beginPath();ctx.arc(x,y,Math.max(2.95,r*1.22)+1.7,-3.45,-.14);
++      ctx.strokeStyle=`rgba(255,228,172,${peg.glow})`;ctx.lineWidth=1.9;ctx.stroke();
++    }
++  }
++
++  // Set back the translucent lane board behind the original visible rails.
++  // The restrained lines are acrylic reflections, not additional bumpers.
++  function paintPanoramaSideWells() {
++    const top=laneY(155),bottom=laneY(511);
++    for(const side of [-1,1]){
++      const inner=side<0?panoramaLCD.x:panoramaLCD.x+panoramaLCD.w;
++      const outer=laneX(side<0?49:424),w=Math.abs(inner-outer);
++      const l=Math.min(inner,outer);
++      ctx.save();drawRoundedRectPath(ctx,l,top,w,bottom-top,5);ctx.clip();
++      const wall=ctx.createLinearGradient(outer,0,inner,0);
++      for(const [at,col] of [[0,'#06101e'],[.1,'#436278'],[.17,'#284e61'],[.4,'#112d41'],[.82,'#10293a'],[1,'#4d6f84']])wall.addColorStop(at,col);
++      ctx.fillStyle=wall;ctx.fillRect(l,top,w,bottom-top);
++      ctx.strokeStyle='#b6d9df32';ctx.lineWidth=1;
++      for(let k=0;k<8;k++){
++        const y=top+9+k*(bottom-top)/8;
++        ctx.beginPath();ctx.moveTo(outer+(inner-outer)*.19,y);
++        ctx.lineTo(outer+(inner-outer)*.58,y+12);
++        ctx.stroke();
++      }
++      ctx.beginPath();ctx.moveTo(outer+(inner-outer)*.16,top);ctx.lineTo(outer+(inner-outer)*.16,bottom);
++      ctx.lineWidth=1.25;ctx.strokeStyle='#c4e9ff65';ctx.stroke();
++      ctx.beginPath();ctx.moveTo(inner+(outer-inner)*.1,top);ctx.lineTo(inner+(outer-inner)*.1,bottom);
++      ctx.lineWidth=.85;ctx.strokeStyle='#ddedfb54';ctx.stroke();
++      ctx.restore();
++    }
++  }
++
++  // A narrow clear guard is fixed to the two existing lane walls. Its
++  // specular lines follow the exact same projected piecewise geometry.
++  function paintPanoramaLaneGlass() {
++    ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
++    for(const seg of [wallSegments[0],wallSegments[2],wallSegments[3]]) {
++      const cuts=[0,1];
++      for(const [a,b,axis] of [[seg.x1,seg.x2,laneSourceX],[seg.y1,seg.y2,laneSourceY]])if(a!==b)for(const v of axis.slice(1,3)){
++        const t=(v-a)/(b-a);if(t>0&&t<1)cuts.push(t);
++      }
++      cuts.sort((a,b)=>a-b);
++      ctx.beginPath();
++      for(let i=0;i<cuts.length;i++){
++        const f=cuts[i],x=laneX(seg.x1+(seg.x2-seg.x1)*f),y=laneY(seg.y1+(seg.y2-seg.y1)*f);
++        if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
++      }
++      ctx.strokeStyle='#91dcff34';ctx.lineWidth=7;ctx.stroke();
++      ctx.strokeStyle='#080a206d';ctx.lineWidth=3.1;ctx.stroke();
++      ctx.strokeStyle='#cfefffac';ctx.lineWidth=1.25;ctx.stroke();
++    }
++    ctx.restore();
++  }
++
++  // The throat uses the projection of the actual capture window below.
++  // The adjacent plaque is labelled, has no hitbox and never awards balls.
++  function paintPanoramaMouth(port, halfWidth, halfHeight, title, tint, open, side) {
++    const cx=laneX(port.x),cy=laneY(port.y);
++    const x=laneX(port.x-halfWidth),x2=laneX(port.x+halfWidth);
++    const y=laneY(port.y-halfHeight),y2=laneY(port.y+halfHeight);
++    const w=x2-x,h=y2-y;
++    ctx.save();ctx.lineJoin='round';
++    drawRoundedRectPath(ctx,x-2,y-2,w+4,h+4,Math.min(6,h/2));
++    ctx.fillStyle='#040a12';ctx.fill();ctx.lineWidth=1.5;
++    ctx.strokeStyle=open?tint:'#7590a2';ctx.stroke();
++    drawRoundedRectPath(ctx,x+1,y+1,w-2,h-2,Math.min(4,(h-2)/2));
++    const mouth=ctx.createLinearGradient(x,y,x,y2);mouth.addColorStop(0,'#000205');mouth.addColorStop(.55,'#090f18');
++    mouth.addColorStop(1,open?tint:'#34445a');ctx.fillStyle=mouth;ctx.fill();
++    if (!open) {
++      ctx.beginPath();ctx.moveTo(x+3,cy);ctx.lineTo(x2-3,cy);
++      ctx.strokeStyle='#a2b5be';ctx.lineWidth=2.1;ctx.stroke();
++    } else {
++      ctx.beginPath();ctx.moveTo(cx-4,cy-2);ctx.lineTo(cx,cy+2);ctx.lineTo(cx+4,cy-2);
++      ctx.strokeStyle='#f7ffff';ctx.lineWidth=1.3;ctx.stroke();
++    }
++
++    ctx.font='900 20px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
++    const bw=Math.max(42,ctx.measureText(title).width+13),bh=23;
++    const px=side==='right'? Math.min(432-bw,x-8-bw) : side==='left'?Math.max(25,x2+8) : cx-bw*.5;
++    const py=side==='under'?y2+5:cy-bh*.5;
++    const aimX= side==='right'?px+bw:side==='left'?px:cx;
++    const aimY=side==='under'?py:cy;
++    ctx.beginPath();ctx.moveTo(aimX,aimY);ctx.lineTo(side==='right'?x-1:side==='left'?x2+1:cx,side==='under'?y2+1:cy);
++    ctx.strokeStyle=open?tint:'#899eaf';ctx.lineWidth=1.38;ctx.stroke();
++    drawRoundedRectPath(ctx,px,py,bw,bh,3);
++    const plaque=ctx.createLinearGradient(0,py,0,py+bh);
++    plaque.addColorStop(0,'#446479');plaque.addColorStop(.19,'#273f53');
++    plaque.addColorStop(.90,'#0b1c2a');plaque.addColorStop(1,'#172a38');
++    ctx.fillStyle=plaque;ctx.fill();ctx.strokeStyle='#122938';ctx.lineWidth=1.1;ctx.stroke();
++    ctx.beginPath();ctx.moveTo(px+3,py+bh-1.2);ctx.lineTo(px+bw-3,py+bh-1.2);
++    ctx.strokeStyle=open?tint:'#768b9a';ctx.lineWidth=1.15;ctx.stroke();
++    ctx.lineWidth=1.7;ctx.strokeStyle='#071424';ctx.strokeText(title,px+bw*.5,py+bh*.51,bw-8);
++    ctx.fillStyle=open?'#fff9ef':'#e8f1fd';ctx.fillText(title,px+bw*.5,py+bh*.51,bw-8);
++    ctx.restore();
++  }
++
++  function paintPanoramaEntries() {
++    const green='#83ffbe', gold='#ffd16d', blue='#90d9ff', amber='#ffad69';
++    const d=game.denchuOpen>.35,a=game.attackerOpen>.35;
++    const x=laneX(DENCHU.x),y=laneY(DENCHU.y-10);
++    ctx.save();ctx.translate(x,y);ctx.scale(.83,.83);
++    drawFeathers(0,0,game.denchuOpen,25,d);
++    ctx.restore();
++    const ax=laneX(ATTACKER.x),ay=laneY(ATTACKER.y-12);
++    ctx.save();ctx.translate(ax,ay);ctx.scale(.78,.78);
++    drawFeathers(0,0,game.attackerOpen,29,a);
++    ctx.restore();
++    for (const t of tulips) {
++      const f=tulipOpen(t),x=laneX(t.x),y=laneY(t.y-6);
++      ctx.save();ctx.translate(x,y);ctx.scale(.67,.67);drawFeathers(0,0,f,18,f>.42);ctx.restore();
++      paintPanoramaMouth(t,17,13,'＋3',green,f>.42,'left');
++    }
++    paintPanoramaMouth(HESO,HESO.w*.52,HESO.h*.7,'始動',gold,true,'under');
++    paintPanoramaMouth(DENCHU,DENCHU.w*.75,DENCHU.h*.9,'電チュー',blue,d,'right');
++    paintPanoramaMouth(ATTACKER,ATTACKER.w*.56,ATTACKER.h*.85,'大入賞',amber,a,'right');
++  }
++
+   function paintPanorama(t,style,mild,stage) {
+     if (!panoramaLanes) {
+       panoramaLaneCanvas=document.createElement('canvas');
+@@ -5246,13 +5414,12 @@
+       ctx.drawImage(panoramaLaneCanvas,laneSourceX[ix],laneSourceY[iy],laneSourceX[ix+1]-laneSourceX[ix],laneSourceY[iy+1]-laneSourceY[iy],
+         laneTargetX[ix],laneTargetY[iy],laneTargetX[ix+1]-laneTargetX[ix],laneTargetY[iy+1]-laneTargetY[iy]);
+     }
++    paintPanoramaSideWells();
+     drawPanoramaLCD(t,stage);
+-    for (const peg of pegs) drawBoardPeg(peg,mild,projectLane(peg.x,laneSourceX,laneTargetX),projectLane(peg.y,laneSourceY,laneTargetY),projectedContactRadius(peg.x,peg.y,peg.r));
+-    const rightWingX=projectLane(DENCHU.x,laneSourceX,laneTargetX), rightWingY=projectLane(DENCHU.y-10,laneSourceY,laneTargetY);
+-    ctx.save();ctx.translate(rightWingX,rightWingY);ctx.scale(.76,.76);
+-    drawFeathers(0,0,game.denchuOpen,27,game.denchuOpen>.35);
+-    ctx.restore();
+-    if (!game.pushActive && judgePanel.hidden) ctx.drawImage(getCabinetPushMount(),188,666,74,38);
++    paintPanoramaLaneGlass();
++    paintPanoramaNails(mild);
++    if (!game.pushActive && judgePanel.hidden) ctx.drawImage(getCabinetPushMount(),218,683,66,30);
++    paintPanoramaEntries();
+     const crestY=game.vwingDropY;
+     ctx.save(); ctx.translate(0,projectLane(crestY,laneSourceY,laneTargetY)-crestY);
+     renderVWingGimmick(t,style,mild);
+@@ -5268,6 +5435,10 @@
+         p.trail[0]=panoramaTrail;
+       } else p.trail.length=0;
+       drawChromeBall(p,style,mild);
++      // One tiny glint on the real ball makes it distinguishable from a
++      // stationary pin. Its core stays within the projected contact radius.
++      ctx.beginPath();ctx.arc(p.x-p.r*.21,p.y-p.r*.30,Math.max(.36,p.r*.38),0,Math.PI*2);
++      ctx.fillStyle='#f5fbff';ctx.fill();
+     }
+   }
+ 
+@@ -5528,7 +5699,7 @@
+       else drawRotor(x, 355, drive, mild ? 0 : t);
+     }
+     if (!compact) drawFeathers(DENCHU.x,DENCHU.y-10,game.denchuOpen,24,game.denchuOpen>.35);
+-    drawFeathers(ATTACKER.x, ATTACKER.y - 12, game.attackerOpen, 30, game.attackerOpen > .35);
++    if (!compact) drawFeathers(ATTACKER.x,ATTACKER.y-12,game.attackerOpen,30,game.attackerOpen>.35);
+ 
+     for (const p of pegs) {
+       if (p.glow>0) p.glow=Math.max(0,p.glow-.08);
+@@ -5548,7 +5719,7 @@
+       metalPiece(225, 420, 7, 'start');
+     }
+     // Motorised tulip pockets with animated wings
+-    for (const tp of tulips) {
++    if (!compact) for (const tp of tulips) {
+       const open = tulipOpen(tp);
+       ctx.save(); ctx.translate(tp.x, tp.y);
+       for (const dir of [-1, 1]) {
+@@ -5571,7 +5742,7 @@
+       ctx.restore();
+     }
+     ctx.textBaseline = 'alphabetic';
+-    drawPocket(HESO.x, HESO.y, HESO.w, HESO.h, '#c1121f', '#ffd24c', 'START');
++    if (!compact) drawPocket(HESO.x, HESO.y, HESO.w, HESO.h, '#c1121f', '#ffd24c', 'START');
+     if (game.magnetTimer > 0) {
+       const mp = 0.55 + 0.45 * Math.sin(t * 20);
+       ctx.save();
+@@ -5585,8 +5756,8 @@
+       ctx.fillText(`🧲 磁石ゴト発動中 (${game.magnetTimer.toFixed(1)}s)`, HESO.x, HESO.y - 54);
+       ctx.restore();
+     }
+-    drawPocket(DENCHU.x, DENCHU.y, DENCHU.w + game.denchuOpen * 14, DENCHU.h, game.denchuOpen > 0.35 ? '#e61c5d' : '#2a263b', game.denchuOpen > 0.35 ? '#fff' : '#696285', game.denchuOpen > 0.35 ? '電チュー' : 'CLOSE');
+-    drawPocket(ATTACKER.x, ATTACKER.y, ATTACKER.w, ATTACKER.h + game.attackerOpen * 6, game.attackerOpen > 0.35 ? '#ff9500' : '#262336', game.attackerOpen > 0.35 ? '#fff6b8' : '#655e80', game.attackerOpen > 0.35 ? '大入賞 +15' : 'ATTACKER');
++    if (!compact) drawPocket(DENCHU.x, DENCHU.y, DENCHU.w + game.denchuOpen * 14, DENCHU.h, game.denchuOpen > 0.35 ? '#e61c5d' : '#2a263b', game.denchuOpen > 0.35 ? '#fff' : '#696285', game.denchuOpen > 0.35 ? '電チュー' : 'CLOSE');
++    if (!compact) drawPocket(ATTACKER.x, ATTACKER.y, ATTACKER.w, ATTACKER.h + game.attackerOpen * 6, game.attackerOpen > 0.35 ? '#ff9500' : '#262336', game.attackerOpen > 0.35 ? '#fff6b8' : '#655e80', game.attackerOpen > 0.35 ? '大入賞 +15' : 'ATTACKER');
+ 
+     drawLauncher(mild);
+     // The mechanism lives behind the foremost playfield layer. Even as the
