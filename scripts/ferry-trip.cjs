@@ -171,3 +171,36 @@ assert.equal(rack().canBoard,true);
 for(const action of ['visitShop','soda','tote','leaveShop','ride'])assert.equal(unmountAtShop.input(action),false);
 console.log('FERRY_SHOP_OK',JSON.stringify({foot:true,bike:true,blockedPhases:true,looks:2,oneLoan:true,dispose:true,noRandom:true}));
 console.log('FERRY_BICYCLE_OK',JSON.stringify({cadences:3,interruptions:full.length+1,dock:rack().dock}));
+
+// A failed write must not mutate a legacy save, and a concurrent confirmation
+// must not spend a second time even while the durable commit is waiting.
+(async()=>{
+  const {SODA,settleSoda,hasSoda}=require('../src/onomichi_ferry');
+  let save={day:8,walletYen:2*SODA.price,rpg:{hp:99,timeSlot:2,diary:[],unrelated:{kept:true}}};
+  const previous=structuredClone(save);
+  let release,passed=false;
+  const core={mode:'free',getSave:()=>save,persistHousingReplacement:(old,next,verify)=>
+    new Promise(resolve=>{release=()=>{if(passed&&save===old&&verify()){save=next;resolve(true);}else resolve(false);};})};
+  assert.equal(hasSoda(save),false);
+  const declined=settleSoda(core,'carry');release();
+  assert.equal((await declined).ok,false);
+  assert.deepEqual(save,previous,'failed save leaves wallet, diary, bag and HP unchanged');
+  passed=true;
+  let open=true;
+  const closed=settleSoda(core,'carry',()=>open);open=false;release();
+  assert.equal((await closed).ok,false);
+  assert.deepEqual(save,previous,'a closed checkout cannot settle later');
+  const charged=settleSoda(core,'carry');
+  assert.equal((await settleSoda(core,'here')).ok,false,'concurrent second buy refused');
+  release();assert.equal((await charged).ok,true);assert.equal(save.walletYen,SODA.price);
+  assert.equal(hasSoda(save),true);assert.equal(save.rpg.hp,99);
+  const onSite=settleSoda(core,'here');release();
+  assert.equal((await onSite).recovered,1);assert.equal(hasSoda(save),true,'on-site purchase leaves carried bottle alone');
+  const fromBag=settleSoda(core,'bag');release();
+  assert.equal((await fromBag).ok,true);assert.equal(save.walletYen,0);assert.equal(hasSoda(save),false);
+  assert.deepEqual(save.rpg.unrelated,{kept:true});
+  assert.equal(save.rpg.timeSlot,2);
+  assert.equal(save.cashLedger.length,2);
+  assert.equal((await settleSoda(core,'bag')).ok,false);
+  console.log('FERRY_SODA_SETTLEMENT_OK rollback, stale checkout, concurrent confirmation, HP cap, ledger and carried bottle');
+})().catch(e=>{console.error(e);process.exitCode=1;});

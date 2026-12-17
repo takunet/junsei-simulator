@@ -245,6 +245,7 @@ jobs:
       - name: Play the harbor activities with touch, desktop and fallback paths
         run: |
           node scripts/ferry-entry.cjs
+          node scripts/ferry-soda-entry.cjs
           node scripts/onomichi-fireworks-entry.cjs
 
   home-first-actions:
