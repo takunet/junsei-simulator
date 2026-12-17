@@ -1,0 +1,79 @@
+name: Build isolated Kenkichi ferry candidate
+on:
+  push:
+    branches: [codex/kenkichi-ferry-stage-0987852d-70d9cb32]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 0987852d010bb156e2c54c4eab68cf7e50f61f49
+      BASE_TREE: c07c5db6bfee525af3e30a3b0931b912bb8d6706
+      OUTPUT_REF: refs/heads/codex/kenkichi-ferry-0987852d-70d9cb32
+      SOURCE_TREE: 88a78cf3a2312e5135c662d5f56a86c707bc49cd
+      OUTPUT_TREE: 9fa6ff5ad5fd881179f34ebcc7f3f1e03a1c89ce
+      BUNDLE: 70d9cb3278d370234a11070a5d2486cad5c75126
+      BUNDLE_SHA256: 411078098afb0d636eff194b4e279fb7641f49f65c272bca5523e8ffbf79a950
+      WORKFLOW_FILE: .github/workflows/kenkichi-ferry-stage-0987852d-70d9cb32.yml
+      PATCH_FILE: docs/kenkichi-ferry-stage-0987852d-70d9cb32.patch
+      SOURCES: src/onomichi_bicycle.js src/onomichi_ferry.css src/onomichi_ferry.js src/rpg_hub.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate pinned base and patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/kenkichi-ferry-stage-0987852d-70d9cb32"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "5a6f73c9336fd10a1d8f07312035d47babbf4b2c17a9b4b72f023c02bbcc51ee  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/kenkichi-ferry-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Validate both generated bundles
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node scripts/ferry-trip.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22724903"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Push isolated exact PR branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/kenkichi-ferry-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES index.html junsei-simulator.html
+          diff -u <(printf '%s\n' $SOURCES index.html junsei-simulator.html | sort) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Add the Tsuchido to Kenkichi ferry route' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "KENKICHI_FERRY_OUTPUT_SHA=$commit" "KENKICHI_FERRY_OUTPUT_TREE=$tree"
