@@ -2888,25 +2888,28 @@
     const brass = [.9,.64,.26], bone = [.34,.28,.24], ink = [.035,.031,.032];
     const blaze = [.95,.90,.80], skin = [.8,.53,.37], sides = [-1,1];
 
-    // Staggered hoof contacts, back pair first. The stance phase pins the toe
-    // to the turf; in recovery the carpus folds forward and the hock backward.
-    // All motion comes from the existing race phase, including slow motion.
-    function horseLeg(front, side, index, phase, drive, rise, pitch, coat, dark, detail) {
+    // During stance the hoof sweeps back by the local track
+    // distance. Smoothstep returns it in flight with matching end velocities.
+    function horseLeg(front, side, index, phase, stride, drive, rise, pitch, coat, dark, detail) {
       const sign = front ? 1 : -1;
       const baseX = front ? .59 : -.66;
       const z = side*(front ? .157 : .185);
       const u = (phase/(2*Math.PI)+(front ? .59 : .02)+(side<0 ? .125 : 0))%1;
-      const stance = Math.min(1,u/.235);
-      const flight = Math.max(0,(u-.235)/.765);
+      const contact = .235;
+      const flight = Math.max(0,(u-contact)/(1-contact));
       const swing = flight*Math.PI;
-      const lift = Math.sin(swing)*(.37-.13*Math.cos(swing*2))*drive;
-      const reach = .45-.94*stance+.47*(1-Math.cos(swing))-.36*Math.sin(2*swing);
-      const toe = baseX + reach*drive + side*.055*(1-drive);
-      const y = .025+lift;
-      const rootX = baseX-.04*sign+.052*drive*Math.sin(u*2*Math.PI);
-      const rootY = 1.12+rise+pitch*rootX;
-      const ankleX = toe-.048+.085*Math.sin(swing)*drive;
-      const ankleY = y+.143;
+      const arc = Math.sin(swing), sweep = Math.cos(swing);
+      const fold = arc*arc*drive;
+      const lift = fold*(.48+(front ? .105 : -.085)*sweep);
+      const reach = stride*(contact*.5-u+flight*flight*(3-2*flight));
+      const toe = baseX + reach - fold*sweep*(front ? 1.08 : .99) + side*.055*(1-drive);
+      const y = .022+lift; // Sole cap is .002 lower, level with the turf at .020.
+      // Fetlock sinks under load, rebounds for the push, then folds up.
+      const load = u<contact ? Math.sin(Math.PI*u/contact)**2*drive : 0;
+      const rootX = baseX-.04*sign+.078*drive*Math.cos((u+.115)*2*Math.PI);
+      const rootY = 1.12+rise+pitch*rootX-.018*load;
+      const ankleX = toe-.048+.085*fold-.031*load;
+      const ankleY = y+.143-.036*load;
       const dx = ankleX-rootX, dy = ankleY-rootY;
       const d = Math.sqrt(dx*dx+dy*dy);
       const flex = Math.min(.34,Math.sqrt(Math.max(.001,.235-.25*d*d)));
@@ -2921,7 +2924,7 @@
         loft([[shoulderX,rootY+.3,z*.78,.16,.14],[rootX,rootY+.038,z,.192,.145],
               [stifleX,stifleY,z,.095,.074],[kx,ky,z,.056,.05,.73],
               [ankleX,ankleY,z,.04,.04,.57],[toe-.012,y+.052,z,.041,.04,.55]],coat,6,1);
-        loft([[toe-.012,y+.086,z,.045,.04],[toe,y,z,.075,.059]],boot,5);
+        loft([[toe,y+.086,z,.045,.04],[toe+.03*fold,y-.002,z,.075,.059]],boot,5);
         return;
       }
       // Continuous muscle bellies over the scapula and hindquarters.
@@ -2940,7 +2943,7 @@
             [sx,sy,z,.033,.032]],dark,6,1);
       loft([[sx,sy,z,.035,.034], [ankleX,ankleY,z,.047,.041],
             [toe-.012,y+.058,z,.034,.038]],sock ? ivory : dark,6);
-      const roll = Math.sin(swing)*drive*.048;
+      const roll = fold*.048;
       loft([[toe-.012,y+.088,z,.038,.04], [toe-.012,y+.067,z,.055,.052],
             [toe+roll,y+.014,z,.078,.064], [toe+roll,y,z,.072,.06],
             [toe+roll,y-.002,z,.002,.002]],index===3 ? bone : boot,7,1);
@@ -3084,7 +3087,13 @@
 
     function racehorse(horse, pt, i, selected, racing, time, detailed) {
       originX=pt.x; originZ=pt.z; cosYaw=Math.cos(pt.yaw); sinYaw=Math.sin(pt.yaw);
-      const drive=racing ? Math.min(1,(horse.curSpeed || 0)/1.4) : 0;
+      const speed=racing ? horse.curSpeed || 0 : 0;
+      const drive=Math.min(1,speed/1.4);
+      // Match runHorseRace's phase clock for gallop and run-out. Outer
+      // lanes trace a longer arc per phase on the two semicircles.
+      const radius=pt.turnStrength>0 ? Math.hypot(Math.abs(pt.x)-HALF_STR,pt.z) : R_REF;
+      const stride=speed ? PERIM*.02*Math.PI*(radius/R_REF)*
+        (horse.pos>=200 ? 1/7.4 : speed/(12.5+speed*2.2)) : 0;
       const phase=horse.phase || 0;
       const breath=Math.sin(time*2.1+i*.83);
       const rise=.016*breath*(1-drive)+drive*(.054+.063*Math.cos(phase-.84));
@@ -3096,8 +3105,8 @@
       shadow(.16,.05,1.15,.42,.36);
       for(const side of sides) {
         hiddenSide=side>0;
-        horseLeg(false,side,i,phase,drive,rise,pitch,coat,dark,detailed);
-        horseLeg(true,side,i,phase,drive,rise,pitch,coat,dark,detailed);
+        horseLeg(false,side,i,phase,stride,drive,rise,pitch,coat,dark,detailed);
+        horseLeg(true,side,i,phase,stride,drive,rise,pitch,coat,dark,detailed);
       }
       hiddenSide=false;
       // Rounded croup, tucked flank, deep girth, sloping shoulder and breast.
