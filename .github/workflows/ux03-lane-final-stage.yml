@@ -1,0 +1,33 @@
+name: Build isolated final rail and entry visibility
+on:
+  push:
+    branches: ['codex/ux03-lane-final-stage-b8934b72-17fd11db']
+    paths: ['.github/workflows/ux03-lane-final-stage.yml', '.ux03-lane-final.patch']
+permissions:
+  contents: write
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: Validate exact visual source and assemble
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 'b8934b723e17ee78b03563c71e15aab53ff10a0a'
+          git apply --check .ux03-lane-final.patch
+          git apply .ux03-lane-final.patch
+          test "$(git hash-object src/pachinko_base.html)" = '554731378ccf5632ef233ca4c336bba50771b3aa'
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = '17fd11db44e95ab1adcbd543560c3ef002e975e4'
+          echo 'b3966014c6ddd26d4d372f5fde9ddbc638eb187768c21e19b172a0ae7ce5def0  index.html' | sha256sum -c -
+          git add src/pachinko_base.html index.html junsei-simulator.html
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m 'Stage pinned rail visibility and real-entry lighting files'
+          git push origin 'HEAD:refs/heads/codex/ux03-lane-final-stage-b8934b72-17fd11db'
