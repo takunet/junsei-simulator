@@ -1,0 +1,34 @@
+name: CRANE01 verified isolated drawing build
+on:
+  push:
+    branches: ['codex/crane01-build-c9731ff6']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "c9731ff672df29319d2ad96c3e71e0a9fca30f6d"
+          git apply --check .crane01-geometry-32d95b2e.patch
+          git apply .crane01-geometry-32d95b2e.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_crane_view.js)" = "e3e4d804ee0882cdc55cc4d8ac414e0ce249e91c"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "32d95b2e4333900ddb6bf6bf42187588b6740df3"
+          echo '36a872af4512b0ad0f88b9068fefef72004d2a8cebabd4ca4d0abe216cdbd17a  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_crane_view.js index.html junsei-simulator.html
+          git commit -m 'build(crane): stage byte-verified crane drawing HTML twins'
+          git push origin HEAD:refs/heads/codex/crane01-build-c9731ff6
