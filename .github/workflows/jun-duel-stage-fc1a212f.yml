@@ -1,0 +1,35 @@
+name: Build isolated duel candidate on the verified large LCD
+on:
+  push:
+    branches: [codex/duel-3d-stage-fc1a212f]
+    paths: [".github/workflows/jun-duel-stage-fc1a212f.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Assemble and verify exact candidates
+        run: |
+          test "$GITHUB_REF_NAME" = 'codex/duel-3d-stage-fc1a212f'
+          test "$(git cat-file -p HEAD | sed -n 's/^parent //p')" = "fc1a212f9a80f3484c3bc68e766d48b2f824d72c"
+          git apply --check .duel-stage-fc1a212f.patch
+          git apply .duel-stage-fc1a212f.patch
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = '1dd5602e52d9054ca5f048dac9a46481d7c0b567'
+          printf '%s  %s\n' 'db3931895bbe80eb8575df7dd1c4212d8ed6eaab5bd7854c4946d16ae734da67' index.html | sha256sum -c -
+      - name: Save the staged Git objects
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- src/build.js src/pachinko_base.html index.html junsei-simulator.html
+          git commit -m 'Generate the pinned large-LCD duel artifact'
+          git push origin "HEAD:refs/heads/$GITHUB_REF_NAME"

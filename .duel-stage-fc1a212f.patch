@@ -1,0 +1,83 @@
+--- a/src/build.js
++++ b/src/build.js
+@@ -23,8 +23,11 @@
+ const cabinetCastJs = castSource && fs.existsSync(castAtlas)
+   ? castSource.replace('{{CABINET_CAST_WEBP}}', () => fs.readFileSync(castAtlas).toString('base64')) : '';
+ const cabinetShowCss = optionalSource('cabinet_show.css');
++const duelAsset = path.join(SRC, 'art', 'jun-duel-mesh.deflate');
++const cabinetDuelJs = fs.existsSync(duelAsset)
++  ? optionalSource('cabinet_battle_3d.js').replace('{{JUN_DUEL_MESH}}', () => fs.readFileSync(duelAsset).toString('base64')) : '';
+ const cabinetShowJs = [optionalSource('reveal_voice.js'), cabinetCastJs, optionalSource('cabinet_show_director.js'),
+-  optionalSource('onomichi_pachi_mechanism.js')].filter(Boolean).join('\n');
++  optionalSource('onomichi_pachi_mechanism.js'), cabinetDuelJs].filter(Boolean).join('\n');
+ const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
+ const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
+ const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -2597,7 +2597,9 @@
+       ? pachiStoryNote+(pachiSpokenLine?' ｜ '+pachiSpokenLine:'') : pachiSpokenLine || a.text;
+   }
+ 
++  let cachedDuelStart=-1, cachedDuelTier='';
+   function cancelPachiStory() {
++    cachedDuelStart=-1; cachedDuelTier='';
+     pachiShowPlayer?.cancel();
+     stopPachiStoryVoice();
+     pachiShowFrame=null;
+@@ -5307,6 +5309,25 @@
+     ctx.restore();
+   }
+ 
++  // The duel watches only the existing visible reach and cue. It never
++  // reads a lottery ticket, changes the caption/player, or schedules a result.
++  function drawPachiDuel(scene, battle, movie){
++    if (!sfx.seated || !battle || game.currentSpin?.reachType!=='battle' || pachiShowInQuiet() ||
++      game.speedMult!==1 || game.turboRemainingBalls || game.inRush) return false;
++    if (cachedDuelStart!==pachiSequenceStart) {
++      cachedDuelStart=pachiSequenceStart;
++      cachedDuelTier='';
++    }
++    if (scene?.stage==='signal' && scene.story==='freight' && scene.opponent &&
++        ['normal','red','gold'].includes(scene.tier)) cachedDuelTier=scene.tier;
++    if (!cachedDuelTier || (scene && scene.story!=='freight')) return false;
++    const elapsed=game.reelTimer;
++    if (game.reelState!=='push' && elapsed>4.05) return false;
++    // 650ms of neutral hold at the end, regardless of displayed strength.
++    const progress=game.reelState==='push'?1:Math.min(1,elapsed/3.4);
++    return window.__JUN_PACHI_DUEL?.paint(ctx,movie.x,movie.y,movie.w,movie.h,cachedDuelTier,progress)===true;
++  }
++
+   function drawPanoramaLCD(t,stage) {
+     const {x,y,w,h,r}=panoramaLCD, cx=x+w*.5, bottom=y+h;
+     const frame=pachiShowFrame;
+@@ -5329,7 +5350,10 @@
+     ctx.fillStyle=dark; ctx.fillRect(x,y,w,h);
+     drawPachiSequence(panoramaLCD);
+     ctx.save(); drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,movie.h,12); ctx.clip();
+-    if (frame || pachiVisualTail) {
++    const duelPainted=drawPachiDuel(frame,battle,movie);
++    if (duelPainted) {
++      // The moving figures keep their existing, independent renderer below.
++    } else if (frame || pachiVisualTail) {
+       const tail=!frame&&pachiVisualTail, source=frame||tail.frame;
+       ctx.translate(movie.x,movie.y);
+       if (tail) ctx.globalAlpha=1-shotEase(12,230,tail.age);
+@@ -5364,12 +5388,14 @@
+     const words=frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:'');
+     ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();
+     if (words) {
+-      ctx.fillStyle='#ffffff';ctx.font='800 21px sans-serif';
+-      const chars=Array.from(words), cap=w-35;
++      const tone=duelPainted?cachedDuelTier:frame?.tier;
++      const tierPrefix=tone==='red'?'赤｜':tone==='gold'?'金｜':'';
++      ctx.fillStyle=tone==='red'?'#ff8886':tone==='gold'?'#ffd783':'#ffffff';ctx.font='800 21px sans-serif';
++      const chars=Array.from(tierPrefix+words), cap=w-35;
+       const midpoint=Math.ceil(chars.length/2);
+       const punctuation=chars.findIndex((ch,i)=>i>=Math.max(3,midpoint-4)&&i<midpoint+4&&/[、。！!？?]/.test(ch));
+       const split=punctuation>=0?punctuation+1:midpoint;
+-      const lines=ctx.measureText(words).width<=cap?[words]:[chars.slice(0,split).join(''),chars.slice(split).join('')];
++      const lines=ctx.measureText(tierPrefix+words).width<=cap?[tierPrefix+words]:[chars.slice(0,split).join(''),chars.slice(split).join('')];
+       for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],cx,subtitleY+(lines.length===1?21:11+i*22),cap);
+     } else {
+       ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
