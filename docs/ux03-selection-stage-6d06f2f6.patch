@@ -1,0 +1,71 @@
+diff --git a/scripts/pachinko-smoke.cjs b/scripts/pachinko-smoke.cjs
+index ff3eb1b..435bcc6 100644
+--- a/scripts/pachinko-smoke.cjs
++++ b/scripts/pachinko-smoke.cjs
+@@ -132,6 +132,22 @@ const { chromium } = require('playwright');
+     await hall.touchscreen.tap(...point);
+     assert.ok(await hall.evaluate(() => window.seatTap), 'button receives the tap while the seat number is visible');
+     assert.ok(await hall.locator('#rpgSubView.open #tabPachiFloor').isVisible(), 'first tap returns to the floor');
++    // Only an explicit move from a seated cabinet returns to that number.
++    for (const [no, move, seated] of [[102, '#pachiFloorBtn', '#pachiSeatNotice'], [202, '#sFloorMoveBtn', '#subViewTitle']]) {
++      if (no === 202) {
++        await hall.tap('#tabSlotFloor');
++        assert.match(await hall.innerText('#sitMachineBtn'), /201番台/);
++      }
++      await hall.tap('.parlor-mach-card[data-no="' + no + '"]');
++      await hall.tap('#sitMachineBtn');
++      await hall.tap(move);
++      assert.ok((await hall.innerText('#sitMachineBtn')).includes(no + '番台'));
++      await hall.tap('#sitMachineBtn');
++      assert.ok((await hall.innerText(seated)).includes(no + '番台'));
++      await hall.tap(move);
++    }
++    await hall.tap('#tabPachiFloor');
++    assert.match(await hall.innerText('#sitMachineBtn'), /101番台/);
+     await hall.close();
+     console.log('PACHINKO_OK');
+   } finally {
+diff --git a/src/game_gambling.js b/src/game_gambling.js
+index 6035326..86594dc 100644
+--- a/src/game_gambling.js
++++ b/src/game_gambling.js
+@@ -345,7 +345,7 @@
+     }
+   }
+ 
+-  function openParlorHall(initialTab = 'pachi') {
++  function openParlorHall(initialTab = 'pachi', returningNo) {
+     const { core, rpg } = getCtx();
+     const s = core.getSave();
+     const r = rpg.ensureRpgState(s);
+@@ -373,7 +373,7 @@
+ 
+     const floor = ensureParlorFloor(s, r);
+     let activeTab = initialTab === 'slot' ? 'slot' : 'pachi';
+-    let selectedNo = activeTab === 'pachi' ? floor.pachi[0].no : floor.slot[0].no;
++    let selectedNo = returningNo; // render falls back to the first machine on fresh entry or a missing number.
+ 
+     rpg.openSubView(isEv7 ? '🎰🍒 尾道パーラー 🔥7の日特日(12台)' : '🎰🍒 尾道パーラー (12台)', (body) => {
+       const render = () => {
+@@ -2131,7 +2131,7 @@
+         medals = 0; betInserted = 0; displayMedals = 0;
+         syncMachineData();
+         core.persist(false);
+-        openParlorHall('slot');
++        openParlorHall('slot', mach.no);
+       });
+ 
+       body.querySelector('#sDaipanBtn').addEventListener('click', () => {
+diff --git a/src/rpg_hub.js b/src/rpg_hub.js
+index 4149eac..ba3ef2f 100644
+--- a/src/rpg_hub.js
++++ b/src/rpg_hub.js
+@@ -2789,7 +2789,7 @@
+       core.sfx.setBgm('none');
+       document.getElementById('rpgShell').classList.remove('hidden');
+       if (window.__JUN_GAMBLE && window.__JUN_GAMBLE.openParlorHall) {
+-        window.__JUN_GAMBLE.openParlorHall('pachi');
++        window.__JUN_GAMBLE.openParlorHall('pachi', window.__JUN_PACHI_MACHINE?.no);
+       }
+     });
+     const pDaipanBtn = document.getElementById('pachiDaipanBtn');

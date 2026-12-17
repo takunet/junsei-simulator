@@ -1,0 +1,83 @@
+name: Build isolated cabinet-selection candidate
+on:
+  push:
+    branches: [codex/ux03-selection-stage-6d06f2f6]
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 6d06f2f6847a3a6585e7267acf2b52b3b80c4dbe
+      BASE_TREE: 30b22481b80eebeecd13a14216cbf2491d0bd068
+      OUTPUT_REF: refs/heads/codex/ux-03-cabinet-selection-6d06f2f6
+      SOURCE_TREE: a793962d3b1595a23b87ab582349b2950aa3fd93
+      OUTPUT_TREE: a88007ec4c11f7c7b767b4634a5673b004241af1
+      BUNDLE: ced14d4c8aa9884561846c4efab7bd0ef64dc1b3
+      BUNDLE_SHA256: 822b82bc5e67f6ffca9f211154d1c5582ff0afd48eb4236e3d521244e542aab7
+      WORKFLOW_FILE: .github/workflows/ux03-selection-stage-6d06f2f6.yml
+      PATCH_FILE: docs/ux03-selection-stage-6d06f2f6.patch
+      SOURCES: scripts/pachinko-smoke.cjs src/game_gambling.js src/rpg_hub.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the exact base and source patch
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/ux03-selection-stage-6d06f2f6"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "1fc1c69f57e16e9ed3fc512452a2558cc8eb9bb0e309d9179feb84eedca89970  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/selection-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Validate both offline builds
+        run: |
+          set -euo pipefail
+          node src/build.js
+          node scripts/verify.js
+          node --check scripts/pachinko-smoke.cjs
+          node --check src/game_gambling.js
+          node --check src/rpg_hub.js
+          node scripts/cabinet-show-director.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22684225"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Publish only five verified files to the isolated PR branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/selection-publication.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          commit="$(printf '%s\n' 'Keep the current cabinet selected on a direct return to the floor' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$commit^")" = "$BASE"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "SELECTION_OUTPUT_SHA=$commit" "SELECTION_OUTPUT_TREE=$tree"
