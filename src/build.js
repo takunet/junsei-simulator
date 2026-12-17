@@ -21,7 +21,8 @@ const fishingJs = ['onomichi_fishing.js','onomichi_fishing_scene.js','onomichi_f
 const castAtlas = path.join(SRC, 'art', 'cabinet_cast.webp');
 const castSource = optionalSource('cabinet_show_cast.js');
 const cabinetCastJs = castSource && fs.existsSync(castAtlas)
-  ? castSource.replace('{{CABINET_CAST_WEBP}}', () => fs.readFileSync(castAtlas).toString('base64')) : '';
+  ? castSource.replace('{{CABINET_CAST_WEBP}}', () => fs.readFileSync(castAtlas).toString('base64'))
+    .replace('{{GENZO_ACTION_CEL_WEBP}}', () => fs.readFileSync(path.join(SRC, 'art', 'genzo_action_2d.webp')).toString('base64')) : '';
 const cabinetShowCss = optionalSource('cabinet_show.css');
 const cabinetShowJs = [optionalSource('reveal_voice.js'), cabinetCastJs, optionalSource('cabinet_show_director.js'),
   optionalSource('onomichi_pachi_mechanism.js')].filter(Boolean).join('\n');
