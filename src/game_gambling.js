@@ -345,7 +345,7 @@
     }
   }
 
-  function openParlorHall(initialTab = 'pachi') {
+  function openParlorHall(initialTab = 'pachi', returningNo) {
     const { core, rpg } = getCtx();
     const s = core.getSave();
     const r = rpg.ensureRpgState(s);
@@ -373,7 +373,7 @@
 
     const floor = ensureParlorFloor(s, r);
     let activeTab = initialTab === 'slot' ? 'slot' : 'pachi';
-    let selectedNo = activeTab === 'pachi' ? floor.pachi[0].no : floor.slot[0].no;
+    let selectedNo = returningNo; // render falls back to the first machine on fresh entry or a missing number.
 
     rpg.openSubView(isEv7 ? '🎰🍒 尾道パーラー 🔥7の日特日(12台)' : '🎰🍒 尾道パーラー (12台)', (body) => {
       const render = () => {
@@ -2131,7 +2131,7 @@
         medals = 0; betInserted = 0; displayMedals = 0;
         syncMachineData();
         core.persist(false);
-        openParlorHall('slot');
+        openParlorHall('slot', mach.no);
       });
 
       body.querySelector('#sDaipanBtn').addEventListener('click', () => {

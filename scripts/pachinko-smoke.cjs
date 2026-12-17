@@ -132,6 +132,22 @@ const { chromium } = require('playwright');
     await hall.touchscreen.tap(...point);
     assert.ok(await hall.evaluate(() => window.seatTap), 'button receives the tap while the seat number is visible');
     assert.ok(await hall.locator('#rpgSubView.open #tabPachiFloor').isVisible(), 'first tap returns to the floor');
+    // Only an explicit move from a seated cabinet returns to that number.
+    for (const [no, move, seated] of [[102, '#pachiFloorBtn', '#pachiSeatNotice'], [202, '#sFloorMoveBtn', '#subViewTitle']]) {
+      if (no === 202) {
+        await hall.tap('#tabSlotFloor');
+        assert.match(await hall.innerText('#sitMachineBtn'), /201番台/);
+      }
+      await hall.tap('.parlor-mach-card[data-no="' + no + '"]');
+      await hall.tap('#sitMachineBtn');
+      await hall.tap(move);
+      assert.ok((await hall.innerText('#sitMachineBtn')).includes(no + '番台'));
+      await hall.tap('#sitMachineBtn');
+      assert.ok((await hall.innerText(seated)).includes(no + '番台'));
+      await hall.tap(move);
+    }
+    await hall.tap('#tabPachiFloor');
+    assert.match(await hall.innerText('#sitMachineBtn'), /101番台/);
     await hall.close();
     console.log('PACHINKO_OK');
   } finally {
