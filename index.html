@@ -22304,6 +22304,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       !document.querySelector('#titleScreen:not(.hidden),#rpgShell.hidden,#rpgSubView.open,#rpgEventModal.open,#hamburgerBackdrop.open,#travelOverlay.show');
     const fixed=(x,z,yaw)=>supported(x,z,yaw,buildings);
     const inReach=(q,x,z,range=1.78)=>length(q.x-x,q.z-z)<range;
+    const campusApproach=racks.find(r=>r.id==='south');
+    const atCampusApproach=()=>mounted&&inReach(campusApproach,p.x,p.z,2.1);
     const nearest=()=>racks.reduce((a,b)=>length(a.x-p.x,a.z-p.z)<length(b.x-p.x,b.z-p.z)?a:b);
     const lockWalker=()=>{
       state.junX=p.x;state.junZ=p.z;state.heading=p.yaw;
@@ -22384,11 +22386,18 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         if(!mounted || e.detail || press!==null)return;
         manualBrake=!manualBrake;lever.setAttribute('aria-pressed',String(manualBrake));
       });
+      const campus=document.createElement('button');
+      campus.type='button';campus.id='junBikeCampus';campus.hidden=true;
+      campus.textContent='大学の坂へ';
+      campus.addEventListener('click',()=>{
+        if(!visible()||!atCampusApproach()||p.speed>.39||loan)return;
+        if(window.__JUN_CAMPUS?.open(root(),window.__JUN_RPG,{commuteFromTown:true}))stopAt(campusApproach);
+      });
       const number=document.createElement('span');
       number.className='jun-bike-speed';number.hidden=true;
       const help=document.createElement('p');help.setAttribute('role','status');
-      host.append(badge,btn,lever,number,help);canvas.parentElement.append(host);
-      ui={host,btn,lever,number,help};
+      host.append(badge,btn,lever,campus,number,help);canvas.parentElement.append(host);
+      ui={host,btn,lever,campus,number,help};
       window.addEventListener('keydown',keys,{capture:true});
       window.addEventListener('keydown',keyBrake,{capture:true});
       window.addEventListener('keyup',up);
@@ -22415,12 +22424,16 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       ui.host.dataset.dock=q.id;
       ui.lever.hidden=!mounted;
       ui.number.hidden=!mounted;
+      const campusNearby=atCampusApproach();
+      if(ui.campus.hidden===campusNearby)ui.campus.hidden=!campusNearby;
+      const campusCanEnter=campusNearby&&p.speed<=.39;
+      if(ui.campus.disabled===campusCanEnter)ui.campus.disabled=!campusCanEnter;
       ui.lever.setAttribute('aria-pressed',String(brake||manualBrake));
       const speed=p.speed<.05?'停車中':Math.max(1,Math.round(p.speed*2.2))+' km/h';
       if(mounted&&lastSpeed!==speed){ui.number.textContent=speed;lastSpeed=speed;}
       const message=mounted?
-        (edge || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
-          '道なりに進む。停めるときは駐輪場へ。'))
+        ((campusNearby&&p.speed>.39?'大学方面の分岐。ブレーキで停車できます。':edge) || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
+          '道なりに進む。大学へは坂の入口で停車。'))
         : (close ? q.name+'の貸出自転車。無料・時間消費なし。海岸通りで渡船に載せられます。' : q.name+'の駐輪場に自転車があります。');
       if(lastStatus!==message){ui.help.textContent=message;lastStatus=message;}
     }
@@ -44800,11 +44813,237 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   }
   const dayText=day=>window.__JUN_LIFE_CALENDAR?.date(day,'free')?.label || ('DAY '+day+'（'+WEEK[weekDay(day)]+'）');
 
-  function open(core=window.__JUN_CORE,hub=window.__JUN_RPG) {
+  // Original, compressed 3D perspective scene inspired by the public campus
+  // map, not a scan, an official map, or a claim about actual bike gradients.
+  // Existing campus timetable/attendance and save keep their own authority.
+  const RIDE_LENGTH=82, climbClamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const routeHeight=s=>s*.061+1.07*Math.sin(s*.0625);
+  const routeX=s=>3.25*Math.sin(s*.09)+1.08*Math.sin(s*.17);
+  const routeGrade=s=>(routeHeight(s+.5)-routeHeight(s-.5));
+  function stepClimb(ride,dt,pedal,brake){
+    const h=climbClamp(dt,0,.05);
+    const force=brake ? -9 : (pedal?3.9:0)-.43-routeGrade(ride.s)*15-.61*ride.speed;
+    ride.speed=climbClamp(ride.speed+h*force,0,5.5);
+    ride.s=Math.min(RIDE_LENGTH,ride.s+ride.speed*h);
+    if(ride.s===RIDE_LENGTH)ride.speed=0;
+  }
+  function drawCommute(canvas,phase,ride,t){
+    const c=canvas.getContext('2d');if(!c)return;
+    const w=canvas.width,h=canvas.height, m=w/2;
+    const poly=(fill,...pts)=>{c.fillStyle=fill;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();};
+    const box=(fill,x,y,a,b)=>{c.fillStyle=fill;c.fillRect(x,y,a,b);};
+    const caption=(value,x,y,font,fill)=>{c.fillStyle=fill;c.font=font;c.textAlign='center';c.fillText(value,x,y);};
+    const background=c.createLinearGradient(0,0,0,h);
+    background.addColorStop(0,'#8cc0cb');background.addColorStop(.58,'#e2e5c5');background.addColorStop(1,'#a3a373');
+    box(background,0,0,w,h);
+    if(phase==='room'){
+      const wall=c.createLinearGradient(0,0,w,h);wall.addColorStop(0,'#ede3d1');wall.addColorStop(.58,'#f8e3c6');wall.addColorStop(1,'#c5b49c');
+      poly(wall,[0,h*.1],[w,h*.1],[w,h],[0,h]);
+      const wood=c.createLinearGradient(0,h*.69,0,h);wood.addColorStop(0,'#b2a28b');wood.addColorStop(1,'#d4b791');
+      poly(wood,[0,h*.68],[w,h*.68],[w,h],[0,h]);
+      for(let i=0;i<15;i++)poly('#a49483',[w*(i-3)*.105,h],[w*(i-3)*.105+1,h],[m+(i-7)*w*.031,h*.685]);
+      poly('#fff6e5',[0,0],[w,0],[w,h*.17],[0,h*.17]);
+      poly('#dcd9ca',[0,h*.17],[w,h*.17],[w,h*.20],[0,h*.20]);
+      for(const x of [.15,.68]){
+        poly('#d3cac0',[w*x,h*.065],[w*(x+.21),h*.065],[w*(x+.24),h*.037],[w*(x-.015),h*.037]);
+        poly('#fff9dd',[w*x,h*.07],[w*(x+.21),h*.07],[w*(x+.24),h*.046],[w*(x-.015),h*.046]);
+      }
+      poly('#8eadad',[0,h*.24],[w*.19,h*.31],[w*.19,h*.57],[0,h*.62]);
+      poly('#d3e7df',[0,h*.24],[w*.19,h*.31],[w*.19,h*.38],[0,h*.33]);
+      poly('#759575',[0,h*.50],[w*.057,h*.42],[w*.19,h*.52],[w*.19,h*.57],[0,h*.62]);
+      poly('rgba(255,239,192,.24)',[0,h*.61],[w*.17,h*.55],[w*.68,h*.91],[w*.42,h]);
+      for(let i=1;i<4;i++)poly('#dad6c3',[w*.047*i,h*(.24+.018*i)],[w*.047*i+4,h*(.24+.018*i)],[w*.047*i+4,h*(.62-.013*i)],[w*.047*i,h*(.62-.013*i)]);
+      const chalk=c.createLinearGradient(m,0,m,h*.65);chalk.addColorStop(0,'#376360');chalk.addColorStop(1,'#234443');
+      box('#886b52',w*.24,h*.26,w*.52,h*.23);
+      box(chalk,w*.25,h*.275,w*.50,h*.20);
+      caption('E棟  /  講義室',m,h*.368,'600 '+w*.031+'px system-ui','#ffeacd');
+      caption('時間割を確認',m,h*.429,'400 '+w*.017+'px system-ui','#d2dccc');
+      box('#d0bc98',w*.25,h*.474,w*.50,h*.013);
+      box('#f4ead4',w*.56,h*.473,w*.033,h*.003);
+      box('#d1bd8e',w*.425,h*.56,w*.15,h*.122);
+      box('#8e7058',w*.435,h*.58,w*.13,h*.09);
+      // Rows of desks: perspective, seat backs and metal supports.
+      for(const [row,y] of [[0,.69],[1,.78],[2,.90]]){
+        const desk=w*(.089+row*.028),spread=w*(.145+row*.037);
+        for(let j=-2;j<=2;j++){
+          const x=m+j*spread,Y=h*y;
+          poly('rgba(74,70,57,.20)',[x-desk*.55,Y+24],[x+desk*.58,Y+24],[x+desk*.71,Y+32],[x-desk*.35,Y+32]);
+          box('#555d57',x-desk*.38,Y+5,3,20);box('#555d57',x+desk*.36,Y+5,3,20);
+          poly('#bd9473',[x-desk*.5,Y+7],[x+desk*.5,Y+7],[x+desk*.40,Y-6],[x-desk*.4,Y-6]);
+          box('#e2c4a1',x-desk*.50,Y+6,desk,3);
+          box('#88694c',x-desk*.50,Y+9,desk,4);
+          box('#755b48',x-desk*.26,Y+14,desk*.52,10);
+          box('#aa805c',x-desk*.26,Y+13,desk*.52,3);
+        }
+      }
+      return;
+    }
+    // The grade term moves the true horizon, so distant rail and trees follow
+    // the same bends and slope as the road and follow on approaching.
+    const s=ride.s, horizon=h*.43, focal=w*.91, x0=routeX(s), y0=routeHeight(s)+1.77;
+    const heading=(routeX(s+4)-x0)/4;
+    const view=(z,x=0,up=0)=>{
+      const d=Math.max(1,z-s), k=focal/(d+1);
+      return [m+k*(routeX(z)-x0-heading*(z-s)+x),horizon-k*(routeHeight(z)+up-y0),k];
+    };
+    const sceneryShift=Math.sin(s*.025)*w*.11;
+    poly('#aac4a2',[0,h*.56],[0,h*.36],[w*.17+sceneryShift,h*.26],[w*.29+sceneryShift,h*.19],
+      [w*.45+sceneryShift,h*.34],[w*.7+sceneryShift,h*.22],[w,h*.37],[w,h]);
+    poly('#7d9876',[0,h*.54],[0,h*.42],[w*.16+sceneryShift,h*.33],[w*.36+sceneryShift,h*.47],
+      [w*.70+sceneryShift,h*.29],[w*.86+sceneryShift,h*.32],[w,h*.39],[w,h]);
+    const urban=s<26;
+    box(urban?'#8e9369':'#758764',0,h*.51,w,h*.49);
+    const sample=2.5, start=Math.floor(s/sample)*sample+sample;
+    function gate(z){
+      const [x,y,k]=view(z,0,0);
+      const scale=Math.min(k,w/13);
+      // Building, slim entrance columns and offset name plate. The opening
+      // remains visibly unobstructed rather than a wall across the road.
+      box('#d4c5aa',x-2.95*scale,y-3.73*scale,8.84*scale,3.55*scale);
+      box('#e5d9c1',x-3.03*scale,y-3.8*scale,9.02*scale,.22*scale);
+      box('#b2ac98',x-2.95*scale,y-2.26*scale,8.84*scale,.14*scale);
+      for(let row=0;row<2;row++)for(let i=0;i<6;i++){
+        const U=x+(-2.65+i*1.31)*scale,V=y-(1.67+row*1.48)*scale;
+        box('#547779',U,V,.84*scale,.73*scale);
+        box('#9caa9f',U+.39*scale,V,.046*scale,.73*scale);
+        poly('#769494',[U,V],[U+.74*scale,V],[U,V+.51*scale]);
+      }
+      box('#547371',x-1*scale,y-1.47*scale,2.14*scale,1.34*scale);
+      box('#abbeb0',x+.03*scale,y-1.47*scale,.075*scale,1.34*scale);
+      box('#e2d8c1',x-1.2*scale,y-1.71*scale,2.51*scale,.25*scale);
+      caption('E 棟',x+.06*scale,y-1.79*scale,'bold '+Math.max(2,scale*.33)+'px system-ui','#374540');
+      for(const side of [-1,1]){
+        const a=x+side*4.35*scale;
+        box('#6e766a',a+.63*scale,y-2.7*scale,.19*scale,2.62*scale);
+        box('#b9b6a5',a,y-2.68*scale,.64*scale,2.62*scale);
+        box('#e1d9bb',a-.03*scale,y-2.72*scale,.88*scale,.16*scale);
+      }
+      box('#4a574b',x-6.18*scale,y-1.08*scale,5.38*scale,1.05*scale);
+      box('#d6ceb0',x-6.01*scale,y-.88*scale,5.04*scale,.49*scale);
+      caption('尾道市立大学',x-3.49*scale,y-.52*scale,'bold '+Math.max(2,scale*.39)+'px system-ui','#314239');
+    }
+    for(let z=start+60;z>=start;z-=sample){
+      const d=z-s; if(d<2)continue;
+      const a=view(z,-2.28),b=view(z,2.28),cc=view(z+sample,2.28),dd=view(z+sample,-2.28);
+      const stripe=Math.round(z/sample)%2;
+      poly(stripe?'#4c5550':'#4e5752',a,b,cc,dd);
+      for(const side of [-1,1]){
+        poly('#aaa885',view(z,side*2.27),view(z,side*2.53),view(z+sample,side*2.53),view(z+sample,side*2.27));
+        poly('#ddd9bc',view(z,side*1.98),view(z,side*2.025),view(z+sample,side*2.025),view(z+sample,side*1.98));
+        const [x,y,k]=view(z,side*(3.12+stripe*.59));
+        if(z<25){
+          const wid=k*(1.8+stripe*.8),high=k*(2.4+stripe*.44),xx=x-wid*.5;
+          box(side>0?'#dbc6a2':'#e2dbc3',xx,y-high,wid,high);
+          poly('#5b5b51',[xx-wid*.13,y-high],[xx+wid*.31,y-high-k*.70],[xx+wid*1.07,y-high-k*.09],[xx+wid*1.08,y-high]);
+          box('#4e6867',xx+wid*.14,y-high*.81,wid*.24,high*.27);
+          box('#7c7260',xx+wid*.57,y-high*.36,wid*.25,high*.36);
+        }else if(z<87){
+          const tall=2.25+((Math.round(z)*17)%13)*.16;
+          const sway=(z%7-3)*.09;
+          const tree=c.createLinearGradient(x-k,0,x+k,0);
+          tree.addColorStop(0,side>0?'#637f55':'#49694a');tree.addColorStop(.54,'#415e45');tree.addColorStop(1,'#305342');
+          box('#74694d',x-k*.055,y-tall*k*.68,k*.11,tall*k*.68);
+          for(const [layer,tip,width] of [[.58,1,.49],[.39,.84,.68],[.31,.67,.88]]){
+            const py=y-layer*tall*k;
+            poly(tree,[x+k*sway,y-tip*tall*k],[x+k*width*.91,py+k*.08],[x+k*.43*width,py+k*.14],[x-k*width,py],[x-k*width*.54,py-k*.18]);
+            poly('rgba(172,190,131,.15)',[x+k*sway,y-tip*tall*k],[x+k*.10,py],[x-k*width,py],[x-k*width*.51,py-k*.34]);
+          }
+          if(side===1 && z<79){
+            const post=view(z,side*2.54,.57), base=view(z,side*2.54), next=view(z+sample,side*2.54,.57);
+            box('#e2e4ce',post[0]-k*.027,post[1],k*.054,base[1]-post[1]);
+            poly('#c7cdba',post,[post[0],post[1]+k*.11],[next[0],next[1]+next[2]*.11],next);
+          }
+        }
+      }
+      if(stripe)poly('#a89166',view(z,-.022),view(z,.022),view(z+sample*.55,.022),view(z+sample*.55,-.022));
+    }
+    if(phase==='gate'||phase==='arrived'||s>49)gate(Math.max(s+6,RIDE_LENGTH+4));
+    if(phase==='ride'){
+      const bob=Math.sin(t*8)*Math.min(ride.speed*.21,1)*h*.015, cy=h*.94+bob, gap=w*.24;
+      const bar=c.createLinearGradient(0,cy-7,0,cy+7);bar.addColorStop(0,'#e4e6d3');bar.addColorStop(.55,'#7e908d');bar.addColorStop(1,'#485962');
+      c.strokeStyle=bar;c.lineCap='round';c.lineWidth=Math.max(5,w*.017);c.beginPath();
+      c.moveTo(m-gap,cy-13);c.quadraticCurveTo(m-gap*.83,cy+13,m-gap*.29,cy+2);c.lineTo(m+gap*.29,cy+2);c.quadraticCurveTo(m+gap*.83,cy+13,m+gap,cy-13);c.stroke();
+      for(const side of [-1,1]){
+        const x=m+side*gap;
+        c.strokeStyle='#344144';c.lineWidth=w*.027;c.beginPath();
+        c.moveTo(x,cy-14);c.lineTo(x+side*w*.053,cy-24);c.stroke();
+      }
+      box('#3c4c51',m-w*.027,cy+2,w*.054,h*.08);
+      box('#74888b',m-w*.018,cy+2,w*.036,h*.08);
+      c.fillStyle='#b8aa77';c.beginPath();c.arc(m+w*.096,cy-6,w*.016,0,Math.PI*2);c.fill();
+    }
+  }
+
+  function campusCommute(shell, backToAcademic) {
+    const card=node('section','om-pocket-card');
+    const title=node('h3','','久山田の坂を上る'); title.id='campusCommuteTitle';title.tabIndex=-1;
+    const desc=node('p','','住宅地から山林を抜けて正門へ。地形を参考にしたゲーム内の短い通学コースです。');
+    const statusLine=node('p','','');
+    statusLine.setAttribute('role','status');
+    const canvas=node('canvas','');
+    canvas.width=648;canvas.height=330;canvas.style.cssText='display:block;width:100%;height:auto;max-width:680px;border-radius:.45rem;margin:.5rem auto;border:1px solid #667d79';
+    canvas.setAttribute('aria-label','久山田の坂道を自転車で進む視点');
+    const progress=node('progress','');
+    progress.max=RIDE_LENGTH;progress.value=0;progress.setAttribute('aria-label','正門までの進み具合');
+    progress.style.cssText='display:block;width:100%;max-width:680px;margin:.45rem auto;accent-color:#60c6b0';
+    const controls=node('div','');controls.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center';
+    const ride={s:0,speed:0};let phase='ride',pedal=false,brake=false,raf=0,last=0;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const setPedal=on=>{pedal=on;go.setAttribute('aria-pressed',String(on));};
+    function stop(){
+      setPedal(false);brake=false;ride.speed=0;
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;last=0;
+    }
+    const go=btn('campusPedalBtn','ペダルをこぐ',()=>{setPedal(!pedal);kick();},'cyan');
+    go.setAttribute('aria-pressed','false');
+    const brakeBtn=btn('campusBrakeBtn','ブレーキ',()=>{setPedal(false);brake=true;kick();});
+    const park=btn('campusCommuteParkBtn','降りて駐輪する',()=>{phase='gate';pausePaint();},'cyan');
+    const onward=btn('campusEnterRoomBtn','E棟の講義室へ',()=>{phase='room';pausePaint();},'cyan');
+    const upNext=btn('campusCommuteScheduleBtn','時間割・出席へ',()=>{stop();backToAcademic();},'cyan');
+    const exit=btn('campusExitRideBtn','大学の窓口に戻る',()=>{stop();backToAcademic();});
+    for(const control of [go,brakeBtn,park,onward,upNext,exit])control.style.minHeight='44px';
+    const stageNames={ride:'久山田の坂を上る',arrived:'尾道市立大学 ｜ 駐輪場',gate:'尾道市立大学 ｜ 正門',room:'尾道市立大学 ｜ E棟 講義室'};
+    function pausePaint(){
+      stop();title.textContent=stageNames[phase];
+      desc.textContent=phase==='arrived'?'坂を上りきりました。正門脇の駐輪場に自転車を停めます。':phase==='gate'?'正門脇の駐輪場に停車しました。E棟に入れます。':phase==='room'?'窓側から教壇が見えます。現行の時間割に合う講義に出席できます。':'住宅地から山林を抜けて正門へ。地形を参考にしたゲーム内の短い通学コースです。';
+      statusLine.textContent=phase==='arrived'?'正門前に着きました。':phase==='gate'?'自転車を駐輪しました。':phase==='room'?'講義室に到着しました。':'「ペダルをこぐ」を押すと走り出します。';
+      canvas.setAttribute('aria-label',stageNames[phase]);
+      progress.hidden=phase!=='ride';progress.style.display=phase==='ride'?'block':'none';
+      controls.replaceChildren(...(phase==='ride'?[go,brakeBtn,exit]:phase==='arrived'?[park,exit]:phase==='gate'?[onward,exit]:[upNext,exit]));
+      drawCommute(canvas,phase,ride,0);
+      if(phase!=='ride')title.focus();
+    }
+    function frame(now){
+      raf=0;
+      if(!card.isConnected||document.visibilityState==='hidden'){stop();return;}
+      // Integrate at most 0.25 s of slow frames in stable 50 ms steps.
+      // Avoid freezing at a crawl on mobile or jumping after a tab sleep.
+      let dt=last?climbClamp((now-last)*.001,0,.25):0;last=now;
+      while(dt>1e-6){const step=Math.min(dt,.05);dt-=step;stepClimb(ride,step,pedal,brake);}
+      const old=Math.trunc(progress.value), next=Math.trunc(ride.s);
+      if(old!==next)progress.value=next;
+      if(!motion.matches || old!==next)drawCommute(canvas,phase,ride,motion.matches?0:now*.001);
+      if(ride.s>=RIDE_LENGTH){phase='arrived';pausePaint();return;}
+      if(pedal || ride.speed>.02)raf=requestAnimationFrame(frame);
+      else {brake=false;last=0;statusLine.textContent='停車中。ペダルで再開できます。';}
+    }
+    function kick(){
+      if(phase!=='ride')return;
+      if(pedal){brake=false; statusLine.textContent='自転車で通学中。ブレーキで止まれます。';}
+      if(!raf)raf=requestAnimationFrame(frame);
+    }
+    card.append(title,desc,canvas,progress,controls,statusLine);
+    shell.append(card);
+    pausePaint();
+    return stop;
+  }
+
+  function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false}={}) {
     if(core?.mode!=='free'||!hub?.openSubView)return false;
-    let alive=true,busy=false;
+    let alive=true,busy=false,stopCommute=null;
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
-      let notice='', listedDay=currentDay(core.getSave()), view='overview', topic=null;
+      let notice='', listedDay=currentDay(core.getSave()), view=commuteFromTown?'commute':'overview', topic=null;
       function run(action) {
         if(!alive||busy)return;
         busy=true;
@@ -44834,7 +45073,20 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         const announce=node('p','',notice);
         announce.id='campusStatus';announce.tabIndex=-1;
         announce.setAttribute('role','status');announce.setAttribute('aria-live','polite');
+        if(view==='commute'){
+          body.replaceChildren(shell);
+          stopCommute=campusCommute(shell,()=>{
+            stopCommute=null;view='overview';paint();
+            (body.querySelector('#campusAttendBtn:not(:disabled)')||body.querySelector('#campusScheduleHeading'))?.scrollIntoView({block:'nearest'});
+            (body.querySelector('#campusAttendBtn:not(:disabled)')||body.querySelector('#campusCommuteBtn'))?.focus({preventScroll:true});
+          });
+          body.querySelector('#campusCommuteTitle')?.focus();
+          return;
+        }
         shell.append(header,announce);
+        if(view==='overview'){
+          shell.append(btn('campusCommuteBtn','久山田の坂を自転車で上る',()=>{view='commute';paint();},'cyan'));
+        }
         if(c.mode==='graduated'){
           const medal=node('section','om-pocket-card');
           medal.id='campusDiploma';
@@ -44972,7 +45224,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         body.replaceChildren(shell);
       }
       paint();
-    },()=>{alive=false;});
+    },()=>{stopCommute?.();alive=false;});
     return true;
   }
 
