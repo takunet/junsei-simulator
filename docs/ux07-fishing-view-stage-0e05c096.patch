@@ -1,0 +1,101 @@
+diff --git a/scripts/shore-fishing-smoke.cjs b/scripts/shore-fishing-smoke.cjs
+index 4304e52..06eb5a1 100644
+--- a/scripts/shore-fishing-smoke.cjs
++++ b/scripts/shore-fishing-smoke.cjs
+@@ -242,6 +242,22 @@ async function landing(browser,opts) {
+     await f.press('fishStrike');
+     assert.equal((await f.ui()).phase,'fight');
+     await f.fit();
++    if (opts.width===320) {
++      const size=f.p.viewportSize();
++      await f.p.setViewportSize({width:320,height:568});
++      await f.fit();
++      assert.equal(await f.p.getByRole('slider',{name:'ドラグ（糸が出るときの抵抗）',exact:true}).count(),1);
++      const clipped=await f.p.locator('.shore-sim').evaluate(el=>{
++        const body=document.getElementById('subViewBody').getBoundingClientRect();
++        return ['.shore-visual','#fishHint','.shore-meters','#fishReel','#fishNet','#fishDrag','#fishAbort'].filter(selector=>{
++          const r=el.querySelector(selector).getBoundingClientRect();
++          return !r.width||!r.height||r.top<body.top||r.bottom>body.bottom;
++        });
++      });
++      assert.deepEqual(clipped,[],'Short phone must show the whole fishing scene, meters and controls together');
++      await f.snap('fight-short');
++      await f.p.setViewportSize(size);
++    }
+     // Midpoint of drag range, then ordinary reel toggle. Stop when the
+     // currently rendered meters say the fish can be netted.
+     if(await f.pick('fishReel').getAttribute('aria-pressed')!=='true') await f.press('fishReel');
+diff --git a/src/onomichi_fishing_ui.css b/src/onomichi_fishing_ui.css
+index e5c4276..5b50aa3 100644
+--- a/src/onomichi_fishing_ui.css
++++ b/src/onomichi_fishing_ui.css
+@@ -52,3 +52,24 @@
+ .shore-quay-old summary{display:flex;align-items:center;cursor:pointer;color:#c2d3ce;text-decoration:underline;text-underline-offset:4px}
+ @media(max-width:380px){.shore-sim :is(button,select){font-size:.78rem}.shore-controls{padding-inline:7px}.shore-instrument{padding-inline:8px}.shore-meters{gap:4px}.shore-meters label{font-size:.69rem}.shore-picks,.shore-actions{gap:4px}}
+ .shore-sim[data-bite-ready="1"] #fishStrike{background:#f0c993;color:#262f29;border-color:#f0d7af}
++
++/* Keep the full waterline and controls together while fighting on short phones. */
++@media (max-width:480px) and (max-height:760px) {
++  .shore-sim[data-phase="fight"] .shore-heading{margin:0;gap:2px 6px;align-items:center}
++  .shore-sim[data-phase="fight"] .shore-heading h2{font-size:.83rem}
++  .shore-sim[data-phase="fight"] .shore-conditions{padding:0 4px;font-size:.72rem}
++  .shore-sim[data-phase="fight"] :is(.shore-heading small,.shore-play legend){position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap;padding:0}
++  .shore-sim[data-phase="fight"] .shore-instrument{padding:3px 8px;gap:3px}
++  .shore-sim[data-phase="fight"] .shore-state{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px}
++  .shore-sim[data-phase="fight"] .shore-state b{font-size:.83rem;white-space:nowrap}
++  .shore-sim[data-phase="fight"] .shore-state p{margin:0;line-height:1.3;min-height:2.6em;text-wrap:balance}
++  .shore-sim[data-phase="fight"] .shore-meters{grid-template-columns:1fr 1.28fr 1fr;gap:6px;line-height:1.25}
++  .shore-sim[data-phase="fight"] .shore-play{margin:0;padding-block:4px;border-top:0;border-radius:0 0 6px 6px}
++  .shore-sim[data-phase="fight"] :is(#fishStrike,#fishChumWater):disabled{display:none}
++  .shore-sim[data-phase="fight"] .shore-actions{margin:0;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
++  .shore-sim[data-phase="fight"] #fishAbort{width:100%;background:transparent;color:var(--shore-muted)}
++}
++@media (max-width:480px) and (max-height:620px) {
++  .shore-sim[data-phase="fight"] #fishDragRow{margin:2px 0;grid-template-columns:minmax(0,1fr) 4.5ch minmax(0,1.25fr);line-height:1.35;text-wrap:balance}
++  .shore-sim[data-phase="fight"] #fishDrag{grid-column:3;min-width:0}
++}
+diff --git a/src/onomichi_fishing_ui.js b/src/onomichi_fishing_ui.js
+index 52e3adc..aedf7dc 100644
+--- a/src/onomichi_fishing_ui.js
++++ b/src/onomichi_fishing_ui.js
+@@ -18,6 +18,7 @@
+     const rules=window.__JUN_FISHING;
+     if (!rules) throw new Error('Fishing controls are unavailable.');
+     const lighter=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
++    const shortPhone=window.matchMedia('(max-width:480px) and (max-height:760px)');
+     const sim=rules.create({slot,weather,seed:(Math.random()*4294967296)>>>0,assisted:false});
+     host.className='shore-sim';
+     host.dataset.phase='setup';
+@@ -57,7 +58,7 @@
+           <button id="fishReel" type="button" aria-pressed="false">リールを巻く</button>
+           <button id="fishNet" class="shore-primary" type="button" disabled>タモ網で取り込む</button>
+         </div>
+-        <label class="shore-slider" id="fishDragRow">ドラグ（糸が出るときの抵抗）<output id="fishDragValue" for="fishDrag">54%</output><input id="fishDrag" type="range" min="0" max="100" step="1" value="54"></label>
++        <div class="shore-slider" id="fishDragRow"><label for="fishDrag" id="fishDragLabel" aria-hidden="true">ドラグ（糸が出るときの抵抗）</label><output id="fishDragValue" for="fishDrag">54%</output><input id="fishDrag" aria-labelledby="fishDragLabel" type="range" min="0" max="100" step="1" value="54"></div>
+         <div class="shore-foot"><button id="fishChumWater" type="button">撒き餌を足す</button><button id="fishAbort" type="button">仕掛けを回収して終える</button></div>
+       </fieldset>
+       <section class="shore-controls shore-finish" hidden aria-label="釣果">
+@@ -108,7 +109,11 @@
+         if(previous==='air'&&phase==='wait')sound('splash',s);
+         if(phase==='bite')sound('nibble',s);
+         if(moveToPlay&&!done)$('fishAbort').focus({preventScroll:true});
+-        if(phase==='fight'&&active===$('fishStrike'))reel.focus({preventScroll:true});
++        if(phase==='fight'&&active===$('fishStrike')){
++          // The compact layout removes the disabled strike button from view.
++          if(shortPhone.matches)reel.disabled=false;
++          reel.focus({preventScroll:true});
++        }
+         if(done&&!committed){
+           committed=true;
+           sound(phase==='landed'?'land':'miss',s);
+@@ -123,6 +128,10 @@
+         (s.hint||guides.none);
+       const words=now<noticeUntil&&phase!=='bite'&&phase!=='fight'&&!done? notice:defaultHelp;
+       if(lastWords!==words){help.textContent=words;lastWords=words;}
++      if(done&&previous==='fight'&&shortPhone.matches&&
++         resultPanel.getBoundingClientRect().bottom>host.parentElement.getBoundingClientRect().bottom){
++        resultPanel.scrollIntoView({block:'nearest',behavior:'instant'});
++      }
+       $('fishCast').disabled=!canCast();
+       $('fishRigGuide').textContent=guides[$('fishRig').value];
+       $('fishNet').disabled=!s.landable;

@@ -1,0 +1,83 @@
+name: Assemble pinned compact shore fishing controls
+on:
+  push:
+    branches: [codex/ux07-fishing-view-stage-0e05c096]
+permissions: {}
+jobs:
+  assemble:
+    if: github.repository == 'takunet/junsei-simulator' && github.ref == 'refs/heads/codex/ux07-fishing-view-stage-0e05c096'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 0e05c096dce095c4a08e7d31b224a40ae6fcab8e
+      BASE_TREE: bc105f3794ccfaafc23c0f3fa070caa501dbf843
+      SOURCE_TREE: be89b0461b173cdd0805e587bb921edc7a2b9c0b
+      OUTPUT_REF: refs/heads/codex/ux-07-fishing-view-0e05c096
+      OUTPUT_TREE: c5a2f7d5260c526a7254fc83950c0e36d11903de
+      BUNDLE: 1c0b612f3a48f3747591718d27e2f4b93c181c36
+      BUNDLE_SHA256: fcb402156a314e55fd576e0b70c666c5cea908caf29be113c2f978b8bb4af32a
+      WORKFLOW_FILE: .github/workflows/ux07-fishing-view-stage-0e05c096.yml
+      PATCH_FILE: docs/ux07-fishing-view-stage-0e05c096.patch
+      SOURCES: scripts/shore-fishing-smoke.cjs src/onomichi_fishing_ui.css src/onomichi_fishing_ui.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify base, the isolated patch and the three source files
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/codex/ux07-fishing-view-stage-0e05c096"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git show -s --format=%P HEAD)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "2866bc0d41b310d9be125351f666a17a96095ca26ecd0e6e2330ecedc6e821c5  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/ux07-source.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+      - name: Build and validate both self-contained games
+        run: |
+          set -euo pipefail
+          node --check src/onomichi_fishing_ui.js
+          node --check scripts/shore-fishing-smoke.cjs
+          node src/build.js
+          node scripts/verify.js
+          node scripts/onomichi-fishing.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22694614"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+      - name: Publish only the five pinned files to the new review branch
+        run: |
+          set -euo pipefail
+          export GIT_INDEX_FILE="$RUNNER_TEMP/ux07-output.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- index.html junsei-simulator.html $SOURCES
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          commit="$(printf '%s\n' 'Keep line, meters and controls together on short shore-fishing screens' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git show -s --format=%P "$commit")" = "$BASE"
+          refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+          test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+          test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          git push origin "$commit:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$commit"
+          printf '%s\n' "FISHING_VIEW_HEAD=$commit" "FISHING_VIEW_TREE=$tree"
