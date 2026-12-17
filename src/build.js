@@ -23,8 +23,11 @@ const castSource = optionalSource('cabinet_show_cast.js');
 const cabinetCastJs = castSource && fs.existsSync(castAtlas)
   ? castSource.replace('{{CABINET_CAST_WEBP}}', () => fs.readFileSync(castAtlas).toString('base64')) : '';
 const cabinetShowCss = optionalSource('cabinet_show.css');
+const duelAsset = path.join(SRC, 'art', 'jun-duel-mesh.deflate');
+const cabinetDuelJs = fs.existsSync(duelAsset)
+  ? optionalSource('cabinet_battle_3d.js').replace('{{JUN_DUEL_MESH}}', () => fs.readFileSync(duelAsset).toString('base64')) : '';
 const cabinetShowJs = [optionalSource('reveal_voice.js'), cabinetCastJs, optionalSource('cabinet_show_director.js'),
-  optionalSource('onomichi_pachi_mechanism.js')].filter(Boolean).join('\n');
+  optionalSource('onomichi_pachi_mechanism.js'), cabinetDuelJs].filter(Boolean).join('\n');
 const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
