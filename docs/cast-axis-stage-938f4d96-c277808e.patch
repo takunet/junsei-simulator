@@ -1,0 +1,205 @@
+diff --git a/scripts/cabinet-cast-motion.cjs b/scripts/cabinet-cast-motion.cjs
+index 9bffe727d70c678b33c5bd3779180a26d885a357..819b2e97cd1400bb0ecc4a99970fe90e3a01772f 100644
+--- a/scripts/cabinet-cast-motion.cjs
++++ b/scripts/cabinet-cast-motion.cjs
+@@ -70,6 +70,39 @@ const { chromium } = require('playwright');
+       assert.equal(item.reduced,0,'reduced graphics must be pixel-identical');
+       assert.equal(item.still,0,'motion still must be pixel-identical');
+     }
++    const dialogue = await page.evaluate(() => {
++      const art = window.__JUN_SHOW_CAST;
++      const cv = document.createElement('canvas');
++      cv.width=330;cv.height=98;
++      const c=cv.getContext('2d',{willReadFrequently:true});
++      const opts={w:330,h:98,actor:'akari',opponent:'kurogane',screenRight:'kurogane',story:'freight',
++        variant:'slot',tier:'gold',beat:'story',progress:.41,beatElapsed:136,motion:'cross',voice:'brace'};
++      const paint=(extra={})=>{
++        if(!art.draw(c,{...opts,...extra}))throw Error('dialogue draw failed');
++        return c.getImageData(0,0,330,98).data;
++      };
++      const change=(base,next,from=0,to=330)=>{
++        let pixels=0;
++        for(let y=0;y<98;y++) for(let x=from;x<to;x++){
++          const i=(y*330+x)*4;
++          if(base[i]!==next[i]||base[i+1]!==next[i+1]||base[i+2]!==next[i+2])pixels++;
++        }
++        return pixels;
++      };
++      const actorRight={actor:'kurogane',opponent:'akari'};
++      const fixed=change(paint({reduced:true}),paint({...actorRight,reduced:true}));
++      const legacy=change(paint({reduced:true,screenRight:null}),paint({...actorRight,reduced:true,screenRight:null}));
++      const left=paint(), leftOpen=paint({mouth:1});
++      const right=paint(actorRight), rightOpen=paint({...actorRight,mouth:1});
++      return {fixed,legacy,leftLip:change(left,leftOpen,0,146),leftListener:change(left,leftOpen,184),
++        rightLip:change(right,rightOpen,184),rightListener:change(right,rightOpen,0,146)};
++    });
++    assert.equal(dialogue.fixed,0,'fixed axis must preserve both character positions in reduced motion');
++    assert(dialogue.legacy>1000,'old camera axis must reproduce the side reversal');
++    assert(dialogue.leftLip>5&&dialogue.rightLip>5,'each speaker mouth must visibly move: '+JSON.stringify(dialogue));
++    assert.equal(dialogue.leftListener,0,'right listener must not lip sync');
++    assert.equal(dialogue.rightListener,0,'left listener must not lip sync');
++    console.log('CABINET_DIALOGUE_AXIS_OK', JSON.stringify(dialogue));
+     assert.deepEqual(errors, []);
+     console.log('CABINET_CAST_MOTION_OK', JSON.stringify(metrics));
+   } finally {
+diff --git a/scripts/cabinet-show-director.cjs b/scripts/cabinet-show-director.cjs
+index 0133e8569a74aa72bd5efba2296466c830e1e213..38ef80f2780fca224c1b5098c4d7b6e9628f15f8 100644
+--- a/scripts/cabinet-show-director.cjs
++++ b/scripts/cabinet-show-director.cjs
+@@ -69,6 +69,23 @@ let callbackCount=0;
+ const self=createPlayer(e=>{callbackCount++;if(e.kind==='story')self.cancel()});
+ self.play(gold);self.tick(800);assert.equal(callbackCount,2);assert.equal(self.snapshot(),null);
+ 
++// Keep the camera axis as the original pair takes turns speaking, but
++// a cut to a guest (灯里 in 桟橋の連結) retains the normal guest framing.
++const freight = p({reachType:'mash',goldCutin:true},{sequence:3});
++const handoff = createPlayer();
++assert.equal(freight.story,'freight');
++handoff.play(freight);
++assert.deepEqual([handoff.snapshot().actor,handoff.snapshot().screenRight],['akari','kurogane']);
++handoff.tick(220);
++assert.deepEqual([handoff.snapshot().actor,handoff.snapshot().opponent,handoff.snapshot().screenRight,handoff.snapshot().voice],
++  ['kurogane','akari','kurogane','brace']);
++const bridgeGuest = Array.from({length:12},(_,sequence)=>p({reachType:'mash',color:'red'},{sequence}))
++  .find(scene=>scene.story==='bridge'&&scene.events[1]?.actor==='akari');
++assert.ok(bridgeGuest,'guest fixture');
++const guest = createPlayer();
++guest.play(bridgeGuest);guest.tick(265);
++assert.equal(guest.snapshot().screenRight,null);
++
+ // No RNG or time read in either plan or playback.
+ const saveRandom=Math.random, saveNow=Date.now;
+ try {
+diff --git a/src/cabinet_show_cast.js b/src/cabinet_show_cast.js
+index 505a1b1ac1e31b6562904da34385d8d013bc8332..121c1bfc9941a10ced33ffccdc3dfb24cfbe0075 100644
+--- a/src/cabinet_show_cast.js
++++ b/src/cabinet_show_cast.js
+@@ -225,7 +225,7 @@
+   const durations=[560,900,1240,1400];
+   const rows=()=>photo&&photo.naturalWidth?clamp(Math.round(photo.naturalHeight/photo.naturalWidth*2),2,6):0;
+   const cellH=()=>rows()?photo.naturalHeight/rows():0;
+-  function actAt(p,opt,listener=false){
++  function actAt(p,opt,listener=false,inward=0){
+     if(opt.reduced)return null;
+     const time=opt.time, whole=opt.progress*durations[opt.level-1];
+     const seek=smooth(time/185);
+@@ -241,7 +241,9 @@
+     const react=listener?smooth(time/153)*(1-smooth((time-279)/155))*.69:0;
+     const mouth=listener?0:clamp(num(opt.mouth));
+     return {blink, breath:drawBreath, reach:applying, wind:anticipation, react,
+-      look:(listener?-1:1)*(seek-.42)*(p.idx===2?.74:1),mouth};
++      look:(inward
++        ? inward*(listener ? .49+.62*seek : (seek-.33)*.76)
++        : (listener?-1:1)*(seek-.42))*(p.idx===2?.74:1),mouth};
+   }
+ 
+   // Rocking the drawn torso uses a continuous strip deformation rather than
+@@ -462,8 +464,12 @@
+     const time=clamp(statedTime>=0?statedTime:(progress-({intro:0,story:.26,impact:.43,settle:.46}[phase]))*durations[level-1],0,1500);
+     const aperture=opt.reduced===true?0:clamp(num(opt.mouth));
+     const shot={reduced,local:phase,time,progress,level,motion:opt.motion,mouth:aperture,gimmick:opt.gimmick};
+-    const actorMove=reduced&&aperture>.015?{blink:0,breath:0,reach:0,wind:0,react:0,look:0,mouth:aperture}:actAt(actor,shot);
+-    const otherMove=other?actAt(other,shot,true):null;
++    const fixedAxis=isDuo&&(opt.screenRight===opt.actor||opt.screenRight===opt.opponent);
++    const onRight=fixedAxis&&opt.screenRight===opt.actor;
++    const focus=fixedAxis&&!reduced&&(phase==='story'||phase==='settle')&&Boolean(opt.voice);
++    const inward=fixedAxis?(onRight?-1:1):0;
++    const actorMove=reduced&&aperture>.015?{blink:0,breath:0,reach:0,wind:0,react:0,look:0,mouth:aperture}:actAt(actor,shot,false,inward);
++    const otherMove=other?actAt(other,shot,true,-inward):null;
+     const working=!reduced&&(phase==='impact'||(phase==='story'||phase==='settle')&&opt.gimmick);
+     const breadth=isDuo?(level>=3?.55:.52):(isPanoramic?.64:.64);
+     const boundary=w*breadth, strip=Math.max(3,Math.min(11,h*.059));
+@@ -484,13 +490,21 @@
+       const close=phase==='impact'||level>=3&&phase!=='intro';
+       if(isDuo){
+         const gap=level===4?Math.min(14,w*.053):Math.min(6,w*.032);
+-        const cut=reduced?boundary:boundary+w*(Math.sin(progress*Math.PI)*.055-(phase==='impact'?.031:0));
+-        portrait(c,other,cut-gap,0,w-cut+gap,h,{close:level>=3,left:false,accent:rank.color,offset:-offset,light:true,action:otherMove});
+-        const fromWide=phase==='intro'&&(reduced||progress<.43);
+-        if(!fromWide||!wide(c,actor,0,0,cut+gap,h,{progress,reduced,accent:rank.color,action:actorMove})){
+-          portrait(c,actor,0,0,cut+gap,h,{close,left:true,accent:rank.color,offset,light:true,action:actorMove});
++        const pull=focus?smooth(time/135)*(onRight?-.084:.025):0;
++        const cut=reduced?boundary:boundary+w*(Math.sin(progress*Math.PI)*.055-(phase==='impact'?.031:0)+pull);
++        const rightActor=onRight?actor:other, leftActor=onRight?other:actor;
++        const rightMove=onRight?actorMove:otherMove, leftMove=onRight?otherMove:actorMove;
++        portrait(c,rightActor,cut-gap,0,w-cut+gap,h,{close:focus?onRight:level>=3,
++          left:false,accent:rank.color,offset:-offset,light:true,action:rightMove});
++        const fromWide=!onRight&&phase==='intro'&&(reduced||progress<.43);
++        if(!fromWide||!wide(c,leftActor,0,0,cut+gap,h,{progress,reduced,accent:rank.color,action:leftMove})){
++          portrait(c,leftActor,0,0,cut+gap,h,{close:focus?!onRight:close,
++            left:true,accent:rank.color,offset,light:true,action:leftMove});
++        }
++        if(working){
++          const workX=onRight?cut+gap*.45:0, workW=onRight?w-workX:cut-gap*.45;
++          workingShot(c,actor,workX,0,workW,h,{time,accent:rank.color,action:actorMove});
+         }
+-        if(working)workingShot(c,actor,0,0,cut-gap*.45,h,{time,accent:rank.color,action:actorMove});
+         fill(c,[[cut-3,0],[cut+2,0],[cut-gap+1,h],[cut-gap-2,h]],rank.color+'60');
+         if(level>=3){
+           const y0=phase==='impact'?h*.61:h*.745;
+@@ -558,7 +572,7 @@
+     // Cache at most one picture for each ~30ms. Break on an actor, beat or
+     // event change so a line or result can never inherit a previous frame.
+     const bucket=quiet?0:Math.floor(Math.max(0,beat>=0?beat:p*1200)/30);
+-    const key=[opt.actor,opt.opponent,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
++    const key=[opt.actor,opt.opponent,opt.screenRight,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
+       opt.gimmick,quiet,bucket,opt.reduced===true?0:Math.round(clamp(num(opt.mouth))*13),w,h,pixelsW,pixelsH,photo?.naturalWidth||0].join('|');
+     if(pass.key!==key){
+       const {buffer,context}=pass;
+diff --git a/src/cabinet_show_director.js b/src/cabinet_show_director.js
+index e5b2b76e71f1d63b3f6bb594a597c388ab1fb270..aad705c7da64e3f884d822d11f5c569e4548c4c9 100644
+--- a/src/cabinet_show_director.js
++++ b/src/cabinet_show_director.js
+@@ -183,8 +183,12 @@
+     function snapshot() {
+       if (!active || !active.event) return null;
+       const {scene,event,time}=active;
++      const pair=stories[scene.story];
++      // Dialogue names the current performer, not a new camera axis.
++      const screenRight=pair?.opponent && (event.actor===pair.actor || event.actor===pair.opponent)
++        ? pair.opponent : null;
+       return { id:scene.id,stage:scene.stage,tier:scene.tier,rank:scene.rank,label:scene.label,mark:scene.mark,
+-        story:scene.story,title:scene.title,quiet:scene.quiet,verdict:scene.verdict,actor:event.actor,opponent:event.opponent,
++        story:scene.story,title:scene.title,quiet:scene.quiet,verdict:scene.verdict,actor:event.actor,opponent:event.opponent,screenRight,
+         beat:event.kind,text:event.text,voice:event.voice,gimmick:event.gimmick,motion:event.motion,
+         elapsed:time,beatElapsed:time-event.at,duration:scene.duration,progress:time/scene.duration };
+     }
+diff --git a/src/game_gambling.js b/src/game_gambling.js
+index 1a28f0728eabce5cf9afff32bf7978a9b78e2b8c..e662b2f922b0648ba7b1cd052d3aa52dd48f1ace 100644
+--- a/src/game_gambling.js
++++ b/src/game_gambling.js
+@@ -1314,7 +1314,11 @@
+           // Hold the final still and matching line if the performer is
+           // speaking after the quick mechanical cut. Any new input can
+           // replace it; this is not a second timer on the game or a lock.
+-          if(!scene&&voiceTail>0&&lastScene)scene={...lastScene,actor:spokenActor||lastScene.actor,progress:1,motion:'still'};
++          if(!scene&&voiceTail>0&&lastScene){
++            const actor=spokenActor||lastScene.actor;
++            const swapped=lastScene.screenRight && actor===lastScene.opponent;
++            scene={...lastScene,actor,opponent:swapped?lastScene.actor:lastScene.opponent,progress:1,motion:'still'};
++          }
+           if(!scene?.actor||!scene.tier){
+             if(!caption.hidden)clearShow();
+             return;
+@@ -1344,7 +1348,7 @@
+             // The legacy LCD scales independently by axis on desktop. Draw
+             // the cinematic in screen-aspect units so faces keep their shape.
+             lc.scale(330/stageWidth,1);
+-            art.draw(lc,{x:0,y:0,w:stageWidth,h:98,actor:scene.actor,opponent:scene.opponent,
++            art.draw(lc,{x:0,y:0,w:stageWidth,h:98,actor:scene.actor,opponent:scene.opponent,screenRight:scene.screenRight,
+               tier,beat:scene.beat,progress:quiet?0:(scene.progress||0),story:scene.story,
+               reduced:quiet||scene.quiet,variant:'slot',motion:scene.motion,gimmick:scene.gimmick,
+               beatElapsed:scene.beatElapsed,voice:spokenActor===scene.actor?spokenVoice:null,mouth:!quiet&&!scene.quiet?(voice?.mouth?.(scene.actor)||0):0});
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+index ac6e0203ff11941e304149eb68cd218d95cee3c9..e9785397108d7257bf8815bb91e4ea126c074358 100644
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -5564,7 +5564,7 @@
+     if (!pachiCastDisabled && cast?.draw) {
+       c.save();
+       try {
+-        painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,tier:a.tier,beat:a.beat,
++        painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
+           progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
+           motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice,
+           mouth:motion.reduced?0:(pachiStoryVoice?.mouth?.(a.actor)||0)})!==false;

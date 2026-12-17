@@ -1,0 +1,74 @@
+name: Build isolated cabinet dialogue candidate
+on:
+  push:
+    branches: [dot/cast-axis-stage-938f4d96-c277808e]
+permissions:
+  contents: write
+jobs:
+  generate:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 9
+    env:
+      BASE: 938f4d96f89cf0ce29ae9148e7a1a053ec4f16ae
+      BASE_TREE: c49914af4858cf72f39708ef1122c09cce5e51a2
+      STAGE_REF: refs/heads/dot/cast-axis-stage-938f4d96-c277808e
+      OUTPUT_REF: refs/heads/dot/cast-axis-938f4d96-c277808e
+      SOURCE_TREE: 5243bfd4bd831a293cb27c0c04bbe893b766e4ee
+      OUTPUT_TREE: c277808ecbb3ba5b0eadf74ba6cbb8cf8e0bb11f
+      BUNDLE: 547b01119d4e3ac0eb092b058ed3ff496dbf0671
+      BUNDLE_SHA256: ea8b4e511ec69833c527f212f8b1bcb95c647552c44aa94b4b1dbeb45a9c07e6
+      PATCH_SHA256: 294bcc4151e6eac79d443c721767ad1c64a002591d0a981d7a20a991c9d7e232
+      WORKFLOW_FILE: .github/workflows/cast-axis-stage-938f4d96-c277808e.yml
+      PATCH_FILE: docs/cast-axis-stage-938f4d96-c277808e.patch
+      SOURCES: scripts/cabinet-cast-motion.cjs scripts/cabinet-show-director.cjs src/cabinet_show_cast.js src/cabinet_show_director.js src/game_gambling.js src/pachinko_base.html
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check base and rebuild exact offline HTML
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "$STAGE_REF"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          refs_ok() {
+            refs="$(git ls-remote origin refs/heads/main "$OUTPUT_REF")"
+            test "$(awk '$2=="refs/heads/main" {print $1}' <<< "$refs")" = "$BASE"
+            test -z "$(awk -v n="$OUTPUT_REF" '$2==n {print $1}' <<< "$refs")"
+          }
+          refs_ok
+          diff -u <(printf '%s\n' "$WORKFLOW_FILE" "$PATCH_FILE") <(git diff --name-only "$BASE" HEAD)
+          echo "$PATCH_SHA256  $PATCH_FILE" | sha256sum -c -
+          git apply --check --index --whitespace=error "$PATCH_FILE"
+          git apply --index --whitespace=error "$PATCH_FILE"
+          diff -u <(printf '%s\n' $SOURCES) <(git diff --cached --name-only)
+          export GIT_INDEX_FILE="$RUNNER_TEMP/dialogue-candidate.index"
+          test ! -e "$GIT_INDEX_FILE"
+          git read-tree "$BASE"
+          git add -- $SOURCES
+          test "$(git write-tree)" = "$SOURCE_TREE"
+          node src/build.js
+          node scripts/verify.js
+          node scripts/cabinet-show-director.cjs
+          cmp index.html junsei-simulator.html
+          for file in index.html junsei-simulator.html; do
+            test "$(wc -c < "$file")" = "22710047"
+            test "$(git hash-object "$file")" = "$BUNDLE"
+            echo "$BUNDLE_SHA256  $file" | sha256sum -c -
+          done
+          git add -- index.html junsei-simulator.html
+          diff -u <(printf '%s\n' index.html junsei-simulator.html $SOURCES) <(git diff --cached --name-only "$BASE")
+          git diff --cached --check "$BASE"
+          tree="$(git write-tree)"
+          test "$tree" = "$OUTPUT_TREE"
+          refs_ok
+          candidate="$(printf '%s\n' 'Keep cabinet dialogue actors on their own sides' | git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -p "$BASE")"
+          test "$(git rev-parse "$candidate^")" = "$BASE"
+          git push origin "$candidate:$OUTPUT_REF"
+          test "$(git ls-remote origin "$OUTPUT_REF" | cut -f1)" = "$candidate"
+          printf '%s\n' "DIALOGUE_OUTPUT_SHA=$candidate" "DIALOGUE_OUTPUT_TREE=$tree"
