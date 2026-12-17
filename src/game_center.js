@@ -1298,7 +1298,8 @@
       setTrialSurface(true);
       bodyEl.scrollTop = 0;
       try {
-        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet });
+        trialView = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack: finishTrial, quiet: quietCabinet,
+          recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
       } catch (_) {}
       if (!trialView) {
         finishTrial();
