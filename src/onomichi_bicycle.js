@@ -218,6 +218,8 @@
       !document.querySelector('#titleScreen:not(.hidden),#rpgShell.hidden,#rpgSubView.open,#rpgEventModal.open,#hamburgerBackdrop.open,#travelOverlay.show');
     const fixed=(x,z,yaw)=>supported(x,z,yaw,buildings);
     const inReach=(q,x,z,range=1.78)=>length(q.x-x,q.z-z)<range;
+    const campusApproach=racks.find(r=>r.id==='south');
+    const atCampusApproach=()=>mounted&&inReach(campusApproach,p.x,p.z,2.1);
     const nearest=()=>racks.reduce((a,b)=>length(a.x-p.x,a.z-p.z)<length(b.x-p.x,b.z-p.z)?a:b);
     const lockWalker=()=>{
       state.junX=p.x;state.junZ=p.z;state.heading=p.yaw;
@@ -298,11 +300,18 @@
         if(!mounted || e.detail || press!==null)return;
         manualBrake=!manualBrake;lever.setAttribute('aria-pressed',String(manualBrake));
       });
+      const campus=document.createElement('button');
+      campus.type='button';campus.id='junBikeCampus';campus.hidden=true;
+      campus.textContent='大学の坂へ';
+      campus.addEventListener('click',()=>{
+        if(!visible()||!atCampusApproach()||p.speed>.39||loan)return;
+        if(window.__JUN_CAMPUS?.open(root(),window.__JUN_RPG,{commuteFromTown:true}))stopAt(campusApproach);
+      });
       const number=document.createElement('span');
       number.className='jun-bike-speed';number.hidden=true;
       const help=document.createElement('p');help.setAttribute('role','status');
-      host.append(badge,btn,lever,number,help);canvas.parentElement.append(host);
-      ui={host,btn,lever,number,help};
+      host.append(badge,btn,lever,campus,number,help);canvas.parentElement.append(host);
+      ui={host,btn,lever,campus,number,help};
       window.addEventListener('keydown',keys,{capture:true});
       window.addEventListener('keydown',keyBrake,{capture:true});
       window.addEventListener('keyup',up);
@@ -329,12 +338,16 @@
       ui.host.dataset.dock=q.id;
       ui.lever.hidden=!mounted;
       ui.number.hidden=!mounted;
+      const campusNearby=atCampusApproach();
+      if(ui.campus.hidden===campusNearby)ui.campus.hidden=!campusNearby;
+      const campusCanEnter=campusNearby&&p.speed<=.39;
+      if(ui.campus.disabled===campusCanEnter)ui.campus.disabled=!campusCanEnter;
       ui.lever.setAttribute('aria-pressed',String(brake||manualBrake));
       const speed=p.speed<.05?'停車中':Math.max(1,Math.round(p.speed*2.2))+' km/h';
       if(mounted&&lastSpeed!==speed){ui.number.textContent=speed;lastSpeed=speed;}
       const message=mounted?
-        (edge || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
-          '道なりに進む。停めるときは駐輪場へ。'))
+        ((campusNearby&&p.speed>.39?'大学方面の分岐。ブレーキで停車できます。':edge) || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
+          '道なりに進む。大学へは坂の入口で停車。'))
         : (close ? q.name+'の貸出自転車。無料・時間消費なし。海岸通りで渡船に載せられます。' : q.name+'の駐輪場に自転車があります。');
       if(lastStatus!==message){ui.help.textContent=message;lastStatus=message;}
     }
