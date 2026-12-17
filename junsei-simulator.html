@@ -5907,6 +5907,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .ferry-local[data-no-canvas] .ferry-canvas{display:none}
 .ferry-local[data-no-canvas] .ferry-view{height:72px;background:#223f4c}
 .ferry-caption{position:absolute;left:.7rem;bottom:.65rem;max-width:calc(100% - 1.4rem);padding:.32rem .55rem;background:rgba(13,30,38,.92);color:#edf2ed;border-radius:4px;font-size:.77rem;font-weight:730}
+.ferry-local[data-phase="riding"] .ferry-caption{top:.55rem;bottom:auto}
 .ferry-terms,.ferry-ports{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
 .ferry-terms{font-size:.7rem;color:#bdcdc8;padding:.42rem .05rem .18rem}
 .ferry-itinerary{padding:.49rem .56rem .73rem}
@@ -5918,12 +5919,29 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .ferry-controls p,.ferry-exit{margin:.29rem 0;color:#c0d3d2;font-size:.79rem;line-height:1.5}
 .ferry-actions{display:flex;flex-wrap:wrap;gap:.45rem;margin-top:.56rem}
 .ferry-actions button{font:inherit;font-size:.87rem;font-weight:760;line-height:1.25;min-height:46px;flex:1 1 180px;color:#17302f;background:#b8e6d8;border:1px solid #b8e6d8;border-radius:6px;padding:.42rem .69rem;cursor:pointer}
-.ferry-actions button+button{color:#e1efd9;background:#243f48;border-color:#647d7f}
+.ferry-actions #ferrySecondary,.ferry-actions #ferryBicycle:not([hidden])+#ferryPrimary{color:#e1efd9;background:#243f48;border-color:#647d7f}
 .ferry-actions button:hover{filter:brightness(1.12)}
 .ferry-actions button:focus-visible{outline:2px solid #eec582;outline-offset:2px}
+.ferry-hint{font-size:.78rem;line-height:1.55;border-left:2px solid #83bead;padding-left:.64rem;color:#bfdfd3}
 .ferry-exit{margin-top:.52rem;color:#a9bdc0;font-size:.72rem}
 #quayFerry{width:100%;min-height:46px}
-@media (max-height:630px){.ferry-canvas{height:clamp(152px,29vh,226px)}}
+@media (max-width:520px){
+  .ferry-canvas{height:clamp(181px,calc(100svh - 500px),min(67vw,320px))}
+  .ferry-actions button{flex-basis:calc(50% - .3rem);min-width:0;padding-inline:.35rem}
+  .ferry-actions #ferryBicycle:not([hidden])~#ferrySecondary{flex-basis:100%}
+}
+@media (max-height:630px){
+  .ferry-local{padding-bottom:4px}
+  .ferry-canvas{height:clamp(152px,29vh,226px)}
+  .ferry-head p{display:none}
+  .ferry-head{margin-bottom:6px}
+  .ferry-head h2{font-size:1.15rem;margin-top:0}
+  .ferry-terms{padding-block:.35rem .1rem}
+  .ferry-itinerary{padding:.26rem .56rem .57rem}
+  .ferry-controls{padding-block:.42rem}
+  .ferry-actions{margin-top:.38rem}
+  .ferry-exit{margin-top:.38rem}
+}
 
 </style>
 </head>
@@ -18407,7 +18425,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return {
       render, state, bicycle,
       walkToBuilding(locId, cb) {
-        bicycle?.leaveForTravel();
+        const parkOnArrival = bicycle?.leaveForTravel(locId);
         const b = BUILDINGS.find(x => x.id === locId);
         if (!b) { if (cb) cb(); return; }
         const custom=locId==='locHome'?alternateHome():null;
@@ -18419,6 +18437,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         const arrive = () => {
           if (state.onArrive !== arrive) return;
           state.onArrive = null;
+          parkOnArrival?.();
           state.junX = state.smoothX = doorX;
           state.junZ = state.smoothZ = doorZ;
           state.camYaw = (custom?.z??b.z)>1.2?Math.PI:0;
@@ -20797,6 +20816,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     boot3D,
     getTownState: () => townRenderer?.state,
     getBicycle: () => townRenderer?.bicycle?.snapshot(),
+    takeFerryBike: () => townRenderer?.bicycle?.takeFerryBike(),
     takeTownPhoto,
     getTownMap: () => {
       const door=alternateHome();
@@ -20826,14 +20846,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const racks=[
     {id:'home',name:'坂の下',x:-4.56,z:2.35,yaw:Math.PI/2,outX:-4.63,outZ:3.48},
     {id:'shops',name:'商店街',x:5.84,z:2.30,yaw:-Math.PI/2,outX:5.78,outZ:3.38},
-    {id:'station',name:'駅前',x:-.98,z:-8.36,yaw:0,outX:-1.81,outZ:-8.70},
+    // Keep both handlebars clear of the police box on the west curb.
+    {id:'station',name:'駅前',x:-.62,z:-8.36,yaw:0,outX:-1.81,outZ:-8.70},
     {id:'south',name:'坂の入口',x:.98,z:8.49,yaw:Math.PI,outX:1.90,outZ:8.99}
   ].map(Object.freeze);
   const frontZ=.68, rearZ=-.65, radius=.424, floor=.081, wheelY=.433;
   const pivotZ=.46, barY=1.157, barZ=.53, crankZ=-.04, crankY=.49, crankR=.164;
   const within=(x,z,[a,b,c,d])=>x>=a&&x<=c&&z>=b&&z<=d;
   const AHEAD=[[-.23,-.63],[.23,-.63],[-.25,.62],[.25,.62],[0,-1.07],[0,1.10],[0,0]];
-  const maxSpeed=11.1, maxSteer=.68;
+  const maxSpeed=11.1, maxSteer=.68, brakingRate=15.4;
   function supported(x,z,heading,buildings=[]){
     const c=Math.cos(heading),s=Math.sin(heading);
     return AHEAD.every(([w,a])=>{
@@ -20855,7 +20876,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const aligning=angle>1.45;
       const desired=input.braking ? 0 : gas*maxSpeed*(aligning?.115:
         clamp(1-.60*angle,.22,1))*(1-Math.abs(p.steer)*.37);
-      const rate=input.braking ? 15.4 : gas<.08 ? 4.3 : p.speed>desired ? 9.0 : 7.9;
+      const rate=input.braking ? brakingRate : gas<.08 ? 4.3 : p.speed>desired ? 9.0 : 7.9;
       p.speed=toward(p.speed,desired,h*rate);
       const speedYaw=p.speed*Math.tan(p.steer)/1.29;
       // Near rest the player can balance with a foot down and turn the bars;
@@ -21023,7 +21044,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   function create(state,{canvas=null,buildings=[]}={}){
     // Only a borrowed bicycle in this town, not a purchase or another save slot.
     let dock=racks[0],mounted=false,brake=false,manualBrake=false,edge='',ui=null,obs=null;
-    let owner=null, lastStatus='',lastSpeed='';
+    let owner=null, loan=null, lastStatus='',lastSpeed='';
     const p={x:dock.x,z:dock.z,yaw:dock.yaw,speed:0,steer:0,lean:0,spin:0,crank:0};
     const root=()=>window.__JUN_CORE;
     const free=()=>root()?.mode==='free';
@@ -21046,15 +21067,18 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if(!mounted)return;
       consume();p.speed=0;p.steer=0;p.lean=0;
     }
-    function stopAt(q){
+    function park(q){
       mounted=false; dock=q; consume();
       Object.assign(p,{x:q.x,z:q.z,yaw:q.yaw,speed:0,steer:0,lean:0});
-      state.junX=state.targetX=q.outX;state.junZ=state.targetZ=q.outZ;
-      state.heading=q.yaw;state.walking=false;state.onArrive=null;
       edge='';
     }
+    function stopAt(q){
+      park(q);
+      state.junX=state.targetX=q.outX;state.junZ=state.targetZ=q.outZ;
+      state.heading=q.yaw;state.walking=false;state.onArrive=null;
+    }
     function toggle(){
-      if(!visible())return false;
+      if(!visible()||loan)return false;
       if(!mounted){
         if(!inReach(dock,state.junX,state.junZ)||!fixed(dock.x,dock.z,dock.yaw))return false;
         Object.assign(p,{x:dock.x,z:dock.z,yaw:dock.yaw,speed:0,steer:0,lean:0,spin:0,crank:0});
@@ -21145,7 +21169,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const message=mounted?
         (edge || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
           '道なりに進む。停めるときは駐輪場へ。'))
-        : (close ? q.name+'の貸出自転車。無料・時間消費なし。' : q.name+'の駐輪場に自転車があります。');
+        : (close ? q.name+'の貸出自転車。無料・時間消費なし。海岸通りで渡船に載せられます。' : q.name+'の駐輪場に自転車があります。');
       if(lastStatus!==message){ui.help.textContent=message;lastStatus=message;}
     }
     function tick(dt){
@@ -21168,6 +21192,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         emit(out,rackMesh,n);
         emit(out,inkStrip,q);
       }
+      if(loan)return false;
       const lean=mounted?p.lean:-.096;
       emit(out,bodyMesh,p,{lean});
       emit(out,tireMesh,p,{oy:wheelY,oz:rearZ,spin:p.spin,lean});
@@ -21183,13 +21208,38 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         {x:p.x,y:floor,z:p.z,yaw:p.yaw,time:state.time,action:'bicycle',ride:linkTargets(p)});
       return true;
     }
-    function leaveForTravel(){
+    const canBoard=()=>free()&&canvas?.dataset.townWebgl==='active'&&!mounted&&!loan&&
+      dock.id==='station'&&owner===root().getSave();
+    function takeFerryBike(){
+      if(!canBoard())return null;
+      // One session-only commuter. Hide it from the street until cancellation,
+      // disembarkation or closing the local scene returns this exact loan.
+      const motion=loan={...p,x:0,z:0,yaw:0};
+      return Object.freeze({
+        motion,
+        step(dt,braking,remaining){
+          const brake=braking||remaining<motion.speed**2/(2*brakingRate)+.22;
+          if(loan===motion)physics(motion,{gas:brake?0:.58,braking:brake},dt,()=>true);
+        },
+        release(){
+          if(loan!==motion)return;
+          loan=null;
+          p.spin=motion.spin;p.crank=motion.crank;
+        }
+      });
+    }
+    function leaveForTravel(locId){
       if(!mounted)return;
       // One-touch facility travel remains a walking action. Return the loan
       // bike to its pickup rack without teleporting the player's body.
       const x=p.x,z=p.z,yaw=p.yaw;
       stopAt(dock);
       state.junX=state.targetX=x;state.junZ=state.targetZ=z;state.heading=yaw;
+      // Commit the transfer only if this trip actually reaches the station.
+      // A cancelled walk must not send a bike ahead of its rider.
+      if(locId==='locQuay')return ()=>{
+        if(!mounted&&free()&&owner===root().getSave())park(racks.find(r=>r.id==='station'));
+      };
       window.__JUN_RPG?.showToast?.(dock.name+'に貸出自転車を返し、徒歩で移動します。');
       update();
     }
@@ -21201,7 +21251,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       window.removeEventListener('blur',cancelMomentum);
       document.removeEventListener('visibilitychange',update);
     }
-    return {tick,draw,leaveForTravel,dispose,mounted:()=>mounted,snapshot:()=>({...p,mounted,dock:dock.id})};
+    return {tick,draw,leaveForTravel,takeFerryBike,dispose,mounted:()=>mounted,
+      snapshot:()=>({...p,mounted,dock:dock.id,canBoard:canBoard(),onFerry:!!loan})};
   }
   window.__JUN_BICYCLE=Object.freeze({create,physics,supported,racks:Object.freeze(racks)});
 })();
@@ -48940,31 +48991,85 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   const cap = (x,a=0,b=1) => Math.max(a,Math.min(b,x));
   const lerp = (a,b,t) => a+(b-a)*t;
   const TAU = Math.PI*2;
-  function createTrip() {
+  // A short, fictional waterfront stretch, measured in the town bike's units.
+  const COAST=34;
+  function createTrip(takeBike) {
     let phase='pier', side=0, elapsed=0, observation=false, sequence=0;
+    let bike=null, braking=false, disposed=false;
+    function returnBike(){
+      bike?.release();
+      bike=null;
+    }
+    function park(){
+      bike.motion.speed=0;
+      braking=false;
+      observation=!observation;
+      phase='pier';
+      return true;
+    }
     return Object.freeze({
       input(action) {
-        if (phase==='pier' && action==='board' && !observation) { phase='aboard'; elapsed=0; sequence++; }
-        else if (phase==='pier' && action==='look' && side===1) observation=!observation;
-        else if (phase==='aboard' && action==='cancel') phase='pier';
+        if (disposed) return false;
+        if (phase==='pier' && !observation && (action==='board'||action==='boardBike')) {
+          if(action==='boardBike'){
+            if(side!==0)return false;
+            bike=takeBike?.();
+            if(!bike)return false;
+          }
+          phase='aboard'; elapsed=0; sequence++;
+        }
+        else if (phase==='pier' && action==='look' && side===1 && !bike) observation=!observation;
+        else if (phase==='pier' && action==='ride' && side===1 && bike) {
+          phase='riding'; bike.motion.z=0; braking=false;
+        }
+        else if (phase==='riding' && action==='brake' && !braking) braking=true;
+        else if (phase==='riding' && action==='pedal' && braking) braking=false;
+        else if (phase==='riding' && action==='skip') return park();
+        else if (phase==='aboard' && action==='cancel') {
+          phase='pier';
+          if(!side)returnBike();
+        }
         else if (phase==='aboard' && action==='depart') phase='sailing';
         else if (phase==='sailing' && action==='skip') { elapsed=ROUTE_MS; phase='moored'; }
-        else if (phase==='moored' && action==='land') { side=1-side; elapsed=0; phase='pier'; }
+        else if (phase==='moored' && action==='land') {
+          side=1-side; elapsed=0; phase='pier';
+          if(!side)returnBike();
+        }
         else return false;
         return true;
       },
       advance(ms) {
-        if (phase!=='sailing' || !Number.isFinite(ms) || ms<=0) return false;
+        if(disposed || !Number.isFinite(ms) || ms<=0)return false;
+        if(phase==='riding'){
+          const m=bike.motion;
+          let left=Math.min(ms/1000,10);
+          while(left>0){
+            const dt=Math.min(.025,left);
+            const remaining=COAST-m.z;
+            // Ease to a stop at the rack using the town's braking distance.
+            bike.step(dt,braking,remaining);
+            left-=dt;
+            if(COAST-m.z<=.23&&m.speed<1)return park();
+            if(braking&&!m.speed)break;
+          }
+          return false;
+        }
+        if(phase!=='sailing')return false;
         elapsed=Math.min(ROUTE_MS,elapsed+ms);
         if (elapsed<ROUTE_MS) return false;
         phase='moored';
         return true;
       },
+      dispose(){disposed=true;returnBike();},
       snapshot() {
         const dest=1-side, dir=side===0 ? 1 : -1;
         const progress=elapsed/ROUTE_MS, position=ss(progress);
         const speed=phase==='sailing' ? 4*progress*(1-progress) : 0;
-        return {phase,side,dest,dir,progress,speed,sequence,observation,z:dir*lerp(-DIST,DIST,position)};
+        const m=bike?.motion;
+        const along=phase==='riding'&&m?cap(m.z/COAST):0;
+        return {phase,side,dest,dir,progress,speed,sequence,observation,z:dir*lerp(-DIST,DIST,position),
+          carrying:!!bike,braking,coast:observation?1-along:along,
+          spin:m?.spin||0,crank:m?.crank||0,velocity:m?.speed||0};
       }
     });
   }
@@ -49066,7 +49171,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       put(i*4,.34,31,4,.13,6.30,(i&1)?land:'#77837a');
       for(const py of [.14,.27])put(i*4,py,27.82,3.9,.037,.055,'#8b9385');
     }
-    put(.48,.36,26.0,6.6,.19,4.1,'#858a7d');
+    // The apron must stop at the jetty; a full-width slab intersects the stern.
+    put(3,.36,26.0,3.8,.19,4.1,'#858a7d');
     put(2.23,-.16,22.78,2.07,.59,5.44,'#647b7c');
     put(2.23,.39,22.78,2.10,.13,5.50,'#a4a89a');
     put(1.32,.49,22.78,.095,.037,5.32,'#e0b355');
@@ -49138,6 +49244,184 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     }
     points.push([w,h]); paintPolygon(c,points,paint);
   }
+  // The same teal step-through in profile: this light canvas pass can ride
+  // the deck's projected axes without opening a second WebGL context.
+  function stroke(c,ink,width,...pts){
+    c.strokeStyle=ink;c.lineWidth=width;c.beginPath();c.moveTo(...pts[0]);
+    for(let i=1;i<pts.length;i++)c.lineTo(...pts[i]);
+    c.stroke();
+  }
+  function oval(c,x,y,rx,ry,paint){
+    c.fillStyle=paint;c.beginPath();c.ellipse(x,y,rx,ry,0,0,TAU);c.fill();
+  }
+  function commuter(c,s,rider){
+    c.lineJoin=c.lineCap='round';
+    const ink='#18242b',chrome='#cedcd5',teal='#047973',gold='#ffd384';
+    const paint=(key,base)=>/^#[0-9a-f]{6}$/i.test(rider?.[key])?rider[key]:base;
+    const coat=paint('topColor','#334155'),trouser=paint('bottomColor','#1e293b');
+    const shoe=paint('shoeColor','#e11d48'),skin=paint('skinColor','#fde2c4'),hair=paint('hairColor','#1b1828');
+    const rise=Math.cos(s.crank*2)*.016;
+    const knee=(angle,far)=>{
+      const foot=[-.04+.164*Math.sin(angle),-.535-.164*Math.cos(angle)];
+      const joint=[.109+.173*Math.sin(angle+.3),-.839-.104*Math.cos(angle)];
+      const shade=far?fade(trouser,.73,ink):trouser;
+      stroke(c,shade,.15,[-.24,-1.05],joint);
+      stroke(c,shade,.105,joint,foot);
+      if(!far)stroke(c,'#c4d2ed30',.013,[-.264,-1.09],[joint[0],joint[1]-.051]);
+      stroke(c,'#f9f3df',.051,foot,[foot[0]+.147,foot[1]]);
+      stroke(c,shoe,.069,[foot[0]-.04,foot[1]-.03],[foot[0]+.12,foot[1]-.024]);
+    };
+    oval(c,0,0,1.09,.044,'#12222851');
+    for(const x of [-.65,.68]){
+      for(let i=0;i<6;i++){
+        const a=s.spin+i*Math.PI/6,u=.36*Math.cos(a),v=.36*Math.sin(a);
+        stroke(c,'#ddefecb0',.009,[x+u,-.426+v],[x-u,-.426-v]);
+      }
+      for(const [r,width,col] of [[.395,.066,ink],[.354,.023,chrome],[.422,.008,'#53636a']]){
+        c.beginPath();c.arc(x,-.426,r,0,TAU);c.strokeStyle=col;c.lineWidth=width;c.stroke();
+      }
+      oval(c,x,-.426,.044,.044,chrome);
+      oval(c,x+.299*Math.cos(s.spin),-.426+.299*Math.sin(s.spin),.034,.017,gold);
+    }
+    if(rider)knee(s.crank+Math.PI,true);
+    stroke(c,chrome,.022,[-.89,-.88],[-.36,-.88],[-.65,-.43],[-.84,-.88]);
+    stroke(c,teal,.048,[-.65,-.43],[-.244,-.85],[-.04,-.49],[-.65,-.43]);
+    stroke(c,'#093e43',.093,[-.04,-.49],[.35,-.664],[.47,-.844]);
+    stroke(c,teal,.063,[-.04,-.49],[.35,-.67],[.47,-.852]);
+    stroke(c,chrome,.048,[.68,-.43],[.46,-.85],[.515,-1.136],[.37,-1.144]);
+    stroke(c,ink,.045,[.39,-1.14],[.504,-1.14]);
+    c.strokeStyle=ink;c.lineWidth=.01;
+    c.beginPath();c.moveTo(.433,-1.136);c.bezierCurveTo(.23,-.93,.835,-1.115,.548,-.667);c.stroke();
+    stroke(c,chrome,.013,[.42,-1.12],[.385,-1.057]);
+    stroke(c,chrome,.046,[-.24,-.85],[-.28,-.997]);
+    stroke(c,'#0a423d',.099,[-.65,-.466],[-.04,-.49]);
+    stroke(c,ink,.097,[-.383,-1.013],[-.141,-.995]);
+    stroke(c,'#be3c2d',.045,[-.926,-.82],[-.963,-.82]);
+    oval(c,.561,-.874,.053,.044,gold);
+    oval(c,-.04,-.49,.102,.102,chrome);
+    oval(c,-.04,-.49,.074,.074,ink);
+    stroke(c,chrome,.024,[-.04,-.49],[-.04+.164*Math.sin(s.crank),-.49-.164*Math.cos(s.crank)]);
+    if(!rider)return;
+    const shoulder=[.026,-1.62+rise];
+    stroke(c,fade(coat,.74,ink),.106,shoulder,[.223,-1.296],[.45,-1.15]);
+    stroke(c,coat,.31,[-.25,-1.11],shoulder);
+    stroke(c,'#ffffff30',.029,[-.379,-1.148],[-.114,-1.66+rise]);
+    stroke(c,'#020c2135',.043,[-.29,-1.136],[-.136,-1.134]);
+    stroke(c,'#ffffff42',.014,[-.234,-1.17],[-.132,-1.231]);
+    stroke(c,'#11263461',.018,[-.321,-1.241],[-.22,-1.2]);
+    oval(c,-.111,-1.66+rise,.132,.081,fade(coat,.85,ink));
+    stroke(c,skin,.13,[.044,-1.657+rise],[.139,-1.881+rise]);
+    oval(c,.164,-1.887+rise,.149,.186,skin);
+    oval(c,.309,-1.884+rise,.034,.027,skin);
+    oval(c,.254,-1.911+rise,.015,.017,ink);
+    oval(c,.054,-1.945+rise,.11,.136,hair);
+    stroke(c,ink,.016,[.123,-1.949+rise],[.21,-1.745+rise]);
+    oval(c,.123,-1.906+rise,.028,.041,skin);
+    oval(c,.124,-2.029+rise,.207,.109,'#f3e2bc');
+    for(let i=0;i<3;i++)stroke(c,'#7a756a',.013,[.02+i*.063,-2.084+rise],[.034+i*.063,-2.116+rise]);
+    stroke(c,ink,.035,[-.052,-2.032+rise],[.353,-2.008+rise]);
+    stroke(c,teal,.022,[.006,-2.065+rise],[.204,-2.055+rise]);
+    stroke(c,fade(coat,1.04,chrome),.123,shoulder,[.178,-1.308],[.424,-1.163]);
+    oval(c,.426,-1.15,.058,.047,skin);
+    knee(s.crank,false);
+  }
+  function coast(c,w,h,s,opts,t){
+    const [,haze,sea,deep,glint,rock,sand,,concrete]=palette[opts.slot];
+    const dim=opts.slot>=3, q=s.coast, xShift=q*h, y=h*.377;
+    const dark=fade(concrete,.69,sea), sun=dim?'#fedb92':sand;
+    c.save();
+    // The opposite shore scrolls more slowly than the guardrail and road.
+    const ridge=i=>h*(.307-.091*Math.cos(i*.118)**2-.045*Math.sin(i*.31));
+    const hillside=[[0,y]];
+    for(let i=0;i<=72;i++)hillside.push([i*w/63-xShift*.08,ridge(i)]);
+    hillside.push([w,y]);paintPolygon(c,hillside,fade(rock,.92,haze));
+    for(let i=0;i<71;i++){
+      const x=i*w/63-xShift*.08, width=w/61, roof=ridge(i)+h*(.015+.044*Math.sin(i*23.1)**2);
+      if(roof+h*.024>y)continue;
+      c.fillStyle=rgba(i%3?sand:haze,dim?.19:.31);c.fillRect(x,roof,width,h*.024);
+      paintPolygon(c,[[x-1,roof],[x+.42*width,roof-h*.013],[x+width+1,roof]],dark);
+      if(i%3){c.fillStyle=rgba(sun,.65);c.fillRect(x+2,roof+h*.006,width*.23,h*.007);}
+    }
+    for(let i=-1;i<40;i++){
+      const x=(i/32)*w-xShift*.21, size=h*(.026+.047*Math.sin(i*47.91+i*i*.07)**2);
+      const top=y-size,wide=w/30;
+      c.fillStyle=fade(rock,.87+.15*Math.sin(i*1.78),haze);c.fillRect(x,top,wide,size);
+      c.fillStyle=dark;c.fillRect(x-1,top-1,wide+2,1.6);
+      if(i%3)paintPolygon(c,[[x-1,top],[x+wide*.42,top-h*.016],[x+wide+1,top]],dark);
+      for(let k=1;k<4;k++){
+        c.fillStyle=rgba(i%3?sun:haze,dim?.93:.50);
+        c.fillRect(x+k*wide/5,top+size*.28,wide*.12,size*.2);
+        c.fillStyle=rgba(sun,.18);c.fillRect(x+k*wide/5,y+2,wide*.095,h*(.014+.043*Math.sin(i+k+t*.89)**2));
+      }
+    }
+    c.save();c.translate(w*.32-xShift*.3,y);c.scale(h,h);
+    for(const a of [-.04,.04])stroke(c,dark,.014,[a,0],[0,-.092],[0,-.18]);
+    stroke(c,dark,.01,[-.066,-.126],[.159,-.126]);
+    stroke(c,rock,.005,[-.066,-.126],[0,-.18],[.159,-.126],[.131,-.126],[.131,-.063]);
+    for(let i=0;i<5;i++)stroke(c,dark,.005,[i*.025,-.128],[i*.025+.016,-.158+i*.005],[(i+1)*.025,-.128]);
+    c.fillStyle=dim?sun:'#b3523a';c.fillRect(-.03,-.127,.056,.036);
+    c.restore();
+    const ferryX=w*(.79-q*.18)-h*.032*Math.sin(t*.25);
+    c.save();c.translate(ferryX,h*.478);c.scale(h*.79,h*.79);
+    paintPolygon(c,[[-.18,-.03],[.18,-.03],[.14,0],[-.14,0]],sand);
+    c.fillStyle=haze;c.fillRect(-.111,-.085,.197,.063);
+    c.fillStyle=deep;c.fillRect(-.108,-.072,.194,.021);
+    for(let i=0;i<5;i++)stroke(c,haze,.006,[i*.037-.086,-.072],[i*.037-.086,-.048]);
+    stroke(c,rock,.005,[0,-.085],[0,-.151]);
+    stroke(c,rock,.003,[-.065,-.086],[0,-.134],[.081,-.086]);
+    stroke(c,rgba(glint,.69),.012,[-.22,.006],[.17,.006]);
+    c.restore();
+    const road=c.createLinearGradient(0,.658*h,0,h);
+    road.addColorStop(0,fade(concrete,1.14,haze));road.addColorStop(1,fade(concrete,.68,rock));
+    c.fillStyle=road;c.fillRect(0,.65*h,w,.35*h);
+    c.fillStyle=dark;c.fillRect(0,.641*h,w,.042*h);
+    c.fillStyle=glint;c.fillRect(0,.64*h,w,.006*h);
+    const stripe=dim?'#315e7a':'#3798ae';
+    c.fillStyle=stripe;c.fillRect(0,.895*h,w,h*.044);
+    c.fillStyle=rgba(haze,.84);c.fillRect(0,.887*h,w,h*.008);
+    const d=h*.62;
+    for(let x=-(xShift*2.92%d);x<w+d;x+=d){
+      c.fillStyle=dark;c.fillRect(x,.506*h,h*.018,h*.14);
+      c.fillStyle=glint;c.fillRect(x,.506*h,h*.005,h*.128);
+      c.fillStyle=sun;c.fillRect(x,.511*h,h*.018,h*.014);
+      stroke(c,rgba(rock,.64),h*.005,[x,.69*h],[x+h*.18,.89*h]);
+      stroke(c,rgba(haze,.95),h*.008,[x,.902*h],[x+(s.observation?-.021:.021)*h,.917*h],[x,.932*h]);
+      for(let j=0;j<26;j++){
+        c.fillStyle=j%2?'#eef4ee12':'#00081517';
+        c.fillRect(x+d*((j*.618)%1),h*(.692+.186*Math.sin(j*5.19)**2),1+(j%4),1);
+      }
+    }
+    for(const l of [.507,.583]){
+      stroke(c,dark,.014*h,[0,l*h],[w,l*h]);
+      stroke(c,glint,.004*h,[0,(l-.005)*h],[w,(l-.005)*h]);
+    }
+    if(q>.6){
+      // A short bench comes into view at the lookout.
+      c.save();c.translate(w*.76+(1-q)*h*2.92,h*.76);c.scale(.18*h,.18*h);
+      for(const x of [-.61,.61])stroke(c,dark,.07,[x,0],[x,-.70]);
+      c.fillStyle=dim?'#805548':'#bc7c53';
+      for(const y of [-.74,-.56,-.34])c.fillRect(-.79,y,1.58,.135);
+      c.restore();
+    }
+    const mounted=s.phase==='riding',size=h*.291;
+    c.translate(w*(mounted?.48:.367),h*.81);
+    c.scale(s.observation&&mounted?-size:size,size);
+    if(dim&&mounted){
+      const light=c.createLinearGradient(.56,0,2.32,0);
+      light.addColorStop(0,'#fff4ae66');light.addColorStop(1,'#fff4ae00');
+      paintPolygon(c,[[.55,-.91],[2.48,-.72],[2.2,.02],[.55,-.82]],light);
+    }
+    commuter(c,s,mounted?(opts.avatar||{}):null);
+    c.restore();
+  }
+  function rain(c,w,h,t){
+    c.strokeStyle=rgba('#cce8e9',.19);c.lineWidth=.65;c.beginPath();
+    for(let i=0;i<28;i++){
+      const x=((i*.38197+t*.11)%1)*w,y=((i*.61803+t*.65)%1)*h;
+      c.moveTo(x,y);c.lineTo(x-4,y+9+i%5);
+    }
+    c.stroke();
+  }
   function shadeScene(c,w,h,opts,trip,t) {
     const paletteId=opts.slot, [sky,haze,sea,deep,glint,rock,sand,lamp,concrete]=palette[paletteId];
     let wet=['rain','storm','drizzle','thunder','light-rain','heavy-rain'].includes(opts.weatherKey);
@@ -49178,6 +49462,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         c.fillStyle=rgba(sand,.17);c.fillRect(x+.4,horizon+2,1.4,h*.012+(i%4)*1.1);
       }
     }
+    if(trip.carrying&&(trip.observation||trip.phase==='riding')){
+      coast(c,w,h,trip,opts,t);
+      if(wet&&!opts.still)rain(c,w,h,t);
+      return;
+    }
     const nearing=trip.progress>.5;
     const docked=trip.phase!=='sailing';
     const shore=trip.phase==='moored'||nearing?trip.dest:trip.side;
@@ -49187,10 +49476,13 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const z=trip.z, px=trip.phase==='sailing'?ss(cap(trip.progress*3))*ss(cap((1-trip.progress)*3))*.35:0;
     const turn = trip.dir===1?0:Math.PI;
     const boatX=-.16-px;
-    const target = onPier ? [.52,.62,z+sign*1.72] : [0,.63,z+direction*.34];
+    // Look across the aft rack from the water side. From behind the
+    // terminal the waiting shelter would obscure the deck before departure.
+    const zoom=trip.carrying?px/.35:1;
+    const target = onPier ? [.52,.62,z+sign*1.72] : [0,trip.carrying?.79:.63,z+direction*lerp(-1.89,.34,zoom)];
     const eye = onPier ?
       [observation?-6.7:4.9,observation?4.8:4.3,z+(observation?-sign*3.4:-sign*5.9)] :
-      [5.1,4.15,z-direction*8.0];
+      [trip.carrying?lerp(-1.55,-4.3,zoom):5.1,lerp(2.18,4.15,zoom),z-direction*lerp(5.03,8,zoom)];
     const proj=projector(w,h,eye,target);
     const speed=trip.speed;
     const roll=Math.sin(t*.86+z*.18)*(.026+.043*speed);
@@ -49271,17 +49563,37 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     list.sort((a,b)=>b[0]-a[0]);
     for(const [depth,screen,col,alpha] of list)
       paintPolygon(c,screen,fade(col,paletteId>=3?.79:1,depth>24?sea:glint,alpha));
-    if(wet&&!opts.still){
-      c.strokeStyle=rgba('#cce8e9',.19);c.lineWidth=.65;c.beginPath();
-      for(let i=0;i<28;i++){
-        const x=((i*.38197+t*.11)%1)*w,y=((i*.61803+t*.65)%1)*h;
-        c.moveTo(x,y);c.lineTo(x-4,y+9+i%5);
+    if(trip.carrying||opts.waitingBike){
+      // Project both axes so the tyres follow the deck's pitch and roll.
+      const at=(x,y)=>proj(onPier?[2.27+x*.58,.553+y*.58,sign*21.88]:part([x*.59,.71+y*.59,-2.129]));
+      const o=at(0,0),right=at(1,0),down=at(0,-1);
+      if(o&&right&&down){
+        c.save();c.transform(right[0]-o[0],right[1]-o[1],down[0]-o[0],down[1]-o[1],o[0],o[1]);
+        commuter(c,trip,null);
+        if(!onPier){
+          stroke(c,'#e3ae52',.044,[-.81,0],[-.69,-.42],[-.55,0]);
+          stroke(c,'#e3ae52',.044,[.55,0],[.68,-.42],[.81,0]);
+        }
+        c.restore();
       }
-      c.stroke();
     }
+    if(wet&&!opts.still)rain(c,w,h,t);
   }
   const ui=(s)=>{
     const a=SIDES[s.side],b=SIDES[s.dest];
+    if(s.carrying){
+      if(s.phase==='riding'){
+        const dest=s.observation?'富浜の桟橋':'海峡の見晴らし';
+        return [s.braking?'海沿いでひと休み':'向島の海沿い',s.braking?'「こぎ出す」で'+dest+'へ向かいます。':dest+'へ。好きな場所で停まって海を眺められます。',
+          s.braking?'こぎ出す':'ブレーキで停まる',s.braking?'pedal':'brake',(s.observation?'桟橋':'見晴らし')+'まで進む','skip'];
+      }
+      if(s.phase==='pier')return s.observation?
+        ['海峡の見晴らし','自転車を停めました。対岸に見えるのは尾道の街と山並み。','自転車で富浜へ戻る','ride','',null]:
+        ['向島・富浜の桟橋','自転車と一緒に上陸しました。海沿いの道を走れます。','海沿いを走る','ride','尾道へ乗船','board'];
+      if(s.phase==='aboard')return ['自転車を甲板に固定',b+'行き。出航前なら自転車と一緒に桟橋へ戻れます。','出航する','depart','乗船を取りやめる','cancel'];
+      if(s.phase==='sailing')return ['航行中',a+'を出航しました。自転車は甲板のラックに固定しています。','到着まで進める','skip','',null];
+      return [b+'側に着岸','自転車を押して渡り板を渡ります。','自転車と'+b+'に降りる','land','',null];
+    }
     if(s.phase==='pier') return s.observation ?
       ['向島側・海峡の見晴らし','尾道の山並みと街灯が水道の向こうに見えます。ここから広域の移動はできません。','向島側の桟橋へ戻る','look','',null] :
       [a+'側の桟橋',s.side?'向島に上陸しました。見晴らしへ歩くか、折り返し便で尾道へ。':'係留中。案内に沿って、船が動く前に乗り込みます。',b+'行きに乗船','board',s.side?'海峡の見晴らしまで歩く':'海岸通りに戻る',s.side?'look':'back'];
@@ -49293,19 +49605,26 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const initial=Number(slot)||0;
     const conditions={slot:Math.trunc(cap(initial,0,4)),weather,weatherKey,still:false};
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    const trip=createTrip();
+    const town=window.__JUN_3D;
+    const trip=createTrip(()=>town?.takeFerryBike?.());
+    conditions.avatar=window.__JUN_CORE?.getSave()?.avatar;
     let frame=0, disposed=false, prevTime=0, visualAge=0, painted=-Infinity, dirty=true;
     let scale=1,w=640,h=315,lastText='';
     host.className='ferry-local';
     host.innerHTML='<header class="ferry-head"><div><p>尾道水道 <span aria-hidden="true">／</span> 生活航路</p><h2>向島行きの渡し</h2></div><span class="ferry-tag">無料の体験便</span></header>'+
       '<figure class="ferry-view"><canvas class="ferry-canvas" aria-hidden="true"></canvas><figcaption class="ferry-caption"></figcaption></figure>'+
       '<div class="ferry-terms"><span id="ferryConditions"></span><span>所持金・ゲーム内時刻は変わりません</span></div>'+
-      '<section class="ferry-itinerary" aria-label="渡船の行程"><div class="ferry-ports"><span>尾道</span><span>向島</span></div><div class="ferry-line" aria-hidden="true"><i></i></div></section>'+
+      '<section class="ferry-itinerary" aria-label="渡船の行程"><div class="ferry-ports"><span>尾道駅前</span><span>向島・富浜</span></div><div class="ferry-line" aria-hidden="true"><i></i></div></section>'+
       '<section class="ferry-controls"><div id="ferryState" role="status" aria-atomic="true"><strong></strong><p></p></div><div class="ferry-actions">'+
+      '<button type="button" id="ferryBicycle" data-action="boardBike" hidden>自転車と乗船</button>'+
       '<button type="button" id="ferryPrimary"></button><button type="button" id="ferrySecondary"></button></div></section>'+
-      '<p class="ferry-exit">渡船画面を閉じると、この体験を終えて尾道の街へ戻ります。</p>';
+      '<p class="ferry-hint" hidden>街で貸出自転車に乗って「尾道駅前・海岸通り」へ移動すると、自転車も船に載せられます。</p>'+
+      '<p class="ferry-exit">閉じると尾道の街に戻ります。</p>';
     const Q=sel=>host.querySelector(sel);
     const canvas=Q('canvas'), primary=Q('#ferryPrimary'),secondary=Q('#ferrySecondary'),line=Q('.ferry-line i');
+    const load=Q('#ferryBicycle'), hint=Q('.ferry-hint'), exit=Q('.ferry-exit');
+    const footExit=exit.textContent;
+    const available=()=>town?.getBicycle?.()?.canBoard;
     let context=null;
     try {context=canvas.getContext('2d',{alpha:false});} catch (_) {}
     if(!context)host.dataset.noCanvas='true';
@@ -49317,21 +49636,42 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       host.dataset.side=String(s.side);
       host.dataset.observation=s.observation?'1':'0';
       host.dataset.still=conditions.still?'1':'0';
-      primary.textContent=label;
+      host.dataset.bike=s.carrying?'1':'0';
+      const home=s.phase==='pier'&&s.side===0;
+      load.hidden=!(home&&available());
+      conditions.waitingBike=!load.hidden;
+      hint.hidden=!home||!load.hidden||document.getElementById('town3dCanvas')?.dataset.townWebgl!=='active';
+      exit.textContent=s.carrying?'画面を閉じると尾道に戻り、自転車は駅前の駐輪場に戻ります。':footExit;
+      Q('h2').textContent=s.phase==='riding'||s.observation&&s.carrying?'向島の海沿い':s.side?'尾道行きの渡し':'向島行きの渡し';
+      primary.textContent=load.hidden?label:'徒歩で乗船';
       primary.dataset.action=action;
       secondary.hidden=!altAction;
       secondary.textContent=alt;
       secondary.dataset.action=altAction||'';
       if(lastText!==name){
-        title.textContent=name; desc.textContent=note;
-        caption.textContent=s.observation?'向島側・見晴らし':s.phase==='sailing'?'尾道水道・航行中':name;
+        title.textContent=name;
+        desc.textContent=load.hidden?note:'駅前の貸出自転車を載せるか、駐輪して徒歩で渡れます。';
+        caption.textContent=s.phase==='riding'?(s.observation?'桟橋へ':'見晴らしへ'):s.observation?'向島側・見晴らし':s.phase==='sailing'?'尾道水道・航行中':name;
         lastText=name;
       }
       route(s);
       dirty=true;
     }
     function route(s) {
-      const pos=s.side===0?s.progress:1-s.progress;
+      if(s.phase==='riding'){
+        const speed=conditions.still?(s.braking?'ひと休み':'走行中'):
+          s.velocity<.1?'停車中':Math.max(1,Math.round(s.velocity*2.2))+' km/h';
+        const label=(s.observation?'桟橋へ':'見晴らしへ')+' ・ '+speed;
+        if(caption.textContent!==label)caption.textContent=label;
+      }
+      const road=s.carrying&&(s.phase==='riding'||s.observation);
+      const ports=Q('.ferry-ports');
+      if(ports.dataset.coast!==String(road)){
+        ports.dataset.coast=String(road);
+        ports.firstElementChild.textContent=road?'富浜':'尾道駅前';
+        ports.lastElementChild.textContent=road?'海峡の見晴らし':'向島・富浜';
+      }
+      const pos=road?s.coast:s.side===0?s.progress:1-s.progress;
       line.style.left=(100*pos).toFixed(1)+'%';
     }
     function resize() {
@@ -49362,7 +49702,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         visualAge+=dt/1000;
         if(trip.advance(dt))update();
         const s=trip.snapshot();
-        if(s.phase==='sailing'&&!conditions.still)route(s);
+        if((s.phase==='sailing'||s.phase==='riding')&&!conditions.still)route(s);
         if(context&&(dirty||(!conditions.still&&now-painted>31))){
           draw(s); dirty=false; painted=now;
         }
@@ -49374,7 +49714,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if(action==='back')return onBack?.();
       if(trip.input(action)) {
         update();
-        if(document.activeElement===secondary && secondary.hidden)
+        if((control===secondary && secondary.hidden)||control===load)
           primary.focus({preventScroll:true});
       }
     }
@@ -49384,17 +49724,17 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     if(ro)ro.observe(canvas); else window.addEventListener('resize',resize);
     motion.addEventListener?.('change',settings);
     document.addEventListener('visibilitychange',visibility);
-    primary.addEventListener('click',click);secondary.addEventListener('click',click);
+    primary.addEventListener('click',click);secondary.addEventListener('click',click);load.addEventListener('click',click);
     host.addEventListener('keydown',hold);
     settings();resize();update();draw(trip.snapshot());frame=requestAnimationFrame(tick);
     return Object.freeze({
       dispose(){
         if(disposed)return;
-        disposed=true; cancelAnimationFrame(frame); ro?.disconnect();
+        disposed=true; trip.dispose(); cancelAnimationFrame(frame); ro?.disconnect();
         if(!ro)window.removeEventListener('resize',resize);
         motion.removeEventListener?.('change',settings);
         document.removeEventListener('visibilitychange',visibility);
-        primary.removeEventListener('click',click);secondary.removeEventListener('click',click);
+        primary.removeEventListener('click',click);secondary.removeEventListener('click',click);load.removeEventListener('click',click);
         host.removeEventListener('keydown',hold);
       },
       snapshot:trip.snapshot

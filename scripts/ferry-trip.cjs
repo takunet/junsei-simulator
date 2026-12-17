@@ -51,3 +51,88 @@ assert.equal(t().dest,1);
 assert.equal(t().progress,0);
 assert.equal(createTrip().snapshot().sequence,0,'new entry resets this local trial');
 console.log('FERRY_TRIP_OK');
+
+// Exercise the actual lender, not a second simulated bicycle. Only the street
+// HUD element receiving the mount/dismount click is stubbed here.
+const save=Object.freeze({walletYen:3500});
+const core={mode:'free',getSave:()=>save};
+let toggle;
+const stub=()=>({dataset:{},append(){},setAttribute(){},addEventListener(name,handler){
+  if(this.id==='junBikeToggle'&&name==='click')toggle=handler;
+}});
+const canvas={isConnected:true,parentElement:stub(),dataset:{townWebgl:'active'},focus(){}};
+const env={Math,window:{__JUN_CORE:core,addEventListener(){}},
+  document:{createElement:stub,querySelector:()=>null,querySelectorAll:()=>[],addEventListener(){}},
+  MutationObserver:class{}};
+require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../src/onomichi_bicycle'),'utf8'),env);
+const model=env.window.__JUN_BICYCLE;
+const walker={junX:model.racks[0].x,junZ:model.racks[0].z};
+const town=model.create(walker,{canvas});
+town.tick(0);
+const lease=town.takeFerryBike, rack=town.snapshot;
+assert.equal(lease(),null);
+assert.equal(toggle(),true);
+assert.equal(town.leaveForTravel('locHalows'),undefined);
+assert.equal(rack().dock,'home');
+assert.equal(toggle(),true);
+const arrive=town.leaveForTravel('locQuay');
+assert.equal(rack().dock,'home','an interrupted approach does not deliver the bike');
+assert.equal(lease(),null);
+arrive();
+assert.equal(rack().dock,'station');
+assert.equal(rack().mounted,false);
+canvas.dataset.townWebgl='inactive';assert.equal(lease(),null);
+canvas.dataset.townWebgl='active';
+core.mode='story';assert.equal(lease(),null);
+core.mode='free';
+assert.equal(createTrip().input('boardBike'),false);
+const press=(trip,...keys)=>keys.forEach(key=>assert.equal(trip.input(key),true,key));
+const ferry=createTrip(lease);
+press(ferry,'boardBike');
+assert.equal(lease(),null,'no second lender while the loan is on deck');
+assert.equal(ferry.input('boardBike'),false);
+press(ferry,'cancel');
+assert.equal(rack().canBoard,true);
+press(ferry,'board','depart','skip','land','look','look','board','depart','skip','land');
+assert.equal(rack().onFerry,false,'the foot passenger never borrows a bike');
+for(const cadence of [1000/60,1000/30,100]){
+  press(ferry,'boardBike','depart','skip','land');
+  assert.equal(ferry.input('land'),false);
+  assert.equal(ferry.input('boardBike'),false);
+  assert.equal(ferry.input('look'),false);
+  press(ferry,'ride');
+  ferry.advance(900);
+  const moving=ferry.snapshot();
+  assert.ok(moving.coast>0&&moving.velocity>0&&moving.spin>0&&moving.crank>0);
+  assert.equal(ferry.input('board'),false);
+  press(ferry,'brake');ferry.advance(800);
+  const stopped=ferry.snapshot();
+  assert.ok(stopped.coast>moving.coast&&stopped.velocity===0,'braking is not a teleport');
+  ferry.advance(800);
+  assert.deepEqual(ferry.snapshot(),stopped);
+  press(ferry,'pedal');
+  for(let n=0;n<2;n++){
+    if(n)press(ferry,'ride');
+    for(let i=0;i<10000/cadence&&ferry.snapshot().phase==='riding';i++)ferry.advance(cadence);
+    assert.equal(ferry.snapshot().phase,'pier');
+    assert.equal(ferry.snapshot().coast,1-n);
+    assert.equal(ferry.snapshot().velocity,0);
+    if(!n)assert.equal(ferry.input('board'),false,'no ship at the lookout');
+  }
+  press(ferry,'board','cancel');
+  assert.equal(rack().onFerry,true,'on the island the same bicycle stays with the player');
+  press(ferry,'board','depart','skip');
+  assert.equal(rack().onFerry,true);
+  press(ferry,'land');
+  assert.equal(rack().canBoard,true,'only landing at the station returns the loan');
+}
+const full=['boardBike','depart','skip','land','ride','skip','ride','skip','board','depart','skip','land'];
+for(let n=0;n<=full.length;n++){
+  const local=createTrip(lease);
+  press(local,...full.slice(0,n));
+  local.dispose();local.dispose();
+  assert.equal(rack().canBoard,true);
+  assert.equal(local.input('boardBike'),false);
+  assert.equal(local.advance(50000),false);
+}
+console.log('FERRY_BICYCLE_OK',JSON.stringify({cadences:3,interruptions:full.length+1,dock:rack().dock}));

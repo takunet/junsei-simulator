@@ -2333,7 +2333,7 @@
     return {
       render, state, bicycle,
       walkToBuilding(locId, cb) {
-        bicycle?.leaveForTravel();
+        const parkOnArrival = bicycle?.leaveForTravel(locId);
         const b = BUILDINGS.find(x => x.id === locId);
         if (!b) { if (cb) cb(); return; }
         const custom=locId==='locHome'?alternateHome():null;
@@ -2345,6 +2345,7 @@
         const arrive = () => {
           if (state.onArrive !== arrive) return;
           state.onArrive = null;
+          parkOnArrival?.();
           state.junX = state.smoothX = doorX;
           state.junZ = state.smoothZ = doorZ;
           state.camYaw = (custom?.z??b.z)>1.2?Math.PI:0;
@@ -4723,6 +4724,7 @@
     boot3D,
     getTownState: () => townRenderer?.state,
     getBicycle: () => townRenderer?.bicycle?.snapshot(),
+    takeFerryBike: () => townRenderer?.bicycle?.takeFerryBike(),
     takeTownPhoto,
     getTownMap: () => {
       const door=alternateHome();
