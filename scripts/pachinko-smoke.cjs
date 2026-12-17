@@ -113,6 +113,26 @@ const { chromium } = require('playwright');
       'every bundled SE must decode to a non-empty AudioBuffer');
     const bell = decoded.find(sample => sample.name === 'smart-pocket-bell');
     assert.ok(bell.channels === 1 && bell.duration >= .30 && bell.duration <= .37, 'expected short mono Smart Ball bell');
+    // A Playwright locator would silently wait for an overlapping toast to fade.
+    // Hit the actual button once while the seat notification is still visible.
+    const hall = await browser.newPage({ offline: true, viewport: { width: 320, height: 568 }, hasTouch: true });
+    await hall.route('http://localhost/**', route => route.fulfill({ path: require.resolve('../index.html'), contentType: 'text/html' }));
+    await hall.goto('http://localhost/?mode=free');
+    for (const selector of ['#titleNewGameBtn', '#wakeUpStartBtn', '#subViewBackBtn', '#navWarpBtn',
+      '#locPachinko', '.parlor-mach-card[data-no="101"]', '#sitMachineBtn']) await hall.tap(selector);
+    const point = await hall.locator('#pachiFloorBtn').evaluate(button => {
+      const r = button.getBoundingClientRect();
+      button.addEventListener('pointerdown', e => {
+        const notice = document.getElementById('pachiSeatNotice');
+        window.seatTap = e.isTrusted && notice.textContent.includes('101番台') && notice.offsetHeight > 0 &&
+          getComputedStyle(notice).visibility === 'visible' && getComputedStyle(notice).opacity === '1';
+      }, { once: true });
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    await hall.touchscreen.tap(...point);
+    assert.ok(await hall.evaluate(() => window.seatTap), 'button receives the tap while the seat number is visible');
+    assert.ok(await hall.locator('#rpgSubView.open #tabPachiFloor').isVisible(), 'first tap returns to the floor');
+    await hall.close();
     console.log('PACHINKO_OK');
   } finally {
     await browser.close();
