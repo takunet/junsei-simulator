@@ -1961,6 +1961,20 @@
     });
   }
 
+  function openQuayCafe() {
+    const cafe=window.__JUN_WHARF_CAFE;
+    if(!freeLife()||!cafe?.mount)return;
+    let scene;
+    openSubView('尾道駅前 ｜ 波止場喫茶',body=>{
+      const s=core.getSave(),host=document.createElement('section');
+      body.append(host);
+      scene=cafe.mount(host,{dusk:ensureRpgState(s).timeSlot>=2,mild:s.settings?.flashLevel==='mild'});
+    },()=>scene?.dispose(),{
+      backLabel:'← 海岸通りへ戻る',
+      returnTo:()=>{openQuay();document.getElementById('quayCafe')?.focus({preventScroll:true});}
+    });
+  }
+
   function openQuay() {
     let frame = 0, live = true;
     openSubView('尾道駅前 ｜ 海岸通り', (body, refresh) => {
@@ -1979,8 +1993,9 @@
           <section class="om-panel">
             <button class="mg-btn dark" id="stationRail">山陽本線　岡山行き　／　実家に帰る →</button>
           </section>
-          ${freeLife() && window.__JUN_RAMEN_SHOP ? `<section class="om-panel">
-            <button class="mg-btn dark" id="quayRamen" type="button">中華そば 潮路　／　尾道ラーメン →</button>
+          ${freeLife() && (window.__JUN_RAMEN_SHOP || window.__JUN_WHARF_CAFE) ? `<section class="om-panel" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:6px">
+            ${window.__JUN_RAMEN_SHOP ? '<button class="mg-btn dark" id="quayRamen" type="button">中華そば 潮路　／　尾道ラーメン →</button>' : ''}
+            ${window.__JUN_WHARF_CAFE ? '<button class="mg-btn dark" id="quayCafe" type="button">波止場喫茶　／　店内の見学 →</button>' : ''}
           </section>` : ''}
           ${freeLife() && window.__JUN_FERRY ? `<section class="shore-quay-card">
             <h3>渡船で向島へ</h3>
@@ -2012,6 +2027,7 @@
         });
         body.querySelector('#stationRail').onclick=openParentsView;
         body.querySelector('#quayRamen')?.addEventListener('click',openRamenShop);
+        body.querySelector('#quayCafe')?.addEventListener('click',openQuayCafe);
         body.querySelector('#quayFishing').onclick=openShoreFishing;
         body.querySelector('#quayFerry')?.addEventListener('click',openQuayFerry);
         body.querySelector('#quayFerryKenkichi')?.addEventListener('click',()=>openQuayFerry(true));
