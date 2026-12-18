@@ -1030,21 +1030,46 @@
       for (const b of sbBalls) pearl(b.x,b.y,8.5);
     };
 
+    const rhythmKeys = ['D', 'F', 'J', 'K'];
+    const rhythmMarks = ['●', '◆', '▲', '■'];
+    const rhythmShapes = ['丸', 'ひし形', '三角', '四角'];
+    const rhythmColors = ['#7edcff', '#89f8b3', '#ffe272', '#ffa7d6'];
+
     const drawRhythm = (ctx, now) => {
-      bgGrad(ctx, '#0b0620', '#1e1b4b');
+      bgGrad(ctx, '#101b39', '#080b1b');
       const laneW = 62, x0 = 56, judgeY = 252;
-      const cols = ['#38bdf8', '#4ade80', '#facc15', '#f472b6'];
+      const quiet = quietCabinet();
+      const plate = (x, y, w, h, r, color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.roundRect(x, y, w, h, r); ctx.fill();
+      };
+      const glyph = (text, x, y, size, color) => {
+        ctx.fillStyle = color; ctx.font = '900 ' + size + 'px sans-serif';
+        ctx.textAlign = 'center'; ctx.fillText(text, x, y);
+      };
       for (let i = 0; i < 4; i++) {
-        const x = x0 + i * laneW;
-        ctx.fillStyle = now - rhHitFx[i] < 140 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.05)';
-        ctx.fillRect(x, 18, laneW - 4, 264);
-        ctx.strokeStyle = cols[i]; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.arc(x + laneW / 2 - 2, judgeY, 21, 0, 6.29); ctx.stroke();
-        ctx.fillStyle = cols[i]; ctx.font = '900 13px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(['D', 'F', 'J', 'K'][i], x + laneW / 2 - 2, 292);
+        const x = x0 + i * laneW, color = rhythmColors[i], mid = x + 29;
+        plate(x, 13, 58, 279, 9, i % 2 ? '#15233c' : '#192a46');
+        ctx.fillStyle = color; ctx.globalAlpha = .25;
+        ctx.fillRect(x + 1, 36, 2, 196); ctx.fillRect(x + 55, 36, 2, 196);
+        ctx.globalAlpha = 1;
+        for (let y = 66; y < 229; y += 41) {
+          ctx.fillStyle = '#344566'; ctx.fillRect(x + 7, y, 44, 1);
+        }
+        plate(x + 3, judgeY - 16, 52, 32, 7, '#0a1429');
+        if (!quiet && now - rhHitFx[i] < 140) {
+          ctx.strokeStyle = color; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.roundRect(x + 3, judgeY - 16, 52, 32, 7); ctx.stroke();
+        }
+        ctx.fillStyle = '#b4d9ef';
+        ctx.fillRect(x + 6, judgeY, 13, 2); ctx.fillRect(x + 39, judgeY, 13, 2);
+        glyph(rhythmMarks[i], mid, judgeY + 5, 15, color);
+        glyph(rhythmKeys[i], mid, 286, 14, color);
       }
-      ctx.strokeStyle = 'rgba(255,255,255,0.75)'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x0 - 8, judgeY); ctx.lineTo(x0 + laneW * 4 - 4, judgeY); ctx.stroke();
+      ctx.fillStyle = '#b4d9ef';
+      ctx.fillRect(x0 - 10, judgeY, 9, 2);
+      ctx.fillRect(x0 + laneW * 4 - 3, judgeY, 9, 2);
+      for (let i = 0; i < 3; i++) ctx.fillRect(x0 + (i + 1) * laneW - 5, judgeY, 6, 2);
       if (rhPlaying) {
         const t = (now - rhStart) / 1000;
         for (const n of rhNotes) {
@@ -1053,12 +1078,10 @@
           if (dt < -0.22 || dt > 1.7) continue;
           const y = judgeY - dt * 150;
           const x = x0 + n.lane * laneW + laneW / 2 - 2;
-          ctx.save();
-          ctx.shadowColor = cols[n.lane]; ctx.shadowBlur = 14;
-          ctx.fillStyle = cols[n.lane];
-          ctx.beginPath(); ctx.roundRect(x - 24, y - 9, 48, 18, 9); ctx.fill();
-          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(x - 24, y - 9, 48, 7, 4); ctx.fill();
-          ctx.restore();
+          const color = rhythmColors[n.lane];
+          plate(x - 23, y - 10, 46, 20, 6, color);
+          plate(x - 21, y - 8, 42, 16, 5, '#12213c');
+          glyph(rhythmMarks[n.lane], x, y + 5, 15, color);
         }
         ctx.fillStyle = '#fff'; ctx.font = '900 14px sans-serif'; ctx.textAlign = 'left';
         ctx.fillText(`SCORE ${rhScore.toLocaleString()}`, 14, 30);
@@ -1070,10 +1093,9 @@
           ctx.fillText(rhJudge, 180, 92);
         }
       } else {
-        ctx.fillStyle = '#e0e7ff'; ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('🎵 DOPA BEAT', 180, 128);
-        ctx.font = '800 12px sans-serif'; ctx.fillStyle = '#a5b4fc';
-        ctx.fillText('ノーツが判定ラインに来たらタップ / D F J K', 180, 154);
+        plate(80, 104, 200, 66, 10, '#0b162e');
+        glyph('DOPA BEAT', 180, 132, 21, '#eef7ff');
+        glyph('判定ラインでタップ / D F J K', 180, 154, 11, '#b4d9ef');
       }
     };
 
@@ -1265,7 +1287,9 @@
         tab = b.dataset.tab;
         msg = messages[tab];
         mountControls();
-        if (tab === 'air' || tab === 'peak') {
+        if (tab === 'rhythm') {
+          bodyEl.querySelector('#gcRhLaneRow').scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        } else if (tab === 'air' || tab === 'peak') {
           bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
         }
       }));
@@ -1462,8 +1486,8 @@
           </div>`,
         rhythm: `
           <button class="mg-btn gold" id="gcRhStart">🎵 演奏スタート (-20メダル / 32秒)</button>
-          <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
-            ${['D', 'F', 'J', 'K'].map((k, i) => `<button class="mg-btn dark gcLaneBtn" data-lane="${i}" style="padding:13px 2px;font-size:15px;">${k}</button>`).join('')}
+          <div id="gcRhLaneRow" style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
+            ${rhythmKeys.map((k, i) => `<button class="mg-btn dark gcLaneBtn" data-lane="${i}" aria-label="${k}・${rhythmShapes[i]}" style="padding:13px 2px;font-size:15px;min-height:44px;"><span aria-hidden="true" style="color:${rhythmColors[i]};margin-right:4px">${rhythmMarks[i]}</span>${k}</button>`).join('')}
           </div>`,
         crane: `
           <div class="mg-row3" style="grid-template-columns:1fr 1.8fr 1fr;">
