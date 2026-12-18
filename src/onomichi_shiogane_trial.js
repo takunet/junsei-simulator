@@ -117,6 +117,7 @@
           </div>
           <div class="shiogane-trial-recovery-meters">
             <span><span>回収</span><output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output><span>枚</span></span>
+            <span class="shiogane-trial-compact-checker" id="shioganeTrialCheckerCompact" aria-hidden="true" hidden><span>入賞</span><strong></strong></span>
             <span id="shioganeTrialTowerMeter" hidden><span>うち塔</span><output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output><span>枚</span></span>
           </div>
           <span class="shiogane-trial-input-live" id="shioganeTrialInputReadout" role="status" aria-live="polite" aria-atomic="true"></span>
@@ -165,6 +166,7 @@
     const fine=panel.querySelector('#shioganeTrialAimFine'),aimLabel=panel.querySelector('#shioganeTrialAimValue');
     const towerEl=panel.querySelector('#shioganeTrialTowerCollected'),towerMeter=panel.querySelector('#shioganeTrialTowerMeter');
     const checkerStatus=panel.querySelector('#shioganeTrialCheckerStatus'),reelHost=panel.querySelector('#shioganeTrialReels');
+    const compactChecker=panel.querySelector('#shioganeTrialCheckerCompact'),compactCheckerValue=compactChecker.querySelector('strong');
     let reels=null,flap=null;
     const reelFacts=new Set(),supplyCues=[];
     if(combined){
@@ -275,6 +277,10 @@
       if(phaseLabel.textContent!==next.title)phaseLabel.textContent=next.title;
       if(next.checker){
         checkerStatus.hidden=false;
+        // The compact visual copy never creates a second live announcement.
+        const compactLabel='左'+next.checker.left+'・右'+next.checker.right;
+        if(compactCheckerValue.textContent!==compactLabel)compactCheckerValue.textContent=compactLabel;
+        if(compactChecker.hidden)compactChecker.hidden=false;
         const detail=['左右の入賞口 '+next.checker.hits+' 回（左 '+next.checker.left+'・右 '+next.checker.right+'）'];
         if(next.checker.pending)detail.push('抽選待ち '+next.checker.pending);
         if(next.checker.awaitingSupply)detail.push('盤面への供給待ち '+next.checker.awaitingSupply);

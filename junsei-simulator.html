@@ -5959,6 +5959,17 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   .shiogane-trial-compact-head-guide span:empty{display:none}
 }
 
+
+.shiogane-trial-recovery-meters > .shiogane-trial-compact-checker{display:none}
+@media (max-width:389px) and (max-height:640px){
+  .shiogane-trial-recovery-meters{grid-template-columns:minmax(0,1fr) max-content minmax(0,1fr)}
+  .shiogane-trial-recovery-meters > .shiogane-trial-compact-checker{
+    display:flex;grid-column:2;gap:.28em;white-space:nowrap;justify-content:center
+  }
+  .shiogane-trial-compact-checker strong{font-size:.85rem;line-height:1;color:#ffd58b;font-variant-numeric:tabular-nums}
+  #shioganeTrialTowerMeter{grid-column:3}
+}
+
 /* Local only. Do not copy the Shiogane full-game layout to the independent crane. */
 #cranePreviewHost[hidden] { display:none !important; }
 #cranePreviewHost { width:100%; min-width:0; align-self:center; }
@@ -36624,6 +36635,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
           </div>
           <div class="shiogane-trial-recovery-meters">
             <span><span>回収</span><output id="shioganeTrialCollected" aria-label="回収した試遊メダル">0</output><span>枚</span></span>
+            <span class="shiogane-trial-compact-checker" id="shioganeTrialCheckerCompact" aria-hidden="true" hidden><span>入賞</span><strong></strong></span>
             <span id="shioganeTrialTowerMeter" hidden><span>うち塔</span><output id="shioganeTrialTowerCollected" aria-label="塔から回収した試遊メダル">0</output><span>枚</span></span>
           </div>
           <span class="shiogane-trial-input-live" id="shioganeTrialInputReadout" role="status" aria-live="polite" aria-atomic="true"></span>
@@ -36672,6 +36684,7 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
     const fine=panel.querySelector('#shioganeTrialAimFine'),aimLabel=panel.querySelector('#shioganeTrialAimValue');
     const towerEl=panel.querySelector('#shioganeTrialTowerCollected'),towerMeter=panel.querySelector('#shioganeTrialTowerMeter');
     const checkerStatus=panel.querySelector('#shioganeTrialCheckerStatus'),reelHost=panel.querySelector('#shioganeTrialReels');
+    const compactChecker=panel.querySelector('#shioganeTrialCheckerCompact'),compactCheckerValue=compactChecker.querySelector('strong');
     let reels=null,flap=null;
     const reelFacts=new Set(),supplyCues=[];
     if(combined){
@@ -36782,6 +36795,10 @@ globalThis.__LAB_EQUAL_SEED=Object.freeze({generate,checkers,lift,station});
       if(phaseLabel.textContent!==next.title)phaseLabel.textContent=next.title;
       if(next.checker){
         checkerStatus.hidden=false;
+        // The compact visual copy never creates a second live announcement.
+        const compactLabel='左'+next.checker.left+'・右'+next.checker.right;
+        if(compactCheckerValue.textContent!==compactLabel)compactCheckerValue.textContent=compactLabel;
+        if(compactChecker.hidden)compactChecker.hidden=false;
         const detail=['左右の入賞口 '+next.checker.hits+' 回（左 '+next.checker.left+'・右 '+next.checker.right+'）'];
         if(next.checker.pending)detail.push('抽選待ち '+next.checker.pending);
         if(next.checker.awaitingSupply)detail.push('盤面への供給待ち '+next.checker.awaitingSupply);
