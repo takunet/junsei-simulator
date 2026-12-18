@@ -324,12 +324,22 @@ function go(key){
  cam.x=start.x+(l.x-start.x)*u;cam.z=start.z+(l.z-start.z)*u;cam.yaw=angle(start.yaw+yaw*u);scenePaint();
  if(t<1)travel=requestAnimationFrame(move)}travel=requestAnimationFrame(move);
 }
+// Keep a touch shortcut and its synthesized click in the same action even if
+// opening a panel replaces the element at the release coordinates.
+let handledShopTouch=null;
+document.addEventListener('pointerdown',()=>{handledShopTouch=null},true);
+document.addEventListener('click',e=>{
+ const target=handledShopTouch;
+ if(!target||!e.isTrusted||!(e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents))return;
+ handledShopTouch=null;
+ if(performance.now()<=target.until&&Math.hypot(e.clientX-target.x,e.clientY-target.y)<=30){e.preventDefault();e.stopImmediatePropagation()}
+},true);
 function touchButton(b,action){
  let tap=null,handled=0;
  b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tap={id:e.pointerId,x:e.clientX,y:e.clientY};});
  b.addEventListener('pointercancel',()=>{tap=null});
  b.addEventListener('pointerleave',()=>{tap=null});
- b.addEventListener('pointerup',e=>{if(tap?.id===e.pointerId&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<12){handled=performance.now()+450;action()}tap=null});
+ b.addEventListener('pointerup',e=>{if(tap?.id===e.pointerId&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<12){handled=performance.now()+450;handledShopTouch={until:handled,x:e.clientX,y:e.clientY};action()}tap=null});
  b.addEventListener('click',e=>{const touch=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;if(!touch||performance.now()>handled)action()});
 }
 for(const [k,v] of Object.entries(stops)){const b=document.createElement('button');b.type='button';b.id='hop-'+k;b.textContent=v.name;touchButton(b,()=>go(k));$('shopMap').append(b)}
