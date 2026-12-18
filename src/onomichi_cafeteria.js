@@ -77,7 +77,7 @@
      ${item&&!['return','done'].includes(stage)?'<g class="cf-steam" fill="none" stroke="#fff3cb" stroke-linecap="round" opacity=".72"><path d="M324 204q-15-17 1-26t7-19m25 35q15-20 3-34m24 39q15-21 3-31" stroke-width="2.8"/></g>':''}`:''}
      </svg>`;
   }
-  function mount(shell,{counter,onExit,mild}){
+  function mount(shell,{counter,onExit,mild,exitLabel}){
     const root=E('section','cf-room');
     if(mild)root.dataset.mild='';
     root.insertAdjacentHTML('afterbegin',`<style>${style}</style>`);
@@ -132,7 +132,7 @@
       if(phase==='seating')controls.push(next('Seat','窓側の席に座る','meal'));
       if(phase==='meal')controls.push(make('campusCafeteriaEatBtn','¥'+item.price+'を払って食べる',pay,{disabled:!!counter.availability(item)}));
       if(phase==='return')controls.push(next('Return','食器を返す','done'));
-      controls.push(make('campusCafeteriaExitBtn',phase==='done'?'大学に戻る':'学食を出る',leave,{back:true}));
+      controls.push(make('campusCafeteriaExitBtn',exitLabel||(phase==='done'?'大学に戻る':'学食を出る'),leave,{back:true}));
       actions.replaceChildren(...controls);
       note.textContent=message||((phase==='return'||phase==='done')?receipt:(phase==='entrance'&&open)?open:phase==='menu'?(open||counter.availability(menu[0])||'食べなければ、支払いはありません。'):phase==='meal'?(counter.availability(item)||''):phase==='pickup'?item.label+'を受け取ります。':'');
       title.focus({preventScroll:true});
