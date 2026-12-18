@@ -15,9 +15,19 @@ const widths=process.env.WIDTH?[Number(process.env.WIDTH)]:[320,360,390,430,768,
   const shot=tag=>process.env.SCREEN?p.screenshot({path:'library-'+w+'-'+tag+'.png',timeout:55000}):null;
   const state=()=>p.evaluate(()=>{
     const k='junchan_gamble_rpg_v7';
-    const normalize=d=>{if(!d)return d;const data=structuredClone(d);delete data.lastSavedAt;return data;};
+    const normalize=(d,storage=false)=>{
+      if(!d)return d;
+      const data=structuredClone(d);delete data.lastSavedAt;
+      // The existing town renderer hydrates its empty fishing diary in
+      // memory before the normal autosave flushes it to storage. Do not
+      // ignore any nonempty basket/album, visit count, or academic field.
+      const initial=data.rpg?.onomichi;
+      if(storage&&initial&&Object.keys(initial).sort().join(',')==='album,basket,visits'&&
+       Array.isArray(initial.album)&&!initial.album.length&&Array.isArray(initial.basket)&&!initial.basket.length&&initial.visits===0)delete data.rpg.onomichi;
+      return data;
+    };
     const free=localStorage.getItem(k+'::free_life_v1');
-    return {live:normalize(__JUN_CORE.getSave()),free:normalize(JSON.parse(free)),story:localStorage.getItem(k)};
+    return {live:normalize(__JUN_CORE.getSave()),free:normalize(JSON.parse(free),true),story:localStorage.getItem(k)};
   });
   const start=async()=>{await click('navWarpBtn');await click('locUniv');await loc('campusScheduleHeading').waitFor();};
   const text=id=>loc(id).textContent();
@@ -40,7 +50,8 @@ const widths=process.env.WIDTH?[Number(process.env.WIDTH)]:[320,360,390,430,768,
   }
   try{
   await p.goto('file://'+file+'?mode=free');await click('titleNewGameBtn');await click('wakeUpStartBtn');await click('subViewBackBtn');
-  await start();const before=await state();
+  async function reload(){await p.reload();await click('titleContinueBtn');if(await loc('wakeUpStartBtn').isVisible())await click('wakeUpStartBtn');}
+  await reload();await start();const before=await state();
   await entrance(w===390);await shot('entrance');await read(0,w===320);
   assert.equal(await loc('campusLibraryPrevBtn').isEnabled(),false);
   await click('campusLibraryNextBtn');await click('campusLibraryNextBtn');assert.equal(await loc('campusLibraryNextBtn').isEnabled(),false);
@@ -59,7 +70,7 @@ const widths=process.env.WIDTH?[Number(process.env.WIDTH)]:[320,360,390,430,768,
   await click('subViewBackBtn');assert.deepEqual(await state(),before,'library and exit must not write saves');
   await start();await entrance();assert.equal(await loc('campusLibraryPaper').isVisible(),false);
   await click('campusLibraryExitBtn');assert.deepEqual(await state(),before);
-  await p.reload();await click('titleContinueBtn');if(await loc('wakeUpStartBtn').isVisible())await click('wakeUpStartBtn');
+  await reload();
   assert.deepEqual(await state(),before);assert.deepEqual(errors,[]);
   console.log('CAMPUS_LIBRARY_OK',JSON.stringify({width:w,height:h,reduced:!normal,viaGate:w===390,returned:true,unchanged:true}));
   }finally{await c.close()}
