@@ -45662,20 +45662,46 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     return stop;
   }
 
-  // The books are short original texts. This is an in-room read, not a
-  // circulating loan: none of the choices mutate academic or life state.
+  // Original books: reading is session-only; the separate counter may issue a loan.
   const SHELF_BOOKS=[
-    {title:'水道の光を読む',tag:'郷土資料',color:'#316c68',pages:[
+    {id:'channel-light',title:'水道の光を読む',tag:'郷土資料',color:'#316c68',pages:[
       ['対岸までの距離','窓の向こうでは、同じ岸でも午前と夕方で違う色に見える。距離を比べたい日は、まず同じ窓に立つ。水面の光より、対岸の屋根を目印にすると見失いにくい。'],
       ['紙の上の航路','船の位置だけでなく、見た時刻と見る人の場所を書いておく。同じ頁を開いた別の人が、窓辺の景色をたどり直せる。'],
       ['余白の使い方','最後の行には、見えなかったものを書く。霧で見えない朝も、風で船が止まった午後も、抜けた記録ではなくその日の景色だ。']
     ]},
-    {title:'坂の町の線描帳',tag:'絵と地図',color:'#985940',pages:[
+    {id:'hillside-sketch',title:'坂の町の線描帳',tag:'絵と地図',color:'#985940',pages:[
       ['坂の折れ目','角を曲がると、それまで屋根の陰にあった町が急に開けた。地図には一本の道でも、歩いている間には三つの風景があった。'],
       ['鉛筆で残す手がかり','石段を一本ずつ描く代わりに、手すりの切れ目と壁の影を先に記す。夕方も同じ場所に立って、影だけを薄い線で足した。'],
       ['次の人へ','線が途切れるところに、曲がる前に見えた店の軒をひとつ描いた。別の日にその坂を歩く人へ、小さな道案内になるように。']
     ]}
   ];
+  const LOAN_DAYS=3;
+  const loanBook=id=>SHELF_BOOKS.find(book=>book.id===id);
+  function libraryLoan(save){
+    const row=save?.rpg?.campusLibraryLoan;
+    return row&&loanBook(row.id)&&Number.isSafeInteger(row.due)&&row.due>0&&row.due<=100000003 ? row : null;
+  }
+  const sameLoan=(a,b)=>a?.id===b?.id&&a?.due===b?.due;
+  function loanDeadline(loan,day){
+    const due=globalThis.__JUN_LIFE_CALENDAR?.date(loan.due)?.label || 'DAY '+loan.due;
+    const left=loan.due-day;
+    return '返却期限 '+due+' ｜ '+(left===0?'本日まで':left<0?'期限を'+(-left)+'日経過':'あと'+left+'日');
+  }
+  async function settleLibraryLoan(core,old,expected,book,formIsOpen){
+    if(core?.mode!=='free'||!old?.rpg||(book ? !!expected : !expected)||
+      typeof core.persistHousingReplacement!=='function'||!globalThis.navigator?.locks)return false;
+    // Serialize this desk across tabs; the shared-head guard also checks for
+    // newer non-library saves before the existing durable writer adopts the receipt.
+    return navigator.locks.request('junsei-free-campus-library',{ifAvailable:true},lock=>{
+      if(!lock||!formIsOpen()||core.getSave()!==old||
+        !sameLoan(libraryLoan(old),expected)||core.canReplaceSave?.()===false)return false;
+      const day=currentDay(old),rpg={...old.rpg};
+      if(book)rpg.campusLibraryLoan={id:book.id,due:day+LOAN_DAYS};
+      else delete rpg.campusLibraryLoan;
+      return core.persistHousingReplacement(old,{...old,rpg},()=>formIsOpen()&&
+        currentDay(old)===day&&sameLoan(libraryLoan(old),expected));
+    });
+  }
   function drawLibrary(canvas,stage,book,page,move=1){
     const c=canvas.getContext('2d');if(!c)return;
     const w=canvas.width,h=canvas.height;
@@ -45715,7 +45741,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       fill('#efe5ca',214,60,247,29);c.textAlign='center';c.font='700 16px system-ui';c.fillStyle='#44453a';c.fillText('大学附属図書館',337,80);
       return;
     }
-    const desk=stage==='read', shelf=stage==='shelf'||stage==='chosen', returned=stage==='returned', counter=stage==='return'||returned;
+    const desk=stage==='read', shelf=stage==='shelf'||stage==='chosen', returned=stage==='returned', loanCounter=stage.startsWith('loan-'),counter=loanCounter||stage==='return'||returned;
     const shift=shelf?(1-move)*30:0;
     c.save();c.translate(shift,0);
     fill(gradient(0,0,0,h,[[0,'#f8ead0'],[.55,'#ddc9ab'],[1,'#b09978']]),-32,0,w+64,h);
@@ -45774,6 +45800,17 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         c.shadowBlur=13;c.shadowColor='#6d453acc';fill('#86715a',215,253,235,62);c.shadowBlur=0;
         fill('#c7a883',221,257,223,49);
         c.fillStyle='#533d2f';c.textAlign='center';c.font='700 19px system-ui';c.fillText(returned?'返却済':'館内資料  返却台',333,290);
+        if(loanCounter){
+          fill('#2d514e',221,257,223,49);
+          c.fillStyle='#f7efd9';c.fillText('館外貸出  ・  受付',333,289);
+          fill('#445552',465,282,91,44);fill('#293936',468,287,85,33);
+          fill('#93b495',477,291,67,7);fill('#c6dcd0',534,305,8,6);
+          if(book){poly(book.color,[103,278],[170,269],[207,305],[131,319]);line('#e5d6b1',130,316,203,303,3);}
+          if(stage==='loan-slip'||stage==='loan-returned'){
+            poly('#fff2cf',[198,306],[345,307],[391,354],[229,354]);
+            c.fillStyle='#53452c';c.font='600 14px serif';c.fillText(stage==='loan-slip'?'貸出票':'返却控え',291,330);
+          }
+        }
       }
       if(book&&!returned){
         c.shadowColor='#3b2e23b0';c.shadowBlur=16;
@@ -45803,7 +45840,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     c.restore();
   }
 
-  function campusLibrary(shell,onExit){
+  function campusLibrary(shell,core,onExit){
     const card=node('section','om-pocket-card');
     const style=node('style','',`
       #rpgSubView:has(#campusLibraryHeading) #subGuideSlot{display:none}
@@ -45821,24 +45858,44 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const paper=node('article','');paper.id='campusLibraryPaper';
     paper.style.cssText='background:linear-gradient(112deg,#fff3d5,#eee0be);color:#392d1a;padding:.55rem .7rem;border:1px solid #b59a70;border-radius:.35rem;box-shadow:0 3px 8px #1116;font-family:serif;line-height:1.57;font-size:.9rem';
     const controls=node('div','');controls.id='campusLibraryControls';controls.style.cssText='display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;align-items:center';
-    let stage='entrance',selected=null,page=0,raf=0,started=0,closed=false;
+    let stage='entrance',selected=null,page=0,raf=0,started=0,closed=false,pending=false,notice='';
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
-    const stateLabel={entrance:'大学附属図書館 ｜ 入口',hall:'図書館 ｜ 入退館ゲート',shelf:'図書館 ｜ 郷土資料の棚',chosen:'図書館 ｜ 手元の本',read:'図書館 ｜ 窓辺の閲覧席',return:'図書館 ｜ 返却台',returned:'図書館 ｜ 返却完了'};
+    const stateLabel={entrance:'大学附属図書館 ｜ 入口',hall:'図書館 ｜ 入退館ゲート',shelf:'図書館 ｜ 郷土資料の棚',chosen:'図書館 ｜ 手元の本',read:'図書館 ｜ 窓辺の閲覧席',return:'図書館 ｜ 返却台',returned:'図書館 ｜ 返却完了',
+      'loan-counter':'図書館 ｜ 貸出カウンター','loan-confirm':'図書館 ｜ 館外貸出の確認','loan-slip':'図書館 ｜ 貸出票',
+      'loan-return':'図書館 ｜ 館外返却の確認','loan-returned':'図書館 ｜ 館外返却完了'};
     const text={
-      entrance:'ガラス扉の奥が図書館です。この部屋の本は館内だけで読めます。',
+      entrance:'ガラス扉の奥が図書館です。館内で読んだり、別の窓口で本を借りたりできます。',
       hall:'中に入ると木の書架と窓が見えます。郷土資料の棚まで歩いてみよう。',
       shelf:'棚から手に取る本を選びます。窓辺の席へ持っていけます。',
       chosen:'本を手に取りました。窓辺へ移動するか、棚に戻せます。',
       read:'窓辺で本を開きました。ページをめくるか、このまま静かに読めます。',
       return:'カウンターに館内資料の返却台があります。',
-      returned:'館内資料を戻しました。別の本を選ぶこともできます。'
+      returned:'館内資料を戻しました。別の本を選ぶこともできます。',
+      'loan-counter':'この窓口で館外貸出の確認・返却ができます。ゲーム内では1冊、3日間までです。',
+      'loan-confirm':'この本を借りますか？　確認後に貸出票が発行されます。',
+      'loan-slip':'貸出の記録を保存しました。','loan-return':'貸出中の本を返しますか？',
+      'loan-returned':'貸出の記録から本を返しました。'
     };
     function done(){closed=true;if(raf)cancelAnimationFrame(raf);raf=0;}
     const leave=()=>{done();onExit();};
     const act=(id,label,fn,tone='dark')=>{
-      const b=btn(id,label,()=>{if(!closed)fn();},tone);b.style.minHeight='44px';return b;
+      const b=btn(id,label,()=>{if(!closed&&!pending)fn();},tone);b.style.minHeight='44px';b.disabled=pending;return b;
     };
-    function move(to){stage=to;paint(true);}
+    function move(to){stage=to;notice='';paint(true);}
+    async function submitLoan(expected,book,back){
+      if(pending)return;
+      const old=core.getSave(),expectedStage=stage;
+      pending=true;notice='窓口で確認しています…';paint();
+      let ok=false;
+      try{
+        ok=await settleLibraryLoan(core,old,expected,book,()=>!closed&&card.isConnected&&stage===expectedStage);
+      } catch (_) {}
+      finally{pending=false;}
+      if(closed||!card.isConnected)return;
+      if(ok){move(book?'loan-slip':'loan-returned');return;}
+      stage=back;notice='貸出記録を保存できませんでした。別タブで変更した場合は、再読み込みしてから窓口で確認してください。';
+      paint(true);
+    }
     function animate(now){
       raf=0;if(closed||!card.isConnected)return;
       if(!started)started=now;
@@ -45851,19 +45908,28 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if(raf)cancelAnimationFrame(raf);
       raf=0;started=0;
       title.textContent=stateLabel[stage];canvas.dataset.room=stage;canvas.setAttribute('aria-label',stateLabel[stage]);
-      statusLine.textContent=text[stage];
-      paper.hidden=stage!=='read';
-      if(!paper.hidden){
+      const save=core.getSave(),now=currentDay(save),loan=libraryLoan(save);
+      const receipt=stage==='loan-confirm'&&selected ? {id:selected.id,due:now+LOAN_DAYS} :
+        (stage==='loan-counter'||stage==='loan-slip'||stage==='loan-return') ? loan : null;
+      const depicted=receipt?loanBook(receipt.id):selected;
+      statusLine.textContent=notice||text[stage];
+      paper.hidden=stage!=='read'&&!receipt;
+      if(receipt){
+        paper.replaceChildren(node('strong','',loanBook(receipt.id).title),node('p','',loanDeadline(receipt,now)),
+          node('small','',stage==='loan-confirm'?'貸出予定・確認前':'貸出中 ｜ 返却はこの窓口で'));
+      }else if(!paper.hidden){
         const [label,body]=selected.pages[page];
         paper.replaceChildren(node('strong','',selected.title+' ｜ '+label),node('p','',body),node('small','',(page+1)+' / '+selected.pages.length+'頁'));
       }else paper.replaceChildren();
       let list=[];
       if(stage==='entrance')list=[act('campusLibraryEnterBtn','ガラス扉から入館',()=>move('hall'),'cyan')];
-      if(stage==='hall')list=[act('campusLibraryShelfBtn','書架へ歩く',()=>move('shelf'),'cyan')];
+      if(stage==='hall')list=[act('campusLibraryShelfBtn','書架へ歩く',()=>move('shelf'),'cyan'),
+        act('campusLibraryLoanDeskBtn',loan?'貸出・返却窓口（貸出中）':'貸出・返却窓口',()=>{selected=null;move('loan-counter');})];
       if(stage==='shelf')list=SHELF_BOOKS.map((b,i)=>act('campusLibraryBook-'+i,'「'+b.title+'」を取る',()=>{selected=b;page=0;move('chosen');},'cyan'));
       if(stage==='chosen'){
         statusLine.textContent=selected.tag+'「'+selected.title+'」を手に取りました。窓辺へ移動できます。';
-        list=[act('campusLibraryDeskBtn','窓辺の閲覧席へ',()=>move('read'),'cyan'),act('campusLibraryReshelveBtn','選び直す',()=>{selected=null;move('shelf');})];
+        list=[act('campusLibraryDeskBtn','窓辺の閲覧席へ',()=>move('read'),'cyan'),act('campusLibraryReshelveBtn','選び直す',()=>{selected=null;move('shelf');}),
+          act('campusLibraryTakeLoanBtn','館外貸出の窓口へ',()=>move(loan?'loan-counter':'loan-confirm'))];
       }
       if(stage==='read'){
         const step=(delta,focusId)=>{page+=delta;paint(false,true);card.querySelector('#'+focusId+':not(:disabled)')?.focus();};
@@ -45874,9 +45940,19 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       }
       if(stage==='return')list=[act('campusLibraryRestoreBtn','館内資料を戻す',()=>{selected=null;page=0;move('returned');},'gold'),act('campusLibraryResumeBtn','読み続ける',()=>move('read'))];
       if(stage==='returned')list=[act('campusLibraryBrowseAgainBtn','別の本を探す',()=>move('shelf'),'cyan')];
+      const browse=()=>{selected=null;move('shelf');};
+      const deskBack=()=>{selected=null;move('loan-counter');};
+      if(stage==='loan-counter')list=[loan?act('campusLibraryBringBackBtn','返却手続きへ',()=>move('loan-return'),'cyan'):
+        act('campusLibraryLoanShelfBtn','棚から本を選ぶ',browse,'cyan'),act('campusLibraryLoanHallBtn','館内へ戻る',()=>move('hall'))];
+      if(stage==='loan-confirm')list=[act('campusLibraryIssueLoanBtn','この本を借りる',()=>submitLoan(null,selected,'loan-confirm'),'gold'),
+        act('campusLibraryCancelLoanBtn','借りずに戻る',()=>move('chosen'))];
+      if(stage==='loan-slip')list=[act('campusLibrarySlipDeskBtn','窓口に戻る',deskBack,'cyan')];
+      if(stage==='loan-return')list=[act('campusLibraryFinishLoanBtn','この本を返す',()=>submitLoan(loan,null,'loan-counter'),'gold'),
+        act('campusLibraryCancelReturnBtn','返さずに戻る',deskBack)];
+      if(stage==='loan-returned')list=[act('campusLibraryAfterLoanBtn','別の本を探す',browse,'cyan'),act('campusLibrarySlipDeskBtn','窓口に戻る',deskBack)];
       controls.replaceChildren(...list,act('campusLibraryExitBtn',stage==='entrance'?'大学に戻る':'図書館を出る',leave));
       const animating=!reduced.matches&&((focus&&stage==='shelf')||flip);
-      drawLibrary(canvas,stage,selected,page,animating?0:1);
+      drawLibrary(canvas,stage,depicted,page,animating?0:1);
       if(animating)raf=requestAnimationFrame(animate);
       if(focus)title.focus();
     }
@@ -46085,7 +46161,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         }
         if(view==='library'){
           body.replaceChildren(shell);
-          stopLibrary=campusLibrary(shell,()=>{
+          stopLibrary=campusLibrary(shell,core,()=>{
             stopLibrary=null;view='overview';paint();
             body.querySelector('#campusLibraryBtn')?.focus();
           });
