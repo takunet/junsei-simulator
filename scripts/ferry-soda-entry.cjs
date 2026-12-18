@@ -33,6 +33,30 @@ async function test(browser,viewport,legacy) {
       return {cash:s.walletYen,hp:s.rpg.hp,slot:s.rpg.timeSlot,day:s.day,bottle:s.rpg.islandLemonSoda===true,
         ledger:(s.cashLedger||[]).slice(-1)[0]??null,version:s.version};
     });
+    // The first checkout cancellation must survive a reload before another
+    // action can mask a bad write. Autosave timestamps are not wallet data.
+    const cancelProjection=()=>page.evaluate(async()=>{
+      const key='junchan_gamble_rpg_v7::free_life_v1';
+      const project=s=>s&&({
+        cash:s.walletYen,hp:s.rpg.hp,day:s.day,clock:s.clockMin,slot:s.rpg.timeSlot,
+        bottle:s.rpg.islandLemonSoda===true,ledger:s.cashLedger??[]
+      });
+      const persisted=await new Promise((resolve,reject)=>{
+        const req=indexedDB.open('JunchanAutoSaveDB',1);
+        req.onerror=()=>reject(req.error);
+        req.onupgradeneeded=()=>req.transaction.abort();
+        req.onsuccess=()=>{
+          const db=req.result,tx=db.transaction('saves','readonly');
+          const get=tx.objectStore('saves').get(key);
+          tx.oncomplete=()=>{db.close();resolve(get.result?JSON.parse(get.result):null);};
+          tx.onabort=()=>{db.close();reject(tx.error);};
+        };
+      });
+      return {
+        live:project(__JUN_CORE.getSave()),
+        local:project(JSON.parse(localStorage.getItem(key))),idb:project(persisted)
+      };
+    });
     const patch=values=>page.evaluate(values=>{
       const core=__JUN_CORE,s=core.getSave();if(values.cash!==undefined)s.walletYen=values.cash;
       if(values.hp!==undefined)s.rpg.hp=values.hp;core.persist(false);core.syncAll();
@@ -74,9 +98,29 @@ async function test(browser,viewport,legacy) {
       assert.equal((await snap()).bottle,false);
     }
     await patch({hp:75});const baseline=await snap();
+    let cancellation;
+    if(viewport.width===390){
+      // Wait for the pre-existing async mirror to catch the legitimate setup.
+      const limit=Date.now()+5000;
+      do{
+        cancellation=await cancelProjection();
+        if(cancellation.idb?.hp===baseline.hp)break;
+        if(Date.now()>limit)assert.fail('first-cancel baseline did not reach IndexedDB');
+        await page.waitForTimeout(25);
+      }while(true);
+      assert.deepEqual(cancellation.local,cancellation.live,'first-cancel baseline local');
+      assert.deepEqual(cancellation.idb,cancellation.live,'first-cancel baseline mirror');
+    }
     await look();assert.deepEqual(await snap(),baseline,'free trip and browsing do not settle or move time');
     await quote();await shot('checkout','ferrySodaCheckout');await hit('ferrySodaCancel');
     assert.deepEqual(await snap(),baseline,'cancel leaves economy and save untouched');
+    if(cancellation){
+      assert.deepEqual(await cancelProjection(),cancellation,'first-cancel durable projection before reload');
+      await page.reload();await hit('titleContinueBtn');
+      assert.deepEqual(await cancelProjection(),cancellation,'first-cancel durable projection after Continue');
+      console.log('FERRY_FIRST_CANCEL_DURABLE_OK',viewport.width);
+      await look();
+    }
     await quote();await double('ferrySodaCarry');
     await Q('ferrySodaReceipt').getByText(/持ち物に1本入れました/).waitFor();
     const carried=await snap();
