@@ -5,7 +5,7 @@
 :root{--ink:#f4efe1;--fog:#abbdbe;--teal:#6bd9c2;--gold:#f4c579;--panel:#12252b;--line:#466264;font:16px system-ui,sans-serif;color:var(--ink);background:#071419}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 74% 5%,#1a423f 0,transparent 47%),#071419;min-height:100vh}main{max-width:1080px;margin:auto;padding:22px clamp(14px,4vw,42px) 42px}header{display:flex;gap:15px;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:14px}
 .kicker{margin:0;color:var(--teal);font-size:.66rem;letter-spacing:.2em;font-weight:850}h1,h2,h3,p{margin:0}h1{font-family:Georgia,serif;font-size:clamp(1.65rem,5vw,3rem);letter-spacing:.015em;line-height:1.15;font-weight:500;margin-top:5px}.badge{font-size:.7rem;line-height:1.5;color:#ffe1a2;border:1px solid #916c40;padding:6px 10px;white-space:nowrap}.desc{color:var(--fog);margin:14px 0 16px;font-size:.88rem}
-.grid{display:grid;grid-template-columns:1.03fr 1fr;gap:15px;align-items:start}.panel{background:linear-gradient(125deg,#193039,#10242a);border:1px solid var(--line);border-radius:16px;overflow:hidden}.pad{padding:15px}h2{font-size:1.1rem;font-weight:750}.counter{width:100%;display:block;aspect-ratio:8/3;background:#121d23}.storehead{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-bottom:10px}.cash{font-size:.75rem;color:var(--gold);white-space:nowrap}.offers{display:grid;grid-template-columns:1fr 1fr;gap:9px}button{color:var(--ink);background:#1b383e;border:1px solid #557575;border-radius:8px;min-height:44px;padding:6px 9px;font:inherit;font-size:.82rem;cursor:pointer;text-align:center}button:hover{background:#295054}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #87edd8;outline-offset:3px}button:disabled{opacity:.45;cursor:default}.offer{padding:9px;text-align:left}.offer strong{display:block;color:#ffe0a0;font-size:.93rem}.offer small{color:#c1d2cc}.details{margin-top:10px;color:var(--fog);font-size:.78rem;line-height:1.55}.details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:.2em}.actions{display:flex;flex-wrap:wrap;gap:6px}.section-label{display:flex;justify-content:space-between;align-items:center;gap:7px}.section-label span{font-size:.7rem;color:var(--teal)}.stage{height:360px;position:relative;display:grid;place-items:center;perspective:990px;overflow:clip;touch-action:pan-y;background:radial-gradient(ellipse at 50% 64%,#457067 0,transparent 62%),repeating-linear-gradient(113deg,transparent 0 17px,#8b907010 18px),#0b2027}.stage::after{position:absolute;content:'';width:57%;height:32px;background:#020709aa;filter:blur(12px);bottom:22px;border-radius:50%;transform:rotate(-5deg);pointer-events:none}
+.grid{display:grid;grid-template-columns:1.03fr 1fr;gap:15px;align-items:start}.panel{background:linear-gradient(125deg,#193039,#10242a);border:1px solid var(--line);border-radius:16px;overflow:hidden}.pad{padding:15px}h2{font-size:1.1rem;font-weight:750}.counter{width:100%;display:block;aspect-ratio:8/4.2;background:#121d23;touch-action:pan-y;cursor:grab}.counter:active{cursor:grabbing}.shop-explore{padding:10px 12px 12px;border-bottom:1px solid var(--line);background:#0c2228}.scene{position:relative;background:#121d23}.scene-label{position:absolute;bottom:7px;left:9px;pointer-events:none;background:#0a171cdf;color:#ffe2ac;border:1px solid #a48d66;padding:4px 7px;border-radius:4px;font-size:.68rem;letter-spacing:.06em}.shop-explore button,.shop-explore summary{touch-action:manipulation}.shop-stophead{font-size:.82rem;color:#f1d599;margin:0 0 7px}.shop-map,.shop-move{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.shop-map button{padding:4px 2px;line-height:1.15;font-size:.68rem}.shop-map [aria-pressed=true]{color:#fff0ad;border-color:#ccab65}.shop-move{margin-top:5px}.shop-move button{min-height:43px;padding:4px 0;line-height:1.15;font-size:.66rem}.shop-move b{display:block;font-size:.97rem}.shop-hint,.shop-fallback{font-size:.72rem;line-height:1.4;color:#b8d4ce;margin:7px 0}.shop-fallback{padding:14px}.shop-action{margin-top:9px;border-top:1px solid #496264;padding-top:8px}.shop-action p{font-size:.75rem;line-height:1.4;color:#d6e5da}.shop-action nav,.card-choices{display:flex;gap:5px;flex-wrap:wrap;margin-top:7px}.shop-action button{flex:1 1 80px;font-size:.71rem}.card-choices button{display:flex;align-items:center;gap:5px;text-align:left;line-height:1.15;padding:4px;flex-basis:82px}.card-choices img{width:25px;height:30px;object-fit:cover;border-radius:3px;flex:none}.shop-action .nameplate{color:#f7dfae}.shop-action [hidden]{display:none!important}.storehead{display:flex;justify-content:space-between;align-items:center;gap:6px;padding-bottom:10px}.cash{font-size:.75rem;color:var(--gold);white-space:nowrap}.offers{display:grid;grid-template-columns:1fr 1fr;gap:9px}button{color:var(--ink);background:#1b383e;border:1px solid #557575;border-radius:8px;min-height:44px;padding:6px 9px;font:inherit;font-size:.82rem;cursor:pointer;text-align:center}button:hover{background:#295054}button:focus-visible,[tabindex]:focus-visible{outline:3px solid #87edd8;outline-offset:3px}button:disabled{opacity:.45;cursor:default}.offer{padding:9px;text-align:left}.offer strong{display:block;color:#ffe0a0;font-size:.93rem}.offer small{color:#c1d2cc}.details{margin-top:10px;color:var(--fog);font-size:.78rem;line-height:1.55}.details summary{cursor:pointer;min-height:36px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:.2em}.actions{display:flex;flex-wrap:wrap;gap:6px}.section-label{display:flex;justify-content:space-between;align-items:center;gap:7px}.section-label span{font-size:.7rem;color:var(--teal)}.stage{height:360px;position:relative;display:grid;place-items:center;perspective:990px;overflow:clip;touch-action:pan-y;background:radial-gradient(ellipse at 50% 64%,#457067 0,transparent 62%),repeating-linear-gradient(113deg,transparent 0 17px,#8b907010 18px),#0b2027}.stage::after{position:absolute;content:'';width:57%;height:32px;background:#020709aa;filter:blur(12px);bottom:22px;border-radius:50%;transform:rotate(-5deg);pointer-events:none}
 .card{width:187px;height:260px;position:relative;z-index:1;transform-style:preserve-3d;outline-offset:10px;cursor:grab;touch-action:none;will-change:transform}.card:active{cursor:grabbing}.face,.cardedge{position:absolute;inset:0;border-radius:12px;pointer-events:none}.face{-webkit-backface-visibility:hidden;backface-visibility:hidden;display:grid;overflow:hidden}.front{transform:translateZ(3px);background:#dac9a4;border:3px solid #e9dbb9;padding:6px;grid-template-rows:22px 1fr 32px;color:#17242a}.back{transform:rotateY(180deg) translateZ(3px);background:radial-gradient(#3a8078,#16343b 64%,#05191f);border:6px double #cdb47a;place-items:center;letter-spacing:.16em;text-align:center;color:#f3d796;font:700 .79rem Georgia,serif}.back strong{display:block;font-size:3.2rem;line-height:1.15}.cardedge{border:3px solid #85765c;background:#726047;transform:translateZ(0)}.cardedge:nth-of-type(2){transform:translateZ(-1.5px);filter:brightness(.75)}.cardedge:nth-of-type(3){transform:translateZ(1.5px);filter:brightness(1.2)}.front.holo{background:linear-gradient(125deg,#e6c27d,#fff1b9,#b4884b,#e3c983);border-color:#ead9a3}.front svg{width:100%;height:100%;min-height:0;border:1px solid #7d684a;border-radius:7px}.front h3{font-size:.8rem;overflow:hidden;white-space:nowrap}.front h3 span{float:right;padding-left:3px}.front p{padding:5px 2px;font-size:.57rem;line-height:1.2}.shine{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at var(--hx,50%) var(--hy,50%),#fff7d57a 0,transparent 56%);mix-blend-mode:screen}.holo .shine{background:radial-gradient(ellipse at var(--hx,50%) var(--hy,50%),#fffbe9cf 0,#83effe80 13%,#dc87f880 25%,#d7ff6c80 35%,transparent 67%);mix-blend-mode:screen}.belt{padding:12px 15px 15px}.legend{margin:9px 0;font-size:.72rem;color:var(--fog)}.swatches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}.swatches button{font-size:.68rem;padding:4px 1px;white-space:nowrap}.swatches [aria-pressed=true]{border-color:var(--gold);color:#ffe2a6}
 #reveal{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}.paper{display:grid;place-items:center;min-height:107px;border-radius:7px;background:repeating-linear-gradient(90deg,#ffffff10 0 2px,transparent 2px 7px),linear-gradient(118deg,#15243d 0,#437d7c 28%,#8caa94 44%,#224044 65%,#112e39);box-shadow:inset 0 0 0 5px #89b8aa55,inset 0 8px #a2b7a34a,inset 0 -9px #1a2a37;color:#fff3bc;font:700 .83rem Georgia,serif;text-align:center;letter-spacing:.15em;margin:5px 0 9px}.paper b{font:inherit}.paper small{font:600 .67rem system-ui;letter-spacing:.055em}.paper[data-wrap=enhanced]{background:repeating-linear-gradient(125deg,#fff1 0 3px,transparent 3px 12px),linear-gradient(115deg,#2c2442,#97696c 40%,#54354e 70%,#2c2442);box-shadow:inset 0 0 0 5px #e8b49f66}.paper[data-wrap=high]{background:repeating-linear-gradient(100deg,#f9e09833 0 2px,transparent 2px 9px),linear-gradient(115deg,#262240,#8c744c 40%,#7b4c45 70%,#20223f);box-shadow:inset 0 0 0 5px #f2cf8277;color:#fff4ce}.paper[data-wrap=limited]{background:linear-gradient(155deg,#afd3bf 0,#517b72 49%,#315450 50%,#5c8a79 90%);box-shadow:inset 0 0 0 5px #e6fafe4c}.paper[data-wrap=crate]{background:linear-gradient(168deg,#e5be7966 0 47%,#2b151766 48% 52%,transparent 53%),repeating-linear-gradient(9deg,#fff2 0 1px,transparent 1px 7px),linear-gradient(120deg,#372728,#987354 60%,#41242c);box-shadow:inset 0 0 0 5px #c99d6699,0 5px 0 #181e20;perspective:450px}.paper[data-wrap=crate].tear{animation:hinge .67s ease forwards}@keyframes hinge{45%{transform:rotateX(-14deg) translateY(-4px);filter:brightness(1.23)}100%{transform:rotateX(-36deg) translateY(-15px) scale(.93);opacity:.42}}.paper.tear{animation:tear .67s ease forwards}.craft{margin-top:9px;padding:0 8px 7px;border:1px solid #44686a;border-radius:8px}.craft summary{cursor:pointer;font-size:.77rem;color:#cef0df;padding:8px 2px;min-height:37px}.craft[open] summary{margin-bottom:2px}.craft .offer{min-height:64px}.oripa-list{display:grid;gap:8px;margin-top:4px}.lot{border:1px solid #4b6e6d;background:#0c2025;padding:9px;border-radius:8px}.lot h3{font-size:.82rem}.lot .stockline{color:#ffd59c;font-weight:700;font-variant-numeric:tabular-nums}.lot .inventory{margin-top:3px;color:#c8dfd6}.lot .inventory b{color:#ffe3ac}.lot button{margin-top:6px;width:100%;text-align:left}.lot button[hidden]{display:none}.receipt-list{padding:0 0 0 1rem;margin:6px 0 0}.receipt-list li{padding-bottom:6px;color:#ddede1}.paper[data-wrap=harbor]{background:repeating-linear-gradient(45deg,#a9dbd028 0 1px,transparent 1px 8px),linear-gradient(135deg,#214b62,#347486,#253e4b);box-shadow:inset 0 0 0 5px #b2e5e05a}.paper[data-wrap=brass]{background:linear-gradient(165deg,#fbe0a155 0 48%,#230f0f9c 48% 55%,transparent 56%),linear-gradient(141deg,#5d3e2b,#b88043 56%,#5b412d);box-shadow:inset 0 0 0 4px #ecd08c99,0 5px 0 #382427}.paper[data-wrap=brass].tear{animation:hinge .67s ease forwards}.pack-status{font-size:.76rem;font-weight:700;color:#ffdb9b;margin:0 0 7px}@keyframes tear{25%{transform:rotate(-2deg) scale(.99)}64%{clip-path:polygon(0 14%,15% 0,27% 14%,52% 0,76% 16%,100% 0,100% 100%,0 100%);filter:brightness(1.4)}100%{transform:translateY(9px) scale(.92);opacity:.36}}
 .notice{min-height:2.45em;color:#fff0b4;font-size:.78rem;line-height:1.35;margin-top:8px}.last-card{display:flex;align-items:center;gap:9px;margin-top:6px;text-align:left;width:100%;color:#ffeabc}.last-card img{width:27px;height:30px;display:block;border-radius:3px;object-fit:cover}.last-card small{display:block;color:#c5dfd4;font-size:.65rem}.last-card span{min-width:0;white-space:normal}#collection{margin:9px 0 0;font-size:.76rem;color:#d8e4e0;line-height:1.5}.footer{margin-top:18px;font-size:.72rem;color:var(--fog);display:flex;gap:8px;justify-content:space-between;align-items:center}.footer a{color:#a3d2cc}.low{font-size:.73rem}.secondary{background:#152d32}[hidden]{display:none!important}
@@ -17,7 +17,19 @@
 <p class="desc">潮風カード店へようこそ。瀬戸内を描いた10枚。パックやBOXを選び、紙を裂いて一枚ずつ開けられます。</p>
 <div class="grid">
 <section class="panel" aria-labelledby="shop-title">
-<canvas class="counter" id="shop" width="840" height="315" aria-label="港を望むカードショップの立体ショーケース"></canvas>
+<div class="scene"><canvas class="counter" id="shop" width="840" height="442" tabindex="0" aria-label="潮風カード店の一人称視点。矢印キーで前後への移動と見回し"></canvas><p class="shop-fallback" id="shopFallback" hidden>立体表示が使えません。移動先のボタンから各売場に入れます。</p><strong class="scene-label" id="sceneLabel">店の外</strong></div>
+<div class="shop-explore">
+<p class="shop-stophead" id="shopSpot" aria-live="polite">潮風カード店の正面</p>
+<div class="shop-map" id="shopMap" aria-label="店内の行き先"></div>
+<div class="shop-move" id="shopMove" aria-label="歩く・見回す">
+<button data-move="left" type="button" aria-label="左を向く"><b>↶</b>左を見る</button><button data-move="forward" type="button" aria-label="前へ歩く"><b>↑</b>前へ</button><button data-move="back" type="button" aria-label="後ろへ歩く"><b>↓</b>後ろへ</button><button data-move="right" type="button" aria-label="右を向く"><b>↷</b>右を見る</button>
+</div>
+<p class="shop-hint">指やマウスで横にドラッグして見回す。画面上で矢印キーでも歩けます。</p>
+<div class="shop-action" id="shopEntrance"><p>ガラス扉の先に、ショーケースと新品のパック棚があります。</p></div>
+<div class="shop-action" id="shopAisle" hidden><p>通路から、ショーケース・新品棚・店の奥へ進めます。</p></div><div class="shop-action" id="shopDisplay" hidden><p class="nameplate">展示中の3枚。選ぶと表裏と光沢を鑑賞できます。</p><div class="card-choices" id="shopCards" aria-label="ショーケースの展示カード"></div><nav aria-label="ショーケースの関連商品"><button type="button" id="goOripa">オリパ棚を見る</button></nav></div>
+<div class="shop-action" id="shopShelf" hidden><p>潮風パックとBOXの売場。開封結果と残高は従来どおり試遊専用です。</p><nav aria-label="新品棚の関連商品"><button type="button" id="goPack">通常パックを選ぶ</button><button type="button" id="goBoxes">強化・BOXを選ぶ</button></nav></div>
+<div class="shop-action" id="shopAppraise" hidden><p class="nameplate">査定カウンター · 受付準備中</p><p>ルーペと検品マットのある窓口です。ここではカードを売却せず、査定額も表示しません。</p></div>
+</div>
 <div class="pad"><div class="storehead"><h2 id="shop-title">潮風カード店</h2><strong class="cash" id="cash"></strong></div>
 <div class="offers"><button class="offer" id="pack"><strong>潮風パック</strong><small>3枚入り · 180コイン</small></button><button class="offer" id="limited"><strong>灯標の封筒</strong><small id="left"></small></button></div>
 <details class="craft"><summary>強化パック・ハイクラス・BOXを選ぶ</summary><div class="offers" id="specialOffers"></div></details>
@@ -186,40 +198,159 @@ if(!animation)$('wrapper').classList.remove('tear');$('notice').textContent=noti
 const recent=lastReveal??p?.ids[p.shown-1];$('lastCard').hidden=recent===undefined;if(recent!==undefined){$('lastCardName').textContent=lab.cards[recent][0]+' · '+lab.cards[recent][1];$('lastCardArt').src='data:image/svg+xml,'+encodeURIComponent(art(recent));}
 const items=state.owned.map((n,i)=>n?lab.cards[i][0]+'×'+n:null).filter(Boolean);$('collection').textContent='コレクション '+state.owned.reduce((a,b)=>a+b,0)+'枚'+(items.length?' · '+items.join(' / '):'');}
 render();renderCard(0);transact(()=>{if(storageOK&&!JSON.parse(bank?.getItem(lab.KEY)??'null')?.oripa)setState(state);render()});
-// Project a small shop scene from world coordinates. The counter panes have
-// separate surfaces, and the skyline stays behind the glass as the view moves.
-const cv=$('shop'),ctx=cv.getContext('2d');let eye=0,view=0,dragShop=null;
-function project(x,y,z){const w=310/(z+3.1);return[420+(x-eye)*w,191+(1.64-y)*w+(z-3)*view]}
-function poly(points,fill,stroke){ctx.beginPath();points.forEach((v,i)=>{const p=project(...v);i?ctx.lineTo(...p):ctx.moveTo(...p)});ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke()}}
-function rect(x,y,z,w,h,fill,stroke){poly([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],fill,stroke)}
-function box(x,y,z,w,h,d,c){rect(x,y,z+d,w,h,c[2]);poly([[x+w,y,z],[x+w,y,z+d],[x+w,y+h,z+d],[x+w,y+h,z]],c[2]);poly([[x,y,z],[x,y,z+d],[x,y+h,z+d],[x,y+h,z]],c[1]);poly([[x,y+h,z],[x+w,y+h,z],[x+w,y+h,z+d],[x,y+h,z+d]],c[0]);rect(x,y,z,w,h,c[1])}
-function drawShop(){if(!ctx)return;const sky=ctx.createLinearGradient(0,10,0,315);sky.addColorStop(0,'#a67662');sky.addColorStop(.69,'#344e57');sky.addColorStop(1,'#241e21');ctx.fillStyle=sky;ctx.fillRect(0,0,840,315);
-poly([[-19,3,9],[19,3,9],[19,9,9],[-19,9,9]],'#233336');
-rect(-7,1.74,8.7,14,4.13,'#d5ac7f');
-poly([[-7,3.2,8.65],[-4.7,4.6,8.65],[-2.2,3.1,8.65],[.3,4,8.65],[3.6,3,8.65],[6.5,4.2,8.65],[7,3,8.65],[7,2.4,8.65],[-7,2.4,8.65]],'#57777b');
-rect(-7,1.77,8.6,14,1.33,'#769798');
-for(let i=0;i<28;i++){const x=-6.8+(i*733%1300)/100;rect(x,1.83+(i*397%110)/100,8.57,.22+i%5*.13,.024,'#d8af7a85')}
-for(let i=0;i<9;i++){const x=-6.6+i*1.4;rect(x,2.12,8.54,.36,.38,i%2?'#8b6450':'#9c8168');poly([[x-.07,2.49,8.54],[x+.18,2.7+(i%3)*.07,8.54],[x+.42,2.49,8.54]],'#5b4845')}
-for(const x of [-7.25,-2.34,2.34,7])box(x,1.55,8.2,.24,4.7,.34,['#8f704f','#564031','#372b2c']);
-box(-7.25,1.51,8,14.5,.22,.54,['#9b764e','#66482e','#42332d']);box(-7.25,5.65,8,14.5,.28,.4,['#8b6849','#564031','#3a2f2f']);
-poly([[-13,-.52,1],[13,-.52,1],[13,-.52,8],[-13,-.52,8]],'#664d39');
-for(let i=-12;i<=12;i++){const x=i*.72;poly([[x,-.50,1],[x+.017,-.50,1],[x+.017,-.50,8],[x,-.50,8]],i%2?'#958265':'#2e2726')}
-for(let i=0;i<7;i++){const z=1+i*.93;poly([[-12,-.49,z],[12,-.49,z],[12,-.49,z+.017],[-12,-.49,z+.017]],'#342d2b')}
-box(2.8,-.96,5.2,4,2.8,.56,['#af8152','#7f513b','#51352d']);
-for(let j=0;j<3;j++){box(2.91,-.2+j*.8,4.96,3.8,.1,.4,['#b48957','#52382e','#624332']);for(let i=0;i<8;i++){const c=lab.cards[(i+j*3)%10];box(3.04+i*.44,-.09+j*.8,4.92,.27,.37,.05,[c[3],c[2],c[3]])}}
-box(-3.25,-.43,3.3,5.15,1.22,2.15,['#b88d5b','#654732','#3e2e2a']);
-for(let i=0;i<14;i++){const x=-3.23+i*.367;rect(x,-.33,3.28,.015,1.05,'#b18c5e80')}
-box(-3.2,.78,3.26,5.05,.09,2.22,['#d6a775','#977044','#5b422d']);
-for(let j=0;j<2;j++)for(let i=0;i<5;i++){const x=-3+i*.93,z=3.59+j*.65,c=lab.cards[i+j*5];poly([[x,.89,z],[x+.62,.89,z],[x+.62,1.09,z+.48],[x,1.09,z+.48]],c[2],'#dbba80');poly([[x+.08,.90,z+.08],[x+.54,.90,z+.08],[x+.54,1.04,z+.39],[x+.08,1.04,z+.39]],c[3]);}
-poly([[-3.2,.87,3.27],[1.85,.87,3.27],[1.85,1.67,3.27],[-3.2,1.67,3.27]],'#82b5bb1a','#aac7bb');
-poly([[1.85,.87,3.27],[1.85,.87,5.47],[1.85,1.67,5.47],[1.85,1.67,3.27]],'#89bdc923','#aac7bb');
-poly([[-3.2,1.67,3.27],[1.85,1.67,3.27],[1.85,1.67,5.47],[-3.2,1.67,5.47]],'#b9d6c426','#c4d6bc');
-poly([[-2.95,1.68,3.39],[-1.55,1.68,3.39],[.9,1.68,5.36],[-.2,1.68,5.36]],'#eaf1d43a');
-const end=ctx.createLinearGradient(0,0,0,315);end.addColorStop(0,'#0818243a');end.addColorStop(.62,'#0d233400');end.addColorStop(1,'#080f1ba6');ctx.fillStyle=end;ctx.fillRect(0,0,840,315);
-ctx.font='italic 24px Georgia';ctx.fillStyle='#fff1c3';ctx.fillText('Card Shop Shiokaze',26,286);ctx.font='12px system-ui';ctx.fillStyle='#c6d9ce';ctx.fillText('横に動かしてショーケースを見渡す',27,304)}
-function shift(dx){eye=Math.min(.98,Math.max(-.98,eye+dx));view=eye*.8;drawShop()}
-cv.style.touchAction='pan-y';cv.tabIndex=0;cv.onkeydown=e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){e.preventDefault();shift(e.key==='ArrowRight'?.16:-.16)}};
-cv.onpointerdown=e=>{dragShop={x:e.clientX,id:e.pointerId};cv.setPointerCapture(e.pointerId)};
-cv.onpointermove=e=>{if(dragShop?.id===e.pointerId){shift((dragShop.x-e.clientX)*.013);dragShop.x=e.clientX}};cv.onpointerup=cv.onpointercancel=()=>dragShop=null;drawShop();
+// Shop view: world geometry, clipped perspective, and four walkable landmarks.
+// The shop never reads or writes economy state; its buttons lead to the existing UI.
+const cv=$('shop');
+let ctx=null;try{ctx=cv.getContext('2d')}catch{}
+const stops={
+ entrance:{name:'店の正面',caption:'潮風カード店の正面',panel:'shopEntrance',x:0,z:-4.25,yaw:0},
+ display:{name:'ショーケース',caption:'ショーケース前',panel:'shopDisplay',x:-1.54,z:3.05,yaw:-.29},
+ shelf:{name:'新品棚',caption:'新品のパック・BOX棚',panel:'shopShelf',x:1.34,z:3.65,yaw:.98},
+ appraise:{name:'査定カウンター',caption:'店の奥の査定カウンター',panel:'shopAppraise',x:.07,z:5.9,yaw:.03}
+};
+let here='entrance',cam={...stops.entrance},dragShop=null,travel=0;
+const tex=(name,at,light)=>({name,at,light});
+const layers=[];
+function mesh(v,c,stroke='',priority=1,texture=null){layers.push({v,c,stroke,priority,texture});}
+function plane(x,y,z,w,h,c,stroke='',texture=null){mesh([[x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z]],c,stroke,1,texture)}
+function floor(x,y,z,w,d,c,priority=1){mesh([[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d]],c,'',priority)}
+function cabinet(x,y,z,w,h,d,p,line=''){
+ const a=[x,y,z],b=[x+w,y,z],c=[x+w,y,z+d],e=[x,y,z+d];
+ const t=v=>[v[0],v[1]+h,v[2]];
+ mesh([e,c,t(c),t(e)],p[2],line);mesh([a,e,t(e),t(a)],p[2],line);mesh([b,c,t(c),t(b)],p[1],line);
+ mesh([t(a),t(b),t(c),t(e)],p[0],line);mesh([a,b,t(b),t(a)],p[1],line);
+}
+const timbers=['#ae8f66','#5f4b3b','#48392d'],counter=['#c69d72','#7b5944','#483a31'],dark=['#433d38','#2e2828','#242020'];
+const cream=['#ebd4a2','#aa9670','#756c58'];
+const brass=['#d9be6e','#99794b','#67533a'];
+const glass=['#b3ecc449','#9dd5c83c','#5a979a36'];
+// Flooring and light are painted before walls and objects.
+floor(-5,0,-5.8,10,6,'#746459',0);
+for(let m=-5;m<5;m++)floor(m+.04,.002,-5.8,.025,6,'#837568',0);
+for(let m=0;m<15;m++)floor(-5,.003,-5.7+m*.39,10,.013,'#4e4943',0);
+floor(-3.7,0,.02,7.4,8.4,'#8a6b50',0);
+for(let i=0;i<28;i++){const z=.075+i*.29;floor(-3.69,.003,z,7.38,.273,i%3===0?'#8e7056':i%3===1?'#9b7c5f':'#98795c',0);
+floor(-3.69,.004,z+.269,7.38,.005,'#543f32',0);const x=-3.6+(i*27%72)*.1;floor(x,.004,z,.014,.273,'#685344',0)}
+floor(-.69,.017,.24,1.38,.67,'#435451',0);
+floor(-3.25,.018,3.44,2.96,1.62,'#40322c76',0);
+floor(2.45,.02,3.0,1.10,3.61,'#3d302ca0',0);
+floor(-1.56,.022,6.87,3.32,1.10,'#4a33276b',0);
+// Exterior and doorway have a true walk-through gap.
+cabinet(-3.72,0,-.05,1.88,2.8,.38,cream);cabinet(1.84,0,-.05,1.88,2.8,.38,cream);
+cabinet(-3.72,2.54,-.12,7.44,.89,.5,timbers);
+cabinet(-1.67,0,-.13,.1,2.6,.22,timbers);cabinet(1.57,0,-.13,.1,2.6,.22,timbers);
+cabinet(-1.68,2.48,-.13,3.36,.14,.22,brass);
+cabinet(-3.7,2.92,-.65,7.4,.1,.88,['#3e6f70','#345b5b','#1d343c']);
+plane(-1.48,2.58,-.136,2.98,.29,'#1f4a4a','#b1945f',tex('潮風カード店',.49,'#ffdf9b'));
+plane(-3.51,1.0,-.056,1.38,.94,'#47646b','#b8a777');
+plane(2.14,1.0,-.056,1.36,.94,'#356273','#b8a777');
+plane(-3.37,1.32,-.061,1.12,.22,'#284346','',tex('SETOUCHI',.47,'#f4d49e'));
+plane(2.31,1.31,-.061,1.05,.19,'#264344','',tex('LEGENDS',.47,'#f4d49e'));
+// Warm interior wall panels and harbor window.
+mesh([[-3.68,0,.31],[-3.68,0,8.42],[-3.68,3.15,8.42],[-3.68,3.15,.31]],'#d5b08d');
+mesh([[3.67,0,.31],[3.67,0,8.42],[3.67,3.15,8.42],[3.67,3.15,.31]],'#ac9175');
+plane(-3.69,0,8.39,7.38,3.14,'#bfa282');
+plane(-2.52,1.3,8.29,5.04,1.39,'#344c54','#705b48');
+plane(-2.43,1.43,8.25,4.86,1.16,'#efb27e');
+plane(-2.43,1.43,8.246,4.86,.53,'#527f86');
+mesh([[-2.44,1.79,8.243],[-1.79,2.22,8.243],[-1.02,1.79,8.243],[-.42,2.04,8.243],[.48,1.74,8.243],[1.43,2.17,8.243],[2.43,1.83,8.243],[2.43,1.67,8.243],[-2.44,1.67,8.243]],'#537075');
+for(let j=0;j<15;j++)plane(-2.29+j*.31,1.48+(j*31%22)*.007,8.24,.09+(j%4)*.03,.009,'#f2c38b');
+for(const x of [-2.51,-.81,.81,2.43])cabinet(x,1.29,8.2,.08,1.4,.098,timbers);
+cabinet(-2.53,1.22,8.16,5.07,.08,.19,timbers);
+cabinet(-3.64,2.75,7.92,7.28,.2,.2,timbers);
+// Showcase: wood base, slanted card trays, separate glass panes, highlights.
+cabinet(-3.1,0,3.72,2.78,.8,1.61,counter,'#65564d');
+cabinet(-3.15,.8,3.67,2.88,.07,1.72,brass);
+cabinet(-3.1,.86,3.72,2.78,.04,1.61,dark);
+for(let n=0;n<22;n++)plane(-3.08+n*.12,.05,3.712,.013,.68,'#bd96676a');
+for(let j=0;j<2;j++)for(let i=0;i<4;i++){const x=-2.96+i*.66,z=3.86+j*.62,card=lab.cards[(i+5*j)%10];
+ mesh([[x,.91,z],[x+.46,.91,z],[x+.46,.99,z+.52],[x,.99,z+.52]],'#eed299','#644438');
+ mesh([[x+.028,.916,z+.041],[x+.425,.916,z+.041],[x+.425,.974,z+.473],[x+.028,.974,z+.473]],card[2]);
+ mesh([[x+.076,.927,z+.18],[x+.32,.927,z+.18],[x+.32,.963,z+.34],[x+.076,.963,z+.34]],card[3]);
+}
+const A=[-3.1,.89,3.72],B=[-.32,.89,3.72],C=[-.32,.89,5.33],D=[-3.1,.89,5.33];
+const g=(v,h)=>[v[0],h,v[2]];
+mesh([A,B,g(B,1.35),g(A,1.35)],glass[0],'#bad8ba',2);mesh([B,C,g(C,1.57),g(B,1.35)],glass[1],'#aac1ad',2);
+mesh([g(A,1.35),g(B,1.35),g(C,1.57),g(D,1.57)],glass[2],'#c9e0c2',2);
+mesh([[-3.02,1.355,3.77],[-2.78,1.355,3.77],[-1.53,1.54,5.2],[-1.77,1.54,5.2]],'#efffea48','',2);
+cabinet(-3.04,.86,3.676,2.66,.023,.06,brass);
+// New-product shelves run along the east wall, with 24 upright packages.
+cabinet(2.88,0,3.24,.58,2.31,3.28,timbers);
+for(let j=0;j<3;j++){
+ cabinet(2.47,.38+j*.62,3.25,.54,.085,3.22,counter);
+ for(let i=0;i<8;i++){const col=lab.cards[(i+3*j)%10],z=3.35+i*.38;
+ cabinet(2.56,.47+j*.62,z,.29,.4,.25,[col[3],col[2],col[2]],'#d4b78a');
+ mesh([[2.545,.53+j*.62,z+.028],[2.545,.53+j*.62,z+.22],[2.545,.76+j*.62,z+.22],[2.545,.76+j*.62,z+.028]],col[3]);
+ }
+}
+cabinet(2.47,2.34,3.22,.93,.13,3.3,brass);
+// Appraisal area: a dark cloth mat, warm task light and magnifier.
+cabinet(-1.43,0,7.0,3.02,.91,.74,counter,'#624133');
+cabinet(-1.48,.91,6.96,3.13,.09,.81,timbers);
+floor(-.79,1.012,7.05,1.47,.47,'#2d564d');
+cabinet(.86,1.012,7.22,.36,.023,.35,brass);
+cabinet(1,1.018,7.37,.065,.61,.06,brass);
+cabinet(.80,1.57,7.12,.45,.12,.43,brass);
+cabinet(-.92,1.015,7.2,.34,.021,.2,dark);
+plane(-.79,.6,6.993,1.72,.19,'#3a483f','#c3aa65',tex('査定カウンター',.46,'#fee2a5'));
+cabinet(-3.43,0,7.47,.64,.33,.64,cream);
+cabinet(2.62,0,7.54,.66,.34,.64,cream);
+function view(v){const x=v[0]-cam.x,z=v[2]-cam.z,s=Math.sin(cam.yaw),c=Math.cos(cam.yaw);return [x*c-z*s,v[1]-1.52,x*s+z*c]}
+function visible(v){const n=.13,out=[];for(let i=0;i<v.length;i++){const a=v[i],d=v[(i+1)%v.length],aOk=a[2]>=n,dOk=d[2]>=n;if(aOk)out.push(a);if(aOk!==dOk){const t=(n-a[2])/(d[2]-a[2]);out.push([a[0]+t*(d[0]-a[0]),a[1]+t*(d[1]-a[1]),n])}}return out}
+function project(x,y,z){return [420+x*470/z,207-y*470/z]}
+function scenePaint(){
+ if(!ctx)return;
+ const sky=ctx.createLinearGradient(0,0,0,442);sky.addColorStop(0,'#748f99');sky.addColorStop(.51,'#bbad98');sky.addColorStop(1,'#534840');ctx.fillStyle=sky;ctx.fillRect(0,0,840,442);
+ const screen=layers.map(f=>{const p=visible(f.v.map(view));return p.length>2?{...f,p,depth:p.reduce((n,v)=>n+v[2],0)/p.length}:null}).filter(Boolean)
+ .sort((a,b)=>a.priority-b.priority||b.depth-a.depth);
+ for(const f of screen){const pts=f.p.map(v=>project(...v));ctx.beginPath();pts.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=f.c;ctx.fill();
+ if(f.stroke){ctx.strokeStyle=f.stroke;ctx.lineWidth=1.1;ctx.stroke()}
+ if(f.texture){const left=Math.min(...pts.map(x=>x[0])),right=Math.max(...pts.map(x=>x[0])),top=Math.min(...pts.map(x=>x[1])),bottom=Math.max(...pts.map(x=>x[1]));
+ if(right>0&&left<840&&bottom>0&&top<442&&right-left>12){ctx.save();ctx.clip();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+Math.max(9,Math.min(26,(bottom-top)*.56))+'px system-ui';ctx.fillStyle=f.texture.light;ctx.fillText(f.texture.name,(left+right)/2,top+(bottom-top)*f.texture.at,Math.max(12,(right-left)*.88));ctx.restore();}
+ }
+ }
+ const shade=ctx.createLinearGradient(0,0,0,442);shade.addColorStop(0,'#101e3233');shade.addColorStop(.50,'#19322800');shade.addColorStop(1,'#07121c46');ctx.fillStyle=shade;ctx.fillRect(0,0,840,442);
+}
+function location(key){
+ here=key;const l=stops[key]??{name:'店内通路',caption:'店内の通路',panel:'shopAisle'};$('sceneLabel').textContent=l.name;$('shopSpot').textContent=l.caption;
+ for(const [k,v] of Object.entries(stops)){$(v.panel).hidden=k!==key;$('hop-'+k).setAttribute('aria-pressed',k===key)}$('shopAisle').hidden=key!=='aisle';
+}
+function angle(a){return (a+Math.PI*9)%(Math.PI*2)-Math.PI}
+function go(key){
+ const l=stops[key],start={...cam};cancelAnimationFrame(travel);
+ location(key);const span=matchMedia('(prefers-reduced-motion: reduce)').matches?0:530;
+ if(!span||!ctx){cam={...l};scenePaint();return}
+ const began=performance.now(),yaw=angle(l.yaw-start.yaw);function move(now){const t=Math.min(1,(now-began)/span),u=t*t*(3-2*t);
+ cam.x=start.x+(l.x-start.x)*u;cam.z=start.z+(l.z-start.z)*u;cam.yaw=angle(start.yaw+yaw*u);scenePaint();
+ if(t<1)travel=requestAnimationFrame(move)}travel=requestAnimationFrame(move);
+}
+function touchButton(b,action){
+ let tap=null,handled=0;
+ b.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')tap={id:e.pointerId,x:e.clientX,y:e.clientY};});
+ b.addEventListener('pointercancel',()=>{tap=null});
+ b.addEventListener('pointerleave',()=>{tap=null});
+ b.addEventListener('pointerup',e=>{if(tap?.id===e.pointerId&&Math.hypot(tap.x-e.clientX,tap.y-e.clientY)<12){handled=performance.now()+450;action()}tap=null});
+ b.addEventListener('click',e=>{const touch=e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents;if(!touch||performance.now()>handled)action()});
+}
+for(const [k,v] of Object.entries(stops)){const b=document.createElement('button');b.type='button';b.id='hop-'+k;b.textContent=v.name;touchButton(b,()=>go(k));$('shopMap').append(b)}
+function between(x,a,b){return x>a&&x<b}
+function canWalk(x,z){return !(z<.35&&z>-.28&&Math.abs(x)>1.43)&&!(between(x,-3.36,-.14)&&between(z,3.54,5.45))&&!(x>2.30&&between(z,3.05,6.75))&&!(z>6.76&&between(x,-1.60,1.68))}
+function shift(direction,amount=.33){
+ cancelAnimationFrame(travel);if(direction==='left'||direction==='right'){cam.yaw=angle(cam.yaw+amount*(direction==='left'?-1:1))}
+ else{const sign=direction==='forward'?1:-1,x=Math.max(-3.4,Math.min(3.36,cam.x+sign*Math.sin(cam.yaw)*.38)),z=Math.max(-5.26,Math.min(8.0,cam.z+sign*Math.cos(cam.yaw)*.38));
+ if(canWalk(x,z)){cam.x=x;cam.z=z;const nearest=Object.keys(stops).sort((a,b)=>Math.hypot(cam.x-stops[a].x,cam.z-stops[a].z)-Math.hypot(cam.x-stops[b].x,cam.z-stops[b].z))[0];const at=cam.z<.25?'entrance':nearest!=='entrance'&&Math.hypot(cam.x-stops[nearest].x,cam.z-stops[nearest].z)<1.72?nearest:'aisle';if(at!==here)location(at)}}
+ scenePaint()
+}
+$('shopMove').querySelectorAll('[data-move]').forEach(b=>touchButton(b,()=>shift(b.dataset.move)));
+cv.onkeydown=e=>{const dir={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'forward',ArrowDown:'back',a:'left',d:'right',w:'forward',s:'back'}[e.key];if(dir){e.preventDefault();shift(dir)}};
+cv.onpointerdown=e=>{if(e.button!==0)return;dragShop={x:e.clientX,id:e.pointerId};cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(dragShop?.id===e.pointerId){const dx=e.clientX-dragShop.x;if(dx)shift(dx>0?'right':'left',Math.abs(dx)*.006);dragShop.x=e.clientX}};
+cv.onpointerup=cv.onpointercancel=()=>dragShop=null;
+for(const id of [0,7,8]){const v=lab.cards[id],b=document.createElement('button');b.type='button';b.textContent=v[0];const i=document.createElement('img');i.alt='';i.src='data:image/svg+xml,'+encodeURIComponent(art(id));b.prepend(i);touchButton(b,()=>{select(id);$('card').focus()});$('shopCards').append(b)}
+touchButton($('goOripa'),()=>{$('oripaShelf').open=true;$('oripaShelf').querySelector('summary').focus()});
+touchButton($('goPack'),()=>{if($('pack').disabled){$('reveal').scrollIntoView({block:'nearest'});return}$('pack').click()});
+touchButton($('goBoxes'),()=>{const pane=document.querySelector('.craft');pane.open=true;pane.querySelector('summary').focus()});
+if(!ctx){cv.hidden=true;$('shopFallback').hidden=false;$('shopMove').hidden=true;}
+location('entrance');scenePaint();
 })();
 </script></body></html>
