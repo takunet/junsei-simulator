@@ -687,7 +687,8 @@
       'loan-slip':'貸出の記録を保存しました。','loan-return':'貸出中の本を返しますか？',
       'loan-returned':'貸出の記録から本を返しました。'
     };
-    function done(){closed=true;if(raf)cancelAnimationFrame(raf);raf=0;}
+    let stopStudy=null;
+    function done(){stopStudy?.();closed=true;if(raf)cancelAnimationFrame(raf);raf=0;}
     const leave=()=>{done();onExit();};
     const act=(id,label,fn,tone='dark')=>{
       const b=btn(id,label,()=>{if(!closed&&!pending)fn();},tone);b.style.minHeight='44px';b.disabled=pending;return b;
@@ -766,6 +767,14 @@
       drawLibrary(canvas,stage,depicted,page,animating?0:1);
       if(animating)raf=requestAnimationFrame(animate);
       if(focus)title.focus();
+      if(stage==='hall'&&globalThis.__JUN_CAMPUS_STUDY){
+        controls.insertBefore(act('campusLibraryStudyBtn','自習室へ',()=>{
+          card.hidden=true;
+          stopStudy=globalThis.__JUN_CAMPUS_STUDY.mount(shell,()=>{
+            stopStudy=null;card.hidden=false;paint();card.querySelector('#campusLibraryStudyBtn')?.focus();
+          });
+        }),controls.lastChild);
+      }
     }
     card.append(style,title,canvas,statusLine,paper,controls);shell.append(card);paint(true);
     return done;
