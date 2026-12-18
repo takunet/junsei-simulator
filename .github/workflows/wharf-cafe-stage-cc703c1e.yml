@@ -1,0 +1,33 @@
+name: Isolated wharf café generation
+on:
+  push:
+    branches: [stage-wharf-cafe-cc703c1e]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^^)" = "cc703c1e35becefe7ae3577fd995e1634e03440f"
+          test "$(git show HEAD^^:src/build.js | git hash-object --stdin)" = "$(git rev-parse HEAD^^:src/build.js)"
+          git apply --3way wharf-cafe-stage.patch
+          git diff --cached --check
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          echo '6cda37382463f179c9385827e3d91b1e2f110e66567c03426433217c1290099b  index.html' | sha256sum -c
+          git add index.html junsei-simulator.html src/build.js src/rpg_hub.js src/onomichi_wharf_cafe.js
+          git diff --cached --name-only
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Generate the wharf café candidate on Node 24'
+          git push origin HEAD:refs/heads/stage-wharf-cafe-cc703c1e
