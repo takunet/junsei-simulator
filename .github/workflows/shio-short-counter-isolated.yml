@@ -1,0 +1,39 @@
+name: Shiogane short counter isolated build
+on:
+  push:
+    branches: ['codex/shio-short-counter-build-67fdd71']
+    paths: ['candidate-shio-short.patch']
+permissions:
+  contents: write
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^^)" = "67fdd719a85eb17affd2eada3eff4daff7dec5e7"
+          git apply --check candidate-shio-short.patch
+          git apply candidate-shio-short.patch
+          test "$(git diff --name-only | wc -l)" -eq 2
+          test "$(git hash-object src/onomichi_shiogane_trial.js)" = 07cec8eb4f7e8f2ced0545361e5be0564c801a8a
+          test "$(git hash-object src/onomichi_shiogane_trial.css)" = c66827f93305cb2c2f218ab3aa305c6262c2d70b
+          node src/build.js
+          node scripts/verify.js
+          node scripts/checker.cjs
+          node scripts/shiogane-pusher-geometry.cjs
+          node scripts/shiogane-checker-burst.cjs
+          node scripts/shiogane-build-clearance.cjs
+          cmp index.html junsei-simulator.html
+          sha256sum index.html junsei-simulator.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_shiogane_trial.js src/onomichi_shiogane_trial.css index.html junsei-simulator.html
+          git commit -m 'Verify and generate Shiogane short counter bundles'
+          git push origin HEAD:refs/heads/codex/shio-short-counter-build-67fdd71
