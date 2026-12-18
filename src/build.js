@@ -491,6 +491,8 @@ const ferryCss = optionalSource('onomichi_ferry.css');
 const ferryJs = optionalSource('onomichi_ferry.js');
 if (ferryCss) html = html.replace('</style>', () => ferryCss + '\n</style>');
 if (ferryJs) html = html.replace('\nwindow.__JUN_RPG.initHub();', () => '\n' + ferryJs + '\n\nwindow.__JUN_RPG.initHub();');
+const cafeteriaJs=optionalSource('onomichi_cafeteria.js');
+if(cafeteriaJs) html=html.replace('\nwindow.__JUN_RPG.initHub();',()=> '\n'+cafeteriaJs+'\n\nwindow.__JUN_RPG.initHub();');
 const ramenShopJs = optionalSource('onomichi_ramen_shop.js');
 if (ramenShopJs) html = html.replace('\nwindow.__JUN_RPG.initHub();', () => '\n' + ramenShopJs + '\n\nwindow.__JUN_RPG.initHub();');
 for (const scene of ['channel', 'flat', 'minami', 'platform', 'sanyo']) {
