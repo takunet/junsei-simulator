@@ -1,0 +1,175 @@
+diff --git a/src/game_gambling.js b/src/game_gambling.js
+index e662b2f..0f816f7 100644
+--- a/src/game_gambling.js
++++ b/src/game_gambling.js
+@@ -4728,6 +4728,96 @@
+           c.drawImage(dealer, (cell % 3) * 216, Math.floor(cell / 3) * 204, 216, 204, 647, -8, 294, 277);
+           c.restore();
+         }
++        // Decorative chip handling after the result is public. The same
++        // contact point drives the glove and stack while they move together.
++        const ease = (a, b, u) => {
++          const t = Math.max(0, Math.min(1, (u - a) / (b - a)));
++          return t * t * (3 - 2 * t);
++        };
++        function settleChips(u, win) {
++          const reach = ease(0, .27, u), transfer = ease(.29, .73, u);
++          const release = ease(.76, 1, u);
++          // Pass chips along the small ledge beside the dealer rather than
++          // reaching across the entire wheel to the player's foreground.
++          const x = win ? 924 - 20 * transfer : 904 + 20 * transfer;
++          const y = win ? 237 + 113 * transfer : 350 - 113 * transfer;
++          const handX = x + (1 - reach + release) * 8;
++          const handY = y - (1 - reach + release) * 42;
++          const wristX = handX + 13, wristY = handY - 42;
++          const elbowX = 911 + (wristY - 195) * .13;
++          const elbowY = 188 + (wristY - 195) * .49;
++          c.save();
++          c.globalAlpha = Math.min(1, reach * 4) * (1 - ease(.87, 1, u));
++          const shadow = '#09080760';
++          oval(wristX - 11, wristY + 22, 25, 14, shadow);
++          oval(handX + 1, handY + 12, 26, 10, shadow);
++          // Shoulder and forearm turn around a visible elbow fold. The
++          // shoulder starts within the portrait; the table hides its root.
++          c.beginPath();
++          c.moveTo(843, 164);
++          c.quadraticCurveTo(858, 154, 874, 171);
++          c.quadraticCurveTo(elbowX + 7, elbowY - 24, elbowX + 13, elbowY - 4);
++          c.quadraticCurveTo(elbowX + 13, elbowY + 11, elbowX, elbowY + 14);
++          c.quadraticCurveTo(867, 197, 846, 184);
++          c.quadraticCurveTo(840, 176, 843, 164);
++          c.fillStyle = gradient(848, 165, 929, 202, '#16131d', '#3b343d', '#1b171d');
++          c.fill();
++          c.strokeStyle = '#130e15'; c.lineWidth = 2; c.stroke();
++
++          c.beginPath();
++          c.moveTo(elbowX + 8, elbowY - 7);
++          c.quadraticCurveTo(elbowX + 16, elbowY + 9, wristX + 14, wristY + 3);
++          c.lineTo(wristX - 12, wristY - 2);
++          c.quadraticCurveTo(elbowX - 11, elbowY + 20, elbowX - 13, elbowY + 6);
++          c.quadraticCurveTo(elbowX - 9, elbowY - 8, elbowX + 8, elbowY - 7);
++          c.fillStyle = gradient(elbowX - 17, elbowY, elbowX + 22, elbowY, '#14111b', '#423744', '#1d1822');
++          c.fill();
++          c.strokeStyle = '#130e15'; c.stroke();
++          c.beginPath();
++          c.moveTo(elbowX - 12, elbowY + 3);
++          c.quadraticCurveTo(elbowX - 4, elbowY - 4, elbowX + 7, elbowY - 1);
++          c.moveTo(elbowX + 4, elbowY + 8);
++          c.quadraticCurveTo(wristX + 10, wristY - 24, wristX + 5, wristY);
++          c.strokeStyle = '#674962'; c.lineWidth = 2; c.stroke();
++          c.translate(wristX, wristY);
++          c.rotate(Math.atan2(handY - wristY, handX - wristX));
++          c.scale(.82, .82);
++          const glove = gradient(0, -18, 0, 18, '#a99178', '#fff2d5', '#c1a586', '#725567');
++          c.fillStyle = '#eee1c4'; c.fillRect(-11, -20, 24, 40);
++          c.fillStyle = '#a66d3b'; c.fillRect(-11, -20, 4, 40);
++          oval(4, -12, 3, 3, '#724324');
++          c.beginPath();
++          c.moveTo(6, -15); c.quadraticCurveTo(23, -23, 38, -11);
++          c.quadraticCurveTo(47, -13, 60, -4);
++          c.quadraticCurveTo(64, 0, 59, 4);
++          c.quadraticCurveTo(55, 9, 42, 4);
++          c.quadraticCurveTo(45, 16, 39, 17);
++          c.quadraticCurveTo(34, 19, 28, 12);
++          c.quadraticCurveTo(19, 18, 6, 12);
++          c.closePath();
++          c.fillStyle = glove; c.fill();
++          c.strokeStyle = '#5b4344'; c.lineWidth = 1.5; c.stroke();
++          c.beginPath(); c.moveTo(21, -9); c.quadraticCurveTo(29, -12, 42, -5);
++          c.strokeStyle = '#b59479'; c.stroke();
++          c.restore();
++          c.save();
++          c.globalAlpha = (win ? reach : 1) * (1 - release);
++          oval(x + 4, y + 7, 26, 10, shadow);
++          for (let k = 0; k < 3; k++) {
++            const top = y - k * 7;
++            oval(x, top, 21, 10, '#542821');
++            oval(x, top - 3, 21, 10, '#c2854d');
++            oval(x, top - 5, 21, 9, '#762c35');
++            for (let j = 0; j < 6; j++) {
++              const a = j * tau / 6;
++              oval(x + 18 * Math.sin(a), top - 5 + 7 * Math.cos(a), 3, 1.8, '#f5ddb6');
++            }
++          }
++          oval(x, y - 19, 11, 5, '#b9825a');
++          oval(x, y - 19, 8, 3.5, '#762c35');
++          c.restore();
++        }
++
+         const paint = (pose, showBall, progress) => {
+           c.drawImage(back, 0, 0);
+           if (dealer.naturalWidth === 648 && dealer.naturalHeight === 612) {
+@@ -4756,6 +4846,30 @@
+           hub(pose.rotor);
+           if (showBall && !far) ivory(pose);
+         };
++        let resultDetail = null;
++        paint.chipHandling = win => {
++          // Cache only the side of the settled tabletop touched by the arm.
++          // The wheel, ball and dealer portrait need no second full redraw.
++          if (!dealer.naturalWidth) return null;
++          const x = 817, y = 136, w = 143, h = 264;
++          if (!resultDetail) {
++            resultDetail = document.createElement('canvas');
++            resultDetail.width = w;
++            resultDetail.height = h;
++          }
++          const detail = resultDetail.getContext('2d');
++          if (!detail) return null;
++          detail.drawImage(canvas, x, y, w, h, 0, 0, w, h);
++          return u => {
++            c.drawImage(resultDetail, x, y);
++            if (u < 1) {
++              c.save();
++              c.beginPath(); c.rect(x, y, w, h); c.clip();
++              settleChips(u, win);
++              c.restore();
++            }
++          };
++        };
+         dealer.onload = () => {
+           const frame = pendingFrame;
+           pendingFrame = null;
+@@ -4794,10 +4908,13 @@
+         const select = table.querySelector('select');
+         select.onchange = () => { wheelBet = select.value; };
+         const spin = table.querySelector('#wheelSpin');
++        let visualTurn = 0;
+         spin.onclick = () => {
+           const save = core.getSave();
+           if (spin.disabled || !spin.isConnected) return;
+           if (save.walletYen < betYen) { log.textContent = '所持金が足りません。'; return; }
++          const turn = ++visualTurn;
++          const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || save.settings.flashLevel === 'mild';
+           const from = wheelIndex ?? 0;
+           wheelIndex = Math.floor(Math.random() * pockets.length);
+           const number = pockets[wheelIndex];
+@@ -4822,14 +4939,26 @@
+           const stillHere = () => spin.isConnected && table.closest('#rpgSubView.open');
+           const finish = () => {
+             if (!stillHere()) return;
+-            draw(wheelPose(from, wheelIndex, 1), true);
++            const finalPose = wheelPose(from, wheelIndex, 1);
++            draw(finalPose, true);
+             refreshMeta();
+             controls.forEach(el => { el.disabled = false; });
+             log.textContent = wheelLog;
+             if (win) core.sfx.cashCount?.();
+             spin.focus({ preventScroll: true });
++            if (reduced) return;
++            const handling = draw.chipHandling?.(win);
++            if (!handling) return;
++            const shownAt = performance.now();
++            const handle = now => {
++              if (turn !== visualTurn || !stillHere()) return;
++              const u = Math.max(0, Math.min(1, (now - shownAt) / 920));
++              handling(u);
++              if (u < 1) requestAnimationFrame(handle);
++            };
++            requestAnimationFrame(handle);
+           };
+-          if (matchMedia('(prefers-reduced-motion: reduce)').matches || save.settings.flashLevel === 'mild') finish();
++          if (reduced) finish();
+           else {
+             // The bet is already saved. Reveal the balance with the ball, not before it.
+             const balance = table.closest('#rpgSubView.open')?.querySelector('#subViewMeta');
