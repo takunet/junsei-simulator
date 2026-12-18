@@ -406,7 +406,7 @@
     }
   }
 
-  function campusCommute(shell, backToAcademic) {
+  function campusCommute(shell, backToAcademic, visitLibrary) {
     const card=node('section','om-pocket-card');
     const title=node('h3','','久山田の坂を上る'); title.id='campusCommuteTitle';title.tabIndex=-1;
     const desc=node('p','','住宅地から山林を抜けて正門へ。地形を参考にしたゲーム内の短い通学コースです。');
@@ -432,9 +432,10 @@
     const brakeBtn=btn('campusBrakeBtn','ブレーキ',()=>{setPedal(false);brake=true;kick();});
     const park=btn('campusCommuteParkBtn','降りて駐輪する',()=>{phase='gate';pausePaint();},'cyan');
     const onward=btn('campusEnterRoomBtn','E棟の講義室へ',()=>{phase='room';pausePaint();},'cyan');
+    const library=btn('campusCommuteLibraryBtn','図書館の入口へ',()=>{stop();visitLibrary();},'cyan');
     const upNext=btn('campusCommuteScheduleBtn','時間割・出席へ',()=>{stop();backToAcademic();},'cyan');
     const exit=btn('campusExitRideBtn','大学の窓口に戻る',()=>{stop();backToAcademic();});
-    for(const control of [go,brakeBtn,park,onward,upNext,exit])control.style.minHeight='44px';
+    for(const control of [go,brakeBtn,park,onward,library,upNext,exit])control.style.minHeight='44px';
     const stageNames={ride:'久山田の坂を上る',arrived:'尾道市立大学 ｜ 駐輪場',gate:'尾道市立大学 ｜ 正門',room:'尾道市立大学 ｜ E棟 講義室'};
     function pausePaint(){
       stop();title.textContent=stageNames[phase];
@@ -442,7 +443,7 @@
       statusLine.textContent=phase==='arrived'?'正門前に着きました。':phase==='gate'?'自転車を駐輪しました。':phase==='room'?'講義室に到着しました。':'「ペダルをこぐ」を押すと走り出します。';
       canvas.setAttribute('aria-label',stageNames[phase]);
       progress.hidden=phase!=='ride';progress.style.display=phase==='ride'?'block':'none';
-      controls.replaceChildren(...(phase==='ride'?[go,brakeBtn,exit]:phase==='arrived'?[park,exit]:phase==='gate'?[onward,exit]:[upNext,exit]));
+      controls.replaceChildren(...(phase==='ride'?[go,brakeBtn,exit]:phase==='arrived'?[park,exit]:phase==='gate'?[onward,library,exit]:[upNext,exit]));
       drawCommute(canvas,phase,ride,0);
       if(phase!=='ride')title.focus();
     }
@@ -469,6 +470,228 @@
     shell.append(card);
     pausePaint();
     return stop;
+  }
+
+  // The books are short original texts. This is an in-room read, not a
+  // circulating loan: none of the choices mutate academic or life state.
+  const SHELF_BOOKS=[
+    {title:'水道の光を読む',tag:'郷土資料',color:'#316c68',pages:[
+      ['対岸までの距離','窓の向こうでは、同じ岸でも午前と夕方で違う色に見える。距離を比べたい日は、まず同じ窓に立つ。水面の光より、対岸の屋根を目印にすると見失いにくい。'],
+      ['紙の上の航路','船の位置だけでなく、見た時刻と見る人の場所を書いておく。同じ頁を開いた別の人が、窓辺の景色をたどり直せる。'],
+      ['余白の使い方','最後の行には、見えなかったものを書く。霧で見えない朝も、風で船が止まった午後も、抜けた記録ではなくその日の景色だ。']
+    ]},
+    {title:'坂の町の線描帳',tag:'絵と地図',color:'#985940',pages:[
+      ['坂の折れ目','角を曲がると、それまで屋根の陰にあった町が急に開けた。地図には一本の道でも、歩いている間には三つの風景があった。'],
+      ['鉛筆で残す手がかり','石段を一本ずつ描く代わりに、手すりの切れ目と壁の影を先に記す。夕方も同じ場所に立って、影だけを薄い線で足した。'],
+      ['次の人へ','線が途切れるところに、曲がる前に見えた店の軒をひとつ描いた。別の日にその坂を歩く人へ、小さな道案内になるように。']
+    ]}
+  ];
+  function drawLibrary(canvas,stage,book,page,move=1){
+    const c=canvas.getContext('2d');if(!c)return;
+    const w=canvas.width,h=canvas.height;
+    const fill=(t,x,y,a,b)=>{c.fillStyle=t;c.fillRect(x,y,a,b);};
+    const poly=(t,...xy)=>{c.fillStyle=t;c.beginPath();xy.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();};
+    function gradient(x,y,a,b,cols){
+      const g=c.createLinearGradient(x,y,a,b);for(const [p,q] of cols)g.addColorStop(p,q);return g;
+    }
+    const line=(t,a,b,x,y,n=1)=>{
+      c.strokeStyle=t;c.lineWidth=n;c.beginPath();c.moveTo(a,b);c.lineTo(x,y);c.stroke();
+    };
+    const sky=gradient(0,0,0,238,[[0,'#9ec9d6'],[.55,'#c9e0d8'],[1,'#f0e9bd']]);
+    function viewOutside(x,y,a,b){
+      c.save();c.beginPath();c.rect(x,y,a,b);c.clip();fill(sky,x,y,a,b);
+      poly('#9aab81',[x,y+b*.8],[x,y+b*.57],[x+a*.20,y+b*.32],[x+a*.31,y+b*.44],[x+a*.64,y+b*.38],[x+a*.77,y+b*.26],[x+a,y+b*.44],[x+a,y+b]);
+      poly('#587f70',[x,y+b*.83],[x,y+b*.67],[x+a*.19,y+b*.53],[x+a*.44,y+b*.74],[x+a*.70,y+b*.51],[x+a,y+b*.62],[x+a,y+b]);
+      fill(gradient(0,y+b*.77,0,y+b,[[0,'#99bebd'],[1,'#679da5']]),x,y+b*.77,a,b*.23);
+      for(let i=0;i<10;i++)line('rgba(236,247,230,.29)',x+(i*37)%a,y+b*(.80+i*.014),x+(i*37)%a+18+i*2,y+b*(.80+i*.014));
+      c.restore();
+    }
+    viewOutside(0,0,w,h);
+    if(stage==='entrance'){
+      poly('#ada98b',[0,259],[w,238],[w,h],[0,h]);
+      poly('#e0d5ae',[116,269],[506,252],[615,h],[62,h]);
+      for(let i=0;i<9;i++)line('#c0ae91',115+i*33,269,78+i*55,h);
+      const brick=gradient(73,44,610,242,[[0,'#a9674e'],[.65,'#a16047'],[1,'#66392e']]);
+      poly('#693f31',[90,55],[598,42],[630,69],[630,248],[90,263]);
+      poly(brick,[83,57],[599,45],[599,238],[83,259]);
+      fill('#2c474c',108,74,466,145);viewOutside(114,79,454,134);
+      poly('rgba(227,247,240,.28)',[114,79],[246,79],[153,211],[114,211]);
+      for(let i=0;i<11;i++)fill(brick,105+i*47,64,9,159);
+      for(const y of [117,162,208])fill('#583b2d',104,y,478,4);
+      poly('#d3be99',[83,224],[599,204],[620,215],[91,239]);
+      poly('#493b34',[91,239],[619,215],[619,226],[91,248]);
+      fill('#305354',279,163,122,87);viewOutside(284,167,112,80);
+      fill('#4d5148',339,167,3,81);fill('#d0b492',332,215,4,13);fill('#d0b492',347,215,4,13);
+      fill('#efe5ca',214,60,247,29);c.textAlign='center';c.font='700 16px system-ui';c.fillStyle='#44453a';c.fillText('大学附属図書館',337,80);
+      return;
+    }
+    const desk=stage==='read', shelf=stage==='shelf'||stage==='chosen', returned=stage==='returned', counter=stage==='return'||returned;
+    const shift=shelf?(1-move)*30:0;
+    c.save();c.translate(shift,0);
+    fill(gradient(0,0,0,h,[[0,'#f8ead0'],[.55,'#ddc9ab'],[1,'#b09978']]),-32,0,w+64,h);
+    poly('#e3d6bc',[-32,0],[w+32,0],[432,77],[204,77]);
+    poly('#eee1c7',[0,37],[655,37],[439,83],[203,83]);
+    poly('#b09b7e',[-32,h],[w+32,h],[492,201],[133,201]);
+    poly('rgba(253,230,167,.35)',[270,249],[522,202],[655,h],[438,h]);
+    for(let i=0;i<18;i++)line('rgba(120,93,68,.29)',-80+i*51,h,194+i*16,201);
+    for(let i=0;i<5;i++)line('rgba(124,99,75,.22)',0,217+i*i*5,660,217+i*i*5);
+    fill('#70614f',365,62,259,145);
+    viewOutside(371,68,247,134);
+    for(let i=1;i<4;i++)fill('#625e50',369+i*62,66,3,138);
+    fill('#5b6052',368,152,253,3);fill('#e6c6a0',364,200,260,5);
+    poly('rgba(251,245,221,.28)',[376,69],[432,69],[471,202],[438,202]);
+    fill('#f5edda',365,60,260,5);
+    const woods=gradient(0,82,0,h,[[0,'#af825a'],[.6,'#866042'],[1,'#5b4033']]);
+    const bookColors=['#6b665a','#33645f','#a78053','#7f573d','#9d9a70','#574d64','#566b77','#aa7156','#344c4e','#d0b37b'];
+    function bookcase(x,y,a,b,seed){
+      poly('rgba(64,49,36,.22)',[x,y+b],[x+a,y+b],[x+a+37,y+b+16],[x+32,y+b+16]);
+      poly('#644a38',[x+a,y],[x+a+10,y+7],[x+a+10,y+b-7],[x+a,y+b]);
+      fill(woods,x,y,a,b);fill('#5d4536',x+7,y+7,a-14,b-12);
+      const row=b/3;
+      for(let j=0;j<3;j++){
+        let u=x+8,i=0;
+        const base=y+(j+1)*row;
+        while(u<x+a-15){
+          const p=(i*13+seed+j*17)%10, k=Math.min(a+x-8-u,7+(p%5)*2), len=row*(.56+p*.026);
+          fill(bookColors[p],u,base-len-4,k-1,len);
+          fill('rgba(253,219,174,.20)',u+1,base-len-3,1,len-2);
+          fill('rgba(37,24,16,.16)',u+k-3,base-len-4,2,len);
+          if(k>8){fill('#dbc49a',u+2,base-16,k-5,2);fill('#b99e74',u+2,base-12,k-6,1);}
+          u+=k;i++;
+        }
+        fill(woods,x,base-5,a,6);fill('#cb9b69',x,base-6,a,1);
+      }
+    }
+    if(shelf){
+      bookcase(2,32,359,244,7);
+      fill('#e4ceaa',28,25,208,26);c.font='700 16px system-ui';c.textAlign='left';c.fillStyle='#4b463c';c.fillText('郷土資料  ／  閲覧の棚',38,43);
+    }else if(desk||counter){
+      bookcase(0,86,247,156,4);
+      fill('#778c77',283,113,18,67);fill('#826553',279,174,25,19);
+    }else{
+      bookcase(36,51,249,201,8);bookcase(-12,105,77,184,2);
+      fill('#756555',295,88,38,142);fill('#e7d2ac',301,90,25,44);
+      fill('#bba98b',447,222,93,8);fill('#655345',454,230,5,34);fill('#655345',527,230,5,34);
+    }
+    if(desk||counter||stage==='chosen'){
+      const table=gradient(0,211,0,h,[[0,'#e2bd8c'],[.45,'#cb9d71'],[1,'#a87652']]);
+      poly(table,[79,247],[556,222],[652,h],[0,h]);
+      for(let i=0;i<38;i++){
+        const y=244+i*3, inset=Math.max(0,80-i*5);
+        line(i%3?'rgba(87,54,32,.14)':'rgba(253,221,170,.25)',inset,y,643-Math.max(0,87-i*5),y-i*.31);
+      }
+      if(counter){
+        c.shadowBlur=13;c.shadowColor='#6d453acc';fill('#86715a',215,253,235,62);c.shadowBlur=0;
+        fill('#c7a883',221,257,223,49);
+        c.fillStyle='#533d2f';c.textAlign='center';c.font='700 19px system-ui';c.fillText(returned?'返却済':'館内資料  返却台',333,290);
+      }
+      if(book&&!returned){
+        c.shadowColor='#3b2e23b0';c.shadowBlur=16;
+        if(desk){
+          poly(book.color,[122,275],[304,244],[509,256],[548,341],[352,357],[124,342]);c.shadowBlur=0;
+          const paper=gradient(131,0,523,0,[[0,'#f0dfb9'],[.39,'#fff0ca'],[.52,'#a58d6b'],[.6,'#f8edcd'],[1,'#ede2c4']]);
+          poly(paper,[127,271],[307,244],[505,252],[535,331],[344,350],[131,335]);
+          line('#bfa783',310,246,341,348,1.4);
+          for(let i=0;i<10;i++){
+            line('rgba(95,62,42,.25)',150+i*.65,282+i*5,287+i*1.4,267+i*5);
+            line('rgba(95,62,42,.22)',345+i,269+i*5,487+i*1.7,265+i*5);
+          }
+          c.textAlign='center';c.fillStyle='#65523b';c.font='12px system-ui';c.fillText(String(page+1),496,323);
+          if(move<1){
+            const lift=Math.sin(Math.PI*move);
+            const curl=gradient(322,0,495,0,[[0,'#b7a17c'],[.22,'#e9d7af'],[1,'#fff4d2']]);
+            poly('rgba(79,47,31,.19)',[318,250],[325+151*lift,258],[357+134*lift,326],[340,349]);
+            poly(curl,[314,249],[319+155*lift,251-38*lift],[347+155*lift,330-22*lift],[338,345]);
+            line('rgba(120,92,54,.32)',317,251,341,347);
+          }
+        }else if(!counter){
+          poly(book.color,[250,263],[418,232],[497,308],[317,335]);c.shadowBlur=0;
+          poly('#e9d5ab',[316,330],[496,307],[496,315],[319,342]);line('#665145',319,340,496,315);
+        }else c.shadowBlur=0;
+      }
+    }
+    c.restore();
+  }
+
+  function campusLibrary(shell,onExit){
+    const card=node('section','om-pocket-card');
+    const style=node('style','',`
+      #rpgSubView:has(#campusLibraryHeading) #subGuideSlot{display:none}
+      #campusLibraryPaper p{margin:.22rem 0;color:#392d1a!important}
+      #campusLibraryStatus{margin:.4rem 0;line-height:1.36}
+      @media (max-width:420px) and (max-height:650px){
+        #campusLibraryScene[data-room="read"]{max-width:218px!important}
+        #campusLibraryPaper{padding:.38rem .55rem!important}
+        #campusLibraryControls .mg-btn{margin-top:.15rem;min-width:76px;padding-left:.4rem;padding-right:.4rem}
+      }`);
+    const title=node('h3','','大学附属図書館');title.id='campusLibraryHeading';title.tabIndex=-1;
+    const canvas=node('canvas','');canvas.width=648;canvas.height=358;canvas.id='campusLibraryScene';
+    canvas.style.cssText='display:block;width:100%;height:auto;max-width:680px;margin:.35rem auto;border-radius:.45rem;border:1px solid #66827e';
+    const statusLine=node('p','','');statusLine.id='campusLibraryStatus';statusLine.setAttribute('role','status');
+    const paper=node('article','');paper.id='campusLibraryPaper';
+    paper.style.cssText='background:linear-gradient(112deg,#fff3d5,#eee0be);color:#392d1a;padding:.55rem .7rem;border:1px solid #b59a70;border-radius:.35rem;box-shadow:0 3px 8px #1116;font-family:serif;line-height:1.57;font-size:.9rem';
+    const controls=node('div','');controls.id='campusLibraryControls';controls.style.cssText='display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;align-items:center';
+    let stage='entrance',selected=null,page=0,raf=0,started=0,closed=false;
+    const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+    const stateLabel={entrance:'大学附属図書館 ｜ 入口',hall:'図書館 ｜ 入退館ゲート',shelf:'図書館 ｜ 郷土資料の棚',chosen:'図書館 ｜ 手元の本',read:'図書館 ｜ 窓辺の閲覧席',return:'図書館 ｜ 返却台',returned:'図書館 ｜ 返却完了'};
+    const text={
+      entrance:'ガラス扉の奥が図書館です。この部屋の本は館内だけで読めます。',
+      hall:'中に入ると木の書架と窓が見えます。郷土資料の棚まで歩いてみよう。',
+      shelf:'棚から手に取る本を選びます。窓辺の席へ持っていけます。',
+      chosen:'本を手に取りました。窓辺へ移動するか、棚に戻せます。',
+      read:'窓辺で本を開きました。ページをめくるか、このまま静かに読めます。',
+      return:'カウンターに館内資料の返却台があります。',
+      returned:'館内資料を戻しました。別の本を選ぶこともできます。'
+    };
+    function done(){closed=true;if(raf)cancelAnimationFrame(raf);raf=0;}
+    const leave=()=>{done();onExit();};
+    const act=(id,label,fn,tone='dark')=>{
+      const b=btn(id,label,()=>{if(!closed)fn();},tone);b.style.minHeight='44px';return b;
+    };
+    function move(to){stage=to;paint(true);}
+    function animate(now){
+      raf=0;if(closed||!card.isConnected)return;
+      if(!started)started=now;
+      const t=Math.min(1,(now-started)/460);
+      drawLibrary(canvas,stage,selected,page,t);
+      if(t<1)raf=requestAnimationFrame(animate);
+    }
+    function paint(focus=false,flip=false){
+      if(closed||!card.isConnected)return;
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;started=0;
+      title.textContent=stateLabel[stage];canvas.dataset.room=stage;canvas.setAttribute('aria-label',stateLabel[stage]);
+      statusLine.textContent=text[stage];
+      paper.hidden=stage!=='read';
+      if(!paper.hidden){
+        const [label,body]=selected.pages[page];
+        paper.replaceChildren(node('strong','',selected.title+' ｜ '+label),node('p','',body),node('small','',(page+1)+' / '+selected.pages.length+'頁'));
+      }else paper.replaceChildren();
+      let list=[];
+      if(stage==='entrance')list=[act('campusLibraryEnterBtn','ガラス扉から入館',()=>move('hall'),'cyan')];
+      if(stage==='hall')list=[act('campusLibraryShelfBtn','書架へ歩く',()=>move('shelf'),'cyan')];
+      if(stage==='shelf')list=SHELF_BOOKS.map((b,i)=>act('campusLibraryBook-'+i,'「'+b.title+'」を取る',()=>{selected=b;page=0;move('chosen');},'cyan'));
+      if(stage==='chosen'){
+        statusLine.textContent=selected.tag+'「'+selected.title+'」を手に取りました。窓辺へ移動できます。';
+        list=[act('campusLibraryDeskBtn','窓辺の閲覧席へ',()=>move('read'),'cyan'),act('campusLibraryReshelveBtn','選び直す',()=>{selected=null;move('shelf');})];
+      }
+      if(stage==='read'){
+        const step=(delta,focusId)=>{page+=delta;paint(false,true);card.querySelector('#'+focusId+':not(:disabled)')?.focus();};
+        const prev=act('campusLibraryPrevBtn','前のページ',()=>step(-1,'campusLibraryPrevBtn'));
+        const next=act('campusLibraryNextBtn','次のページ',()=>step(1,'campusLibraryNextBtn'),'cyan');
+        prev.disabled=page===0;next.disabled=page===selected.pages.length-1;
+        list=[prev,next,act('campusLibraryReturnBtn','返却台へ',()=>move('return'))];
+      }
+      if(stage==='return')list=[act('campusLibraryRestoreBtn','館内資料を戻す',()=>{selected=null;page=0;move('returned');},'gold'),act('campusLibraryResumeBtn','読み続ける',()=>move('read'))];
+      if(stage==='returned')list=[act('campusLibraryBrowseAgainBtn','別の本を探す',()=>move('shelf'),'cyan')];
+      controls.replaceChildren(...list,act('campusLibraryExitBtn',stage==='entrance'?'大学に戻る':'図書館を出る',leave));
+      const animating=!reduced.matches&&((focus&&stage==='shelf')||flip);
+      drawLibrary(canvas,stage,selected,page,animating?0:1);
+      if(animating)raf=requestAnimationFrame(animate);
+      if(focus)title.focus();
+    }
+    card.append(style,title,canvas,statusLine,paper,controls);shell.append(card);paint(true);
+    return done;
   }
 
   const LECTURE_ENTER=2300, LECTURE_WRITE=4700, LECTURE_END=8200;
@@ -621,7 +844,7 @@
 
   function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false}={}) {
     if(core?.mode!=='free'||!hub?.openSubView)return false;
-    let alive=true,busy=false,stopCommute=null,stopLecture=null;
+    let alive=true,busy=false,stopCommute=null,stopLecture=null,stopLibrary=null;
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
       let notice='', listedDay=currentDay(core.getSave()), view=commuteFromTown?'commute':'overview', topic=null;
       function run(action,activity='') {
@@ -662,8 +885,18 @@
             stopCommute=null;view='overview';paint();
             (body.querySelector('#campusAttendBtn:not(:disabled)')||body.querySelector('#campusScheduleHeading'))?.scrollIntoView({block:'nearest'});
             (body.querySelector('#campusAttendBtn:not(:disabled)')||body.querySelector('#campusCommuteBtn'))?.focus({preventScroll:true});
+          },()=>{
+            stopCommute=null;view='library';paint();
           });
           body.querySelector('#campusCommuteTitle')?.focus();
+          return;
+        }
+        if(view==='library'){
+          body.replaceChildren(shell);
+          stopLibrary=campusLibrary(shell,()=>{
+            stopLibrary=null;view='overview';paint();
+            body.querySelector('#campusLibraryBtn')?.focus();
+          });
           return;
         }
         if(view==='lecture'&&topic){
@@ -686,7 +919,8 @@
         }
         shell.append(header,announce);
         if(view==='overview'){
-          shell.append(btn('campusCommuteBtn','久山田の坂を自転車で上る',()=>{view='commute';paint();},'cyan'));
+          shell.append(btn('campusCommuteBtn','久山田の坂を自転車で上る',()=>{view='commute';paint();},'cyan'),
+            btn('campusLibraryBtn','大学附属図書館の入口へ',()=>{view='library';paint();},'cyan'));
         }
         if(c.mode==='graduated'){
           const medal=node('section','om-pocket-card');
@@ -825,7 +1059,7 @@
         body.replaceChildren(shell);
       }
       paint();
-    },()=>{stopCommute?.();stopLecture?.();alive=false;});
+    },()=>{stopCommute?.();stopLecture?.();stopLibrary?.();alive=false;});
     return true;
   }
 
