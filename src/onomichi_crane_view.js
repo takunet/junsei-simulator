@@ -58,13 +58,14 @@
     return {vertices,panels};
   }
   const LARGE=sphere(9,15), SMALL=sphere(6,10);
+  let detailMeshes; // Leave the normal scene's startup allocation unchanged.
   const FACES=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]];
-  function scene(project) {
+  function scene(project,eye=EYE,detail=false) {
     const faces=[], lines=[];
     let layer=0;
     function face(points, palette, plain=false, hint) {
       const normal = unit(cross(difference(points[1],points[0]),difference(points[2],points[0])));
-      const dir = difference(EYE,points[0]);
+      const dir = difference(eye,points[0]);
       if (!plain && dot(normal,dir)<=0) return;
       const lighting = plain ? 1 : .60 + Math.max(0,dot(normal,light))*.40 + Math.max(0,dot(normal,fillLight))*.10;
       const projected=points.map(project);
@@ -77,10 +78,24 @@
         .map(([i,j,k])=>[x+i*c-k*s,y+j,z+i*s+k*c]);
       for(const f of FACES) face(f.map(i=>v[i]),palette);
     }
-    function blob(centre,radii,palette,yaw=0,tiny=false) {
-      const {vertices,panels}=tiny?SMALL:LARGE, c=Math.cos(yaw),s=Math.sin(yaw);
+    function blob(centre,radii,palette,yaw=0,tiny=false,pile) {
+      const {vertices,panels}=detail?(detailMeshes??=[sphere(16,24),sphere(10,16)])[tiny?1:0]:(tiny?SMALL:LARGE), c=Math.cos(yaw),s=Math.sin(yaw);
       const v=vertices.map(([x,y,z])=>add(centre,[x*radii[0]*c-z*radii[2]*s,y*radii[1],x*radii[0]*s+z*radii[2]*c]));
-      for(const f of panels) face(f.map(i=>v[i]),palette);
+      if(!pile){for(const f of panels) face(f.map(i=>v[i]),palette);return;}
+      for(let i=0;i<panels.length;i++){
+        const tone=i%11===3?pile[0]:i%17===6?pile[1]:palette;
+        face(panels[i].map(j=>v[j]),tone);
+      }
+      // Irregular short fibers lie on the convex mesh, so they follow the rotation.
+      // Only the separately opened detail renderer requests a pile palette.
+      const gleam=rgb(pile[0],1.12), shade=rgb(pile[1],.94);
+      for(let i=13;i<v.length-1;i+=9){
+        if(i%24===23)continue;
+        const a=v[i], outward=unit(difference(a,centre));
+        if(dot(outward,unit(difference(eye,a)))<.42)continue;
+        const lift=scale(outward,.0013), b=mix(a,v[i+1],.30);
+        line(add(a,lift),add(b,lift),i%3===1?shade:gleam,.69);
+      }
     }
     function rod(a,b,diameter,palette,segments=7) {
       const delta=unit(difference(b,a));
@@ -178,32 +193,48 @@
     g.box(f.outletX,-.137,zz+.125,.383,.015,.022,M.machined);
     for(const x of [f.outletX-.193,f.outletX+.193]) g.box(x,-.193,zz+.121,.018,.101,.018,M.steel);
   }
-  function addPrize(g,p) {
+  function seam(g,point,p,dark,c,s,cx,cy,cz,rx,ry,front,count){
+      // Short stitches follow the convex surface instead of floating on a flat label.
+      const pos=t=>{
+        const x=Math.cos(t),y=Math.sin(t),z=cz+front*(.75-.055*x*x+.03*y);
+        return point(cx+x*rx,cy+y*ry,z);
+      };
+      const n=unit([s,0,c]), toward=unit(difference(DETAIL_EYE,[p.x,p.y,p.z]));
+      if(dot(n,toward)<.36) return;
+      for(let i=0;i<count;i++){
+        const t=i*PI2/count+.055;
+        g.line(pos(t),pos(t+.15),rgb(dark,.63),1.36);
+        g.line(pos(t+.025),pos(t+.10),'#f1dbc1',.85);
+      }
+    }
+  function addPrize(g,p,detail=false) {
     if(p.state==='received') return;
     const mat=parse(p.fabric), dark=mix(mat,M.pupil,.20), pale=mix(mat,M.cream,.61);
     const xx=p.halfX, yy=p.halfY, zz=p.halfZ, yaw=p.yaw, c=Math.cos(yaw),s=Math.sin(yaw);
     const point=(x,y,z)=>[p.x+x*xx*c-z*zz*s,p.y+y*yy,p.z+x*xx*s+z*zz*c];
-    const lobe=(x,y,z,a,b,d,color,small=false)=>g.blob(point(x,y,z),[a*xx,b*yy,d*zz],color,yaw,small);
+    const pile=detail?[mix(mat,M.cream,.095),mix(mat,M.pupil,.07)]:null;
+    const lobe=(x,y,z,a,b,d,color,small=false,tone)=>g.blob(point(x,y,z),[a*xx,b*yy,d*zz],color,yaw,small,tone);
     if(p.model==='case') {
       g.box(p.x,p.y,p.z,xx*1.91,yy*1.76,zz*1.93,mat,yaw);
       const edge=point(0,.24,.968); g.box(...edge,xx*1.9,yy*.12,zz*.047,pale,yaw);
       const tab=point(.61,.14,.99); g.box(...tab,xx*.18,yy*.27,zz*.076,M.brass,yaw);
     } else if(p.model==='seal') {
-      lobe(0,-.04,-.11,.79,.88,.83,mat);
+      lobe(0,-.04,-.11,.79,.88,.83,mat,false,pile);
       lobe(.51,-.03,-.54,.46,.21,.39,dark,true); lobe(-.48,-.04,-.58,.46,.22,.34,dark,true);
       lobe(.04,.08,.51,.58,.63,.51,mat);
       lobe(0,-.11,.83,.38,.31,.29,pale,true);
       for(const x of [-.225,.225]) lobe(x,.16,.925,.080,.093,.095,M.pupil,true);
       lobe(0,.008,1.048,.13,.11,.081,dark,true);
+      if(detail)seam(g,point,p,dark,c,s,0,-.11,.84,.31,.26,.24,12);
     } else {
       const rabbit=p.model==='rabbit';
-      lobe(0,-.29,0,.61,.62,.78,mat); lobe(0,-.31,.59,.43,.45,.25,pale,true);
+      lobe(0,-.29,0,.61,.62,.78,mat,false,pile); lobe(0,-.31,.59,.43,.45,.25,pale,true);
       for(const x of [-1,1]) {
         lobe(x*.67,-.30,.03,.29,.45,.38,dark,true);
         lobe(x*.34,-.68,.44,.31,.30,.44,mat,true);
         lobe(x*.34,-.75,.72,.19,.18,.13,pale,true);
       }
-      lobe(0,.27,.025,rabbit?.58:.70,rabbit?.45:.55,.68,mat);
+      lobe(0,.27,.025,rabbit?.58:.70,rabbit?.45:.55,.68,mat,false,pile);
       for(const x of [-1,1]) {
         lobe(x*(rabbit?.30:.56),rabbit?.73:.68,-.03,rabbit?.17:.245,rabbit?.30:.27,.24,dark,true);
         lobe(x*(rabbit?.30:.58),rabbit?.74:.70,.145,rabbit?.095:.151,rabbit?.22:.16,.082,rabbit?M.rose:pale,true);
@@ -212,6 +243,7 @@
       }
       lobe(0,.105,.655,.31,.23,.25,pale,true);
       lobe(0,.172,.858,.122,.078,.108,M.mouth,true);
+      if(detail)seam(g,point,p,dark,c,s,0,-.31,.59,.335,.345,.25,13);
     }
   }
   function addMotor(g,m,f) {
@@ -365,6 +397,32 @@
     function reset(){fixed=floor=null;}
     return Object.freeze({draw,reset});
   }
+  const DETAIL_EYE=[.35,.24,.60], DETAIL_TARGET=[0,-.006,0];
+  const DETAIL_FWD=unit(difference(DETAIL_TARGET,DETAIL_EYE)), DETAIL_RIGHT=unit(cross(DETAIL_FWD,[0,1,0]));
+  const DETAIL_UP=cross(DETAIL_RIGHT,DETAIL_FWD);
+  function drawDetail(ctx,p,{width,height,angle=0}={}){
+    if(!p||p.state==='received'||!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return false;
+    const spread=Math.max(p.halfX,p.halfY,p.halfZ);
+    const k=Math.min(width,height)*.285*Math.hypot(...DETAIL_EYE)/spread;
+    const project=v=>{
+      const d=difference(v,DETAIL_EYE),z=dot(d,DETAIL_FWD);
+      return [width/2+k*dot(d,DETAIL_RIGHT)/z,height*.47-k*dot(d,DETAIL_UP)/z,z];
+    };
+    const room=scene(project,DETAIL_EYE,true);
+    const local={...p,x:0,y:0,z:0,yaw:p.yaw+angle,state:'deck'};
+    const wash=ctx.createRadialGradient(width*.42,height*.36,0,width*.48,height*.51,width*.72);
+    wash.addColorStop(0,'#526064');wash.addColorStop(.48,'#323b43');wash.addColorStop(1,'#20252b');
+    ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
+    const base=-p.halfY*.94;
+    room.setLayer(-1);
+    for(let n=4;n>=1;n--){
+      const r=(.80+n*.19)*p.halfX,t=(.90+n*.24)*p.halfZ;
+      room.face(Array.from({length:18},(_,i)=>[.01+r*Math.cos(i*PI2/18),base,-.025+t*Math.sin(i*PI2/18)]),'#17171a35',true);
+    }
+    room.setLayer(0);addPrize(room,local,true);
+    drawRows(ctx,room.faces.concat(room.lines));
+    return true;
+  }
   const direct=createRenderer();
-  return Object.freeze({draw:direct.draw,createRenderer,project:camera});
+  return Object.freeze({draw:direct.draw,createRenderer,project:camera,drawDetail});
 });
