@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>島通貨の市況ノート｜架空の資料</title>
+<style>
+:root{color-scheme:dark;background:#061921;color:#f1f9f7;font:17px/1.6 system-ui,sans-serif}*{box-sizing:border-box}body{margin:0}main{width:min(64rem,100%);margin:auto;padding:clamp(14px,4vw,58px)}h1,h2,p{margin:0}header{margin-bottom:20px}.eyebrow{color:#f4d38c;font-size:.87rem;letter-spacing:.07em}h1{font-size:clamp(1.65rem,4vw,3.1rem);line-height:1.2;margin:.2em 0 .35em}header p:last-child,small{color:#bfd5d3}
+.grid{display:grid;gap:14px;align-items:start}.panel{padding:clamp(12px,2vw,22px);background:#102933;border:1px solid #3a6469;border-radius:15px}h2{font-size:1.13rem;margin-bottom:.45em}label{display:block;color:#b9dedb}select{width:100%;min-height:48px;font:inherit;background:#061d25;color:#fff;border:1px solid #7fadab;border-radius:8px;padding:5px 10px}select:focus-visible,summary:focus-visible{outline:2px solid #ffda90;outline-offset:3px}.quote{margin:12px 0 0;font-variant-numeric:tabular-nums}.quote strong{font-size:1.8rem;color:#f5d89b;line-height:1.3}.muted{color:#bdd5d4}svg{display:block;width:100%;height:auto;background:#071f28;border-radius:9px;margin-top:12px}summary{cursor:pointer;min-height:44px;padding-block:8px}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}caption{text-align:left;color:#bfd5d3}td,th{text-align:start;padding:5px;border-bottom:1px solid #426369}thead th:last-child,td{text-align:end}[aria-current=date]{background:#23484d}.news-time{display:block;color:#ffdd96;font-size:.88rem}.news-body{margin-top:7px}.notes{margin-top:14px}
+@media(min-width:730px){.grid{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}}
+</style>
+<main>
+<header><p class="eyebrow">凪環諸島 ／ 架空の市況資料</p><h1>島通貨の市況ノート</h1><p>架空の1週間を読み返す資料です。現実の為替やニュース、本編の時計・財布とは無関係です。取引はできません。</p></header>
+<div class="grid">
+<section class="panel" aria-labelledby="market"><h2 id="market">灯砂島の「灯片」と澪貝島の「貝粒」</h2><label for="day">資料の日付</label><select id="day" aria-describedby="period"></select><small id="period">島暦 霧月12日〜18日。日付の切替は表示だけです。</small>
+<div id="quote" class="quote" aria-live="polite"></div>
+<svg id="chart" viewBox="0 0 384 136" aria-hidden="true"></svg>
+<details><summary>時系列を表で読む</summary><table><caption>灯片1枚あたりの貝粒</caption><thead><tr><th scope="col">島暦 霧月</th><th scope="col">貝粒</th></tr></thead><tbody id="rows"></tbody></table></details></section>
+<section class="panel" aria-labelledby="news"><h2 id="news">島のニュース</h2><article id="dispatch" aria-live="polite"><small class="news-time" id="stamp"></small><h3 id="headline"></h3><p class="news-body" id="detail"></p></article></section>
+</div><p class="notes muted">値は架空市場の記録です。ニュースと相場変動が同じ日に起きても、原因とは限りません。</p>
+</main>
+<script>
+'use strict';
+const entries = [
+ [12,124,'灯砂港、定期船に戻る','霧で減便していた島間の定期船が通常運航に戻った。'],
+ [13,127,'工房の灯具が出荷期に','灯砂島の工房が、灯具を澪貝島へまとめて出荷した。'],
+ [14,123,'澪貝島の朝市が再開','桟橋の補修が終わり、貝細工と干し果実の市場が再開した。'],
+ [15,123,'観測所は強い海風を記録','海峡の一部で小舟の航行が見合わせとなった。市場の記録値は前日から変わらなかった。'],
+ [16,120,'島間の倉庫に共同便','両島の商組合が、共同倉庫へ最初の便を送った。'],
+ [17,125,'灯砂島で霧灯祭','港の広場で灯具職人の展示が始まった。'],
+ [18,126,'霧月の記録を締める','両島の市場記録係が、この週の日別記録を掲示した。']
+];
+const el=id=>document.getElementById(id), day=el('day'), value=n=>(n/100).toFixed(2);
+const points=entries.map((r,i)=>[30+i*54,105-(r[1]-118)*7]);
+day.replaceChildren(...entries.map(([d],i)=>new Option('霧月'+d+'日',String(i))));
+day.selectedIndex=entries.length-1;
+function paint(){
+ const i=day.selectedIndex;const [d,n,title,body]=entries[i];
+ const change=i?n-entries[i-1][1]:0;
+ el('quote').innerHTML='灯片 1枚 ＝ <strong id="value">'+value(n)+'</strong> 貝粒 <small>／ '+(i?'前日比 '+(change>0?'＋':change<0?'−':'')+value(Math.abs(change)):'前日記録なし')+'</small>';
+ el('stamp').textContent='島暦 霧月'+d+'日';
+ el('headline').textContent=title;
+ el('detail').textContent=body;
+ el('chart').innerHTML='<path d="M17 105H369 M17 77H369 M17 49H369" stroke="#3d656c"/><polyline fill="none" stroke="#8fe7d6" stroke-width="3" points="'+points.map(p=>p.join(',')).join(' ')+'"/>'+points.map(([x,y],j)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(i===j?7:3)+'" fill="'+(i===j?'#ffd990':'#8fe7d6')+'"/><text x="'+x+'" y="127" fill="#b4d2ce" text-anchor="middle" font-size="16">'+entries[j][0]+'</text>').join('');
+ el('rows').innerHTML=entries.map(([d,n],j)=>'<tr'+(i===j?' aria-current="date"':'')+'><th scope="row">'+d+'日</th><td>'+value(n)+'</td></tr>').join('');
+}
+day.addEventListener('change',paint);
+window.addEventListener('pageshow',paint);
+paint();
+</script></html>
