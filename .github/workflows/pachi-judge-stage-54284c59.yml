@@ -1,0 +1,37 @@
+name: Isolated pachinko judge voice generation
+on:
+  push:
+    branches: [stage-pachi-judge-54284c59]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^^)" = '54284c59acb4282cb3edb1664f9e30768d687926'
+          test "$(git rev-parse HEAD^)" = 'ff3abdb998dc34a1507c06b210d6d373fe476550'
+          echo 'ee2916e3c63824425fa7fe64f8a3724a5612a36a8b8d664791f3df9e86533043  pachi-judge-stage.patch' | sha256sum -c
+          echo '3b5f1b792f11919dd997112f44d4ba78ced4a687fa4b2996c20672bd06ab94ea  index.html' | sha256sum -c
+          git apply --check pachi-judge-stage.patch
+          git apply pachi-judge-stage.patch
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(wc -c <index.html)" -eq 27628182
+          echo 'a3f36b46de6dc9bee7a61724cb708bc6b52272d24753e0ca55bc302f1a773bcb  index.html' | sha256sum -c
+          git add docs/voices/CREDITS.md index.html junsei-simulator.html src/pachinko_base.html src/reveal_voice.js
+          test "$(git diff --cached --name-only)" = "$(printf 'docs/voices/CREDITS.md\nindex.html\njunsei-simulator.html\nsrc/pachinko_base.html\nsrc/reveal_voice.js')"
+          git diff --cached --check
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Generate the optional judge guide on Node 24'
+          git push origin HEAD:refs/heads/stage-pachi-judge-54284c59
