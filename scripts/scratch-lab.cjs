@@ -198,7 +198,7 @@ async function browserChecks(){
   try{
     for(const width of widths){
       const touch=width<900, quiet=width===360||width===768;
-      const ctx=await browser.newContext({viewport:{width,height:width===320?700:900},hasTouch:touch,reducedMotion:quiet?'reduce':'no-preference'});
+      const ctx=await browser.newContext({viewport:{width,height:width===320?(integrated?568:700):900},hasTouch:touch,reducedMotion:quiet?'reduce':'no-preference'});
       const errors=[],requests=[];
       if(!integrated)await installFixture(ctx);
       if(integrated){
@@ -277,6 +277,22 @@ async function browserChecks(){
         let partial=await save(p);
         assert.equal(partial.balance,9800);assert.equal(partial.ticket.win,4);assert.equal(partial.ticket.paid,false);
         assert.ok(await locate(p,'buy').isDisabled());
+        if(integrated&&width===320){
+          const panel=p.locator('#scratchTrialHost');
+          const layout=await panel.evaluate(host=>{
+            const root=host.shadowRoot;
+            const inView=element=>{
+              const b=element.getBoundingClientRect();
+              return b.height>=44&&b.top>=0&&b.bottom<=innerHeight;
+            };
+            return {cells:[...root.querySelectorAll('#places button')].filter(inView).length,
+              board:root.querySelector('canvas').getBoundingClientRect().height,
+              all:inView(root.getElementById('take'))};
+          });
+          assert.equal(layout.cells,6,'all individual scratch controls fit at 320 x 568');
+          assert.ok(layout.board>=165,'compact layout must not shrink the scratch surface');
+          assert.ok(layout.all,'scratch all stays in view');
+        }
         await locate(p,'buy').dispatchEvent('click');
         assert.deepEqual(await save(p),partial);
         canvas=await box();
@@ -497,6 +513,58 @@ async function browserChecks(){
         assert.equal(await save(p),null);
         reports.push({name:'Free idle autonomous autosave control without opening trial',pass:true});
       }finally{await ctrl.close();}
+      const denied=await browser.newContext({viewport:{width:320,height:568},reducedMotion:'reduce'});
+      try{
+        if(widths.includes(320)){
+          await denied.addInitScript(key=>{
+            const set=Storage.prototype.setItem, get=Storage.prototype.getItem;
+            Storage.prototype.setItem=function(k,v){
+              if(k===key&&window.__scratchReject==='write')throw new DOMException('quota','QuotaExceededError');
+              return set.call(this,k,v);
+            };
+            Storage.prototype.getItem=function(k){
+              if(k===key&&window.__scratchReject==='read')throw new DOMException('denied','SecurityError');
+              return get.call(this,k);
+            };
+          },KEY);
+          const p=await setup(denied,[],[]);
+          await town(p,false);await stableOfficialSave(p);await p.reload();await town(p,false);
+          const before=await stableOfficialSave(p);
+          await open(p,false);
+          await locate(p,'buy').focus();
+          await p.keyboard.press('Enter');
+          const active=()=>p.evaluate(()=>({
+            focused:document.activeElement.shadowRoot?.activeElement?.textContent,
+            bottom:document.activeElement.shadowRoot?.activeElement?.getBoundingClientRect().bottom,
+            height:innerHeight
+          }));
+          for(const name of ['上段左','上段中央','上段右','下段左','下段中央','下段右']){
+            const review=await active();
+            assert.equal(review.focused,name);
+            assert.ok(review.bottom<=review.height,'real focused cell remains visible');
+            await p.keyboard.press('Space');
+          }
+          assert.equal((await save(p)).ticket.paid,true);
+          await locate(p,'buy').click();
+          await locate(p,'places').getByRole('button').first().click();
+          const partial=await save(p);
+          assert.equal(partial.ticket.paid,false);
+          await p.evaluate(()=>window.__scratchReject='write');
+          await locate(p,'take').click();
+          assert.deepEqual(await save(p),partial,'denied write cannot expose a payout or alter revealed cells');
+          assert.match(await locate(p,'result').textContent(),/読み書きできません/);
+          assert.equal(await locate(p,'take').isDisabled(),true);
+          await back(p,false);
+          await p.evaluate(()=>window.__scratchReject='read');
+          await open(p,false);
+          assert.equal(await locate(p,'buy').isDisabled(),true);
+          assert.match(await locate(p,'result').textContent(),/読み書きできません/);
+          await p.evaluate(()=>window.__scratchReject=null);
+          assert.deepEqual(await save(p),partial);
+          assert.deepEqual(await fullSave(p),before,'storage denial cannot reach the game save');
+          reports.push({name:'320 keyboard cells and integrated scratch read/write denial',pass:true});
+        }
+      }finally{await denied.close();}
       const ctx=await browser.newContext({viewport:{width:1365,height:900},offline:true});
       try{
         const p=await setup(ctx,[],[],'story');await open(p,false,'story');
