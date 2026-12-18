@@ -1,0 +1,78 @@
+--- a/src/cabinet_idle_2d.js
++++ b/src/cabinet_idle_2d.js
+@@ -6,7 +6,8 @@
+     atlas.decoding='async';
+     atlas.src='data:image/webp;base64,{{GENZO_IDLE_CEL_WEBP}}';
+   }
+-  // The three cuts form a quiet ten-second cycle. Action deliberately
++  // The three character cuts retain their original ten seconds; the ferry
++  // interlude gives the LCD room to breathe. Action deliberately
+   // stops short of anticipation graphics: no cue labels, rank, flash or sound.
+   const cuts=[
+     {end:3.4, swap:1.37, bias:-.22,scale:.45,anchor:.655,water:.57,wind:1, tilt:.008},
+@@ -60,9 +61,64 @@
+     fill(c,'#cad5cc88',railX+2,h*.14,2,h*.69);
+     return canvas;
+   }
++  // A fourth scene built at a different scale: no performer, no cue. The
++  // harbor light is a solid pigment; waves move with the ferry's wake.
++  function ferryInterlude(c,w,h,a){
++    c.save();
++    try {
++      c.scale(w/320,h/250);
++      const sky=c.createLinearGradient(0,0,0,130);
++      sky.addColorStop(0,'#739eae');sky.addColorStop(1,'#d1dfd0');
++      fill(c,sky,0,0,320,132);
++      poly(c,'#9cb9b6',[0,111,34,92,61,91,91,100,116,96,156,105,181,99,218,101,244,92,269,93,295,100,320,96,320,137,0,137]);
++      poly(c,'#668d91',[0,119,30,106,58,108,88,114,117,110,147,119,172,112,197,118,225,112,256,110,282,116,320,106,320,138,0,138]);
++      const sea=c.createLinearGradient(0,126,0,250);
++      sea.addColorStop(0,'#719d9d');sea.addColorStop(1,'#2b4c5b');
++      fill(c,sea,0,128,320,122);
++      // Crooked stone jetty and a small fixed beacon, never a lamp flash.
++      poly(c,'#516c71',[0,124,60,122,97,130,95,138,26,139,0,144]);
++      stroke(c,'#a9b5ab',1.2,[0,126],[94,131],[69,122]);
++      for(let j=0;j<9;j++){const x=j*11;stroke(c,'#344e55',.8,[x,130],[x-3,137],null);}
++      poly(c,'#cbd4c8',[56,124,58,105,65,105,68,125]);
++      poly(c,'#48636a',[54,105,64,101,71,105,69,108,56,108]);
++      fill(c,'#717f76',59,109,7,2);
++      // Stacked wave strokes drift toward the foreground with perspective.
++      for(let j=0;j<22;j++){
++        const q=(j+4)/25,y=134+q*q*112;
++        const x=((j*71+a*(4+j%4*2))%372)-36;
++        stroke(c,j%5===0?'#d4dfc36b':'#b5d1c858',q*.7+.45,[x,y],[x+5+q*18,y+.45],[x+q*10,y-.8]);
++      }
++      const cx=69+a*58,cy=157+Math.sin(a*3.1)*1.12;
++      // Layered, receding V: the widening of each pair moves backwards as
++      // the bow advances. There is no sudden bright event or sound.
++      for(let k=0;k<5;k++){
++        const z=(a*1.65+k*.34)%1.7, alpha=(1-z/1.7)*.57;
++        const x=cx-19-z*50;
++        const ink='rgba(220,231,208,'+alpha.toFixed(3)+')';
++        stroke(c,ink,.80+z*.42,[x,cy+1+z*4],[x-16-z*8,cy+3+z*11],[x-4,cy+z*9]);
++        stroke(c,ink,.65+z*.29,[x,cy-1-z*2],[x-11-z*10,cy-2-z*9],[x-3,cy-1-z*8]);
++      }
++      c.save();c.translate(cx,cy);c.rotate(Math.sin(a*3.2)*.028);
++      poly(c,'#314f5a',[-22,-2,24,-2,20,4,15,7,-15,7,-20,4]);
++      poly(c,'#bfc8b5',[-17,-10,14,-10,20,-3,-18,-3]);
++      poly(c,'#dce0cd',[-20,-10,-15,-13,12,-13,17,-10]);
++      fill(c,'#677d79',-15,-8,28,3);
++      for(let k=0;k<5;k++)fill(c,'#304d58',-13+k*5,-8,3,2);
++      stroke(c,'#718e8a',.75,[-19,3],[18,3],null);
++      stroke(c,'#93a79d',.7,[1,-13],[1,-19],null);
++      poly(c,'#adb1a0',[1,-19,7,-17,1,-16]);
++      c.restore();
++      // The near piling occludes the corner, giving the flat scene depth.
++      poly(c,'#354b50',[0,224,104,211,132,218,0,248]);
++      stroke(c,'#6c7e75',1.5,[0,227],[115,216],[80,214]);
++      poly(c,'#273e48',[274,196,283,193,288,250,275,250]);
++      poly(c,'#53625a',[272,196,277,192,286,193,288,196,283,199,274,200]);
++    }finally{c.restore();}
++  }
+   function draw(c,{w,h,t}){
+     if(!atlas?.complete||atlas.naturalWidth!==3*atlas.naturalHeight/2||!atlas.naturalHeight||w<160||h<120||!Number.isFinite(t))return false;
+-    const stamp=((t%10)+10)%10;
++    const stamp=((t%13.4)+13.4)%13.4;
++    if(stamp>=10){ferryInterlude(c,w,h,stamp-10);return true;}
+     const group=stamp<cuts[0].end?0:stamp<cuts[1].end?1:2;
+     const config=cuts[group],age=stamp-(group?cuts[group-1].end:0);
+     const ready=age>=config.swap;

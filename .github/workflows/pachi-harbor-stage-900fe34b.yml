@@ -1,0 +1,36 @@
+name: Isolated pachinko harbor generation
+on:
+  push:
+    branches: [stage-pachi-harbor-900fe34b]
+permissions:
+  contents: write
+jobs:
+  bundle:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^)" = '900fe34bbd8d7575c4291483f7b3bbe6316838b8'
+          echo 'bc8eaa7f534de2ddeba1c79b8fa0144e4c4d6de11112407cefa80300c328234f  pachi-harbor-stage.patch' | sha256sum -c
+          echo 'faf222dbe3d0fc0ae389f0427e7827c225b42c338daf760c63d5b546a018a7c4  index.html' | sha256sum -c
+          git apply --check pachi-harbor-stage.patch
+          git apply pachi-harbor-stage.patch
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(wc -c <index.html)" -eq 27614139
+          echo 'dbf8d25e665a6d5f0b453c32583bdab22241285b8a41732796e43d8c04b4a66e  index.html' | sha256sum -c
+          git add index.html junsei-simulator.html src/cabinet_idle_2d.js
+          test "$(git diff --cached --name-only)" = "$(printf 'index.html\njunsei-simulator.html\nsrc/cabinet_idle_2d.js')"
+          git diff --cached --check
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Generate pachinko harbor on Node 24'
+          git push origin HEAD:refs/heads/stage-pachi-harbor-900fe34b
