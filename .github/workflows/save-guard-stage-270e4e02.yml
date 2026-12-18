@@ -1,0 +1,39 @@
+name: Generate the final stale-tab warning and save guard candidate
+on:
+  push:
+    branches: ['codex/save-guard-stage-e3afdabe-270e4e02']
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Generate and verify the exact game bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "e3afdabe09550982a118cb91f895e94611d52d0a"
+          git apply --check .save-guard-270e4e02.patch
+          git apply .save-guard-270e4e02.patch
+          git diff --check
+          test "$(git hash-object src/build.js)" = "3cc2f3f29951dd339b2283775953ed93647e55b7"
+          test "$(git hash-object src/pachinko_base.html)" = "85304cdd063b6cbfa7f7f9885bb96b9201610a5a"
+          test "$(git hash-object scripts/browser-smoke.cjs)" = "94976e8f0ec14662ad94e5c9e30c7d0e87d6cfb9"
+          test "$(git hash-object scripts/save-cross-tab.cjs)" = "4e289a96855c98ab67c78f99cde6add0af0712b0"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "270e4e02fad12da578253a02f314df7038d4a766"
+          echo 'c4ed37e052ba7ec25998e62fd39d1b3d863e39cef4702279c03b1abc9f95aedd  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/pachinko_base.html src/build.js scripts/browser-smoke.cjs scripts/save-cross-tab.cjs index.html junsei-simulator.html
+          git commit -m 'build(save): stage foreground notice candidate twins'
+          git push origin HEAD:refs/heads/codex/save-guard-stage-e3afdabe-270e4e02
