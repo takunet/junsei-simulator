@@ -84,6 +84,7 @@ const lifeJs = fs.readFileSync(path.join(SRC, 'game_life.js'), 'utf8');
 const careerJs = optionalSource('onomichi_career.js');
 const campusJs = optionalSource('onomichi_campus.js');
 const campusStudyJs = optionalSource('onomichi_campus_study.js');
+const campusPhotoClubJs = optionalSource('onomichi_campus_photo_club.js');
 const lettersJs = optionalSource('onomichi_letters.js');
 const lettersCss = optionalSource('onomichi_letters.css');
 const housingJs = optionalSource('onomichi_housing.js');
@@ -482,7 +483,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${craneTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${campusStudyJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${craneTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${campusStudyJs}\n\n${campusPhotoClubJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
