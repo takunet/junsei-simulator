@@ -46351,9 +46351,10 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           });
           return;
         }
-        if(view==='cafeteria'){
+        if(view==='cafeteria'||view==='cafeteria-from-lecture'){
+          const fromLecture=view==='cafeteria-from-lecture';
           const cafeteria=globalThis.__JUN_CAFETERIA;
-          if(!cafeteria||!hub.createCampusMealCounter){view='overview';paint();return;}
+          if(!cafeteria||!hub.createCampusMealCounter){view=fromLecture?'lecture-result':'overview';paint();return;}
           body.replaceChildren(shell);body.scrollTop=0;
           const options=hub.createCampusMealCounter(save);
           stopCafeteria=cafeteria.mount(shell,{
@@ -46362,9 +46363,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
               if(result.ok)refresh?.();
               return result;
             }}, mild:save.settings?.flashLevel==='mild',
+            exitLabel:fromLecture?'受講結果に戻る':undefined,
             onExit:()=>{
-              stopCafeteria=null;view='overview';paint();
-              body.querySelector('#campusCafeteriaBtn')?.focus();
+              stopCafeteria=null;view=fromLecture?'lecture-result':'overview';paint();
+              (fromLecture
+                ?body.querySelector('#campusLectureLunchBtn')||body.querySelector('#campusLectureResultBackBtn')
+                :body.querySelector('#campusCafeteriaBtn'))?.focus();
             }
           });
           return;
@@ -46394,6 +46398,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
             btn('campusLectureResultBackBtn','時間割に戻る',()=>{
               view='overview';paint();body.querySelector('#campusTomorrowBtn')?.focus();
             },'cyan'));
+          if(c.mode==='active'&&c.slot===1&&globalThis.__JUN_CAFETERIA&&
+              hub.createCampusMealCounter&&!hub.createCampusMealCounter(save).availability()){
+            result.append(btn('campusLectureLunchBtn','学食で昼食をとる',()=>{
+              if(!alive)return;view='cafeteria-from-lecture';paint();
+            },'cyan'));
+          }
           if(c.mode==='active'&&c.slot===2&&globalThis.__JUN_CAMPUS_PHOTO_CLUB){
             result.append(node('p','','13時の講義のあとは、17時台に写真部を見学できます。練習は無料で、受講結果に戻れます。'),
               btn('campusPhotoClubBtn','放課後の写真部を見学',()=>{if(!alive)return;view='photo-club';paint();},'cyan'));
@@ -54632,7 +54642,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
      ${item&&!['return','done'].includes(stage)?'<g class="cf-steam" fill="none" stroke="#fff3cb" stroke-linecap="round" opacity=".72"><path d="M324 204q-15-17 1-26t7-19m25 35q15-20 3-34m24 39q15-21 3-31" stroke-width="2.8"/></g>':''}`:''}
      </svg>`;
   }
-  function mount(shell,{counter,onExit,mild}){
+  function mount(shell,{counter,onExit,mild,exitLabel}){
     const root=E('section','cf-room');
     if(mild)root.dataset.mild='';
     root.insertAdjacentHTML('afterbegin',`<style>${style}</style>`);
@@ -54687,7 +54697,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if(phase==='seating')controls.push(next('Seat','窓側の席に座る','meal'));
       if(phase==='meal')controls.push(make('campusCafeteriaEatBtn','¥'+item.price+'を払って食べる',pay,{disabled:!!counter.availability(item)}));
       if(phase==='return')controls.push(next('Return','食器を返す','done'));
-      controls.push(make('campusCafeteriaExitBtn',phase==='done'?'大学に戻る':'学食を出る',leave,{back:true}));
+      controls.push(make('campusCafeteriaExitBtn',exitLabel||(phase==='done'?'大学に戻る':'学食を出る'),leave,{back:true}));
       actions.replaceChildren(...controls);
       note.textContent=message||((phase==='return'||phase==='done')?receipt:(phase==='entrance'&&open)?open:phase==='menu'?(open||counter.availability(menu[0])||'食べなければ、支払いはありません。'):phase==='meal'?(counter.availability(item)||''):phase==='pickup'?item.label+'を受け取ります。':'');
       title.focus({preventScroll:true});
