@@ -1,0 +1,33 @@
+name: DOPA BEAT isolated build
+on:
+  push:
+    branches: ['codex/ux02-dopa-build-2798436']
+    paths: ['candidate-dopa.patch']
+permissions:
+  contents: write
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^^)" = "2798436d628e18df2a3234fce0fa10d3dfd9ecd5"
+          git apply --check candidate-dopa.patch
+          git apply candidate-dopa.patch
+          test "$(git diff --name-only)" = src/game_center.js
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          sha256sum index.html junsei-simulator.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/game_center.js index.html junsei-simulator.html
+          git commit -m 'Build and verify DOPA BEAT candidate bundles'
+          git push origin HEAD:refs/heads/codex/ux02-dopa-build-2798436
