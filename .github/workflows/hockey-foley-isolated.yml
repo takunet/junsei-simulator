@@ -1,0 +1,33 @@
+name: Hockey Foley isolated build
+on:
+  push:
+    branches: ['codex/hockey-foley-build-508124b']
+    paths: ['candidate-hockey.patch']
+permissions:
+  contents: write
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^^)" = "508124b758d54875813efda441a087cae5d9f0a6"
+          git apply --check candidate-hockey.patch
+          git apply candidate-hockey.patch
+          test "$(git diff --name-only)" = src/game_center.js
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          sha256sum index.html junsei-simulator.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/game_center.js index.html junsei-simulator.html
+          git commit -m 'Verify and generate hockey foley bundles'
+          git push origin HEAD:refs/heads/codex/hockey-foley-build-508124b
