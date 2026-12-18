@@ -1,0 +1,36 @@
+name: CRANE02 verified inspection rendering build
+on:
+  push:
+    branches: ['codex/crane-inspect-build-73f7e858']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "73f7e858668615daf099596ee7f497f1f6246876"
+          git apply --check .crane-inspect-592f12b3.patch
+          git apply .crane-inspect-592f12b3.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_crane_view.js)" = "26d7df1d640b4d062dac4fba7b6887927fb481d6"
+          test "$(git hash-object src/onomichi_crane_practice.js)" = "1cb2afc3b0ae60581f50e20aa26cfb972cbbe69b"
+          test "$(git hash-object src/onomichi_crane_practice.css)" = "3a8e0b7e2661b8a8548426508404cf45132ab664"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "592f12b330d1a6c207a29977bff443e0b923a524"
+          echo '2fd8580315ff40966dae6b6ab98598c95519ab1bd36183c84cdfe54628f68c69  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_crane_view.js src/onomichi_crane_practice.js src/onomichi_crane_practice.css index.html junsei-simulator.html
+          git commit -m 'build(crane): stage byte-verified inspection twins'
+          git push origin HEAD:refs/heads/codex/crane-inspect-build-73f7e858
