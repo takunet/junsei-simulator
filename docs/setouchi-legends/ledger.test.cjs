@@ -34,7 +34,7 @@ assert.equal(lab.buy({...initial,cash:179},'pack'),null);
 assert.throws(()=>lab.parse('{"v":1}'));
 console.log('SETOUCHI_LEDGER_OK: 20 finite slots, stale receipt rejection, 3-card saved receipt');
 for(const [type,spec] of Object.entries(lab.TYPES)){
-  if(type==='limited')continue;
+  if(spec.oripa)continue;
   const before=lab.fresh();
   const candidate=lab.buy(before,type);
   const id=candidate.pending.id;
@@ -76,3 +76,51 @@ const legacyPartial=lab.reveal(legacy,legacy.pending.id,false).state;
 assert.equal(lab.packet(lab.parse(JSON.stringify(legacyPartial)).pending).opened,true);
 assert.deepEqual(Object.keys(legacyPartial.pending).sort(),['id','ids','shown','type']);
 console.log('SETOUCHI_BOX_OK: 6 products, durable wrappers, old receipts, exact sequential or batch content, stale cursor rejected');
+for(const type of lab.lotTypes){
+  let s=lab.fresh();
+  delete s.oripa; // #97 and older saves were missing the new fields.
+  const legacy=s.stock.join(',');
+  s=lab.parse(JSON.stringify(s));
+  assert.equal(s.stock.join(','),legacy);
+  s.cash=3000;
+  const initial=lab.inventory(s,type);
+  let expected=initial.stock.slice(),history=[];
+  for(let i=0;i<initial.stock.length;i++){
+    const v=lab.inventory(s,type);
+    assert.equal(v.left,expected.length);
+    assert.equal(v.counts.reduce((a,b)=>a+b),expected.length);
+    expected.forEach((id)=>assert.equal(v.counts[id],expected.filter(x=>x===id).length));
+    const odds=v.counts.reduce((total,n)=>total+n/v.left,0);
+    assert.ok(Math.abs(odds-1)<1e-9);
+    const x=lab.buy(s,type);
+    if(!x)break; // legacy inventory exceeds starting budget; 20 complete draws covered above.
+    assert.equal(x.pending.ids[0],expected.shift());
+    assert.equal(lab.buy(x,type),null);
+    assert.equal(lab.restock(x,type,1),null);
+    const saved=lab.parse(JSON.stringify(x));
+    const latest=saved.oripa.journal.at(-1);
+    assert.equal(latest.card,saved.pending.ids[0]);assert.equal(latest.batch,1);
+    assert.equal(latest.price,lab.TYPES[type].cost);history.push(latest.id);
+    const take=lab.reveal(saved,saved.pending.id,true,0);
+    s=take.state;
+    assert.equal(lab.reveal(s,saved.pending.id,true,0),null);
+    assert.deepEqual(Array.from(s.oripa.journal,j=>j.id),history);
+  }
+  if(type==='limited')continue;
+  assert.equal(lab.inventory(s,type).left,0);
+  assert.equal(lab.buy(s,type),null);
+  assert.equal(lab.restock(s,type,0),null);
+  const next=lab.restock(s,type,1);
+  assert.equal(next.cash,s.cash);assert.equal(next.serial,s.serial);
+  assert.equal(next.oripa.journal.length,history.length);
+  assert.equal(lab.inventory(next,type).batch,2);
+  assert.equal(lab.inventory(next,type).left,initial.left);
+  assert.equal(lab.restock(next,type,1),null);
+}
+let old=lab.fresh();delete old.oripa;
+old.cash=2500;old.used=1;old.serial=1;old.pending={type:'limited',id:1,ids:[old.stock[0]],shown:0};
+const oldSaved=lab.parse(JSON.stringify(old));
+assert.equal(oldSaved.cash,2500);assert.equal(oldSaved.used,1);
+assert.equal(oldSaved.pending.ids[0],old.stock[0]);
+assert.equal(oldSaved.oripa.journal.length,0);
+console.log('SETOUCHI_ORIPA_OK: independent lots, normalized exact odds, sold-out/restock, legacy order, persistent history');
