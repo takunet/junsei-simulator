@@ -38812,6 +38812,67 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       ctx.restore();
     }
 
+    // Original, dry impact samples. The brighter rail and lower, hollow
+    // mallet are built once per AudioContext, offline and without gameplay RNG.
+    let airAudioContext, airAudioSamples, airVoice, airAudioAfter = -Infinity;
+    const stopAirAudio = () => {
+      if (!airVoice) return;
+      const { source, level } = airVoice;
+      airVoice = null;
+      source.onended = null;
+      source.stop();
+      source.disconnect();
+      level.disconnect();
+    };
+    const makeAirImpact = (ctx, hard) => {
+      const rate = ctx.sampleRate, end = hard ? .058 : .036;
+      const buffer = ctx.createBuffer(1, Math.ceil(rate * end), rate);
+      const pcm = buffer.getChannelData(0);
+      let seed = 0x781346a5, previous = 0;
+      for (let i = 0; i < pcm.length; i++) {
+        const t = i / rate, phase = t * 2 * Math.PI;
+        seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+        const noise = seed / 2147483648 - 1;
+        const tick = (noise - previous * .78) * (hard ? .11 : .085) * Math.exp(-t / .0011);
+        previous = noise;
+        const body = hard
+          ? (.31 * Math.sin(phase * 510) + .16 * Math.sin(phase * 865)) * Math.exp(-t / .012)
+            + .11 * Math.sin(phase * 1660) * Math.exp(-t / .0044)
+          : (.17 * Math.sin(phase * 1590) + .11 * Math.sin(phase * 2360)) * Math.exp(-t / .0053)
+            + .065 * Math.sin(phase * 790) * Math.exp(-t / .012);
+        pcm[i] = (tick + body) * Math.min(1, t / .00043, Math.max(0, (end - t) / .006));
+      }
+      return buffer;
+    };
+    const playAirImpact = (hard, impulse) => {
+      const audio = core.sfx, ctx = audio.ctx;
+      if (closed || !ctx || window.document?.hidden || !audio.canPlay() || airVoice || impulse < 20) return;
+      const now = ctx.currentTime;
+      if (ctx !== airAudioContext) {
+        airAudioContext = ctx;
+        airAudioSamples = [];
+        airAudioAfter = -Infinity;
+      }
+      if (now < airAudioAfter) return;
+      const index = Number(hard);
+      const buffer = airAudioSamples[index] ??= makeAirImpact(ctx, hard);
+      const source = ctx.createBufferSource(), level = ctx.createGain();
+      source.buffer = buffer;
+      level.gain.value = (hard ? .24 : .185) * (.55 + .45 * clamp(impulse / 310, 0, 1));
+      source.connect(level);
+      level.connect(audio.compressor);
+      const voice = { source, level };
+      airVoice = voice;
+      source.onended = () => {
+        if (airVoice === voice) airVoice = null;
+        source.disconnect();
+        level.disconnect();
+      };
+      source.start();
+      airAudioAfter = now + .070;
+    };
+    const stopHiddenAirAudio = () => { if (window.document?.hidden) stopAirAudio(); };
+
     const stepAir = (dt) => {
       if (!ah || !ahActive || ah.over || tab !== 'air') return;
       if (ah.pause > 0) {
@@ -38819,6 +38880,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         return;
       }
       const p = ah.puck;
+      let malletImpact = 0, railImpact = 0;
       const move = (pad, target, speed) => {
         const dx = target.x - pad.x, dy = target.y - pad.y;
         const fraction = Math.min(1, speed * dt / Math.max(.01, Math.hypot(dx, dy)));
@@ -38832,16 +38894,17 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const hit = (pad, dir) => {
         const dx = p.x - pad.x, dy = p.y - pad.y;
         if (Math.hypot(dx, dy) >= 32 || p.vy * dir >= 0 || dy * dir < -4) return;
+        malletImpact = Math.max(malletImpact, Math.abs(p.vy));
         const angle = clamp(dx / 32, -.88, .88);
         const speed = clamp(Math.hypot(p.vx, p.vy) * 1.06, 215, 435);
         p.vx = speed * angle;
         p.vy = dir * speed * Math.sqrt(1 - angle * angle);
         p.y = pad.y + dir * Math.sqrt(32 ** 2 - dx ** 2);
-        core.sfx.nailClink?.();
       };
       hit(ah.me, -1);
       hit(ah.cpu, 1);
       if (p.x < 35 || p.x > 325) {
+        railImpact = Math.abs(p.vx);
         p.x = clamp(p.x, 35, 325);
         p.vx *= -1;
       }
@@ -38849,6 +38912,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         const top = p.y < 23;
         p.y = top ? 23 : 277;
         if (p.x <= 140 || p.x >= 220) {
+          playAirImpact(malletImpact >= 20, Math.max(malletImpact, Math.abs(p.vy), railImpact));
           p.vy *= -1;
           return;
         }
@@ -38863,6 +38927,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           p.vy = top ? -165 : 165;
         }
         render();
+      }
+      if (malletImpact >= 20 || railImpact >= 20) {
+        playAirImpact(malletImpact >= 20, malletImpact >= 20 ? malletImpact : railImpact);
       }
       if (ah.my >= 5 || ah.cpuScore >= 5) {
         ah.over = true; ahActive = false;
@@ -39524,6 +39591,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (guide) guide.open = false;
         stopDrops();
         messages[tab] = msg;
+        if (tab === 'air') stopAirAudio();
         tab = b.dataset.tab;
         msg = messages[tab];
         mountControls();
@@ -39644,6 +39712,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       stopDrops();
       const guide = document.querySelector('.soft-guide[data-guide="center"]');
       if (guide) guide.open = false;
+      if (tab === 'air') stopAirAudio();
       tab = trialTab;
       setTrialSurface(true, crane);
       bodyEl.scrollTop = 0;
@@ -39983,6 +40052,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     };
     window.addEventListener('keydown', keyHandler);
     window.addEventListener('blur', stopHold);
+    window.document?.addEventListener('visibilitychange', stopHiddenAirAudio);
 
     rpg.openSubView('🕹️ ドパミンゲームセンター', (body, refreshMeta) => {
       bodyEl = body; refreshFn = refreshMeta;
@@ -40008,6 +40078,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         else if (tab === 'crane') stepCrane(dt);
         else if (tab === 'peak') stepPeak(Math.min(elapsed, .15));
         else if (tab === 'air') {
+          if (airVoice && !core.sfx.canPlay()) stopAirAudio();
           stepAir(dt / 2);
           stepAir(dt / 2);
         }
@@ -40033,6 +40104,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       finishTrial(false);
       window.removeEventListener('keydown', keyHandler);
       window.removeEventListener('blur', stopHold);
+      window.document?.removeEventListener('visibilitychange', stopHiddenAirAudio);
+      stopAirAudio();
       stopDrops();
       rhPlaying = false;
       core.persist(true);
