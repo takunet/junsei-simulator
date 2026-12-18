@@ -36814,6 +36814,18 @@ fieldset[hidden]{display:none}legend{font-size:12px;margin:0 auto 4px}
 fieldset button{font-size:12px;background:#dae4d8;border:1px solid #9cb2a5;padding:4px}
 details{margin-top:7px;font-size:13px;line-height:1.65}summary{padding:9px 1px;min-height:44px;cursor:pointer;color:#e7e6bc}
 ul{padding-inline-start:1.4em;margin:4px 0}
+@media(max-height:680px) and (max-width:480px){
+  #stall{padding-block:8px}
+  article{margin:5px 0;padding-block:5px}
+  article h1{font-size:1.15rem;margin:2px 0 3px}
+  article svg{display:none}
+  #hint{font-size:12px}
+  .safety-note{margin:0 0 3px}
+  #result{font-size:13px;min-height:2.6em;margin:2px 0}
+  footer{margin:3px 0 5px}
+  fieldset{margin:2px 0 0;gap:3px}
+  legend{margin-bottom:2px}
+}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 <section id="stall" aria-labelledby="title">
@@ -36848,8 +36860,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         const before=state?.ticket;
         action(s=>reveal(s,Array.from({length:6},(_,k)=>k===i?FULL:0)));
         if(e.detail===0&&before&&!before.paid&&state?.ticket){
-          if(state.ticket.paid)$('result').focus({preventScroll:true});
-          else (places.slice(i+1).find(x=>!x.disabled)||places.find(x=>!x.disabled))?.focus({preventScroll:true});
+          if(state.ticket.paid)$('result').focus();
+          else (places.slice(i+1).find(x=>!x.disabled)||places.find(x=>!x.disabled))?.focus();
         }
       },opts);
       $('places').append(b);return b;
@@ -36939,11 +36951,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     $('buy').addEventListener('click',e=>{
       const mayBuy=!state?.ticket||state.ticket.paid;
       action(s=>buy(s));
-      if(e.detail===0&&mayBuy&&state?.ticket&&!state.ticket.paid)places[0].focus({preventScroll:true});
+      if(e.detail===0&&mayBuy&&state?.ticket&&!state.ticket.paid)places[0].focus();
     },opts);
     $('take').addEventListener('click',e=>{
       action(s=>reveal(s,Array(6).fill(FULL)));
-      if(e.detail===0&&state?.ticket?.paid)$('result').focus({preventScroll:true});
+      if(e.detail===0&&state?.ticket?.paid)$('result').focus();
     },opts);
     $('fold').hidden=typeof onBack!=='function';
     if(onBack)$('fold').addEventListener('click',onBack,opts);
