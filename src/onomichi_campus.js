@@ -928,11 +928,13 @@
     return cleanup;
   }
 
-  function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false}={}) {
+  function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false,calendarReturnDay=null}={}) {
     if(core?.mode!=='free'||!hub?.openSubView)return false;
     let alive=true,busy=false,stopCommute=null,stopLecture=null,stopLibrary=null,stopCafeteria=null;
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
-      let notice='', listedDay=currentDay(core.getSave()), view=commuteFromTown?'commute':'overview', topic=null;
+      const today=currentDay(core.getSave());
+      let notice='', listedDay=Number.isSafeInteger(calendarReturnDay)?Math.max(today,Math.min(today+6,calendarReturnDay)):today,
+        view=commuteFromTown?'commute':'overview',topic=null;
       function run(action,activity='') {
         if(!alive||busy)return;
         const lecture=view==='lecture';
@@ -1114,6 +1116,12 @@
         const next=btn('campusTomorrowBtn','翌日 →',()=>shift(1));
         prev.disabled=listedDay<=c.day;next.disabled=listedDay>=c.day+6;
         scheduleCard.append(scheduleTitle,prev,next);
+        if(c.mode==='active'&&globalThis.__JUN_UI?.openCampusCalendar){
+          scheduleCard.append(btn('campusPhoneAgendaBtn','スマホで明日の予定を見る',()=>{
+            if(!alive)return;
+            globalThis.__JUN_UI.openCampusCalendar(()=>open(core,hub,{calendarReturnDay:listedDay}));
+          }));
+        }
         if(!c.office&&listedDay===c.day)scheduleCard.append(node('p','','いまは閉講中です。時間割だけ確認できます。'));
         scheduleCard.append(node('p','','時刻が合う講義に出席できます。講義はHP−'+LESSON_HP+'、1枠（約4時間）。'));
         for(const row of schedule(listedDay)){
@@ -1166,6 +1174,7 @@
         body.replaceChildren(shell);
       }
       paint();
+      if(calendarReturnDay!==null)body.querySelector('#campusPhoneAgendaBtn')?.focus();
     },()=>{stopCommute?.();stopLecture?.();stopLibrary?.();stopCafeteria?.();alive=false;});
     return true;
   }

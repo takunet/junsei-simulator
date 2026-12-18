@@ -2073,6 +2073,7 @@
         const rpg = ensureRpgState(s);
         const slot = TIME_SLOTS[rpg.timeSlot];
         const life=shoreLife(rpg);
+        const canPlanCampus=freeLife()&&window.__JUN_UI?.openCampusCalendar&&window.__JUN_CAMPUS?.status(s).mode==='active';
         body.innerHTML = `
           <section class="apt-first-actions" aria-label="自宅からすぐにできること">
             ${fromPrologue ? '<p>朝食を作るなら「台所」、外出するなら「玄関から街へ」。</p>' : ''}
@@ -2085,6 +2086,7 @@
           <section class="apt-host" aria-label="坂の上のアパート"></section>
           <details class="apt-quick" open>
           <summary>クイックメニュー（料理・休養・着替え）</summary>
+          ${canPlanCampus?'<button class="mg-btn dark" id="homeCampusAgendaBtn" type="button" style="min-height:44px">スマホで明日の大学を確認</button>':''}
           <div class="om-view om-flat om-${rpg.timeSlot}"><small>ONOMICHI　／　駅裏の坂道</small>
           <strong>${property?.title || ['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
           <span>DAY ${s.day}　·　${slot.label}</span></div>
@@ -2158,6 +2160,11 @@
           window.__JUN_AVATAR?.openAvatarStudio(null, () => openHomeView(fromPrologue, previous));
         };
         body.querySelector('#homeWardrobeBtn').addEventListener('click', () => openRoomWardrobe('#homeWardrobeBtn'));
+        body.querySelector('#homeCampusAgendaBtn')?.addEventListener('click',()=>{
+          const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
+            scroll:body.scrollTop,focus:'#homeCampusAgendaBtn'};
+          window.__JUN_UI?.openCampusCalendar(()=>openHomeView(fromPrologue,previous),'← 自宅に戻る',true);
+        });
         body.querySelector('#launchRoyaleBtn').addEventListener('click', () => {
           closeSubView();
           if (window.__JUN_LIFE) window.__JUN_LIFE.openDopaRoyale();

@@ -175,7 +175,9 @@
     paint();
   }
 
-  function openPhone() {
+  function openPhone(options) {
+    const calendarReturn=typeof options?.returnTo==='function' ? options.returnTo : null;
+    const calendarBack=options?.backLabel || '← 大学の時間割へ';
     rpg.openSubView('順ちゃんのスマホ', body => {
       const s = core.getSave();
       const port = window.__JUN_PORT;
@@ -214,7 +216,8 @@
       app('Diary', 'log', '日記', () => byId('navDiaryBtn').click());
       function panel(trigger, title, fill) {
         const detail = el('section','om-pocket-sheet');
-        const back = button('pocketBack','← スマホに戻る',()=>{
+        const back = button('pocketBack',calendarReturn?calendarBack:'← スマホに戻る',()=>{
+          if(calendarReturn){calendarReturn();return;}
           detail.remove();main.hidden=false;byId(trigger)?.focus();
         },'om-back');
         detail.append(back,el('h2','',title));
@@ -230,7 +233,8 @@
         return card;
       };
       const launch = id => {
-        rpg.closeSubView();
+        // An explicit trip still uses the original destination action, not the contextual return.
+        rpg.closeSubView(!calendarReturn);
         setTimeout(() => byId(id)?.click(), 35);
       };
       const dayTags=day=>{
@@ -241,7 +245,34 @@
         if(core.mode!=='free' && day===60)tags.push('返済期限');
         return tags;
       };
-      app('Calendar','calendar','予定',()=>panel('phoneCalendarBtn','尾道の予定表',detail=>{
+      const openCalendar=()=>panel('phoneCalendarBtn','尾道の予定表',detail=>{
+        const campus=window.__JUN_CAMPUS;
+        const enrollment=core.mode==='free' ? campus?.status(s) : null;
+        if(enrollment?.mode==='active'){
+          const tomorrow=enrollment.day+1;
+          const dateLabel=annual?.date(tomorrow)?.label || 'DAY '+tomorrow;
+          const lessons=campus.schedule(tomorrow).filter(row=>row.courseId);
+          const agenda=fact(detail,'明日の大学 ｜ '+dateLabel,'');
+          agenda.id='phoneCampusTomorrow';
+          agenda.dataset.campusDay=String(tomorrow);
+          const description=agenda.querySelector('p');
+          if(lessons.length){
+            description.textContent='時限と教室を確認できます。';
+            const list=el('ul','');
+            for(const row of lessons){
+              const period=row.slot+1+'限 '+row.time;
+              const item=el('li','');item.dataset.course=row.courseId;
+              item.append(el('strong','',period+'　'),el('span','',row.title+' ｜ '+row.room));
+              list.append(item);
+            }
+            agenda.append(list);
+          }else description.textContent='明日は時間割に載っている講義がありません。';
+          if(!calendarReturn||options?.allowRoute){
+            const directions=button('phoneCampusRouteBtn','移動メニューへ',()=>launch('navWarpBtn'),'om-back');
+            directions.style.minHeight='44px';
+            agenda.append(directions);
+          }
+        }
         if(annual) annualMonth(detail,annual,s.day,dayTags);
         const rows=[];
         for(let offset=0;offset<8;offset++){
@@ -261,7 +292,8 @@
             event.description+' 見ごろ '+event.slots.map(i=>rpg.TIME_SLOTS[i].label.split(' ').pop()).join('・'));
           card.append(button('phoneCalendarVisitBtn',event.locId==='locQuay'?'尾道駅前・海岸通りへ':'自宅の窓辺へ',()=>launch(event.locId),'om-back'));
         }
-      }));
+      });
+      app('Calendar','calendar','予定',openCalendar);
       app('Weather','weather','天気',()=>panel('phoneWeatherBtn','尾道の天気予報',detail=>{
         if(annual) {
           detail.append(el('p','','ゲーム内の日別予報です。同じ日の天気は時刻や再開で変わりません。'));
@@ -363,7 +395,8 @@
       notices.append(el('h3', '', 'ひとこと'), el('p', '', byId('nextActionHint').textContent.replace(/^💡\s*/, '')));
       main.append(clock, apps, notices);
       body.append(main);
-    });
+      if(calendarReturn)openCalendar();
+    },null,calendarReturn?{returnTo:calendarReturn,backLabel:calendarBack}:null);
   }
 
   function showDiary(body, gallery) {
@@ -518,6 +551,7 @@
     drawer.querySelector('.drawer').setAttribute('aria-labelledby', 'drawerTitle');
     drawer.querySelectorAll('.dtab').forEach(b => { b.textContent = tabNames[b.dataset.tab]; });
   }
-  window.__JUN_UI = { focusOpening, showDiary, syncSound, syncDrawer, drawerOpen, drawerClosed };
+  window.__JUN_UI = { focusOpening, showDiary, syncSound, syncDrawer, drawerOpen, drawerClosed,
+    openCampusCalendar:(returnTo,backLabel,allowRoute=false)=>openPhone({returnTo,backLabel,allowRoute}) };
   setupNavigation();
 })();
