@@ -1,0 +1,39 @@
+name: Reproduce the save guard reset-safe candidate
+on:
+  push:
+    branches: ['codex/save-guard-stage-e3afdabe-c9ca0b39']
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Generate and verify the exact game bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "e3afdabe09550982a118cb91f895e94611d52d0a"
+          git apply --check .save-guard-c9ca0b39.patch
+          git apply .save-guard-c9ca0b39.patch
+          git diff --check
+          test "$(git hash-object src/build.js)" = "3cc2f3f29951dd339b2283775953ed93647e55b7"
+          test "$(git hash-object src/pachinko_base.html)" = "f96e6af862b0f6e1f1d4cbcabaf1f703e1498939"
+          test "$(git hash-object scripts/browser-smoke.cjs)" = "94976e8f0ec14662ad94e5c9e30c7d0e87d6cfb9"
+          test "$(git hash-object scripts/save-cross-tab.cjs)" = "01dd80325b49bf8f0baf56abd265d64c48b8f0b9"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "c9ca0b39c112e058b84c7eaf3c102710bc44490d"
+          echo 'bbafa8cd6e0b9d085ee3cc4ac7e29244b1ae8bf928ef9572b82eb673dd6d2cf1  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/pachinko_base.html src/build.js scripts/browser-smoke.cjs scripts/save-cross-tab.cjs index.html junsei-simulator.html
+          git commit -m 'build(save): stage reset-safe candidate twins'
+          git push origin HEAD:refs/heads/codex/save-guard-stage-e3afdabe-c9ca0b39
