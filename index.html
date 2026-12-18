@@ -38846,7 +38846,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     };
     const playAirImpact = (hard, impulse) => {
       const audio = core.sfx, ctx = audio.ctx;
-      if (closed || document.hidden || !audio.canPlay() || airVoice || impulse < 20) return;
+      if (closed || !ctx || window.document?.hidden || !audio.canPlay() || airVoice || impulse < 20) return;
       const now = ctx.currentTime;
       if (ctx !== airAudioContext) {
         airAudioContext = ctx;
@@ -38871,7 +38871,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       source.start();
       airAudioAfter = now + .070;
     };
-    const stopHiddenAirAudio = () => { if (document.hidden) stopAirAudio(); };
+    const stopHiddenAirAudio = () => { if (window.document?.hidden) stopAirAudio(); };
 
     const stepAir = (dt) => {
       if (!ah || !ahActive || ah.over || tab !== 'air') return;
@@ -40052,7 +40052,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     };
     window.addEventListener('keydown', keyHandler);
     window.addEventListener('blur', stopHold);
-    document.addEventListener('visibilitychange', stopHiddenAirAudio);
+    window.document?.addEventListener('visibilitychange', stopHiddenAirAudio);
 
     rpg.openSubView('🕹️ ドパミンゲームセンター', (body, refreshMeta) => {
       bodyEl = body; refreshFn = refreshMeta;
@@ -40104,7 +40104,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       finishTrial(false);
       window.removeEventListener('keydown', keyHandler);
       window.removeEventListener('blur', stopHold);
-      document.removeEventListener('visibilitychange', stopHiddenAirAudio);
+      window.document?.removeEventListener('visibilitychange', stopHiddenAirAudio);
       stopAirAudio();
       stopDrops();
       rhPlaying = false;
