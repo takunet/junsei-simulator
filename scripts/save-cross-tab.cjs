@@ -16,7 +16,7 @@ async function verifySaveCrossTab(browser,width=390,height=844){
   }
   const snap=p=>p.evaluate(key=>{
     const s=window.__JUN_CORE.getSave(),json=JSON.parse(localStorage.getItem(key));
-    const digest=o=>({cash:o.walletYen,bottle:o.rpg.islandLemonSoda===true,
+    const digest=o=>({cash:o.walletYen,bottle:o.rpg?.islandLemonSoda===true,
       ledger:(o.cashLedger??[]).filter(x=>x.delta===-180).length,stamp:o.lastSavedAt});
     return {live:digest(s),shared:digest(json),warning:document.getElementById('saveToast').textContent};
   },key);
