@@ -1,0 +1,37 @@
+name: Stage verified boat trim artifacts
+on:
+  push:
+    branches: [stage/boat-coast-f4a0dacf]
+    paths: [boat-coast-stage.patch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and verify the fixed boat-only patch
+        run: |
+          set -eux
+          test "$(git rev-parse HEAD^^)" = "f4a0dacf905de57b523859399ed5cdc1a2dd976f"
+          echo '2ad4a1bb6ee9d38a103ed7b93cec495482da5bfa9f540e4bba5cb5905ea324f5  boat-coast-stage.patch' | sha256sum -c -
+          git apply --check boat-coast-stage.patch
+          git apply boat-coast-stage.patch
+          test "$(git hash-object src/engine_3d.js)" = "33374738177a9089afc8834c6bda29e995e63975"
+          node src/build.js
+          node scripts/checker.cjs
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          echo '575ee99f192ad67a4ec7961ef3a74aba82326f5e155d9a7721de86e9ec70e290  index.html' | sha256sum -c -
+          git diff --exit-code -- docs/setouchi-legends
+          git hash-object index.html
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -- src/engine_3d.js index.html junsei-simulator.html
+          git commit -m 'Generate exact verified boat renderer artifacts'
+          git push origin HEAD:stage/boat-coast-f4a0dacf
