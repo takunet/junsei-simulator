@@ -1,0 +1,37 @@
+name: SCRATCH02 compact scratch isolated generation
+on:
+  push:
+    branches: ['codex/scratch02-stage-2b34e2e-ad86da3c']
+permissions:
+  contents: write
+jobs:
+  build:
+    if: github.event.head_commit.message == 'chore(stage): enable scratch compact generation'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "2b34e2e4caea95706d808d90fef1318c881478ea"
+          git apply --check .scratch02-ad86da3c.patch
+          git apply .scratch02-ad86da3c.patch
+          git diff --check
+          test "$(git hash-object docs/scratch-lab/index.html)" = "9d3bed16c441290af281ba8a31bb1402eb4ce89c"
+          test "$(git hash-object scripts/scratch-lab.cjs)" = "535a0c12ab0744d56ce44388dd55cc0c1f05dcd4"
+          node src/build.js
+          node scripts/verify.js
+          node scripts/scratch-lab.cjs --node-only
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "ad86da3c88b5cee0b2166f5b2f8e62e060f804d3"
+          echo 'b7de12ac8498045bcc28ebee25c8d8e937eb1aa7a530a8e5306fecbc12d05dce  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add docs/scratch-lab/index.html scripts/scratch-lab.cjs index.html junsei-simulator.html
+          git commit -m 'build(scratch): stage verified compact scratch twins'
+          git push origin HEAD:refs/heads/codex/scratch02-stage-2b34e2e-ad86da3c
