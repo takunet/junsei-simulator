@@ -1,0 +1,37 @@
+name: OUTLOOK isolated read-only living outlook generation
+on:
+  push:
+    branches: ['codex/outlook-stage-acb22e8-543a7746']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "acb22e8e857d756334e8ad11f9457b09b49cc778"
+          git apply --check .outlook-stage-acb22e8.patch
+          git apply .outlook-stage-acb22e8.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_ui.js)" = "71567e80997a8976bc519ce6996d1691991e3eb2"
+          test "$(git hash-object src/onomichi_ledger.js)" = "0f9c8d3d1ed9de3a7bc87895c2bea0ffc4c68f63"
+          test "$(git hash-object scripts/onomichi-living-outlook.cjs)" = "1cc2fb039537a34f0e67550d4c6e945025dfd39b"
+          node src/build.js
+          node scripts/verify.js
+          node scripts/onomichi-living-outlook.cjs --node-only
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "29e8da2cebb5151e3b97fe43eda9474b63a89768"
+          echo '543a774635312327dfe2dd7f40e732842db84182f98504c9786482b0d44de4cc  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_ui.js src/onomichi_ledger.js scripts/onomichi-living-outlook.cjs index.html junsei-simulator.html
+          git commit -m "build(outlook): stage verified byte-identical output"
+          git push origin HEAD:refs/heads/codex/outlook-stage-acb22e8-543a7746
