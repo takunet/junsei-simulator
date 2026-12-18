@@ -22304,6 +22304,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       !document.querySelector('#titleScreen:not(.hidden),#rpgShell.hidden,#rpgSubView.open,#rpgEventModal.open,#hamburgerBackdrop.open,#travelOverlay.show');
     const fixed=(x,z,yaw)=>supported(x,z,yaw,buildings);
     const inReach=(q,x,z,range=1.78)=>length(q.x-x,q.z-z)<range;
+    const campusApproach=racks.find(r=>r.id==='south');
+    const atCampusApproach=()=>mounted&&inReach(campusApproach,p.x,p.z,2.1);
     const nearest=()=>racks.reduce((a,b)=>length(a.x-p.x,a.z-p.z)<length(b.x-p.x,b.z-p.z)?a:b);
     const lockWalker=()=>{
       state.junX=p.x;state.junZ=p.z;state.heading=p.yaw;
@@ -22384,11 +22386,18 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         if(!mounted || e.detail || press!==null)return;
         manualBrake=!manualBrake;lever.setAttribute('aria-pressed',String(manualBrake));
       });
+      const campus=document.createElement('button');
+      campus.type='button';campus.id='junBikeCampus';campus.hidden=true;
+      campus.textContent='大学の坂へ';
+      campus.addEventListener('click',()=>{
+        if(!visible()||!atCampusApproach()||p.speed>.39||loan)return;
+        if(window.__JUN_CAMPUS?.open(root(),window.__JUN_RPG,{commuteFromTown:true}))stopAt(campusApproach);
+      });
       const number=document.createElement('span');
       number.className='jun-bike-speed';number.hidden=true;
       const help=document.createElement('p');help.setAttribute('role','status');
-      host.append(badge,btn,lever,number,help);canvas.parentElement.append(host);
-      ui={host,btn,lever,number,help};
+      host.append(badge,btn,lever,campus,number,help);canvas.parentElement.append(host);
+      ui={host,btn,lever,campus,number,help};
       window.addEventListener('keydown',keys,{capture:true});
       window.addEventListener('keydown',keyBrake,{capture:true});
       window.addEventListener('keyup',up);
@@ -22415,12 +22424,16 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       ui.host.dataset.dock=q.id;
       ui.lever.hidden=!mounted;
       ui.number.hidden=!mounted;
+      const campusNearby=atCampusApproach();
+      if(ui.campus.hidden===campusNearby)ui.campus.hidden=!campusNearby;
+      const campusCanEnter=campusNearby&&p.speed<=.39;
+      if(ui.campus.disabled===campusCanEnter)ui.campus.disabled=!campusCanEnter;
       ui.lever.setAttribute('aria-pressed',String(brake||manualBrake));
       const speed=p.speed<.05?'停車中':Math.max(1,Math.round(p.speed*2.2))+' km/h';
       if(mounted&&lastSpeed!==speed){ui.number.textContent=speed;lastSpeed=speed;}
       const message=mounted?
-        (edge || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
-          '道なりに進む。停めるときは駐輪場へ。'))
+        ((campusNearby&&p.speed>.39?'大学方面の分岐。ブレーキで停車できます。':edge) || (close ? q.name+'の駐輪場'+(can?'に停められます。':'。ブレーキで停車。'):
+          '道なりに進む。大学へは坂の入口で停車。'))
         : (close ? q.name+'の貸出自転車。無料・時間消費なし。海岸通りで渡船に載せられます。' : q.name+'の駐輪場に自転車があります。');
       if(lastStatus!==message){ui.help.textContent=message;lastStatus=message;}
     }
@@ -37282,6 +37295,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     wire:'#1d2225', carpet:'#635c56', carpetLow:'#423e3a', back:'#555350', ashen:'#403e3c',
     pad:'#323d42', rose:'#bc806f', cream:'#f0ded0', lens:'#695434', line:'#e9d5ae',
     pupil:'#252120', mouth:'#433a37', honey:'#d3a067',
+    rail:'#4f6169', chrome:'#dae6e6', axle:'#798b96', enamel:'#245e66', copper:'#c88752',
+    chute:'#222a2e',
   }).map(([k,c])=>[k,parse(c)])));
   const EYE = [2.50,1.90,3.65], TARGET = [0,.51,.01];
   const FWD = unit(difference(TARGET,EYE)), RIGHT = unit(cross(FWD,[0,1,0])), UP = cross(RIGHT,FWD);
@@ -37376,7 +37391,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     g.box((v+xx)/2,-.023,0,xx-v,.046,2*zz,M.carpet);
     g.box((u+v)/2,-.023,(b-zz)/2,v-u,.046,b+zz,M.carpet);
     g.box((u+v)/2,-.023,(a+zz)/2,v-u,.046,zz-a,M.carpet);
-    g.box((u+v)/2,-.031,(b+a)/2,v-u,.009,a-b,M.wire);
+    // A recessed well, not a surface-colored square. Its bright front/side lips
+    // expose the actual aperture boundaries; the base and door mask the lower end.
+    g.box((u+v)/2,-.095,(b+a)/2,v-u,.010,a-b,M.wire);
+    g.box((u+v)/2,-.048,b+.008,v-u,.096,.014,M.chute);
+    g.box(u+.008,-.048,(b+a)/2,.014,.096,a-b,M.chute);
+    g.box(v-.008,-.048,(b+a)/2,.014,.096,a-b,M.rail);
     for (const x of [u,v]) g.box(x,-.005,(a+b)/2,.013,.015,a-b+.018,M.machined);
     for (const z of [b,a]) g.box((u+v)/2,-.005,z,v-u+.019,.015,.013,M.machined);
     g.setLayer(-4);
@@ -37399,7 +37419,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       g.setLayer(x>0?3:-4);
       for (const y of [1.365, -.064]) g.box(x,y,0,.052,.067,2*zz+.11,M.black);
       g.setLayer(x>0?0:-4);
-      g.rod([x>0?xx-.062:-xx+.062,1.309,-zz],[x>0?xx-.062:-xx+.062,1.309,zz],.019,M.steel);
+      const railX=x>0?xx-.062:-xx+.062, railY=f.ceilingY-.066;
+      g.rod([railX,railY,-zz],[railX,railY,zz],.026,M.machined);
+      for(const z of [-zz+.03,zz-.03]) g.box(railX,railY+.026,z,.044,.081,.037,M.rail);
       g.box(x,.550,-zz+.013,.025,.70,.013,x>0?M.steel:M.brass);
     }
     g.setLayer(3);
@@ -37421,8 +37443,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     }
     g.setLayer(3);
     g.box(.48,-.190,zz+.108,.346,.052,.007,M.pad);
-    g.box(-.52,-.188,zz+.105,.310,.070,.008,M.wire);
-    g.box(-.52,-.145,zz+.108,.364,.018,.009,M.steel);
+    g.box(f.outletX,-.190,zz+.104,.418,.131,.012,M.black);
+    g.box(f.outletX,-.193,zz+.113,.348,.090,.008,M.wire);
+    g.box(f.outletX,-.247,zz+.122,.381,.013,.022,M.rail);
+    g.box(f.outletX,-.137,zz+.125,.383,.015,.022,M.machined);
+    for(const x of [f.outletX-.193,f.outletX+.193]) g.box(x,-.193,zz+.121,.018,.101,.018,M.steel);
   }
   function addPrize(g,p) {
     if(p.state==='received') return;
@@ -37462,22 +37487,55 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   }
   function addMotor(g,m,f) {
     const {x,z,headX:hx,headY:hy,headZ:hz,jaw}=m;
-    g.box(0,f.ceilingY+.011,z,2*(f.halfX-.045),.043,.054,M.steel);
-    g.box(0,f.ceilingY+.034,z,2*(f.halfX-.053),.017,.026,M.machined);
-    g.box(x,f.ceilingY+.016,z,.137,.068,.116,M.black);
-    g.box(x,f.ceilingY+.051,z,.113,.033,.078,M.steel);
-    g.rod([x,f.ceilingY-.018,z],[hx,hy+.061,hz],.009,M.wire,6);
-    g.rod([x-.002,f.ceilingY-.02,z+.006],[hx-.002,hy+.052,hz+.006],.0027,M.machined,4);
-    g.rod([hx,hy+.005,hz],[hx,hy+.065,hz],.088,M.steel,12);
-    g.rod([hx,hy-.013,hz],[hx,hy+.006,hz],.111,M.machined,12);
+    // A low-profile carriage clears the glass header without hiding its two rails.
+    const y=f.ceilingY-.092;
+    // A twin rail carries a pair of Z trucks. The winch carriage alone moves in X.
+    for(const side of [-1,1]){
+      const railX=side*(f.halfX-.061);
+      g.box(railX,y+.023,z,.081,.047,.122,M.rail);
+      g.box(railX,y+.052,z,.068,.018,.130,M.machined);
+      g.rod([railX-.040,y+.025,z+.035],[railX+.041,y+.025,z+.035],.043,M.axle,8);
+      g.rod([railX-.040,y+.025,z-.035],[railX+.041,y+.025,z-.035],.043,M.black,8);
+    }
+    for(const rz of [z-.035,z+.035]) {
+      g.box(0,y+.020,rz,2*(f.halfX-.066),.028,.030,M.rail);
+      g.box(0,y+.038,rz,2*(f.halfX-.072),.009,.021,M.chrome);
+    }
+    g.box(x,y-.013,z,.224,.066,.155,M.enamel);
+    g.box(x-.082,y-.031,z,.048,.091,.155,M.rail);
+    g.box(x+.082,y-.031,z,.048,.091,.155,M.rail);
+    const reelY=y-.054, drumR=.042, flange=.101;
+    // Payout turns the integral axle. The spoke ends move opposite on rewind.
+    const turn=Math.max(0,m.winch-.091)/drumR;
+    g.rod([x-.071,reelY,z],[x+.075,reelY,z],.081,M.axle,12);
+    g.rod([x-.069,reelY,z],[x-.052,reelY,z],flange,M.steel,12);
+    g.rod([x+.049,reelY,z],[x+.066,reelY,z],flange,M.machined,12);
+    for(let i=0;i<3;i++){
+      const a=turn+i*PI2/3;
+      g.rod([x+.068,reelY+Math.cos(a)*.013,z+Math.sin(a)*.013],
+            [x+.069,reelY+Math.cos(a)*.040,z+Math.sin(a)*.040],.009,M.rail,5);
+    }
+    g.rod([x-.079,reelY,z],[x+.086,reelY,z],.020,M.copper,7);
+    // Twisted metal catch light ends at the same suspended swivel as the dark wire.
+    g.rod([x,reelY,z+drumR],[hx,hy+.067,hz],.010,M.wire,6);
+    g.rod([x+.004,reelY,z+drumR],[hx+.003,hy+.068,hz],.0032,M.chrome,4);
+    g.rod([hx,hy+.054,hz],[hx,hy+.081,hz],.032,M.copper,8);
+    g.rod([hx,hy+.010,hz],[hx,hy+.058,hz],.093,M.steel,12);
+    g.rod([hx,hy+.010,hz],[hx,hy+.024,hz],.101,M.chrome,12);
+    g.rod([hx,hy-.015,hz],[hx,hy+.010,hz],.116,M.rail,12);
+    g.rod([hx,hy-.021,hz],[hx,hy-.012,hz],.103,M.machined,12);
     const spread=(jaw-.139)/(.52-.139);
     for(let n=0;n<3;n++) {
-      const a=n*PI2/3+.2;
-      const p=(r,y)=>[hx+Math.cos(a)*r,hy+y,hz+Math.sin(a)*r];
-      const root=p(.037,-.013), bend=p(.081+.073*spread,-.064), knee=p(.082+.097*spread,-.111), tip=p(.053+.113*spread,-.139);
-      g.rod(root,bend,.020,M.machined);g.rod(bend,knee,.019,M.steel);g.rod(knee,tip,.017,M.machined);
-      g.blob(bend,[.013,.013,.013],M.brass,0,true);
-      g.blob(tip,[.016,.012,.013],M.pad,0,true);
+      const a=n*PI2/3+.2, c=Math.cos(a), t=Math.sin(a);
+      const p=(r,y,offset=0)=>[hx+c*r-t*offset,hy+y,hz+t*r+c*offset];
+      const root=p(.037,-.013), bend=p(.081+.073*spread,-.064),
+        knee=p(.082+.097*spread,-.111), tip=p(.053+.113*spread,-.139);
+      // A narrower drive link sits inside the actual articulated chromed fingers.
+      g.rod(p(.027,.004),p(.065+.065*spread,-.073),.010,M.rail,5);
+      g.rod(root,bend,.027,M.chrome,7);
+      g.rod(bend,knee,.025,M.steel,7);g.rod(knee,tip,.021,M.chrome,7);
+      g.rod(p(.081+.073*spread,-.064,-.017),p(.081+.073*spread,-.064,.017),.022,M.copper,7);
+      g.rod(p(.053+.113*spread,-.139,-.011),p(.053+.113*spread,-.139,.011),.018,M.pad,6);
     }
   }
   function drawRows(ctx,rows) {
@@ -39462,6 +39520,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       [289, 103, 142, 181],
       [327, 46, 101, 142, 183, 238]
     ].flatMap(([y,...xs],row) => xs.map((x,i) => ({ x, y, r:4.5, color:(i+row)%4 }))),
+    wings: [{ x:111, y:192, side:1 }, { x:173, y:192, side:-1 }],
+    returnRail: [[31,360],[36,374],[61,382],[91,382]],
     wells: [
       { x:74, y:157, prize:2, ink:'#007473' }, { x:210, y:157, prize:2, ink:'#007473' },
       { x:142, y:220, prize:3, ink:'#b53a27' },
@@ -39474,10 +39534,54 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const s = {
       mode, phase:mode === 'preview' ? 'preview' : 'live', ticks:0, reason:'',
       left:30, bank:0, shots:0, hits:0, won:0, missed:0, unresolved:0,
-      balls:[], drops:[], feed:0, held:false, power:0, rod:0,
+      balls:[], drops:[], wings:d.wings.map(w=>({...w})), returns:[], pending:0, feed:0, held:false, power:0, rod:0,
       tip:Math.PI/2 + .17, slider:{ x:142, y:171, r:5.6, vx:0 }, pulse:[], last:'', lastAt:0
     };
-    let remainder = 0, deadline = 0, drawnAt = 0, impulseAt = -100;
+    let remainder = 0, deadline = 0, drawnAt = 0, impulseAt = -100, nextReturn = 0;
+    const moveWings = angle => {
+      const a = .42 + .36 * Math.sin(angle);
+      const sin = Math.sin(a), cos = Math.cos(a);
+      const tipV = .36 * 3.45 * 14 * Math.cos(angle);
+      for (const w of s.wings) {
+        w.x1=w.x+w.side*14*sin; w.y1=w.y+14*cos;
+        w.vx=w.side*cos*tipV; w.vy=-sin*tipV;
+      }
+    };
+    moveWings(0);
+    const activeBalls = () => s.balls.length || s.returns.length;
+    const queueReturn = n => {
+      // An earned ball is available to shoot/deposit only at the tray exit.
+      nextReturn = Math.max(nextReturn, s.ticks+1);
+      s.pending += n;
+      for (let i=0; i<n; i++) {
+        s.returns.push({at:nextReturn, dist:0, speed:48, x:d.returnRail[0][0], y:d.returnRail[0][1]});
+        nextReturn += 72;
+      }
+    };
+    const rail = d.returnRail.slice(1).map(([x,y],i) => {
+      const [sx,sy]=d.returnRail[i];
+      return {sx,sy,dx:x-sx,dy:y-sy,length:Math.hypot(x-sx,y-sy)};
+    });
+    const railLength = rail.reduce((len,r)=>len+r.length,0);
+    // Gravity and drag along the return track, separate from the pin board.
+    const stepReturns = () => {
+      for (const b of s.returns) {
+        if (b.at > s.ticks) break;
+        let remaining=b.dist, seg=0;
+        while (seg<rail.length && remaining>=rail[seg].length) remaining-=rail[seg++].length;
+        if (seg===rail.length) continue;
+        const r=rail[seg];
+        b.speed+=(34 + 280*r.dy/r.length - .9*b.speed)*dt;
+        b.dist+=b.speed*dt;
+        b.x=r.sx+r.dx*remaining/r.length;
+        b.y=r.sy+r.dy*remaining/r.length;
+      }
+      while (s.returns.length && s.returns[0].dist>=railLength) {
+        s.returns.shift();
+        s.pending--; s.left++;
+        cue('return');
+      }
+    };
     const say = line => { s.last = line; s.lastAt = s.ticks; };
     const inLane = () => s.balls.some(b => b.track !== undefined);
     s.ready = () => s.phase === 'live' && s.left > 0 && s.feed === 1 && !inLane();
@@ -39524,7 +39628,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (s.phase !== 'live') return;
       s.cancel();
       s.reason = reason;
-      s.phase = s.balls.length ? 'draining' : 'over';
+      s.phase = activeBalls() ? 'draining' : 'over';
       deadline = s.ticks + hz*15;
     };
     const strike = (b, x, y, r, vx = 0, vy = 0, other = null) => {
@@ -39590,6 +39694,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       s.tip = Math.PI/2 + .17 + .16*Math.sin(angle*.83);
       s.slider.x = 142 + Math.sin(angle)*23;
       s.slider.vx = Math.cos(angle)*23*3.45;
+      moveWings(angle);
+      if (s.pending) stepReturns();
       while (s.drops.length && s.ticks - s.drops[0].at > 72) s.drops.shift();
       for (const b of s.balls) {
         if (b.track !== undefined) { launchTrack(b); continue; }
@@ -39602,6 +39708,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (b.y < 19) { b.y = 19; b.vy = Math.abs(b.vy)*.4; }
         for (const p of d.pins) strike(b, p.x, p.y, p.r);
         strike(b, s.slider.x, s.slider.y, s.slider.r, s.slider.vx);
+        for (const w of s.wings) {
+          const dx=w.x1-w.x, dy=w.y1-w.y;
+          const u=clamp(((b.x-w.x)*dx+(b.y-w.y)*dy)/196,0,1);
+          strike(b,w.x+u*dx,w.y+u*dy,3.5,u*w.vx,u*w.vy);
+        }
       }
       for (let i=0; i<s.balls.length; i++) {
         const b = s.balls[i];
@@ -39624,8 +39735,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (k >= 0) {
           const n = d.wells[k].prize;
           s.pulse[k] = s.ticks;
-          s.hits++; s.won += n; s.left += n;
-          say('入賞！ ＋' + n + '球');
+          s.hits++; s.won += n; queueReturn(n);
+          say('入賞！ ' + n + '球を払い出し中');
           cue('bell', n);
         } else {
           s.missed++;
@@ -39633,11 +39744,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           cue('drain');
         }
       }
-      if (s.phase === 'live' && !s.left && !s.balls.length) s.finish('持ち球終了');
-      if (s.phase === 'draining' && (!s.balls.length || s.ticks >= deadline)) {
+      if (s.phase === 'live' && !s.left && !activeBalls()) s.finish('持ち球終了');
+      if (s.phase === 'draining' && s.ticks >= deadline && s.balls.length) {
         s.unresolved = s.balls.length;
-        s.phase = 'over';
+        s.balls.length = 0;
       }
+      if (s.phase === 'draining' && !activeBalls()) s.phase = 'over';
     };
     s.advance = elapsed => {
       if (elapsed <= 0 || !Number.isFinite(elapsed)) return;
@@ -39784,6 +39896,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     rect(10,364,264,38,grad(0,342,0,377,'#443127','#0a1c1c','#292620','#7c4b28'));
     rect(12,367,260,32,'#0c332e');
     const tray=[[61,382],[245,382],[263,374],[272,358],[280,343],[297,334]];
+    path(d.returnRail,'#b98a52',17); path(d.returnRail,'#231613',14);
     path(tray,'#b98a52',24); path(tray,'#392619',22); path(tray,'#171516',18);
     for (let i=0;i<3;i++) path([[23+i*8,379],[28+i*8,383],[23+i*8,387]],'#f5c97f',2);
     path([[119,171],[165,171]],'#825327',7); path([[119,171],[165,171]],'#3a251e',4);
@@ -39814,6 +39927,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       path(tongue,'#593618',7); path(tongue,'#f0c174',4);
       post({x:end+9,y:14,r:3},'#bd3421');
       post(s.slider,'#c33127');
+      for (const w of s.wings) {
+        path([[w.x,w.y,4],[w.x1,w.y1,4]],'#643b20',8);
+        path([[w.x,w.y,7],[w.x1,w.y1,7]],'#ffcb57',6);
+        path([[w.x,w.y,10],[w.x1,w.y1,10]],'#fff3a2',2);
+        post({x:w.x,y:w.y,r:3.5},'#a83b25');
+      }
       const start=346+s.rod*22;
       path([[d.lane,start],[d.lane,397]],'#211916',9);
       for(let i=0;i<9;i++){
@@ -39826,6 +39945,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       post({x:d.lane,y:399,r:10},'#ab251c');
       const stored = Math.min(10, s.left - (s.feed>0 ? 1 : 0));
       for(let i=0;i<stored;i++) globe(243-19*i,382,i*.8);
+      for (const b of s.returns) if (b.at<=s.ticks) globe(b.x,b.y,b.dist/d.radius,.77);
       if (s.feed>0 && s.left) {
         const u=s.feed*3, t=Math.min(1,u), v=clamp(u-1,0,1), w=Math.max(0,u-2);
         globe(253+t*14+v*12+w*18,378-t*10-v*24-w*10,u*3);
@@ -39975,6 +40095,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       else if (name === 'launch') sfx.tone?.(145+v*.1,.065,'triangle',.09,85);
       else if (name === 'tick') sfx.tone?.(1240+v,.032,'sine',.037,1120);
       else if (name === 'drain') sfx.tone?.(122,.07,'triangle',.05,60);
+      else if (name === 'return') sfx.tone?.(1030,.054,'triangle',.043,505);
       else if (name === 'deposit') sfx.tone?.(460,.12,'sine',.05,820);
     };
     let s=createBellSession('preview'), last=performance.now(), owner=null, disposed=false;
@@ -40007,8 +40128,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (shoot.getAttribute('aria-disabled')!==String(!ready)) shoot.setAttribute('aria-disabled',String(!ready));
       if (shoot.getAttribute('aria-pressed')!==String(s.held)) shoot.setAttribute('aria-pressed',String(s.held));
       text(shoot,ending?'集計中':s.held?'離す':ready?'発射':s.left?'装填中':'待機中');
-      text(status,ending?'最後の球を集計中…':s.held?(typeof owner==='number'?'離して発射・外すと取消':'離して発射・Escで取消'):s.last && s.ticks-s.lastAt<260?s.last:
-        ready?'長押しして離す（Space）':s.left?'発射口へ球を送っています':'盤上の球を待っています');
+      text(status,ending?(s.pending?'最後の球を払い出し中…':'最後の球を集計中…'):s.held?(typeof owner==='number'?'離して発射・外すと取消':'離して発射・Escで取消'):s.last && s.ticks-s.lastAt<260?s.last:
+        ready?'長押しして離す（Space）':s.left?'発射口へ球を送っています':s.pending?'球を払い出し中':'盤上の球を待っています');
       finish.disabled=ending;
       if (!timed) {
         deposit.disabled=ending || s.held || s.left<2;
@@ -40024,7 +40145,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       panel.hidden=actions.hidden=false;
       deposit.hidden=mode==='timed';
       text($('Stat'),mode==='timed'?'入賞':'預け');
-      text(note,mode==='timed'?'無料台 ｜ 60秒後、盤上の球を最長15秒集計':'無料台 ｜ 預け球はこの回だけ。1球残して預けます');
+      text(note,mode==='timed'?'無料台 ｜ 盤上の球を最長15秒集計し、払い出し後に終了':'無料台 ｜ 預け球はこの回だけ。1球残して預けます');
       update();
       paint(s,quiet());
       shoot.focus({preventScroll:true});
@@ -44800,11 +44921,237 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   }
   const dayText=day=>window.__JUN_LIFE_CALENDAR?.date(day,'free')?.label || ('DAY '+day+'（'+WEEK[weekDay(day)]+'）');
 
-  function open(core=window.__JUN_CORE,hub=window.__JUN_RPG) {
+  // Original, compressed 3D perspective scene inspired by the public campus
+  // map, not a scan, an official map, or a claim about actual bike gradients.
+  // Existing campus timetable/attendance and save keep their own authority.
+  const RIDE_LENGTH=82, climbClamp=(n,a,b)=>Math.max(a,Math.min(b,n));
+  const routeHeight=s=>s*.061+1.07*Math.sin(s*.0625);
+  const routeX=s=>3.25*Math.sin(s*.09)+1.08*Math.sin(s*.17);
+  const routeGrade=s=>(routeHeight(s+.5)-routeHeight(s-.5));
+  function stepClimb(ride,dt,pedal,brake){
+    const h=climbClamp(dt,0,.05);
+    const force=brake ? -9 : (pedal?3.9:0)-.43-routeGrade(ride.s)*15-.61*ride.speed;
+    ride.speed=climbClamp(ride.speed+h*force,0,5.5);
+    ride.s=Math.min(RIDE_LENGTH,ride.s+ride.speed*h);
+    if(ride.s===RIDE_LENGTH)ride.speed=0;
+  }
+  function drawCommute(canvas,phase,ride,t){
+    const c=canvas.getContext('2d');if(!c)return;
+    const w=canvas.width,h=canvas.height, m=w/2;
+    const poly=(fill,...pts)=>{c.fillStyle=fill;c.beginPath();pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();};
+    const box=(fill,x,y,a,b)=>{c.fillStyle=fill;c.fillRect(x,y,a,b);};
+    const caption=(value,x,y,font,fill)=>{c.fillStyle=fill;c.font=font;c.textAlign='center';c.fillText(value,x,y);};
+    const background=c.createLinearGradient(0,0,0,h);
+    background.addColorStop(0,'#8cc0cb');background.addColorStop(.58,'#e2e5c5');background.addColorStop(1,'#a3a373');
+    box(background,0,0,w,h);
+    if(phase==='room'){
+      const wall=c.createLinearGradient(0,0,w,h);wall.addColorStop(0,'#ede3d1');wall.addColorStop(.58,'#f8e3c6');wall.addColorStop(1,'#c5b49c');
+      poly(wall,[0,h*.1],[w,h*.1],[w,h],[0,h]);
+      const wood=c.createLinearGradient(0,h*.69,0,h);wood.addColorStop(0,'#b2a28b');wood.addColorStop(1,'#d4b791');
+      poly(wood,[0,h*.68],[w,h*.68],[w,h],[0,h]);
+      for(let i=0;i<15;i++)poly('#a49483',[w*(i-3)*.105,h],[w*(i-3)*.105+1,h],[m+(i-7)*w*.031,h*.685]);
+      poly('#fff6e5',[0,0],[w,0],[w,h*.17],[0,h*.17]);
+      poly('#dcd9ca',[0,h*.17],[w,h*.17],[w,h*.20],[0,h*.20]);
+      for(const x of [.15,.68]){
+        poly('#d3cac0',[w*x,h*.065],[w*(x+.21),h*.065],[w*(x+.24),h*.037],[w*(x-.015),h*.037]);
+        poly('#fff9dd',[w*x,h*.07],[w*(x+.21),h*.07],[w*(x+.24),h*.046],[w*(x-.015),h*.046]);
+      }
+      poly('#8eadad',[0,h*.24],[w*.19,h*.31],[w*.19,h*.57],[0,h*.62]);
+      poly('#d3e7df',[0,h*.24],[w*.19,h*.31],[w*.19,h*.38],[0,h*.33]);
+      poly('#759575',[0,h*.50],[w*.057,h*.42],[w*.19,h*.52],[w*.19,h*.57],[0,h*.62]);
+      poly('rgba(255,239,192,.24)',[0,h*.61],[w*.17,h*.55],[w*.68,h*.91],[w*.42,h]);
+      for(let i=1;i<4;i++)poly('#dad6c3',[w*.047*i,h*(.24+.018*i)],[w*.047*i+4,h*(.24+.018*i)],[w*.047*i+4,h*(.62-.013*i)],[w*.047*i,h*(.62-.013*i)]);
+      const chalk=c.createLinearGradient(m,0,m,h*.65);chalk.addColorStop(0,'#376360');chalk.addColorStop(1,'#234443');
+      box('#886b52',w*.24,h*.26,w*.52,h*.23);
+      box(chalk,w*.25,h*.275,w*.50,h*.20);
+      caption('E棟  /  講義室',m,h*.368,'600 '+w*.031+'px system-ui','#ffeacd');
+      caption('時間割を確認',m,h*.429,'400 '+w*.017+'px system-ui','#d2dccc');
+      box('#d0bc98',w*.25,h*.474,w*.50,h*.013);
+      box('#f4ead4',w*.56,h*.473,w*.033,h*.003);
+      box('#d1bd8e',w*.425,h*.56,w*.15,h*.122);
+      box('#8e7058',w*.435,h*.58,w*.13,h*.09);
+      // Rows of desks: perspective, seat backs and metal supports.
+      for(const [row,y] of [[0,.69],[1,.78],[2,.90]]){
+        const desk=w*(.089+row*.028),spread=w*(.145+row*.037);
+        for(let j=-2;j<=2;j++){
+          const x=m+j*spread,Y=h*y;
+          poly('rgba(74,70,57,.20)',[x-desk*.55,Y+24],[x+desk*.58,Y+24],[x+desk*.71,Y+32],[x-desk*.35,Y+32]);
+          box('#555d57',x-desk*.38,Y+5,3,20);box('#555d57',x+desk*.36,Y+5,3,20);
+          poly('#bd9473',[x-desk*.5,Y+7],[x+desk*.5,Y+7],[x+desk*.40,Y-6],[x-desk*.4,Y-6]);
+          box('#e2c4a1',x-desk*.50,Y+6,desk,3);
+          box('#88694c',x-desk*.50,Y+9,desk,4);
+          box('#755b48',x-desk*.26,Y+14,desk*.52,10);
+          box('#aa805c',x-desk*.26,Y+13,desk*.52,3);
+        }
+      }
+      return;
+    }
+    // The grade term moves the true horizon, so distant rail and trees follow
+    // the same bends and slope as the road and follow on approaching.
+    const s=ride.s, horizon=h*.43, focal=w*.91, x0=routeX(s), y0=routeHeight(s)+1.77;
+    const heading=(routeX(s+4)-x0)/4;
+    const view=(z,x=0,up=0)=>{
+      const d=Math.max(1,z-s), k=focal/(d+1);
+      return [m+k*(routeX(z)-x0-heading*(z-s)+x),horizon-k*(routeHeight(z)+up-y0),k];
+    };
+    const sceneryShift=Math.sin(s*.025)*w*.11;
+    poly('#aac4a2',[0,h*.56],[0,h*.36],[w*.17+sceneryShift,h*.26],[w*.29+sceneryShift,h*.19],
+      [w*.45+sceneryShift,h*.34],[w*.7+sceneryShift,h*.22],[w,h*.37],[w,h]);
+    poly('#7d9876',[0,h*.54],[0,h*.42],[w*.16+sceneryShift,h*.33],[w*.36+sceneryShift,h*.47],
+      [w*.70+sceneryShift,h*.29],[w*.86+sceneryShift,h*.32],[w,h*.39],[w,h]);
+    const urban=s<26;
+    box(urban?'#8e9369':'#758764',0,h*.51,w,h*.49);
+    const sample=2.5, start=Math.floor(s/sample)*sample+sample;
+    function gate(z){
+      const [x,y,k]=view(z,0,0);
+      const scale=Math.min(k,w/13);
+      // Building, slim entrance columns and offset name plate. The opening
+      // remains visibly unobstructed rather than a wall across the road.
+      box('#d4c5aa',x-2.95*scale,y-3.73*scale,8.84*scale,3.55*scale);
+      box('#e5d9c1',x-3.03*scale,y-3.8*scale,9.02*scale,.22*scale);
+      box('#b2ac98',x-2.95*scale,y-2.26*scale,8.84*scale,.14*scale);
+      for(let row=0;row<2;row++)for(let i=0;i<6;i++){
+        const U=x+(-2.65+i*1.31)*scale,V=y-(1.67+row*1.48)*scale;
+        box('#547779',U,V,.84*scale,.73*scale);
+        box('#9caa9f',U+.39*scale,V,.046*scale,.73*scale);
+        poly('#769494',[U,V],[U+.74*scale,V],[U,V+.51*scale]);
+      }
+      box('#547371',x-1*scale,y-1.47*scale,2.14*scale,1.34*scale);
+      box('#abbeb0',x+.03*scale,y-1.47*scale,.075*scale,1.34*scale);
+      box('#e2d8c1',x-1.2*scale,y-1.71*scale,2.51*scale,.25*scale);
+      caption('E 棟',x+.06*scale,y-1.79*scale,'bold '+Math.max(2,scale*.33)+'px system-ui','#374540');
+      for(const side of [-1,1]){
+        const a=x+side*4.35*scale;
+        box('#6e766a',a+.63*scale,y-2.7*scale,.19*scale,2.62*scale);
+        box('#b9b6a5',a,y-2.68*scale,.64*scale,2.62*scale);
+        box('#e1d9bb',a-.03*scale,y-2.72*scale,.88*scale,.16*scale);
+      }
+      box('#4a574b',x-6.18*scale,y-1.08*scale,5.38*scale,1.05*scale);
+      box('#d6ceb0',x-6.01*scale,y-.88*scale,5.04*scale,.49*scale);
+      caption('尾道市立大学',x-3.49*scale,y-.52*scale,'bold '+Math.max(2,scale*.39)+'px system-ui','#314239');
+    }
+    for(let z=start+60;z>=start;z-=sample){
+      const d=z-s; if(d<2)continue;
+      const a=view(z,-2.28),b=view(z,2.28),cc=view(z+sample,2.28),dd=view(z+sample,-2.28);
+      const stripe=Math.round(z/sample)%2;
+      poly(stripe?'#4c5550':'#4e5752',a,b,cc,dd);
+      for(const side of [-1,1]){
+        poly('#aaa885',view(z,side*2.27),view(z,side*2.53),view(z+sample,side*2.53),view(z+sample,side*2.27));
+        poly('#ddd9bc',view(z,side*1.98),view(z,side*2.025),view(z+sample,side*2.025),view(z+sample,side*1.98));
+        const [x,y,k]=view(z,side*(3.12+stripe*.59));
+        if(z<25){
+          const wid=k*(1.8+stripe*.8),high=k*(2.4+stripe*.44),xx=x-wid*.5;
+          box(side>0?'#dbc6a2':'#e2dbc3',xx,y-high,wid,high);
+          poly('#5b5b51',[xx-wid*.13,y-high],[xx+wid*.31,y-high-k*.70],[xx+wid*1.07,y-high-k*.09],[xx+wid*1.08,y-high]);
+          box('#4e6867',xx+wid*.14,y-high*.81,wid*.24,high*.27);
+          box('#7c7260',xx+wid*.57,y-high*.36,wid*.25,high*.36);
+        }else if(z<87){
+          const tall=2.25+((Math.round(z)*17)%13)*.16;
+          const sway=(z%7-3)*.09;
+          const tree=c.createLinearGradient(x-k,0,x+k,0);
+          tree.addColorStop(0,side>0?'#637f55':'#49694a');tree.addColorStop(.54,'#415e45');tree.addColorStop(1,'#305342');
+          box('#74694d',x-k*.055,y-tall*k*.68,k*.11,tall*k*.68);
+          for(const [layer,tip,width] of [[.58,1,.49],[.39,.84,.68],[.31,.67,.88]]){
+            const py=y-layer*tall*k;
+            poly(tree,[x+k*sway,y-tip*tall*k],[x+k*width*.91,py+k*.08],[x+k*.43*width,py+k*.14],[x-k*width,py],[x-k*width*.54,py-k*.18]);
+            poly('rgba(172,190,131,.15)',[x+k*sway,y-tip*tall*k],[x+k*.10,py],[x-k*width,py],[x-k*width*.51,py-k*.34]);
+          }
+          if(side===1 && z<79){
+            const post=view(z,side*2.54,.57), base=view(z,side*2.54), next=view(z+sample,side*2.54,.57);
+            box('#e2e4ce',post[0]-k*.027,post[1],k*.054,base[1]-post[1]);
+            poly('#c7cdba',post,[post[0],post[1]+k*.11],[next[0],next[1]+next[2]*.11],next);
+          }
+        }
+      }
+      if(stripe)poly('#a89166',view(z,-.022),view(z,.022),view(z+sample*.55,.022),view(z+sample*.55,-.022));
+    }
+    if(phase==='gate'||phase==='arrived'||s>49)gate(Math.max(s+6,RIDE_LENGTH+4));
+    if(phase==='ride'){
+      const bob=Math.sin(t*8)*Math.min(ride.speed*.21,1)*h*.015, cy=h*.94+bob, gap=w*.24;
+      const bar=c.createLinearGradient(0,cy-7,0,cy+7);bar.addColorStop(0,'#e4e6d3');bar.addColorStop(.55,'#7e908d');bar.addColorStop(1,'#485962');
+      c.strokeStyle=bar;c.lineCap='round';c.lineWidth=Math.max(5,w*.017);c.beginPath();
+      c.moveTo(m-gap,cy-13);c.quadraticCurveTo(m-gap*.83,cy+13,m-gap*.29,cy+2);c.lineTo(m+gap*.29,cy+2);c.quadraticCurveTo(m+gap*.83,cy+13,m+gap,cy-13);c.stroke();
+      for(const side of [-1,1]){
+        const x=m+side*gap;
+        c.strokeStyle='#344144';c.lineWidth=w*.027;c.beginPath();
+        c.moveTo(x,cy-14);c.lineTo(x+side*w*.053,cy-24);c.stroke();
+      }
+      box('#3c4c51',m-w*.027,cy+2,w*.054,h*.08);
+      box('#74888b',m-w*.018,cy+2,w*.036,h*.08);
+      c.fillStyle='#b8aa77';c.beginPath();c.arc(m+w*.096,cy-6,w*.016,0,Math.PI*2);c.fill();
+    }
+  }
+
+  function campusCommute(shell, backToAcademic) {
+    const card=node('section','om-pocket-card');
+    const title=node('h3','','久山田の坂を上る'); title.id='campusCommuteTitle';title.tabIndex=-1;
+    const desc=node('p','','住宅地から山林を抜けて正門へ。地形を参考にしたゲーム内の短い通学コースです。');
+    const statusLine=node('p','','');
+    statusLine.setAttribute('role','status');
+    const canvas=node('canvas','');
+    canvas.width=648;canvas.height=330;canvas.style.cssText='display:block;width:100%;height:auto;max-width:680px;border-radius:.45rem;margin:.5rem auto;border:1px solid #667d79';
+    canvas.setAttribute('aria-label','久山田の坂道を自転車で進む視点');
+    const progress=node('progress','');
+    progress.max=RIDE_LENGTH;progress.value=0;progress.setAttribute('aria-label','正門までの進み具合');
+    progress.style.cssText='display:block;width:100%;max-width:680px;margin:.45rem auto;accent-color:#60c6b0';
+    const controls=node('div','');controls.style.cssText='display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center';
+    const ride={s:0,speed:0};let phase='ride',pedal=false,brake=false,raf=0,last=0;
+    const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const setPedal=on=>{pedal=on;go.setAttribute('aria-pressed',String(on));};
+    function stop(){
+      setPedal(false);brake=false;ride.speed=0;
+      if(raf)cancelAnimationFrame(raf);
+      raf=0;last=0;
+    }
+    const go=btn('campusPedalBtn','ペダルをこぐ',()=>{setPedal(!pedal);kick();},'cyan');
+    go.setAttribute('aria-pressed','false');
+    const brakeBtn=btn('campusBrakeBtn','ブレーキ',()=>{setPedal(false);brake=true;kick();});
+    const park=btn('campusCommuteParkBtn','降りて駐輪する',()=>{phase='gate';pausePaint();},'cyan');
+    const onward=btn('campusEnterRoomBtn','E棟の講義室へ',()=>{phase='room';pausePaint();},'cyan');
+    const upNext=btn('campusCommuteScheduleBtn','時間割・出席へ',()=>{stop();backToAcademic();},'cyan');
+    const exit=btn('campusExitRideBtn','大学の窓口に戻る',()=>{stop();backToAcademic();});
+    for(const control of [go,brakeBtn,park,onward,upNext,exit])control.style.minHeight='44px';
+    const stageNames={ride:'久山田の坂を上る',arrived:'尾道市立大学 ｜ 駐輪場',gate:'尾道市立大学 ｜ 正門',room:'尾道市立大学 ｜ E棟 講義室'};
+    function pausePaint(){
+      stop();title.textContent=stageNames[phase];
+      desc.textContent=phase==='arrived'?'坂を上りきりました。正門脇の駐輪場に自転車を停めます。':phase==='gate'?'正門脇の駐輪場に停車しました。E棟に入れます。':phase==='room'?'窓側から教壇が見えます。現行の時間割に合う講義に出席できます。':'住宅地から山林を抜けて正門へ。地形を参考にしたゲーム内の短い通学コースです。';
+      statusLine.textContent=phase==='arrived'?'正門前に着きました。':phase==='gate'?'自転車を駐輪しました。':phase==='room'?'講義室に到着しました。':'「ペダルをこぐ」を押すと走り出します。';
+      canvas.setAttribute('aria-label',stageNames[phase]);
+      progress.hidden=phase!=='ride';progress.style.display=phase==='ride'?'block':'none';
+      controls.replaceChildren(...(phase==='ride'?[go,brakeBtn,exit]:phase==='arrived'?[park,exit]:phase==='gate'?[onward,exit]:[upNext,exit]));
+      drawCommute(canvas,phase,ride,0);
+      if(phase!=='ride')title.focus();
+    }
+    function frame(now){
+      raf=0;
+      if(!card.isConnected||document.visibilityState==='hidden'){stop();return;}
+      // Integrate at most 0.25 s of slow frames in stable 50 ms steps.
+      // Avoid freezing at a crawl on mobile or jumping after a tab sleep.
+      let dt=last?climbClamp((now-last)*.001,0,.25):0;last=now;
+      while(dt>1e-6){const step=Math.min(dt,.05);dt-=step;stepClimb(ride,step,pedal,brake);}
+      const old=Math.trunc(progress.value), next=Math.trunc(ride.s);
+      if(old!==next)progress.value=next;
+      if(!motion.matches || old!==next)drawCommute(canvas,phase,ride,motion.matches?0:now*.001);
+      if(ride.s>=RIDE_LENGTH){phase='arrived';pausePaint();return;}
+      if(pedal || ride.speed>.02)raf=requestAnimationFrame(frame);
+      else {brake=false;last=0;statusLine.textContent='停車中。ペダルで再開できます。';}
+    }
+    function kick(){
+      if(phase!=='ride')return;
+      if(pedal){brake=false; statusLine.textContent='自転車で通学中。ブレーキで止まれます。';}
+      if(!raf)raf=requestAnimationFrame(frame);
+    }
+    card.append(title,desc,canvas,progress,controls,statusLine);
+    shell.append(card);
+    pausePaint();
+    return stop;
+  }
+
+  function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false}={}) {
     if(core?.mode!=='free'||!hub?.openSubView)return false;
-    let alive=true,busy=false;
+    let alive=true,busy=false,stopCommute=null;
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
-      let notice='', listedDay=currentDay(core.getSave()), view='overview', topic=null;
+      let notice='', listedDay=currentDay(core.getSave()), view=commuteFromTown?'commute':'overview', topic=null;
       function run(action) {
         if(!alive||busy)return;
         busy=true;
@@ -44834,7 +45181,20 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         const announce=node('p','',notice);
         announce.id='campusStatus';announce.tabIndex=-1;
         announce.setAttribute('role','status');announce.setAttribute('aria-live','polite');
+        if(view==='commute'){
+          body.replaceChildren(shell);
+          stopCommute=campusCommute(shell,()=>{
+            stopCommute=null;view='overview';paint();
+            (body.querySelector('#campusAttendBtn:not(:disabled)')||body.querySelector('#campusScheduleHeading'))?.scrollIntoView({block:'nearest'});
+            (body.querySelector('#campusAttendBtn:not(:disabled)')||body.querySelector('#campusCommuteBtn'))?.focus({preventScroll:true});
+          });
+          body.querySelector('#campusCommuteTitle')?.focus();
+          return;
+        }
         shell.append(header,announce);
+        if(view==='overview'){
+          shell.append(btn('campusCommuteBtn','久山田の坂を自転車で上る',()=>{view='commute';paint();},'cyan'));
+        }
         if(c.mode==='graduated'){
           const medal=node('section','om-pocket-card');
           medal.id='campusDiploma';
@@ -44972,7 +45332,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         body.replaceChildren(shell);
       }
       paint();
-    },()=>{alive=false;});
+    },()=>{stopCommute?.();alive=false;});
     return true;
   }
 
