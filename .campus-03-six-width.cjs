@@ -1,7 +1,7 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict');
 const file=process.env.HTML||require('node:path').resolve('index.html');
 const widths=process.env.WIDTH?[Number(process.env.WIDTH)]:[320,360,390,430,768,1365];
-(async()=>{const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});try{
+(async()=>{const b=await chromium.launch({args:['--disable-gpu','--renderer-process-limit=1','--js-flags=--max-old-space-size=512']});try{
  for(const w of widths){
   const normal=w===390||w===1365,h=w===320?568:820;
   const c=await b.newContext({offline:true,viewport:{width:w,height:h},hasTouch:w<=430,reducedMotion:normal?'no-preference':'reduce'});
@@ -10,7 +10,7 @@ const widths=process.env.WIDTH?[Number(process.env.WIDTH)]:[320,360,390,430,768,
     const get=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,...args){return /webgl/i.test(t)?null:get.call(this,t,...args);};
   },normal);
   await c.route('**/*',r=>r.request().url().startsWith('file://')?r.continue():r.abort());
-  const p=await c.newPage(),errors=[];p.setDefaultTimeout(25000);p.on('pageerror',e=>errors.push(e.message));
+  const errors=[];let p; const freshPage=async()=>{if(p)await p.close();p=await c.newPage();p.setDefaultTimeout(25000);p.on('pageerror',e=>errors.push(e.message));await p.goto('file://'+file+'?mode=free');};
   const loc=id=>p.locator('#'+id),click=id=>w<=430?loc(id).tap():loc(id).click();
   const shot=tag=>process.env.SCREEN?p.screenshot({path:'library-'+w+'-'+tag+'.png',timeout:55000}):null;
   const state=()=>p.evaluate(()=>{
@@ -49,8 +49,8 @@ const widths=process.env.WIDTH?[Number(process.env.WIDTH)]:[320,360,390,430,768,
    assert.equal(await p.locator('#campusLibraryPaper p').evaluate(el=>getComputedStyle(el).color),'rgb(57, 45, 26)');
   }
   try{
-  await p.goto('file://'+file+'?mode=free');await click('titleNewGameBtn');await click('wakeUpStartBtn');await click('subViewBackBtn');
-  async function reload(){await p.reload();await click('titleContinueBtn');if(await loc('wakeUpStartBtn').isVisible())await click('wakeUpStartBtn');}
+  await freshPage();await click('titleNewGameBtn');await click('wakeUpStartBtn');await click('subViewBackBtn');
+  async function reload(){await freshPage();await click('titleContinueBtn');if(await loc('wakeUpStartBtn').isVisible())await click('wakeUpStartBtn');}
   await reload();await start();const before=await state();
   await entrance(w===390);await shot('entrance');await read(0,w===320);
   assert.equal(await loc('campusLibraryPrevBtn').isEnabled(),false);
