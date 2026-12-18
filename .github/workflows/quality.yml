@@ -53,6 +53,7 @@ jobs:
         run: |
           node scripts/browser-smoke.cjs
           node scripts/save-mode-contract.cjs
+          node scripts/scratch-lab.cjs --integrated --html index.html --sizes 320
           node scripts/onomichi-smoke.cjs
           node scripts/rail-smoke.cjs
           node scripts/pachinko-smoke.cjs

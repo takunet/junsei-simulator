@@ -114,24 +114,50 @@ async function browserChecks(){
     await p.goto('http://localhost/?mode='+mode);
     return p;
   }
-  const fullSave=p=>p.evaluate(()=>{
-    const s=JSON.parse(JSON.stringify(window.__JUN_CORE.getSave()));
-    delete s.lastSavedAt;
+  const fullSave=p=>p.evaluate(async()=>{
+    const normalize=raw=>{
+      try {
+        const value=JSON.parse(raw);
+        if(value&&typeof value==='object')delete value.lastSavedAt;
+        return value;
+      }catch(_){return raw;}
+    };
+    const mainKey=key=>typeof key==='string'&&/^(junchan_gamble_rpg_v7|dopamine_pachinko_debt_hell_v4)/.test(key);
     const read=(storage)=>{
       const result={};
       for(let i=0;i<storage.length;i++){
         const key=storage.key(i);
-        if(!/^(junchan_gamble_rpg_v7|dopamine_pachinko_debt_hell_v4)/.test(key))continue;
-        const raw=storage.getItem(key);
-        try{
-          const value=JSON.parse(raw);
-          if(value&&typeof value==='object')delete value.lastSavedAt;
-          result[key]=value;
-        }catch(_){result[key]=raw;}
+        if(mainKey(key))result[key]=normalize(storage.getItem(key));
       }
       return result;
     };
-    return {save:s,local:read(localStorage),session:read(sessionStorage),mode:window.__JUN_CORE.mode};
+    const prefix='__JUN_PROFILES_V1__:';
+    let profiles=window.name;
+    if(profiles.startsWith(prefix)){
+      const parsed=JSON.parse(profiles.slice(prefix.length));
+      profiles=Object.fromEntries(['story','free'].map(mode=>[mode,
+        Object.fromEntries(Object.entries(parsed[mode]||{}).map(([key,raw])=>[key,normalize(raw)]))]));
+    }
+    const idb=await new Promise((resolve,reject)=>{
+      const open=indexedDB.open('JunchanAutoSaveDB',1);
+      open.onupgradeneeded=()=>{open.transaction.abort();resolve({});};
+      open.onerror=()=>reject(open.error);
+      open.onblocked=()=>reject(Error('ordinary save database is blocked'));
+      open.onsuccess=()=>{
+        const db=open.result,tx=db.transaction('saves','readonly'),store=tx.objectStore('saves');
+        const keys=store.getAllKeys(),result={};
+        keys.onsuccess=()=>{
+          for(const key of keys.result.filter(mainKey)){
+            const request=store.get(key);
+            request.onsuccess=()=>{result[key]=normalize(request.result);};
+          }
+        };
+        tx.oncomplete=()=>{db.close();resolve(result);};
+        tx.onabort=()=>{db.close();reject(tx.error);};
+      };
+    });
+    return {save:normalize(JSON.stringify(window.__JUN_CORE.getSave())),
+      local:read(localStorage),session:read(sessionStorage),profiles,idb,mode:window.__JUN_CORE.mode};
   });
   async function stableOfficialSave(p){
     // The native timer rotates the just-created prologue snapshot into backup
@@ -148,7 +174,18 @@ async function browserChecks(){
         return JSON.stringify(latest)===JSON.stringify(backup);
       });
     },null,{timeout:10000});
-    return fullSave(p);
+    // In the same clean profile, require both asynchronous/alternate mirrors
+    // to contain the seeded normal save before taking the isolation baseline.
+    const deadline=Date.now()+6000;
+    while(Date.now()<deadline){
+      const live=await fullSave(p);
+      const key=Object.keys(live.local).find(key=>key.endsWith('::free_life_v1'));
+      const want=JSON.stringify(live.local[key]);
+      if(key&&[live.idb[key],live.idb[key+'::backup'],live.profiles?.free?.latest,live.profiles?.free?.backup]
+        .every(row=>row?.rpg?.prologueSeen&&JSON.stringify(row)===want))return live;
+      await p.waitForTimeout(100);
+    }
+    assert.fail('ordinary IndexedDB and window.name should both mirror the settled Free save');
   }
   async function town(p,touch){
     if(!integrated)return;
