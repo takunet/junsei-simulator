@@ -1901,51 +1901,58 @@
     }, ()=>scene?.dispose());
   }
 
-  function openRamenShop() {
-    const shop=window.__JUN_RAMEN_SHOP, port=window.__JUN_PORT;
-    if(!freeLife()||!shop||!port?.feed)return;
-    const expected=core.getSave();
-    const availability=()=>{
+  function createTownMealCounter(expected, venue, closed) {
+    let settled=false;
+    const availability=(meal)=>{
       const s=core.getSave(), now=readTownClock(s);
-      if(s!==expected||!now||core.canReplaceSave?.()===false) return 'いったん店を出て入り直してください。';
-      if(now.slot===4) return '閉店しました。9:00から開店します。';
-      if(s.walletYen<shop.price) return `財布に¥${shop.price}ありません。注文はできません。`;
-      return '';
+      if(!freeLife()||s!==expected||!now||!window.__JUN_PORT?.feed||
+          core.canReplaceSave?.()===false) return 'このタブでは会計できません。再読み込みしてください。';
+      return closed(now)||(meal&&s.walletYen<meal.price?`財布に¥${meal.price}ありません。注文はできません。`:'');
     };
-    let scene,settled=false;
+    const settle=(meal)=>{
+      const reason=availability(meal);
+      if(settled||reason) return {ok:false,message:reason||'支払い済みです。'};
+      const s=expected,r=ensureRpgState(s),now=readTownClock(s);
+      const route=window.__JUN_TOWN_CLOCK.plan(s,Math.min(meal.minutes,now.minutesToNextBoundary));
+      if(!route) return {ok:false,message:'時刻が進められません。料金はかかりません。'};
+      settled=true;
+      const before=r.hp;
+      const eat=()=>{
+        s.walletYen-=meal.price;
+        window.__JUN_PORT.feed(s);
+        r.hp=clampHp(before+meal.hp);
+        addDiary(`${venue}で${meal.label}を食べた（−¥${meal.price}）`);
+      };
+      let saved;
+      if(route.boundaries.length){
+        saved=advanceTimeSlot(1,{[TOWN_MINUTE_BOUNDARY]:route.boundaries[0],
+          [TOWN_BOUNDARY_MEAL]:eat,skipHappening:true})!==false;
+      }else{
+        r.townClockAt=route.to.stamp;
+        eat();
+        saved=core.persist(false)!==false;
+        core.syncAll();
+      }
+      return {ok:true,hp:r.hp-before,time:route.to.label,saved};
+    };
+    return {availability,settle};
+  }
+
+  function openRamenShop() {
+    const shop=window.__JUN_RAMEN_SHOP;
+    if(!freeLife()||!shop||!window.__JUN_PORT?.feed)return;
+    const expected=core.getSave(),meal={label:'尾道ラーメン',price:shop.price,hp:shop.hp,minutes:shop.minutes};
+    const counter=createTownMealCounter(expected,'中華そば 潮路',now=>now.slot===4?'閉店しました。9:00から開店します。':'');
+    let scene;
     openSubView('尾道駅前 ｜ 中華そば 潮路',(body,refresh)=>{
       const host=document.createElement('div');
       body.append(host);
       scene=shop.mount(host,{
-        availability,mild:expected.settings?.flashLevel==='mild',
+        availability:()=>counter.availability(meal),mild:expected.settings?.flashLevel==='mild',
         settle:()=>{
-          const reason=availability();
-          if(settled||reason) return {ok:false,message:reason||'この一杯は支払い済みです。'};
-          const s=expected,r=ensureRpgState(s),now=readTownClock(s);
-          const route=window.__JUN_TOWN_CLOCK.plan(s,Math.min(shop.minutes,now.minutesToNextBoundary));
-          if(!route) return {ok:false,message:'時刻が進められません。料金はかかりません。'};
-          settled=true;
-          const before=r.hp;
-          const meal=()=>{
-            s.walletYen-=shop.price;
-            port.feed(s);
-            r.hp=clampHp(before+shop.hp);
-            addDiary(`中華そば 潮路で尾道ラーメンを食べた（−¥${shop.price}）`);
-          };
-          let saved;
-          if(route.boundaries.length){
-            // No dawn crossing while open. Existing slot logic aligns the
-            // coarse clock first, then the meal publishes hunger and receipt.
-            saved=advanceTimeSlot(1,{[TOWN_MINUTE_BOUNDARY]:route.boundaries[0],
-              [TOWN_BOUNDARY_MEAL]:meal,skipHappening:true})!==false;
-          }else{
-            r.townClockAt=route.to.stamp;
-            meal();
-            saved=core.persist(false)!==false;
-            core.syncAll();
-          }
-          refresh();
-          return {ok:true,hp:r.hp-before,time:route.to.label,saved};
+          const result=counter.settle(meal);
+          if(result.ok)refresh();
+          return result;
         }
       });
     },()=>scene?.dispose(),{
@@ -3015,6 +3022,8 @@
     clampHp,
     shiftSocialStats,
     changeMoney,
+    createCampusMealCounter:expected=>createTownMealCounter(expected,'大学の学食',
+      now=>now.wallMinute>=11*60&&now.wallMinute<15*60?'':'閉店中です。11:00〜15:00に注文できます。'),
     advanceTimeSlot,
     checkSpecialEndings,
     TIME_SLOTS,
