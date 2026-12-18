@@ -1,0 +1,39 @@
+name: CAMPUS cafeteria isolated generated twins
+on:
+  push:
+    branches: ['codex/cafeteria-stage-3b6b442c-7b6baad8']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "3b6b442ceed20580f18d12021256be62f9469007"
+          git apply --check .cafeteria-stage-7b6baad8.patch
+          git apply .cafeteria-stage-7b6baad8.patch
+          git diff --check
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object src/build.js)" = "304a22eb7a4e55c504a46e9178f9cbbf4e9ee1d7"
+          test "$(git hash-object src/rpg_hub.js)" = "012803d44694f160de1b68161f9c8e664c89d63f"
+          test "$(git hash-object src/onomichi_campus.js)" = "7649e19312b88372486303523798a0b21da327eb"
+          test "$(git hash-object src/onomichi_cafeteria.js)" = "4d10b640b2e2f7a10bd5af6c3c688f66e19d71cf"
+          test "$(git hash-object scripts/onomichi-campus-cafeteria.cjs)" = "002bf31a703a01908faed7938028b20806df8ab4"
+          test "$(git hash-object index.html)" = "7b6baad8197fedabbc0b424356a82c8124fe94c3"
+          test "$(git hash-object junsei-simulator.html)" = "7b6baad8197fedabbc0b424356a82c8124fe94c3"
+          echo 'bc01f6eaa67d380c6b89471d7e155949e0fb065c52737e2062cf07c7d813f356  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/build.js src/rpg_hub.js src/onomichi_campus.js src/onomichi_cafeteria.js scripts/onomichi-campus-cafeteria.cjs index.html junsei-simulator.html
+          git commit -m 'build(campus): stage verified cafeteria distribution twins'
+          git push origin HEAD:refs/heads/codex/cafeteria-stage-3b6b442c-7b6baad8
