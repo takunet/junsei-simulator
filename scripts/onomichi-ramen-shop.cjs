@@ -41,7 +41,7 @@ const widths=process.env.RAMEN_WIDTH ? [Number(process.env.RAMEN_WIDTH)] : allWi
    async function shop(){await click('quayRamen');await loc('ramenShopAction').waitFor();}
    const state=()=>p.evaluate(()=>{
     const s=__JUN_CORE.getSave(),r=s.rpg,c=window.__JUN_TOWN_CLOCK.read(s);
-    return {mode:s.gameMode,wallet:s.walletYen,hp:r.hp,slot:r.timeSlot,day:s.day,stock:(r.portDays?.stock??null),clockMin:s.clockMin,town:c?.label,meal:r.portDays?.meals??0,last:r.portDays?.lastMeal??null,receipts:r.diary.filter(t=>t.includes('中華そば 潮路')).length};
+    return {mode:s.gameMode,wallet:s.walletYen,hp:r.hp,slot:r.timeSlot,day:s.day,stock:(r.portDays?.stock??null),clockMin:s.clockMin,town:c?.label,meal:r.portDays?.meals??0,last:r.portDays?.lastMeal??null,receipts:r.diary.filter(t=>t.includes('中華そば 潮路')).length,ledger:s.cashLedger};
    });
    async function order(){
     if(width===320)await loc('ramenShopAction').press('Enter');else await click('ramenShopAction');
@@ -73,6 +73,8 @@ const widths=process.env.RAMEN_WIDTH ? [Number(process.env.RAMEN_WIDTH)] : allWi
    assert.equal(paid.wallet,before.wallet-720);assert.equal(paid.hp,Math.min(100,before.hp+24));
    assert.equal(paid.meal,before.meal+1);assert.equal(paid.receipts,before.receipts+1);
    assert.equal(paid.town,'09:15');assert.equal(paid.clockMin,before.clockMin);assert.equal(paid.slot,before.slot);
+   assert.equal(paid.ledger.length,before.ledger.length+1);
+   assert.deepEqual(paid.ledger.at(-1),{day:paid.day,delta:-720,balance:paid.wallet});
    await shot('paid');
    if(process.env.RAMEN_VIDEO&&width===390)await p.waitForTimeout(1800);
    await click('subViewBackBtn');await loc('quayRamen').waitFor();
@@ -83,6 +85,12 @@ const widths=process.env.RAMEN_WIDTH ? [Number(process.env.RAMEN_WIDTH)] : allWi
     await start('free');
     const resumed=await state();
     assert.deepEqual(resumed,paid,'paid receipt survives reload once');
+    await click('navPhoneBtn');await click('phoneLedgerBtn');
+    const ledger=p.locator('#subViewBody');
+    await ledger.getByText('決済履歴').waitFor();
+    assert.equal(await ledger.locator('dd').filter({hasText:/^−¥720$/}).count(),1);
+    assert.deepEqual(await state(),paid,'opening the ledger leaves the payment alone');
+    await click('subViewBackBtn');
     await quay();
     // Seed an existing valid town clock at slot edge. All actions through UI.
     await p.evaluate(()=>{
@@ -94,6 +102,8 @@ const widths=process.env.RAMEN_WIDTH ? [Number(process.env.RAMEN_WIDTH)] : allWi
     const after=await state();
     assert.equal(after.town,'13:00');assert.equal(after.slot,1);assert.equal(after.day,edge.day);
     assert.equal(after.wallet,edge.wallet-720);assert.equal(after.hp,100);
+    assert.deepEqual(after.ledger.at(-1),{day:after.day,delta:-720,balance:after.wallet});
+    assert.equal(after.ledger.length,edge.ledger.length+1);
     assert.equal(after.last,(after.day-1)*5+after.slot+1,'fullness belongs to arrival slot');
     await click('subViewBackBtn');await loc('quayRamen').waitFor();
     const poor=await p.evaluate(()=>{const s=__JUN_CORE.getSave();s.walletYen=719;return s.walletYen;});
