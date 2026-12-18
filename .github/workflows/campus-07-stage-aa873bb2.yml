@@ -1,0 +1,40 @@
+name: Campus 07 isolated generation
+on:
+  push:
+    branches: ["codex/campus-07-verify-3f6dc214-aa873bb2"]
+permissions:
+  contents: write
+jobs:
+  generate:
+    if: github.event.head_commit.message == 'Stage isolated CAMPUS-07 deterministic generation'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 3f6dc214177814257a0a05b1345b117cf75db7ef
+          git apply --check .campus-07-stage.patch
+          git apply .campus-07-stage.patch
+          git diff --check
+          node src/build.js
+          node scripts/verify.js
+          node scripts/onomichi-campus.cjs
+          cmp index.html junsei-simulator.html
+          test "$(wc -c < index.html)" -eq 27604664
+          test "$(sha256sum index.html | cut -d' ' -f1)" = ae67b2598067489535e6067cb6d8a83563191c22b1d51c905518b19fcdf14037
+          test "$(git hash-object index.html)" = aa873bb23f4d743ccded2ca4deedf82f9c257581
+          test "$(git hash-object junsei-simulator.html)" = aa873bb23f4d743ccded2ca4deedf82f9c257581
+          test "$(git hash-object src/build.js)" = 438fed28447513d1fb216e8d3eaa37f82f294049
+          test "$(git hash-object src/onomichi_campus.js)" = 593db2ab4450ee570623f9463f92d85271e8b147
+          test "$(git hash-object src/onomichi_campus_photo_club.js)" = b0e0685f8f1224fe3ea9fae18fc9290e51684ac3
+          test "$(git hash-object scripts/onomichi-campus-photo-club.cjs)" = 22fb4fb5c12917c843947e3607f35020f37f9279
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html junsei-simulator.html src/build.js src/onomichi_campus.js src/onomichi_campus_photo_club.js scripts/onomichi-campus-photo-club.cjs
+          git commit -m 'Build and verify isolated CAMPUS-07 assets'
+          git push origin HEAD:codex/campus-07-verify-3f6dc214-aa873bb2
