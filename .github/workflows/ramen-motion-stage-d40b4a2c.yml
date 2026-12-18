@@ -1,0 +1,35 @@
+name: LIFE ramen motion isolated distribution
+on:
+  push:
+    branches: ['codex/ramen-motion-stage-8cb4b9e8-d40b4a2c']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "8cb4b9e8370c2dff4c4e30b26618697bce359402"
+          git apply --check .ramen-motion-d40b4a2c.patch
+          git apply .ramen-motion-d40b4a2c.patch
+          git diff --check
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object src/onomichi_ramen_shop.js)" = "03cce9639267f543272256cd8d33bb436764e954"
+          test "$(git hash-object index.html)" = "d40b4a2c3d3371089a2a335cf5ef2a85e16d5fd9"
+          test "$(git hash-object junsei-simulator.html)" = "d40b4a2c3d3371089a2a335cf5ef2a85e16d5fd9"
+          echo '8dafd9353bd9e5e313c870cb0e341e59b7586ac1e0d409016491b4d55612ac87  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_ramen_shop.js index.html junsei-simulator.html
+          git commit -m 'build(life): stage verified cooking motion twins'
+          git push origin HEAD:refs/heads/codex/ramen-motion-stage-8cb4b9e8-d40b4a2c
