@@ -2667,10 +2667,12 @@
   const pachiReducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
   let pachiShowPlayer=null, pachiShowFrame=null, pachiStoryVoice=null, pachiStoryNote='', pachiStoryKey='', pachiSpokenLine='';
   let pachiCastDisabled=false, pachiVisualDuration=0;
+  let pachiJudgeGuideUsed=false, pachiJudgeGuideOwnsVoice=false;
   let pachiCutFrom=null, pachiVisualTail=null;
   const pachiShowInQuiet=()=>saveData.settings.flashLevel==='mild' || pachiReducedMotion?.matches===true;
 
   function stopPachiStoryVoice() {
+    pachiJudgeGuideOwnsVoice=false;
     try { pachiStoryVoice?.stop(); } catch (_) { /* Optional voice never owns the cabinet. */ }
   }
 
@@ -2722,6 +2724,7 @@
             const name=window.__JUN_SHOW_CAST?.cast?.[event.actor]?.name;
             pachiSpokenLine=line && name ? name+'｜'+line : line;
             if (voice && !pachiStoryVoice) pachiStoryVoice=voice.create({core:window.__JUN_CORE,volume:.49});
+            pachiJudgeGuideOwnsVoice=false;
             pachiStoryVoice?.play(event.actor,event.voice);
           } catch (_) { /* Voice sample or speech provider may be unavailable. */ }
         }
@@ -4586,7 +4589,7 @@
     recordSlumpPoint(); persistSave(true);
   }
 
-  // Display projection only: no RNG, audio, payout, queue, or reel mutation.
+  // Presentation only: no RNG, payout, queue, or reel mutation.
   // A last-spin reveal is the existing last chance, never an extra chance.
   const judgePanel=document.getElementById('pachiJudgePanel');
   const judgePress=document.getElementById('pachiJudgePress');
@@ -4602,6 +4605,8 @@
   function updatePachiSequence() {
     const phase=pachiSequenceFor(game);
     if (phase!==pachiSequence) {
+      if (pachiJudgeGuideOwnsVoice) stopPachiStoryVoice();
+      pachiJudgeGuideUsed=false;
       pachiLastSequence=pachiSequence;
       pachiSequence=phase;
       pachiSequenceStart=game.time;
@@ -4613,6 +4618,24 @@
     if (judgePress.hasAttribute('data-latch')!==latch) judgePress.toggleAttribute('data-latch',latch);
     const quiet=pachiShowInQuiet();
     if (judgeStage.hasAttribute('data-quiet-judgement')!==quiet) judgeStage.toggleAttribute('data-quiet-judgement',quiet);
+    if (pachiJudgeGuideOwnsVoice && (!prompt || quiet || !sfx.seated ||
+        document.hidden || saveData.settings.sound===false)) stopPachiStoryVoice();
+    if (prompt && !pachiJudgeGuideUsed) {
+      // Never repeat on PUSH, unmute, or reopening the same prompt. This verbal
+      // cue says only what the persistent description already says.
+      pachiJudgeGuideUsed=true;
+      if (!quiet && !document.hidden && sfx.seated && !cabinetEjected &&
+          saveData.settings.sound!==false && !pachiShowFrame && game.speedMult<=1) {
+        try {
+          const bank=window.__JUN_CABINET_VOICE;
+          if (bank && !pachiStoryVoice) pachiStoryVoice=bank.create({core:window.__JUN_CORE,volume:.49});
+          if (pachiStoryVoice) {
+            pachiJudgeGuideOwnsVoice=true;
+            void pachiStoryVoice.play('akari','judgeGuide');
+          }
+        } catch (_) { /* Optional guide never owns the cabinet. */ }
+      }
+    }
   }
   judgePress.addEventListener('click', () => {
     if (!judgePanel.hidden && pachiSequenceFor(game)==='judge') judgePressAt=game.time;
