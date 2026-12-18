@@ -471,21 +471,172 @@
     return stop;
   }
 
+  const LECTURE_ENTER=2300, LECTURE_WRITE=4700, LECTURE_END=8200;
+  function drawLecture(canvas,t,course,seat,reduce){
+    const c=canvas.getContext('2d');if(!c)return;
+    const w=canvas.width,h=canvas.height;
+    c.save();
+    if(seat){c.scale(1.09,1.04);c.translate(seat==='window'?-w*.011:-w*.066,-h*.011);}
+    drawCommute(canvas,'room',{s:0,speed:0},0);
+    if(seat){
+      c.fillStyle=seat==='window'?'#486663':'#5b615a';
+      c.fillRect(seat==='window'?0:w*.78,h*.94,w*.22,h*.06);
+      c.fillStyle='#f0dfa7';c.fillRect(seat==='window'?w*.09:w*.89,h*.965,w*.026,2);
+    }
+    if(t<0){c.restore();return;}
+    c.fillStyle='#335855';c.fillRect(w*.258,h*.291,w*.48,h*.178);
+    const boardLine=(message,x,y,size,color)=>{
+      c.fillStyle=color;c.textAlign='left';c.font='500 '+size+'px system-ui';
+      c.fillText(message,x,y,w*.43);
+    };
+    boardLine(course.title,w*.28,h*.353,Math.round(w*.025),'#f4ead1');
+    if(t>=LECTURE_ENTER){
+      const ink=reduce?1:climbClamp((t-LECTURE_ENTER)/1800,0,1);
+      c.fillStyle='#d8dcc7';c.fillRect(w*.28,h*.368,w*.33*ink,2);
+      if(ink>.68)boardLine('今日の要点',w*.28,h*.436,Math.round(w*.017),'#d9e8d7');
+    }
+    const enter=reduce?1:climbClamp(t/1550,0,1), q=enter*enter*(3-2*enter);
+    const x=w*(.11+.19*q),y=h*.657+(reduce?0:Math.sin(t*.019)*h*.008*(1-enter));
+    const writing=t>=LECTURE_ENTER&&t<LECTURE_WRITE, arm=writing?(reduce?1:.6+Math.sin(t*.007)*.4):0;
+    c.translate(x,y);c.scale(1.28,1.28);c.translate(-x,-y);
+    const poly=(fill,points)=>{
+      c.fillStyle=fill;c.beginPath();points.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.fill();
+    };
+    c.fillStyle='rgba(42,46,39,.25)';c.beginPath();c.ellipse(x+4,y+2,24,4,0,0,Math.PI*2);c.fill();
+    const stride=enter<1&&!reduce?Math.sin(t*.019)*6:0;
+    c.strokeStyle='#303d45';c.lineWidth=7;c.lineCap='round';
+    c.beginPath();c.moveTo(x-4,y-24);c.lineTo(x-5+stride,y);c.moveTo(x+5,y-24);c.lineTo(x+4-stride,y);c.stroke();
+    poly('#526e72',[[x-12,y-45],[x+11,y-45],[x+10,y-21],[x-10,y-21]]);
+    poly('#718a88',[[x-12,y-45],[x-6,y-45],[x-8,y-22],[x-11,y-21]]);
+    poly('#e8d5b2',[[x-4,y-45],[x+5,y-45],[x+2,y-32]]);
+    c.strokeStyle='#526e72';c.lineWidth=6;
+    c.beginPath();c.moveTo(x+9,y-42);c.lineTo(x+16+arm*14,y-34-arm*21);c.stroke();
+    c.fillStyle='#c6a88e';c.beginPath();c.arc(x+16+arm*14,y-34-arm*21,3.6,0,Math.PI*2);c.fill();
+    if(writing){c.fillStyle='#f8eed8';c.fillRect(x+16+arm*14,y-39-arm*21,7,2);}
+    c.fillStyle='#c6a88e';c.beginPath();c.arc(x,y-52,8.4,0,Math.PI*2);c.fill();
+    c.fillStyle='#414747';c.beginPath();c.ellipse(x-1,y-56,8.8,5.4,-.09,0,Math.PI*2);c.fill();
+    c.strokeStyle='#5b655f';c.lineWidth=1;c.beginPath();c.moveTo(x-5,y-53);c.lineTo(x+7,y-53);c.stroke();
+    c.restore();
+  }
+
+  function campusLecture(shell,course,onFinish,onExit){
+    const card=node('section','om-pocket-card');
+    const compact=node('style','','#rpgSubView:has(#campusLectureHeading) #subGuideSlot{display:none}');
+    const title=node('h3','',course.title+' ｜ 講義室');title.id='campusLectureHeading';title.tabIndex=-1;
+    const intro=node('p','','席を選んで受講を始めます。出席を記録するとHP−'+LESSON_HP+'、時間1枠。途中で退出しても変化しません。');
+    const phase=node('p','','窓側と廊下側から選べます。');phase.id='campusLecturePhase';phase.setAttribute('role','status');
+    const canvas=node('canvas','');canvas.width=648;canvas.height=330;
+    canvas.style.cssText='display:block;width:100%;height:auto;max-width:680px;border-radius:.45rem;margin:.4rem auto; border:1px solid #667d79';
+    canvas.setAttribute('aria-label','講義室の様子');
+    const choices=node('div','');choices.style.cssText='display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center';
+    choices.setAttribute('role','group');choices.setAttribute('aria-label','座席');
+    const actions=node('div','');actions.style.cssText='display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center';
+    const detail=node('p','','');detail.id='campusLectureDetail';detail.setAttribute('aria-live','polite');detail.hidden=true;
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    let seat='',state='seat',elapsed=0,frame=0,last=0,lastPaint=-1,step=-1,noteTaken=false,asked=false;
+    const live=()=>state!=='closed'&&card.isConnected;
+    const currentText=[
+      '先生が入室し、教壇へ向かいます。',
+      '先生が板書を始めました。今日の要点を控えられます。',
+      '先生の説明を聞いて、疑問点を質問できます。',
+      '講義が終わりました。出席を記録するか選んでください。'
+    ];
+    const windowSide=btn('campusLectureWindowSeat','窓側の席',()=>select('window'));
+    const aisle=btn('campusLectureAisleSeat','廊下側の席',()=>select('aisle'));
+    const start=btn('campusLectureStartBtn','座って講義を始める',()=>{
+      if(!live()||state!=='seat'||!seat)return;
+      state='lecture';step=-1;choices.hidden=true;choices.style.display='none';start.hidden=true;skip.hidden=false;
+      intro.textContent='ノートや質問を試せます。出席は講義の最後に記録します。';
+      render(true);skip.focus();frame=requestAnimationFrame(tick);
+    },'cyan');
+    const skip=btn('campusLectureSkipBtn','講義を早送り',()=>{
+      if(!live()||state!=='lecture')return;
+      elapsed=LECTURE_END;finish();confirm.focus();
+    });
+    const note=btn('campusLectureNoteBtn','ノートを取る',()=>{
+      if(!live()||noteTaken||elapsed<LECTURE_ENTER)return;
+      noteTaken=true;note.disabled=true;detail.hidden=false;detail.textContent='ノート ｜ '+course.notes[0];
+    },'cyan');
+    const question=btn('campusLectureQuestionBtn','先生に質問する',()=>{
+      if(!live()||asked||elapsed<LECTURE_WRITE)return;
+      asked=true;question.disabled=true;detail.hidden=false;
+      const [prompt,answers,right]=course.questions[0];
+      detail.textContent='質問 ｜ '+prompt+'　先生：'+answers[right]+'です。';
+    },'cyan');
+    const confirm=btn('campusLectureConfirmBtn','出席を記録する',()=>{
+      if(!live()||state!=='ready')return;
+      cleanup();
+      onFinish([noteTaken?'ノートを取りました。':'',asked?'先生に質問しました。':''].filter(Boolean).join(' '));
+    },'gold');
+    const back=btn('campusLectureExitBtn','出席せず戻る',()=>{
+      if(!live())return;cleanup();onExit();
+    });
+    for(const b of [windowSide,aisle,start,skip,note,question,confirm,back])b.style.minHeight='44px';
+    choices.append(windowSide,aisle);actions.append(start,skip,note,question,confirm,back);
+    start.disabled=true;skip.hidden=note.hidden=question.hidden=confirm.hidden=true;
+    windowSide.setAttribute('aria-pressed','false');aisle.setAttribute('aria-pressed','false');
+    function select(value){
+      if(!live()||state!=='seat')return;
+      seat=value;start.disabled=false;
+      windowSide.setAttribute('aria-pressed',String(seat==='window'));
+      aisle.setAttribute('aria-pressed',String(seat==='aisle'));
+      phase.textContent=seat==='window'?'窓側の席を選びました。':'廊下側の席を選びました。';
+      drawLecture(canvas,-1,course,seat,reduce.matches);
+    }
+    function render(force=false){
+      const next=elapsed>=LECTURE_END?3:elapsed>=LECTURE_WRITE?2:elapsed>=LECTURE_ENTER?1:0;
+      const changed=next!==step;
+      if(changed){
+        step=next;phase.textContent=currentText[step];phase.dataset.lectureStep=String(step);
+        note.hidden=step<1;question.hidden=step<2;
+      }
+      if(force||changed||(!reduce.matches&&elapsed-lastPaint>=100)){
+        drawLecture(canvas,elapsed,course,seat,reduce.matches);lastPaint=elapsed;
+      }
+    }
+    function tick(now){
+      frame=0;
+      if(!live()||state!=='lecture')return;
+      if(last)elapsed+=Math.min(300,Math.max(0,now-last));
+      last=now;
+      if(elapsed>=LECTURE_END){finish();return;}
+      render();frame=requestAnimationFrame(tick);
+    }
+    function finish(){
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;state='ready';skip.hidden=true;confirm.hidden=false;render(true);
+    }
+    function pause(){last=0;}
+    function cleanup(){
+      state='closed';
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;document.removeEventListener('visibilitychange',pause);
+    }
+    document.addEventListener('visibilitychange',pause);
+    card.append(compact,title,intro,canvas,phase,detail,choices,actions);
+    shell.append(card);drawLecture(canvas,-1,course,seat,reduce.matches);
+    title.focus();
+    return cleanup;
+  }
+
   function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false}={}) {
     if(core?.mode!=='free'||!hub?.openSubView)return false;
-    let alive=true,busy=false,stopCommute=null;
+    let alive=true,busy=false,stopCommute=null,stopLecture=null;
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
       let notice='', listedDay=currentDay(core.getSave()), view=commuteFromTown?'commute':'overview', topic=null;
-      function run(action) {
+      function run(action,activity='') {
         if(!alive||busy)return;
+        const lecture=view==='lecture';
         busy=true;
         try {
           const q=quote(core.getSave(),action);
           const outcome=q.ok ? commit(core,q,n=>hub.advanceTimeSlot(n),text=>hub.addDiary(text)) : q;
-          notice=outcome.message || '';
+          notice=(outcome.message || '')+(outcome.ok&&activity?' '+activity:'');
           if(outcome.ok){
-            listedDay=currentDay(core.getSave());view='overview';topic=null;
+            listedDay=currentDay(core.getSave());view=lecture?'lecture-result':'overview';topic=null;
             refresh?.();
+          }else if(lecture){
+            view='overview';topic=null;
           }
         } finally {
           busy=false;
@@ -514,6 +665,24 @@
           });
           body.querySelector('#campusCommuteTitle')?.focus();
           return;
+        }
+        if(view==='lecture'&&topic){
+          body.replaceChildren(shell);
+          stopLecture=campusLecture(shell,topic,activity=>{
+            stopLecture=null;run({type:'attend',courseId:topic.id},activity);
+          },()=>{
+            stopLecture=null;topic=null;view='overview';paint();
+            body.querySelector('#campusAttendBtn:not(:disabled)')?.focus();
+          });
+          return;
+        }
+        if(view==='lecture-result'){
+          const result=node('section','om-pocket-card');
+          result.append(node('h3','','受講結果'),announce,
+            btn('campusLectureResultBackBtn','時間割に戻る',()=>{
+              view='overview';paint();body.querySelector('#campusTomorrowBtn')?.focus();
+            },'cyan'));
+          shell.append(result);body.replaceChildren(shell);return;
         }
         shell.append(header,announce);
         if(view==='overview'){
@@ -618,7 +787,7 @@
             // To paint a button use the same availability conditions but
             // don't retain a quote or submit anything until the user acts.
             const availability=quote(save,action);
-            const attend=btn('campusAttendBtn','この講義に出席',()=>run(action),'cyan');
+            const attend=btn('campusAttendBtn','この講義の教室へ',()=>{if(!alive||!line.isConnected)return;view='lecture';topic=byId.get(action.courseId);notice='';paint();},'cyan');
             attend.disabled=!availability.ok;
             line.append(attend);
             if(!availability.ok)line.append(node('p','',availability.message));
@@ -656,7 +825,7 @@
         body.replaceChildren(shell);
       }
       paint();
-    },()=>{stopCommute?.();alive=false;});
+    },()=>{stopCommute?.();stopLecture?.();alive=false;});
     return true;
   }
 
