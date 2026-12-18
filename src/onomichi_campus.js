@@ -406,7 +406,7 @@
     }
   }
 
-  function campusCommute(shell, backToAcademic, visitLibrary) {
+  function campusCommute(shell, backToAcademic, visitLibrary, visitCafeteria) {
     const card=node('section','om-pocket-card');
     const title=node('h3','','久山田の坂を上る'); title.id='campusCommuteTitle';title.tabIndex=-1;
     const desc=node('p','','住宅地から山林を抜けて正門へ。地形を参考にしたゲーム内の短い通学コースです。');
@@ -433,9 +433,10 @@
     const park=btn('campusCommuteParkBtn','降りて駐輪する',()=>{phase='gate';pausePaint();},'cyan');
     const onward=btn('campusEnterRoomBtn','E棟の講義室へ',()=>{phase='room';pausePaint();},'cyan');
     const library=btn('campusCommuteLibraryBtn','図書館の入口へ',()=>{stop();visitLibrary();},'cyan');
+    const cafeteria=btn('campusCommuteCafeteriaBtn','学生会館・学食へ',()=>{stop();visitCafeteria();},'cyan');
     const upNext=btn('campusCommuteScheduleBtn','時間割・出席へ',()=>{stop();backToAcademic();},'cyan');
     const exit=btn('campusExitRideBtn','大学の窓口に戻る',()=>{stop();backToAcademic();});
-    for(const control of [go,brakeBtn,park,onward,library,upNext,exit])control.style.minHeight='44px';
+    for(const control of [go,brakeBtn,park,onward,library,cafeteria,upNext,exit])control.style.minHeight='44px';
     const stageNames={ride:'久山田の坂を上る',arrived:'尾道市立大学 ｜ 駐輪場',gate:'尾道市立大学 ｜ 正門',room:'尾道市立大学 ｜ E棟 講義室'};
     function pausePaint(){
       stop();title.textContent=stageNames[phase];
@@ -443,7 +444,7 @@
       statusLine.textContent=phase==='arrived'?'正門前に着きました。':phase==='gate'?'自転車を駐輪しました。':phase==='room'?'講義室に到着しました。':'「ペダルをこぐ」を押すと走り出します。';
       canvas.setAttribute('aria-label',stageNames[phase]);
       progress.hidden=phase!=='ride';progress.style.display=phase==='ride'?'block':'none';
-      controls.replaceChildren(...(phase==='ride'?[go,brakeBtn,exit]:phase==='arrived'?[park,exit]:phase==='gate'?[onward,library,exit]:[upNext,exit]));
+      controls.replaceChildren(...(phase==='ride'?[go,brakeBtn,exit]:phase==='arrived'?[park,exit]:phase==='gate'?[onward,library,...(globalThis.__JUN_CAFETERIA?[cafeteria]:[]),exit]:[upNext,exit]));
       drawCommute(canvas,phase,ride,0);
       if(phase!=='ride')title.focus();
     }
@@ -844,7 +845,7 @@
 
   function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false}={}) {
     if(core?.mode!=='free'||!hub?.openSubView)return false;
-    let alive=true,busy=false,stopCommute=null,stopLecture=null,stopLibrary=null;
+    let alive=true,busy=false,stopCommute=null,stopLecture=null,stopLibrary=null,stopCafeteria=null;
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
       let notice='', listedDay=currentDay(core.getSave()), view=commuteFromTown?'commute':'overview', topic=null;
       function run(action,activity='') {
@@ -887,6 +888,8 @@
             (body.querySelector('#campusAttendBtn:not(:disabled)')||body.querySelector('#campusCommuteBtn'))?.focus({preventScroll:true});
           },()=>{
             stopCommute=null;view='library';paint();
+          },()=>{
+            stopCommute=null;view='cafeteria';paint();
           });
           body.querySelector('#campusCommuteTitle')?.focus();
           return;
@@ -896,6 +899,24 @@
           stopLibrary=campusLibrary(shell,()=>{
             stopLibrary=null;view='overview';paint();
             body.querySelector('#campusLibraryBtn')?.focus();
+          });
+          return;
+        }
+        if(view==='cafeteria'){
+          const cafeteria=globalThis.__JUN_CAFETERIA;
+          if(!cafeteria||!hub.createCampusMealCounter){view='overview';paint();return;}
+          body.replaceChildren(shell);body.scrollTop=0;
+          const options=hub.createCampusMealCounter(save);
+          stopCafeteria=cafeteria.mount(shell,{
+            counter:{availability:options.availability,settle:meal=>{
+              const result=options.settle(meal);
+              if(result.ok)refresh?.();
+              return result;
+            }}, mild:save.settings?.flashLevel==='mild',
+            onExit:()=>{
+              stopCafeteria=null;view='overview';paint();
+              body.querySelector('#campusCafeteriaBtn')?.focus();
+            }
           });
           return;
         }
@@ -921,6 +942,7 @@
         if(view==='overview'){
           shell.append(btn('campusCommuteBtn','久山田の坂を自転車で上る',()=>{view='commute';paint();},'cyan'),
             btn('campusLibraryBtn','大学附属図書館の入口へ',()=>{view='library';paint();},'cyan'));
+          if(globalThis.__JUN_CAFETERIA)shell.append(btn('campusCafeteriaBtn','学生会館・学食へ',()=>{view='cafeteria';paint();},'cyan'));
         }
         if(c.mode==='graduated'){
           const medal=node('section','om-pocket-card');
@@ -1059,7 +1081,7 @@
         body.replaceChildren(shell);
       }
       paint();
-    },()=>{stopCommute?.();stopLecture?.();stopLibrary?.();alive=false;});
+    },()=>{stopCommute?.();stopLecture?.();stopLibrary?.();stopCafeteria?.();alive=false;});
     return true;
   }
 
