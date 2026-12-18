@@ -2267,6 +2267,15 @@
     rect(12,367,260,32,'#0c332e');
     const tray=[[61,382],[245,382],[263,374],[272,358],[280,343],[297,334]];
     path(d.returnRail,'#b98a52',17); path(d.returnRail,'#231613',14);
+    // The payout magazine has its own covered exit, below the pin board.
+    // Its lower edge also masks the first part of the real return track.
+    const returnLipY=pt(33,366).y;
+    path([[19,350],[40,350],[46,359],[45,368],[22,368],[17,359]],'#4c2b1d');
+    path([[20,350,7],[41,350,7],[45,357,7],[44,365,4],[23,365,4],[18,357,7]],
+      grad(0,returnLipY-25,0,returnLipY,'#f9dea1','#b78046','#6b4127'));
+    path([[24,362],[42,362],[43,370],[25,370]],'#110f0c');
+    path([[22,363,4],[44,363,4]],'#f3cc83',1.6);
+    path([[24,370],[42,370]],'#745337',.9);
     path(tray,'#b98a52',24); path(tray,'#392619',22); path(tray,'#171516',18);
     for (let i=0;i<3;i++) path([[23+i*8,379],[28+i*8,383],[23+i*8,387]],'#f5c97f',2);
     path([[119,171],[165,171]],'#825327',7); path([[119,171],[165,171]],'#3a251e',4);
@@ -2277,9 +2286,9 @@
     path([[249,103],[254,103],[211,340],[206,340]],'#fff5df16');
     g = canvas.getContext('2d');
     g.scale(density,density);
-    function globe(x,y,spin=0,size=1) {
-      const a=pt(x,y), p=pt(x,y,9*size), r=d.radius*p.k*size;
-      ellipse(a.x+1.7,a.y+1.1,r*1.1,r*.7,'#27140773');
+    function globe(x,y,spin=0,size=1,lift=9*size,shadow=true) {
+      const a=pt(x,y), p=pt(x,y,lift), r=d.radius*p.k*size;
+      if (shadow) ellipse(a.x+1.7,a.y+1.1,r*1.1,r*.7,'#27140773');
       ellipse(p.x,p.y,r+.4,r+.4,'#322729');
       ellipse(p.x,p.y,r,r,grad(p.x,p.y-r,p.x+r*.18,p.y+r,
         '#eaf9fc','#588694','#dff7ff','#fffcea','#253c44','#9f662e','#ffebad','#746e65','#374650'));
@@ -2315,7 +2324,16 @@
       post({x:d.lane,y:399,r:10},'#ab251c');
       const stored = Math.min(10, s.left - (s.feed>0 ? 1 : 0));
       for(let i=0;i<stored;i++) globe(243-19*i,382,i*.8);
-      for (const b of s.returns) if (b.at<=s.ticks) globe(b.x,b.y,b.dist/d.radius,.77);
+      for (const b of s.returns) {
+        if (b.at>s.ticks) break;
+        // The ball already exists in the solver. Only the portion past the
+        // metal exit lip is visible; no added ball or delayed payout.
+        if (b.dist<32) {
+          g.save(); g.beginPath(); g.rect(0,returnLipY,W,H); g.clip();
+          globe(b.x,b.y,b.dist/d.radius,.77);
+          g.restore();
+        } else globe(b.x,b.y,b.dist/d.radius,.77);
+      }
       if (s.feed>0 && s.left) {
         const u=s.feed*3, t=Math.min(1,u), v=clamp(u-1,0,1), w=Math.max(0,u-2);
         globe(253+t*14+v*12+w*18,378-t*10-v*24-w*10,u*3);
@@ -2341,11 +2359,29 @@
         const u=(s.ticks-b.at)/72;
         if (u>=1) continue;
         const hole=d.wells[b.k];
-        const x=hole ? b.x+(hole.x-b.x)*u : b.x;
-        const y=hole ? b.y+(hole.y-b.y)*u : b.y+7*u;
-        g.globalAlpha=1-u;
-        globe(x,y,b.spin+u*2,1-u*u);
-        g.globalAlpha=1;
+        if (!hole) {
+          g.globalAlpha=1-u;
+          globe(b.x,b.y+7*u,b.spin+u*2,1-u*u);
+          g.globalAlpha=1;
+          continue;
+        }
+        const fall=u*1.35;
+        if (fall>=1) continue;
+        const p=pt(hole.x,hole.y), r=16.7*p.k;
+        const center=1-(1-Math.min(1,fall*2.2))**2;
+        // The struck ball goes behind the well's lip, not toward the tray.
+        // Leave air above the rim visible, and let the narrow bore mask the
+        // rest as the ball drops beneath the face of the board.
+        g.save();
+        g.beginPath();
+        g.rect(0,0,W,p.y);
+        g.moveTo(p.x+r*.72,p.y);
+        g.ellipse(p.x,p.y,r*.72,r*.635,0,0,Math.PI*2);
+        g.clip();
+        g.globalAlpha=1-clamp((fall-.36)/.64,0,1)*.93;
+        globe(b.x+(hole.x-b.x)*center,b.y+(hole.y-b.y)*center,b.spin+fall*1.7,
+          1-.12*fall,9-37*fall**1.5,false);
+        g.restore();
       }
       for (const b of s.balls) globe(b.x,b.y,b.spin);
     };
