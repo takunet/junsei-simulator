@@ -1,0 +1,38 @@
+name: CAMPUS-04 isolated generation
+on:
+  push:
+    branches: ['codex/campus-04-verify-859a0051-d2c8225b']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "859a00510c94f520e6a396289ea6f2a06a22a141"
+          git apply --check .campus-04-stage.patch
+          git apply .campus-04-stage.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_campus.js)" = "aee127e33300e40cc7229f6f12d475a974db2457"
+          test "$(git hash-object scripts/onomichi-campus-loan.cjs)" = "af1b94043bcdd9b2f36fb16bb42c7106613ed1c1"
+          test ! -e src/onomichi_campus_study.js
+          node src/build.js
+          node scripts/verify.js
+          node scripts/onomichi-campus.cjs
+          cmp index.html junsei-simulator.html
+          test "$(wc -c < index.html | tr -d ' ')" = "27560152"
+          test "$(git hash-object index.html)" = "d2c8225ba3ac8691f7a96b659f777afb24af278c"
+          echo 'c5008773fbe41f9ec1312759ab6af28cfe9b2e8adfff0b272ec96fa5bf6e25a3  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_campus.js scripts/onomichi-campus-loan.cjs index.html junsei-simulator.html
+          git commit -m 'build(campus): stage library loans on published main'
+          git push origin HEAD:refs/heads/codex/campus-04-verify-859a0051-d2c8225b
