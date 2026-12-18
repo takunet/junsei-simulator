@@ -930,7 +930,7 @@
 
   function open(core=window.__JUN_CORE,hub=window.__JUN_RPG,{commuteFromTown=false,calendarReturnDay=null}={}) {
     if(core?.mode!=='free'||!hub?.openSubView)return false;
-    let alive=true,busy=false,stopCommute=null,stopLecture=null,stopLibrary=null,stopCafeteria=null;
+    let alive=true,busy=false,stopCommute=null,stopLecture=null,stopLibrary=null,stopCafeteria=null,stopPhotoClub=null;
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
       const today=currentDay(core.getSave());
       let notice='', listedDay=Number.isSafeInteger(calendarReturnDay)?Math.max(today,Math.min(today+6,calendarReturnDay)):today,
@@ -1017,12 +1017,25 @@
           });
           return;
         }
+        if(view==='photo-club'){
+          const photo=globalThis.__JUN_CAMPUS_PHOTO_CLUB;
+          if(!photo||c.mode!=='active'||c.slot!==2){view='lecture-result';paint();return;}
+          body.replaceChildren(shell);body.scrollTop=0;
+          stopPhotoClub=photo.mount(shell,()=>{
+            stopPhotoClub=null;view='lecture-result';paint();body.querySelector('#campusPhotoClubBtn')?.focus();
+          });
+          return;
+        }
         if(view==='lecture-result'){
           const result=node('section','om-pocket-card');
           result.append(node('h3','','受講結果'),announce,
             btn('campusLectureResultBackBtn','時間割に戻る',()=>{
               view='overview';paint();body.querySelector('#campusTomorrowBtn')?.focus();
             },'cyan'));
+          if(c.mode==='active'&&c.slot===2&&globalThis.__JUN_CAMPUS_PHOTO_CLUB){
+            result.append(node('p','','13時の講義のあとは、17時台に写真部を見学できます。練習は無料で、受講結果に戻れます。'),
+              btn('campusPhotoClubBtn','放課後の写真部を見学',()=>{if(!alive)return;view='photo-club';paint();},'cyan'));
+          }
           shell.append(result);body.replaceChildren(shell);return;
         }
         shell.append(header,announce);
@@ -1175,7 +1188,7 @@
       }
       paint();
       if(calendarReturnDay!==null)body.querySelector('#campusPhoneAgendaBtn')?.focus();
-    },()=>{stopCommute?.();stopLecture?.();stopLibrary?.();stopCafeteria?.();alive=false;});
+    },()=>{stopCommute?.();stopLecture?.();stopLibrary?.();stopCafeteria?.();stopPhotoClub?.();alive=false;});
     return true;
   }
 
