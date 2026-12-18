@@ -1,0 +1,94 @@
+diff --git a/src/onomichi_ramen_shop.js b/src/onomichi_ramen_shop.js
+index 55dfb65fc5575fdde2c11cd8a838ac906b7ee977..03cce9639267f543272256cd8d33bb436764e954 100644
+--- a/src/onomichi_ramen_shop.js
++++ b/src/onomichi_ramen_shop.js
+@@ -33,6 +33,41 @@
+       <g class="rs-lift" fill="none" stroke-linecap="round"><path d="M550 93 407 153m144-48-137 47" stroke="#c88750" stroke-width="4"/><path d="M415 153c-9 19 6 35-19 65m16-63c-17 19 4 40-19 59m29-65c-10 16 0 35-23 61" stroke="#f0c577" stroke-width="2.7"/></g>
+     </g>`;
+   }
++  function kitchen(){
++    return `<g class="rs-kitchen" aria-hidden="true">
++      <g class="rs-prep-bowl">
++        <ellipse cx="391" cy="214" rx="61" ry="8" fill="#24150d" opacity=".43"/>
++        <path d="M342 189q6 24 49 26q44-2 51-26Z" fill="url(#rsPorcelain)" stroke="#a16f4c" stroke-width="2"/>
++        <ellipse cx="392" cy="190" rx="50" ry="13" fill="#f2d1a0" stroke="#ac7b56" stroke-width="2.4"/>
++        <path d="M357 191q17-13 36 1q13 8 24-2m-52 3q18-11 42 0" fill="none" stroke="#a57b45" stroke-width="1.8"/>
++        <ellipse class="rs-stock-pool" cx="391" cy="191" rx="37" ry="8" fill="url(#rsSoup)"/>
++      </g>
++      <g class="rs-strainer">
++        <path d="M375 130l71-42" stroke="#6b655a" stroke-width="7" stroke-linecap="round"/>
++        <path d="M375 128l69-41" stroke="#ead8b8" stroke-width="2.7" stroke-linecap="round"/>
++        <path d="M319 133q7 31 29 31q24 0 34-31Z" fill="#8d8b78" stroke="#5c554a" stroke-width="3"/>
++        <path d="M326 141h49m-43 6h38m-32 6h25m-30-16 7 20m4-21 2 24m8-24-1 23m12-23-6 20" fill="none" stroke="#ddd1ac" stroke-width="1" opacity=".8"/>
++        <ellipse cx="350" cy="133" rx="34" ry="9" fill="#626051" stroke="#e3c79f" stroke-width="2.8"/>
++        <path d="M328 134q12-10 23-3t19 0m-40 6q11-8 26-2t12 0m-32-5q14-6 26 1" fill="none" stroke="#e7bd74" stroke-width="2.3" stroke-linecap="round"/>
++        <path d="M439 90q-3-5 2-9l16-9q5-2 9 3l5 7q2 5-3 8l-14 8q-8 2-15-8Z" fill="#c69a72" stroke="#80583e" stroke-width="2"/>
++        <path d="m462 74 72-47h29l-90 65Z" fill="#3c5354" stroke="#253b3a" stroke-width="3"/>
++        <path d="m468 83 14-8-7-11-12 9Z" fill="#728183" stroke="#263938" stroke-width="1.7"/>
++        <path d="m443 85 12-7m-11 11 12-7" stroke="#f2c398" stroke-width="1.5" stroke-linecap="round"/>
++      </g>
++      <path class="rs-drainwater" d="M332 165l-4 11m17-11-1 13m12-14 4 12m8-13 3 8"
++        fill="none" stroke="#eed5ab" stroke-width="1.6" stroke-linecap="round"/>
++      <g class="rs-ladle">
++        <path d="M378 140l81-40" stroke="#875d41" stroke-width="8" stroke-linecap="round"/>
++        <path d="M380 139l78-40" stroke="#e7bc8c" stroke-width="2.8" stroke-linecap="round"/>
++        <path d="M360 144q16 28 44 3l-6-7Z" fill="#7c7b6b" stroke="#524c41" stroke-width="2.5"/>
++        <ellipse cx="382" cy="143" rx="22" ry="7" fill="#974d28" stroke="#e2c7a3" stroke-width="2.4"/>
++        <path d="M457 104q-5-3-3-7q3-5 14-11q8-4 12 3l4 5q2 7-5 10l-14 5q-3 1-8-5Z" fill="#d2a67f" stroke="#856046" stroke-width="2"/>
++        <path d="m475 87 49-31 44-5-18 16-67 37Z" fill="#3c5354" stroke="#253b3a" stroke-width="3"/>
++        <path d="m478 90 9-6 6 9-9 8Z" fill="#71888a"/>
++      </g>
++      <path class="rs-pour" d="M394 153q-10 16-7 29l5 9" fill="none" stroke="#e79f53" stroke-width="4.4" stroke-linecap="round"/>
++    </g>`;
++  }
+   function scene(){
+     return `<svg class="rs-art" viewBox="0 0 720 295" role="img" aria-label="尾道ラーメン店の木のカウンター。醤油色のスープに平打ち麺と背脂が浮かぶ一杯。" preserveAspectRatio="xMidYMid slice">
+       <defs>
+@@ -58,6 +93,7 @@
+       <rect x="91" y="167" width="30" height="25" rx="5" fill="#b3a689"/><ellipse cx="106" cy="169" rx="13" ry="5" fill="#e0d6b7"/>
+       <path d="M573 182l46 63m-41-63 50 63" stroke="#e6b488" stroke-width="2.5" stroke-linecap="round"/>
+       <g class="rs-work" fill="none" stroke="#f9e3bc" stroke-linecap="round"><path d="M334 160q-14-17 1-35m25 35q17-17 0-37m25 34q16-19 2-34" stroke-width="3.5" opacity=".65"/></g>
++      ${kitchen()}
+       ${bowl()}
+     </svg>`;
+   }
+@@ -77,6 +113,31 @@
+       .rs-shop .rs-action:focus-visible{outline:3px solid #ffd178;outline-offset:3px}
+       .rs-shop .rs-bowl,.rs-shop .rs-work,.rs-shop .rs-lift{opacity:0}
+       .rs-shop[data-stage="work"] .rs-work{opacity:1;animation:rs-steam 1s ease-in-out infinite alternate}
++      .rs-shop .rs-kitchen,.rs-shop .rs-ladle,.rs-shop .rs-pour,.rs-shop .rs-drainwater,.rs-shop .rs-stock-pool{opacity:0}
++      .rs-shop[data-stage="work"] .rs-kitchen{opacity:1}
++      .rs-shop[data-stage="work"] .rs-strainer{transform-origin:352px 128px;animation:rs-drain-action 1.4s ease-in-out both}
++      .rs-shop[data-stage="work"] .rs-drainwater{animation:rs-drips 1.4s linear both}
++      .rs-shop[data-stage="work"] .rs-ladle{transform-origin:383px 143px;animation:rs-ladle-action 1.4s ease-in-out both}
++      .rs-shop[data-stage="work"] .rs-pour{transform-origin:394px 153px;animation:rs-pour-action 1.4s ease-out both}
++      .rs-shop[data-stage="work"] .rs-stock-pool{animation:rs-fill-stock 1.4s linear both}
++      @keyframes rs-drain-action{
++        0%{transform:translate(8px,22px);opacity:1}
++        13%{transform:translate(0,-13px) rotate(-6deg);opacity:1}
++        23%{transform:translate(0,1px) rotate(9deg);opacity:1}
++        32%{transform:translate(22px,-14px) rotate(-10deg);opacity:1}
++        44%{transform:translate(75px,-27px) rotate(13deg);opacity:.6}
++        47%,100%{transform:translate(98px,-32px) rotate(15deg);opacity:0}
++      }
++      @keyframes rs-drips{0%,9%,41%,100%{opacity:0}14%,25%,32%{opacity:.85}19%,28%{opacity:.33}}
++      @keyframes rs-ladle-action{
++        0%,44%{transform:translate(75px,-20px);opacity:0}
++        54%{transform:translate(11px,-9px) rotate(-8deg);opacity:1}
++        63%,80%{transform:translate(0,0) rotate(15deg);opacity:1}
++        91%{transform:translate(46px,-14px) rotate(-7deg);opacity:1}
++        100%{transform:translate(74px,-18px) rotate(-10deg);opacity:0}
++      }
++      @keyframes rs-pour-action{0%,61%,92%,100%{opacity:0;transform:scaleY(.08)}67%,78%{opacity:.95;transform:scaleY(1)}87%{opacity:.32;transform:scaleY(.9)}}
++      @keyframes rs-fill-stock{0%,62%{opacity:0}86%,100%{opacity:.87}}
+       .rs-shop[data-stage="ready"] .rs-bowl,.rs-shop[data-stage="paid"] .rs-bowl{opacity:1;animation:rs-serve .45s ease-out both}
+       .rs-shop[data-stage="ready"] .rs-steam{animation:rs-steam 1.5s ease-in-out infinite alternate}
+       .rs-shop[data-stage="paid"] .rs-lift{opacity:1;animation:rs-lift .6s ease-out both}
+@@ -101,6 +162,7 @@
+       section.dataset.stage=stage;
+       section.querySelector('.rs-art').setAttribute('aria-label',stage==='ready'||stage==='paid'
+         ?'木のカウンターに、醤油色のスープ、平打ち麺と背脂を盛った丼。'
++        :stage==='work'?'店員が網で麺の湯を切り、おたまで丼に醤油だしを注ぐカウンター。'
+         :'暖簾の掛かった中華そば屋の木のカウンター。');
+       button.textContent=label;
+       button.disabled=disabled;
