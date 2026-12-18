@@ -363,6 +363,12 @@
     pointer-events: none; max-width: calc(100% - 16px); box-sizing: border-box; opacity: 0; transform: translateY(-6px); transition: all 0.25s;
   }
   .save-toast.show { opacity: 1; transform: translateY(0); }
+  .save-toast.save-tab-conflict.show {
+    position: fixed; top: max(8px, env(safe-area-inset-top)); left: 50%; right: auto; z-index: 20000;
+    width: max-content; max-width: min(480px, calc(100vw - 16px)); transform: translateX(-50%);
+    padding: 8px 12px; border-radius: 10px; border-color: #ffca70;
+    color: #ffedc5; background: #211709; font-size: 12px; line-height: 1.45;
+  }
 
   #brokeFloatBtn {
     position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); z-index: 26;
@@ -1178,8 +1184,10 @@
     if (warning) {
       clearTimeout(toastTimer);
       warning.setAttribute('role', 'status');
+      // The cabinet layer is beneath the town and title screens.
+      document.body.appendChild(warning);
       warning.textContent = SAVE_TAB_CONFLICT;
-      warning.classList.add('show');
+      warning.classList.add('save-tab-conflict', 'show');
     }
   }
 

@@ -35,6 +35,13 @@ async function verifySaveCrossTab(browser,width=390,height=844){
   assert.equal(paid.live.ledger,1);assert.equal(paid.shared.cash,paid.live.cash);assert.equal(paid.shared.bottle,true);
   const stale=await snap(b);assert.equal(stale.live.cash,baseline.live.cash);assert.equal(stale.live.bottle,false);
   await b.waitForFunction(()=>document.getElementById('saveToast').textContent.includes('別のタブで保存'));
+  assert.equal(await b.locator('#saveToast').evaluate(el=>{
+    const r=el.getBoundingClientRect(),style=getComputedStyle(el);
+    return el.parentElement===document.body && style.position==='fixed' &&
+      Number(style.zIndex)>Number(getComputedStyle(document.getElementById('rpgShell')).zIndex) &&
+      r.width>0 && r.height>0 && r.left>=0 && r.right<=innerWidth && r.top>=0 && r.bottom<=innerHeight;
+  }),true,'conflict notice must be readable above the town layer');
+  if (process.env.SAVE_GUARD_SHOT && width===320) await b.screenshot({path:process.env.SAVE_GUARD_SHOT,animations:'disabled'});
   assert.equal(await b.evaluate(()=>window.__JUN_CORE.persist(true)),false,'stale manual save is also blocked');
   assert.equal(await b.evaluate(()=>window.__JUN_CORE.resetKeepMeta()),false,'stale title reset cannot pretend to succeed');
   assert.equal(await b.evaluate(()=>window.__JUN_CORE.canReplaceSave()),false);
