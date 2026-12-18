@@ -63,9 +63,27 @@ const story={version:5,day:29,walletYen:123456,junDebt:650000,
     const s=__JUN_CORE.getSave();s.day=day;s.rpg.timeSlot=slot;__JUN_RPG.renderHub();
   },{day,slot});
   const academic=()=>p.locator('#subViewBody [data-campus-status]');
+  const openLecture=async()=>{
+    await click('campusAttendBtn');
+    await loc('campusLectureHeading').waitFor();
+    assert.equal(await loc('campusLectureStartBtn').isEnabled(),false);
+    await click('campusLectureWindowSeat');
+    assert.equal(await loc('campusLectureWindowSeat').getAttribute('aria-pressed'),'true');
+    await loc('campusLectureStartBtn').focus();await p.keyboard.press('Enter');
+    assert.equal(await loc('campusLectureConfirmBtn').isVisible(),false);
+  };
   const attend=async()=>{
-    await loc('campusAttendBtn').evaluate(btn=>{btn.click();btn.click();});
-    assert.match(await loc('campusStatus').textContent(),/出席/);
+    const before=await state();
+    await openLecture();
+    await click('campusLectureSkipBtn');
+    await click('campusLectureNoteBtn');
+    assert.match(await loc('campusLectureDetail').textContent(),/ノート/);
+    await click('campusLectureQuestionBtn');
+    assert.match(await loc('campusLectureDetail').textContent(),/先生/);
+    assert.deepEqual(await state(),before,'seat, fast-forward, note and question are not attendance');
+    await loc('campusLectureConfirmBtn').evaluate(btn=>{btn.click();btn.click();});
+    assert.match(await loc('campusStatus').textContent(),/出席.*ノート.*質問/);
+    await click('campusLectureResultBackBtn');
   };
   const submit=async choices=>{
     await click('campusAssessment-hillside');
@@ -100,6 +118,14 @@ const story={version:5,day:29,walletYen:123456,junDebt:650000,
   await capture('future-timetable');
   await click('campusYesterdayBtn');
   const before=await state();
+  await openLecture();
+  await click('campusLectureExitBtn');
+  await loc('campusScheduleHeading').waitFor();
+  assert.deepEqual(await state(),before,'leaving an unfinished lecture is free');
+  await openLecture();
+  await close();
+  await enter();
+  assert.deepEqual(await state(),before,'closing the campus cancels the old lecture');
   await attend();
   const first=await state();
   assert.equal(first.slot,before.slot+1);
