@@ -1,0 +1,35 @@
+name: CAMPUS-02 isolated generation
+on:
+  push:
+    branches: ['codex/campus-02-verify-8cf9a428-40898197']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "8cf9a428724f02af1003f217315d56e0acb38d94"
+          git apply --check .campus-02-40898197.patch
+          git apply .campus-02-40898197.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_campus.js)" = "7d3afeafba50d5d38a403581d866cce8995a2c52"
+          test "$(git hash-object scripts/onomichi-campus-entry.cjs)" = "d94af30fcd60067e8b8b75ae101bf7973e01708e"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "408981978caa7917c78983fef81da8761a36bfe2"
+          echo 'a77918d41ca15a15d7ba382a8b0c098c8696b985d352825c88a8449320e79dd1  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_campus.js scripts/onomichi-campus-entry.cjs index.html junsei-simulator.html
+          git commit -m 'build(campus): stage lecture session on the published ramen base'
+          git push origin HEAD:refs/heads/codex/campus-02-verify-8cf9a428-40898197
