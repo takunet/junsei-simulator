@@ -1,0 +1,28 @@
+name: UX02 isolated hockey build
+on:
+  push:
+    branches: ['codex/ux02-air-hockey-stage-a0ba14b0']
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Build only the isolated candidate
+        run: |
+          set -eu
+          git apply .ux02-hockey-staging.patch
+          node src/build.js
+          node scripts/verify.js
+          test "$(git hash-object src/game_center.js)" = '9f8f0b9e3dc8e6ff3c555a2161dbee3363a42f49'
+          test "$(git hash-object index.html)" = '1213d5a75104c99b0fbe38922835bb71580c1933'
+          cmp index.html junsei-simulator.html
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add src/game_center.js index.html junsei-simulator.html
+          git commit -m 'Generate UX02 release HTML on isolated stage'
+          git push origin "HEAD:$GITHUB_REF"
