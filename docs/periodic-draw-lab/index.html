@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>尾道・港の番号あわせ｜独立練習</title>
+<style>
+:root{color-scheme:dark;background:#0d282d;color:#fff4d8;font:16px/1.5 system-ui}
+*{box-sizing:border-box}body{margin:0}main{max-width:570px;margin:auto;padding:clamp(14px,4vw,28px)}
+h1,h2,p{margin:.3em 0}h1{font-size:clamp(21px,5vw,28px)}h2{font-size:1rem}
+.small{font-size:.88rem;color:#c2ddd5}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 18px;margin:10px 0}
+dd{margin:0;text-align:right;font-weight:700}.shell{padding:12px;border:1px solid #557c75;border-radius:12px;background:#15383c}
+.numbers{display:flex;gap:6px;min-height:38px;align-items:center;flex-wrap:wrap}
+.ball{min-width:36px;min-height:36px;text-align:center;line-height:36px;border:1px solid #d4d9c1;border-radius:50%;background:#dbe4be;color:#153138;font-weight:bold}
+.ball.match{background:#ffd279;color:#24332b}
+.actions{display:grid;gap:6px;margin:10px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+button{border:0;border-radius:7px;min-height:44px;padding:6px;color:#173537;background:#ffda88;font:700 .87rem/1.23 system-ui}
+button:disabled{opacity:.48}button:focus-visible{outline:3px solid white;outline-offset:2px}
+#note,#witness{overflow-wrap:anywhere}#note{min-height:2.2em}
+</style>
+<main>
+ <h1>尾道・港の番号あわせ</h1>
+ <p class="small">架空の日付を使う無料の練習。番号の一致だけを記録し、賞金や換金はありません。本編・現実のお金・日時とはつながりません。</p>
+ <dl><dt>練習日</dt><dd id="day">—</dd><dt>券の締切</dt><dd>DAY 3 の開始時</dd><dt>抽選</dt><dd>DAY 5 の開始時</dd></dl>
+ <div class="shell">
+   <h2>自分の練習券</h2><div class="numbers" id="ticket">まだ券がありません。</div>
+   <h2>抽選番号</h2><div class="numbers" id="draw">まだ公開されていません。</div>
+   <p id="witness">記録なし</p>
+ </div>
+ <div class="actions">
+   <button id="issue" disabled>無料の練習券を1枚</button>
+   <button id="advance" disabled>架空日を1日進める</button>
+   <button id="record" disabled>照合を記録する</button>
+   <button id="refresh">最新の練習状態を読む</button>
+ </div>
+ <p id="note" role="status" aria-live="polite">練習用の保存先を確認中です。</p>
+</main>
+<script data-periodic-draw-model>
+(function(root){
+ 'use strict';
+ const DB='onomichi-periodic-draw-lab-v1',STORE='runs',KEY='harbor-first-practice',CLOSE=3,DRAW=5;
+ const init=()=>({version:1,rev:0,day:1,ticket:null,draw:null,receipt:null});
+ const match=(ticket,draw)=>ticket.filter(n=>draw.includes(n)).length;
+ const numbers=values=>Array.isArray(values)&&values.length===3&&
+   values.every((n,i)=>Number.isInteger(n)&&n>=1&&n<=12&&(!i||values[i-1]<n));
+ const validate=s=>{
+  if(!s||s.version!==1||!Number.isSafeInteger(s.rev)||s.rev<0||
+    !Number.isInteger(s.day)||s.day<1||s.day>DRAW||(s.ticket!==null&&!numbers(s.ticket))||
+    (s.day<DRAW?s.draw!==null:!numbers(s.draw)))return false;
+  if(s.receipt!==null&&(!s.ticket||!s.draw||s.receipt?.day!==DRAW||s.receipt.matches!==match(s.ticket,s.draw)))return false;
+  return s.rev===s.day-1+(s.ticket?1:0)+(s.receipt?1:0);
+ };
+ function take(pick){
+  const pool=Array.from({length:12},(_,i)=>i+1),out=[];
+  for(let i=0;i<3;i++){
+   const j=pick(pool.length);
+   if(!Number.isInteger(j)||j<0||j>=pool.length)throw Error('draw');
+   out.push(pool.splice(j,1)[0]);
+  }
+  return out.sort((a,b)=>a-b);
+ }
+ function reduce(s,act,pick){
+  const no=reason=>({reason,state:s});
+  if(!act||act.rev!==s.rev)return no('stale');
+  const next=fields=>({reason:'ok',state:{...s,...fields,rev:s.rev+1}});
+  if(act.type==='issue'){
+   if(s.ticket||s.day>=CLOSE)return no('closed');
+   return next({ticket:take(pick)});
+  }
+  if(act.type==='advance'){
+   if(s.day>=DRAW)return no('closed');
+   const day=s.day+1;
+   return next({day,draw:day===DRAW?take(pick):null});
+  }
+  if(act.type==='record'){
+   if(!s.ticket||!s.draw||s.receipt)return no('closed');
+   return next({receipt:{day:s.day,matches:match(s.ticket,s.draw)}});
+  }
+  return no('closed');
+ }
+ function pick(n){
+  const a=new Uint32Array(1),limit=2**32-(2**32%n);
+  do{root.crypto.getRandomValues(a)}while(a[0]>=limit);
+  return a[0]%n;
+ }
+ let pendingDB;
+ function db(){
+  if(pendingDB)return pendingDB;
+  pendingDB=new Promise((ok,no)=>{
+   try{
+    const r=root.indexedDB.open(DB,1);
+    r.onupgradeneeded=()=>r.result.createObjectStore(STORE);
+    r.onsuccess=()=>ok(r.result);r.onblocked=r.onerror=()=>no(Error('storage'));
+   }catch(e){no(e)}
+  });
+  return pendingDB;
+ }
+ async function transact(act){
+  try{
+   const base=await db();
+   return await new Promise((ok,no)=>{
+    const tx=base.transaction(STORE,act?'readwrite':'readonly');
+    const store=tx.objectStore(STORE),req=store.get(KEY);let result;
+    tx.oncomplete=()=>ok(result);tx.onabort=tx.onerror=()=>no(Error('storage'));
+    req.onsuccess=()=>{
+     try{
+      const prev=req.result===undefined?init():req.result;
+      result=!validate(prev)?{reason:'invalid',state:null}:act?reduce(prev,act,pick):{reason:'ok',state:prev};
+      if(act&&result.reason==='ok')store.put(result.state,KEY);
+     }catch(_){tx.abort()}
+    };
+   });
+  }catch(_){return {reason:'unavailable',state:null}}
+ }
+ root.__PERIODIC_DRAW_LAB=Object.freeze({DB,STORE,KEY,CLOSE,DRAW,init,match,take,validate,reduce,transact});
+ if(!root.document)return;
+ const $=id=>document.getElementById(id);
+ let state=null,busy=false,writable=false,writeTested=false;
+ function displayNumbers(id,values,empty,other){
+  const place=$(id);
+  if(!values){place.textContent=empty;return;}
+  place.replaceChildren(...values.map(n=>{
+   const ball=document.createElement('span');ball.className='ball'+(other?.includes(n)?' match':'');ball.textContent=n;return ball;
+  }));
+ }
+ function paint(reason){
+  const can=writable&&!busy&&!!state;
+  $('day').textContent=state?'DAY '+state.day:'—';
+  displayNumbers('ticket',state?.ticket,'まだ券がありません。',state?.draw);
+  displayNumbers('draw',state?.draw,'まだ公開されていません。',state?.ticket);
+  $('witness').textContent=state?.receipt?'DAY 5 の照合：'+state.receipt.matches+'個一致（記録済み）':'記録なし';
+  $('issue').disabled=!can||!!state?.ticket||state.day>=CLOSE;
+  $('advance').disabled=!can||state.day>=DRAW;
+  $('record').disabled=!can||!state?.ticket||!state.draw||!!state.receipt;
+  $('refresh').disabled=busy;
+  $('note').textContent=reason==='unavailable'?'保存できなかったため、閲覧のみです。前回の状態は変わりません。':
+   reason==='invalid'?'保存内容が確認できないため、閲覧のみです。':
+   reason==='stale'?'別のタブで進んだため、最新の練習状態を表示しました。':
+   busy?'練習状態を確認中です。':!writable?'この環境では閲覧のみです。':
+   state?.draw?'抽選が確定しました。照合は一度だけ記録できます。':
+   state?.day>=CLOSE?'券の受付は締め切られました。DAY 5 を待ちます。':'DAY 1・2 に無料で1枚だけ取れます。';
+ }
+ async function canCompleteStorage(){
+  // An empty, readwrite transaction is only a capability check; no probe is persisted.
+  if(!root.crypto?.getRandomValues)return false;
+  try{
+   const d=await db();
+   return await new Promise(ok=>{
+    const tx=d.transaction(STORE,'readwrite');tx.oncomplete=()=>ok(true);tx.onerror=tx.onabort=()=>ok(false);
+   });
+  }catch(_){return false}
+ }
+ async function run(type){
+  if(busy||(type&&(!writable||!state)))return;
+  busy=true;paint();
+  if(!type&&!writeTested){writeTested=true;writable=await canCompleteStorage();}
+  const result=await transact(type?{type,rev:state.rev}:null);
+  if(result.state)state=result.state;
+  if(result.reason==='unavailable'||result.reason==='invalid')writable=false;
+  busy=false;paint(result.reason);
+ }
+ $('issue').onclick=()=>run('issue');$('advance').onclick=()=>run('advance');$('record').onclick=()=>run('record');$('refresh').onclick=()=>run();
+ run();
+})(globalThis);
+</script>
+</html>
