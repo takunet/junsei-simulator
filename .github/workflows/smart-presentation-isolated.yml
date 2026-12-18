@@ -1,0 +1,35 @@
+name: Smart Ball presentation isolated build
+on:
+  push:
+    branches: ['codex/smart-handoff-build-5d0342e']
+    paths: ['candidate-smart-presentation.patch']
+permissions:
+  contents: write
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euxo pipefail
+          test "$(git rev-parse HEAD^^)" = "5d0342e6c104fd6618f3a5476d04211fb4f65096"
+          git apply --check candidate-smart-presentation.patch
+          git apply candidate-smart-presentation.patch
+          test "$(git diff --name-only)" = src/game_center.js
+          node src/build.js
+          node scripts/verify.js
+          node scripts/checker.cjs
+          node scripts/smart-ball-physical.cjs
+          cmp index.html junsei-simulator.html
+          sha256sum index.html junsei-simulator.html
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/game_center.js index.html junsei-simulator.html
+          git commit -m 'Verify and generate Smart Ball presentation bundles'
+          git push origin HEAD:refs/heads/codex/smart-handoff-build-5d0342e
