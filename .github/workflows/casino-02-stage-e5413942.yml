@@ -1,0 +1,37 @@
+name: CASINO-02 generate exact dealer candidate
+on:
+  push:
+    branches: ['codex/casino-02-stage-f30a7b28-e5413942']
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Regenerate the release pair on this isolated branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "f30a7b280e2a85c75a231957964c65e455bc2978"
+          git apply --check .casino-02-e5413942.patch
+          git apply .casino-02-e5413942.patch
+          git diff --check
+          test "$(git hash-object src/game_gambling.js)" = "0f816f7c8750ecec1a59e34465cf7e6e982865b7"
+          test "$(git hash-object scripts/save-cross-tab.cjs)" = "4e289a96855c98ab67c78f99cde6add0af0712b0"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "e5413942bd6b7b817e233018783566ed4362c111"
+          echo 'e2c74e5f528e9de4a906289c6869652cb01f204660e5ba2872bc777025e89046  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/game_gambling.js index.html junsei-simulator.html
+          git commit -m 'build(casino): stage verified short-arm dealer twins'
+          git push origin HEAD:refs/heads/codex/casino-02-stage-f30a7b28-e5413942
