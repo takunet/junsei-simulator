@@ -147,14 +147,19 @@
     const tangent=unit(cross(normal,Math.abs(normal[1])>.84?[0,0,1]:[0,1,0])), bitan=cross(normal,tangent);
     const pal=p.finish===1||p.finish===3||p.finish==='silver'?silver:gold;
     const n=segments>=24?28:segments>=18?18:segments<=8?8:12,rays=circle(n).map(([a,b])=>tangent.map((x,j)=>x*a+bitan[j]*b));
-    const ringAt=(d,y)=>rays.map(norm=>project(...pos.map((x,i)=>x+d*norm[i]+y*normal[i])));
+    const ringAt=(d,y)=>{
+      const offsetX=y*normal[0],offsetY=y*normal[1],offsetZ=y*normal[2];
+      return rays.map(v=>project(pos[0]+d*v[0]+offsetX,pos[1]+d*v[1]+offsetY,pos[2]+d*v[2]+offsetZ));
+    };
     const first=ringAt(r,side*t*.316),last=ringAt(r,-side*t*.316),rounded=ringAt(r*.925,side*t*.5);
     if([first,last,rounded].some(arr=>arr.some(q=>!q||!q.every(Number.isFinite))))return false;
     const facing=side*dot(normal,lamp);
+    // The sidewall and bevel use the identical face-edge unit direction.
+    const edgeDirection=rays.map((ray,j)=>unit(ray.map((v,i)=>v+rays[(j+1)%n][i])));
     // Facing sidewall half only. Solid faceted side plus a milled bevel
     // produce a distinct rim without painting features on the blank face.
     for(let j=0;j<n;j++){
-      const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
+      const k=(j+1)%n,d=edgeDirection[j];
       if(dot(d,f)<-.08)continue;
       const angle=Math.max(0,dot(d,lamp)), reflected=smooth(.28,.94,angle);
       const warm=mix(pal.shade,pal.face,.09+.45*reflected);
@@ -162,7 +167,7 @@
       outline(ctx,[first[j],first[k],last[k],last[j]],edge);
     }
     for(let j=0;j<n;j++){
-      const k=(j+1)%n,d=unit(rays[j].map((v,i)=>v+rays[k][i]));
+      const k=(j+1)%n,d=edgeDirection[j];
       const weld=.23+.25*Math.max(0,facing)+.46*Math.max(0,dot(d,lamp));
       const rimTint=mix(pal.shade,pal.light,weld);
       outline(ctx,[rounded[j],rounded[k],first[k],first[j]],color(mix(rimTint,bounce,(pal===silver?.058:.17)*Math.max(0,Math.abs(d[0])-.27))));
