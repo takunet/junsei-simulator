@@ -1,0 +1,39 @@
+name: Stage fishing cast viewport
+on:
+  push:
+    branches: [stage/fishing-cast-short-0ff49631]
+    paths: [fishing-cast-stage.patch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate fixed base and exact artifacts
+        run: |
+          set -eux
+          test "$(git rev-parse HEAD^^)" = "0ff49631f0693bed15254224dd3263896f54a954"
+          echo '27016e6045c1c019ae6e64867450c9b3a8ad3d859a97541f39e08679ecf02eae  fishing-cast-stage.patch' | sha256sum -c -
+          git apply --check fishing-cast-stage.patch
+          git apply fishing-cast-stage.patch
+          test "$(git hash-object src/onomichi_fishing_ui.js)" = "3a5775dcd7303cdc3f58cbd15d3f860b2172dedf"
+          test "$(git hash-object src/onomichi_fishing_ui.css)" = "539f8803df749690cfaacef76e9dde4be98c10d8"
+          node src/build.js
+          node scripts/checker.cjs
+          node scripts/verify.js
+          node scripts/onomichi-fishing.cjs
+          cmp index.html junsei-simulator.html
+          echo 'e0a5b1e6da271df503b9dad4bece5c4195d7ab13be2cfe308cafdd5d58de5554  index.html' | sha256sum -c -
+          git diff --exit-code -- docs/setouchi-legends/README.md docs/setouchi-legends/index.html
+          git hash-object index.html
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add -- src/onomichi_fishing_ui.js src/onomichi_fishing_ui.css index.html junsei-simulator.html
+          git commit -m 'Generate verified fishing viewport artifacts'
+          git push origin HEAD:stage/fishing-cast-short-0ff49631
