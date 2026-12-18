@@ -203,7 +203,11 @@
     subscribe('fishCast',()=>{
       if(!canCast())return;
       configured();sim.setDrag(+$('fishDrag').value/100);
-      if(sim.cast(+$('fishCastPower').value/100)){noticeUntil=0;sound('cast');update(sim.snapshot(),performance.now());}
+      if(sim.cast(+$('fishCastPower').value/100)){
+        noticeUntil=0;sound('cast');update(sim.snapshot(),performance.now());
+        // The setup form may have scrolled the water above the short viewport.
+        if(shortPhone.matches)host.parentElement.scrollTop=0;
+      }
     });
     subscribe('fishStrike',()=>{if(sim.strike())sound('strike');update(sim.snapshot(),performance.now());});
     subscribe('fishReel',()=>{sim.setReel(!sim.snapshot().reel);update(sim.snapshot(),performance.now());});
