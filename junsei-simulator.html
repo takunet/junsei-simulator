@@ -21271,6 +21271,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
     }
 
+    const reduceBoatMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)');
     function pose(bt,i,racing,picked,time) {
       const progress=bt.progress, drift=bt.turnDrift || 0;
       const p=sampleOval(progress,i,drift);
@@ -21280,9 +21281,14 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       const wave=Math.sin(phase)*.7+Math.cos(phase*1.78)*.3;
       const torque=Math.sin(time*51+i)*.006*load;
       const roll=.28*turn+.022*wave+torque;
-      const pitch=.055*load+(.012+.024*load)*Math.cos(phase);
+      // A finished hull settles off plane as its existing race speed falls.
+      // The small trim transient is visual only; the racing line stays untouched.
+      const ease=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
+      const settling=racing&&bt.finished&&!reduceBoatMotion?.matches ?
+        ease((progress-200)/.9)*(1-ease((progress-202.8)/2.2))*Math.max(0,1-load/.95):0;
+      const pitch=.055*load+(.012+.024*load)*Math.cos(phase)-.22*settling;
       const matrix=basis(p.yaw,pitch,-roll);
-      const y=.009+.046*load+(.008+.019*load)*wave;
+      const y=.009+.046*load+(.008+.019*load)*wave-.026*settling;
       const boost=racing && (bt.yajiBoost>0 ? [1,.46,.12] : bt.skillActive && (picked ? gold:[.23,.91,1]));
       return {...p,i,y,drift,progress,load,turn,torque,matrix,boost,picked};
     }
