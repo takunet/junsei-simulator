@@ -13438,7 +13438,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   window.__JUN_CORE = {
     buildPegs,
     mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked,
+    canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
     getSave: () => saveData,
     setSave: (s) => { saveData = s; ledgerBaseline = Number(s?.walletYen); },
     persist: (showToastFlag = false) => persistSave(showToastFlag),
@@ -13457,7 +13457,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     openNuma: () => openNumaMiniGame(),
     doBankruptcy: () => doBankruptcy(),
     resetKeepMeta: (setup) => {
-      if (futureSaveBlocked) return false;
+      if (futureSaveBlocked || !canSaveAgainstShared()) return false;
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
       saveData = createDefaultSave(meta, setup);

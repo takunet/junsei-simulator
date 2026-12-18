@@ -36,6 +36,15 @@ async function verifySaveCrossTab(browser,width=390,height=844){
   const stale=await snap(b);assert.equal(stale.live.cash,baseline.live.cash);assert.equal(stale.live.bottle,false);
   await b.waitForFunction(()=>document.getElementById('saveToast').textContent.includes('別のタブで保存'));
   assert.equal(await b.evaluate(()=>window.__JUN_CORE.persist(true)),false,'stale manual save is also blocked');
+  assert.equal(await b.evaluate(()=>window.__JUN_CORE.resetKeepMeta()),false,'stale title reset cannot pretend to succeed');
+  assert.equal(await b.evaluate(()=>window.__JUN_CORE.canReplaceSave()),false);
+  if (width===390) {
+    await b.evaluate(()=>window.__JUN_CORE.openDrawer('codex'));
+    await b.locator('#saveCodeBox').fill(await b.evaluate(()=>JSON.stringify(window.__JUN_CORE.getSave())));
+    await b.locator('#loadCodeBtn').click();
+    assert.match(await b.locator('#saveMsg').textContent(),/別のタブで保存が進みました/);
+    await b.evaluate(()=>window.__JUN_CORE.closeDrawer());
+  }
   await a.close();
   await b.waitForTimeout(2700); // cross the real autosave and beforeunload paths
   assert.equal((await snap(b)).shared.cash,paid.live.cash);
@@ -53,6 +62,16 @@ async function verifySaveCrossTab(browser,width=390,height=844){
   assert.equal(await story.evaluate(()=>window.__JUN_CORE.mode),'story');
   assert.equal(await story.evaluate(()=>window.__JUN_CORE.persist(false)),true);
   test((await snap(third)).shared);
+  if (width===390) {
+    await third.evaluate(()=>window.__JUN_CORE.openDrawer('codex'));
+    const source = await third.evaluate(()=>JSON.stringify({...window.__JUN_CORE.getSave(),walletYen:31000}));
+    await third.locator('#saveCodeBox').fill(source);
+    await third.locator('#loadCodeBtn').click();
+    await third.waitForFunction(key=>JSON.parse(localStorage.getItem(key)).walletYen===31000,key);
+    assert.equal((await snap(third)).shared.cash,31000,'explicit import in the current tab is preserved');
+    assert.equal(await third.evaluate(()=>window.__JUN_CORE.resetKeepMeta({cash:30000,career:'student'})),true);
+    assert.equal((await snap(third)).shared.cash,30000,'explicit reset in the current tab is preserved');
+  }
   console.log('SAVE_GUARD_OK',JSON.stringify({width,height,before:baseline.live.cash,paid:paid.live.cash,restored:resumed.live.cash,third:later.live.cash,idb}));
  }finally{await c.close()}
 }
