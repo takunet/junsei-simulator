@@ -39340,45 +39340,109 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       ctx.fillText(craneMsg, 180, 40);
     };
 
-    const drawAir = (ctx) => {
-      bgGrad(ctx, '#082f49', '#020617');
-      ctx.fillStyle = '#e0f2fe'; ctx.beginPath(); ctx.roundRect(24, 12, 312, 276, 18); ctx.fill();
-      ctx.strokeStyle = '#0284c7'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.moveTo(24, 150); ctx.lineTo(336, 150); ctx.stroke();
-      ctx.beginPath(); ctx.arc(180, 150, 42, 0, 6.29); ctx.stroke();
-      ctx.fillStyle = '#006495';
-      ctx.fillRect(140, 10, 80, 8);
-      ctx.fillStyle = '#c52b43';
-      ctx.fillRect(140, 282, 80, 8);
-      const pad = (p, color) => {
-        const gloss = ctx.createRadialGradient(p.x - 6, p.y - 7, 1, p.x, p.y, 22);
-        gloss.addColorStop(0, '#fff');
-        gloss.addColorStop(.32, color);
-        gloss.addColorStop(1, '#122436');
-        ctx.fillStyle = gloss;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 21, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.strokeStyle = '#ffffff99';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 12, 0, Math.PI * 2);
-        ctx.stroke();
+    // The paint and return mouths share the solver's fixed top-down coordinates.
+    // Bake cabinet + sprites once per arcade visit, so none of the gradients,
+    // perforations or moulding paths are rebuilt on the animation loop.
+    let airArt = null;
+    const buildAirArt = () => {
+      const make = (w, h, draw) => {
+        const canvas = document.createElement('canvas');
+        canvas.width = w * 2; canvas.height = h * 2;
+        const pen = canvas.getContext('2d');
+        pen.scale(2, 2);
+        draw(pen);
+        return canvas;
       };
-      pad(ah.cpu, '#0284c7');
-      pad(ah.me, '#fc374a');
-      ctx.fillStyle = '#0c4a6e';
+      const plate = (pen, x, y, w, h, r, fill) => {
+        pen.fillStyle = fill;
+        pen.beginPath(); pen.roundRect(x, y, w, h, r); pen.fill();
+      };
+      const disc = (pen, x, y, rx, ry, fill) => {
+        pen.fillStyle = fill;
+        pen.beginPath(); pen.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); pen.fill();
+      };
+      const grad = (pen, y1, y2, top, bottom) => {
+        const g = pen.createLinearGradient(0, y1, 0, y2);
+        g.addColorStop(0, top); g.addColorStop(1, bottom); return g;
+      };
+      const table = make(W, H, pen => {
+        bgGrad(pen, '#1b263a', '#080c15');
+        plate(pen, 15, 7, 330, 289, 17, '#060b14');
+        plate(pen, 17, 5, 326, 289, 16, grad(pen, 5, 294, '#b7cbd7', '#405168'));
+        plate(pen, 21, 9, 318, 282, 13, '#15283e');
+        // Painted white laminate and its darker exposed edge, below the metal cap.
+        plate(pen, 25, 16, 310, 270, 10, '#6f8da3');
+        plate(pen, 25, 13, 310, 269, 10, grad(pen, 13, 282, '#c5e0eb', '#f5faf9'));
+        // Pinholes stay behind game pieces and the regulation markings.
+        pen.fillStyle = '#224f6b43';
+        for (let y = 34; y <= 264; y += 10) {
+          for (let x = 39; x <= 321; x += 9) pen.fillRect(x + (y % 20 === 14 ? 2 : 0), y, 1, 1);
+        }
+        pen.lineWidth = 2;
+        pen.strokeStyle = '#276482aa';
+        pen.beginPath(); pen.moveTo(25, 150); pen.lineTo(335, 150); pen.stroke();
+        pen.beginPath(); pen.arc(180, 150, 42, 0, Math.PI * 2); pen.stroke();
+        disc(pen, 180, 150, 3, 3, '#276482');
+        for (const a of [
+          { y: 23, mirror: false, trim: '#37a4d2' },
+          { y: 277, mirror: true, trim: '#e95057' }
+        ]) {
+          pen.save();
+          pen.translate(0, a.y);
+          if (a.mirror) pen.scale(1, -1);
+          // The front of the return is 80 units wide, just like the scoring interval.
+          // Its bevel recedes away from play, not over the legal goal line.
+          plate(pen, 136, -20, 88, 23, 5, '#20344a');
+          pen.fillStyle = grad(pen, -19, 0, '#101925', '#05090e');
+          pen.beginPath();
+          pen.moveTo(140, 0); pen.lineTo(147, -17); pen.lineTo(213, -17);
+          pen.lineTo(220, 0); pen.closePath(); pen.fill();
+          pen.fillStyle = '#cadbe5';
+          pen.fillRect(151, -18, 58, 2);
+          pen.fillStyle = a.trim;
+          pen.fillRect(140, 0, 80, 2);
+          pen.fillRect(138, -9, 2, 9);
+          pen.fillRect(220, -9, 2, 9);
+          pen.restore();
+        }
+        // Lateral scoring geometry is unchanged and the rail remains outside the playfield.
+        plate(pen, 17, 23, 8, 254, 3, grad(pen, 23, 277, '#688ba4', '#b9ccd3'));
+        plate(pen, 335, 23, 8, 254, 3, grad(pen, 23, 277, '#688ba4', '#b9ccd3'));
+      });
+      const makePad = (light, mid, dark) => make(54, 54, pen => {
+        const lightPad = pen.createRadialGradient(22, 20, 2, 27, 27, 22);
+        lightPad.addColorStop(0, light); lightPad.addColorStop(.57, mid); lightPad.addColorStop(1, dark);
+        disc(pen, 28, 30, 23, 22, '#12243828');
+        disc(pen, 27, 29, 22, 21, '#10182343');
+        disc(pen, 27, 27, 21, 21, dark);
+        disc(pen, 27, 25.5, 20, 19, lightPad);
+        disc(pen, 27, 25, 13.8, 13.5, dark);
+        disc(pen, 27, 24, 12.3, 12, lightPad);
+        pen.strokeStyle = '#ffffff7a'; pen.lineWidth = 1.2;
+        pen.beginPath(); pen.arc(27, 24, 10, 3.6, 5.35); pen.stroke();
+      });
+      const puck = make(32, 32, pen => {
+        disc(pen, 17, 19, 12.5, 11, '#0b172b52');
+        disc(pen, 16, 17, 11, 11, '#0b1118');
+        disc(pen, 16, 15.5, 11, 10.5, grad(pen, 5, 26, '#ffd977', '#9f631e'));
+        disc(pen, 16, 15.5, 8.7, 8.4, grad(pen, 7, 24, '#344358', '#101824'));
+        pen.strokeStyle = '#ffeba3'; pen.lineWidth = 1.05;
+        pen.beginPath(); pen.arc(16, 15.5, 9.7, 3.55, 5.30); pen.stroke();
+      });
+      return { table, blue: makePad('#a4e7f5', '#027fae', '#123e61'), red: makePad('#ffabab', '#c6233c', '#601325'), puck };
+    };
+    const drawAir = (ctx) => {
+      const { table, blue, red, puck } = airArt || (airArt = buildAirArt());
+      ctx.drawImage(table, 0, 0, W, H);
+      ctx.drawImage(blue, ah.cpu.x - 27, ah.cpu.y - 27, 54, 54);
+      ctx.drawImage(red, ah.me.x - 27, ah.me.y - 27, 54, 54);
+      ctx.fillStyle = '#173e58';
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('CPU  ' + ah.cpuScore, 72, 36);
       ctx.fillText('YOU  ' + ah.my, 72, 272);
       if (ahActive && ah.pause > 0) ctx.fillText(ah.my + ah.cpuScore ? '次のサーブ' : 'READY', 180, 91);
-      ctx.fillStyle = '#111827';
-      ctx.strokeStyle = '#ffbd26';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(ah.puck.x, ah.puck.y, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.drawImage(puck, ah.puck.x - 16, ah.puck.y - 16, 32, 32);
     };
 
     /* ================= shell ================= */
