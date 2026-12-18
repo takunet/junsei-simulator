@@ -1,0 +1,39 @@
+name: Campus 09 isolated generation
+on:
+  push:
+    branches: ["codex/campus-09-verify-4d764707-12507c97"]
+permissions:
+  contents: write
+jobs:
+  generate:
+    if: github.event.head_commit.message == 'Stage isolated CAMPUS-09 deterministic generation'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 4d76470782979d2f8611a962f6b2251f236b1789
+          test "$(sha256sum .campus-09-stage.patch | cut -d' ' -f1)" = 50bfdc26d96011939ae19a90e32f4b965a27bf7b8330e7ca175e48215a2c2dcf
+          git apply --check .campus-09-stage.patch
+          git apply .campus-09-stage.patch
+          git diff --check
+          node src/build.js
+          node scripts/verify.js
+          node scripts/onomichi-campus.cjs
+          cmp index.html junsei-simulator.html
+          test "$(wc -c < index.html)" -eq 27616719
+          test "$(sha256sum index.html | cut -d' ' -f1)" = 3b5f1b792f11919dd997112f44d4ba78ced4a687fa4b2996c20672bd06ab94ea
+          test "$(git hash-object index.html)" = 12507c979e497f79fc4305b2dcefffac64eee21a
+          test "$(git hash-object junsei-simulator.html)" = 12507c979e497f79fc4305b2dcefffac64eee21a
+          test "$(git hash-object scripts/onomichi-campus-descent.cjs)" = d539da61ab452b162f39b96d90bdd234e5e1fc53
+          test "$(git hash-object src/onomichi_campus.js)" = 835656a2beb170ca44e4b1858d18b516829be66f
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html junsei-simulator.html scripts/onomichi-campus-descent.cjs src/onomichi_campus.js
+          git commit -m 'Build and verify isolated CAMPUS-09 assets'
+          git push origin HEAD:codex/campus-09-verify-4d764707-12507c97
