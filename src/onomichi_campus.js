@@ -989,9 +989,10 @@
           });
           return;
         }
-        if(view==='cafeteria'){
+        if(view==='cafeteria'||view==='cafeteria-from-lecture'){
+          const fromLecture=view==='cafeteria-from-lecture';
           const cafeteria=globalThis.__JUN_CAFETERIA;
-          if(!cafeteria||!hub.createCampusMealCounter){view='overview';paint();return;}
+          if(!cafeteria||!hub.createCampusMealCounter){view=fromLecture?'lecture-result':'overview';paint();return;}
           body.replaceChildren(shell);body.scrollTop=0;
           const options=hub.createCampusMealCounter(save);
           stopCafeteria=cafeteria.mount(shell,{
@@ -1000,9 +1001,12 @@
               if(result.ok)refresh?.();
               return result;
             }}, mild:save.settings?.flashLevel==='mild',
+            exitLabel:fromLecture?'受講結果に戻る':undefined,
             onExit:()=>{
-              stopCafeteria=null;view='overview';paint();
-              body.querySelector('#campusCafeteriaBtn')?.focus();
+              stopCafeteria=null;view=fromLecture?'lecture-result':'overview';paint();
+              (fromLecture
+                ?body.querySelector('#campusLectureLunchBtn')||body.querySelector('#campusLectureResultBackBtn')
+                :body.querySelector('#campusCafeteriaBtn'))?.focus();
             }
           });
           return;
@@ -1032,6 +1036,12 @@
             btn('campusLectureResultBackBtn','時間割に戻る',()=>{
               view='overview';paint();body.querySelector('#campusTomorrowBtn')?.focus();
             },'cyan'));
+          if(c.mode==='active'&&c.slot===1&&globalThis.__JUN_CAFETERIA&&
+              hub.createCampusMealCounter&&!hub.createCampusMealCounter(save).availability()){
+            result.append(btn('campusLectureLunchBtn','学食で昼食をとる',()=>{
+              if(!alive)return;view='cafeteria-from-lecture';paint();
+            },'cyan'));
+          }
           if(c.mode==='active'&&c.slot===2&&globalThis.__JUN_CAMPUS_PHOTO_CLUB){
             result.append(node('p','','13時の講義のあとは、17時台に写真部を見学できます。練習は無料で、受講結果に戻れます。'),
               btn('campusPhotoClubBtn','放課後の写真部を見学',()=>{if(!alive)return;view='photo-club';paint();},'cyan'));
