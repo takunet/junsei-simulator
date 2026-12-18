@@ -13,6 +13,10 @@
     carry:'取り出し口の上まで運んでいます。',opening:'爪を開いています。',return:'クレーンが戻っています。',
   });
   const instructions='前後左右で狙い、爪を降ろします。';
+  const prizeNames=Object.freeze({
+    'bear-sand':'はちみつ色のクマ','rabbit-berry':'木いちご色のウサギ','seal-blue':'青いアザラシ',
+    'bear-oat':'オートミール色のクマ','rabbit-sage':'セージ色のウサギ','bear-cocoa':'ココア色のクマ',
+  });
   function ready() {
     return typeof root.__JUN_CRANE_PHYSICS?.create==='function' && typeof root.__JUN_CRANE_VIEW?.createRenderer==='function';
   }
@@ -23,7 +27,10 @@
       <section class="crane-practice" aria-labelledby="cranePreviewTitle">
         <header class="crane-practice-head">
           <div><h2 id="cranePreviewTitle">港町クレーン</h2><p>メダルとセーブに影響しません。</p></div>
-          <span class="crane-practice-badge">無料試遊</span>
+          <div class="crane-practice-tools">
+            <span class="crane-practice-badge">無料試遊</span>
+            <button type="button" id="craneInspectOpen" hidden aria-haspopup="dialog">景品を見る</button>
+          </div>
         </header>
         <canvas id="cranePreviewCanvas" class="crane-practice-canvas" tabindex="0"
           role="group" aria-label="3Dクレーン盤面。矢印で前後左右、スペースで爪を降ろす。"></canvas>
@@ -40,6 +47,15 @@
           <button type="button" id="cranePreviewBack">戻る</button>
         </div>
         <p class="crane-practice-help">爪を合わせる位置で、持ち上がり方が変わります。キーボード：矢印・Space、Shift＋矢印で微調整。</p>
+        <dialog id="craneInspectDialog" aria-labelledby="craneInspectTitle">
+          <header><h3 id="craneInspectTitle">景品の鑑賞</h3><button id="craneInspectClose" type="button" autofocus>閉じる</button></header>
+          <canvas id="craneInspectCanvas" role="img"></canvas>
+          <div class="crane-inspect-controls">
+            <label>景品<select id="craneInspectPrize"></select></label>
+            <button id="craneInspectTurn" type="button">角度を変える</button>
+          </div>
+          <p>閉じると同じ照準で遊べます。</p>
+        </dialog>
       </section>`;
     const canvas=host.querySelector('#cranePreviewCanvas');
     let ctx;
@@ -51,6 +67,37 @@
     const drop=host.querySelector('#cranePreviewDrop'),back=host.querySelector('#cranePreviewBack');
     const buttons=Array.from(host.querySelectorAll('#cranePreviewControls [data-x][data-z]'));
     const motion=win.matchMedia?.('(prefers-reduced-motion: reduce)');
+    const inspectOpen=host.querySelector('#craneInspectOpen'),inspect=host.querySelector('#craneInspectDialog');
+    const inspectClose=host.querySelector('#craneInspectClose'),inspectCanvas=host.querySelector('#craneInspectCanvas');
+    const inspectPrize=host.querySelector('#craneInspectPrize'),inspectTurn=host.querySelector('#craneInspectTurn');
+    let inspectContext;
+    if(typeof inspect?.showModal==='function'&&typeof root.__JUN_CRANE_VIEW.drawDetail==='function'){
+      try{inspectContext=inspectCanvas.getContext('2d');}catch(_){}
+      if(inspectContext)inspectOpen.hidden=false;
+    }
+    let inspected=[],inspectAngle=0;
+    function paintDetail(){
+      if(!inspect.open||!inspectContext)return;
+      const p=inspected.find(item=>item.key===inspectPrize.value),r=inspectCanvas.getBoundingClientRect();
+      if(!p||!r.width||!r.height)return;
+      const d=Math.min(2,win.devicePixelRatio||1);
+      inspectCanvas.width=Math.round(r.width*d);inspectCanvas.height=Math.round(r.height*d);
+      inspectContext.setTransform(d,0,0,d,0,0);
+      inspectCanvas.setAttribute('aria-label',(prizeNames[p.key]||'景品')+'の立体表示');
+      root.__JUN_CRANE_VIEW.drawDetail(inspectContext,p,{width:r.width,height:r.height,angle:inspectAngle});
+    }
+    function showDetail(){
+      if(disposed||!inspectContext||inProgress||aiming||inspect.open)return;
+      inspected=sim.inspect().pieces.filter(p=>p.state==='deck');
+      if(!inspected.length)return;
+      const previous=inspectPrize.value;
+      inspectPrize.replaceChildren(...inspected.map(p=>{
+        const option=doc.createElement('option');option.value=p.key;option.textContent=prizeNames[p.key]||'景品';return option;
+      }));
+      if(inspected.some(p=>p.key===previous))inspectPrize.value=previous;
+      inspectAngle=0;inspect.showModal();inspectClose.focus({preventScroll:true});paintDetail();
+    }
+
     let disposed=false,inProgress=false,aiming=false,dirty=true,width=0,height=0,ratio=1,last=null,seenPhase=null;
     let serial=0,resultAtReturn='';
     const unlisten=[];
@@ -61,13 +108,13 @@
     };
     function say(value){if(status.textContent!==value)status.textContent=value;}
     function move(dx,dz,fine=false){
-      if(disposed) return;
+      if(disposed||inspect?.open) return;
       const distance=fine?.015:.045;
       const ok=sim.nudge({session,dx:dx*distance,dz:dz*distance});
       if(ok.ok){aiming=true;dirty=true;say('照準を移動しています。停止後に爪を降ろせます。');}
     }
     function lower(){
-      if(disposed) return;
+      if(disposed||inspect?.open) return;
       const result=sim.start({session,activation:'attempt-'+(serial+1)});
       if(result.ok){
         serial++;resultAtReturn='';aiming=false;inProgress=true;dirty=true;
@@ -91,6 +138,7 @@
         for(const el of buttons.concat(drop)) el.setAttribute('aria-disabled',String(inProgress));
       }
       if(!inProgress&&aiming&&state.aim.settled){aiming=false;say('狙いが止まりました。爪を降ろせます。');}
+      if(inspectContext)inspectOpen.disabled=inProgress||aiming||!state.pieces.some(p=>p.state==='deck');
       const total='景品 '+state.practiceCollected;
       if(count.textContent!==total) count.textContent=total;
       return state;
@@ -108,7 +156,7 @@
       renderer.draw(ctx,state,{width,height,reduced:!!(motion?.matches||locallyQuiet)});
     }
     function frame(now){
-      if(disposed||doc.hidden||!Number.isFinite(now)) {last=null;return;}
+      if(disposed||inspect?.open||doc.hidden||!Number.isFinite(now)) {last=null;return;}
       if(!dirty&&!inProgress&&!aiming) {last=null;return;}
       const dt=last===null?0:Math.max(0,(now-last)/1000);
       last=now;dirty=false;
@@ -118,13 +166,24 @@
     const leave=()=>{if(!disposed) onBack();};
     for(const button of buttons) listen(button,'click',()=>move(Number(button.dataset.x),Number(button.dataset.z)));
     listen(drop,'click',lower);listen(back,'click',leave);
+    if(inspectContext){
+      listen(inspectOpen,'click',showDetail);
+      listen(inspectClose,'click',()=>inspect.close());
+      listen(inspect,'close',()=>{inspected=[];if(!disposed){last=null;dirty=true;inspectOpen.focus({preventScroll:true});}});
+      listen(inspect,'keydown',e=>{
+        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();inspect.close();}
+        else if(e.key.startsWith('Arrow')||e.key===' '||e.key==='Enter')e.stopPropagation();
+      });
+      listen(inspectPrize,'change',()=>{inspectAngle=0;paintDetail();});
+      listen(inspectTurn,'click',()=>{inspectAngle=(inspectAngle+Math.PI*.5)%(Math.PI*2);paintDetail();});
+    }
     listen(host,'keydown',e=>{
-      if(e.altKey||e.ctrlKey||e.metaKey||disposed) return;
+      if(e.altKey||e.ctrlKey||e.metaKey||disposed||inspect?.open) return;
       const arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       if(arrow) {e.preventDefault();move(arrow[0],arrow[1],e.shiftKey);}
       else if(e.key===' '&&e.target===canvas&&!e.repeat){e.preventDefault();lower();}
     });
-    const invalidate=()=>{dirty=true;};
+    const invalidate=()=>{dirty=true;if(inspectContext&&inspect.open)paintDetail();};
     listen(doc,'visibilitychange',()=>{last=null;dirty=true;});
     listen(win,'resize',invalidate);listen(motion,'change',invalidate);
     const ro=typeof win.ResizeObserver==='function'?new win.ResizeObserver(invalidate):null;
@@ -136,6 +195,7 @@
       dispose(){
         if(disposed) return;
         disposed=true;last=null;
+        if(inspect?.open)inspect.close();
         ro?.disconnect();
         for(const unbind of unlisten.splice(0)) unbind();
         sim.close(session);renderer.reset();mounted.delete(host);
