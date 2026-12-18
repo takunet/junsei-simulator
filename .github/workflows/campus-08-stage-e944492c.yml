@@ -1,0 +1,40 @@
+name: Campus 08 isolated generation
+on:
+  push:
+    branches: ["codex/campus-08-verify-23565de5-e944492c"]
+permissions:
+  contents: write
+jobs:
+  generate:
+    if: github.event.head_commit.message == 'Stage isolated CAMPUS-08 deterministic generation'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 23565de5bb752ee629d8ce0a209fa92fdd3c2b00
+          test "$(sha256sum .campus-08-stage.patch | cut -d' ' -f1)" = 1f93a2d51a4a99bcb2ff209860a80001a9d23ec1649679493caf65397f6173b2
+          git apply --check .campus-08-stage.patch
+          git apply .campus-08-stage.patch
+          git diff --check
+          node src/build.js
+          node scripts/verify.js
+          node scripts/onomichi-campus.cjs
+          cmp index.html junsei-simulator.html
+          test "$(wc -c < index.html)" -eq 27611077
+          test "$(sha256sum index.html | cut -d' ' -f1)" = faf222dbe3d0fc0ae389f0427e7827c225b42c338daf760c63d5b546a018a7c4
+          test "$(git hash-object index.html)" = e944492cbbccdc6f7959a26ebf86aab89c96633c
+          test "$(git hash-object junsei-simulator.html)" = e944492cbbccdc6f7959a26ebf86aab89c96633c
+          test "$(git hash-object scripts/onomichi-campus-lunch-route.cjs)" = 21ab7889b0fa42caa7cea99c5b4a85a460d488ff
+          test "$(git hash-object src/onomichi_cafeteria.js)" = 72d57594cec844e8f5faa0a1e8d4bdabec6af8d9
+          test "$(git hash-object src/onomichi_campus.js)" = c07eafa49fce349d710915ceeef69661ed72b570
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add index.html junsei-simulator.html scripts/onomichi-campus-lunch-route.cjs src/onomichi_cafeteria.js src/onomichi_campus.js
+          git commit -m 'Build and verify isolated CAMPUS-08 assets'
+          git push origin HEAD:codex/campus-08-verify-23565de5-e944492c
