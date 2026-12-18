@@ -1,0 +1,330 @@
+diff --git a/src/onomichi_crane_practice.css b/src/onomichi_crane_practice.css
+index 7d091dc..3a8e0b7 100644
+--- a/src/onomichi_crane_practice.css
++++ b/src/onomichi_crane_practice.css
+@@ -30,3 +30,31 @@
+   .crane-practice-info {min-height:46px;}
+   .crane-practice-help {display:none;}
+ }
++/* The inspection camera is opt-in and lives outside the aiming surface. */
++.crane-practice-tools {display:flex;gap:5px;align-items:center;justify-content:flex-end;}
++#craneInspectOpen,#craneInspectDialog button,#craneInspectDialog select {
++  min-height:44px;min-width:44px;padding:4px 7px;border:1px solid #9b8163;border-radius:8px;
++  color:#fff5e8;background:#373f43;font:inherit;font-size:12px;touch-action:manipulation;
++}
++#craneInspectOpen:disabled {opacity:.5;}
++#craneInspectOpen:focus-visible,#craneInspectDialog :is(button,select):focus-visible {outline:2px solid #f8dcaa;outline-offset:2px;}
++#craneInspectDialog {
++  box-sizing:border-box;width:min(calc(100vw - 22px),414px);max-height:calc(100dvh - 22px);
++  padding:10px;margin:auto;overflow:auto;border:1px solid #a58b6c;border-radius:13px;color:#fff3e4;background:#242d33;
++}
++#craneInspectDialog::backdrop {background:rgba(11,14,18,.81);}
++#craneInspectDialog header {display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 0 6px;}
++#craneInspectDialog h3 {margin:0;font-size:20px;line-height:1.25;}
++#craneInspectCanvas {
++  display:block;box-sizing:border-box;width:100%;height:clamp(118px,42dvh,315px);
++  background:#333f45;border:1px solid #6b645b;border-radius:8px;
++}
++.crane-inspect-controls {display:flex;align-items:flex-end;gap:6px;margin-top:7px;}
++.crane-inspect-controls label {display:grid;flex:1;gap:3px;min-width:0;font-size:12px;color:#e5d5bf;}
++.crane-inspect-controls select {width:100%;min-width:0;}
++#craneInspectDialog p {margin:7px 0 0;font-size:12px;line-height:1.3;color:#e1d5c8;}
++@media (max-width:365px) {
++  .crane-practice-tools {gap:4px;}
++  #craneInspectOpen {padding-inline:4px;}
++  .crane-practice-tools .crane-practice-badge {padding-inline:4px;}
++}
+diff --git a/src/onomichi_crane_practice.js b/src/onomichi_crane_practice.js
+index 1ad342b..1cb2afc 100644
+--- a/src/onomichi_crane_practice.js
++++ b/src/onomichi_crane_practice.js
+@@ -13,6 +13,10 @@
+     carry:'取り出し口の上まで運んでいます。',opening:'爪を開いています。',return:'クレーンが戻っています。',
+   });
+   const instructions='前後左右で狙い、爪を降ろします。';
++  const prizeNames=Object.freeze({
++    'bear-sand':'はちみつ色のクマ','rabbit-berry':'木いちご色のウサギ','seal-blue':'青いアザラシ',
++    'bear-oat':'オートミール色のクマ','rabbit-sage':'セージ色のウサギ','bear-cocoa':'ココア色のクマ',
++  });
+   function ready() {
+     return typeof root.__JUN_CRANE_PHYSICS?.create==='function' && typeof root.__JUN_CRANE_VIEW?.createRenderer==='function';
+   }
+@@ -23,7 +27,10 @@
+       <section class="crane-practice" aria-labelledby="cranePreviewTitle">
+         <header class="crane-practice-head">
+           <div><h2 id="cranePreviewTitle">港町クレーン</h2><p>メダルとセーブに影響しません。</p></div>
+-          <span class="crane-practice-badge">無料試遊</span>
++          <div class="crane-practice-tools">
++            <span class="crane-practice-badge">無料試遊</span>
++            <button type="button" id="craneInspectOpen" hidden aria-haspopup="dialog">景品を見る</button>
++          </div>
+         </header>
+         <canvas id="cranePreviewCanvas" class="crane-practice-canvas" tabindex="0"
+           role="group" aria-label="3Dクレーン盤面。矢印で前後左右、スペースで爪を降ろす。"></canvas>
+@@ -40,6 +47,15 @@
+           <button type="button" id="cranePreviewBack">戻る</button>
+         </div>
+         <p class="crane-practice-help">爪を合わせる位置で、持ち上がり方が変わります。キーボード：矢印・Space、Shift＋矢印で微調整。</p>
++        <dialog id="craneInspectDialog" aria-labelledby="craneInspectTitle">
++          <header><h3 id="craneInspectTitle">景品の鑑賞</h3><button id="craneInspectClose" type="button" autofocus>閉じる</button></header>
++          <canvas id="craneInspectCanvas" role="img"></canvas>
++          <div class="crane-inspect-controls">
++            <label>景品<select id="craneInspectPrize"></select></label>
++            <button id="craneInspectTurn" type="button">角度を変える</button>
++          </div>
++          <p>閉じると同じ照準で遊べます。</p>
++        </dialog>
+       </section>`;
+     const canvas=host.querySelector('#cranePreviewCanvas');
+     let ctx;
+@@ -51,6 +67,37 @@
+     const drop=host.querySelector('#cranePreviewDrop'),back=host.querySelector('#cranePreviewBack');
+     const buttons=Array.from(host.querySelectorAll('#cranePreviewControls [data-x][data-z]'));
+     const motion=win.matchMedia?.('(prefers-reduced-motion: reduce)');
++    const inspectOpen=host.querySelector('#craneInspectOpen'),inspect=host.querySelector('#craneInspectDialog');
++    const inspectClose=host.querySelector('#craneInspectClose'),inspectCanvas=host.querySelector('#craneInspectCanvas');
++    const inspectPrize=host.querySelector('#craneInspectPrize'),inspectTurn=host.querySelector('#craneInspectTurn');
++    let inspectContext;
++    if(typeof inspect?.showModal==='function'&&typeof root.__JUN_CRANE_VIEW.drawDetail==='function'){
++      try{inspectContext=inspectCanvas.getContext('2d');}catch(_){}
++      if(inspectContext)inspectOpen.hidden=false;
++    }
++    let inspected=[],inspectAngle=0;
++    function paintDetail(){
++      if(!inspect.open||!inspectContext)return;
++      const p=inspected.find(item=>item.key===inspectPrize.value),r=inspectCanvas.getBoundingClientRect();
++      if(!p||!r.width||!r.height)return;
++      const d=Math.min(2,win.devicePixelRatio||1);
++      inspectCanvas.width=Math.round(r.width*d);inspectCanvas.height=Math.round(r.height*d);
++      inspectContext.setTransform(d,0,0,d,0,0);
++      inspectCanvas.setAttribute('aria-label',(prizeNames[p.key]||'景品')+'の立体表示');
++      root.__JUN_CRANE_VIEW.drawDetail(inspectContext,p,{width:r.width,height:r.height,angle:inspectAngle});
++    }
++    function showDetail(){
++      if(disposed||!inspectContext||inProgress||aiming||inspect.open)return;
++      inspected=sim.inspect().pieces.filter(p=>p.state==='deck');
++      if(!inspected.length)return;
++      const previous=inspectPrize.value;
++      inspectPrize.replaceChildren(...inspected.map(p=>{
++        const option=doc.createElement('option');option.value=p.key;option.textContent=prizeNames[p.key]||'景品';return option;
++      }));
++      if(inspected.some(p=>p.key===previous))inspectPrize.value=previous;
++      inspectAngle=0;inspect.showModal();inspectClose.focus({preventScroll:true});paintDetail();
++    }
++
+     let disposed=false,inProgress=false,aiming=false,dirty=true,width=0,height=0,ratio=1,last=null,seenPhase=null;
+     let serial=0,resultAtReturn='';
+     const unlisten=[];
+@@ -61,13 +108,13 @@
+     };
+     function say(value){if(status.textContent!==value)status.textContent=value;}
+     function move(dx,dz,fine=false){
+-      if(disposed) return;
++      if(disposed||inspect?.open) return;
+       const distance=fine?.015:.045;
+       const ok=sim.nudge({session,dx:dx*distance,dz:dz*distance});
+       if(ok.ok){aiming=true;dirty=true;say('照準を移動しています。停止後に爪を降ろせます。');}
+     }
+     function lower(){
+-      if(disposed) return;
++      if(disposed||inspect?.open) return;
+       const result=sim.start({session,activation:'attempt-'+(serial+1)});
+       if(result.ok){
+         serial++;resultAtReturn='';aiming=false;inProgress=true;dirty=true;
+@@ -91,6 +138,7 @@
+         for(const el of buttons.concat(drop)) el.setAttribute('aria-disabled',String(inProgress));
+       }
+       if(!inProgress&&aiming&&state.aim.settled){aiming=false;say('狙いが止まりました。爪を降ろせます。');}
++      if(inspectContext)inspectOpen.disabled=inProgress||aiming||!state.pieces.some(p=>p.state==='deck');
+       const total='景品 '+state.practiceCollected;
+       if(count.textContent!==total) count.textContent=total;
+       return state;
+@@ -108,7 +156,7 @@
+       renderer.draw(ctx,state,{width,height,reduced:!!(motion?.matches||locallyQuiet)});
+     }
+     function frame(now){
+-      if(disposed||doc.hidden||!Number.isFinite(now)) {last=null;return;}
++      if(disposed||inspect?.open||doc.hidden||!Number.isFinite(now)) {last=null;return;}
+       if(!dirty&&!inProgress&&!aiming) {last=null;return;}
+       const dt=last===null?0:Math.max(0,(now-last)/1000);
+       last=now;dirty=false;
+@@ -118,13 +166,24 @@
+     const leave=()=>{if(!disposed) onBack();};
+     for(const button of buttons) listen(button,'click',()=>move(Number(button.dataset.x),Number(button.dataset.z)));
+     listen(drop,'click',lower);listen(back,'click',leave);
++    if(inspectContext){
++      listen(inspectOpen,'click',showDetail);
++      listen(inspectClose,'click',()=>inspect.close());
++      listen(inspect,'close',()=>{inspected=[];if(!disposed){last=null;dirty=true;inspectOpen.focus({preventScroll:true});}});
++      listen(inspect,'keydown',e=>{
++        if(e.key==='Escape'){e.preventDefault();e.stopPropagation();inspect.close();}
++        else if(e.key.startsWith('Arrow')||e.key===' '||e.key==='Enter')e.stopPropagation();
++      });
++      listen(inspectPrize,'change',()=>{inspectAngle=0;paintDetail();});
++      listen(inspectTurn,'click',()=>{inspectAngle=(inspectAngle+Math.PI*.5)%(Math.PI*2);paintDetail();});
++    }
+     listen(host,'keydown',e=>{
+-      if(e.altKey||e.ctrlKey||e.metaKey||disposed) return;
++      if(e.altKey||e.ctrlKey||e.metaKey||disposed||inspect?.open) return;
+       const arrow={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+       if(arrow) {e.preventDefault();move(arrow[0],arrow[1],e.shiftKey);}
+       else if(e.key===' '&&e.target===canvas&&!e.repeat){e.preventDefault();lower();}
+     });
+-    const invalidate=()=>{dirty=true;};
++    const invalidate=()=>{dirty=true;if(inspectContext&&inspect.open)paintDetail();};
+     listen(doc,'visibilitychange',()=>{last=null;dirty=true;});
+     listen(win,'resize',invalidate);listen(motion,'change',invalidate);
+     const ro=typeof win.ResizeObserver==='function'?new win.ResizeObserver(invalidate):null;
+@@ -136,6 +195,7 @@
+       dispose(){
+         if(disposed) return;
+         disposed=true;last=null;
++        if(inspect?.open)inspect.close();
+         ro?.disconnect();
+         for(const unbind of unlisten.splice(0)) unbind();
+         sim.close(session);renderer.reset();mounted.delete(host);
+diff --git a/src/onomichi_crane_view.js b/src/onomichi_crane_view.js
+index e3e4d80..26d7df1 100644
+--- a/src/onomichi_crane_view.js
++++ b/src/onomichi_crane_view.js
+@@ -58,13 +58,14 @@
+     return {vertices,panels};
+   }
+   const LARGE=sphere(9,15), SMALL=sphere(6,10);
++  let detailMeshes; // Leave the normal scene's startup allocation unchanged.
+   const FACES=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[3,7,6,2],[0,4,7,3],[1,2,6,5]];
+-  function scene(project) {
++  function scene(project,eye=EYE,detail=false) {
+     const faces=[], lines=[];
+     let layer=0;
+     function face(points, palette, plain=false, hint) {
+       const normal = unit(cross(difference(points[1],points[0]),difference(points[2],points[0])));
+-      const dir = difference(EYE,points[0]);
++      const dir = difference(eye,points[0]);
+       if (!plain && dot(normal,dir)<=0) return;
+       const lighting = plain ? 1 : .60 + Math.max(0,dot(normal,light))*.40 + Math.max(0,dot(normal,fillLight))*.10;
+       const projected=points.map(project);
+@@ -77,10 +78,24 @@
+         .map(([i,j,k])=>[x+i*c-k*s,y+j,z+i*s+k*c]);
+       for(const f of FACES) face(f.map(i=>v[i]),palette);
+     }
+-    function blob(centre,radii,palette,yaw=0,tiny=false) {
+-      const {vertices,panels}=tiny?SMALL:LARGE, c=Math.cos(yaw),s=Math.sin(yaw);
++    function blob(centre,radii,palette,yaw=0,tiny=false,pile) {
++      const {vertices,panels}=detail?(detailMeshes??=[sphere(16,24),sphere(10,16)])[tiny?1:0]:(tiny?SMALL:LARGE), c=Math.cos(yaw),s=Math.sin(yaw);
+       const v=vertices.map(([x,y,z])=>add(centre,[x*radii[0]*c-z*radii[2]*s,y*radii[1],x*radii[0]*s+z*radii[2]*c]));
+-      for(const f of panels) face(f.map(i=>v[i]),palette);
++      if(!pile){for(const f of panels) face(f.map(i=>v[i]),palette);return;}
++      for(let i=0;i<panels.length;i++){
++        const tone=i%11===3?pile[0]:i%17===6?pile[1]:palette;
++        face(panels[i].map(j=>v[j]),tone);
++      }
++      // Irregular short fibers lie on the convex mesh, so they follow the rotation.
++      // Only the separately opened detail renderer requests a pile palette.
++      const gleam=rgb(pile[0],1.12), shade=rgb(pile[1],.94);
++      for(let i=13;i<v.length-1;i+=9){
++        if(i%24===23)continue;
++        const a=v[i], outward=unit(difference(a,centre));
++        if(dot(outward,unit(difference(eye,a)))<.42)continue;
++        const lift=scale(outward,.0013), b=mix(a,v[i+1],.30);
++        line(add(a,lift),add(b,lift),i%3===1?shade:gleam,.69);
++      }
+     }
+     function rod(a,b,diameter,palette,segments=7) {
+       const delta=unit(difference(b,a));
+@@ -178,32 +193,48 @@
+     g.box(f.outletX,-.137,zz+.125,.383,.015,.022,M.machined);
+     for(const x of [f.outletX-.193,f.outletX+.193]) g.box(x,-.193,zz+.121,.018,.101,.018,M.steel);
+   }
+-  function addPrize(g,p) {
++  function seam(g,point,p,dark,c,s,cx,cy,cz,rx,ry,front,count){
++      // Short stitches follow the convex surface instead of floating on a flat label.
++      const pos=t=>{
++        const x=Math.cos(t),y=Math.sin(t),z=cz+front*(.75-.055*x*x+.03*y);
++        return point(cx+x*rx,cy+y*ry,z);
++      };
++      const n=unit([s,0,c]), toward=unit(difference(DETAIL_EYE,[p.x,p.y,p.z]));
++      if(dot(n,toward)<.36) return;
++      for(let i=0;i<count;i++){
++        const t=i*PI2/count+.055;
++        g.line(pos(t),pos(t+.15),rgb(dark,.63),1.36);
++        g.line(pos(t+.025),pos(t+.10),'#f1dbc1',.85);
++      }
++    }
++  function addPrize(g,p,detail=false) {
+     if(p.state==='received') return;
+     const mat=parse(p.fabric), dark=mix(mat,M.pupil,.20), pale=mix(mat,M.cream,.61);
+     const xx=p.halfX, yy=p.halfY, zz=p.halfZ, yaw=p.yaw, c=Math.cos(yaw),s=Math.sin(yaw);
+     const point=(x,y,z)=>[p.x+x*xx*c-z*zz*s,p.y+y*yy,p.z+x*xx*s+z*zz*c];
+-    const lobe=(x,y,z,a,b,d,color,small=false)=>g.blob(point(x,y,z),[a*xx,b*yy,d*zz],color,yaw,small);
++    const pile=detail?[mix(mat,M.cream,.095),mix(mat,M.pupil,.07)]:null;
++    const lobe=(x,y,z,a,b,d,color,small=false,tone)=>g.blob(point(x,y,z),[a*xx,b*yy,d*zz],color,yaw,small,tone);
+     if(p.model==='case') {
+       g.box(p.x,p.y,p.z,xx*1.91,yy*1.76,zz*1.93,mat,yaw);
+       const edge=point(0,.24,.968); g.box(...edge,xx*1.9,yy*.12,zz*.047,pale,yaw);
+       const tab=point(.61,.14,.99); g.box(...tab,xx*.18,yy*.27,zz*.076,M.brass,yaw);
+     } else if(p.model==='seal') {
+-      lobe(0,-.04,-.11,.79,.88,.83,mat);
++      lobe(0,-.04,-.11,.79,.88,.83,mat,false,pile);
+       lobe(.51,-.03,-.54,.46,.21,.39,dark,true); lobe(-.48,-.04,-.58,.46,.22,.34,dark,true);
+       lobe(.04,.08,.51,.58,.63,.51,mat);
+       lobe(0,-.11,.83,.38,.31,.29,pale,true);
+       for(const x of [-.225,.225]) lobe(x,.16,.925,.080,.093,.095,M.pupil,true);
+       lobe(0,.008,1.048,.13,.11,.081,dark,true);
++      if(detail)seam(g,point,p,dark,c,s,0,-.11,.84,.31,.26,.24,12);
+     } else {
+       const rabbit=p.model==='rabbit';
+-      lobe(0,-.29,0,.61,.62,.78,mat); lobe(0,-.31,.59,.43,.45,.25,pale,true);
++      lobe(0,-.29,0,.61,.62,.78,mat,false,pile); lobe(0,-.31,.59,.43,.45,.25,pale,true);
+       for(const x of [-1,1]) {
+         lobe(x*.67,-.30,.03,.29,.45,.38,dark,true);
+         lobe(x*.34,-.68,.44,.31,.30,.44,mat,true);
+         lobe(x*.34,-.75,.72,.19,.18,.13,pale,true);
+       }
+-      lobe(0,.27,.025,rabbit?.58:.70,rabbit?.45:.55,.68,mat);
++      lobe(0,.27,.025,rabbit?.58:.70,rabbit?.45:.55,.68,mat,false,pile);
+       for(const x of [-1,1]) {
+         lobe(x*(rabbit?.30:.56),rabbit?.73:.68,-.03,rabbit?.17:.245,rabbit?.30:.27,.24,dark,true);
+         lobe(x*(rabbit?.30:.58),rabbit?.74:.70,.145,rabbit?.095:.151,rabbit?.22:.16,.082,rabbit?M.rose:pale,true);
+@@ -212,6 +243,7 @@
+       }
+       lobe(0,.105,.655,.31,.23,.25,pale,true);
+       lobe(0,.172,.858,.122,.078,.108,M.mouth,true);
++      if(detail)seam(g,point,p,dark,c,s,0,-.31,.59,.335,.345,.25,13);
+     }
+   }
+   function addMotor(g,m,f) {
+@@ -365,6 +397,32 @@
+     function reset(){fixed=floor=null;}
+     return Object.freeze({draw,reset});
+   }
++  const DETAIL_EYE=[.35,.24,.60], DETAIL_TARGET=[0,-.006,0];
++  const DETAIL_FWD=unit(difference(DETAIL_TARGET,DETAIL_EYE)), DETAIL_RIGHT=unit(cross(DETAIL_FWD,[0,1,0]));
++  const DETAIL_UP=cross(DETAIL_RIGHT,DETAIL_FWD);
++  function drawDetail(ctx,p,{width,height,angle=0}={}){
++    if(!p||p.state==='received'||!Number.isFinite(width)||!Number.isFinite(height)||width<=0||height<=0)return false;
++    const spread=Math.max(p.halfX,p.halfY,p.halfZ);
++    const k=Math.min(width,height)*.285*Math.hypot(...DETAIL_EYE)/spread;
++    const project=v=>{
++      const d=difference(v,DETAIL_EYE),z=dot(d,DETAIL_FWD);
++      return [width/2+k*dot(d,DETAIL_RIGHT)/z,height*.47-k*dot(d,DETAIL_UP)/z,z];
++    };
++    const room=scene(project,DETAIL_EYE,true);
++    const local={...p,x:0,y:0,z:0,yaw:p.yaw+angle,state:'deck'};
++    const wash=ctx.createRadialGradient(width*.42,height*.36,0,width*.48,height*.51,width*.72);
++    wash.addColorStop(0,'#526064');wash.addColorStop(.48,'#323b43');wash.addColorStop(1,'#20252b');
++    ctx.fillStyle=wash;ctx.fillRect(0,0,width,height);
++    const base=-p.halfY*.94;
++    room.setLayer(-1);
++    for(let n=4;n>=1;n--){
++      const r=(.80+n*.19)*p.halfX,t=(.90+n*.24)*p.halfZ;
++      room.face(Array.from({length:18},(_,i)=>[.01+r*Math.cos(i*PI2/18),base,-.025+t*Math.sin(i*PI2/18)]),'#17171a35',true);
++    }
++    room.setLayer(0);addPrize(room,local,true);
++    drawRows(ctx,room.faces.concat(room.lines));
++    return true;
++  }
+   const direct=createRenderer();
+-  return Object.freeze({draw:direct.draw,createRenderer,project:camera});
++  return Object.freeze({draw:direct.draw,createRenderer,project:camera,drawDetail});
+ });
