@@ -318,6 +318,55 @@
         const expense=since.reduce((sum,row)=>sum-Math.min(0,row.delta),0);
         detail.append(statement([['現在の財布',money(s.walletYen)],['直近7日：入金',money(income)],['直近7日：出金',money(expense)]]));
         if(core.mode==='free'){
+          const source=window.__JUN_LEDGER_READ?.livingOutlook, housing=window.__JUN_HOUSING;
+          const choices={basket:false,arrears:false};
+          const preview=()=>{
+            const current=core.getSave();
+            return source?.(current,housing?.current(current),housing?.dueDay(current.day),port?.catalog?.(),choices);
+          };
+          if(preview()){
+            const sheet=el('details','om-pocket-card');
+            sheet.id='pocketLivingOutlook';
+            const summary=el('summary','om-back','くらしの見通し');
+            summary.style.minHeight='44px';
+            const text=el('p','','今の財布から、選んだ分を引く試算です。積立・給料・他の出費は含めません。支払い・予約・時刻の変更は起きません。');
+            const rows=el('div','');rows.id='livingOutlookRows';
+            const outcome=el('p','');outcome.id='livingOutlookResult';outcome.role='status';
+            const controls=el('fieldset','');controls.style.cssText='min-width:0;border:0;padding:0;margin:0';
+            controls.append(el('legend','','見積もりに足す'));
+            const appendOption=(key,id)=>{
+              const label=el('label','om-back');
+              label.style.display='flex';label.style.alignItems='center';label.style.gap='.45em';label.style.minHeight='44px';
+              const option=el('input','');option.type='checkbox';option.id=id;
+              const description=el('span','');
+              label.append(option,description);
+              option.addEventListener('change',()=>{choices[key]=option.checked;refresh()});
+              controls.append(label);
+              return {label,description,option};
+            };
+            const food=appendOption('basket','livingOutlookFood'), past=appendOption('arrears','livingOutlookPast');
+            const refresh=()=>{
+              const plan=preview();
+              if(!plan){
+                rows.replaceChildren();food.option.disabled=past.option.disabled=true;
+                outcome.textContent='現在の家計を読み取れません。';return;
+              }
+              const bill=plan.kind==='sale'?'維持費':'家賃';
+              food.label.style.display=plan.basket===null?'none':'flex';
+              food.option.disabled=plan.basket===null;
+              past.option.disabled=plan.arrears===0;
+              food.description.textContent='店頭のご飯（1膳）とたまご（2個） '+money(plan.basket);
+              past.description.textContent='家賃滞納分 '+money(plan.arrears);
+              rows.replaceChildren(statement([['DAY '+plan.due+' 朝の'+bill,money(plan.weekly)],
+                ['この試算の合計',money(plan.total)]]));
+              outcome.textContent=plan.balance<0?'今の財布では '+money(-plan.balance)+' 足りません。':
+                '今の財布から '+money(plan.balance)+' 残る見込みです。';
+            };
+            sheet.addEventListener('toggle',()=>{if(sheet.open)refresh()});
+            sheet.append(summary,text,rows,outcome,controls,
+              el('p','','ゲーム内の選択肢：スマホの「台所」で手持ちの食材、「求人」で仕事を確認できます。家族に相談する場面は「ワンタッチ移動 → 実家へ帰省」にあります。'));
+            refresh();detail.append(sheet);
+          }
           const dawn=window.__JUN_LEDGER_READ?.latestDawn(s.rpg?.diary,s.day);
           if(dawn){
             const note=fact(detail,'直近の朝の内訳｜DAY '+dawn.day,'起床時に記録された内訳です。下の合計に足し直す必要はありません。');
