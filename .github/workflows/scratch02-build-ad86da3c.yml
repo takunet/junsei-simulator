@@ -6,19 +6,19 @@ permissions:
   contents: write
 jobs:
   build:
-    if: github.event.head_commit.message == 'chore(stage): enable scratch compact generation'
+
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          fetch-depth: 3
+          fetch-depth: 4
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - shell: bash
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^^)" = "2b34e2e4caea95706d808d90fef1318c881478ea"
+          test "$(git rev-parse HEAD^^^)" = "2b34e2e4caea95706d808d90fef1318c881478ea"
           git apply --check .scratch02-ad86da3c.patch
           git apply .scratch02-ad86da3c.patch
           git diff --check
