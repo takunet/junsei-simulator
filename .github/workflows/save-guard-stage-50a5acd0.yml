@@ -1,0 +1,38 @@
+name: Verified save guard candidate build
+on:
+  push:
+    branches: ['codex/save-guard-stage-e3afdabe-50a5acd0']
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Generate and verify exact candidate bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "e3afdabe09550982a118cb91f895e94611d52d0a"
+          git apply --check .save-guard-50a5acd0.patch
+          git apply .save-guard-50a5acd0.patch
+          git diff --check
+          test "$(git hash-object src/pachinko_base.html)" = "f96e6af862b0f6e1f1d4cbcabaf1f703e1498939"
+          test "$(git hash-object scripts/browser-smoke.cjs)" = "94976e8f0ec14662ad94e5c9e30c7d0e87d6cfb9"
+          test "$(git hash-object scripts/save-cross-tab.cjs)" = "002b94c5cfa2347495edf7934fec366f6bbf6e01"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "50a5acd0afca382190473fb2fdd0db35f338085d"
+          echo '35756bfbd33836132f60265ffc7fbd14e35ae56b55aa4d76cfde101fb3a647f1  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/pachinko_base.html scripts/browser-smoke.cjs scripts/save-cross-tab.cjs index.html junsei-simulator.html
+          git commit -m 'build(save): stage verified stale-tab candidate twins'
+          git push origin HEAD:refs/heads/codex/save-guard-stage-e3afdabe-50a5acd0
