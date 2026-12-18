@@ -1,0 +1,183 @@
+diff --git a/scripts/onomichi-living-outlook.cjs b/scripts/onomichi-living-outlook.cjs
+new file mode 100644
+index 0000000..1cc2fb0
+--- /dev/null
++++ b/scripts/onomichi-living-outlook.cjs
+@@ -0,0 +1,87 @@
++'use strict';
++const assert=require('node:assert/strict'),path=require('node:path');
++const {livingOutlook}=require('../src/onomichi_ledger.js');
++const home={kind:'original',weekly:28000},catalog=[{id:'rice',price:120},{id:'egg',price:90}];
++const save=Object.freeze({gameMode:'free',walletYen:30000,day:7,rentArrears:2500});
++assert.deepEqual(livingOutlook(save,home,8,catalog),{wallet:30000,due:8,weekly:28000,kind:'rent',basket:210,arrears:2500,total:28000,balance:2000});
++assert.equal(livingOutlook(save,home,8,catalog,{basket:true,arrears:true}).balance,-710);
++assert.equal(livingOutlook(save,{kind:'sale',weekly:6200},8,catalog,{arrears:true}).balance,21300);
++assert.equal(livingOutlook(save,home,8,[],{basket:true}).total,28000);
++assert.equal(livingOutlook({...save,gameMode:'story'},home,8,catalog),null);
++assert.equal(livingOutlook(save,home,7,catalog),null);
++assert.equal(livingOutlook({...save,walletYen:Infinity},home,8,catalog),null);
++if(process.argv.includes('--node-only')){console.log('LIVING_OUTLOOK_MODEL_OK');process.exit(0)}
++const {chromium}=require('playwright');
++const file=process.env.LIVING_OUTLOOK_HTML||path.join(__dirname,'../index.html');
++(async()=>{
++ const browser=await chromium.launch({executablePath:process.env.LIVING_OUTLOOK_CHROME||undefined,args:['--disable-webgl','--disable-gpu']});
++ try{
++  for(const width of (process.env.LIVING_OUTLOOK_WIDTHS||'320,360,390,430,768,1365').split(',').map(Number)){
++   const height=width===320?568:840;
++   const touch=width<=430;
++   const c=await browser.newContext({offline:true,viewport:{width,height},hasTouch:touch,reducedMotion:'reduce'});
++   try{
++    const p=await c.newPage(),events=[];p.on('pageerror',e=>events.push(e.message));p.setDefaultTimeout(20000);
++    const origin='http://localhost/';
++    let outbound=0;
++    await c.route('**/*',r=>{
++      if(r.request().url().startsWith(origin))return r.fulfill({path:file,contentType:'text/html'});
++      outbound++;return r.abort();
++    });
++    const key='junchan_gamble_rpg_v7';
++    await c.addInitScript(key=>{
++      const d=(gameMode=>({version:5,gameMode,day:7,walletYen:30000,rentArrears:2500,
++        lifeSavings:9000,rpg:{prologueSeen:true,hp:60,timeSlot:0,career:'student',diary:[]}}));
++      if(!localStorage.getItem(key+'::free_life_v1'))localStorage.setItem(key+'::free_life_v1',JSON.stringify(d('free')));
++      if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(d('story')));
++    },key);
++    const L=id=>p.locator('#'+id);
++    const hit=locator=>touch?locator.tap():locator.click();
++    const named=id=>hit(L(id));
++    async function boot(mode){
++      await p.goto(origin+(mode==='free'?'?mode=free':''));
++      await named('titleContinueBtn');
++      for(const id of ['wakeUpStartBtn','morningRiseBtn'])if(await L(id).isVisible())await named(id);
++      if(await p.locator('#rpgSubView.open').isVisible())await named('subViewBackBtn');
++    }
++    const snap=()=>p.evaluate(()=>{
++      const copy=JSON.parse(JSON.stringify(window.__JUN_CORE.getSave()));
++      delete copy.lastSavedAt;
++      return copy;
++    });
++    await boot('free');const before=await snap();assert.equal(before.walletYen,30000);assert.equal(before.lifeSavings,9000);
++    await named('navPhoneBtn');await named('phoneLedgerBtn');
++    const panel=L('pocketLivingOutlook');
++    if(process.env.LIVING_OUTLOOK_BASE){assert.equal(await panel.count(),0);continue;}
++    assert.equal(await panel.isVisible(),true);
++    assert.equal(await panel.getAttribute('open'),null);
++    await hit(panel.locator('summary'));
++    const text=(id,str)=>L(id).filter({hasText:str}).waitFor();
++    await text('livingOutlookRows','DAY 8 朝の家賃');
++    await text('livingOutlookResult','¥2,000 残る');
++    const select=async id=>{
++      const option=L(id);
++      if(!touch){await option.focus();await option.press('Space');}
++      else await hit(p.locator('label').filter({has:option}));
++      assert.equal(await option.isChecked(),true);
++    };
++    await select('livingOutlookFood');await text('livingOutlookResult','¥1,790 残る');
++    await select('livingOutlookPast');await text('livingOutlookResult','¥710 足りません');
++    assert.equal(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+2),true);
++    for(const id of ['livingOutlookFood','livingOutlookPast'])assert.ok(await L(id).locator('..').evaluate(e=>e.getBoundingClientRect().height>=44));
++    assert.deepEqual(await snap(),before,'what-if leaves the whole live save untouched');
++    if(width===390){
++      if(process.env.LIVING_OUTLOOK_SHOT)await panel.screenshot({path:process.env.LIVING_OUTLOOK_SHOT});
++      await p.reload();await named('titleContinueBtn');await named('navPhoneBtn');await named('phoneLedgerBtn');
++      await hit(panel.locator('summary'));await text('livingOutlookResult','¥2,000 残る');
++      assert.deepEqual(await snap(),before,'what-if choices are not saved');
++      await boot('story');await named('navPhoneBtn');await named('phoneLedgerBtn');
++      assert.equal(await panel.count(),0,'Story does not receive the offer');
++      assert.equal((await snap()).walletYen,30000);
++    }
++    assert.deepEqual(events,[]);assert.equal(outbound,0);
++    console.log('LIVING_OUTLOOK_BROWSER_OK',width,touch?'touch':'keyboard');
++   }finally{await c.close();}
++  }
++ }finally{await browser.close();}
++})().catch(e=>{console.error(e);process.exitCode=1});
+diff --git a/src/onomichi_ledger.js b/src/onomichi_ledger.js
+index b71cb83..0f9c8d3 100644
+--- a/src/onomichi_ledger.js
++++ b/src/onomichi_ledger.js
+@@ -14,7 +14,24 @@
+     }
+     return null;
+   }
+-  const area=Object.freeze({latestDawn});
++  // Read-only what-if. Incomes and other bills are not predicted here.
++  const moneyValue=n=>Number.isSafeInteger(n)&&n>=0;
++  function livingOutlook(save,home,due,catalog,choices={}) {
++    if(save?.gameMode!=='free'||!moneyValue(save.walletYen)||!moneyValue(save.rentArrears??0)||
++      !Number.isSafeInteger(save.day)||save.day<1||!Number.isSafeInteger(due)||due<=save.day||
++      !['rent','original','sale'].includes(home?.kind)||!moneyValue(home.weekly))return null;
++    const lookup=id=>Array.isArray(catalog)?catalog.find(row=>row?.id===id):null;
++    const rice=lookup('rice'),egg=lookup('egg');
++    const foods=[rice,egg];
++    const foodSum=foods.every(item=>moneyValue(item?.price))?rice.price+egg.price:null;
++    const basket=moneyValue(foodSum)?foodSum:null;
++    const arrears=save.rentArrears??0;
++    const total=home.weekly+(choices.basket?basket??0:0)+(choices.arrears?arrears:0);
++    if(!moneyValue(total))return null;
++    return {wallet:save.walletYen,due,weekly:home.weekly,kind:home.kind==='sale'?'sale':'rent',basket,arrears,
++      total,balance:save.walletYen-total};
++  }
++  const area=Object.freeze({latestDawn,livingOutlook});
+   if(typeof module==='object'&&module.exports)module.exports=area;
+   else if(typeof window==='object')window.__JUN_LEDGER_READ=area;
+ })();
+diff --git a/src/onomichi_ui.js b/src/onomichi_ui.js
+index 09f5858..71567e8 100644
+--- a/src/onomichi_ui.js
++++ b/src/onomichi_ui.js
+@@ -318,6 +318,55 @@
+         const expense=since.reduce((sum,row)=>sum-Math.min(0,row.delta),0);
+         detail.append(statement([['現在の財布',money(s.walletYen)],['直近7日：入金',money(income)],['直近7日：出金',money(expense)]]));
+         if(core.mode==='free'){
++          const source=window.__JUN_LEDGER_READ?.livingOutlook, housing=window.__JUN_HOUSING;
++          const choices={basket:false,arrears:false};
++          const preview=()=>{
++            const current=core.getSave();
++            return source?.(current,housing?.current(current),housing?.dueDay(current.day),port?.catalog?.(),choices);
++          };
++          if(preview()){
++            const sheet=el('details','om-pocket-card');
++            sheet.id='pocketLivingOutlook';
++            const summary=el('summary','om-back','くらしの見通し');
++            summary.style.minHeight='44px';
++            const text=el('p','','今の財布から、選んだ分を引く試算です。積立・給料・他の出費は含めません。支払い・予約・時刻の変更は起きません。');
++            const rows=el('div','');rows.id='livingOutlookRows';
++            const outcome=el('p','');outcome.id='livingOutlookResult';outcome.role='status';
++            const controls=el('fieldset','');controls.style.cssText='min-width:0;border:0;padding:0;margin:0';
++            controls.append(el('legend','','見積もりに足す'));
++            const appendOption=(key,id)=>{
++              const label=el('label','om-back');
++              label.style.display='flex';label.style.alignItems='center';label.style.gap='.45em';label.style.minHeight='44px';
++              const option=el('input','');option.type='checkbox';option.id=id;
++              const description=el('span','');
++              label.append(option,description);
++              option.addEventListener('change',()=>{choices[key]=option.checked;refresh()});
++              controls.append(label);
++              return {label,description,option};
++            };
++            const food=appendOption('basket','livingOutlookFood'), past=appendOption('arrears','livingOutlookPast');
++            const refresh=()=>{
++              const plan=preview();
++              if(!plan){
++                rows.replaceChildren();food.option.disabled=past.option.disabled=true;
++                outcome.textContent='現在の家計を読み取れません。';return;
++              }
++              const bill=plan.kind==='sale'?'維持費':'家賃';
++              food.label.style.display=plan.basket===null?'none':'flex';
++              food.option.disabled=plan.basket===null;
++              past.option.disabled=plan.arrears===0;
++              food.description.textContent='店頭のご飯（1膳）とたまご（2個） '+money(plan.basket);
++              past.description.textContent='家賃滞納分 '+money(plan.arrears);
++              rows.replaceChildren(statement([['DAY '+plan.due+' 朝の'+bill,money(plan.weekly)],
++                ['この試算の合計',money(plan.total)]]));
++              outcome.textContent=plan.balance<0?'今の財布では '+money(-plan.balance)+' 足りません。':
++                '今の財布から '+money(plan.balance)+' 残る見込みです。';
++            };
++            sheet.addEventListener('toggle',()=>{if(sheet.open)refresh()});
++            sheet.append(summary,text,rows,outcome,controls,
++              el('p','','ゲーム内の選択肢：スマホの「台所」で手持ちの食材、「求人」で仕事を確認できます。家族に相談する場面は「ワンタッチ移動 → 実家へ帰省」にあります。'));
++            refresh();detail.append(sheet);
++          }
+           const dawn=window.__JUN_LEDGER_READ?.latestDawn(s.rpg?.diary,s.day);
+           if(dawn){
+             const note=fact(detail,'直近の朝の内訳｜DAY '+dawn.day,'起床時に記録された内訳です。下の合計に足し直す必要はありません。');
