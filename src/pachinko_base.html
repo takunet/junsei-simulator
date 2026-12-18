@@ -360,7 +360,7 @@
     position: absolute; top: 26px; right: 8px; z-index: 27; font-size: 10px; font-weight: 800;
     padding: 3px 8px; border-radius: 99px; background: rgba(0, 0, 0, 0.82);
     border: 1px solid rgba(76, 255, 136, 0.65); color: #8cffb0;
-    pointer-events: none; opacity: 0; transform: translateY(-6px); transition: all 0.25s;
+    pointer-events: none; max-width: calc(100% - 16px); box-sizing: border-box; opacity: 0; transform: translateY(-6px); transition: all 0.25s;
   }
   .save-toast.show { opacity: 1; transform: translateY(0); }
 
@@ -1133,6 +1133,81 @@
   let futureSaveBlocked = false;
   let hasLoadedSave = false;
   let saveRecoveryMessage = '';
+  let observedSharedSave;
+  let latestAcceptedSaveAt = 0;
+  let saveTabConflict = false;
+  const SAVE_TAB_CONFLICT = '別のタブで保存が進みました。このタブの変更は保存されません。再読み込みで最新に戻ります。';
+
+  function readSharedSave() {
+    try { return localStorage.getItem(ACTIVE_SAVE_KEY); }
+    catch (_) { return undefined; }
+  }
+
+  function rawSaveStamp(raw) {
+    if (typeof raw !== 'string' || raw.length > SAVE_MAX_BYTES) return 0;
+    try { return Math.max(0, Number(JSON.parse(raw)?.lastSavedAt) || 0); }
+    catch (_) { return 0; }
+  }
+
+  function sameSaveBody(a, b) {
+    if (a === b) return true;
+    if (typeof a !== 'string' || typeof b !== 'string' || a.length > SAVE_MAX_BYTES || b.length > SAVE_MAX_BYTES) return false;
+    try {
+      const l = JSON.parse(a), r = JSON.parse(b);
+      if (!isPlainSaveObject(l) || !isPlainSaveObject(r)) return false;
+      function body(save) {
+        delete save.lastSavedAt;
+        if (Array.isArray(save.cashLedger) && !save.cashLedger.length) delete save.cashLedger;
+        const coast = save.rpg?.onomichi;
+        // Opening Free can fill an otherwise empty fishing journal and ledger.
+        if (isPlainSaveObject(coast) && Object.keys(coast).every(k => ['basket','album','visits'].includes(k)) &&
+            Array.isArray(coast.basket) && !coast.basket.length &&
+            Array.isArray(coast.album) && !coast.album.length && coast.visits === 0) delete save.rpg.onomichi;
+        const ordered = (_k,value) => isPlainSaveObject(value)
+          ? Object.fromEntries(Object.keys(value).sort().map(key => [key,value[key]])) : value;
+        return JSON.stringify(save, ordered);
+      }
+      return body(l) === body(r);
+    } catch (_) { return false; }
+  }
+
+  function noteSaveTabConflict() {
+    if (saveTabConflict) return;
+    saveTabConflict = true;
+    const warning = document.getElementById('saveToast');
+    if (warning) {
+      clearTimeout(toastTimer);
+      warning.setAttribute('role', 'status');
+      warning.textContent = SAVE_TAB_CONFLICT;
+      warning.classList.add('show');
+    }
+  }
+
+  // The shared local head is a compare-before-write guard, not a cross-process CAS.
+  // Ignore heartbeat-only timestamps, but never adopt another tab's changed state as our parent.
+  function canSaveAgainstShared() {
+    if (saveTabConflict) return false;
+    const current = readSharedSave();
+    if (current === undefined) return true;
+    if (!sameSaveBody(current, observedSharedSave) && !(current === null && observedSharedSave === undefined)) {
+      noteSaveTabConflict();
+      return false;
+    }
+    observedSharedSave = current;
+    return true;
+  }
+
+  function observeSharedWrite(raw) {
+    observedSharedSave = raw;
+  }
+
+  function stopStaleWrite(previous, acceptedAt) {
+    return rawSaveStamp(previous) > acceptedAt;
+  }
+
+  window.addEventListener('storage', (event) => {
+    if (event.key === ACTIVE_SAVE_KEY || event.key === null) canSaveAgainstShared();
+  });
 
   function isPlainSaveObject(value) {
     return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -1294,27 +1369,22 @@
     return idbPromise;
   }
 
-  function writeIDB(jsonStr,protectFuture=false) {
+  function writeIDB(jsonStr, acceptedAt) {
     openAutoSaveDB().then((db) => {
-      if (!db) return;
+      if (!db || !canSaveAgainstShared()) return;
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         const store = tx.objectStore(IDB_STORE);
         const req = store.get(ACTIVE_SAVE_KEY);
         req.onsuccess = () => {
           const previous = req.result;
-          if (protectFuture) {
-            if (rawFutureSave(previous)) return;
-            const backup=store.get(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
-            backup.onsuccess=()=>{
-              if (rawFutureSave(backup.result)) return;
-              if (isValidStoredSave(previous)) store.put(previous,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
-              store.put(jsonStr,ACTIVE_SAVE_KEY);
-            };
-            return;
-          }
-          if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
-          store.put(jsonStr, ACTIVE_SAVE_KEY);
+          if (!canSaveAgainstShared() || rawFutureSave(previous) || stopStaleWrite(previous, acceptedAt)) return;
+          const backup = store.get(ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+          backup.onsuccess = () => {
+            if (!canSaveAgainstShared() || rawFutureSave(backup.result)) return;
+            if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+            store.put(jsonStr, ACTIVE_SAVE_KEY);
+          };
         };
       } catch (_) {}
     });
@@ -1379,7 +1449,7 @@
           if (typeof item.raw !== 'string' || item.raw.length > SAVE_MAX_BYTES) return false;
           try { return Number(JSON.parse(item.raw).version) > SAVE_SCHEMA_VERSION; } catch (_) { return false; }
         });
-        if (valid.length && (!hasLoadedSave || (Number(valid[0].parsed.lastSavedAt) || 0) > (Number(saveData.lastSavedAt) || 0))) {
+        if (!saveTabConflict && valid.length && (!hasLoadedSave || (Number(valid[0].parsed.lastSavedAt) || 0) > (Number(saveData.lastSavedAt) || 0))) {
           if (mergeSaveData(valid[0].parsed)) {
             saveRecoveryMessage = valid[0].key.endsWith(SAVE_BACKUP_SUFFIX) ? 'バックアップから復旧しました' : '';
             syncAllUI();
@@ -1393,6 +1463,7 @@
   }
 
   function loadLocalSave() {
+    observedSharedSave = readSharedSave();
     const candidates = collectSaveCandidates();
     const valid = candidates.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
       .filter(item => item.parsed)
@@ -1419,6 +1490,7 @@
     const normalized = normalizeSaveData(parsed);
     if (!normalized) return false;
     saveData = normalized;
+    latestAcceptedSaveAt = Math.max(latestAcceptedSaveAt, Number(normalized.lastSavedAt) || 0);
     ledgerBaseline = normalized.walletYen;
     hasLoadedSave = true;
     futureSaveBlocked = false;
@@ -1459,14 +1531,15 @@
   };
 
   async function persistHousingReplacement(expected,next,verify) {
-    if (housingSaveInFlight || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
+    if (housingSaveInFlight || !canSaveAgainstShared() || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
     function snapshot(s,stamp) {
       const raw=JSON.stringify({...s,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
       if (!raw || raw.length>SAVE_MAX_BYTES) throw Error('Save data too large');
       return raw;
     }
     let raw, before;
-    const stamp=Math.max(Date.now(),(Number(expected.lastSavedAt)||0)+1);
+    const acceptedAt=Math.max(latestAcceptedSaveAt, rawSaveStamp(observedSharedSave));
+    const stamp=Math.max(Date.now(),acceptedAt+1);
     try {
       raw=snapshot(next,stamp);
       before=JSON.stringify(expected);
@@ -1476,20 +1549,22 @@
     const adopt=()=>{
       saveData={...next,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp};
       ledgerBaseline=Number(saveData.walletYen);
+      latestAcceptedSaveAt=stamp;
     };
     const walletStable=()=>{
-      if (!housingMatch(expected,verify)) return false;
+      if (!canSaveAgainstShared() || !housingMatch(expected,verify)) return false;
       try { return JSON.stringify(saveData)===before; }
       catch (_) { return false; }
     };
     const putSync=[];
-    for (const get of [()=>localStorage,()=>sessionStorage]) {
+    for (const [get,shared] of [[()=>localStorage,true],[()=>sessionStorage,false]]) {
       try {
         const store=get(), previous=store.getItem(ACTIVE_SAVE_KEY);
         if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX))) return false;
         putSync.push(()=>{
           rotateStorageBackup(store,ACTIVE_SAVE_KEY);
           store.setItem(ACTIVE_SAVE_KEY,raw);
+          if (shared) observeSharedWrite(raw);
           return store.getItem(ACTIVE_SAVE_KEY)===raw;
         });
       } catch (_) {}
@@ -1513,7 +1588,7 @@
     if (stored) {
       adopt();
       // A backup must never overwrite a newer-format save.
-      writeIDB(raw,true);
+      writeIDB(raw,acceptedAt);
       storageAvailable=true;
       return true;
     }
@@ -1532,7 +1607,7 @@
           let read=0;
           const stage=()=>{
             if (++read<2) return;
-            if (!walletStable() || rawFutureSave(req.result) || rawFutureSave(backup.result)) {tx.abort();return;}
+            if (!walletStable() || rawFutureSave(req.result) || rawFutureSave(backup.result) || stopStaleWrite(req.result, acceptedAt)) {tx.abort();return;}
             try {
               if (isValidStoredSave(req.result)) store.put(req.result,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
               store.put(raw,ACTIVE_SAVE_KEY);
@@ -1562,7 +1637,7 @@
           const tx=db.transaction(IDB_STORE,'readwrite');
           const store=tx.objectStore(IDB_STORE);
           const check=store.get(ACTIVE_SAVE_KEY);
-          check.onsuccess=()=>{if(check.result===raw)store.put(restored,ACTIVE_SAVE_KEY);};
+          check.onsuccess=()=>{if(!saveTabConflict && check.result===raw)store.put(restored,ACTIVE_SAVE_KEY);};
           tx.oncomplete=tx.onabort=tx.onerror=()=>resolve();
         } catch (_) {resolve();}
       });
@@ -1573,7 +1648,7 @@
   }
 
   function persistSave(showIndicator = false) {
-    if (housingSaveInFlight) return false;
+    if (housingSaveInFlight || !canSaveAgainstShared()) return false;
     if (futureSaveBlocked) {
       if (showIndicator) {
         const warning = document.getElementById('saveToast');
@@ -1586,7 +1661,8 @@
     }
     recordCashDelta();
     saveData.version = SAVE_SCHEMA_VERSION;
-    saveData.lastSavedAt = Date.now();
+    const acceptedAt = Math.max(latestAcceptedSaveAt, rawSaveStamp(observedSharedSave));
+    saveData.lastSavedAt = Math.max(Date.now(), acceptedAt + 1);
     let jsonStr = '';
     try {
       jsonStr = JSON.stringify(saveData);
@@ -1597,6 +1673,7 @@
     try {
       rotateStorageBackup(localStorage, ACTIVE_SAVE_KEY);
       localStorage.setItem(ACTIVE_SAVE_KEY, jsonStr);
+      observeSharedWrite(jsonStr);
       ok = true;
     } catch (_) {}
     try {
@@ -1612,7 +1689,8 @@
       window.name = WINDOW_PROFILES_PREFIX + JSON.stringify(profiles);
       ok = true;
     } catch (_) {}
-    writeIDB(jsonStr);
+    writeIDB(jsonStr, acceptedAt);
+    if (ok) latestAcceptedSaveAt = saveData.lastSavedAt;
     storageAvailable = ok;
     if (showIndicator) {
       const el = document.getElementById('saveToast');
@@ -1703,7 +1781,7 @@
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const entry = readSaveSlots().slots[index];
-    if (futureSaveBlocked || !entry || !mergeSaveData(entry.data)) return false;
+    if (futureSaveBlocked || !canSaveAgainstShared() || !entry || !mergeSaveData(entry.data)) return false;
     resetRuntimeMachine();
     persistSave(true);
     syncAllUI();
@@ -1787,6 +1865,7 @@
     if (!isPlainSaveObject(parsed)) throw new Error('形式が不正です');
     if (saveMode(parsed) !== PLAY_MODE) throw new Error('セーブの生活モードが違います。タイトルで対応するモードを選んでください。');
     if (futureSaveBlocked) throw new Error('新しい形式のセーブを保護中です');
+    if (!canSaveAgainstShared()) throw new Error(SAVE_TAB_CONFLICT);
     if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
     persistSave(true);
     syncAllUI();
@@ -7442,7 +7521,7 @@
       const savedAt = saveData.lastSavedAt ? new Date(saveData.lastSavedAt).toLocaleTimeString('ja-JP') : '未保存';
       const saveCard = document.createElement('div'); saveCard.className = 'card';
       saveCard.innerHTML = `
-        <div style="font-size:12.5px;font-weight:900;color:#4cff88;margin-bottom:4px;">${futureSaveBlocked ? '🛡️ 新しい形式のセーブを保護中' : (storageAvailable ? '✅ ローカル自動保存 有効' : '⚠️ 自動保存制限')} (最終: ${savedAt})</div>
+        <div style="font-size:12.5px;font-weight:900;color:#4cff88;margin-bottom:4px;">${saveTabConflict ? '⚠️ ' + SAVE_TAB_CONFLICT : futureSaveBlocked ? '🛡️ 新しい形式のセーブを保護中' : (storageAvailable ? '✅ ローカル自動保存 有効' : '⚠️ 自動保存制限')} (最終: ${savedAt})</div>
         ${saveRecoveryMessage ? '<div style="font-size:10px;color:#fbbf24;margin-bottom:4px;">' + saveRecoveryMessage + '</div>' : ''}
         <div class="save-btn-row" style="margin-top:6px;">
           <button class="action-pill primary" id="manualSaveBtn">💾 今すぐ保存</button>
@@ -7639,6 +7718,7 @@
       const rBtn = resetCard.querySelector('#resetDataBtn');
       rBtn.addEventListener('click', () => {
         if (!conf) { conf = true; rBtn.textContent = '⚠️ 本当に全初期化？再タップで実行'; return; }
+        if (futureSaveBlocked || !canSaveAgainstShared()) { rBtn.textContent = '⚠️ 初期化できません。再読み込みしてください'; return; }
         saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();
         rBtn.textContent = '✅ 初期化しました';
       });

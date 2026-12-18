@@ -411,7 +411,7 @@ const bridgeSnippet = `
   window.__JUN_CORE = {
     buildPegs,
     mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked,
+    canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
     getSave: () => saveData,
     setSave: (s) => { saveData = s; ledgerBaseline = Number(s?.walletYen); },
     persist: (showToastFlag = false) => persistSave(showToastFlag),
@@ -430,7 +430,7 @@ const bridgeSnippet = `
     openNuma: () => openNumaMiniGame(),
     doBankruptcy: () => doBankruptcy(),
     resetKeepMeta: (setup) => {
-      if (futureSaveBlocked) return false;
+      if (futureSaveBlocked || !canSaveAgainstShared()) return false;
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
       saveData = createDefaultSave(meta, setup);
