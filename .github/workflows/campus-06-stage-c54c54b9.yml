@@ -1,0 +1,40 @@
+name: CAMPUS-06 isolated generation
+on:
+  push:
+    branches: ['codex/campus-06-verify-6ab4b559-c54c54b9']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "6ab4b559489f1b65d346d4fc044dcd085af9bdbf"
+          git apply --check .campus-06-stage.patch
+          git apply .campus-06-stage.patch
+          git diff --check
+          test "$(git hash-object src/onomichi_campus.js)" = "8bca091b5a43ac4774eb129c4c600e7d138878d4"
+          test "$(git hash-object src/onomichi_ui.js)" = "09f5858b58081c20552d5f757754a76b8e7d6adb"
+          test "$(git hash-object src/rpg_hub.js)" = "dcfc6ae5f203016ab75bdb1d250a3e2ce3ea2ab1"
+          test "$(git hash-object scripts/onomichi-campus-agenda.cjs)" = "432de646838df3c1793582a5dcaa0a2e035732d4"
+          node src/build.js
+          node scripts/verify.js
+          node scripts/onomichi-campus.cjs
+          node scripts/home-life-contracts.cjs
+          cmp index.html junsei-simulator.html
+          test "$(wc -c < index.html | tr -d ' ')" = "27580940"
+          test "$(git hash-object index.html)" = "c54c54b9991cf5e738e02634d2b83570e37a7273"
+          echo 'ec0d68642c15f595cc88754e02128314d0558b3c7f3ce3c6f794489ea304995f  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/onomichi_campus.js src/onomichi_ui.js src/rpg_hub.js scripts/onomichi-campus-agenda.cjs index.html junsei-simulator.html
+          git commit -m 'build(campus): stage tomorrow agenda on published main'
+          git push origin HEAD:refs/heads/codex/campus-06-verify-6ab4b559-c54c54b9
