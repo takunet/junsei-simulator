@@ -5475,25 +5475,78 @@
     ctx.restore();
   }
 
-  let panoramaPinPlate=null, panoramaPinFirst=null;
-  function paintPanoramaNails(mild) {
+  // A baked sphere keeps the black steel edge, a cool area reflection and a
+  // warm lower bounce distinct even when a real ball projects to just a few pixels.
+  let raikoBallFace;
+  function paintRaikoBall({x,y,r}) {
+    if (!raikoBallFace) {
+      raikoBallFace=document.createElement('canvas');
+      raikoBallFace.width=raikoBallFace.height=80;
+      const c=raikoBallFace.getContext('2d');
+      const a=c.createRadialGradient(29,24,1,45,39,37);
+      a.addColorStop(0,'#e9f5fb');a.addColorStop(.24,'#b9d3e2');
+      a.addColorStop(.48,'#9bbbcf');a.addColorStop(.67,'#7896ac');
+      a.addColorStop(.86,'#3b556c');a.addColorStop(1,'#081421');
+      c.beginPath();c.arc(40,40,38,0,Math.PI*2);c.fillStyle=a;c.fill();c.clip();
+      c.beginPath();c.arc(40,40,34,.44,2.27);
+      c.strokeStyle='#bddeed';c.lineWidth=3.9;c.stroke();
+      c.beginPath();c.ellipse(30,25,18,8,-.32,0,Math.PI*2);
+      const b=c.createLinearGradient(0,19,0,34);
+      b.addColorStop(0,'#fbfdffef');b.addColorStop(1,'#d9eaf900');
+      c.fillStyle=b;c.fill();
+      c.beginPath();c.ellipse(34,57,17,3,.16,0,Math.PI*2);
+      c.fillStyle='#e3b67534';c.fill();
+    }
+    contact(x,y,r);
+    ctx.drawImage(raikoBallFace,x-r,y-r,2*r,2*r);
+  }
+
+  function paintRaikoPin(peg) {
+    const x=laneX(peg.x),y=laneY(peg.y),r=projectedContactRadius(peg.x,peg.y,peg.r);
+    const head=Math.max(2.93,r*1.19), brass=peg.kind==='命釘';
+    const u=peg.x<225?-1:1, sx=x+u*3.7,sy=y+5.8;
+    ctx.save();ctx.lineCap='round';
+    ctx.beginPath();ctx.ellipse(sx+.5,sy+.55,head*1.02,head*.76,.35,0,Math.PI*2);
+    ctx.fillStyle='#070f1ad8';ctx.fill();ctx.strokeStyle='#69809486';ctx.lineWidth=.75;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y+.75);ctx.lineWidth=head*1.27;
+    const neck=ctx.createLinearGradient(x-2,y,sx+1.3,sy);
+    neck.addColorStop(0,'#839bb2');neck.addColorStop(.38,'#c1d0d8');
+    neck.addColorStop(.62,'#496276');neck.addColorStop(1,'#233849');
+    ctx.strokeStyle=neck;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(sx-.6,sy-.78);ctx.lineTo(x-.65,y+.3);
+    ctx.strokeStyle='#e4edf2bf';ctx.lineWidth=1.05;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x,y+.55,head,head*.77,-.25,0,Math.PI*2);
+    ctx.fillStyle='#091520';ctx.fill();
+    ctx.beginPath();ctx.ellipse(x,y,head*.91,head*.70,-.25,0,Math.PI*2);
+    const f=ctx.createLinearGradient(x-head,y-head,x+head,y+head);
+    f.addColorStop(0,brass?'#ffe7a0':'#d7dce0');f.addColorStop(.35,brass?'#cca76b':'#a7bac5');
+    f.addColorStop(.66,brass?'#7c633d':'#40586d');f.addColorStop(1,'#212735');
+    ctx.fillStyle=f;ctx.fill();ctx.strokeStyle=brass?'#ceab67':'#93a9ba';ctx.lineWidth=.65;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x-head*.23,y-head*.26,head*.50,head*.18,-.38,0,Math.PI*2);
+    ctx.fillStyle=brass?'#fff2cd':'#e7f0f7';ctx.fill();
+    ctx.restore();
+  }
+
+  let panoramaPinPlate=null, panoramaPinFirst=null, panoramaPinRaiko=false;
+  function paintPanoramaNails(mild,raiko) {
     // buildPegs() replaces the first peg when the real geometry changes.
     // Both the bevel and its shank are baked together; only hit light moves.
-    if (!panoramaPinPlate || panoramaPinFirst!==pegs[0]) {
+    if (!panoramaPinPlate || panoramaPinFirst!==pegs[0] || panoramaPinRaiko!==raiko) {
       if (!panoramaPinPlate) {
         panoramaPinPlate=document.createElement('canvas');
         panoramaPinPlate.width=BW*2;panoramaPinPlate.height=BH*2;
       }
       const out=ctx,pane=panoramaPinPlate.getContext('2d');
       pane.setTransform(2,0,0,2,0,0);pane.clearRect(0,0,BW,BH);
-      try {ctx=pane;for(const peg of pegs)paintPanoramaNail(peg);} finally {ctx=out;}
-      panoramaPinFirst=pegs[0];
+      try {ctx=pane;for(const peg of pegs)(raiko?paintRaikoPin:paintPanoramaNail)(peg);} finally {ctx=out;}
+      panoramaPinFirst=pegs[0];panoramaPinRaiko=raiko;
     }
     ctx.drawImage(panoramaPinPlate,0,0,BW,BH);
     if (!mild) for(const peg of pegs) if(peg.glow>.05) {
       const x=laneX(peg.x),y=laneY(peg.y),r=projectedContactRadius(peg.x,peg.y,peg.r);
-      ctx.beginPath();ctx.arc(x,y,Math.max(2.95,r*1.22)+1.7,-3.45,-.14);
-      ctx.strokeStyle=`rgba(255,228,172,${peg.glow})`;ctx.lineWidth=1.9;ctx.stroke();
+      ctx.beginPath();ctx.arc(x,y,Math.max(2.95,r*1.22)+(raiko?.65:1.7),-3.45,raiko?-.78:-.14);
+      ctx.strokeStyle=raiko?`rgba(222,242,248,${peg.glow*.73})`:`rgba(255,228,172,${peg.glow})`;
+      ctx.lineWidth=raiko?1.25:1.9;ctx.stroke();
     }
   }
 
@@ -5555,11 +5608,21 @@
     const w=x2-x,h=y2-y;
     ctx.save();ctx.lineJoin='round';
     drawRoundedRectPath(ctx,x-2,y-2,w+4,h+4,Math.min(6,h/2));
+    const raiko=port===HESO && hasPanoramaStart();
     ctx.fillStyle='#040a12';ctx.fill();ctx.lineWidth=1.5;
     ctx.strokeStyle=open?tint:'#7590a2';ctx.stroke();
+    if (raiko) {
+      ctx.beginPath();ctx.moveTo(x+3,y-1);ctx.lineTo(x2-3,y-1);
+      ctx.strokeStyle='#ffe5a4';ctx.lineWidth=1.5;ctx.stroke();
+    }
     drawRoundedRectPath(ctx,x+1,y+1,w-2,h-2,Math.min(4,(h-2)/2));
     const mouth=ctx.createLinearGradient(x,y,x,y2);mouth.addColorStop(0,'#000205');mouth.addColorStop(.55,'#090f18');
-    mouth.addColorStop(1,open?tint:'#34445a');ctx.fillStyle=mouth;ctx.fill();
+    mouth.addColorStop(1,raiko?'#48513f':open?tint:'#34445a');ctx.fillStyle=mouth;ctx.fill();
+    if (raiko) {
+      const sill=ctx.createLinearGradient(x,0,x2,0);
+      sill.addColorStop(0,'#6b6445');sill.addColorStop(.52,'#e1c589');sill.addColorStop(1,'#74694b');
+      ctx.fillStyle=sill;ctx.fillRect(x+4,y2-1.6,w-8,1.6);
+    }
     if (!open) {
       ctx.beginPath();ctx.moveTo(x+3,cy);ctx.lineTo(x2-3,cy);
       ctx.strokeStyle='#a2b5be';ctx.lineWidth=2.1;ctx.stroke();
@@ -5653,7 +5716,8 @@
     paintPanoramaSideWells();
     drawPanoramaLCD(t,stage);
     paintPanoramaLaneGlass();
-    paintPanoramaNails(mild || pachiShowInQuiet());
+    const raiko=hasPanoramaStart();
+    paintPanoramaNails(mild || pachiShowInQuiet(),raiko);
     if (!game.pushActive && judgePanel.hidden) ctx.drawImage(getCabinetPushMount(),218,683,66,30);
     paintPanoramaEntries(t,mild || pachiShowInQuiet());
     const crestY=game.vwingDropY;
@@ -5664,6 +5728,7 @@
       const p=panoramaBall;
       p.x=projectLane(b.x,laneSourceX,laneTargetX);p.y=projectLane(b.y,laneSourceY,laneTargetY);
       p.r=projectedContactRadius(b.x,b.y,b.r);
+      if (raiko) {paintRaikoBall(p);continue;}
       const last=b.trail[b.trail.length-1];
       if (last&&!mild) {
         panoramaTrail.x=projectLane(last.x,laneSourceX,laneTargetX);
