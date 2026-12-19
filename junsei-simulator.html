@@ -10330,7 +10330,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (entersRush) {
       if (sfx.gensanHammer) sfx.gensanHammer(true);
       if (is3000 || game.inLT) { markEffectSeen('gs_enbu'); if (sfx.gensanEnbu) delayCabinetEffect(() => sfx.gensanEnbu(), 600); }
-      gsSay(game.rushStreak <= 1 ? 'onigawara' : 'jungen', game.rushStreak <= 1 ? 'lose' : 'rush', '', 2.2);
+      if (hasPanoramaStart()&&game.rushStreak>1) gsSay('jungen','continuation','「さあ、次もいくぞ！」',2.2);
+      else gsSay(game.rushStreak <= 1 ? 'onigawara' : 'jungen', game.rushStreak <= 1 ? 'lose' : 'rush', '', 2.2);
     } else {
       gsSay('jungen', 'win', '', 1.8);
     }
@@ -10657,6 +10658,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           sfx.attacker();
         }
         if (game.bonusRoundNow >= game.bonusRoundsTotal) {
+          if (hasPanoramaStart()&&game.inRush&&game.rushStreak===1) raikoFirstRushAt=game.time;
           recordSlumpPoint(); persistSave(true); game.reelState = 'idle';
           if (game.inRush) { game.zone = game.inLT ? 'god' : 'rush'; sfx.setBgm(game.inLT ? 'lt' : 'rush'); }
           else { game.zone = 'normal'; sfx.setBgm('normal'); if (saveData.settings.autoRightRush) setShootPower(0.50); }
@@ -11609,6 +11611,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       drawPanoramaInstrumentLight(-span*.48,56,span*.96,11,strong,quiet?-1:Math.min(1,entryAge/.44));
     }
     for(let i=0;i<3;i++)paintPanoramaGlyph(i,(i-1)*(one+9),one,t,quiet,blend);
+    drawRaikoReelPulse(t,quiet,span,one);
     ctx.restore();
   }
   // The quayside foreground is drawn inside the same LCD clip as the film.
@@ -11633,6 +11636,153 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       ctx.lineTo(x+w*(px<.5?.04:.96),floor);ctx.stroke();
     }
   }
+  // The 103 film only reads public display state. No fourth ticket, result
+  // timer, new RNG, spin command, ball/wallet operation or save field.
+  let raikoNoticeStyle='battle', raikoFirstRushAt=-Infinity;
+  const raikoInk={
+    preview:'#bce9f7', red:'#ff806d', gold:'#ffe29a', rush:'#80eee4', judge:'#e2bfff'
+  };
+  function raikoCueGrade(frame) {
+    return frame?.tier==='gold'?'gold':frame?.tier==='red'?'red':'preview';
+  }
+  function raikoBadge(c,x,y,color,grade,size) {
+    c.save();c.translate(x,y);c.strokeStyle=color;c.fillStyle=color;c.lineWidth=2;
+    c.beginPath();
+    if(grade==='gold'){
+      c.moveTo(0,-size);c.lineTo(size,0);c.lineTo(0,size);c.lineTo(-size,0);c.closePath();c.stroke();
+      c.fillRect(-2,-2,4,4);
+    }else if(grade==='red'){
+      for(const v of [-1,1]){c.moveTo(v*size*.5-3,size*.74);c.lineTo(v*size*.5+3,-size*.74);}c.stroke();
+    }else{
+      c.arc(0,0,size*.69,0,Math.PI*2);c.stroke();
+    }
+    c.restore();
+  }
+  function raikoPanel(c,x,y,w,h,fill,stroke) {
+    c.fillStyle=fill;c.strokeStyle=stroke;c.lineWidth=1.6;
+    drawRoundedRectPath(c,x,y,w,h,7);c.fill();c.stroke();
+  }
+  function raikoSlats(c,x,y,w,h,t,color,direction) {
+    c.save();c.globalAlpha=.24;c.strokeStyle=color;c.lineWidth=1.4;
+    c.beginPath();
+    for(let i=0;i<7;i++){
+      const pos=(i*.19+(direction*t*.7)%1+2)%1;
+      const y1=y+pos*h;
+      c.moveTo(x,y1);c.lineTo(x+w,y1-12);
+    }
+    c.stroke();c.restore();
+  }
+  function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
+    if(!hasPanoramaStart())return;
+    const {x,y,w,h}=movie, cx=x+w/2;
+    const phase=game.reelState, elapsed=game.reelTimer;
+    const rush=game.inRush&&!bonus;
+    const grade=raikoCueGrade(frame);
+    c.save();
+    try {
+      drawRoundedRectPath(c,x,y,w,h,12);c.clip();
+      c.textAlign='center';c.textBaseline='middle';
+      if(bonus){
+        // At the normal entry challenge, the two styles use the very same
+        // round progress. Neither style reads or displays a future result.
+        const first=!game.currentSpin?.isRush&&game.reels[1]!==7&&game.currentSpin?.reachType!=='freeze3000';
+        const last=game.bonusRoundNow*2>=game.bonusRoundsTotal;
+        const trial=first&&last;
+        const round=game.bonusRoundNow;
+        const tone=trial?raikoInk.judge:raikoInk.rush;
+        const lane=Math.max(118,w*.58);
+        const top=y+h*(trial?.68:.12);
+        raikoPanel(c,cx-lane/2,top,lane,trial?65:41,'#091b2be8',tone);
+        c.fillStyle='#fcf8e9';c.font='900 '+(trial?22:20)+'px sans-serif';
+        c.fillText(trial?'突入チャレンジ':'ボーナス',cx,top+18,lane-16);
+        if(trial){
+          const battleMode=raikoNoticeStyle==='battle';
+          c.font='800 14px sans-serif';c.fillStyle=tone;
+          c.fillText(battleMode?'波止場対決':'一打告知',cx,top+38,lane-14);
+          if(battleMode){
+            for(let i=0;i<3;i++)raikoBadge(c,cx+(i-1)*23,top+53,tone,i+1<=round?'red':'preview',5);
+            if(!quiet)raikoSlats(c,cx-lane/2+6,top+45,lane-12,14,elapsed,tone,1);
+          }else{
+            c.beginPath();c.ellipse(cx,top+54,13,6,0,0,Math.PI*2);c.strokeStyle=tone;c.stroke();
+            if(!quiet&&game.bonusRoundTimer>.14){c.globalAlpha=.38;c.fillStyle=tone;c.fill();c.globalAlpha=1;}
+          }
+        }
+      }else if(rush){
+        const tone=judge?raikoInk.judge:raikoInk.rush;
+        const yy=y+h*(judge?.59:.64);
+        const age=t-raikoFirstRushAt;
+        if(!judge&&game.rushStreak===1&&age>=0&&age<(quiet?.62:.82)){
+          const width=w*.70;
+          if(!quiet)c.globalAlpha=Math.min(1,(.82-age)*8);
+          raikoPanel(c,cx-width/2,yy,width,48,'#132630f3',tone);
+          c.font='900 25px sans-serif';c.fillStyle='#fff6ce';
+          c.fillText('超源RUSH 突入',cx,yy+22,width-20);
+          if(!quiet)raikoSlats(c,cx-width/2+10,yy+35,width-20,6,age,tone,-1);
+        }else if(judge){
+          // Preserve the touch/PUSH panel and the LCD's right-bottom draw.
+          const band=w*.61;
+          raikoPanel(c,cx-band/2,yy,band,54,'#101326ef',tone);
+          raikoBadge(c,cx-band/2+18,yy+25,tone,'gold',9);
+          c.fillStyle='#fbf4ff';c.font='900 27px sans-serif';
+          c.fillText('最後の1回',cx+7,yy+26,band-39);
+          if(!quiet&&t-judgePressAt<.15){c.strokeStyle=tone;c.strokeRect(cx-band/2+4,yy+4,band-8,46);}
+        }else{
+          const width=w*.56;
+          raikoPanel(c,cx-width/2,yy,width,48,'#10232bf0',tone);
+          // The existing heading already reads out the actual remaining turns.
+          // Keep the three beats abstract: they are not a fabricated counter.
+          const glow=quiet?0:Math.round(Math.min(2,(elapsed/Math.max(.01,game.reelDuration))*3));
+          for(let i=0;i<3;i++){
+            c.globalAlpha=i===glow?1:.48;
+            raikoBadge(c,cx+(i-1)*24,yy+22,tone,'red',9);
+          }
+          c.globalAlpha=1;
+          if(!quiet)raikoSlats(c,cx-width/2+7,yy+33,width-14,9,t,tone,-1);
+        }
+      }else if(phase==='gijiren'){
+        // No effect is drawn before the existing same-ticket stage.
+        const tone=game.gijirenCount>=2?raikoInk.gold:raikoInk.red;
+        const band=w*.44, yy=y+21;
+        raikoPanel(c,cx-band/2,yy,band,43,'#141621ef',tone);
+        c.fillStyle='#fff2da';c.font='900 22px sans-serif';
+        c.fillText('継ぎ '+(game.gijirenCount+1),cx+5,yy+21,band-22);
+        raikoBadge(c,cx-band/2+12,yy+21,tone,game.gijirenCount>=2?'gold':'red',7);
+      }else if(battle||frame?.beat==='story'||frame?.beat==='impact'){
+        const tone=raikoInk[grade], inset=grade==='gold'?10:7;
+        c.strokeStyle=tone;c.lineWidth=grade==='gold'?3:2;
+        c.beginPath();c.moveTo(x+inset,y+40);c.lineTo(x+inset,y+inset);c.lineTo(x+45,y+inset);
+        c.moveTo(x+w-inset,y+40);c.lineTo(x+w-inset,y+inset);c.lineTo(x+w-45,y+inset);c.stroke();
+        raikoBadge(c,x+25,y+25,tone,grade,8);
+      }else if(phase==='spinning'&&frame&&!frame.verdict){
+        const tone=raikoInk[grade];
+        raikoBadge(c,x+22,y+23,tone,grade,8);
+      }
+    }finally{c.restore();}
+  }
+  function drawRaikoReelPulse(t,quiet,span,one) {
+    if(!hasPanoramaStart())return;
+    const repeat=game.reelState==='gijiren';
+    const age=t-panoramaStartAt;
+    const eligible=age>=0&&age<.33&&game.reelState==='spinning'&&!game.inRush;
+    if(!repeat&&!eligible)return;
+    const grade=repeat&&game.gijirenCount>=2?'gold':repeat?'red':raikoCueGrade(pachiShowFrame);
+    const tone=raikoInk[grade];
+    const q=repeat?Math.min(1,game.reelTimer/Math.max(.01,game.reelDuration)):Math.min(1,age/.33);
+    ctx.save();
+    if(repeat){
+      const edge=one*.48,acc=quiet?0:Math.sin(q*Math.PI)*8;
+      ctx.strokeStyle=tone;ctx.lineWidth=2;
+      ctx.beginPath();
+      ctx.moveTo(-edge,10+acc);ctx.lineTo(-edge+7,3+acc);ctx.lineTo(edge-7,3+acc);ctx.lineTo(edge,10+acc);
+      ctx.moveTo(-edge,66-acc);ctx.lineTo(-edge+7,73-acc);ctx.lineTo(edge-7,73-acc);ctx.lineTo(edge,66-acc);ctx.stroke();
+      raikoBadge(ctx,0,quiet?37:Math.round(45-q*16),tone,grade,7);
+    }else{
+      ctx.globalAlpha=quiet?.8:1-q*.7;
+      for(const dx of [-span*.44,span*.44])raikoBadge(ctx,dx,67,tone,grade,6);
+    }
+    ctx.restore();
+  }
+
   function drawPanoramaLCD(t,stage) {
     const {x,y,w,h,r}=panoramaLCD, cx=x+w*.5, bottom=y+h;
     const frame=pachiShowFrame;
@@ -11676,6 +11826,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
     ctx.restore();
     if(wharf)paintPanoramaWharf(movie,bottom,stage);
+    drawRaikoPresentation(ctx,movie,t,quiet,frame,bonus,battle,judge);
     ctx.restore();
     ctx.strokeStyle=judge?'#caa0ff':'#9ccdf0';ctx.lineWidth=1.6;
     drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,surfaceHeight,12);ctx.stroke();
@@ -11686,9 +11837,16 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       stage.name+'　｜　'+saveData.currentSpinCount+'回転';
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=judge?'#f1d8ff':'#ebf5ff';
     ctx.font='900 24px sans-serif';ctx.fillText(label,cx,y+(game.inRush?22:27),w-28);
-    if (game.inRush) {
+    if (judge || ((bonus || game.inRush) && game.power<RIGHT_POWER)) {
+      const guideY=y+43;
       ctx.fillStyle='#ffdf9d';ctx.font='750 17px sans-serif';
-      ctx.fillText(judge?'右打ち｜押さなくても進みます':'右打ちで消化',cx,y+43,w-25);
+      ctx.fillText(judge?'押さなくても進みます':'右打ちへ',cx,guideY,w-65);
+      if(game.power<RIGHT_POWER){
+        const ax=cx+(judge?91:49);
+        ctx.strokeStyle='#ffdf9d';ctx.lineWidth=2.4;ctx.beginPath();
+        ctx.moveTo(ax-20,guideY);ctx.lineTo(ax,guideY);
+        ctx.lineTo(ax-6,guideY-6);ctx.moveTo(ax,guideY);ctx.lineTo(ax-6,guideY+6);ctx.stroke();
+      }
     }
     if (game.countdownTimer>0) {
       ctx.fillStyle='#88142eea';drawRoundedRectPath(ctx,x+w-103,movie.y+9,91,31,7);ctx.fill();
@@ -11707,7 +11865,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],cx,subtitleY+(lines.length===1?21:11+i*22),cap);
     } else {
       ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
-      ctx.fillText(game.inRush?'右打ちで消化':'雷光｜遊技中',cx,subtitleY+20,w-35);
+      if(!game.inRush&&!bonus)ctx.fillText('雷光｜遊技中',cx,subtitleY+20,w-35);
     }
 
     if (bonus) {
@@ -13394,6 +13552,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               <button class="seg-btn ${saveData.settings.autoRightRush ? 'active' : ''}" id="cfgRightBtn">${saveData.settings.autoRightRush ? 'ON' : 'OFF'}</button>
             </div>
           </div>
+          ${hasPanoramaStart() ? `<div class="setting-row">
+            <div><div class="setting-label">雷光103の突入告知</div><div class="setting-sub">見え方だけ切替。このページを開いている間だけ有効です。</div></div>
+            <div class="seg-group" id="raikoNoticeOptions" aria-label="突入告知の見え方">
+              <button type="button" class="seg-btn ${raikoNoticeStyle==='battle'?'active':''}" aria-pressed="${raikoNoticeStyle==='battle'}" data-raiko-notice="battle">対決</button>
+              <button type="button" class="seg-btn ${raikoNoticeStyle==='single'?'active':''}" aria-pressed="${raikoNoticeStyle==='single'}" data-raiko-notice="single">一打</button>
+            </div>
+          </div>` : ''}
           <div class="setting-row">
             <div><div class="setting-label">✨ フラッシュ強度</div><div class="setting-sub">強い光が苦手な場合はマイルドにできます。</div></div>
             <div class="seg-group">
@@ -13415,6 +13580,20 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       card.querySelector('#cfgBgmBtn').addEventListener('click', () => { saveData.settings.bgm = !saveData.settings.bgm; if (!saveData.settings.bgm) sfx.setBgm('none'); else sfx.resumeCabinet(); persistSave(true); syncAllUI(); });
       card.querySelector('#cfgAmbBtn').addEventListener('click', () => { saveData.settings.ambience = !saveData.settings.ambience; sfx.syncAmbienceGain(); persistSave(true); syncAllUI(); });
       card.querySelector('#cfgRightBtn').addEventListener('click', () => { saveData.settings.autoRightRush = !saveData.settings.autoRightRush; persistSave(true); syncAllUI(); });
+      const raikoOptions=card.querySelector('#raikoNoticeOptions');
+      if (raikoOptions) {
+        const opts=raikoOptions.querySelectorAll('[data-raiko-notice]');
+        for (const button of opts) {
+          button.addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='Enter')e.stopPropagation();});
+          button.addEventListener('click',()=>{
+            raikoNoticeStyle=button.dataset.raikoNotice==='single'?'single':'battle';
+            for (const opt of opts) {
+              const selected=opt.dataset.raikoNotice===raikoNoticeStyle;
+              opt.classList.toggle('active',selected);opt.setAttribute('aria-pressed',String(selected));
+            }
+          });
+        }
+      }
       card.querySelector('#cfgFlashBtn').addEventListener('click', () => { saveData.settings.flashLevel = saveData.settings.flashLevel === 'max' ? 'mild' : 'max'; persistSave(true); syncAllUI(); });
       body.appendChild(card);
 
