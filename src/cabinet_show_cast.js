@@ -629,5 +629,64 @@
     return true;
   }
 
-  window.__JUN_SHOW_CAST={draw,ready,cast};
+  // Raiko 103: a cel-camera insert at the freight brake. Characters are the
+  // original painted cels; parallax planes are not polygonal character models.
+  let brakeRival=null;
+  function freightRival(){
+    if(brakeRival)return brakeRival;
+    if(typeof Path2D!=='function'||!photo?.complete||rows()!==6)return null;
+    const side=photo.naturalWidth/2;
+    const cv=document.createElement('canvas');cv.width=cv.height=side;
+    const cc=cv.getContext('2d');if(!cc)return null;
+    cc.save();cc.scale(side/430,side/430);
+    const outline=new Path2D('M0 207 Q10 182 30 174 L20 171 Q43 161 62 163 Q43 153 30 154 Q61 144 105 164 L121 170 L115 153 L130 171 Q116 153 128 129 L143 108 Q129 117 126 145 Q124 155 129 175 Q116 159 120 137 Q112 151 107 167 Q93 144 111 118 L128 96 Q113 110 98 125 Q99 104 116 83 Q94 88 80 107 Q75 114 80 119 Q69 111 82 94 Q94 74 124 64 Q151 56 166 44 Q134 56 116 56 Q103 55 105 34 Q105 28 112 18 Q105 39 119 44 Q137 47 166 24 Q183 10 213 4 L202 9 Q223 8 241 10 L239 0 L258 0 Q264 12 265 17 Q275 8 287 10 Q297 18 299 43 Q316 39 326 49 Q332 60 327 68 Q330 49 307 47 Q317 59 309 69 Q327 65 343 85 L328 80 Q344 88 347 100 Q331 89 311 88 Q329 97 332 112 L319 102 Q324 121 317 133 L313 126 L304 146 Q324 122 348 111 L337 129 Q358 106 389 99 L378 113 Q406 101 430 107 L430 430 L0 430 L0 346 L17 320 L0 338 L0 270 L15 248 L0 260 Z');
+    cc.clip(outline);cc.drawImage(photo,side,side*5,side,side,0,0,430,430);cc.restore();
+    brakeRival=cv;return cv;
+  }
+  function drawFreightBrake(c,{x,y,w,h,elapsed,tier}){
+    if(!actionCel?.complete||actionCel.naturalWidth!==4*actionCel.naturalHeight||!actionCel.naturalHeight)return false;
+    const rival=freightRival(),bg=texture(stories.freight);if(!rival||!bg)return false;
+    const t=clamp(elapsed/1000,0,2.2),ease=(a,b)=>smooth((t-a)/(b-a));
+    const lift=ease(.12,.38),strike=ease(.56,.69),settle=ease(.70,1.04);
+    const cam=ease(.18,.59),echo=Math.sin(clamp((t-.67)/.31)*Math.PI)*(1-settle);
+    const unit=Math.min(w,h),gold=tier==='gold',rim=gold?'#ffd992':'#f39c86';
+    c.save();
+    try{
+      c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+      c.drawImage(bg,-w*(.049+.024*cam),-h*.08,w*1.15,h*1.16);
+      const dusk=c.createLinearGradient(0,0,w,h);dusk.addColorStop(0,'#658eb338');dusk.addColorStop(.64,'#6c45331a');dusk.addColorStop(1,'#130f245a');rect(c,0,0,w,h,dusk);
+      // The rival keeps the same side of the screen through the lens cut.
+      // His open hand and the worker's tool guard one shared piece of metal.
+      const close=t>=(gold?.43:.59),sz=unit*(close?(gold?.77:.68):.64);
+      const xx=w*(close?(gold?.063:.087):.10)+unit*.013*strike;
+      const px=xx+sz*.14,hitY=h*.858;
+      const yy=hitY-sz*.987-unit*.012*lift*(1-strike)+unit*.012*echo;
+      const ax=px,ay=hitY+unit*(.006+.032*strike-.012*settle),hx=w*.49,hy=hitY-unit*.068,bx=w*.765;
+      const by=hy+(hy-ay)*(bx-hx)/(hx-ax),th=unit*.024;
+      // The chain belongs to the load, behind both people. Its tip pivots
+      // opposite the mallet; a little slack disappears as the brake catches.
+      const cx2=bx+unit*(.015-.012*strike+.010*echo);
+      line(c,bx-unit*.019,h*.04,cx2,by-unit*.082,'#18242e',unit*.015);
+      line(c,bx-unit*.023,h*.04,cx2-unit*.003,by-unit*.082,'#b5b7a5',unit*.0035);
+      const rs=unit*(close?(gold?.67:.62):.62),rx=w*.483-unit*.009*cam+unit*.018*echo,ry=h*(close?(gold?.23:.245):.265);
+      c.drawImage(rival,rx,ry,rs,rs);
+      const pose=t<.20?0:t<.43?1:t<.65?2:3,one=actionCel.naturalHeight;
+      c.drawImage(actionCel,pose*one,0,one,one,xx,yy,sz,sz);
+      // A common worktop hides the waist cut of both portrait cels. The
+      // linkage sits in front of it, under the striking face, not on it.
+      fill(c,[[0,hitY+unit*.008],[w,hitY-unit*.041],[w,h],[0,h]],grad(c,0,hitY-unit*.04,0,h,[[0,'#667575'],[.26,'#414e52'],[.31,'#263740'],[1,'#182630']]));
+      line(c,0,hitY+unit*.008,w,hitY-unit*.041,'#b0afa0',unit*.005);
+      fill(c,[[hx-unit*.053,hitY+unit*.012],[hx-unit*.018,hy],[hx+unit*.02,hy],[hx+unit*.055,hitY+unit*.006]],'#55646a');
+      fill(c,[[ax-unit*.030,ay],[hx,hy],[bx,by],[bx,by+th],[hx,hy+th],[ax-unit*.030,ay+th]],grad(c,0,by,0,ay+th,[[0,'#e0c196'],[.38,'#bd9071'],[.6,'#73523e'],[1,'#ac8c6b']]));
+      line(c,ax-unit*.030,ay,hx,hy,'#eddbc0',unit*.005);
+      line(c,hx,hy,bx,by,'#eddbc0',unit*.005);
+      oval(c,hx,hy+th*.55,unit*.019,unit*.019,'#243039');oval(c,hx,hy+th*.55,unit*.010,unit*.010,'#cfba98');
+      line(c,cx2,by-unit*.084,bx,by-unit*.018,'#e4cfad',unit*.008);ring(c,bx,by-unit*.015,unit*.016,unit*.021,'#ddd3bb',unit*.007);
+      if(t>=.65&&t<.88){const q=clamp((t-.65)/.23);c.save();c.globalAlpha=(1-q)*.83;
+        for(let i=0;i<5;i++){const a=-2.72+i*.39,rr=unit*(.030+.12*q);line(c,px+Math.cos(a)*rr,ay+Math.sin(a)*rr,px+Math.cos(a)*(rr+unit*.02),ay+Math.sin(a)*(rr+unit*.02),rim,Math.max(1,unit*.004));}c.restore();}
+      const edge=c.createLinearGradient(0,h*.86,0,h);edge.addColorStop(0,'#10253200');edge.addColorStop(1,'#10202cb7');rect(c,0,h*.86,w,h*.14,edge);
+    }finally{c.restore();}
+    return true;
+  }
+  window.__JUN_SHOW_CAST={draw,ready,cast,drawFreightBrake};
 })();
