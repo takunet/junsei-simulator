@@ -1,0 +1,37 @@
+name: Blackjack verify exact isolated candidate bytes
+on:
+  push:
+    branches: ['codex/casino-bj-stage-217d6675-baf423df']
+permissions:
+  contents: write
+jobs:
+  regenerate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Verify and write only the isolated release blobs
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^^)" = "217d6675851ff4e32c62d03786a8b036c6800834"
+          echo '03b745c25ea32f3444bf7d591cbfab5ce9494857e6aa48c77b6fc11f3a24abb4  .casino-bj-baf423df.patch' | sha256sum -c
+          git apply --check .casino-bj-baf423df.patch
+          git apply .casino-bj-baf423df.patch
+          git diff --check
+          test "$(git hash-object src/game_gambling.js)" = "94c127f8709faa9c72a637ac78983537d195beb3"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "baf423dfeb26b2152f96384ed919294c4f51d015"
+          echo '02f8dd0ec6dad23036ab681772ec6666aecb843a5d8c9d3add335049a8535641  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/game_gambling.js index.html junsei-simulator.html
+          git commit -m 'build(blackjack): stage the verified BJ table twins'
+          git push origin HEAD:refs/heads/codex/casino-bj-stage-217d6675-baf423df
