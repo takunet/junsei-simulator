@@ -25,7 +25,7 @@
     if(checker?.supplyLink&&typeof checker.supplyLink.create!=='function')throw Error('invalid physical supply protocol');
     if(rise&&typeof rise.link?.create!=='function')throw Error('invalid physical center lift adapter');
     const g=core.geometry;
-    function create({session}={}){
+    function create({session,boardAudio=false}={}){
       if(!isId(session))throw new TypeError('invalid trial session');
       const config=rulesConfig(Object.freeze({session}));
       if(!config||Object.values(config.continueLimit||{}).some(n=>n!==0))
@@ -242,7 +242,15 @@
         }
         return response(true);
       }
+      let contactsForSound=0, landingsForSound=0;
       function track(event,before){
+        // Copy only existing witnessed contacts and landings. Never add
+        // solver events, inspect more history, or alter their authority.
+        if(boardAudio&&event?.session===session&&integer(event.tick,before+1,snapshot.tick)){
+          if(event.type==='same-face-contact'||event.type==='land-carriage')
+            contactsForSound=Math.min(5,contactsForSound+1);
+          else if(event.type==='land-main')landingsForSound=Math.min(5,landingsForSound+1);
+        }
         if(event?.type==='orb-outlet')orbOutlet(event);
         else if(event?.type==='outlet')medalOutlet(event);
         else if(event?.type==='main-edge')rememberEdge(event);
@@ -413,7 +421,13 @@
       const peekChecker=()=>closed||failed?null:checkerLink?.peek()??null;
       const ackChecker=(id)=>!closed&&!failed&&checkerLink?.acknowledge(id)===true;
       const drainSupply=()=>closed||failed?[]:supplyLink?.drain()??[];
-      return Object.freeze({tick,insert,inspect,drain,progress,startStage,close,peekChecker,ackChecker,drainSupply});
+      const drainBoardSound=()=>{
+        if(closed||failed||!boardAudio||!(contactsForSound||landingsForSound))return null;
+        const counts={contacts:contactsForSound,landings:landingsForSound};
+        contactsForSound=landingsForSound=0;
+        return counts;
+      };
+      return Object.freeze({tick,insert,inspect,drain,progress,startStage,close,peekChecker,ackChecker,drainSupply,drainBoardSound});
     }
     // Deliberately not an eligible global product provider. Approval is a
     // separate integration artifact after actual board/cycle verification.

@@ -58,11 +58,11 @@
  function makeEntrance(deps,crypto){
    return Object.freeze({kind:'wide-release-trial',stock:(deps.fieldCount??spec.boardCount)+spec.boardCarrier,trialTokens:spec.trialTokens,
      physicalTower:true,officialLoop:true,checkerPresentation:true,core:deps.Board.core,
-     create({session}={}){
+     create({session,boardAudio=false}={}){
        const seed=secureVisitSeed(crypto);
        const scenePick=seedStream(seed,0xa69371d5)();
        const sceneSeed=[7619,7627,7643][Math.floor(scenePick*3)];
-       return createVisit({...deps,seed,sceneSeed}).create({session});
+       return createVisit({...deps,seed,sceneSeed}).create({session,boardAudio});
      }});
  }
  return Object.freeze({spec,seedStream,secureVisitSeed,createVisit,makeEntrance});

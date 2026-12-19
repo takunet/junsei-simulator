@@ -74,7 +74,7 @@
     const session='shiogane-trial-'+(++nextVisit);
     let engine,initial,limit,points=POINTS,physicalTick=null;
     try{
-      engine=provider.create({session});
+      engine=provider.create({session,boardAudio:combined&&!!recoveryAudio?.board});
       if(!['tick','insert','inspect','drain','close','progress','startStage'].every(fn=>typeof engine?.[fn]==='function'))throw Error('unsupported trial engine');
       initial=viewProgress(engine.progress());
       const board=engine.inspect();
@@ -238,13 +238,32 @@
       guideDirection.textContent=headGuideDirection.textContent=cue?.[1]??'';
       guideLive.textContent=cue?.[2]??'';
     }
-    let mutedThrough=0;
+    let collectedPieces=0,shownPieces=0,mutedThrough=0;
+    let boardContacts=0,boardLandings=0,boardSoundDeadline=null;
+    function clearBoardSound(){
+      boardContacts=boardLandings=0;boardSoundDeadline=null;
+    }
+    function updateBoardSound(now,received){
+      if(!combined||!recoveryAudio?.board||!engine.drainBoardSound)return;
+      const a=engine.drainBoardSound();
+      if(received){clearBoardSound();return;} // The visible tray wins this beat.
+      if(a){
+        boardContacts=Math.min(5,boardContacts+a.contacts);
+        boardLandings=Math.min(5,boardLandings+a.landings);
+        boardSoundDeadline??=now+47;
+      }
+      if(boardSoundDeadline!==null&&now>=boardSoundDeadline){
+        try{recoveryAudio.board(boardContacts,boardLandings);}catch(_){}
+        clearBoardSound();
+      }
+    }
     function stopRecoveryCue(){
-      mutedThrough=collected;
+      mutedThrough=collectedPieces;clearBoardSound();
       try{recoveryAudio?.stop?.();}catch(_){}
     }
     function showRecovery(){
-      const newlyShown=collected-Math.max(shownCollected,mutedThrough);
+      const newlyShown=collectedPieces-Math.max(shownPieces,mutedThrough);
+      shownPieces=collectedPieces;
       if(shownCollected!==collected){
         shownCollected=collected;catchesEl.value=String(shownCollected);
       }
@@ -375,7 +394,7 @@
         const amount=receivedAmount(event,session);
         if(!amount||seen.has(event.key))continue;
         seen.add(event.key);
-        collected+=amount;
+        collected+=amount;collectedPieces++;
         if(event.source==='tower')towerCollected+=amount;
         // Credits are authoritative now. Bind only their display to the frame
         // endpoint (the provider can drain several fixed steps at once).
@@ -472,9 +491,11 @@
           const advanced=engine.tick(dt);
           if(combined&&physicalTick!==null)physicalTick=Number.isSafeInteger(advanced)&&advanced>=0?physicalTick+advanced:null;
         }
+        const beforePieces=collectedPieces;
         consume(engine.drain());consumeReels(reduced,dt);display(viewProgress(engine.progress()));
         // Do not build the observation on a frame that will not render.
         renderState=null;draw(now,reduced);
+        updateBoardSound(now,beforePieces!==collectedPieces||recoveryThrough!==null);
       }catch(_){failure();}
     }
     function dispose(){
