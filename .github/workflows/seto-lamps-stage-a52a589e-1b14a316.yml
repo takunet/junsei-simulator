@@ -1,0 +1,52 @@
+name: Seto three lamps 1b14a316 isolated build (one approved candidate)
+on:
+  push:
+    branches: ['codex/seto-three-lamps-stage-a52a589e-1b14a316']
+    paths: ['smart-target-a52a589e.patch']
+permissions:
+  contents: write
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the exact source, generate twins, and write to this stage only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'takunet/junsei-simulator'
+          test "$GITHUB_REF" = 'refs/heads/codex/seto-three-lamps-stage-a52a589e-1b14a316'
+          test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD^)" = 'a52a589ec81908c87a2b684690bc413dd50406f4'
+          echo 'e95904afc2e20958c22c23bc5396332c59f2c94cc64349233a8e3cdb13415064  smart-target-a52a589e.patch' | sha256sum -c
+          git apply --check 'smart-target-a52a589e.patch'
+          git apply 'smart-target-a52a589e.patch'
+          git diff --check
+          printf "%s\n" src/game_center.js | diff - <(git diff --name-only | LC_ALL=C sort)
+          test "$(git hash-object 'src/game_center.js')" = '2a1448c795fbc43f82ac5c2477e50a1971f494de'
+          node src/build.js
+          node scripts/verify.js
+          node scripts/smart-ball-physical.cjs
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = '82742d7078bac6c12cf5e246b292dd43d772699b'
+          test "$(git hash-object junsei-simulator.html)" = '82742d7078bac6c12cf5e246b292dd43d772699b'
+          echo '1b14a316b2da9f630d1ea084c65ebe3e43ea6084270a0cb98d146cd592ca93a2  index.html' | sha256sum -c
+          # Verify the final product tree without tracking the helper itself.
+          product_index="$RUNNER_TEMP/exact-seto-product.index"
+          GIT_INDEX_FILE="$product_index" git read-tree 'a52a589ec81908c87a2b684690bc413dd50406f4'
+          GIT_INDEX_FILE="$product_index" git add -- index.html junsei-simulator.html src/game_center.js
+          test "$(GIT_INDEX_FILE="$product_index" git write-tree)" = '1e6562e8c5c792fddaa4aa1cd873e5f0a7930d31'
+          test "$(git ls-remote origin 'refs/heads/codex/seto-three-lamps-stage-a52a589e-1b14a316' | cut -f1)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html src/game_center.js
+          printf '%s\n' index.html junsei-simulator.html src/game_center.js | diff - <(git diff --cached --name-only | LC_ALL=C sort)
+          git commit -m 'Stage the verified Seto 1b14a316 source and HTML twins'
+          git push origin 'HEAD:refs/heads/codex/seto-three-lamps-stage-a52a589e-1b14a316'
