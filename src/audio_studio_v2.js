@@ -387,17 +387,20 @@
       playSnare(t + 0.0, 0.25); playSnare(t + 0.15, 0.25); playSnare(t + 0.30, 0.28); playKick(t + 0.45, 0.6); playKick(t + 1.0, 0.65);
     };
 
-    const origJackpot = sfx.jackpotFanfare.bind(sfx);
-    sfx.jackpotFanfare = function (is3000 = false) {
+    const origJackpot = sfx.jackpotFanfare;
+    sfx.jackpotFanfare = function (is3000 = false, stage = null) {
       if (!sfx.canPlay() || !ensureV2()) return;
-      origJackpot(is3000);
+      origJackpot.call(stage?.voice || sfx, is3000);
       if (sfx.customBuffers?.jackpotSe) return;
-      const t = sfx.ctx.currentTime;
-      // Add lush orchestral brass chord & sparkle arpeggio layer!
-      const arp = [72, 76, 79, 84, 88, 91, 96];
-      arp.forEach((m, i) => playBrassLead(t + i * 0.055, m, 0.26, 0.18, true));
-      playEPiano(t + 0.35, [60, 64, 67, 71, 76], 0.9, 0.16);
-      playKick(t, 0.62); playKick(t + 0.35, 0.65);
+      const brass = () => {
+        if (!sfx.canPlay()) return;
+        const t = sfx.ctx.currentTime;
+        const arp = [72, 76, 79, 84, 88, 91, 96];
+        arp.forEach((m, i) => playBrassLead(t + i * 0.055, m, 0.26, 0.18, true));
+        playEPiano(t + 0.35, [60, 64, 67, 71, 76], 0.9, 0.16);
+        playKick(t, 0.62); playKick(t + 0.35, 0.65);
+      };
+      if (stage) stage.enqueue(brass); else brass();
     };
 
     const origCash = sfx.cashCount.bind(sfx);
