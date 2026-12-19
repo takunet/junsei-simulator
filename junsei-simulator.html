@@ -29811,6 +29811,141 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     let sessionHands = 0;
     let bjState = 'idle';
     let pHand = [], dHand = [];
+    // Blackjack presentation has no timers that gate input or draw from the game RNG.
+    let bjPresentation = null;
+    let chipVoice = null;
+    const bjSamples = Object.create(null);
+    const stopBjVoice = () => {
+      if (!chipVoice) return;
+      try { chipVoice.stop(); } catch (_) {}
+      chipVoice.disconnect();
+      chipVoice = null;
+    };
+    function playBjAccent(kind) {
+      const fx = core.sfx;
+      if (!fx.canPlay() || !fx.compressor || document.hidden) return;
+      const ctx = fx.ctx;
+      if (!bjSamples[kind]) {
+        const chip = kind === 'chip';
+        const frames = Math.ceil(ctx.sampleRate * (chip ? .083 : .093));
+        const sample = ctx.createBuffer(1, frames, ctx.sampleRate);
+        const a = sample.getChannelData(0);
+        let seed = 73, past = 0;
+        for (let j = 0; j < frames; j++) {
+          const t = j / ctx.sampleRate;
+          seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+          const n = seed / 2147483648 - 1;
+          if (chip) {
+            const tap = Math.exp(-t * 136) + .42 * Math.exp(-Math.max(0,t-.023) * 180) * (t >= .023);
+            a[j] = (.09 * (n - past) + .12 * Math.sin(t * 6145) + .09 * Math.sin(t * 3141)) * tap;
+          } else {
+            const glide = Math.sin(Math.min(1,t/.081) * Math.PI) * Math.exp(-t * 14);
+            a[j] = .14 * (n - past) * glide + .05 * Math.sin(t * 2810) * Math.exp(-Math.pow((t - .058) * 220,2));
+          }
+          past = n;
+        }
+        bjSamples[kind] = sample;
+      }
+      stopBjVoice();
+      const source = ctx.createBufferSource();
+      chipVoice = source;
+      source.buffer = bjSamples[kind];
+      source.connect(fx.compressor);
+      source.onended = () => { source.disconnect(); if (chipVoice === source) chipVoice = null; };
+      source.start();
+    }
+    function playBjPresentation(table, cue) {
+      if (!cue) return;
+      const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches && core.getSave().settings.flashLevel !== 'mild';
+      if (cue.settled) playBjAccent('chip');
+      else if (cue.kind === 'deal' || cue.kind === 'hit') playBjAccent('paper');
+      if (cue.keys) table.querySelector(cue.settled ? '#bjDealBtn' : '#bjHitBtn')?.focus({preventScroll:true});
+      const chip = table.querySelector('.bj-chip');
+      if (!motion || !table.animate) {
+        if (cue.settled) chip?.remove();
+        return;
+      }
+      const slide = (side, index, delay) => {
+        const from = table.querySelector('.bj-shoe').getBoundingClientRect();
+        const card = table.querySelector(`[data-bj-card="${side}-${index}"]`);
+        if (!card) return;
+        const to = card.getBoundingClientRect();
+        const x = from.x + from.width * .45 - to.x - to.width / 2;
+        const y = from.y + from.height * .55 - to.y - to.height / 2;
+        card.animate([
+          { opacity:0, transform:`translate(${x}px,${y}px) rotate(15deg) scale(.62)` },
+          { opacity:1, offset:.18 },
+          { opacity:1, transform:'translate(0,0) rotate(0) scale(1)' }
+        ],{duration:186,delay,easing:'cubic-bezier(.18,.7,.23,1)',fill:'backwards'});
+      };
+      if (cue.kind === 'deal') {
+        [['player',0],['dealer',0],['player',1],['dealer',1]].forEach(([side,index],i)=>slide(side,index,i*51));
+      } else {
+        if (cue.kind === 'hit') slide('player',cue.playerStart,0);
+        if (cue.settled) {
+          const hole = table.querySelector('[data-bj-card="dealer-1"]');
+          hole?.animate([{transform:'scaleX(.1)',opacity:.45},{transform:'scaleX(1)',opacity:1}],{duration:150,easing:'ease-out'});
+        }
+      }
+      if (cue.settled) {
+        for(let i = Math.max(2,cue.dealerStart); i < dHand.length; i++) slide('dealer',i,(i-1)*51);
+        const moving = chip?.animate([
+          {transform:'translate(0,0)',opacity:1},
+          {transform:cue.won > 0 ? 'translate(-45px,9px) scale(1.12)' : 'translate(0,-49px) scale(.73)',opacity:0}
+        ],{duration:320,easing:'cubic-bezier(.32,.2,.25,1)',fill:'forwards'});
+        moving?.addEventListener('finish',()=>chip.remove(),{once:true});
+      }
+    }
+
+    const bjStyles = `<style>
+#rpgSubView .sub-body:has(.bj-felt){gap:5px}
+#rpgSubView .casino-game-tabs:has(+ .casino-game-panel .bj-felt){gap:4px}
+#rpgSubView .casino-game-tabs:has(+ .casino-game-panel .bj-felt) .casino-game-tab{min-height:44px}
+#rpgSubView .casino-game-panel:has(.bj-felt){gap:5px}
+#rpgSubView .casino-game-panel:has(.bj-felt)>.mg-card{padding:5px 7px;gap:3px;background:#141a18;border-color:#73664c!important}
+#rpgSubView .casino-game-panel:has(.bj-felt) .casino-rate-options{grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+#rpgSubView .casino-game-panel:has(.bj-felt) .casBetBtn{padding:2px;min-height:44px}
+#rpgSubView #casinoTable.bj-felt{--bj-ink:#f4edda;--bj-brass:#c7aa78;position:relative;isolation:isolate;max-width:620px;margin-inline:auto;gap:0;padding:0;color:var(--bj-ink);border:1px solid #907248;border-radius:19px 19px 28px 28px;background:#181b17;box-shadow:0 4px 10px #0008;font-family:system-ui,sans-serif}
+#rpgSubView .bj-stage{position:relative;overflow:hidden;isolation:isolate;display:grid;grid-template-rows:35px auto auto;gap:4px;padding:6px 9px 7px;border-radius:18px 18px 17px 17px;background:radial-gradient(ellipse at 52% 10%,#3c3227,transparent 65%) 0 0/100% 48px no-repeat,#151915}
+#rpgSubView .bj-stage::before{content:"";position:absolute;z-index:-1;inset:38px -12% -12px;border-radius:50% 50% 11% 11%/21% 21% 13% 13%;border:4px solid #553823;background:radial-gradient(ellipse at 52% 27%,#315848 0%,#214738 48%,#152d23 100%);box-shadow:inset 0 0 0 1px #b1905e,inset 0 9px 16px #0b1a14,0 0 0 2px #100d0c}
+#rpgSubView .bj-stage::after{content:"";position:absolute;z-index:-1;inset:44px 0 0;pointer-events:none;opacity:.12;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96'%3E%3Cfilter id='f'%3E%3CfeTurbulence baseFrequency='.66' numOctaves='2' seed='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' d='M0 0H96V96H0z' filter='url(%23f)'/%3E%3C/svg%3E")}
+#rpgSubView .bj-room-title{font:600 clamp(12px,4.4vw,18px)/1.02 Georgia,serif;letter-spacing:.16em;text-align:center;color:#dfbf8b;align-self:center}
+#rpgSubView .bj-room-title small{display:block;font:650 8px/1.6 system-ui;letter-spacing:.19em;color:#b6a684}
+#rpgSubView .bj-shoe{position:absolute;top:15px;right:6%;width:45px;height:23px;border-radius:2px 5px 3px 3px;border:1px solid #6d5736;transform:skewX(-17deg) rotate(5deg);background:linear-gradient(170deg,#575046,#201f1a 45%,#11140f);box-shadow:0 5px 4px #0008;pointer-events:none}
+#rpgSubView .bj-shoe::before{content:"";position:absolute;inset:3px 9px 2px 5px;border:1px solid #c5b38d;background:repeating-linear-gradient(0deg,#a3947c 0 1px,#e7dabb 1px 2px);transform:skewX(11deg);box-shadow:0 2px 2px #160e09}
+#rpgSubView .bj-shoe::after{content:"";position:absolute;inset:8px 30px 1px -5px;border-radius:3px;background:#31231b;border-bottom:2px solid #a1805b}
+#rpgSubView .bj-felt .bj-row{display:grid;grid-template-columns:77px minmax(0,1fr);gap:3px;align-items:center;padding:0;border:0;background:none;box-shadow:none;min-width:0;min-height:56px}
+#rpgSubView .bj-felt .bj-row+.bj-row{border-top:1px solid #b6a17b42;padding-top:4px}
+#rpgSubView .bj-felt .bj-label{display:grid;gap:0;font-size:10px;font-weight:700;color:#e8d8ae}
+#rpgSubView .bj-felt .bj-label strong{font:600 20px/1.12 Georgia,serif;color:#f6edda;font-variant-numeric:tabular-nums}
+#rpgSubView .bj-felt .card-hand{display:flex;min-width:0;min-height:55px;gap:4px;align-items:center;flex-wrap:wrap}
+#rpgSubView .bj-felt .card-hand:empty::after{content:"";width:74px;height:41px;border:1px solid #baa47873;border-radius:7px;background:linear-gradient(90deg,transparent 49%,#baa47863 49.5%,#baa47863 50.5%,transparent 51%)}
+#rpgSubView .bj-felt .playing-card{position:relative;display:grid;place-items:center;flex:none;width:36px;height:51px;border-radius:4px;color:#292627;border:1px solid #c8b99f;background:linear-gradient(145deg,#faf3e1,#e7dbc2);box-shadow:0 1px #b9a786,0 2px #927e60,0 4px 7px #0b1b15d9;font-family:Georgia,serif}
+#rpgSubView .bj-felt .playing-card.red{color:#902e41}
+#rpgSubView .bj-felt .playing-card.back{color:#f0d5a2;background:radial-gradient(ellipse,#773d41,#4a242d);border:1px solid #dbc59e;box-shadow:0 1px #b9a786,0 2px #927e60,0 4px 7px #0b1b15d9}
+#rpgSubView .bj-card-rank{position:absolute;left:3px;top:2px;font:700 10px/.86 Georgia,serif}
+#rpgSubView .bj-card-rank.end{left:auto;top:auto;right:3px;bottom:2px;transform:rotate(180deg)}
+#rpgSubView .bj-card-pip{font:700 21px/1 Georgia,serif}
+#rpgSubView .bj-card-crest{width:25px;height:39px;color:#e6c589}
+#rpgSubView .bj-chip{--bj-chip-color:#843c42;position:absolute;right:10px;bottom:12px;width:23px;height:13px;border:1px solid #ab8059;border-radius:50%;background:radial-gradient(ellipse,var(--bj-chip-color) 40%,transparent 44%),repeating-conic-gradient(var(--bj-chip-color) 0deg 32deg,#deb889 32deg 48deg);box-shadow:0 2px #4d2627,0 4px #5c2a28,0 6px 4px #102219;pointer-events:none}
+#rpgSubView .bj-chip.is-paying{--bj-chip-color:#a9763e}
+#rpgSubView .bj-felt .bj-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px}
+#rpgSubView .bj-felt .bj-controls.single{grid-template-columns:minmax(0,1fr)}
+#rpgSubView .bj-felt .bj-key{display:grid;place-content:center;min-width:0;min-height:49px;padding:4px;border:1px solid #896d4a;border-radius:8px;color:#f5ead5;background:linear-gradient(#4f3a43,#32272c);font:750 13px/1.15 system-ui;box-shadow:0 2px #090808;text-shadow:none;touch-action:manipulation}
+#rpgSubView .bj-felt .bj-key .bj-key-sub{font:650 8px/1.22 system-ui;letter-spacing:.12em;text-transform:uppercase}
+#rpgSubView .bj-felt .bj-key.primary{color:#251d15;background:linear-gradient(#e8d3ad,#bd9e71);border-color:#e9d5b2}
+#rpgSubView .bj-felt .bj-key.secondary{background:linear-gradient(#37443c,#242f29)}
+#rpgSubView .bj-felt .bj-key:focus-visible{outline:2px solid #eee0b9;outline-offset:-4px}
+#rpgSubView .bj-felt .bj-key:disabled{opacity:.45;cursor:not-allowed}
+#rpgSubView .casino-game-panel:has(.bj-felt) #casinoLog{max-width:620px;margin-inline:auto;min-height:36px;padding:4px 8px;background:#181d1a;border:1px solid #8d775064;color:#f2e4ca;font:650 11px/1.35 system-ui}
+@media(min-width:520px){
+ #rpgSubView .bj-stage{gap:9px;padding:12px 18px 14px;grid-template-rows:43px auto auto}
+ #rpgSubView .bj-felt .bj-row{grid-template-columns:110px minmax(0,1fr)}
+ #rpgSubView .bj-felt .playing-card{width:47px;height:66px}
+ #rpgSubView .bj-felt .card-hand{min-height:68px}
+ #rpgSubView .bj-shoe{width:62px;height:29px}
+}
+</style>`;
 
     // 3D Picture Poker State
     let pkCoinUnit = 1000; // 1 coin value in Yen
@@ -30915,6 +31050,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         stopPkLoop();
         const lockTabs = bjState === 'playing' || pkPhase === 'dealing' || pkPhase === 'choose' || pkPhase === 'drawing';
         body.innerHTML = `
+          ${tab === 'bj' ? bjStyles : ''}
           <div class="mg-row3 casino-game-tabs" role="group" aria-label="黒薔薇カジノのゲーム">
             <button class="mg-btn casino-game-tab ${tab === 'poker' ? 'gold' : 'dark'}" id="casTabPoker" aria-pressed="${tab === 'poker'}" ${lockTabs ? 'disabled' : ''}>🍄 3Dポーカー</button>
             <button class="mg-btn casino-game-tab ${tab === 'bj' ? 'red' : 'dark'}" id="casTabBj" aria-pressed="${tab === 'bj'}" ${lockTabs ? 'disabled' : ''}>🃏 ブラックジャック</button>
@@ -30982,6 +31118,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           const activate = () => {
             const guide = document.querySelector('.soft-guide[data-guide="casino"]');
             if (guide) guide.open = false;
+            if (tab === 'bj' && nextTab !== 'bj') stopBjVoice();
             tab = nextTab;
             syncCasinoBgm();
             render();
@@ -31036,50 +31173,62 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         if (tab === 'wheel') return mountWheel(tbl);
         if (tab === 'bj') {
           const dScore = bjState === 'playing' && dHand.length ? `${dHand[0].bjVal} + ?` : bjTotal(dHand);
+          const cue = bjPresentation;
+          bjPresentation = null;
+          const cardRow = (hand, side) => hand.map((c, i) => {
+            const hidden = side === 'dealer' && bjState === 'playing' && i === 1;
+            const suitClass = c.isRed ? ' red' : '';
+            const face = hidden ? '<svg class="bj-card-crest" viewBox="0 0 26 40" aria-hidden="true"><rect x="1" y="1" width="24" height="38" rx="2" fill="none" stroke="currentColor" stroke-width=".6"/><path d="M3 4l20 32M23 4L3 36M13 4L4 20l9 16 9-16zM3 13l20 14m0-14L3 27" fill="none" stroke="currentColor" stroke-width=".4" opacity=".57"/><circle cx="13" cy="20" r="6" fill="#55292f" stroke="currentColor" stroke-width=".7"/><path d="M13 24c-5-4-3-7 0-5 3-2 5 1 0 5Z" fill="currentColor"/></svg>'
+              : `<span class="bj-card-rank" aria-hidden="true">${c.rank}<br>${c.suit}</span><span class="bj-card-pip" aria-hidden="true">${c.suit}</span><span class="bj-card-rank end" aria-hidden="true">${c.rank}<br>${c.suit}</span>`;
+            return `<div class="playing-card${hidden ? ' back' : suitClass}" role="img" aria-label="${hidden ? '伏せられたカード' : SUIT_NAMES[c.suit] + 'の' + c.rank}" data-bj-card="${side}-${i}">${face}</div>`;
+          }).join('');
+          const key = (id, type, label, sub, disabled = false) => `<button class="bj-key mg-btn ${type}" id="${id}" ${disabled ? 'disabled' : ''}>${label}<span class="bj-key-sub" aria-hidden="true">${sub}</span></button>`;
+          tbl.classList.add('bj-felt');
           tbl.innerHTML = `
-            <section class="casino-hand-section">
-              <div class="casino-hand-label dealer">ディーラー <span>(${dHand.length ? dScore : '-'})</span></div>
-              <div class="card-hand" role="group" aria-label="ディーラーの手札">${dHand.map((c, idx) => cardHtml(c, bjState === 'playing' && idx === 1)).join('')}</div>
-            </section>
-            <section class="casino-hand-section">
-              <div class="casino-hand-label player">順ちゃん <span>(${pHand.length ? bjTotal(pHand) : '-'})</span></div>
-              <div class="card-hand" role="group" aria-label="プレイヤーの手札">${pHand.map(c => cardHtml(c)).join('')}</div>
-            </section>
-            ${bjState === 'playing' ? `<div style="font-size:10.5px;color:#bae6fd;text-align:center;">💡 ${(() => {
-              const tot = bjTotal(pHand);
-              if (tot >= 17) return '17以上はスタンドが基本。';
-              if (tot >= 13) return '微妙なところ。ディーラーの見え札が弱ければスタンドも。';
-              if (tot === 11 && pHand.length === 2) return '11はダブルのチャンス！';
-              return 'まだ安全。ヒットで近づけよう。';
-            })()}</div>` : ''}
-            ${bjState === 'idle'
-              ? `<button class="mg-btn gold" id="bjDealBtn">🃏 ディール開始 (-¥${betYen.toLocaleString()})</button>`
-              : `<div class="mg-row3">
-                   <button class="mg-btn green" id="bjHitBtn">➕ ヒット</button>
-                   <button class="mg-btn red" id="bjStandBtn">✋ スタンド</button>
-                   <button class="mg-btn gold" id="bjDoubleBtn" ${pHand.length > 2 || core.getSave().walletYen < betYen ? 'disabled' : ''}>⚡ ダブル</button>
-                 </div>`
-            }
+            <div class="bj-stage">
+              <div class="bj-room-title" aria-hidden="true">BLACK ROSE<small>BLACKJACK · TABLE 02</small></div>
+              <div class="bj-shoe" aria-hidden="true"></div>
+              <section class="casino-hand-section bj-row">
+                <div class="bj-label">ディーラー<strong>${dHand.length ? dScore : '−'}</strong></div>
+                <div class="card-hand" role="group" aria-label="ディーラーの手札">${cardRow(dHand,'dealer')}</div>
+              </section>
+              <section class="casino-hand-section bj-row">
+                <div class="bj-label">あなた<strong>${pHand.length ? bjTotal(pHand) : '−'}</strong></div>
+                <div class="card-hand" role="group" aria-label="プレイヤーの手札">${cardRow(pHand,'player')}</div>
+              </section>
+              ${bjState === 'playing' || cue?.settled ? `<span class="bj-chip ${cue?.won > 0 ? 'is-paying' : ''}" aria-hidden="true"></span>` : ''}
+            </div>
+            <div class="bj-controls${bjState === 'idle' ? ' single' : ''}">${bjState === 'idle'
+              ? key('bjDealBtn','primary',`ディール開始 ¥${betYen.toLocaleString()}`,'DEAL')
+              : key('bjHitBtn','primary','ヒット','HIT') + key('bjStandBtn','','スタンド','STAND') +
+                key('bjDoubleBtn','secondary','ダブル','DOUBLE',pHand.length > 2 || core.getSave().walletYen < betYen)}</div>
           `;
+          playBjPresentation(tbl, cue);
           if (bjState === 'idle') {
-            tbl.querySelector('#bjDealBtn').addEventListener('click', () => {
+            tbl.querySelector('#bjDealBtn').addEventListener('click', event => {
               const cur = core.getSave();
               if (cur.walletYen < betYen) { rpg.showToast('💸 チップ代が足りない！'); return; }
               cur.walletYen -= betYen; r.casinoProfit -= betYen; r.casinoHands++; sessionHands++;
               core.sfx.init(); core.sfx.billFeed();
+              bjPresentation = {kind:'deal',playerStart:0,dealerStart:2,keys:event.detail === 0};
               pHand = [drawCard(), drawCard()]; dHand = [drawCard(), drawCard()];
               bjState = 'playing'; statusMsg = '🃏 ヒットかスタンドか選べ！';
               if (bjTotal(pHand) === 21) settleBJ(true); else { refreshMeta(); render(); }
             });
           } else {
-            tbl.querySelector('#bjHitBtn').addEventListener('click', () => {
+            tbl.querySelector('#bjHitBtn').addEventListener('click', event => {
+              bjPresentation = {kind:'hit',playerStart:pHand.length,dealerStart:dHand.length,keys:event.detail === 0};
               pHand.push(drawCard()); core.sfx.nailClink();
               if (bjTotal(pHand) > 21) settleBJ(false); else render();
             });
-            tbl.querySelector('#bjStandBtn').addEventListener('click', () => settleBJ(false));
-            tbl.querySelector('#bjDoubleBtn').addEventListener('click', () => {
+            tbl.querySelector('#bjStandBtn').addEventListener('click', event => {
+              bjPresentation = {kind:'settle',dealerStart:dHand.length,keys:event.detail === 0};
+              settleBJ(false);
+            });
+            tbl.querySelector('#bjDoubleBtn').addEventListener('click', event => {
               const cur = core.getSave(); if (cur.walletYen < betYen) return;
               cur.walletYen -= betYen; r.casinoProfit -= betYen; betYen *= 2;
+              bjPresentation = {kind:'hit',playerStart:pHand.length,dealerStart:dHand.length,keys:event.detail === 0};
               pHand.push(drawCard()); settleBJ(false); betYen = Math.round(betYen / 2);
             });
           }
@@ -31136,6 +31285,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       };
 
       const settleBJ = (natural = false) => {
+        bjPresentation ||= {kind:'settle',playerStart:pHand.length,dealerStart:dHand.length};
         bjState = 'idle';
         const pt = bjTotal(pHand);
         if (pt <= 21) while (bjTotal(dHand) < 17) dHand.push(drawCard());
@@ -31148,11 +31298,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         else if (pt === dt) { won = betYen; statusMsg = `🤝 プッシュ (${pt}) 賭け金返還`; }
         else { statusMsg = `💀 敗北 (${pt} vs ${dt})… ¥${betYen.toLocaleString()}没収…`; core.sfx.puchun(); core.shiftPsyche(-9, 7); }
         if (won > 0) { cur.walletYen += won; r.casinoProfit += won; }
+        bjPresentation.settled = true; bjPresentation.won = won;
         core.persist(true); refreshMeta(); render(); rpg.checkSpecialEndings();
       };
 
       render();
     }, () => {
+      stopBjVoice();
       stopPkLoop();
       clearPkTimers();
       if (poker3d && poker3d.destroy) { poker3d.destroy(); poker3d = null; }
