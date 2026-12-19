@@ -8477,7 +8477,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     try {
       const rushWasActive=stage==='settled' ? game.currentSpin?.isRush===true : game.inRush;
       const scene=show.plan({machine:'pachinko',stage,sequence:saveData.totalSpins,
-        quiet:pachiShowInQuiet(),fast:rushWasActive || game.speedMult>1 || game.turboRemainingBalls>0,cue,outcome});
+        quiet:pachiShowInQuiet(),fast:rushWasActive || game.turboRemainingBalls>0,cue,outcome});
       if (!scene) return false;
       if (!pachiShowPlayer) pachiShowPlayer=show.createPlayer(event=>{
         if (event.voice && !pachiShowInQuiet()) {
@@ -8751,6 +8751,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   function resetRuntimeMachine() {
+    clearPachiFastReadout();
     panoramaStartAt=-Infinity;panoramaStartSync=false;
     buildPegs();
     game.displayBalls = saveData.balls;
@@ -8763,6 +8764,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   function ejectPachinkoCabinet() {
+    clearPachiFastReadout();
     cabinetEjected = true;
     panoramaStartAt=-Infinity;panoramaStartSync=false;
     sfx.seated = false;
@@ -9582,6 +9584,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   function stepTurbo1k(dt) {
     if (game.turboRemainingBalls <= 0 || game.horyu.length >= STOCK_LIMIT) return;
+    if (game.time<pachiFastNextAt) return; // Do not replace a just-shown result.
     if (game.reelState !== 'idle' || game.inRush || game.blackoutActive) {
       stopAllAuto();
       return;
@@ -10205,6 +10208,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       game.reels[1] = (game.reels[0] % 9) + 1;
       game.reelSpinning = [false, false, false];
       game.reelState = 'idle';
+      holdPachiFastStop(false,true);
       game.zone = game.inLT ? 'god' : game.inRush ? 'rush' : 'normal';
       if (!game.inRush) sfx.setBgm('normal');
       else sfx.setBgm(game.inLT ? 'lt' : 'rush');
@@ -10236,6 +10240,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const winDigit = entersLT ? 7 : entersRush ? [3, 5, 7][Math.floor(Math.random() * 3)] : [2, 4, 6, 8][Math.floor(Math.random() * 4)];
     game.reels = [winDigit, winDigit, winDigit];
     game.reelSpinning = [false, false, false];
+    holdPachiFastStop(true);
     game.bonusPendingRush = entersRush;
     game.bonusPendingLT = entersLT;
     game.bonusIs3000 = is3000;
@@ -10358,6 +10363,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   function endRush() {
     const streak = game.rushStreak, total = game.rushTotalBalls, wasLT = game.inLT;
+    if (readableFastSpin()) pachiFastNextAt=Math.max(pachiFastNextAt,game.time+1.32);
     game.inRush = false; game.inLT = false; game.rushStreak = 0; game.rushSpinsLeft = 0;
     game.zone = 'normal'; game.vwingTargetOpen = 0;
     sfx.setBgm('ending');
@@ -10375,6 +10381,39 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const judgeStage=judgePanel.parentElement;
   let pachiSequence='', pachiSequenceStart=-10, judgePressAt=-10, pachiBattlePressAt=-10;
   let pachiLastSequence='';
+  // The 3× presentation gate starts only after the existing stop. Ball
+  // physics and bonus accounting stay on their old clocks.
+  let pachiFastStopUntil=-Infinity, pachiFastNextAt=-Infinity;
+  let pachiFastRepeat=null;
+  const readableFastSpin=()=>game.speedMult>1;
+  function clearPachiFastReadout() {
+    pachiFastStopUntil=pachiFastNextAt=-Infinity;
+    pachiFastRepeat=null;
+  }
+  function holdPachiFastStop(win, dramatic=false) {
+    if (!readableFastSpin()) return;
+    const final=game.inRush && game.rushSpinsLeft===1;
+    const seconds=win?.92:final?.68:dramatic?.64:game.inRush?.38:.54;
+    pachiFastStopUntil=game.time+seconds;
+    pachiFastNextAt=Math.max(pachiFastNextAt,pachiFastStopUntil);
+  }
+  const pachiFastResultVisible=()=>game.time<pachiFastStopUntil;
+  const pachiLCDMoving=i=>!pachiFastRepeat && game.reelSpinning[i];
+  const pachiLCDDigit=i=>pachiFastRepeat?.[i] ?? game.reels[i];
+  function pachiLotteryMotionTime(dt,rawDt) {
+    if (!readableFastSpin()) return dt;
+    const state=game.reelState, duration=game.reelDuration;
+    if (state==='spinning') {
+      // Get the time back from ordinary travel, not the held result.
+      if (duration>=3) return rawDt*(duration>=10?3.6:3.3);
+      const final=game.inRush&&game.rushSpinsLeft===1;
+      return rawDt*Math.min(3,duration/(final?.94:.16));
+    }
+    if (state==='gijiren') return Math.min(dt,rawDt*duration/.53);
+    if (state==='reach') return Math.min(dt,rawDt*duration/(game.currentSpin?.goldCutin?1.85:1.30));
+    if (state==='revival_pause') return Math.min(dt,rawDt*1.85/1.30);
+    return dt;
+  }
   function pachiSequenceFor(state) {
     const reel=state.reelState;
     if (reel==='bonus_rounds') return state.inRush ? 'bonus' : '';
@@ -10467,7 +10506,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     ctx.restore();
   }
 
-  function stepLottery(dt) {
+  function stepLottery(dt, rawDt=dt) {
     if (game.countdownTimer > 0) {
       game.countdownTimer = Math.max(0, game.countdownTimer - dt);
       const sec = Math.ceil(game.countdownTimer);
@@ -10483,23 +10522,24 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       }
     }
 
+    const reelDt=pachiLotteryMotionTime(dt,rawDt);
     for (let i = 0; i < 3; i++) {
       if (game.reelSpinning[i]) {
         const stop = [0.30, 1, 0.65][i] * game.reelDuration;
         const speed = game.reelState === 'reach' && i === 1 ? 6.5 :
           game.reelState === 'spinning' && game.reelDuration >= 3 ?
             2 + 10 * Math.max(0, Math.min(1, (stop - game.reelTimer) / 1.2)) : 22;
-        game.reelOffsets[i] = (game.reelOffsets[i] + speed * dt) % 9;
+        game.reelOffsets[i] = (game.reelOffsets[i] + speed * reelDt) % 9;
         game.reels[i] = (Math.floor(game.reelOffsets[i]) % 9) + 1;
       }
     }
 
     if (game.reelState === 'idle') {
-      if (game.horyu.length > 0) startNextSpin();
+      if (game.horyu.length > 0 && game.time>=pachiFastNextAt) startNextSpin();
       return;
     }
 
-    game.reelTimer += dt;
+    game.reelTimer += reelDt;
     const spin = game.currentSpin;
     if (game.reelState === 'blackout_event') { stepBlackoutEvent(dt); return; }
 
@@ -10531,6 +10571,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if (game.reelTimer >= game.reelDuration) {
         if (game.gijirenCount < game.gijirenMax) {
           game.gijirenCount += 1; game.reelState = 'gijiren'; game.reelTimer = 0; game.reelDuration = 0.68;
+          if (readableFastSpin()) pachiFastRepeat=game.reels.slice();
           game.reelSpinning = [true, true, true];
           sfx.gijiren(game.gijirenCount); twitchVWing();
           if (sfx.gensanHyoshigi) sfx.gensanHyoshigi();
@@ -10585,19 +10626,23 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         }
         game.reelSpinning[1] = false; game.reels[1] = ((game.reels[0] + 2) % 9) + 1;
         sfx.reelStop(1); cabinetCue(3); game.reelState = 'idle';
+        holdPachiFastStop(false);
         if (game.inRush && spin.isRush) { game.rushSpinsLeft -= 1; if (game.rushSpinsLeft <= 0) endRush(); }
       }
       return;
     }
 
     if (game.reelState === 'gijiren') {
-      if (game.reelTimer >= game.reelDuration) { game.reelState = 'spinning'; game.reelTimer = 0; game.reelDuration = spin?.isRush ? .6 : 3.2; }
+      if (game.reelTimer >= game.reelDuration) {
+        pachiFastRepeat=null;
+        game.reelState = 'spinning'; game.reelTimer = 0; game.reelDuration = spin?.isRush ? .6 : 3.2;
+      }
       return;
     }
 
     if (game.reelState === 'reach') {
       if (!spin) { game.reelState = 'idle'; return; }
-      game.reachTickAcc += dt;
+      game.reachTickAcc += reelDt;
       if (game.reachTickAcc >= 0.24) { game.reachTickAcc = 0; sfx.reachTick(); }
       if (spin.goldCutin && !game.goldCutinShown && game.reelTimer >= game.reelDuration * 0.56) {
         game.goldCutinShown = true; markEffectSeen('gold_cutin'); sfx.kyuin(); addShake(10);
@@ -10658,7 +10703,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           sfx.attacker();
         }
         if (game.bonusRoundNow >= game.bonusRoundsTotal) {
-          if (hasPanoramaStart()&&game.inRush&&game.rushStreak===1) raikoFirstRushAt=game.time;
+          if (game.inRush && game.rushStreak===1) {
+            if (hasPanoramaStart()) raikoFirstRushAt=game.time;
+            if (readableFastSpin()) pachiFastNextAt=Math.max(pachiFastNextAt,game.time+.88);
+          }
           recordSlumpPoint(); persistSave(true); game.reelState = 'idle';
           if (game.inRush) { game.zone = game.inLT ? 'god' : 'rush'; sfx.setBgm(game.inLT ? 'lt' : 'rush'); }
           else { game.zone = 'normal'; sfx.setBgm('normal'); if (saveData.settings.autoRightRush) setShootPower(0.50); }
@@ -11538,7 +11586,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   // A projected LCD glyph, not a physical drum. Read exactly the same live
   // value and outgoing/arriving pair as the existing pachinko renderer.
   function paintPanoramaGlyph(i,cx,w,t,quiet,blend) {
-    const moving=game.reelSpinning[i]===true;
+    const moving=pachiLCDMoving(i);
     if (panoramaDrawMoving[i]&&!moving) panoramaPrintAt[i]=t;
     panoramaDrawMoving[i]=moving;
     const offset=moving&&!quiet?game.reelOffsets[i]%1:0;
@@ -11551,7 +11599,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     ctx.beginPath();ctx.rect(-w*.49,-36,w*.98,72);ctx.clip();
     ctx.font='1000 '+(53+blend*4)+'px sans-serif'; ctx.textAlign='center';ctx.textBaseline='middle';
     for(let j=0;j<=(offset?1:0);j++){
-      const n=(game.reels[i]+j-1)%9+1;
+      const n=(pachiLCDDigit(i)+j-1)%9+1;
       const y=(offset-j)*59 + 4*Math.sin((1-wake)*Math.PI*2)*wake;
       const squash=1-Math.min(.36,Math.abs(offset-j)*.36);
       ctx.save();ctx.translate(0,y);ctx.scale(1,squash);
@@ -11790,7 +11838,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const bonus=game.reelState==='bonus_rounds', judge=pachiSequence==='judge';
     const quiet=pachiShowInQuiet();
     const tuck=Boolean(frame||battle||pachiSequence||pachiVisualTail||game.shutterClose>.1)&&!bonus;
-    const blend=panoramaDigitLayout(tuck,t,quiet);
+    const stop=pachiFastResultVisible(), stopped=stop || pachiFastRepeat!==null;
+    const blend=panoramaDigitLayout(tuck&&!stopped,t,quiet||stopped);
     // Keep the two film layouts at fixed sizes so shot changes do not create
     // a continuum of raster-cache dimensions. Only the digits slide/scale.
     const movie={x:x+9,y:y+54,w:w-18,h:h-214+(tuck?66:0)};
@@ -11868,12 +11917,22 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if(!game.inRush&&!bonus)ctx.fillText('雷光｜遊技中',cx,subtitleY+20,w-35);
     }
 
-    if (bonus) {
+    if (bonus && !stop) {
       ctx.fillStyle='#fbd685';ctx.font='900 34px sans-serif';
       ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+'発',cx,reelY+34,w-26);
       ctx.fillStyle='#d5edff';ctx.font='800 19px sans-serif';
       ctx.fillText('目標 '+game.bonusTargetBalls.toLocaleString()+'発',cx,reelY+65,w-25);
-    } else drawPanoramaDigits(panoramaLCD,movie,reelY,blend,t,quiet);
+    } else {
+      if (stopped) {
+        ctx.fillStyle='#081623f3';
+        drawRoundedRectPath(ctx,x+13,reelY+4,w-26,75,9);ctx.fill();
+      }
+      drawPanoramaDigits(panoramaLCD,movie,bonus?reelY-10:reelY,blend,t,quiet||stopped);
+      if (bonus) {
+        ctx.fillStyle='#fbd685';ctx.font='800 17px sans-serif';
+        ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+' / '+game.bonusTargetBalls.toLocaleString()+'発',cx,reelY+68,w-26);
+      }
+    }
     ctx.fillStyle='#070e1e';ctx.fillRect(x,bottom-32,w,32);
     ctx.fillStyle='#e6f2ff';ctx.font='900 17px sans-serif';
     ctx.fillText(game.horyu.length+'/'+STOCK_LIMIT,x+35,bottom-16);
@@ -12324,7 +12383,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   function drawReel(i, x, y, w, h) {
-    const moving = game.reelSpinning[i];
+    const moving = pachiLCDMoving(i);
     const mild = saveData.settings.flashLevel === 'mild';
     const offset = moving && !mild ? game.reelOffsets[i] % 1 : 0;
     const age = game.reelTimer - game.reelDuration * (i === 0 ? .30 : .65);
@@ -12336,7 +12395,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     ctx.font = '1000 53px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.lineJoin = 'round';
     for (let j = 0; j <= (offset ? 1 : 0); j++) {
-      const n = (game.reels[i] + j - 1) % 9 + 1;
+      const n = (pachiLCDDigit(i) + j - 1) % 9 + 1;
       const color = n === 7 ? '#ffb214' : n % 2 ? '#ff264b' : '#18bfff';
       ctx.save();
       // Cylindrical reel: foreshorten the outgoing and approaching symbols.
@@ -12732,7 +12791,19 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       ctx.fillStyle = stage.accent; ctx.fillText(`${stage.name} | ${saveData.currentSpinCount}回転`, LCD.x + LCD.w * 0.5, LCD.y + 15);
     }
 
-    if (showFrame) {
+    if (pachiFastResultVisible() && (showFrame || game.reelState==='bonus_rounds')) {
+      // Keep the real stop in the LCD. Leave the artwork and payout above.
+      const cx=LCD.x+LCD.w*.5, y=LCD.y+104;
+      ctx.fillStyle='#081524f5';
+      drawRoundedRectPath(ctx,cx-68,y,136,25,5);ctx.fill();
+      ctx.font='900 20px sans-serif';ctx.textBaseline='middle';
+      ctx.fillStyle='#fff0bd';
+      for (let i=0;i<3;i++) ctx.fillText(pachiLCDDigit(i),cx+(i-1)*40,y+13);
+      ctx.textBaseline='alphabetic';
+      if (game.reelState==='bonus_rounds') {
+        ctx.font='800 16px sans-serif';ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+'発',cx,y-6);
+      }
+    } else if (showFrame) {
       // The current digits and awarded balls remain live. A slim lower
       // readout leaves a separate uninterrupted window for the cast.
       const y=LCD.y+115;
@@ -12747,10 +12818,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       } else {
         for (let i=0;i<3;i++) {
           const cx=LCD.x+LCD.w*.5+(i-1)*41;
-          ctx.fillStyle=game.reelSpinning[i] ? '#2a3c54' : '#3f3229';
+          ctx.fillStyle=pachiLCDMoving(i) ? '#2a3c54' : '#3f3229';
           ctx.fillRect(cx-15,y+1,30,14);
-          ctx.fillStyle=game.reelSpinning[i] ? '#d8ebff' : '#ffe2a3';
-          ctx.fillText(game.reels[i],cx,y+12,26);
+          ctx.fillStyle=pachiLCDMoving(i) ? '#d8ebff' : '#ffe2a3';
+          ctx.fillText(pachiLCDDigit(i),cx,y+12,26);
         }
       }
     } else if (game.reelState === 'bonus_rounds') {
@@ -12893,7 +12964,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     stepAutoShot(rawDt);
 
     stepPhysics(Math.min(0.055, dt));
-    stepLottery(Math.min(0.055, dt));
+    stepLottery(Math.min(0.055, dt),rawDt);
     stepPachiStory(rawDt);
     updatePachiSequence();
 
