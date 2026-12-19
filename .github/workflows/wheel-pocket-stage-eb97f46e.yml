@@ -1,0 +1,33 @@
+name: Black Rose roulette isolated artifact
+on:
+  push:
+    branches: [codex/wheel-pocket-stage-eb97f46e]
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.ref == 'refs/heads/codex/wheel-pocket-stage-eb97f46e' && github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          test "$(git rev-parse HEAD^^)" = "eb97f46e8ff1081a2f159a6570fccdff3205d857"
+          test "$(git rev-parse HEAD^)" = "0dc87956d37fdf5c5d203f04bb0608f1cb2c33a4"
+          echo "1b89a7594abdf37b453dc5ca7169c5b4fb9efd76c3193b3398322a0180debb9b  wheel-pocket-stage.patch" | sha256sum -c -
+          git apply --check wheel-pocket-stage.patch
+          git apply wheel-pocket-stage.patch
+          test "$(git diff --name-only)" = "src/game_gambling.js"
+          test "$(git hash-object src/game_gambling.js)" = "a86d94bd63dc2bcd17aa045e9515442d2c4296f4"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          echo "a9886b5530b8d4a48e42a4b5079c8972485aafebfb02b7b28bd974b989dfa128  index.html" | sha256sum -c -
+          test "$(git hash-object index.html)" = "54b701f9099c7beead3dd701bf59953d981cf51c"
+          git add src/game_gambling.js index.html junsei-simulator.html
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Preserve byte-identical roulette candidate blobs on isolated stage"
+          git push origin HEAD:refs/heads/codex/wheel-pocket-stage-eb97f46e
