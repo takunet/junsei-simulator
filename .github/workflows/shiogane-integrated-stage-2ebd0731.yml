@@ -1,0 +1,58 @@
+name: Shiogane 2ebd0731 isolated bundle (one approved candidate)
+on:
+  push:
+    branches: ['codex/shiogane-integrated-stage-a4b20149-2ebd0731']
+    paths: ['shiogane-integrated-2ebd0731.patch']
+permissions:
+  contents: write
+jobs:
+  bundles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check the exact source, generate twins, and write to this stage only
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'takunet/junsei-simulator'
+          test "$GITHUB_REF" = 'refs/heads/codex/shiogane-integrated-stage-a4b20149-2ebd0731'
+          test "$GITHUB_SHA" = "$(git rev-parse HEAD)"
+          test "$(git rev-parse HEAD^)" = 'a4b20149d5d239167a28169f02306b2923b62bbd'
+          echo '213c0b6c505c2d2e0a974d337d2cc447442f97464db174fdf037d311d33d7d54  shiogane-integrated-2ebd0731.patch' | sha256sum -c
+          git apply --check 'shiogane-integrated-2ebd0731.patch'
+          git apply 'shiogane-integrated-2ebd0731.patch'
+          git diff --check
+          printf "%s\n" src/game_center.js src/onomichi_shiogane_trial.css src/onomichi_shiogane_trial.js src/pachinko_base.html src/shiogane/same-width/onomichi_shiogane_provider.js src/shiogane/same-width/render/onomichi_tower_medal_art.js src/shiogane/same-width/trial-policy.js | diff - <(git diff --name-only | LC_ALL=C sort)
+          test "$(git hash-object 'src/game_center.js')" = 'b02a8ac13e384f977c3f13cdecace26d466c281e'
+          test "$(git hash-object 'src/onomichi_shiogane_trial.css')" = 'c1212f944c1f6dcedf4539674f9d2942cea809e4'
+          test "$(git hash-object 'src/onomichi_shiogane_trial.js')" = 'e51433ae62f521151cf9da0211c09cca9403b13f'
+          test "$(git hash-object 'src/pachinko_base.html')" = '03a133988f3510d09773b375cde18e1cee30caad'
+          test "$(git hash-object 'src/shiogane/same-width/onomichi_shiogane_provider.js')" = '1807eb4dc68ea981d62f349e553b89654d03f032'
+          test "$(git hash-object 'src/shiogane/same-width/render/onomichi_tower_medal_art.js')" = 'e3cbe1c80b7693323032430a70f980522777c076'
+          test "$(git hash-object 'src/shiogane/same-width/trial-policy.js')" = '42c634724a916835fea24199fc5d9bf519d99d19'
+          node src/build.js
+          node scripts/verify.js
+          node scripts/checker.cjs
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = 'c48f8049efc1345d7e0ea49af03f1b11693ccf68'
+          test "$(git hash-object junsei-simulator.html)" = 'c48f8049efc1345d7e0ea49af03f1b11693ccf68'
+          echo '2ebd0731bb8031589577f0cfa414e96ab8f1dffc716aaedbaf3a304d4171a649  index.html' | sha256sum -c
+          # Verify the final product tree without tracking the helper itself.
+          product_index="$RUNNER_TEMP/exact-shiogane-product.index"
+          GIT_INDEX_FILE="$product_index" git read-tree 'a4b20149d5d239167a28169f02306b2923b62bbd'
+          GIT_INDEX_FILE="$product_index" git add -- src/game_center.js src/onomichi_shiogane_trial.css src/onomichi_shiogane_trial.js src/pachinko_base.html src/shiogane/same-width/onomichi_shiogane_provider.js src/shiogane/same-width/render/onomichi_tower_medal_art.js src/shiogane/same-width/trial-policy.js index.html junsei-simulator.html
+          test "$(GIT_INDEX_FILE="$product_index" git write-tree)" = 'baee4f521e64401392fde4198ec3913f140537c4'
+          test "$(git ls-remote origin 'refs/heads/codex/shiogane-integrated-stage-a4b20149-2ebd0731' | cut -f1)" = "$GITHUB_SHA"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- index.html junsei-simulator.html
+          printf '%s\n' index.html junsei-simulator.html | diff - <(git diff --cached --name-only | LC_ALL=C sort)
+          git commit -m 'Stage the verified 2ebd0731 Shiogane HTML twins'
+          git push origin 'HEAD:refs/heads/codex/shiogane-integrated-stage-a4b20149-2ebd0731'
