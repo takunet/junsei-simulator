@@ -40763,6 +40763,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     return s;
   }
 
+  // Only the free-play cabinet shows these badges. A pulse exists only after
+  // the native well capture has removed a real ball; the badge never pays out.
+  const bellLamps = [[0,'左上'], [2,'中央'], [3,'左下']];
+  const bellLampMask = s => s.mode === 'free' ? bellLamps.reduce(
+    (mask,[well],i) => mask | ((s.pulse[well] !== undefined ? 1 : 0) << i),0) : 0;
+
   function makeBellPainter(canvas) {
     const d = bellDeck, W = 360, H = 400;
     const density = clamp(Math.ceil(window.devicePixelRatio || 1), 2, 3);
@@ -40917,6 +40923,32 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     path([[249,103],[254,103],[211,340],[206,340]],'#fff5df16');
     g = canvas.getContext('2d');
     g.scale(density,density);
+    const lampBezels = bellLamps.map(([i,label]) => {
+      const well=d.wells[i], p=pt(well.x,well.y);
+      const x=p.x+31*p.k, y=p.y, rx=17.9*p.k, ry=15.8*p.k;
+      return {p,x,y,rx,ry,label,
+        edge:grad(p.x-rx,p.y-ry,p.x+rx,p.y+ry,'#5e3e24','#eee2ae','#bf995e','#5f3a23'),
+        lit:grad(p.x-rx,p.y-ry,p.x+rx,p.y+ry,'#fffbda','#ffd870','#a66225','#fff2ad')};
+    });
+    function drawLamps(mask) {
+      lampBezels.forEach(({p,x,y,rx,ry,label,edge,lit},i) => {
+        const on=Boolean(mask&(1<<i));
+        g.beginPath(); g.ellipse(p.x,p.y,rx,ry,0,0,Math.PI*2);
+        if (on) {
+          g.lineWidth=4.5*p.k; g.strokeStyle='#ffdc7588'; g.stroke();
+        }
+        g.lineWidth=2.25*p.k; g.strokeStyle=on?lit:edge; g.stroke();
+        g.beginPath(); g.ellipse(p.x,p.y,rx+.8,ry+.8,0,3.67,5.12);
+        g.lineWidth=p.k; g.strokeStyle=on?'#fff9d9':'#f1d8a2'; g.stroke();
+        // Etched captions sit beside, never on top of, the actual capture hole.
+        g.beginPath(); g.roundRect(x-12*p.k,y-7.5*p.k,24*p.k,15*p.k,2*p.k);
+        g.fillStyle=on?'#ffdc82':'#24352d'; g.fill();
+        g.lineWidth=.85*p.k; g.strokeStyle=on?'#fff1b6':'#e8c98a'; g.stroke();
+        g.fillStyle=on?'#2a231b':'#fff0c2';
+        g.font='700 '+(9.7*p.k)+'px system-ui'; g.textAlign='center'; g.textBaseline='middle';
+        g.fillText(label,x,y+.25);
+      });
+    }
     function globe(x,y,spin=0,size=1,lift=9*size,shadow=true) {
       const a=pt(x,y), p=pt(x,y,lift), r=d.radius*p.k*size;
       if (shadow) ellipse(a.x+1.7,a.y+1.1,r*1.1,r*.7,'#27140773');
@@ -40931,6 +40963,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     }
     return (s,quiet) => {
       g.drawImage(plate,0,0,W,H);
+      if (s.mode==='free') drawLamps(bellLampMask(s));
       const angle=s.tip, end=d.lane-d.bend;
       const tongue = [[end+9,11],[end,11],
         [end+(d.bend+10)*Math.cos(angle),d.bendY-(d.bend+10)*Math.sin(angle)]];
@@ -41042,6 +41075,20 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         #bellCabinet .bell-hud span{display:flex;align-items:baseline;justify-content:center;gap:.44em}
         #bellCabinet .bell-hud span+span{border-left:1px solid #dfd29a66}
         #bellCabinet .bell-hud b{font:700 22px/1.26 Georgia,serif;color:#ffedb3}
+        #bellLamps{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:6px;
+          min-height:24px;margin:0 8px 3px;padding:2px 7px;border:1px solid #855d35;
+          border-radius:5px;background:#1c332a;color:#f0dfb6;font-size:11px}
+        #bellLamps strong,#bellLamps li{white-space:nowrap}
+        #bellLamps strong{font-weight:800}
+        #bellLamps[data-complete="true"] strong{color:#ffe299}
+        #bellLamps ul{display:flex;justify-content:flex-end;align-items:center;gap:clamp(3px,1.5vw,11px);
+          min-width:0;margin:0;padding:0;list-style:none}
+        #bellLamps li{font-size:11px;color:#efe6cc}
+        #bellLamps li i{box-sizing:border-box;display:inline-grid;place-content:center;
+          width:12px;height:12px;margin-right:2px;border:1px solid #bda67c;border-radius:50%;
+          vertical-align:-1px;font:700 10px/1 system-ui;font-style:normal;color:#251d15}
+        #bellLamps li[data-lit="true"] i{background:#ffde83;border-color:#ffe9b1}
+        #bellLampsReadout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
         #bellCabinet .bell-stage{position:relative;display:grid;place-items:center;background:#0d2a24;
           border-block:2px solid #68331e}
         /* Reserve the header, controls and room padding before fitting the 9:10 glass. */
@@ -41095,6 +41142,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           <span>持ち球<b id="bellLeft">30</b></span>
           <span><em id="bellStat" style="font-style:normal">預け</em><b id="bellCount">0</b></span>
         </div>
+        <div id="bellLamps" hidden>
+          <strong aria-hidden="true" id="bellLampTitle">3穴点灯 0/3</strong>
+          <ul aria-hidden="true">${bellLamps.map(([,label])=>'<li><i></i>'+label+'</li>').join('')}</ul>
+          <span id="bellLampsReadout" role="status" aria-live="polite" aria-atomic="true"></span>
+        </div>
         <div class="bell-stage">
           <canvas id="bellBoard" role="img" aria-label="右のばねで球を弾く。中央は3球、周囲の4つの穴は各2球。手前の溝ははずれ。"></canvas>
           <div id="bellCard" role="group" aria-labelledby="bellHeading" aria-describedby="bellSummary">
@@ -41127,6 +41179,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const status = $('Status'), clock = $('Clock'), held = $('Left'), count = $('Count');
     const pct = $('Percent'), fill = $('Fill'), board = $('Board'), note = $('Note');
     const paint = makeBellPainter(board);
+    const lamps=$('Lamps'), lampTitle=$('LampTitle'), lampReadout=$('LampsReadout');
+    const lampIndicators=[...lamps.querySelectorAll('li')];
+    let lastLamps=-1;
     const cue = (name, v) => {
       if (name === 'bell') sfx.smartPocketBell?.();
       else if (name === 'launch') sfx.tone?.(145+v*.1,.065,'triangle',.09,85);
@@ -41138,7 +41193,26 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     let s=createBellSession('preview'), last=performance.now(), owner=null, disposed=false;
     let readyAt=Infinity, pressedAt=0;
     const text = (el,value) => { if (el.textContent!==String(value)) el.textContent=value; };
+    const updateLamps = () => {
+      const mask=bellLampMask(s);
+      if (lamps.hidden || lastLamps===mask) return;
+      lastLamps=mask;
+      let n=0;
+      const litLabels=[];
+      bellLamps.forEach(([,label],i) => {
+        const lit=Boolean(mask&(1<<i)), item=lampIndicators[i];
+        item.dataset.lit=String(lit);
+        text(item.firstElementChild,lit?'✓':'');
+        if (lit) { n++; litLabels.push(label); }
+      });
+      const all=mask===7;
+      lamps.dataset.complete=String(all);
+      text(lampTitle,all?'3穴達成':'3穴点灯 '+n+'/3');
+      text(lampReadout,all?'左上、中央、左下の3穴をすべて点灯しました。':
+        n+'/3点灯。'+(n?'点灯：'+litLabels.join('、')+'。':'左上・中央・左下に入ると点灯します。'));
+    };
     const update = () => {
+      updateLamps();
       const timed=s.mode==='timed', ending=s.phase==='draining';
       text(clock,timed ? Math.max(0,Math.ceil(60-s.ticks/240))+'秒' : '∞');
       text(held,s.left);
@@ -41181,8 +41255,14 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       card.hidden=true;
       panel.hidden=actions.hidden=false;
       deposit.hidden=mode==='timed';
+      lamps.hidden=mode!=='free';
+      lastLamps=-1;
+      if (mode==='free') board.setAttribute('aria-label',
+        '右のばねで球を弾く。左上・中央・左下の穴に入るとランプが点灯。中央は3球、周囲は各2球。');
+      else board.setAttribute('aria-label',
+        '右のばねで球を弾く。中央は3球、周囲の4つの穴は各2球。手前の溝ははずれ。');
       text($('Stat'),mode==='timed'?'入賞':'預け');
-      text(note,mode==='timed'?'無料台 ｜ 盤上の球を最長15秒集計し、払い出し後に終了':'無料台 ｜ 預け球はこの回だけ。1球残して預けます');
+      text(note,mode==='timed'?'無料台 ｜ 盤上の球を最長15秒集計し、払い出し後に終了':'無料台 ｜ 押す長さを変えて3穴を狙おう。預け球はこの回だけ');
       update();
       paint(s,quiet());
       shoot.focus({preventScroll:true});
