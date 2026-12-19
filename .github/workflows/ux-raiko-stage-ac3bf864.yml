@@ -1,0 +1,34 @@
+name: Raiko route material exact twins
+on:
+  push:
+    branches: ['codex/ux-raiko-stage-ac3bf864-19d74ffb']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "ac3bf86469d4e2f43238ba8bc381c8a3897d58c0"
+          git apply --check .ux-raiko-ac3bf864.patch
+          git apply .ux-raiko-ac3bf864.patch
+          git diff --check
+          test "$(git hash-object src/pachinko_base.html)" = "8f11d4a2a70db813390cda12b1e09908b48b249e"
+          node src/build.js
+          node scripts/verify.js
+          cmp index.html junsei-simulator.html
+          test "$(git hash-object index.html)" = "19d74ffba534c95969275caca3302ff56c2a5699"
+          echo '86d0241d4827bbecc0211f4757fa34179bd671a15baac31a817c97d43d887875  index.html' | sha256sum -c
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add src/pachinko_base.html index.html junsei-simulator.html
+          git commit -m 'build(pachinko): stage exact Raiko material twins'
+          git push origin HEAD:refs/heads/codex/ux-raiko-stage-ac3bf864-19d74ffb
