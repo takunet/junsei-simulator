@@ -39000,6 +39000,31 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (core.sfx.arcadeCue) core.sfx.arcadeCue(name);
       else if (fallback && core.sfx[fallback]) core.sfx[fallback]();
     };
+    // Presentation-only reading of real contacts. Never changes a coin's solver state.
+    const medalRock = new WeakMap(), landedMedals = new WeakSet();
+    let boardTaps = 0, boardLandings = 0, boardFalls = 0, boardSoundAt = 0;
+    const noteMedalImpact = (coin, speed, side, now) => {
+      if (coin.kind !== 'medal' && coin.kind !== 'red10') return;
+      const prior = medalRock.get(coin);
+      if (prior && now - prior.at < 68) return;
+      medalRock.set(coin, { at: now, side, amount: clamp(speed / 62, .32, 1) });
+      if (!coin.launched || now - coin.launched >= 155) boardTaps = Math.min(boardTaps + 1, 2);
+    };
+    const flushMedalSound = (now) => {
+      if (boardFalls) {
+        core.sfx.playShioganeRecovery?.(boardFalls);
+        boardFalls = boardLandings = boardTaps = 0;
+        boardSoundAt = now + 100;
+      } else if (now >= boardSoundAt && (boardTaps || boardLandings)) {
+        core.sfx.playShioganeBoard?.(boardTaps, boardLandings);
+        boardTaps = boardLandings = 0;
+        boardSoundAt = now + 105;
+      }
+    };
+    const stopMedalSound = () => {
+      boardTaps = boardLandings = boardFalls = boardSoundAt = 0;
+      core.sfx.stopShioganeRecovery?.();
+    };
     const project = (x, y) => {
       const t = clamp((y - 56) / 236, 0, 1);
       const scale = 0.70 + 0.36 * t;
@@ -39119,6 +39144,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     /* ================= physics / updates ================= */
     const stepMedal = (dt) => {
       const balanceBefore = r.medals;
+      const impactTime = performance.now();
       pusherT += dt;
       dropCd = Math.max(0, dropCd - dt);
       const plateY = 104 + Math.sin(pusherT * 2.4) * 17; // pusher front edge
@@ -39130,11 +39156,20 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (c.y < 122) c.vy += 620 * dt;
         // pusher plate shoves coins toward the front edge
         if (c.y - c.r < plateY && c.y > 62) {
+          if (plateVel > 0 && plateVel - c.vy > 14) {
+            noteMedalImpact(c, plateVel - c.vy, c.x < 180 ? -1 : 1, impactTime);
+          }
           c.y = plateY + c.r;
           if (plateVel > 0) c.vy = Math.max(c.vy, plateVel);
         }
         c.x += c.vx * dt; c.y += c.vy * dt;
         c.vx *= damp; c.vy *= (c.y < 122 ? 0.995 : damp);
+        if (c.kind === 'medal' && c.launched && c.y > 92 &&
+            impactTime - c.launched >= 155 && !landedMedals.has(c)) {
+          landedMedals.add(c);
+          boardLandings = Math.min(boardLandings + 1, 4);
+          noteMedalImpact(c, Math.abs(c.vy) + 18, c.vx > 0 ? 1 : -1, impactTime);
+        }
         c.spin += c.vx * dt * 0.05;
         if (c.x < 26 + c.r) { c.x = 26 + c.r; c.vx = Math.abs(c.vx) * 0.4; }
         if (c.x > 334 - c.r) { c.x = 334 - c.r; c.vx = -Math.abs(c.vx) * 0.4; }
@@ -39154,6 +39189,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
             const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
             const imp = (rvx * dx + rvy * dy) / d;
             if (imp < 0) {
+              if (imp < -12) {
+                const side = dx < 0 ? -1 : 1;
+                noteMedalImpact(a, -imp, -side, impactTime);
+                noteMedalImpact(b, -imp, side, impactTime);
+              }
               a.vx += dx / d * imp * 0.45; a.vy += dy / d * imp * 0.45;
               b.vx -= dx / d * imp * 0.45; b.vy -= dy / d * imp * 0.45;
             }
@@ -39165,6 +39205,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (c.y > 292) {
           coins.splice(i, 1);
           const side = c.x < 52 || c.x > 308;
+          if (side && (c.kind === 'medal' || c.kind === 'red10')) boardFalls = Math.min(boardFalls + 1, 5);
           if (side) {
             sideFalls++;
             markFall(c, '×', '#ff927d');
@@ -39218,7 +39259,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
               gainMedals(val);
               fx(`+${val}`, c.kind === 'red10' ? '#fca5a5' : '#fde047');
               const oldChime = core.sfx.cashCount && Math.random() < 0.3;
-              if (core.sfx.arcadeCue || oldChime) cabinetCue('collect', 'cashCount');
+              if (core.sfx.playShioganeRecovery) boardFalls = Math.min(boardFalls + 1, 5);
+              else if (core.sfx.arcadeCue || oldChime) cabinetCue('collect', 'cashCount');
             }
           }
         }
@@ -39850,7 +39892,21 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (!ball) {
           const facet = quiet ? 0 : Math.round(c.spin * 4 / Math.PI) & 7;
           const tilt = Math.round(2 * progress + (1 - progress) * (.5 + 3 * Math.abs(Math.cos(progress * 5))));
-          ctx.drawImage(chipImage(c, facet, tilt, progress > .82), x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
+          const touch = !quiet && progress === 1 && medalRock.get(c);
+          const age = touch ? (now - touch.at) / 245 : 1;
+          if (age >= 0 && age < 1) {
+            // The lower rim remains over the contact point while the far rim rides
+            // up briefly. Overlap order still follows the real projected pile.
+            const rock = Math.sin(Math.PI * age) * (1 - age * .62) * touch.amount;
+            ctx.save();
+            ctx.translate(x, y - radius * .28 * rock);
+            ctx.rotate(touch.side * rock * .22);
+            ctx.scale(1, 1 + rock * .50);
+            ctx.drawImage(chipImage(c, facet, tilt, true),
+              -radius * 1.17, -radius * .90, radius * 2.34, radius * 2.05);
+            ctx.restore();
+          } else ctx.drawImage(chipImage(c, facet, tilt, progress > .82),
+            x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
           continue;
         }
         const [light, shade, glyph] = ball;
@@ -40309,6 +40365,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         stopDrops();
         messages[tab] = msg;
         if (tab === 'air') stopAirAudio();
+        if (tab === 'medal') stopMedalSound();
         tab = b.dataset.tab;
         msg = messages[tab];
         mountControls();
@@ -40430,6 +40487,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const guide = document.querySelector('.soft-guide[data-guide="center"]');
       if (guide) guide.open = false;
       if (tab === 'air') stopAirAudio();
+      if (tab === 'medal') stopMedalSound();
       tab = trialTab;
       setTrialSurface(true, crane);
       bodyEl.scrollTop = 0;
@@ -40773,7 +40831,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     };
     window.addEventListener('keydown', keyHandler);
     window.addEventListener('blur', stopHold);
+    const stopHiddenMedalSound = () => { if (window.document?.hidden && tab === 'medal') stopMedalSound(); };
     window.document?.addEventListener('visibilitychange', stopHiddenAirAudio);
+    window.document?.addEventListener('visibilitychange', stopHiddenMedalSound);
 
     rpg.openSubView('🕹️ ドパミンゲームセンター', (body, refreshMeta) => {
       bodyEl = body; refreshFn = refreshMeta;
@@ -40805,7 +40865,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         }
         const sc = tab === trialTab ? null : setupCanvas(body);
         if (sc) {
-          if (tab === 'medal') drawMedal(sc.ctx);
+          if (tab === 'medal') { drawMedal(sc.ctx); flushMedalSound(now); }
           else if (tab === 'smart') drawSmart(sc.ctx);
           else if (tab === 'rhythm') drawRhythm(sc.ctx, now);
           else if (tab === 'crane') drawCrane(sc.ctx);
@@ -40826,6 +40886,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       window.removeEventListener('keydown', keyHandler);
       window.removeEventListener('blur', stopHold);
       window.document?.removeEventListener('visibilitychange', stopHiddenAirAudio);
+      window.document?.removeEventListener('visibilitychange', stopHiddenMedalSound);
+      if (tab === 'medal') stopMedalSound();
       stopAirAudio();
       stopDrops();
       rhPlaying = false;
