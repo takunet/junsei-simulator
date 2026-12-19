@@ -6129,6 +6129,7 @@
     // a continuum of raster-cache dimensions. Only the digits slide/scale.
     const movie={x:x+9,y:y+54,w:w-18,h:h-214+(tuck?66:0)};
     const subtitleY=movie.y+movie.h+6, reelY=bottom-114;
+    let freightBrakePainted=false;
     const bezel=ctx.createLinearGradient(x,y,x+w,bottom);
     for (const [at,col] of [[0,'#fff4b1'],[.22,'#ad411f'],[.47,'#ff8636'],[.68,'#63301c'],[1,'#d7edff']]) bezel.addColorStop(at,col);
     ctx.save();
@@ -6146,7 +6147,13 @@
       const tail=!frame&&pachiVisualTail, source=frame||tail.frame;
       ctx.translate(movie.x,movie.y);
       if (tail) ctx.globalAlpha=1-shotEase(12,230,tail.age);
-      paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h);
+      // Only the already-visible freight battle, never a normal spin/PUSH/result.
+      const brake=hasPanoramaStart()&&!quiet&&!stopped&&!game.inRush&&battle&&game.reelState==='reach'&&
+        game.currentSpin?.reachType==='battle'&&source.story==='freight'&&!source.verdict&&
+        (source.tier==='red'||source.tier==='gold');
+      if(brake)freightBrakePainted=window.__JUN_SHOW_CAST?.drawFreightBrake?.(ctx,{x:0,y:0,w:movie.w,h:movie.h,
+        elapsed:source.elapsed+(tail?tail.age:0),tier:source.tier})===true;
+      if(!freightBrakePainted)paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h);
     } else {
       // A composed 2D attract frame. Tier does not predict an unresolved hit.
       const idle={actor:'akari',opponent:battle?'kurogane':null,screenRight:battle?'kurogane':null,
@@ -6190,7 +6197,7 @@
     const words=frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:'');
     if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();}
     if (words) {
-      ctx.fillStyle='#ffffff';ctx.font='800 21px sans-serif';
+      ctx.fillStyle=freightBrakePainted&&frame?(frame.tier==='gold'?'#ffe3a2':'#ffb3a4'):'#ffffff';ctx.font='800 21px sans-serif';
       const chars=Array.from(words), cap=w-35;
       const midpoint=Math.ceil(chars.length/2);
       const punctuation=chars.findIndex((ch,i)=>i>=Math.max(3,midpoint-4)&&i<midpoint+4&&/[、。！!？?]/.test(ch));
@@ -6212,7 +6219,7 @@
         ctx.fillStyle='#081623f3';
         drawRoundedRectPath(ctx,x+13,reelY+4,w-26,75,9);ctx.fill();
       }
-      drawPanoramaDigits(panoramaLCD,movie,bonus?reelY-10:reelY,blend,t,quiet||stopped);
+      drawPanoramaDigits(panoramaLCD,movie,bonus?reelY-10:reelY,freightBrakePainted&&!stopped?1:blend,t,quiet||stopped);
       if (bonus) {
         ctx.fillStyle='#fbd685';ctx.font='800 17px sans-serif';
         ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+' / '+game.bonusTargetBalls.toLocaleString()+'発',cx,reelY+68,w-26);
