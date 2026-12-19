@@ -169,8 +169,8 @@
       x: 52 + i * 43, y: 252 + (i % 2) * 18, ico: ['🧸', '🐰', '🐱', '🐼', '🦊', '🐸', '🐧'][i], got: false
     }));
     let ah = null, ahActive = false;
-    const resetAirHockey = () => {
-      ah = { target: { x: 180, y: 258 }, pause: .65, puck: { x: 180, y: 150, vx: rand(-90, 90), vy: 150 }, me: { x: 180, y: 262 }, cpu: { x: 180, y: 38 }, my: 0, cpuScore: 0, over: false };
+    const resetAirHockey = (serveVX) => {
+      ah = { target: { x: 180, y: 258 }, pause: .65, puck: { x: 180, y: 150, vx: serveVX ?? rand(-90, 90), vy: 150 }, me: { x: 180, y: 262 }, cpu: { x: 180, y: 38 }, my: 0, cpuScore: 0, over: false };
     };
     resetAirHockey();
 
@@ -675,8 +675,20 @@
     };
     const stopHiddenAirAudio = () => { if (window.document?.hidden) stopAirAudio(); };
 
+    // The free drill observes real puck returns on the match rink; no second solver.
+    const finishAirDrill = (reason) => {
+      if (!ahActive || !ah.drill) return;
+      const d = ah.drill;
+      ahActive = false;
+      ah.over = true;
+      stopAirAudio();
+      msg = reason + '　返球 ' + d.returns + '/3本。練習は何度でも無料です。';
+      render();
+    };
     const stepAir = (dt) => {
       if (!ah || !ahActive || ah.over || tab !== 'air') return;
+      const drill = ah.drill;
+      if (drill && (drill.left -= dt) <= 0) { finishAirDrill('練習終了'); return; }
       if (ah.pause > 0) {
         ah.pause -= dt;
         return;
@@ -702,9 +714,17 @@
         p.vx = speed * angle;
         p.vy = dir * speed * Math.sqrt(1 - angle * angle);
         p.y = pad.y + dir * Math.sqrt(32 ** 2 - dx ** 2);
+        return true;
       };
-      hit(ah.me, -1);
+      if (hit(ah.me, -1) && drill) drill.returning = true;
       hit(ah.cpu, 1);
+      if (drill && drill.returning && p.vy < 0 && p.y <= H / 2) {
+        drill.returning = false;
+        drill.returns++;
+        if (drill.returns === 3) { finishAirDrill('3本達成！'); return; }
+        msg = '返球 ' + drill.returns + '/3本。青のパドルからの戻りを待とう。';
+        render();
+      }
       if (p.x < 35 || p.x > 325) {
         railImpact = Math.abs(p.vx);
         p.x = clamp(p.x, 35, 325);
@@ -716,6 +736,16 @@
         if (p.x <= 140 || p.x >= 220) {
           playAirImpact(malletImpact >= 20, Math.max(malletImpact, Math.abs(p.vy), railImpact));
           p.vy *= -1;
+          return;
+        }
+        if (drill) {
+          if (!top) { finishAirDrill('自陣ゴール'); return; }
+          // A clean shot past the CPU still counts. Serve again without match RNG.
+          drill.returning = false;
+          ah.pause = .65; p.x = drill.returns % 2 ? 230 : 130; p.y = H / 2;
+          p.vx = drill.returns % 2 ? 28 : -28; p.vy = 150;
+          msg = 'ナイスゴール！　返球 ' + drill.returns + '/3本。次のサーブ。';
+          render();
           return;
         }
         if (top) ah.my++;
@@ -1344,9 +1374,14 @@
       ctx.fillStyle = '#173e58';
       ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('CPU  ' + ah.cpuScore, 72, 36);
-      ctx.fillText('YOU  ' + ah.my, 72, 272);
-      if (ahActive && ah.pause > 0) ctx.fillText(ah.my + ah.cpuScore ? '次のサーブ' : 'READY', 180, 91);
+      if (ah.drill) {
+        ctx.fillText('返球 ' + ah.drill.returns + ' / 3', 78, 36);
+        ctx.fillText(ah.over ? '練習終了' : '残り ' + Math.ceil(ah.drill.left) + ' 秒', 76, 272);
+      } else {
+        ctx.fillText('CPU  ' + ah.cpuScore, 72, 36);
+        ctx.fillText('YOU  ' + ah.my, 72, 272);
+      }
+      if (ahActive && ah.pause > 0) ctx.fillText(ah.drill || ah.my + ah.cpuScore ? '次のサーブ' : 'READY', 180, 91);
       ctx.drawImage(puck, ah.puck.x - 16, ah.puck.y - 16, 32, 32);
     };
 
@@ -1406,6 +1441,7 @@
         const guide = document.querySelector('.soft-guide[data-guide="center"]');
         if (guide) guide.open = false;
         stopDrops();
+        if (tab === 'air' && ahActive && ah.drill) finishAirDrill('練習を終了しました');
         messages[tab] = msg;
         if (tab === 'air') stopAirAudio();
         if (tab === 'medal') stopMedalSound();
@@ -1639,7 +1675,10 @@
             青い穴の倍率は順に0.2、0.7、2、6、18、54、100倍。小数点以下切り捨て、元のBETを含みます。退店時は残りを自動精算します。
           </details>`,
         air: `
-          <button class="mg-btn gold" id="gcAirStart">🏒 対戦スタート (-20メダル / 5点先取)</button>`
+          <div class="mg-row2">
+            <button class="mg-btn dark" id="gcAirDrill">無料で3本ラリー</button>
+            <button class="mg-btn gold" id="gcAirStart">対戦スタート（20枚・5点先取）</button>
+          </div>`
       }[tab];
       const panel = bodyEl.querySelector('#gcControls');
       panel.setAttribute('aria-label', label + 'の操作');
@@ -1804,6 +1843,20 @@
         }
       }
       // air hockey
+      on('#gcAirDrill', () => {
+        if (closed || tab !== 'air') return;
+        if (ahActive) {
+          if (ah.drill) finishAirDrill('練習を終了しました');
+          return;
+        }
+        resetAirHockey(-28);
+        ah.puck.x = 130;
+        ah.drill = { returns: 0, returning: false, left: 24 };
+        ahActive = true;
+        msg = '無料練習・24秒。赤をドラッグし、中央線の向こうに3本返そう。賞品はありません。';
+        render();
+        bodyEl.querySelector('#centerCanvas').scrollIntoView({ block: 'center' });
+      });
       on('#gcAirStart', () => {
         if (ahActive || !spendMedals(20)) return;
         resetAirHockey();
@@ -1854,8 +1907,11 @@
         const start = bodyEl.querySelector('#gcAirStart');
         start.disabled = ahActive;
         start.style.opacity = '1';
-        start.textContent = ahActive ? `あなた ${ah.my} − ${ah.cpuScore} CPU　5点先取` : '対戦スタート（20枚・5点先取）';
-        if (focused === start && ahActive) next = bodyEl.querySelector('#centerCanvas');
+        start.textContent = ahActive && !ah.drill ? `あなた ${ah.my} − ${ah.cpuScore} CPU　5点先取` : '対戦スタート（20枚・5点先取）';
+        const drillButton = bodyEl.querySelector('#gcAirDrill');
+        drillButton.disabled = ahActive && !ah.drill;
+        drillButton.textContent = ah.drill ? (ahActive ? '練習を終了' : 'もう一度練習') : '無料で3本ラリー';
+        if (ahActive && (focused === start || (focused === drillButton && ah.drill))) next = bodyEl.querySelector('#centerCanvas');
       }
       if (next) next.focus();
     }
