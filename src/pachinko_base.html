@@ -2005,29 +2005,52 @@
       this.cabinetSamples.clear();
     }
 
-    playShioganeRecovery(amount) {
-      // Reuse the already decoded CC0 metal impact; never initialize audio from a frame.
+    playShioganeRecovery(amount) { return this.playShioganeMetal('tray',amount); }
+
+    playShioganeBoard(contacts,landings) {
+      return landings>0 ? this.playShioganeMetal('land',landings) :
+        this.playShioganeMetal('tap',Math.min(2,contacts));
+    }
+
+    playShioganeMetal(kind,amount) {
+      // Existing CC0 clink; no audio initialization or media fetch from a frame.
       const buffer = this.samples?.clink2;
-      if (!Number.isSafeInteger(amount) || amount < 1 || document.hidden ||
-          !this.canPlay() || !buffer || this.shioganeRecoveryVoice) return false;
-      const src = this.ctx.createBufferSource(), gain = this.ctx.createGain();
-      src.buffer = buffer;
-      src.playbackRate.value = amount > 2 ? 0.84 : 0.92;
-      gain.gain.value = amount > 2 ? 0.20 : 0.16;
-      let released = false;
-      const clean = () => {
-        if (released) return;
-        released = true;
-        if (this.shioganeRecoveryVoice === voice) this.shioganeRecoveryVoice = null;
-        src.onended = null; src.disconnect(); gain.disconnect();
+      if (!Number.isSafeInteger(amount)||amount<1||document.hidden||
+          !this.canPlay()||!buffer) return false;
+      if (this.shioganeRecoveryVoice) {
+        if(kind!=='tray'||this.shioganeRecoveryVoice.kind==='tray')return false;
+        this.stopShioganeRecovery(); // A visible tray landing takes priority.
+      }
+      const ctx=this.ctx, t=ctx.currentTime, tray=kind==='tray';
+      const n=Math.min(tray?5:kind==='land'?4:2,amount);
+      const starts=[0,.027,.062,.084,.119], offsets=[0,.137,-.062,.192,-.094];
+      const level=tray?.14:kind==='land'?.091:.054, rate=tray?.90:kind==='land'?1.06:1.19;
+      const gain=ctx.createGain(), notes=new Set();
+      let released=false;
+      const clean=()=>{
+        if(released)return;
+        released=true;
+        if(this.shioganeRecoveryVoice===voice)this.shioganeRecoveryVoice=null;
+        for(const {src,env} of notes){src.onended=null;try{src.stop();}catch(_){} src.disconnect();env.disconnect();}
+        notes.clear();gain.disconnect();
       };
-      const voice = {stop: () => { try { src.stop(); } catch (_) {} clean(); }};
-      this.shioganeRecoveryVoice = voice;
-      src.onended = clean;
-      try {
-        src.connect(gain); gain.connect(this.compressor); src.start();
+      const voice={kind,stop:clean};
+      this.shioganeRecoveryVoice=voice;
+      try{
+        gain.gain.value=level*(n===1?1:1.10);
+        gain.connect(this.compressor);
+        for(let i=0;i<n;i++){
+          const src=ctx.createBufferSource(), env=ctx.createGain(), when=t+starts[i];
+          const note={src,env};notes.add(note);
+          src.buffer=buffer;src.playbackRate.value=rate+offsets[i];
+          const length=(tray?.115:kind==='land'?.082:.053)+(i===n-1?.018:0);
+          env.gain.setValueAtTime(1-i*.105,when);
+          env.gain.setTargetAtTime(.001,when+length*.36,length*.13);
+          src.onended=()=>{src.disconnect();env.disconnect();notes.delete(note);if(!notes.size)clean();};
+          src.connect(env);env.connect(gain);src.start(when);src.stop(when+length);
+        }
         return true;
-      } catch (_) { clean(); return false; }
+      }catch(_){clean();return false;}
     }
 
     stopShioganeRecovery() { this.shioganeRecoveryVoice?.stop(); }

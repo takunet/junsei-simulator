@@ -1486,7 +1486,11 @@
           view = craneTrialApi.mount(bodyEl.querySelector('#cranePreviewHost'), { onBack, quiet: reduceEffects });
         } else {
           view = trialApi.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet,
-            recoveryAudio: { play: amount => core.sfx.playShioganeRecovery?.(amount), stop: () => core.sfx.stopShioganeRecovery?.() } });
+            recoveryAudio: {
+              play: amount => core.sfx.playShioganeRecovery?.(amount),
+              board: (contacts,landings) => core.sfx.playShioganeBoard?.(contacts,landings),
+              stop: () => core.sfx.stopShioganeRecovery?.()
+            } });
         }
       } catch (_) {}
       if (epoch !== trialEpoch) { view?.dispose(); return; }
