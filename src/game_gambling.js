@@ -4829,9 +4829,10 @@
         }
 
         function ivory(pose) {
-          const [x, y, k] = point(pose.ball, pose.radius, pose.lift + 16);
-          const r = 16 * k;
-          oval(x + 3, y + r, r, .41 * r, '#0b0004a8');
+          const [x, y, k] = point(pose.ball, pose.radius, pose.lift + 11);
+          const [sx, sy] = point(pose.ball, pose.radius, -3);
+          const r = 13 * k;
+          oval(sx + 2, sy, r * 1.12, .40 * r, '#090409ad');
           const pearl = c.createRadialGradient(x - r * .4, y - r * .45, 1, x, y, r);
           pearl.addColorStop(0, '#fff');
           pearl.addColorStop(.4, '#fffdf1');
@@ -4953,19 +4954,30 @@
           c.restore();
         }
 
-        const paint = (pose, showBall, progress) => {
+        let zoom = 1, offsetX = 0, offsetY = 0;
+        const atTable = () => c.setTransform(zoom, 0, 0, zoom, offsetX, offsetY);
+        const paint = (pose, showBall, progress, settled) => {
+          // The camera approaches the front of the wheel, never the hidden number.
+          // The reduced-motion path always keeps the full seated view.
+          const near = ease(.68, .96, progress ?? 0);
+          zoom = 1 + .38 * near;
+          offsetX = -960 * (zoom - 1);
+          offsetY = -435 * (zoom - 1);
+          atTable();
           c.drawImage(back, 0, 0);
           if (dealer.naturalWidth === 648 && dealer.naturalHeight === 612) {
             pendingFrame = null;
             paintDealer(pose, progress);
-          } else if (dealer.onload) pendingFrame = [pose, showBall, progress];
+          } else if (dealer.onload) pendingFrame = [pose, showBall, progress, settled];
           c.textAlign = 'center';
           c.textBaseline = 'middle';
           c.font = 'bold 31px Arial, sans-serif';
           pockets.forEach((number, i) => {
             const a = i * step + pose.rotor;
             sector(a, 296, 347, 4, !i ? '#007057' : i % 2 ? '#ac1623' : '#101016');
-            sector(a, 246, 296, 4, !i ? '#084034' : i % 2 ? '#520c17' : '#09080c');
+            const lit = settled === number;
+            sector(a, 246, 296, -5, !i ? '#084034' : i % 2 ? '#520c17' : '#09080c');
+            if (lit) sector(a, 252, 292, -4, !i ? '#197d60' : i % 2 ? '#a92a34' : '#42414c');
             const [x, y, k] = point(a, 322, 4);
             const tx = Math.cos(a) - 322 / depth, ty = tilt * Math.sin(a);
             c.save();
@@ -4976,10 +4988,24 @@
             c.fillText(number, 0, 0);
             c.restore();
           });
+          // Shade the facing side of each separator, then catch a brass edge.
+          for (const [height, width, color] of [[-1, 6, '#38231c'], [5, 3, '#d5b780']]) {
+            c.beginPath();
+            for (let i = 0; i < pockets.length; i++) {
+              const a = (i - .5) * step + pose.rotor;
+              const [x, y] = point(a, 248, height);
+              const [u, v] = point(a, 296, height + 1);
+              c.moveTo(x, y); c.lineTo(u, v);
+            }
+            c.lineWidth = width;
+            c.strokeStyle = color;
+            c.stroke();
+          }
           const far = Math.cos(pose.ball) < 0;
           if (showBall && far) ivory(pose);
           hub(pose.rotor);
           if (showBall && !far) ivory(pose);
+          c.resetTransform();
         };
         let resultDetail = null;
         paint.chipHandling = win => {
@@ -4987,18 +5013,19 @@
           // The wheel, ball and dealer portrait need no second full redraw.
           if (!dealer.naturalWidth) return null;
           const x = 817, y = 136, w = 143, h = 264;
-          if (!resultDetail) {
-            resultDetail = document.createElement('canvas');
-            resultDetail.width = w;
-            resultDetail.height = h;
-          }
+          const left = Math.floor(x * zoom + offsetX), top = Math.floor(y * zoom + offsetY);
+          const width = canvas.width - left, height = Math.ceil((y + h) * zoom + offsetY) - top;
+          if (!resultDetail) resultDetail = document.createElement('canvas');
+          resultDetail.width = width;
+          resultDetail.height = height;
           const detail = resultDetail.getContext('2d');
           if (!detail) return null;
-          detail.drawImage(canvas, x, y, w, h, 0, 0, w, h);
+          detail.drawImage(canvas, left, top, width, height, 0, 0, width, height);
           return u => {
-            c.drawImage(resultDetail, x, y);
+            c.drawImage(resultDetail, left, top);
             if (u < 1) {
               c.save();
+              atTable();
               c.beginPath(); c.rect(x, y, w, h); c.clip();
               settleChips(u, win);
               c.restore();
@@ -5039,7 +5066,12 @@
         log.textContent = wheelLog;
         const canvas = table.querySelector('canvas');
         const draw = makeWheelScene(canvas);
-        draw(wheelPose(0, wheelIndex ?? 0, 1), wheelIndex !== null);
+        const tableLabel = '黒薔薇 シングルゼロ・ルーレット';
+        const announcePocket = i => {
+          canvas.setAttribute('aria-label', i === null ? tableLabel : `${tableLabel}。着地：${wheelColor(i)} ${pockets[i]} 番`);
+        };
+        draw(wheelPose(0, wheelIndex ?? 0, 1), wheelIndex !== null, undefined, pockets[wheelIndex]);
+        announcePocket(wheelIndex);
         const select = table.querySelector('select');
         select.onchange = () => { wheelBet = select.value; };
         const spin = table.querySelector('#wheelSpin');
@@ -5070,12 +5102,14 @@
           const controls = body.querySelectorAll('.casino-game-tab,.casBetBtn,#wheelBet,#wheelSpin');
           controls.forEach(el => { el.disabled = true; });
           log.textContent = '回転中…';
+          announcePocket(null);
           table.scrollIntoView({ block: 'center' });
           const stillHere = () => spin.isConnected && table.closest('#rpgSubView.open');
           const finish = () => {
             if (!stillHere()) return;
             const finalPose = wheelPose(from, wheelIndex, 1);
-            draw(finalPose, true);
+            draw(finalPose, true, reduced ? undefined : 1, number);
+            announcePocket(wheelIndex);
             refreshMeta();
             controls.forEach(el => { el.disabled = false; });
             log.textContent = wheelLog;
