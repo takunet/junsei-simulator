@@ -561,6 +561,24 @@
   .sand-bar .sand-btn.loan-btn.need-balls { animation: none; box-shadow: inset 0 0 0 1px #fff4a2; }
   .control-deck #shootBtn { touch-action: none; }
   .control-deck #shootBtn .sub { font-size: 9px; opacity: 1; }
+  @media (max-width: 480px) {
+    .stage-wrap[data-start-deck] + .control-deck { background:#111a25; border-top:1px solid #495d69; }
+    .stage-wrap[data-start-deck] + .control-deck .zone-chip {
+      background:#1b2935; color:#c6d4df; border-color:#526572;
+      font-variant-numeric:tabular-nums;
+    }
+    .stage-wrap[data-start-deck] + .control-deck .zone-chip[aria-pressed="true"] {
+      background:#254a56; color:#f5ffff; border-color:#85c7ce;
+    }
+    .stage-wrap[data-start-deck] + .control-deck #shootBtn {
+      background:linear-gradient(#eef3f2,#bacad0 57%,#8fadb5);
+      border-color:#dcecf0; color:#101c25; box-shadow:inset 0 -3px #35525e,0 3px #080d16;
+      letter-spacing:.03em; font-weight:850;
+    }
+    .stage-wrap[data-start-deck] + .control-deck #shootBtn.firing {
+      background:linear-gradient(#d4e8e8,#94b9bf); box-shadow:inset 0 2px #375b66,0 1px #080d16;
+    }
+  }
   @media (max-height: 640px) {
     .control-deck { padding: 2px 6px 4px; gap: 2px; }
     .sand-bar { padding-block: 2px; }
@@ -8189,11 +8207,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const HESO = { x: 200, y: 564, w: 35, h: 18 };
   const DENCHU = { x: 390, y: 464, w: 42, h: 18 };
   const ATTACKER = { x: 378, y: 576, w: 76, h: 22 };
+  let panoramaStartAt=-Infinity, panoramaStartText='', panoramaStartSync=false;
 
   function cabinetStyle() {
     const name = window.__JUN_PACHI_MACHINE?.name || '';
     return name.endsWith('BLACK') ? 1 : name.endsWith('超韋駄天') ? 2 : 0;
   }
+  function hasPanoramaStart() { return window.__JUN_PACHI_MACHINE?.no===103 && cabinetStyle()===2; }
 
   // Five event cues per cabinet, routed through the normal volume and mute controls.
   function cabinetCue(event) {
@@ -8730,6 +8750,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   }
 
   function resetRuntimeMachine() {
+    panoramaStartAt=-Infinity;panoramaStartSync=false;
     buildPegs();
     game.displayBalls = saveData.balls;
     game.inRush = false; game.inLT = false;
@@ -8742,6 +8763,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   function ejectPachinkoCabinet() {
     cabinetEjected = true;
+    panoramaStartAt=-Infinity;panoramaStartSync=false;
     sfx.seated = false;
     stopShooting();
     stopAllAuto();
@@ -9942,13 +9964,24 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     game.shootCooldown = 1 / ((game.inRush || game.reelState === 'bonus_rounds' ? 3.8 : 2.6) * game.speedMult);
   }
 
+  // The physical capture is the one source for sound and presentation. The
+  // LCD reaction does not pick a symbol or start a second lottery.
   function onEnterHeso() {
-    if (!sfx.playSample('S76', .25)) sfx.chucker();
+    const panoramaStart=hasPanoramaStart() &&
+      !game.inRush && game.reelState!=='bonus_rounds';
+    const wasIdle=game.reelState==='idle' && game.horyu.length===0;
+    const stockBefore=game.horyu.length;
+    if ((!panoramaStart || !sfx.playSample('clink2',.27,1.16)) && !sfx.playSample('S76', .25)) sfx.chucker();
     vibrate(12);
     // Modern P-Machine: 1玉賞球!!
     awardBalls(1, HESO.x, HESO.y - 16, true);
-    spawnShockwave(HESO.x, HESO.y, '#ffd24c', 36, 2.5);
+    if (!panoramaStart) spawnShockwave(HESO.x, HESO.y, '#ffd24c', 36, 2.5);
     queueHoryu(game.inRush);
+    if (panoramaStart) {
+      panoramaStartAt=game.time;
+      panoramaStartSync=wasIdle && game.horyu.length>stockBefore;
+      panoramaStartText=game.horyu.length===stockBefore?'始動口　入賞':wasIdle?'始動　｜　変動開始':'始動　｜　保留追加';
+    }
   }
 
   function onEnterDenchu() {
@@ -9980,7 +10013,9 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       return;
     }
 
-    cabinetCue(0);
+    // The same physical entry already supplied the cue for an immediate spin.
+    if (!panoramaStartSync || game.time!==panoramaStartAt) cabinetCue(0);
+    panoramaStartSync=false;
     if (!spin.isRush) {
       saveData.totalNormalSpins += 1;
       saveData.currentSpinCount += 1;
@@ -11273,7 +11308,24 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     ctx.restore();
   }
 
-  function paintPanoramaEntries() {
+  function drawPanoramaInstrumentLight(x,y,w,h,intensity,travel) {
+    // A reflection in the material, with one small highlight, not a full-screen flash.
+    const wash=ctx.createLinearGradient(0,y,0,y+h);
+    wash.addColorStop(0,'#bde6ee00');
+    wash.addColorStop(.45,`rgba(160,213,223,${.38*intensity})`);
+    wash.addColorStop(1,'#b5e1e900');
+    ctx.fillStyle=wash;ctx.fillRect(x,y,w,h);
+    ctx.beginPath();ctx.moveTo(x+2,y+h*.48);ctx.lineTo(x+w-2,y+h*.48);
+    ctx.strokeStyle=`rgba(220,250,248,${.69*intensity})`;ctx.lineWidth=1.6;ctx.stroke();
+    if (travel>=0) {
+      const px=x+w*travel;
+      const tint=ctx.createLinearGradient(px-14,0,px+14,0);
+      tint.addColorStop(0,'#e8ffff00');tint.addColorStop(.5,`rgba(232,255,255,${.82*intensity})`);tint.addColorStop(1,'#e8ffff00');
+      ctx.fillStyle=tint;ctx.fillRect(Math.max(x,px-14),y+h*.42,Math.min(x+w,px+14)-Math.max(x,px-14),h*.15);
+    }
+  }
+
+  function paintPanoramaEntries(t,quiet) {
     const green='#83ffbe', gold='#ffd16d', blue='#90d9ff', amber='#ffad69';
     const d=game.denchuOpen>.35,a=game.attackerOpen>.35;
     const x=laneX(DENCHU.x),y=laneY(DENCHU.y-10);
@@ -11290,6 +11342,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       paintPanoramaMouth(t,17,13,'＋3',green,f>.42,'left');
     }
     paintPanoramaMouth(HESO,HESO.w*.52,HESO.h*.7,'始動',gold,true,'under');
+    const age=t-panoramaStartAt;
+    if (age>=0 && age<(quiet?.48:.39)) {
+      const x=laneX(HESO.x-HESO.w*.52), right=laneX(HESO.x+HESO.w*.52), cy=laneY(HESO.y);
+      drawPanoramaInstrumentLight(x+1,cy-7,right-x-2,14,quiet?.44:Math.pow(1-age/.39,.62),quiet?-1:.18+.64*age/.39);
+    }
     paintPanoramaMouth(DENCHU,DENCHU.w*.75,DENCHU.h*.9,'電チュー',blue,d,'right');
     paintPanoramaMouth(ATTACKER,ATTACKER.w*.56,ATTACKER.h*.85,'大入賞',amber,a,'right');
   }
@@ -11318,7 +11375,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     paintPanoramaLaneGlass();
     paintPanoramaNails(mild || pachiShowInQuiet());
     if (!game.pushActive && judgePanel.hidden) ctx.drawImage(getCabinetPushMount(),218,683,66,30);
-    paintPanoramaEntries();
+    paintPanoramaEntries(t,mild || pachiShowInQuiet());
     const crestY=game.vwingDropY;
     ctx.save(); ctx.translate(0,projectLane(crestY,laneSourceY,laneTargetY)-crestY);
     renderVWingGimmick(t,style,mild);
@@ -11366,12 +11423,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const offset=moving&&!quiet?game.reelOffsets[i]%1:0;
     const age=t-panoramaPrintAt[i];
     const confirm=quiet||moving||age<0?0:Math.max(0,1-age/.28);
+    const wakeAge=t-panoramaStartAt-i*.025;
+    const wake=!quiet && moving && blend<.4 && wakeAge>=0 && wakeAge<.28 ?
+      1-Math.min(1,wakeAge/.28) : 0;
     ctx.save();ctx.translate(cx,37);
     ctx.beginPath();ctx.rect(-w*.49,-36,w*.98,72);ctx.clip();
     ctx.font='1000 '+(53+blend*4)+'px sans-serif'; ctx.textAlign='center';ctx.textBaseline='middle';
     for(let j=0;j<=(offset?1:0);j++){
       const n=(game.reels[i]+j-1)%9+1;
-      const y=(offset-j)*59;
+      const y=(offset-j)*59 + 4*Math.sin((1-wake)*Math.PI*2)*wake;
       const squash=1-Math.min(.36,Math.abs(offset-j)*.36);
       ctx.save();ctx.translate(0,y);ctx.scale(1,squash);
       const paint=ctx.createLinearGradient(0,-26,0,23);
@@ -11423,6 +11483,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       ctx.fillStyle='#f1f9ff';ctx.strokeStyle='#0e172d';ctx.lineWidth=3;
       ctx.font='900 31px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
       ctx.strokeText('抽 選',0,-2,span-14);ctx.fillText('抽 選',0,-2,span-14);
+    }
+    const entryAge=t-panoramaStartAt;
+    if (blend<.4 && entryAge>=0 && entryAge<.48) {
+      const strong=quiet?.48:Math.pow(1-entryAge/.48,.55);
+      drawPanoramaInstrumentLight(-span*.48,56,span*.96,11,strong,quiet?-1:Math.min(1,entryAge/.44));
     }
     for(let i=0;i<3;i++)paintPanoramaGlyph(i,(i-1)*(one+9),one,t,quiet,blend);
     ctx.restore();
@@ -11485,7 +11550,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
         tier:battle?'red':'normal',beat:'intro',elapsed:quiet?0:t*380,beatElapsed:quiet?0:t*380%600,
         progress:quiet?0:.54,story:battle?'rival':'freight',motion:quiet?'still':'drift',quiet};
       ctx.translate(movie.x,movie.y);
-      const ordinary=!quiet&&!tuck&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&game.reelState==='idle';
+      const idleScene=game.reelState==='idle' || (hasPanoramaStart() && game.reelState==='spinning');
+      const ordinary=!quiet&&!tuck&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&idleScene;
       const idlePainted=ordinary&&window.__JUN_PACHI_IDLE_2D?.draw(ctx,{w:movie.w,h:movie.h,t})===true;
       if(!idlePainted)paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
     }
@@ -11522,7 +11588,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],cx,subtitleY+(lines.length===1?21:11+i*22),cap);
     } else {
       ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
-      ctx.fillText(game.inRush?'右打ちで消化':'雷光｜遊技中',cx,subtitleY+20,w-35);
+      const entryStatus=t-panoramaStartAt;
+      const entryNotice=wharf && entryStatus>=0 && entryStatus<.74;
+      if (entryNotice) {
+        ctx.fillStyle='#ddf5f6';
+        ctx.font='800 20px sans-serif';
+      }
+      ctx.fillText(entryNotice?panoramaStartText:game.inRush?'右打ちで消化':'雷光｜遊技中',cx,subtitleY+20,w-35);
     }
 
     if (bonus) {
@@ -11576,6 +11648,8 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
     const t = game.time, style = cabinetStyle();
     if (wrap.hasAttribute('data-modern-cabinet') !== (style === 2)) wrap.toggleAttribute('data-modern-cabinet', style === 2);
+    const startDeck=style===2 && hasPanoramaStart();
+    if (wrap.hasAttribute('data-start-deck')!==startDeck) wrap.toggleAttribute('data-start-deck',startDeck);
     const stage = STAGES[game.stageIdx];
     if (style === 2) paintPanorama(t,style,mild,stage);
     else drawBoardContent(t,style,mild,stage,false);
