@@ -3879,6 +3879,14 @@
     let pHand = [], dHand = [];
     // Blackjack presentation has no timers that gate input or draw from the game RNG.
     let bjPresentation = null;
+    let bjReadTimer = 0, bjRestoreMeta = null, bjScoredHand = null;
+    const bjMotion = () => !matchMedia('(prefers-reduced-motion: reduce)').matches && core.getSave().settings.flashLevel !== 'mild';
+    const bjShowOrder = cue => !!cue && cue.kind !== 'deal' && dHand.length >= 2 && bjTotal(pHand) <= 21;
+    const stopBjReadout = () => {
+      clearTimeout(bjReadTimer);
+      bjReadTimer = 0;
+      if (bjRestoreMeta) { bjRestoreMeta(); bjRestoreMeta = null; }
+    };
     let chipVoice = null;
     const bjSamples = Object.create(null);
     const stopBjVoice = () => {
@@ -3920,11 +3928,39 @@
       source.onended = () => { source.disconnect(); if (chipVoice === source) chipVoice = null; };
       source.start();
     }
-    function playBjPresentation(table, cue) {
+    // Keep the existing noise draws at settlement. Only start its sound after the last visible card.
+    function bjResultSound(key) {
+      const fx = core.sfx;
+      if (!bjShowOrder(bjPresentation) || !bjMotion() || !fx.canPlay(true)) return fx[key]();
+      const voice = Object.create(fx), steps = [];
+      voice.tone = (...args) => { if (fx.canPlay(args[7])) steps.push(() => fx.tone(...args)); };
+      voice.noise = (...args) => {
+        if (!fx.canPlay(args[6])) return;
+        const buffer = fx.noiseBuffer(args[0]);
+        args[7] = buffer;
+        steps.push(() => fx.noise(...args));
+      };
+      voice.playBuffer = (buffer, ...args) => {
+        if (!buffer || !fx.canPlay(true)) return false;
+        steps.push(() => fx.playBuffer(buffer,...args));
+        return true;
+      };
+      if (key === 'jackpotFanfare') voice.jackpotFanfare(false, {voice, enqueue: play => steps.push(play)});
+      else voice[key]();
+      bjPresentation.sound = () => { if (!document.hidden) steps.forEach(play => play()); };
+    }
+    function payBjChip(chip, won) {
+      const moving = chip?.animate?.([
+        {transform:'translate(0,0)',opacity:1},
+        {transform:won > 0 ? 'translate(-45px,9px) scale(1.12)' : 'translate(0,-49px) scale(.73)',opacity:0}
+      ],{duration:320,easing:'cubic-bezier(.32,.2,.25,1)',fill:'forwards'});
+      moving?.addEventListener('finish',()=>chip.remove(),{once:true});
+    }
+    function playBjPresentation(table, cue, reading = false) {
       if (!cue) return;
-      const motion = !matchMedia('(prefers-reduced-motion: reduce)').matches && core.getSave().settings.flashLevel !== 'mild';
-      if (cue.settled) playBjAccent('chip');
-      else if (cue.kind === 'deal' || cue.kind === 'hit') playBjAccent('paper');
+      const motion = bjMotion();
+      if (cue.settled && !reading) playBjAccent('chip');
+      else if (!cue.settled && (cue.kind === 'deal' || cue.kind === 'hit')) playBjAccent('paper');
       if (cue.keys) table.querySelector(cue.settled ? '#bjDealBtn' : '#bjHitBtn')?.focus({preventScroll:true});
       const chip = table.querySelector('.bj-chip');
       if (!motion || !table.animate) {
@@ -3953,13 +3989,9 @@
           hole?.animate([{transform:'scaleX(.1)',opacity:.45},{transform:'scaleX(1)',opacity:1}],{duration:150,easing:'ease-out'});
         }
       }
-      if (cue.settled) {
+      if (cue.settled && !reading) {
         for(let i = Math.max(2,cue.dealerStart); i < dHand.length; i++) slide('dealer',i,(i-1)*51);
-        const moving = chip?.animate([
-          {transform:'translate(0,0)',opacity:1},
-          {transform:cue.won > 0 ? 'translate(-45px,9px) scale(1.12)' : 'translate(0,-49px) scale(.73)',opacity:0}
-        ],{duration:320,easing:'cubic-bezier(.32,.2,.25,1)',fill:'forwards'});
-        moving?.addEventListener('finish',()=>chip.remove(),{once:true});
+        payBjChip(chip, cue.won);
       }
     }
 
@@ -3989,6 +4021,9 @@
 #rpgSubView .bj-felt .playing-card{position:relative;display:grid;place-items:center;flex:none;width:36px;height:51px;border-radius:4px;color:#292627;border:1px solid #c8b99f;background:linear-gradient(145deg,#faf3e1,#e7dbc2);box-shadow:0 1px #b9a786,0 2px #927e60,0 4px 7px #0b1b15d9;font-family:Georgia,serif}
 #rpgSubView .bj-felt .playing-card.red{color:#902e41}
 #rpgSubView .bj-felt .playing-card.back{color:#f0d5a2;background:radial-gradient(ellipse,#773d41,#4a242d);border:1px solid #dbc59e;box-shadow:0 1px #b9a786,0 2px #927e60,0 4px 7px #0b1b15d9}
+#rpgSubView .bj-felt .card-hand.bj-read-hand{padding-bottom:11px;row-gap:15px}
+#rpgSubView .bj-read-hand .playing-card{overflow:visible}
+#rpgSubView .bj-running{position:absolute;left:-2px;right:-2px;bottom:-13px;text-align:center;white-space:nowrap;color:#f6e4b9;font:700 10px/12px system-ui,sans-serif;font-variant-numeric:tabular-nums;text-shadow:0 1px #102218}
 #rpgSubView .bj-card-rank{position:absolute;left:3px;top:2px;font:700 10px/.86 Georgia,serif}
 #rpgSubView .bj-card-rank.end{left:auto;top:auto;right:3px;bottom:2px;transform:rotate(180deg)}
 #rpgSubView .bj-card-pip{font:700 21px/1 Georgia,serif}
@@ -5147,7 +5182,9 @@
       }
 
       const render = () => {
+        stopBjReadout();
         stopPkLoop();
+        const reading = tab === 'bj' && bjPresentation?.settled && bjShowOrder(bjPresentation) && bjMotion();
         const lockTabs = bjState === 'playing' || pkPhase === 'dealing' || pkPhase === 'choose' || pkPhase === 'drawing';
         body.innerHTML = `
           ${tab === 'bj' ? bjStyles : ''}
@@ -5207,7 +5244,7 @@
               </div>
             </div>
             <div class="casino-table" id="casinoTable"></div>
-            <div class="race-log casino-log" id="casinoLog" role="status" aria-live="polite" aria-atomic="true">${statusMsg}</div>
+            <div class="race-log casino-log" id="casinoLog" role="status" aria-live="polite" aria-atomic="true">${reading ? 'ディーラーの開札' : statusMsg}</div>
           `}
           </div>
         `;
@@ -5272,15 +5309,21 @@
         const tbl = body.querySelector('#casinoTable');
         if (tab === 'wheel') return mountWheel(tbl);
         if (tab === 'bj') {
-          const dScore = bjState === 'playing' && dHand.length ? `${dHand[0].bjVal} + ?` : bjTotal(dHand);
+          const dScore = bjState === 'playing' && dHand.length ? `${dHand[0].bjVal} + ?` : bjTotal(reading ? dHand.slice(0,2) : dHand);
           const cue = bjPresentation;
           bjPresentation = null;
-          const cardRow = (hand, side) => hand.map((c, i) => {
+          if (cue?.settled) bjScoredHand = bjShowOrder(cue) ? dHand : null;
+          const scored = bjState === 'idle' && bjScoredHand === dHand;
+          const cardRow = (hand, side, start = 0) => hand.slice(start).map((c, n) => {
+            const i = start + n;
+            const sum = scored && side === 'dealer' && i > 0 ? bjTotal(hand.slice(0,i+1)) : 0;
+            const note = sum ? (i === 1 ? '開札 ' : '計 ') + sum : '';
+
             const hidden = side === 'dealer' && bjState === 'playing' && i === 1;
             const suitClass = c.isRed ? ' red' : '';
             const face = hidden ? '<svg class="bj-card-crest" viewBox="0 0 26 40" aria-hidden="true"><rect x="1" y="1" width="24" height="38" rx="2" fill="none" stroke="currentColor" stroke-width=".6"/><path d="M3 4l20 32M23 4L3 36M13 4L4 20l9 16 9-16zM3 13l20 14m0-14L3 27" fill="none" stroke="currentColor" stroke-width=".4" opacity=".57"/><circle cx="13" cy="20" r="6" fill="#55292f" stroke="currentColor" stroke-width=".7"/><path d="M13 24c-5-4-3-7 0-5 3-2 5 1 0 5Z" fill="currentColor"/></svg>'
               : `<span class="bj-card-rank" aria-hidden="true">${c.rank}<br>${c.suit}</span><span class="bj-card-pip" aria-hidden="true">${c.suit}</span><span class="bj-card-rank end" aria-hidden="true">${c.rank}<br>${c.suit}</span>`;
-            return `<div class="playing-card${hidden ? ' back' : suitClass}" role="img" aria-label="${hidden ? '伏せられたカード' : SUIT_NAMES[c.suit] + 'の' + c.rank}" data-bj-card="${side}-${i}">${face}</div>`;
+            return `<div class="playing-card${hidden ? ' back' : suitClass}" role="img" aria-label="${hidden ? '伏せられたカード' : SUIT_NAMES[c.suit] + 'の' + c.rank}" data-bj-card="${side}-${i}"${note ? ` aria-description="${note}点"` : ''}>${face}${note ? `<span class="bj-running" aria-hidden="true">${note}</span>` : ''}</div>`;
           }).join('');
           const key = (id, type, label, sub, disabled = false) => `<button class="bj-key mg-btn ${type}" id="${id}" ${disabled ? 'disabled' : ''}>${label}<span class="bj-key-sub" aria-hidden="true">${sub}</span></button>`;
           tbl.classList.add('bj-felt');
@@ -5290,20 +5333,52 @@
               <div class="bj-shoe" aria-hidden="true"></div>
               <section class="casino-hand-section bj-row">
                 <div class="bj-label">ディーラー<strong>${dHand.length ? dScore : '−'}</strong></div>
-                <div class="card-hand" role="group" aria-label="ディーラーの手札">${cardRow(dHand,'dealer')}</div>
+                <div class="card-hand${scored ? ' bj-read-hand' : ''}" role="group" aria-label="ディーラーの手札">${cardRow(reading ? dHand.slice(0,2) : dHand,'dealer')}</div>
               </section>
               <section class="casino-hand-section bj-row">
                 <div class="bj-label">あなた<strong>${pHand.length ? bjTotal(pHand) : '−'}</strong></div>
                 <div class="card-hand" role="group" aria-label="プレイヤーの手札">${cardRow(pHand,'player')}</div>
               </section>
-              ${bjState === 'playing' || cue?.settled ? `<span class="bj-chip ${cue?.won > 0 ? 'is-paying' : ''}" aria-hidden="true"></span>` : ''}
+              ${bjState === 'playing' || cue?.settled ? `<span class="bj-chip ${!reading && cue?.won > 0 ? 'is-paying' : ''}" aria-hidden="true"></span>` : ''}
             </div>
             <div class="bj-controls${bjState === 'idle' ? ' single' : ''}">${bjState === 'idle'
               ? key('bjDealBtn','primary',`ディール開始 ¥${betYen.toLocaleString()}`,'DEAL')
               : key('bjHitBtn','primary','ヒット','HIT') + key('bjStandBtn','','スタンド','STAND') +
                 key('bjDoubleBtn','secondary','ダブル','DOUBLE',pHand.length > 2 || core.getSave().walletYen < betYen)}</div>
           `;
-          playBjPresentation(tbl, cue);
+          playBjPresentation(tbl, cue, reading);
+          if (reading) {
+            // The hand is already settled. Only its presentation advances here.
+            const hand = dHand, log = body.querySelector('#casinoLog');
+            const score = tbl.querySelector('.bj-label strong');
+            const row = tbl.querySelector('.bj-read-hand');
+            const meta = document.getElementById('subViewMeta');
+            if (meta) {
+              const settledMeta = meta.textContent;
+              meta.textContent = '開札中';
+              bjRestoreMeta = () => { if (meta.textContent === '開札中') meta.textContent = settledMeta; };
+            }
+            let count = 2;
+            const advance = () => {
+              if (!tbl.isConnected || !tbl.closest('#rpgSubView.open')) { stopBjReadout(); return; }
+              if (count < hand.length) {
+                const visible = hand.slice(0,++count);
+                row.insertAdjacentHTML('beforeend',cardRow(visible,'dealer',count-1));
+                score.textContent = bjTotal(visible);
+                row.lastElementChild.animate?.([{opacity:.35,transform:'translate(9px,-7px) rotate(5deg)'},{opacity:1,transform:'none'}],{duration:155,easing:'ease-out'});
+                bjReadTimer = setTimeout(advance, 340);
+              } else {
+                stopBjReadout();
+                log.textContent = statusMsg;
+                cue.sound?.();
+                playBjAccent('chip');
+                const chip = tbl.querySelector('.bj-chip');
+                if (cue.won > 0) chip?.classList.add('is-paying');
+                payBjChip(chip, cue.won);
+              }
+            };
+            bjReadTimer = setTimeout(advance, 340);
+          }
           if (bjState === 'idle') {
             tbl.querySelector('#bjDealBtn').addEventListener('click', event => {
               const cur = core.getSave();
@@ -5392,11 +5467,11 @@
         const dt = bjTotal(dHand);
         const cur = core.getSave();
         let won = 0;
-        if (pt > 21) { statusMsg = `💀 バースト (${pt})!! ¥${betYen.toLocaleString()}没収…`; core.sfx.puchun(); core.shiftPsyche(-9, 7); }
-        else if (natural && dt !== 21) { won = Math.round(betYen * 2.5); statusMsg = `👑 BLACKJACK!! +¥${won.toLocaleString()}!!`; core.sfx.jackpotFanfare(); core.shiftPsyche(12, 10); }
-        else if (dt > 21 || pt > dt) { won = betYen * 2; statusMsg = `🎉 勝利!! (${pt} vs ${dt}) +¥${won.toLocaleString()}!!`; core.sfx.jackpotFanfare(); core.shiftPsyche(8, 8); }
+        if (pt > 21) { statusMsg = `💀 バースト (${pt})!! ¥${betYen.toLocaleString()}没収…`; bjResultSound('puchun'); core.shiftPsyche(-9, 7); }
+        else if (natural && dt !== 21) { won = Math.round(betYen * 2.5); statusMsg = `👑 BLACKJACK!! +¥${won.toLocaleString()}!!`; bjResultSound('jackpotFanfare'); core.shiftPsyche(12, 10); }
+        else if (dt > 21 || pt > dt) { won = betYen * 2; statusMsg = `🎉 勝利!! (${pt} vs ${dt}) +¥${won.toLocaleString()}!!`; bjResultSound('jackpotFanfare'); core.shiftPsyche(8, 8); }
         else if (pt === dt) { won = betYen; statusMsg = `🤝 プッシュ (${pt}) 賭け金返還`; }
-        else { statusMsg = `💀 敗北 (${pt} vs ${dt})… ¥${betYen.toLocaleString()}没収…`; core.sfx.puchun(); core.shiftPsyche(-9, 7); }
+        else { statusMsg = `💀 敗北 (${pt} vs ${dt})… ¥${betYen.toLocaleString()}没収…`; bjResultSound('puchun'); core.shiftPsyche(-9, 7); }
         if (won > 0) { cur.walletYen += won; r.casinoProfit += won; }
         bjPresentation.settled = true; bjPresentation.won = won;
         core.persist(true); refreshMeta(); render(); rpg.checkSpecialEndings();
@@ -5404,6 +5479,7 @@
 
       render();
     }, () => {
+      stopBjReadout();
       stopBjVoice();
       stopPkLoop();
       clearPkTimers();
