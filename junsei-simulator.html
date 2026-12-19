@@ -6544,6 +6544,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     </div>
 
     <canvas id="gameCanvas" aria-label="パチンコ盤面。下の打ち出しボタンでも操作できます。"></canvas>
+    <span id="raikoBoardDescription" hidden>中央下が始動口、右側の羽根の口が上から電チューと大入賞口です。通常は左打ちです。右打ちの案内が出た場合は右打ちに切り替えます。</span>
 
     <!-- PSYCHE / DAY / RENT MINI-HUD -->
     <div class="psyche-strip">
@@ -8207,7 +8208,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   const HESO = { x: 200, y: 564, w: 35, h: 18 };
   const DENCHU = { x: 390, y: 464, w: 42, h: 18 };
   const ATTACKER = { x: 378, y: 576, w: 76, h: 22 };
-  let panoramaStartAt=-Infinity, panoramaStartText='', panoramaStartSync=false;
+  let panoramaStartAt=-Infinity, panoramaStartSync=false;
 
   function cabinetStyle() {
     const name = window.__JUN_PACHI_MACHINE?.name || '';
@@ -9511,7 +9512,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       unlockEnding(
         'end_complete',
         '👑 コンプリート機能発動 (95,000発)!!',
-        '本日の差玉が+95,000発（約38万円相当）に到達し、法律上限により強制打止めとなった!!<br>ホールの店員も客も全員が振り返る伝説の1日——。',
+        '本日の差玉が+95,000発に到達し、法律上限により強制打止めとなった!!<br>ホールの店員も客も全員が振り返る伝説の1日——。',
         '',
         true
       );
@@ -9980,7 +9981,6 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     if (panoramaStart) {
       panoramaStartAt=game.time;
       panoramaStartSync=wasIdle && game.horyu.length>stockBefore;
-      panoramaStartText=game.horyu.length===stockBefore?'始動口　入賞':wasIdle?'始動　｜　変動開始':'始動　｜　保留追加';
     }
   }
 
@@ -10361,7 +10361,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     game.zone = 'normal'; game.vwingTargetOpen = 0;
     sfx.setBgm('ending');
     slamShutters(420);
-    triggerCutin(`${wasLT ? '極源炎舞LT' : '超源RUSH'}終了 — ${streak}連`, `獲得 ${total.toLocaleString()}発 (約¥${Math.round(total * (saveData.settings.exchangeRate || 4)).toLocaleString()})`, 'cutin-steel', 1800);
+    triggerCutin(`${wasLT ? '極源炎舞LT' : '超源RUSH'}終了 — ${streak}連`, `獲得 ${total.toLocaleString()}発`, 'cutin-steel', 1800);
     gsSay('kanna', 'win', '', 2.0);
     if (saveData.settings.autoRightRush) setShootPower(0.50);
     recordSlumpPoint(); persistSave(true);
@@ -11321,28 +11321,44 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 
   // The throat uses the projection of the actual capture window below.
   // The adjacent plaque is labelled, has no hitbox and never awards balls.
-  function paintPanoramaMouth(port, halfWidth, halfHeight, title, tint, open, side) {
+  function paintPanoramaMouth(port, halfWidth, halfHeight, title, tint, open, side, gate) {
     const cx=laneX(port.x),cy=laneY(port.y);
     const x=laneX(port.x-halfWidth),x2=laneX(port.x+halfWidth);
     const y=laneY(port.y-halfHeight),y2=laneY(port.y+halfHeight);
     const w=x2-x,h=y2-y;
     ctx.save();ctx.lineJoin='round';
+    if (gate!==undefined) {
+      const metal=ctx.createLinearGradient(0,y-2,0,y2+2);
+      metal.addColorStop(0,'#d2e0e5');metal.addColorStop(.26,'#738997');
+      metal.addColorStop(.49,'#2a3c4e');metal.addColorStop(.79,'#293c50');metal.addColorStop(1,open?tint:'#5d7287');
+      drawRoundedRectPath(ctx,x-2,y-2,w+4,h+4,Math.min(7,h*.48));
+      ctx.fillStyle=metal;ctx.fill();ctx.lineWidth=1.4;ctx.strokeStyle='#0a1620';ctx.stroke();
+      drawRoundedRectPath(ctx,x+1,y+.85,w-2,h-1.5,Math.min(5,h*.35));
+      const throat=ctx.createLinearGradient(0,y,0,y2);
+      throat.addColorStop(0,'#010509');throat.addColorStop(.57,'#080e16');throat.addColorStop(1,'#354955');
+      ctx.fillStyle=throat;ctx.fill();
+      ctx.save();ctx.clip();
+      const door=h*.74*(1-Math.max(0,Math.min(1,gate)));
+      if (door>.2) {
+        const shutter=ctx.createLinearGradient(0,y,0,y+door+1);
+        shutter.addColorStop(0,'#182a35');shutter.addColorStop(.36,'#738793');
+        shutter.addColorStop(.61,'#506473');shutter.addColorStop(1,'#1c2a3a');
+        ctx.fillStyle=shutter;ctx.fillRect(x+1,y,w-2,door);
+        ctx.fillStyle='#b9c8cd98';ctx.fillRect(x+3,y+door-.8,w-6,.75);
+      }
+      ctx.restore();
+      const lip=ctx.createLinearGradient(x,0,x2,0);
+      lip.addColorStop(0,'#647786');lip.addColorStop(.52,open?tint:'#a0aeb6');lip.addColorStop(1,'#596a7e');
+      ctx.fillStyle=lip;ctx.fillRect(x+4,y2-.9,w-8,1.4);
+      ctx.restore();
+      return;
+    }
     drawRoundedRectPath(ctx,x-2,y-2,w+4,h+4,Math.min(6,h/2));
-    const raiko=port===HESO && hasPanoramaStart();
     ctx.fillStyle='#040a12';ctx.fill();ctx.lineWidth=1.5;
     ctx.strokeStyle=open?tint:'#7590a2';ctx.stroke();
-    if (raiko) {
-      ctx.beginPath();ctx.moveTo(x+3,y-1);ctx.lineTo(x2-3,y-1);
-      ctx.strokeStyle='#ffe5a4';ctx.lineWidth=1.5;ctx.stroke();
-    }
     drawRoundedRectPath(ctx,x+1,y+1,w-2,h-2,Math.min(4,(h-2)/2));
     const mouth=ctx.createLinearGradient(x,y,x,y2);mouth.addColorStop(0,'#000205');mouth.addColorStop(.55,'#090f18');
-    mouth.addColorStop(1,raiko?'#48513f':open?tint:'#34445a');ctx.fillStyle=mouth;ctx.fill();
-    if (raiko) {
-      const sill=ctx.createLinearGradient(x,0,x2,0);
-      sill.addColorStop(0,'#6b6445');sill.addColorStop(.52,'#e1c589');sill.addColorStop(1,'#74694b');
-      ctx.fillStyle=sill;ctx.fillRect(x+4,y2-1.6,w-8,1.6);
-    }
+    mouth.addColorStop(1,open?tint:'#34445a');ctx.fillStyle=mouth;ctx.fill();
     if (!open) {
       ctx.beginPath();ctx.moveTo(x+3,cy);ctx.lineTo(x2-3,cy);
       ctx.strokeStyle='#a2b5be';ctx.lineWidth=2.1;ctx.stroke();
@@ -11388,30 +11404,68 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
   }
 
+  // Draw the hinged shell straight onto the DPR-scaled board. Both faces
+  // rotate about the same existing pivot; no overlap roster or sensor changes.
+  function drawRaikoFeathers(spread,length,lit,tint) {
+    const a=.20+Math.max(0,Math.min(1,spread))*.89;
+    for (const dir of [-1,1]) {
+      ctx.save();ctx.scale(dir,1);ctx.rotate(a);
+      ctx.beginPath();ctx.moveTo(0,2);
+      ctx.bezierCurveTo(-4.9,-length*.28,-3.6,-length*.72,1.2,-length*.95);
+      ctx.bezierCurveTo(3.4,-length*1.04,6.0,-length*.96,6.1,-length*.83);
+      ctx.bezierCurveTo(6.4,-length*.56,4.8,-length*.20,2,2);
+      ctx.closePath();ctx.fillStyle='#0a1721';ctx.fill();ctx.lineWidth=1.45;ctx.strokeStyle='#0a1721';ctx.stroke();
+      ctx.translate(-.32,-1.05);
+      ctx.beginPath();ctx.moveTo(.35,1);
+      ctx.bezierCurveTo(-3.8,-length*.34,-2.2,-length*.76,2.0,-length*.96);
+      ctx.bezierCurveTo(3.5,-length*1.02,4.9,-length*.95,5.25,-length*.84);
+      ctx.bezierCurveTo(5.7,-length*.51,4,-length*.19,1.8,1);
+      ctx.closePath();
+      const shell=ctx.createLinearGradient(-4,0,6,0);
+      shell.addColorStop(0,'#394c5d');shell.addColorStop(.27,'#dbe6eb');shell.addColorStop(.39,'#9cb0bc');
+      shell.addColorStop(.53,lit?tint:'#647e91');shell.addColorStop(.77,'#3b5268');shell.addColorStop(1,'#90a5b4');
+      ctx.fillStyle=shell;ctx.fill();ctx.lineWidth=.7;ctx.strokeStyle='#beced5';ctx.stroke();
+      ctx.beginPath();ctx.moveTo(1.1,-length*.16);
+      ctx.bezierCurveTo(-.15,-length*.38,.1,-length*.67,2.85,-length*.86);
+      ctx.strokeStyle=lit?'#f6f7ef':'#d3e1e79a';ctx.lineWidth=.85;ctx.stroke();
+      ctx.restore();
+    }
+    ctx.beginPath();ctx.ellipse(0,1,4,3.1,0,0,Math.PI*2);ctx.fillStyle='#2f4254';ctx.fill();
+    ctx.strokeStyle='#99acb8';ctx.lineWidth=.85;ctx.stroke();
+    ctx.beginPath();ctx.arc(0,.5,1.5,0,Math.PI*2);ctx.fillStyle='#b9c9d0';ctx.fill();
+    ctx.beginPath();ctx.moveTo(-.55,.98);ctx.lineTo(.56,-.35);ctx.lineWidth=.6;ctx.strokeStyle='#394b56';ctx.stroke();
+  }
+
   function paintPanoramaEntries(t,quiet) {
     const green='#83ffbe', gold='#ffd16d', blue='#90d9ff', amber='#ffad69';
+    const raiko=hasPanoramaStart();
     const d=game.denchuOpen>.35,a=game.attackerOpen>.35;
     const x=laneX(DENCHU.x),y=laneY(DENCHU.y-10);
     ctx.save();ctx.translate(x,y);ctx.scale(.83,.83);
-    drawFeathers(0,0,game.denchuOpen,25,d);
+    if (raiko) drawRaikoFeathers(game.denchuOpen,25,d,blue);
+    else drawFeathers(0,0,game.denchuOpen,25,d);
     ctx.restore();
     const ax=laneX(ATTACKER.x),ay=laneY(ATTACKER.y-12);
     ctx.save();ctx.translate(ax,ay);ctx.scale(.78,.78);
-    drawFeathers(0,0,game.attackerOpen,29,a);
+    if (raiko) drawRaikoFeathers(game.attackerOpen,29,a,amber);
+    else drawFeathers(0,0,game.attackerOpen,29,a);
     ctx.restore();
     for (const t of tulips) {
       const f=tulipOpen(t),x=laneX(t.x),y=laneY(t.y-6);
-      ctx.save();ctx.translate(x,y);ctx.scale(.67,.67);drawFeathers(0,0,f,18,f>.42);ctx.restore();
+      ctx.save();ctx.translate(x,y);ctx.scale(.67,.67);
+      if (raiko) drawRaikoFeathers(f,18,f>.42,green);
+      else drawFeathers(0,0,f,18,f>.42);
+      ctx.restore();
       paintPanoramaMouth(t,17,13,'＋3',green,f>.42,'left');
     }
-    paintPanoramaMouth(HESO,HESO.w*.52,HESO.h*.7,'始動',gold,true,'under');
+    paintPanoramaMouth(HESO,HESO.w*.52,HESO.h*.7,'始動',gold,true,'under',raiko?1:undefined);
     const age=t-panoramaStartAt;
     if (age>=0 && age<(quiet?.48:.39)) {
       const x=laneX(HESO.x-HESO.w*.52), right=laneX(HESO.x+HESO.w*.52), cy=laneY(HESO.y);
       drawPanoramaInstrumentLight(x+1,cy-7,right-x-2,14,quiet?.44:Math.pow(1-age/.39,.62),quiet?-1:.18+.64*age/.39);
     }
-    paintPanoramaMouth(DENCHU,DENCHU.w*.75,DENCHU.h*.9,'電チュー',blue,d,'right');
-    paintPanoramaMouth(ATTACKER,ATTACKER.w*.56,ATTACKER.h*.85,'大入賞',amber,a,'right');
+    paintPanoramaMouth(DENCHU,DENCHU.w*.75,DENCHU.h*.9,'電チュー',blue,d,'right',raiko?game.denchuOpen:undefined);
+    paintPanoramaMouth(ATTACKER,ATTACKER.w*.56,ATTACKER.h*.85,'大入賞',amber,a,'right',raiko?game.attackerOpen:undefined);
   }
 
   function paintPanorama(t,style,mild,stage) {
@@ -11653,13 +11707,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],cx,subtitleY+(lines.length===1?21:11+i*22),cap);
     } else {
       ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
-      const entryStatus=t-panoramaStartAt;
-      const entryNotice=wharf && entryStatus>=0 && entryStatus<.74;
-      if (entryNotice) {
-        ctx.fillStyle='#ddf5f6';
-        ctx.font='800 20px sans-serif';
-      }
-      ctx.fillText(entryNotice?panoramaStartText:game.inRush?'右打ちで消化':'雷光｜遊技中',cx,subtitleY+20,w-35);
+      ctx.fillText(game.inRush?'右打ちで消化':'雷光｜遊技中',cx,subtitleY+20,w-35);
     }
 
     if (bonus) {
@@ -11714,7 +11762,11 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     const t = game.time, style = cabinetStyle();
     if (wrap.hasAttribute('data-modern-cabinet') !== (style === 2)) wrap.toggleAttribute('data-modern-cabinet', style === 2);
     const startDeck=style===2 && hasPanoramaStart();
-    if (wrap.hasAttribute('data-start-deck')!==startDeck) wrap.toggleAttribute('data-start-deck',startDeck);
+    if (wrap.hasAttribute('data-start-deck')!==startDeck) {
+      wrap.toggleAttribute('data-start-deck',startDeck);
+      if(startDeck) canvas.setAttribute('aria-describedby','raikoBoardDescription');
+      else canvas.removeAttribute('aria-describedby');
+    }
     const stage = STAGES[game.stageIdx];
     if (style === 2) paintPanorama(t,style,mild,stage);
     else drawBoardContent(t,style,mild,stage,false);
