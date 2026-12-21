@@ -11,7 +11,7 @@
     locUniv: ['仕事・学校','講義、単位、キャンパスでの交流。'],
     locCareer: ['仕事・学校','仕事を探すときの面接窓口。'],
     locCenter: ['遊び','メダルゲームやエアホッケーを楽しめる。'],
-    locPachinko: ['遊び','パチンコ・パチスロの遊技場。'],
+    locPachinko: ['遊び','実店舗とは無関係のゲーム内施設です。'],
     locHorse: ['遊び','競馬の場外発売所。発走時刻に注意。'],
     locBoat: ['遊び','ボートレースの場外発売所。'],
     locCasino: ['遊び','裏路地に隠れた遊び場。']
@@ -21,7 +21,7 @@
   const fallback = [['locQuay','尾道駅・海岸通り',0,-11.6],['locHome','坂の上の自宅',-7.5,4.5],
     ['locHalows','ハローズ',7.5,4.5],['locKoban','ドパ交番',-2.6,-7],['navFinanceBtn','金融・質屋',8,12.1],
     ['locUniv','大学',-2.8,9.2],['locCareer','面接センター',8.2,-8.2],['locCenter','ドパミンゲームセンター',-8.1,12.1],
-    ['locPachinko','尾道パーラー',-7.5,-2.2],['locHorse','WINS競馬',2.8,-7],['locBoat','ボートピア',7.8,-2.2],
+    ['locPachinko','NIKKO十日市店',-7.5,-2.2],['locHorse','WINS競馬',2.8,-7],['locBoat','ボートピア',7.8,-2.2],
     ['locCasino','裏カジノ',-8.2,-8.2]].map(([id,label,x,z])=>({id,label,x,z}));
   const bounds = (n, l, h) => Math.max(l, Math.min(n, h));
   const anchor = (el,x,z) => {
@@ -79,6 +79,7 @@
         <div class="om-planner">
           <section class="om-selected" aria-label="選択した施設">
             <p class="om-kind"></p><h3 class="om-name"></h3><p class="om-copy"></p>
+            <div class="om-parlor-sign-frame" hidden><img class="om-parlor-sign" alt="NIKKO十日市店の看板"></div>
             <button type="button" class="om-route">ここへ移動</button>
           </section>
           <section class="om-index" aria-label="施設リスト"><ul></ul></section>
@@ -90,9 +91,20 @@
       const route = shell.querySelector('.om-route');
       const buttons = [];
       let chosen = null;
+      const signSource=document.getElementById('parlorSignSource');
+      const sign=shell.querySelector('.om-parlor-sign');
+      const signFrame=sign.parentElement;
+      signFrame.classList.toggle('om-sign-still',window.__JUN_CORE?.getSave()?.settings?.flashLevel==='mild');
+      const updateParlorSign=()=>{
+        const show=chosen?.id==='locPachinko' && signSource?.complete && signSource.naturalWidth>0;
+        if(show && !sign.hasAttribute('src'))sign.src=signSource.src;
+        signFrame.hidden=!show;
+      };
+      if(signSource && !signSource.complete)signSource.addEventListener('load',updateParlorSign,{once:true});
 
       const select = p => {
         chosen = p;
+        updateParlorSign();
         set(shell.querySelector('.om-kind'), places[p.id][0]);
         set(shell.querySelector('.om-name'), p.label);
         set(shell.querySelector('.om-copy'), places[p.id][1]);

@@ -9,13 +9,14 @@
 (() => {
   'use strict';
 
+  const PARLOR_LED=4.25, PARLOR_CYCLE_SECONDS=22;
   const BUILDINGS = [
     {id:'locQuay',icon:'⛴',label:'尾道駅・海岸通り',x:0,z:-11.6,w:5.6,h:2.5,d:2.1,body:[.8,.74,.63],roof:[.21,.25,.26],neon:[.32,.85,.81]},
     { id: 'locCenter', icon: '🕹️', label: 'ドパミンゲームセンター', x: -8.1, z: 12.1, w: 4.1, h: 3.35, d: 2.6, body: [.13,.17,.22], roof: [.17,.19,.23], neon: [.98,.31,.12] },
     { id: 'navFinanceBtn', icon: '🏦', label: '金融・質屋', x: 8, z: 12.1, w: 3.2, h: 3.1, d: 2.6, body: [.56,.49,.39], roof: [.23,.21,.18], neon: [.92,.69,.32] },
     { id: 'locHome',     icon: '🏠', label: '坂の上の自宅', x: -7.5, z:  4.5, w: 3.4, h: 2.8, d: 3.0, body: [0.92, 0.88, 0.78], roof: [0.58, 0.44, 0.92], neon: [0.72, 0.58, 1.00] },
     { id: 'locHalows',   icon: '🛒', label: 'ハローズ',     x:  7.5, z:  4.5, w: 4.2, h: 2.5, d: 3.2, body: [0.96, 0.94, 0.88], roof: [0.98, 0.48, 0.14], neon: [1.00, 0.62, 0.18] },
-    { id: 'locPachinko', icon: '🎰', label: '尾道パーラー', x: -7.5, z: -2.2, w: 4.2, h: 5.0, d: 3.4, body: [0.28, 0.10, 0.28], roof: [0.98, 0.18, 0.52], neon: [1.00, 0.22, 0.58] },
+    { id: 'locPachinko', icon: '🎰', label: 'NIKKO十日市店', x: -7.5, z: -2.2, w: 4.2, h: 5.0, d: 3.4, body: [0.28, 0.10, 0.28], roof: [0.98, 0.18, 0.52], neon: [1.00, 0.22, 0.58] },
     { id: 'locKoban',    icon: '🚔', label: 'ドパ交番',     x: -2.6, z: -7.0, w: 3.0, h: 3.0, d: 2.6, body: [0.94, 0.96, 0.98], roof: [0.18, 0.28, 0.46], neon: [0.98, 0.18, 0.22] },
     { id: 'locHorse',    icon: '🏇', label: 'WINS競馬',    x:  2.8, z: -7.0, w: 3.6, h: 3.5, d: 2.8, body: [0.88, 0.96, 0.90], roof: [0.14, 0.76, 0.46], neon: [0.22, 0.94, 0.58] },
     { id: 'locBoat',     icon: '🚤', label: 'ボートピア',   x:  7.8, z: -2.2, w: 3.6, h: 3.4, d: 3.0, body: [0.86, 0.94, 0.98], roof: [0.14, 0.68, 0.96], neon: [0.26, 0.84, 1.00] },
@@ -215,13 +216,20 @@
       attribute vec3 aPos, aNorm, aCol;
       attribute float aEmissive;
       uniform mat4 uMVP;
-      uniform mediump float uAmbient, uStorm;
+      uniform mediump float uAmbient, uStorm, uParlorPhase;
       uniform mediump vec3 uSunDir, uSunCol;
       varying mediump vec3 vWorld, vKey, vCol;
       varying mediump float vEmissive, vDepth;
       void main() {
         gl_Position = uMVP * vec4(aPos,1.);
         vWorld = aPos; vCol = aCol; vEmissive = aEmissive; vDepth = gl_Position.w;
+        if (aEmissive == ${PARLOR_LED}) {
+          vEmissive = 1.;
+          if (uParlorPhase >= 0.) {
+            float phase = uParlorPhase + aPos.y * .52 + step(-7.5,aPos.x) * .86;
+            vCol = vec3(.57,.50,.62) + vec3(.28,.24,.25) * cos(vec3(phase) + vec3(0.,-2.0944,2.0944));
+          }
+        }
         // The key is constant across each flat wall or roof. Evaluate it
         // once at the corners, leaving texture and wave work per fragment.
         vec3 n = normalize(aNorm);
@@ -340,7 +348,7 @@
       uNeonBoost: gl.getUniformLocation(prog, 'uNeonBoost'),
       uFogStart: gl.getUniformLocation(prog, 'uFogStart'),
       uFogSpan: gl.getUniformLocation(prog, 'uFogSpan'),
-      ...(street ? Object.fromEntries(['uRoad','uShops','uWaterTime','uStorm','uSeason','uOpacity']
+      ...(street ? Object.fromEntries(['uRoad','uShops','uWaterTime','uStorm','uSeason','uOpacity','uParlorPhase']
         .map(key=>[key,gl.getUniformLocation(prog,key)])) : {})
     };
   }
@@ -662,7 +670,7 @@
 
   // Thirty-two painted surfaces (fronts, roofs, side elevations, local
   // street furniture) packed in a single atlas. Each cell is 256 × 128.
-  function paintShops() {
+  function paintShops(parlorSign) {
     const a=document.createElement('canvas');
     a.width=a.height=1024;
     const c=a.getContext('2d'),rng=paintRng(8712);
@@ -746,7 +754,7 @@
     const signs=[
       ['尾 道 駅','ONOMICHI','#2b5048'],['電 脳 横 丁','DOPAMINE','#a6432b'],
       ['質　・　買取','ONOMICHI','#684637'],['潮 見 荘','SHIOMI','#395959'],
-      ['ハ ロ ー ズ','MARKET','#bd471a'],['尾 道 パ ー ラ ー','PARLOR','#972a4f'],
+      ['ハ ロ ー ズ','MARKET','#bd471a'],['NIKKO十日市店','PARLOR','#972a4f'],
       ['交　番','KOBAN','#253b55'],['W I N S','TURF','#225b47'],
       ['ボ ー ト ピ ア','MARINE','#205c79'],['黒 薔 薇','NOIR','#552132'],
       ['しごと相談','WORK','#36526e'],['尾 道 大 学','CAMPUS','#6a4435']
@@ -885,7 +893,7 @@
       }
       c.save();c.font='bold 52px serif';c.textAlign='center';c.textBaseline='middle';
       for(const [offset,col] of [[4,'#240e12'],[2,'#975320'],[0,'#ffdc94'],[-1,'#ffeabd']]){
-        c.fillStyle=col;c.fillText('PARLOR',128,66+offset,214);
+        c.fillStyle=col;c.fillText('NIKKO十日市店',128,66+offset,214);
       }
       c.restore();
     });
@@ -914,6 +922,14 @@
         box(x+6,72,48,11,'#52473d'); box(x+6,73,48,6,'#896d56');
       }
     });
+    if(parlorSign){
+      // Replace just the albedo of the existing facade panel. Its UV basis
+      // maps 250 × 122 texels to 3.68 × 2.79 world units.
+      const y=7*128, height=112;
+      const width=height*(2.79/122)*(250/3.68)*parlorSign.naturalWidth/parlorSign.naturalHeight;
+      box(0,y,256,128,'#fcfcfc');
+      c.drawImage(parlorSign,128-width/2,y+64-height/2,width,height);
+    }
     return a;
   }
 
@@ -1693,12 +1709,14 @@
         block(x-w*.25,h+.25,z-.4,.83,.213,.71,steel);
         if(id===4 || id===5){
           shop(0,h+.61,-.44,w*.78,1.01,.18,iron);
-          face(id===4?29:28,h+.14,-.34,w*.77,.943,.53);
+          if(id===4)face(29,h+.14,-.34,w*.77,.943,.53);
+          else panel(buf,5,[x-s*w*.77/2,h+.14,front-s*.34],[x+s*w*.77/2,h+.14,front-s*.34],
+            [0,.943,0],[0,0,s],.53,3,253,3,41);
         }
         if(id===5 || id===1 || id===9){
           for(const side of [-1,1]){
             shop(side*(w*.5-.18),h*.54,.091,.14,h*.83,.18,iron);
-            shop(side*(w*.5-.18),h*.54,.193,.055,h*.81,.057,b.neon,1);
+            shop(side*(w*.5-.18),h*.54,.193,.055,h*.81,.057,b.neon,id===5?PARLOR_LED:1);
           }
         }
         if(id===6)shop(w*.38,2,.28,.22,.24,.22,[1,.1,.051],1.19);
@@ -1821,6 +1839,9 @@
     // Navigation can use the state immediately. The static title and indoor
     // views never need to pay for a second context or a full street atlas.
     let gl, L, staticMesh, road, shops, staticVbo, dynVbo, ctx2d;
+    const parlorSign=document.getElementById('parlorSignSource');
+    const signReady=()=>parlorSign?.complete && parlorSign.naturalWidth>0;
+    let signPainted=false;
     canvas.addEventListener('webglcontextlost', event => {
       event.preventDefault();
       canvas.dataset.townWebgl = 'fallback';
@@ -1846,7 +1867,8 @@
       gl.bindBuffer(gl.ARRAY_BUFFER, staticVbo);
       gl.bufferData(gl.ARRAY_BUFFER, staticMesh.data, gl.STATIC_DRAW);
       staticMesh.data = null;
-      streetPrint(gl,shops,1,paintShops());
+      signPainted=signReady();
+      streetPrint(gl,shops,1,paintShops(signPainted?parlorSign:null));
     }
 
     const dynBuf = [];
@@ -2249,6 +2271,10 @@
       state.lastMVP = mvp;
 
       if (gl && L) {
+        if(!signPainted && signReady()){
+          streetPrint(gl,shops,1,paintShops(parlorSign));
+          signPainted=true;
+        }
         gl.viewport(0, 0, w, h);
         gl.clearColor(light.sky[0], light.sky[1], light.sky[2], 1);
         gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -2271,6 +2297,7 @@
         gl.uniform1i(L.uRoad,0);
         gl.uniform1i(L.uShops,1);
         gl.uniform1f(L.uWaterTime, state.sceneryTime % (Math.PI * 10));
+        gl.uniform1f(L.uParlorPhase, state.subdued ? -1 : state.sceneryTime % PARLOR_CYCLE_SECONDS / PARLOR_CYCLE_SECONDS * (2 * Math.PI));
         gl.uniform1f(L.uStorm,wet);
         gl.uniform1f(L.uSeason,['春','夏','秋','冬'].indexOf(state.season));
         const roofs=fadeQuayRoofs(staticMesh.quayRoofs,state,streetEye,dt,reduced?.matches||state.subdued,fadedRoofs);
