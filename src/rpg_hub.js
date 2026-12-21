@@ -1188,7 +1188,10 @@
     const careerOpen = rpg.timeSlot <= 2;
 
     const bannedDays = Math.max(0, (rpg.parlorBanUntilDay || 0) - s.day);
-    const pachiTag = pachiOpen && bannedDays === 0 ? 'ゲーム内施設' : 'ゲーム内・入店不可';
+    const pachiTitle = document.querySelector('#locPachinko .loc-title');
+    const pachiCardName = bannedDays > 0 ? '尾道パーラー' : 'NIKKO十日市店';
+    if (pachiTitle && pachiTitle.textContent !== pachiCardName) pachiTitle.textContent = pachiCardName;
+    const pachiTag = bannedDays > 0 ? `🚫 出禁(残${bannedDays}日)` : pachiOpen ? 'ゲーム内施設' : 'ゲーム内・入店不可';
     const pachiCls = pachiOpen && bannedDays === 0 ? 'open' : 'off';
     setLocCard('locPachinko', pachiOpen && bannedDays === 0, pachiTag, pachiCls);
     setLocCard('locKoban', true, rpg.arrestCount > 0 ? `🚔 前科${rpg.arrestCount}犯/警戒${rpg.parlorHeat}%` : (rpg.parlorHeat >= 40 ? `⚠️ 警戒度${rpg.parlorHeat}%` : '24h 地域パトロール'), rpg.parlorHeat >= 50 || rpg.arrestCount > 0 ? 'hot' : 'open');
