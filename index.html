@@ -53809,7 +53809,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const xx=w*(close?(gold?.063:.087):.10)+unit*.013*strike;
       const px=xx+sz*.14,hitY=h*.858;
       const yy=hitY-sz*.987-unit*.012*lift*(1-strike)+unit*.012*echo;
-      const ax=px,ay=hitY+unit*(.006+.032*strike-.012*settle),hx=w*.49,hy=hitY-unit*.068,bx=w*.765;
+      // The gold cut transfers more of the impact into the brake. The left
+      // end dips only after contact, lifting the chain on the other side.
+      const impactY=hitY+unit*(.006+.032*strike-.012*settle);
+      const load=gold?ease(.682,.786)*(1-.58*ease(.808,1.076)):0;
+      const ax=px,ay=impactY+unit*.064*load,hx=w*.49,hy=hitY-unit*.068,bx=w*.765;
       const by=hy+(hy-ay)*(bx-hx)/(hx-ax),th=unit*.024;
       // The chain belongs to the load, behind both people. Its tip pivots
       // opposite the mallet; a little slack disappears as the brake catches.
@@ -53831,7 +53835,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       oval(c,hx,hy+th*.55,unit*.019,unit*.019,'#243039');oval(c,hx,hy+th*.55,unit*.010,unit*.010,'#cfba98');
       line(c,cx2,by-unit*.084,bx,by-unit*.018,'#e4cfad',unit*.008);ring(c,bx,by-unit*.015,unit*.016,unit*.021,'#ddd3bb',unit*.007);
       if(t>=.65&&t<.88){const q=clamp((t-.65)/.23);c.save();c.globalAlpha=(1-q)*.83;
-        for(let i=0;i<5;i++){const a=-2.72+i*.39,rr=unit*(.030+.12*q);line(c,px+Math.cos(a)*rr,ay+Math.sin(a)*rr,px+Math.cos(a)*(rr+unit*.02),ay+Math.sin(a)*(rr+unit*.02),rim,Math.max(1,unit*.004));}c.restore();}
+        for(let i=0;i<5;i++){const a=-2.72+i*.39,rr=unit*(.030+.12*q);line(c,px+Math.cos(a)*rr,impactY+Math.sin(a)*rr,px+Math.cos(a)*(rr+unit*.02),impactY+Math.sin(a)*(rr+unit*.02),rim,Math.max(1,unit*.004));}c.restore();}
       const edge=c.createLinearGradient(0,h*.86,0,h);edge.addColorStop(0,'#10253200');edge.addColorStop(1,'#10202cb7');rect(c,0,h*.86,w,h*.14,edge);
     }finally{c.restore();}
     return true;
