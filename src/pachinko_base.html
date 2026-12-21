@@ -6169,7 +6169,7 @@
       ctx.translate(movie.x,movie.y);
       const idleScene=game.reelState==='idle' || (hasPanoramaStart() && game.reelState==='spinning');
       const ordinary=!quiet&&!tuck&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&idleScene;
-      const idlePainted=ordinary&&window.__JUN_PACHI_IDLE_2D?.draw(ctx,{w:movie.w,h:movie.h,t})===true;
+      const idlePainted=ordinary&&window.__JUN_PACHI_IDLE_2D?.draw(ctx,{w:movie.w,h:movie.h,t,berthRope:hasPanoramaStart()&&!game.turboRemainingBalls})===true;
       if(!idlePainted)paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
     }
     ctx.restore();
