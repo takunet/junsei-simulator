@@ -13,7 +13,12 @@ const assert = require('node:assert/strict');
     // music is one long loop; the procedural beds and SE are shorter buffers.
     await page.addInitScript(() => {
       const playing = new Set();
-      const trace = window.roomMusic = { count: () => playing.size, peak: 0 };
+      const ids = new WeakMap();
+      const trace = window.roomMusic = {
+        identify: (buffer, track) => ids.set(buffer, track),
+        playingTracks: () => [...playing].map(source => ids.get(source.buffer)),
+        count: () => playing.size, peak: 0
+      };
       const prototype = AudioBufferSourceNode.prototype;
       const start = prototype.start, stop = prototype.stop;
       prototype.start = function (...args) {
@@ -57,6 +62,14 @@ const assert = require('node:assert/strict');
     };
 
     await page.goto(process.argv[2] || 'http://localhost/');
+    await page.evaluate(() => {
+      const audio = window.__JUN_CORE.sfx, decode = audio.decodeCabinet;
+      audio.decodeCabinet = async function (track) {
+        const buffer = await decode.call(this, track);
+        window.roomMusic.identify(buffer, track);
+        return buffer;
+      };
+    });
     assert.equal(await page.evaluate(() => window.__JUN_CORE.sfx.ctx), null);
     assert.equal((await status()).active, false);
     await tap('titleNewGameBtn');
@@ -126,15 +139,16 @@ const assert = require('node:assert/strict');
     await page.evaluate(() => dispatchEvent(new Event('pageshow')));
     await wait('street', 'traffic');
 
-    for (const [id, scene, layer, cue] of [
-      ['locHalows', 'market', 'fan', 'pa'],
-      ['locCenter', 'arcade', 'floor', 'attract'],
-      ['locPachinko', 'parlor', 'floor', 'steel']
+    for (const [id, scene, layer, cue, track] of [
+      ['locHalows', 'market', 'fan', 'pa', 'M44'],
+      ['locCenter', 'arcade', 'floor', 'attract', 'M41'],
+      ['locPachinko', 'parlor', 'floor', 'steel', 'M46']
     ]) {
       await tap('navWarpBtn');
       await tap(id);
       await wait(scene, layer, cue);
       await roomMusic(1);
+      assert.deepEqual(await page.evaluate(() => window.roomMusic.playingTracks()), [track]);
       assert(!(await status()).beds.includes('traffic'));
       await tap('subViewBackBtn');
       await wait('street', 'traffic');

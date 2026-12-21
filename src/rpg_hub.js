@@ -1309,7 +1309,7 @@
       [/実家/, 'family'], [/大学キャンパス/, 'campus'], [/面接センター|短時間求人/, 'interview'],
       [/交番/, 'police'], [/金融/, 'finance'], [/ゲームセンター/, 'arcade'], [/ハローズ/, 'halows'],
       [/競馬/, 'race'], [/競艇/, 'boat'], [/中華そば 潮路/, 'island_shop'], [/尾道駅前|尾道水道/, 'harbor'], [/黒薔薇/, 'casino_poker'],
-      [/番台 S/, 'slot'], [/尾道パーラー/, 'parlor'], [/生活家具|古道具/, 'furniture'],
+      [/番台 S/, 'slot'], [/尾道パーラー.*\(12台\)$/, 'parlor_floor'], [/尾道パーラー/, 'parlor'], [/生活家具|古道具/, 'furniture'],
       [/住まいの窓口/, 'housing'], [/くじ売り場/, 'lottery'], [/コロシアム/, 'colosseum']
     ].find(([pattern]) => pattern.test(title));
     if (music) core.sfx.playSceneBgm?.(music[1]);

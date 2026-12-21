@@ -1,6 +1,6 @@
 # 順ちゃん試聴室からの採用曲
 
-全点 OpenGameArt の [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 公開素材。
+以下の試聴室採用分は OpenGameArt の [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 公開素材。
 BGMは原曲全長を音量調整し MP3 80 kbps に変換。効果音は試聴室と同じ低域調整済み MP3。
 
 - S57 · phaserUp3.mp3 · Kenney · https://opengameart.org/content/63-digital-sound-effects-lasers-phasers-space-etc
@@ -72,5 +72,16 @@ https://creativecommons.org/publicdomain/zero/1.0/
 同梱済み音源の再利用：実家 M30、大学 M31、面接センター・向島の売店 M07、
 交番 M25、尾道駅／列車 M29、尾道駅前の海辺・渡船 M32、競艇 M04、競馬 WINS M08、
 ドパロワの対戦ロビー M21、
-尾道パーラーの遊技フロア M09、スロット台 M01、住まいの窓口 M10、くじ売り場 M33。
+尾道パーラーの入店制限画面 M09、スロット台 M01、住まいの窓口 M10、くじ売り場 M33。
 パチンコの着席中・RUSH 等は従来の曲を使用する。
+
+### 尾道パーラーの台選択フロア · M46.mp3
+
+**Local Forecast** by **Kevin MacLeod** (incompetech.com), ISRC USUAN1300010.
+[作者の曲紹介・帰属表記](https://incompetech.com/music/royalty-free/index.html?Search=Search&isrc=USUAN1300010) ·
+[配布原版「Local Forecast.mp3」](https://incompetech.com/music/royalty-free/mp3-royaltyfree/Local%20Forecast.mp3) ·
+[Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/).
+
+原版 SHA-256: `c0b120cb91a62468f5024162c8942dd2310696c076b6a1df2b88892350575b87`。
+ゲーム同梱版は 93 BPM の16小節（約 20.661–61.951 秒）を抽出し、8 ms の継ぎ目をブレンド。
+モノラル・32 kHz に変換し、-14.5 dB、MP3 64 kbps に調整した。台選択画面の「店内放送の楽曲」からゲーム内でも確認できる。
