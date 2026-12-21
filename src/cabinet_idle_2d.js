@@ -63,9 +63,73 @@
     fill(c,'#cad5cc88',railX+2,h*.14,2,h*.69);
     return canvas;
   }
+  // Painted at double resolution once. The low open deck, wheelhouse,
+  // counterweight and rubber fenders belong to the same commuter ferry.
+  let launchCel;
+  function crossingFerry(c,a){
+    if(!launchCel){
+      launchCel=document.createElement('canvas');launchCel.width=240;launchCel.height=112;
+      const p=launchCel.getContext('2d');p.scale(2,2);p.translate(60,44);
+      p.lineJoin='round';p.lineCap='round';
+      // Quarter view: the cabin, deck and upper rim share the same vanishing edges.
+      poly(p,'#344e52',[-54,-1,-44,-6,32,-9,54,-3,46,4,31,7,-40,10,-51,6]);
+      poly(p,'#566b68',[-50,-1,-43,-5,32,-8,51,-3,37,0,-38,5]);
+      poly(p,'#e6d5ae',[-53,0,-37,4,38,-1,52,-4,48,0,38,3,-38,8,-50,5]);
+      poly(p,'#9b5440',[-49,5,-38,8,39,3,48,0,44,4,32,8,-39,11,-47,8]);
+      poly(p,'#243f47',[-46,8,-38,10,32,7,44,4,38,8,-39,12]);
+      // Enclosed cabin with a shaded end wall; pale roof stays separated from the headland.
+      poly(p,'#e7dfc7',[-29,-6,-30,-19,7,-21,12,-5]);
+      poly(p,'#a3b2a8',[7,-21,20,-17,22,-6,12,-5]);
+      poly(p,'#526b6a',[-33,-19,-29,-22,8,-24,22,-18,20,-16,7,-20,-29,-17]);
+      poly(p,'#eee6cd',[-33,-20,-25,-24,9,-26,22,-20,8,-22,-24,-20]);
+      for(let j=0;j<5;j++){
+        const x=-26+j*6.8, y=-17-j*.35;
+        poly(p,'#365563',[x,y,x+5.3,y-.3,x+5.8,y+6.3,x+.6,y+6.7]);
+      }
+      poly(p,'#53767b',[10,-18,17,-16,18,-10,11,-11]);
+      stroke(p,'#9caa94',1.2,[-28,-8],[12,-10]);
+      // Wheelhouse above the passenger cabin; its front glazing catches sky.
+      poly(p,'#e4d9bc',[-9,-24,-9,-31,3,-32,9,-29,10,-24]);
+      poly(p,'#35525c',[-7,-30,2,-30.6,3,-26,-7,-25.5]);
+      poly(p,'#648185',[4,-30,7,-28.3,8,-25,5,-26]);
+      poly(p,'#788680',[-12,-31,-7,-33,3,-34,10,-30,9,-29,2,-31,-10,-30]);
+      stroke(p,'#5d7575',1,[-3,-33],[-4,-40]);
+      // Lower ramp at the bow, small gantry and one uninterrupted deck rail.
+      poly(p,'#c8bb96',[28,-7,44,-9,52,-4,36,-3]);
+      poly(p,'#777963',[44,-9,45,-7,51,-4,50,-3]);
+      stroke(p,'#746e57',1.5,[37,-5],[36,-19]);stroke(p,'#b0a27f',1,[36,-19],[48,-5]);
+      stroke(p,'#d1c7ac',1.3,[-46,-5],[-46,-11]);stroke(p,'#d1c7ac',1.1,[-47,-10],[-30,-11]);
+      for(const x of [-34,-15,11,32]){
+        const y=5-(x+34)*.071;
+        p.fillStyle='#293d40';p.beginPath();p.ellipse(x,y,2.1,3.25,-.18,0,pi);p.fill();
+        stroke(p,'#83918a',.65,[x-.5,y-2],[x+.3,y+1.1]);
+      }
+    }
+    const t=Math.max(0,Math.min(1,a/3.4)), depth=t*(.62+.38*t);
+    const x=28+345*depth, y=146+64*depth, k=.42+.98*depth;
+    c.save();c.translate(x,y);c.scale(k,k);
+    // The disturbed water is widest astern; the hull reflection is broken
+    // into horizontal slices, rather than a second, inverted solid boat.
+    c.lineCap='round';
+    for(let j=0;j<4;j++){
+      const u=(a*.72+j*.25)%1, back=45+63*u, wash=9+12*u;
+      c.globalAlpha=(1-u)*.58;
+      stroke(c,'#c6d7ca',1.9-u,[-back,7],[-back-19,wash+4],[-back-6,wash]);
+      stroke(c,'#b2c8bc',1.1,[-back,4],[-back-19,2-wash*.45],[-back-6,4-wash*.3]);
+    }
+    c.globalAlpha=.24;
+    for(let j=0;j<5;j++){
+      const d=j*3.4, off=Math.sin(a*5.2+j*1.8)*(1+j*.4);
+      c.drawImage(launchCel,0,100-j*10,240,7,-60+off,10+d,120,2.2-j*.19);
+    }
+    c.globalAlpha=1;
+    c.drawImage(launchCel,-60,-44+Math.sin(a*4.2)*.7,120,56);
+    stroke(c,'#d0e1d4',1.5,[43,5],[59,1],[53,5]);
+    c.restore();
+  }
   // A fourth scene built at a different scale: no performer, no cue. The
   // harbor light is a solid pigment; waves move with the ferry's wake.
-  function ferryInterlude(c,w,h,a){
+  function ferryInterlude(c,w,h,a,workingPier){
     c.save();
     try {
       c.scale(w/320,h/250);
@@ -90,26 +154,29 @@
         const x=((j*71+a*(4+j%4*2))%372)-36;
         stroke(c,j%5===0?'#d4dfc36b':'#b5d1c858',q*.7+.45,[x,y],[x+5+q*18,y+.45],[x+q*10,y-.8]);
       }
-      const cx=69+a*58,cy=157+Math.sin(a*3.1)*1.12;
-      // Layered, receding V: the widening of each pair moves backwards as
-      // the bow advances. There is no sudden bright event or sound.
-      for(let k=0;k<5;k++){
-        const z=(a*1.65+k*.34)%1.7, alpha=(1-z/1.7)*.57;
-        const x=cx-19-z*50;
-        const ink='rgba(220,231,208,'+alpha.toFixed(3)+')';
-        stroke(c,ink,.80+z*.42,[x,cy+1+z*4],[x-16-z*8,cy+3+z*11],[x-4,cy+z*9]);
-        stroke(c,ink,.65+z*.29,[x,cy-1-z*2],[x-11-z*10,cy-2-z*9],[x-3,cy-1-z*8]);
+      if(workingPier)crossingFerry(c,a);
+      else {
+        const cx=69+a*58,cy=157+Math.sin(a*3.1)*1.12;
+        // Layered, receding V: the widening of each pair moves backwards as
+        // the bow advances. There is no sudden bright event or sound.
+        for(let k=0;k<5;k++){
+          const z=(a*1.65+k*.34)%1.7, alpha=(1-z/1.7)*.57;
+          const x=cx-19-z*50;
+          const ink='rgba(220,231,208,'+alpha.toFixed(3)+')';
+          stroke(c,ink,.80+z*.42,[x,cy+1+z*4],[x-16-z*8,cy+3+z*11],[x-4,cy+z*9]);
+          stroke(c,ink,.65+z*.29,[x,cy-1-z*2],[x-11-z*10,cy-2-z*9],[x-3,cy-1-z*8]);
+        }
+        c.save();c.translate(cx,cy);c.rotate(Math.sin(a*3.2)*.028);
+        poly(c,'#314f5a',[-22,-2,24,-2,20,4,15,7,-15,7,-20,4]);
+        poly(c,'#bfc8b5',[-17,-10,14,-10,20,-3,-18,-3]);
+        poly(c,'#dce0cd',[-20,-10,-15,-13,12,-13,17,-10]);
+        fill(c,'#677d79',-15,-8,28,3);
+        for(let k=0;k<5;k++)fill(c,'#304d58',-13+k*5,-8,3,2);
+        stroke(c,'#718e8a',.75,[-19,3],[18,3],null);
+        stroke(c,'#93a79d',.7,[1,-13],[1,-19],null);
+        poly(c,'#adb1a0',[1,-19,7,-17,1,-16]);
+        c.restore();
       }
-      c.save();c.translate(cx,cy);c.rotate(Math.sin(a*3.2)*.028);
-      poly(c,'#314f5a',[-22,-2,24,-2,20,4,15,7,-15,7,-20,4]);
-      poly(c,'#bfc8b5',[-17,-10,14,-10,20,-3,-18,-3]);
-      poly(c,'#dce0cd',[-20,-10,-15,-13,12,-13,17,-10]);
-      fill(c,'#677d79',-15,-8,28,3);
-      for(let k=0;k<5;k++)fill(c,'#304d58',-13+k*5,-8,3,2);
-      stroke(c,'#718e8a',.75,[-19,3],[18,3],null);
-      stroke(c,'#93a79d',.7,[1,-13],[1,-19],null);
-      poly(c,'#adb1a0',[1,-19,7,-17,1,-16]);
-      c.restore();
       // The near piling occludes the corner, giving the flat scene depth.
       poly(c,'#354b50',[0,224,104,211,132,218,0,248]);
       stroke(c,'#6c7e75',1.5,[0,227],[115,216],[80,214]);
@@ -160,7 +227,7 @@
   function draw(c,{w,h,t,berthRope=false}){
     if(!atlas?.complete||atlas.naturalWidth!==3*atlas.naturalHeight/2||!atlas.naturalHeight||w<160||h<120||!Number.isFinite(t))return false;
     const stamp=((t%13.4)+13.4)%13.4;
-    if(stamp>=10){ferryInterlude(c,w,h,stamp-10);return true;}
+    if(stamp>=10){ferryInterlude(c,w,h,stamp-10,berthRope);return true;}
     const group=stamp<cuts[0].end?0:stamp<cuts[1].end?1:2;
     const config=cuts[group],age=stamp-(group?cuts[group-1].end:0);
     const ready=age>=config.swap;
