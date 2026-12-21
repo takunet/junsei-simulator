@@ -7458,7 +7458,15 @@
       els.lampState.textContent = `🌈 極源LT90% ${game.rushStreak}連 (残${game.rushSpinsLeft}回) 📊▼`;
     } else if (game.inRush) {
       els.lampState.className = 'lamp-state rush';
-      els.lampState.textContent = `🔥 超源RUSH ${game.rushStreak}連 (残${game.rushSpinsLeft}回) 📊▼`;
+      // The inherited ordinary holds still precede the first ST spin.
+      const beforeFirstST = hasPanoramaStart() && game.rushStreak === 1 && game.rushSpinsLeft === game.rushMaxSpins &&
+        game.reelState !== 'bonus_rounds' && !game.pushActive && !game.blackoutActive && game.currentSpin?.isRush !== true;
+      const carried = beforeFirstST ? game.horyu.reduce((n, ticket) => n + Number(ticket.isRush === false), 0) : 0;
+      const finishingCarry = beforeFirstST && game.currentSpin?.isRush === false &&
+        (game.reelState !== 'idle' || pachiFastResultVisible() || (!game.currentSpin.win && game.horyu[0]?.isRush === true));
+      const carryText = carried ? `通常保留${carried}` : finishingCarry ? '通常保留消化中' : '';
+      els.lampState.textContent = carryText ? `${carryText} 残${game.rushSpinsLeft}` :
+        `🔥 超源RUSH ${game.rushStreak}連 (残${game.rushSpinsLeft}回) 📊▼`;
     } else if (saveData.yamikinDebt > 0) {
       els.lampState.className = 'lamp-state debt-alert';
       els.lampState.textContent = `尾道パーラー ${noBadge} | ヤミ金¥${(saveData.yamikinDebt / 1000).toFixed(0)}k 📊▼`;
