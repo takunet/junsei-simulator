@@ -148,6 +148,23 @@ const { chromium } = require('playwright');
     }
     await hall.tap('#tabPachiFloor');
     assert.match(await hall.innerText('#sitMachineBtn'), /101番台/);
+    // A single loan tap with an empty sand inserts one bill but loans only one
+    // batch. A second explicit tap is a second loan, not a second bill.
+    await hall.tap('.parlor-mach-card[data-no="103"]');
+    await hall.tap('#sitMachineBtn');
+    const loanState = () => hall.evaluate(() => {
+      const save = window.__JUN_CORE.getSave();
+      return [save.walletYen, save.sandCreditYen, save.balls, save.totalInvestedYen];
+    });
+    const [wallet, credit, tray, invested] = await loanState();
+    assert.equal(credit, 0, 'fresh Free mode must reach the sand empty');
+    assert.equal(tray, 0, 'fresh Free mode must reach the tray empty');
+    await hall.tap('#loanBallsBtn');
+    await hall.waitForFunction(() => window.__JUN_CORE.getSave().balls >= 125);
+    await hall.waitForTimeout(250); // Account for both prior asynchronous loan attempts.
+    assert.deepEqual(await loanState(), [wallet - 1_000, 500, 125, invested + 1_000]);
+    await hall.tap('#loanBallsBtn');
+    assert.deepEqual(await loanState(), [wallet - 1_000, 0, 250, invested + 1_000]);
     await hall.close();
 
     // Use the actual DAIPAN button while a bonus and a drawn hold are pending.

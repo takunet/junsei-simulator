@@ -3531,7 +3531,7 @@
   // =========================================================
   // 6. CR SAND, TUC THREE-STORE CASHOUT & MULTI-DEBT SYSTEM
   // =========================================================
-  function insertBill1000() {
+  function insertBill1000(autoLoan = true) {
     sfx.init();
     if (saveData.walletYen < 1000) {
       spawnFloatText(BW * 0.5, 130, '財布残高不足！質屋・金融・換金所へ', '#ff5c7c', 13);
@@ -3550,7 +3550,7 @@
     persistSave(true);
     syncAllUI();
     // First-time flow: a ¥1,000 bill should immediately become playable balls.
-    if (saveData.balls < 125 && saveData.sandCreditYen >= 500) {
+    if (autoLoan && saveData.balls < 125 && saveData.sandCreditYen >= 500) {
       setTimeout(() => { if (saveData.sandCreditYen >= 500) executeBallLoan(); }, 420);
     }
   }
@@ -3559,7 +3559,8 @@
     sfx.init();
     if (saveData.sandCreditYen < 500) {
       if (saveData.walletYen >= 1000) {
-        insertBill1000();
+        // This tap already schedules its one loan; suppress the bill button’s auto-loan.
+        insertBill1000(false);
         setTimeout(() => { if (saveData.sandCreditYen >= 500) executeBallLoan(); }, 480);
         return;
       }
@@ -7545,7 +7546,7 @@
     if (els.drawerBackdrop.classList.contains('open')) renderDrawerTab(currentTab);
   }
 
-  els.insertBillBtn.addEventListener('click', insertBill1000);
+  els.insertBillBtn.addEventListener('click', () => insertBill1000());
   els.loanBallsBtn.addEventListener('click', loanBalls500);
   els.tucQuickBtn.addEventListener('click', () => openDrawer('finance'));
   els.financeQuickBtn.addEventListener('click', () => openDrawer('finance'));
