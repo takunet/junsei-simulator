@@ -454,6 +454,9 @@
     width: 116px; height: 44px; min-height: 44px; border-radius: 11px;
     border-width: 2px; font-size: 16px; line-height: 1.05;
   }
+  #stageWrap[data-start-deck] #pushMeterWrap:not(.hidden) + #pushBtn { padding: 0 2px; }
+  #stageWrap[data-start-deck] #pushMeterWrap:not(.hidden) + #pushBtn #pushMainText { white-space: nowrap; }
+  #stageWrap[data-start-deck] #pushMeterWrap:not(.hidden) + #pushBtn #pushSubText { text-wrap: balance; }
   .stage-wrap[data-modern-cabinet] #pushBtn:active { transform: translateY(2px); }
   .stage-wrap[data-modern-cabinet] #pushBtn:not(.lever-style):not(.rainbow-btn),
   .stage-wrap[data-modern-cabinet] #pachiJudgePress {
