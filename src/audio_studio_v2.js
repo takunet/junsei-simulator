@@ -1254,10 +1254,11 @@
 
     // Building masters stay local to the bundled HTML. Cabinet modes, street and
     // event arrangements still have their own cues. See audio/CREDITS.md.
+    SCENES.parlor_floor = SCENES.parlor; // Same procedural fallback if the room recording cannot decode.
     const VENUE_TRACKS = {
       apartment: 'M40', family: 'M30', campus: 'M31', interview: 'M07',
       police: 'M25', finance: 'M43', arcade: 'M41', harbor: 'M32',
-      parlor: 'M09', halows: 'M44', race: 'M08', slot: 'M01',
+      parlor_floor: 'M46', parlor: 'M09', halows: 'M44', race: 'M08', slot: 'M01',
       casino: 'M45', casino_poker: 'M45', furniture: 'M42',
       housing: 'M10', lottery: 'M33', station: 'M29', island_shop: 'M07',
       boat: 'M04', colosseum: 'M21'

@@ -38,7 +38,7 @@ const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');
 const avatarJs = fs.readFileSync(path.join(SRC, 'avatar_studio.js'), 'utf8');
 const portAvatarJs = fs.readFileSync(path.join(SRC, 'onomichi_avatar.js'), 'utf8');
-// Redistributable CC0 and original sounds; see audio/CREDITS.md.
+// Redistributable recordings and original sounds; see audio/CREDITS.md for individual licenses.
 const cabinetAudio = Object.fromEntries(['clink2', 'smart-pocket-bell', ...fs.readdirSync(path.join(SRC, 'audio')).filter(f => /^[MS]\d+\.mp3$/.test(f)).sort().map(f => f.slice(0,-4))].map(name =>
   [name, fs.readFileSync(path.join(SRC, 'audio', name + '.mp3'), 'base64')]));
 

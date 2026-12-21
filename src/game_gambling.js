@@ -455,6 +455,11 @@
             <div style="font-size:9px;color:#94a3b8;text-align:center;">
               ※着席後は台移動も自由！台パン・磁石ゴト・体感器ゴトは発覚時に全財産没収＆逮捕されます。
             </div>
+            <details class="parlor-music-credit" style="color:#a8b5c8;font-size:11px;">
+              <summary>店内放送の楽曲</summary>
+              <p lang="en"><a style="color:inherit" href="https://incompetech.com/music/royalty-free/index.html?Search=Search&amp;isrc=USUAN1300010" target="_blank" rel="noopener noreferrer">Local Forecast</a> · Kevin MacLeod (incompetech.com) · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" rel="license noopener noreferrer" target="_blank">CC BY 4.0</a></p>
+              <p>店内放送用に一部を抜粋し、モノラル化・音量調整・ループ編集。</p>
+            </details>
           </div>
         `;
 
