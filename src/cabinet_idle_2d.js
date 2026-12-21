@@ -6,6 +6,8 @@
     atlas.decoding='async';
     atlas.src='data:image/webp;base64,{{GENZO_IDLE_CEL_WEBP}}';
   }
+  const handBytes='{{GENZO_WHARF_HAND_WEBP}}';
+  let handAtlas;
   // The three character cuts retain their original ten seconds; the ferry
   // interlude gives the LCD room to breathe. Action deliberately
   // stops short of anticipation graphics: no cue labels, rank, flash or sound.
@@ -115,7 +117,47 @@
       poly(c,'#53625a',[272,196,277,192,286,193,288,196,283,199,274,200]);
     }finally{c.restore();}
   }
-  function draw(c,{w,h,t}){
+  const wristAngles=[0,10,25,43,62,72,72,65,49,28,10,0];
+  // A short piece of gear on the workbench, not a line tied to the launch.
+  function mooringLine(c,angle){
+    const turn=angle*Math.PI/180, taut=angle/72;
+    const handX=132-8*Math.cos(turn)+69*Math.sin(turn);
+    const handY=249+8*Math.sin(turn)+69*Math.cos(turn);
+    c.lineCap='round';c.lineJoin='round';
+    // The far end stays by the same coil, ahead of the board's lower edge.
+    for(const [color,width] of [['#514437',9],['#bca27b',4.75]]){
+      c.strokeStyle=color;c.lineWidth=width;c.beginPath();
+      c.ellipse(56,345,24,7,-.12,0,pi);c.stroke();
+      c.beginPath();c.ellipse(53,342,16,5,-.12,0,pi);c.stroke();
+      c.beginPath();c.moveTo(74,342);
+      c.bezierCurveTo(88,346-13*taut,handX-22,handY+26-21*taut,handX,handY);c.stroke();
+    }
+    stroke(c,'#e0c699',1.55,[42,342],[69,343],[54,338]);
+  }
+  function drawBerthActor(c,edge,s,age,ready){
+    if(handAtlas===undefined){
+      handAtlas=null;
+      if(typeof Image==='function'&&/^[A-Za-z0-9+/]/.test(handBytes)){
+        handAtlas=new Image();handAtlas.decoding='async';
+        handAtlas.src='data:image/webp;base64,'+handBytes;
+      }
+    }
+    if(!ready||edge!==384||handAtlas?.naturalWidth!==672||handAtlas.naturalHeight!==390)return false;
+    const frame=Math.max(0,Math.min(11,Math.floor((age-1.48)*10))),bw=168,bh=130,x=74,y=210;
+    const ox=-s/2,oy=-s*.54,fit=s/edge;
+    if(frame>=1&&frame<=10){
+      const dx=ox+x*fit,dy=oy+y*fit,dw=bw*fit,dh=bh*fit;
+      c.save();c.beginPath();c.rect(ox-1,oy-1,s+2,s+2);c.rect(dx,dy,dw,dh);c.clip('evenodd');
+      c.drawImage(atlas,0,edge,edge,edge,ox,oy,s,s);
+      c.restore();
+      c.drawImage(handAtlas,(frame%4)*bw,Math.floor(frame/4)*bh,bw,bh,dx,dy,dw,dh);
+    }else c.drawImage(atlas,0,edge,edge,edge,ox,oy,s,s);
+    c.save();c.translate(ox,oy);c.scale(fit,fit);
+    mooringLine(c,wristAngles[frame]);
+    c.restore();
+    return true;
+  }
+  function draw(c,{w,h,t,berthRope=false}){
     if(!atlas?.complete||atlas.naturalWidth!==3*atlas.naturalHeight/2||!atlas.naturalHeight||w<160||h<120||!Number.isFinite(t))return false;
     const stamp=((t%13.4)+13.4)%13.4;
     if(stamp>=10){ferryInterlude(c,w,h,stamp-10);return true;}
@@ -151,7 +193,8 @@
       // Adjacent cel frames move the head, hands and tool. The small sway
       // between them describes breathing and the sea wind; scenery never flashes.
       c.save();c.translate(cx,anchorY);c.rotate(config.tilt*Math.sin(age*pi*.41));
-      c.drawImage(atlas,group*edge,(ready?1:0)*edge,edge,edge,-s/2,-s*.54,s,s);
+      const tied=berthRope&&group===0&&drawBerthActor(c,edge,s,age,ready);
+      if(!tied)c.drawImage(atlas,group*edge,(ready?1:0)*edge,edge,edge,-s/2,-s*.54,s,s);
       c.restore();
       // The cel is a waist-up cut. Set its bottom behind the dock rail
       // so the person stands on the pier instead of floating on the water.
