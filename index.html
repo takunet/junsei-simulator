@@ -8073,7 +8073,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       this.kick(0.38, 0);
     }
     pushTap(progress) { const f = 310 + progress * 920; this.supersaw(f, 0.09, 0.22, 0, 0.3, true); this.kick(0.32, 0); }
-    reelStop(idx = 0) {
+    reelStop(idx = 0, audible = true) {
+      if (!audible) {
+        // The silent stop still consumes the existing noise buffer's random samples.
+        if (this.canPlay()) this.noiseBuffer(0.022);
+        return;
+      }
       const safeIdx = Number.isFinite(idx) ? ((Math.floor(idx) % 3) + 3) % 3 : 0;
       const freqs = [493.9, 587.3, 659.3];
       const f = freqs[safeIdx];
@@ -8239,6 +8244,13 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     return name.endsWith('BLACK') ? 1 : name.endsWith('超韋駄天') ? 2 : 0;
   }
   function hasPanoramaStart() { return window.__JUN_PACHI_MACHINE?.no===103 && cabinetStyle()===2; }
+
+  function pachiCabinetCueAudible() { return !hasPanoramaStart() || !!sfx.seated; }
+  function cabinetReelStop(idx, event) {
+    const audible = pachiCabinetCueAudible();
+    sfx.reelStop(idx, audible);
+    if (audible) cabinetCue(event);
+  }
 
   // Five event cues per cabinet, routed through the normal volume and mute controls.
   function cabinetCue(event) {
@@ -9802,7 +9814,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
               b.vx -= 1.50 * vn * nx; b.vy -= 1.50 * vn * ny;
               b.vx += (Math.random() - 0.5) * 24;
               p.glow = 0.85;
-              if (s === 0 && Math.abs(vn) > 90 && Math.random() < 0.35) sfx.nailClink();
+              if (s === 0 && Math.abs(vn) > 90 && Math.random() < 0.35 && pachiCabinetCueAudible()) sfx.nailClink();
             }
           }
         }
@@ -9832,7 +9844,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
             if (tulipOpen(tp) > 0.42 && Math.abs(b.x - tp.x) < 17 && Math.abs(b.y - tp.y) < 13) {
               awardBalls(3, tp.x, tp.y - 18, true);
               spawnShockwave(tp.x, tp.y, '#4ade80', 40, 2.5);
-              if (sfx.nailClink) sfx.nailClink();
+              if (pachiCabinetCueAudible() && sfx.nailClink) sfx.nailClink();
               removed = true; break;
             }
           }
@@ -9999,7 +10011,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       !game.inRush && game.reelState!=='bonus_rounds';
     const wasIdle=game.reelState==='idle' && game.horyu.length===0;
     const stockBefore=game.horyu.length;
-    if ((!panoramaStart || !sfx.playSample('clink2',.27,1.16)) && !sfx.playSample('S76', .25)) sfx.chucker();
+    if (pachiCabinetCueAudible() && (!panoramaStart || !sfx.playSample('clink2',.27,1.16)) && !sfx.playSample('S76', .25)) sfx.chucker();
     vibrate(12);
     // Modern P-Machine: 1玉賞球!!
     awardBalls(1, HESO.x, HESO.y - 16, true);
@@ -10041,7 +10053,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     }
 
     // The same physical entry already supplied the cue for an immediate spin.
-    if (!panoramaStartSync || game.time!==panoramaStartAt) cabinetCue(0);
+    if ((!panoramaStartSync || game.time!==panoramaStartAt) && pachiCabinetCueAudible()) cabinetCue(0);
     panoramaStartSync=false;
     if (!spin.isRush) {
       saveData.totalNormalSpins += 1;
@@ -10219,7 +10231,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       game.reels[1] = (game.reels[0] % 9) + 1;
       game.reelSpinning = [false, false, false];
       game.reelState = 'revival_pause'; game.reelTimer = 0; game.reelDuration = 1.15;
-      sfx.setBgm('none'); sfx.reelStop(1); cabinetCue(3);
+      sfx.setBgm('none'); cabinetReelStop(1, 3);
       return;
     }
 
@@ -10332,7 +10344,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       triggerFlash('#ffffff', 0.92, 440);
       addShake(20);
     } else {
-      sfx.reelStop(1); cabinetCue(3);
+      cabinetReelStop(1, 3);
       triggerFlash('#38d9ff', 0.5, 250);
     }
 
@@ -10575,7 +10587,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if (game.reelTimer > game.reelDuration * 0.30 && game.reelSpinning[0]) {
         game.reelSpinning[0] = false;
         game.reels[0] = spin.win ? (Math.random() < 0.6 ? 7 : [3, 5, 7][Math.floor(Math.random() * 3)]) : (Math.floor(Math.random() * 9) + 1);
-        sfx.reelStop(0); cabinetCue(1);
+        cabinetReelStop(0, 1);
         if (game.reelDuration >= 10) {
           const actor = ['dan','kanna','jungen'][cabinetStyle()];
           gsSay(actor, 'ready', '次は右だ！', 1.5);
@@ -10585,10 +10597,10 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
       if (game.reelTimer > game.reelDuration * 0.65 && game.reelSpinning[2]) {
         game.reelSpinning[2] = false;
         game.reels[2] = (spin.reachType !== 'none' || game.gijirenCount < game.gijirenMax) ? game.reels[0] : ((game.reels[0] % 9) + 1);
-        sfx.reelStop(2); cabinetCue(2);
+        cabinetReelStop(2, 2);
         if (game.reelDuration >= 10 && game.reels[2] === game.reels[0]) {
           twitchVWing();
-          sfx.playSample('S61', .27, .88);
+          if (pachiCabinetCueAudible()) sfx.playSample('S61', .27, .88);
           gsSay('jungen', 'ready', 'ここからが勝負だ！', 1.8);
         }
       }
@@ -10649,7 +10661,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
           return;
         }
         game.reelSpinning[1] = false; game.reels[1] = ((game.reels[0] + 2) % 9) + 1;
-        sfx.reelStop(1); cabinetCue(3); game.reelState = 'idle';
+        cabinetReelStop(1, 3); game.reelState = 'idle';
         holdPachiFastStop(false);
         if (game.inRush && spin.isRush) { game.rushSpinsLeft -= 1; if (game.rushSpinsLeft <= 0) endRush(); }
       }
@@ -24746,8 +24758,15 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     seatNoticeTimer = setTimeout(notice.onclick, toastDuration(notice.textContent));
   }
 
-  function returnFromPachinkoHall() {
+  function detachPachinkoSeatAudio() {
     core.sfx.seated = false;
+    if (window.__JUN_PACHI_MACHINE?.no !== 103) return;
+    core.sfx.stopPachinkoFoley?.();
+    core.sfx.stopCabinetSamples();
+  }
+
+  function returnFromPachinkoHall() {
+    detachPachinkoSeatAudio();
     core.stopAllAuto();
     core.sfx.setBgm('none');
     travelTo('🗺️', '街マップ', () => {
@@ -26211,7 +26230,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
     // Pachinko Cabinet Floor Switcher & Illegal Actions (台選 / 台パン / 磁石ゴト)
     const pFloorBtn = document.getElementById('pachiFloorBtn');
     if (pFloorBtn) pFloorBtn.addEventListener('click', () => {
-      core.sfx.seated = false;
+      detachPachinkoSeatAudio();
       core.stopAllAuto();
       core.sfx.setBgm('none');
       document.getElementById('rpgShell').classList.remove('hidden');

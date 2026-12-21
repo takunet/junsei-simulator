@@ -1414,8 +1414,15 @@
     seatNoticeTimer = setTimeout(notice.onclick, toastDuration(notice.textContent));
   }
 
-  function returnFromPachinkoHall() {
+  function detachPachinkoSeatAudio() {
     core.sfx.seated = false;
+    if (window.__JUN_PACHI_MACHINE?.no !== 103) return;
+    core.sfx.stopPachinkoFoley?.();
+    core.sfx.stopCabinetSamples();
+  }
+
+  function returnFromPachinkoHall() {
+    detachPachinkoSeatAudio();
     core.stopAllAuto();
     core.sfx.setBgm('none');
     travelTo('🗺️', '街マップ', () => {
@@ -2879,7 +2886,7 @@
     // Pachinko Cabinet Floor Switcher & Illegal Actions (台選 / 台パン / 磁石ゴト)
     const pFloorBtn = document.getElementById('pachiFloorBtn');
     if (pFloorBtn) pFloorBtn.addEventListener('click', () => {
-      core.sfx.seated = false;
+      detachPachinkoSeatAudio();
       core.stopAllAuto();
       core.sfx.setBgm('none');
       document.getElementById('rpgShell').classList.remove('hidden');
