@@ -8,6 +8,9 @@ let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
 const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
 const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
 const mapCss = fs.readFileSync(path.join(SRC, 'onomichi_map.css'), 'utf8');
+const parlorSignFile = path.join(SRC, 'art', 'nikko-tokaichi-sign.jpg');
+const parlorSignSrc = fs.existsSync(parlorSignFile)
+  ? ' src="data:image/jpeg;base64,' + fs.readFileSync(parlorSignFile).toString('base64') + '"' : '';
 const portCss = fs.readFileSync(path.join(SRC, 'port_days.css'), 'utf8');
 const optionalSource = (name) => fs.existsSync(path.join(SRC, name)) ? fs.readFileSync(path.join(SRC, name), 'utf8') : '';
 const bikeJs = optionalSource('onomichi_bicycle.js');
@@ -196,6 +199,7 @@ const rpgMarkup = `
   <!-- FULL-SCREEN INTERACTIVE ANIMAL-CROSSING 3D TOWN -->
   <main class="town-full-stage">
     <canvas id="town3dCanvas"></canvas>
+    <img id="parlorSignSource" alt="" hidden${parlorSignSrc}>
     <div id="omTownFallback" class="om-town-fallback">
       <div><strong>坂と海の尾道</strong><p>この端末では3Dを表示できません。地図とワンタッチ移動で引き続き遊べます。</p>
       <button id="omFallbackMapBtn" type="button">街の地図を開く</button></div>
@@ -283,9 +287,9 @@ const rpgMarkup = `
           <div class="loc-desc">銀はがし・本編の財布と連動しません</div>
         </button>
         <button class="loc-card loc-pachi" id="locPachinko" style="grid-column:1/-1;">
-          <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">P6台/S6台 営業中</span></div>
-          <div class="loc-title">尾道パーラー</div>
-          <div class="loc-desc">P/S大工の順源(計12台)・台上部データ・台パン/ゴト</div>
+          <div class="loc-head"><span class="loc-ico">🎰🍒</span><span class="loc-tag open">ゲーム内施設</span></div>
+          <div class="loc-title">NIKKO十日市店</div>
+          <div class="loc-desc">実店舗とは無関係のゲーム内施設です。</div>
         </button>
         <button class="loc-card loc-casino" id="locCasino">
           <div class="loc-head"><span class="loc-ico">🃏</span><span class="loc-tag open">🍄3Dポーカー</span></div>

@@ -47,3 +47,20 @@
 #omFallbackMapBtn{min-height:44px;padding:.45rem .8rem;background:#aee6d3;color:#102c2a;border:1px solid #d5f8e8;border-radius:.55rem;font-weight:800;cursor:pointer}
 #omFallbackMapBtn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 #town3dCanvas[data-town-webgl="fallback"] ~ :is(#town3dLabels,#joyBase,#pcTownControlsHint,#townEnterDoorBtn){visibility:hidden!important}
+
+/* The map has no 3D facade. Give its existing sign frame the same slow
+   lighting, leaving the photograph itself and all controls untouched. */
+.om-parlor-sign-frame:not([hidden]){display:block;position:relative;width:6.25rem;margin:.1rem 0 .6rem}
+.om-parlor-sign{display:block;width:100%;height:auto;border-radius:.2rem}
+.om-parlor-sign-frame::before,.om-parlor-sign-frame::after{
+  content:"";position:absolute;top:0;bottom:0;width:3px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(180deg,#d96f91 0%,#9285d4 16.666%,#5dbfa3 33.333%,#d96f91 50%,#9285d4 66.666%,#5dbfa3 83.333%,#d96f91 100%) 0 0/100% 200%;
+  animation:nikko-rail-flow 22s linear infinite
+}
+.om-parlor-sign-frame::before{left:-4px}
+.om-parlor-sign-frame::after{right:-4px;animation-delay:-3s}
+@keyframes nikko-rail-flow{to{background-position:0 100%}}
+.om-sign-still::before,.om-sign-still::after{animation:none;background:#b7698b}
+@media(prefers-reduced-motion:reduce){
+  .om-parlor-sign-frame::before,.om-parlor-sign-frame::after{animation:none;background:#b7698b}
+}
