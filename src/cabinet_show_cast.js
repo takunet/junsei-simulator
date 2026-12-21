@@ -40,6 +40,12 @@
     return img;
   }
   const photo=source();
+  const freightGold2D=typeof Image==='function'?new Image():null;
+  const freightGoldKeys=[0,145,253,358,460,573,650,713,935];
+  if(freightGold2D){
+    freightGold2D.decoding='async';
+    freightGold2D.src='data:image/webp;base64,{{RAIKO103_FREIGHT_GOLD_2D_WEBP}}';
+  }
   const actionCel=typeof Image==='function'?new Image():null;
   if(actionCel){
     actionCel.decoding='async';
@@ -653,6 +659,12 @@
     c.save();
     try{
       c.translate(x,y);c.beginPath();c.rect(0,0,w,h);c.clip();c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+      if(gold&&freightGold2D?.complete&&freightGold2D.naturalWidth===780&&freightGold2D.naturalHeight===891){
+        let key=freightGoldKeys.length-1;
+        while(key>0&&elapsed<freightGoldKeys[key])key--;
+        c.drawImage(freightGold2D,key%3*260,Math.floor(key/3)*297,260,297,0,0,w,h);
+        return true;
+      }
       c.drawImage(bg,-w*(.049+.024*cam),-h*.08,w*1.15,h*1.16);
       const dusk=c.createLinearGradient(0,0,w,h);dusk.addColorStop(0,'#658eb338');dusk.addColorStop(.64,'#6c45331a');dusk.addColorStop(1,'#130f245a');rect(c,0,0,w,h,dusk);
       // The rival keeps the same side of the screen through the lens cut.
