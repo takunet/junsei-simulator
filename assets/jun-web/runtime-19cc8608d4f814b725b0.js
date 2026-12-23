@@ -4892,20 +4892,118 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     ctx.beginPath();ctx.moveTo(-.55,.98);ctx.lineTo(.56,-.35);ctx.lineWidth=.6;ctx.strokeStyle='#394b56';ctx.stroke();
   }
 
+  // The capture rectangles are the original sensors. Everything in this
+  // assembly is a visual description of the same opening and its current gate.
+  const raikoRightPortSpecs=[
+    { port:DENCHU, rx:.75, ry:.9, tip:20, deep:false, metal:'#8da8b5', accent:'#a4dbe6' },
+    { port:ATTACKER, rx:.56, ry:.85, tip:24, deep:true, metal:'#ab937a', accent:'#e9c38d' }
+  ];
+  const raikoRightPortPlates=new WeakMap();
+  function raikoRightPortPlate(spec) {
+    const prev=raikoRightPortPlates.get(spec);if(prev)return prev;
+    const p=spec.port;
+    const left=laneX(p.x-p.w*spec.rx),right=laneX(p.x+p.w*spec.rx);
+    const top=laneY(p.y-p.h*spec.ry),bottom=laneY(p.y+p.h*spec.ry);
+    const w=right-left,h=bottom-top,cx=laneX(p.x);
+    const x=left-4,y=top-9,fw=w+8,fh=h+15;
+    const art=document.createElement('canvas');
+    art.width=Math.ceil(fw*3);art.height=Math.ceil(fh*3);
+    const c=art.getContext('2d');c.scale(3,3);c.translate(-x,-y);
+    // Set-back machined surround. The hard stationary mounts and screws
+    // remain at the same positions as the doors and wings move.
+    drawRoundedRectPath(c,left-3,top-7,w+6,h+12,4.5);
+    c.fillStyle='#060e17';c.fill();
+    drawRoundedRectPath(c,left-2.3,top-6.2,w+4.6,h+9.7,3.8);
+    const block=c.createLinearGradient(left-2,top-5,right+2,bottom+3);
+    for(const [at,col] of [[0,'#2c4357'],[.23,'#76818a'],[.30,'#425b6c'],[.72,'#183040'],[1,'#253c4a']])block.addColorStop(at,col);
+    c.fillStyle=block;c.fill();c.lineWidth=.8;c.strokeStyle='#708894';c.stroke();
+    // Narrow inner bevel defining the exact mouth; its bronze/steel tint
+    // isn't the only way to tell the units apart.
+    drawRoundedRectPath(c,left-.9,top-1,w+1.8,h+1.9,Math.min(3,h*.23));
+    c.fillStyle=spec.metal;c.fill();
+    drawRoundedRectPath(c,left,top,w,h,Math.min(2.8,h*.22));
+    c.fillStyle='#090f17';c.fill();
+    c.beginPath();c.moveTo(left+2.4,top-.35);c.lineTo(right-2.4,top-.35);
+    c.strokeStyle='#e3eef0b2';c.lineWidth=1;c.stroke();
+    c.beginPath();c.moveTo(left+2,bottom+.15);c.lineTo(right-2,bottom+.15);
+    c.strokeStyle=spec.accent;c.lineWidth=1.25;c.stroke();
+    if(spec.deep){
+      // The larger lower unit has one visible fastened sill.
+      c.beginPath();c.moveTo(left+3,bottom+2.5);c.lineTo(right-3,bottom+2.5);
+      c.strokeStyle='#b494746d';c.lineWidth=1.2;c.stroke();
+    }
+    for(const dir of [-1,1]){
+      const bx=cx+dir*w*.25,by=top-1.4;
+      c.beginPath();c.arc(bx,by,3.5,0,Math.PI*2);c.fillStyle='#0b1821';c.fill();
+      c.beginPath();c.arc(bx,by,2.6,0,Math.PI*2);c.strokeStyle=spec.metal;c.lineWidth=1.2;c.stroke();
+    }
+    const view={art,x,y,fw,fh,left,right,top,bottom,w,h,cx};
+    raikoRightPortPlates.set(spec,view);return view;
+  }
+  function paintRaikoRightPort(spec,value,quiet) {
+    const v=raikoRightPortPlate(spec),{left,right,top,bottom,w,h,cx}=v;
+    const g=Math.max(0,Math.min(1,value)),active=g>.35;
+    const travel=active?(g-.35)/.65:0;
+    const aperture=active ? .51+.49*travel : 0;
+    ctx.save();
+    ctx.drawImage(v.art,v.x,v.y,v.fw,v.fh);
+    ctx.save();
+    drawRoundedRectPath(ctx,left,top,w,h,Math.min(2.8,h*.22));ctx.clip();
+    // Dark deep throat with rails set back in perspective. No image over
+    // the surrounding lane, the real pins, or the displayed ball.
+    ctx.fillStyle='#030b13';ctx.fillRect(left,top,w,h);
+    ctx.fillStyle='#344955';ctx.beginPath();ctx.moveTo(left,top);ctx.lineTo(left+3,bottom);ctx.lineTo(left,bottom);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.moveTo(right,top);ctx.lineTo(right-3,bottom);ctx.lineTo(right,bottom);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#192a34';ctx.fillRect(left+3,bottom-1.2,w-6,1.2);
+    const doorY=top-h*aperture;
+    const door=ctx.createLinearGradient(0,doorY,0,doorY+h);
+    for(const [at,col] of [[0,'#344956'],[.21,'#798d98'],[.31,'#b6c6cc'],[.51,'#8499a2'],[.93,'#3e5666'],[1,'#101a25']])door.addColorStop(at,col);
+    ctx.fillStyle=door;ctx.fillRect(left,doorY,w,h);
+    ctx.fillStyle='#dee8e9c4';ctx.fillRect(left+2,doorY+h-1.45,w-4,.8);
+    ctx.restore();
+    // Two mechanically linked fins, each rotating around its actual drawn
+    // pivot. Silhouette first; a tight bevel sells polished metal on phones.
+    const angle=.10+g*.59, alpha=(quiet?.45:.85);
+    for(const dir of [-1,1]){
+      const bx=cx+dir*w*.25,by=top-1.4;
+      ctx.save();ctx.translate(bx,by);ctx.scale(dir,1);ctx.rotate(angle);
+      const l=spec.tip;
+      ctx.beginPath();ctx.moveTo(-2.6,1);
+      ctx.bezierCurveTo(-3.65,-l*.28,-2.35,-l*.77,-.40,-l);
+      ctx.quadraticCurveTo(1.8,-l*1.04,3.1,-l*.83);
+      ctx.bezierCurveTo(4.15,-l*.58,3.65,-l*.30,2.75,.7);
+      ctx.closePath();
+      const metal=ctx.createLinearGradient(-3.6,0,4.2,0);
+      for(const [at,col] of [[0,'#121e28'],[.23,'#526e7d'],[.37,'#dae3e4'],[.47,'#adbdc1'],[.66,'#5e7684'],[.82,'#425969'],[1,spec.metal]])metal.addColorStop(at,col);
+      ctx.fillStyle=metal;ctx.fill();ctx.strokeStyle='#1b303d';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.beginPath();ctx.moveTo(-.4,-l*.19);
+      ctx.bezierCurveTo(-1.7,-l*.42,-1.15,-l*.72,.55,-l*.88);
+      ctx.globalAlpha=alpha;ctx.lineWidth=1;ctx.strokeStyle='#edf3f4';ctx.stroke();ctx.restore();
+      ctx.beginPath();ctx.arc(bx,by,2.5,0,Math.PI*2);ctx.fillStyle='#8198a2';ctx.fill();
+      ctx.beginPath();ctx.moveTo(bx-1.25,by+.75);ctx.lineTo(bx+1.25,by-.75);ctx.strokeStyle='#2b3a46';ctx.lineWidth=.85;ctx.stroke();
+    }
+    if(active&&!quiet){
+      // One thin light on the sill when its gate actually opens. It never
+      // implies a hit, changes the timing, or paints over the playfield.
+      ctx.globalAlpha=.5;ctx.fillStyle=spec.accent;
+      ctx.fillRect(left+3,bottom-.15,w-6,1);
+    }
+    ctx.restore();
+  }
+
   function paintPanoramaEntries(t,quiet) {
     const green='#83ffbe', gold='#ffd16d', blue='#90d9ff', amber='#ffad69';
     const raiko=hasPanoramaStart();
     const d=game.denchuOpen>.35,a=game.attackerOpen>.35;
-    const x=laneX(DENCHU.x),y=laneY(DENCHU.y-10);
-    ctx.save();ctx.translate(x,y);ctx.scale(.83,.83);
-    if (raiko) drawRaikoFeathers(game.denchuOpen,25,d,blue);
-    else drawFeathers(0,0,game.denchuOpen,25,d);
-    ctx.restore();
-    const ax=laneX(ATTACKER.x),ay=laneY(ATTACKER.y-12);
-    ctx.save();ctx.translate(ax,ay);ctx.scale(.78,.78);
-    if (raiko) drawRaikoFeathers(game.attackerOpen,29,a,amber);
-    else drawFeathers(0,0,game.attackerOpen,29,a);
-    ctx.restore();
+    if(raiko){
+      paintRaikoRightPort(raikoRightPortSpecs[0],game.denchuOpen,quiet);
+      paintRaikoRightPort(raikoRightPortSpecs[1],game.attackerOpen,quiet);
+    }else{
+      ctx.save();ctx.translate(laneX(DENCHU.x),laneY(DENCHU.y-10));ctx.scale(.83,.83);
+      drawFeathers(0,0,game.denchuOpen,25,d);ctx.restore();
+      ctx.save();ctx.translate(laneX(ATTACKER.x),laneY(ATTACKER.y-12));ctx.scale(.78,.78);
+      drawFeathers(0,0,game.attackerOpen,29,a);ctx.restore();
+    }
     for (const t of tulips) {
       const f=tulipOpen(t),x=laneX(t.x),y=laneY(t.y-6);
       ctx.save();ctx.translate(x,y);ctx.scale(.67,.67);
@@ -4920,8 +5018,10 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
       const x=laneX(HESO.x-HESO.w*.52), right=laneX(HESO.x+HESO.w*.52), cy=laneY(HESO.y);
       drawPanoramaInstrumentLight(x+1,cy-7,right-x-2,14,quiet?.44:Math.pow(1-age/.39,.62),quiet?-1:.18+.64*age/.39);
     }
-    paintPanoramaMouth(DENCHU,DENCHU.w*.75,DENCHU.h*.9,'電チュー',blue,d,'right',raiko?game.denchuOpen:undefined);
-    paintPanoramaMouth(ATTACKER,ATTACKER.w*.56,ATTACKER.h*.85,'大入賞',amber,a,'right',raiko?game.attackerOpen:undefined);
+    if(!raiko){
+      paintPanoramaMouth(DENCHU,DENCHU.w*.75,DENCHU.h*.9,'電チュー',blue,d,'right');
+      paintPanoramaMouth(ATTACKER,ATTACKER.w*.56,ATTACKER.h*.85,'大入賞',amber,a,'right');
+    }
   }
 
   function paintPanorama(t,style,mild,stage) {
@@ -4989,10 +5089,76 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
   const panoramaDrawMoving=[false,false,false];
   const panoramaPrintAt=[-30,-30,-30];
 
+  // A single continuous screen surface, transparent to the film above. The
+  // wide and small compositions use the exact same tickets and lock points.
+  const raikoProjectedRails=new Map();
+  function raikoProjectedRail(span,compact) {
+    const key=span+':'+Number(compact);
+    const prior=raikoProjectedRails.get(key);if(prior)return prior;
+    const art=document.createElement('canvas'), w=span+14,h=99,r=2;
+    art.width=w*r;art.height=h*r;
+    const g=art.getContext('2d');g.scale(r,r);
+    const short=compact;
+    const ink=g.createLinearGradient(0,0,0,h);
+    ink.addColorStop(0,'#0b162000');
+    ink.addColorStop(.24,short?'#162735d9':'#0a253235');
+    ink.addColorStop(.41,short?'#142937f4':'#0a1d2a8c');
+    ink.addColorStop(.75,short?'#091822ed':'#0a1b2bbb');
+    ink.addColorStop(1,'#09172500');
+    g.fillStyle=ink;g.fillRect(0,0,w,h);
+    const rail=g.createLinearGradient(0,0,w,0);
+    for(const [stop,c] of [[0,'#132c3400'],[.23,'#7db3baad'],[.50,'#d6ba81de'],[.77,'#80b2c0ae'],[1,'#132c3400']])rail.addColorStop(stop,c);
+    g.save();g.strokeStyle=rail;g.lineWidth=1;
+    for(const y of [35,89]) {
+      g.beginPath();g.moveTo(0,y);g.quadraticCurveTo(w*.5,y+(y===35?-2:2),w,y);g.stroke();
+    }
+    g.globalAlpha=.22;g.fillStyle=rail;g.fillRect(1,36,w-2,2);
+    g.globalAlpha=.14;g.fillRect(3,87,w-6,1);g.restore();
+    // These small alignment notches are part of the continuous light-guide,
+    // not slot dividers. The marks do not depend on the draw or its outcome.
+    g.fillStyle='#5f8d9875';
+    for(const y of [40,84])for(const side of [.072,.928]){
+      const x=w*side;g.fillRect(x-3,y,6,1);
+    }
+    const luminous=g.createLinearGradient(0,31,w*.5,92);
+    luminous.addColorStop(0,'#cae8e000');luminous.addColorStop(.45,'#badbde11');luminous.addColorStop(1,'#a1c9db00');
+    g.fillStyle=luminous;g.beginPath();g.moveTo(0,38);g.lineTo(w*.74,37);g.lineTo(w*.59,84);g.lineTo(0,86);g.closePath();g.fill();
+    const ret={art,w,h};raikoProjectedRails.set(key,ret);return ret;
+  }
+
+  function paintRaikoProjectedFigure(n,strength,compact) {
+    // An enamel-like face with a backed edge, painted at the same font
+    // size and optical anchor. The dim upper/lower neighbours still move.
+    const ink=ctx.createLinearGradient(0,-28,0,29);
+    const colors=n===7?['#fff6ca','#efd392','#ad764c']:n%2?['#ffe9c7','#f0aa8e','#aa645d']:['#e5f7ee','#9bced6','#55839a'];
+    for(const [i,a] of [[0,0],[1,.57],[2,1]])ink.addColorStop(a,colors[i]);
+    ctx.globalAlpha*=strength;
+    ctx.lineJoin='round';ctx.lineCap='round';
+    ctx.lineWidth=compact?6.1:5.2;ctx.strokeStyle='#071623';
+    ctx.strokeText(n,.45,1.6);
+    ctx.lineWidth=compact?3.1:2.7;ctx.strokeStyle=n%2?'#704638':'#365563';
+    ctx.strokeText(n,.25,.95);
+    ctx.lineWidth=compact?1.4:1.15;ctx.strokeStyle=n%2?'#f7c99c':'#c7e4dd';
+    ctx.strokeText(n,0,0);
+    ctx.fillStyle=ink;ctx.fillText(n,0,0);
+  }
+
+  function paintRaikoProjectedLock(w,strength,compact) {
+    // This is the pre-existing stop confirmation window; a restrained
+    // reflection settles in place without displacing the stopped ticket.
+    const u=strength*strength,h=compact?4:5;
+    const mark=ctx.createLinearGradient(-w*.41,0,w*.41,0);
+    mark.addColorStop(0,'#b9e5ed00');mark.addColorStop(.5,'#dcf1e2');mark.addColorStop(1,'#b9e5ed00');
+    ctx.save();ctx.globalAlpha=.55*u;
+    ctx.fillStyle=mark;ctx.fillRect(-w*.42,27,w*.84,h*.22);
+    ctx.globalAlpha=.24*u;
+    ctx.fillRect(-w*.3,29,w*.6,h*.17);ctx.restore();
+  }
+
   // A projected LCD glyph, not a physical drum. Read exactly the same live
   // value and outgoing/arriving pair as the existing pachinko renderer.
   function paintPanoramaGlyph(i,cx,w,t,quiet,blend) {
-    const moving=pachiLCDMoving(i);
+    const moving=pachiLCDMoving(i),raiko=hasPanoramaStart(),compact=blend>.55;
     if (panoramaDrawMoving[i]&&!moving) panoramaPrintAt[i]=t;
     panoramaDrawMoving[i]=moving;
     const offset=moving&&!quiet?game.reelOffsets[i]%1:0;
@@ -5007,8 +5173,13 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     for(let j=0;j<=(offset?1:0);j++){
       const n=(pachiLCDDigit(i)+j-1)%9+1;
       const y=(offset-j)*59 + 4*Math.sin((1-wake)*Math.PI*2)*wake;
-      const squash=1-Math.min(.36,Math.abs(offset-j)*.36);
+      const off=Math.abs(offset-j);
+      const squash=1-Math.min(raiko?.42:.36,off*(raiko?.43:.36));
       ctx.save();ctx.translate(0,y);ctx.scale(1,squash);
+      if(raiko){
+        paintRaikoProjectedFigure(n,1-(moving&&!quiet?Math.min(.38,off*.49):0),compact);
+        ctx.restore();continue;
+      }
       const paint=ctx.createLinearGradient(0,-26,0,23);
       paint.addColorStop(0,'#f8fbf3');
       const ink=n===7?'#fff09e':n%2?'#ed8b70':'#8ecffa';
@@ -5019,7 +5190,8 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
       ctx.fillStyle=paint;ctx.fillText(n,0,0);
       ctx.restore();
     }
-    if (confirm>0) {
+    if (confirm>0 && raiko)paintRaikoProjectedLock(w,confirm,compact);
+    else if (confirm>0) {
       const flare=confirm*confirm;
       ctx.strokeStyle=`rgba(247,223,166,${flare*.70})`;ctx.lineWidth=2;
       ctx.beginPath();ctx.moveTo(-w*.34,26);ctx.lineTo(w*.34,26);ctx.stroke();
@@ -5036,6 +5208,10 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     const right=x+w-15-span*.41/2;
     const center=cx+(right-cx)*blend,y=reelY+(movie.y+movie.h-42-reelY)*blend;
     ctx.save();ctx.translate(center,y);ctx.scale(scale,scale);
+    if(hasPanoramaStart()){
+      const glass=raikoProjectedRail(span,blend>.55);
+      ctx.drawImage(glass.art,-glass.w*.5,-23,glass.w,glass.h);
+    }else{
     const sheen=ctx.createLinearGradient(0,-27,0,78);
     sheen.addColorStop(0,'#0b203000');
     sheen.addColorStop(.31,blend>.55?'#183044ea':'#12243721');
@@ -5053,6 +5229,7 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     for(let i=0;i<8;i++){
       const xx=-span*.48+i*span*.137;
       ctx.fillStyle=i%2?'#b3d5e416':'#efd4a226';ctx.fillRect(xx,58,span*.083,1.1);
+    }
     }
     if(blend>.55){
       ctx.fillStyle='#f1f9ff';ctx.strokeStyle='#0e172d';ctx.lineWidth=3;
@@ -5764,8 +5941,61 @@ function makeRaikoDisplayRouter(definition) {
     ctx.strokeStyle=bezel;ctx.lineWidth=3.3;ctx.stroke();
   }
 
+  // Cosmetic desk mode. Reuse the real control nodes and their existing handlers.
+  const raikoAuxToggle=document.getElementById('raikoAuxToggle');
+  const raikoAuxPanel=document.getElementById('raikoAuxPanel');
+  const raikoAuxActions=document.getElementById('raikoAuxActions');
+  const raikoDeskFloor=document.getElementById('pachiFloorBtn');
+  const raikoDeskHost=raikoDeskFloor?.parentElement;
+  const raikoDeskExtra=['pachiDaipanBtn','pachiMagnetBtn'].map(id=>document.getElementById(id)).filter(Boolean);
+  const raikoDeskLabels={'insertBillBtn':'千円入金','loanBallsBtn':'玉貸','tucQuickBtn':'換金','financeQuickBtn':'金融',
+    'pachiFloorBtn':'台選び','pachiDaipanBtn':'台パン','pachiMagnetBtn':'磁石ゴト'};
+  const raikoDeskOriginalLabels=Object.fromEntries(Object.keys(raikoDeskLabels).map(id=>[id,document.getElementById(id)?.textContent]));
+  function setRaikoDeskTools(open,restoreFocus=false) {
+    raikoAuxPanel.hidden=!open;
+    raikoAuxToggle.setAttribute('aria-expanded',String(open));
+    if(restoreFocus)raikoAuxToggle.focus({preventScroll:true});
+  }
+  function setRaikoDesk(enabled) {
+    const active=enabled&&Boolean(raikoDeskHost)&&raikoDeskExtra.length===2;
+    document.getElementById('app').toggleAttribute('data-raiko-deck',active);
+    setRaikoDeskTools(false);
+    raikoAuxToggle.hidden=!active;
+    if(raikoDeskHost)for(const button of raikoDeskExtra)(active?raikoAuxActions:raikoDeskHost).append(button);
+    for(const [id,label] of Object.entries(raikoDeskLabels)){
+      const node=document.getElementById(id);if(node)node.textContent=active?label:raikoDeskOriginalLabels[id];
+    }
+  }
+  raikoAuxToggle.addEventListener('click',()=>setRaikoDeskTools(raikoAuxPanel.hidden));
+  raikoAuxPanel.addEventListener('click',e=>{if(e.target.closest('button'))setRaikoDeskTools(false);});
+  raikoAuxPanel.addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='Enter')e.stopPropagation();});
+  document.addEventListener('pointerdown',e=>{
+    if(raikoAuxPanel.hidden||raikoAuxPanel.contains(e.target)||raikoAuxToggle.contains(e.target))return;
+    setRaikoDeskTools(false);
+    // A touch on the playfield to dismiss controls must not launch a ball.
+    if(e.target===canvas){e.preventDefault();e.stopPropagation();}
+  },true);
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Escape'||!document.getElementById('app').hasAttribute('data-raiko-deck'))return;
+    if(!raikoAuxPanel.hidden){
+      e.preventDefault();e.stopPropagation();
+      setRaikoDeskTools(false,true);
+    }else if(document.getElementById('pachiTopDataPanel').classList.contains('open')){
+      e.preventDefault();e.stopPropagation();
+      document.getElementById('pachiTopDataCloseBtn').click();
+    }
+  });
   function renderBoard() {
     const wrap = document.getElementById('stageWrap');
+    const style=cabinetStyle(), startDeck=style===2&&hasPanoramaStart();
+    if (wrap.hasAttribute('data-modern-cabinet') !== (style === 2)) wrap.toggleAttribute('data-modern-cabinet', style === 2);
+    if (wrap.hasAttribute('data-start-deck')!==startDeck) {
+      wrap.toggleAttribute('data-start-deck',startDeck);
+      if(startDeck) canvas.setAttribute('aria-describedby','raikoBoardDescription');
+      else canvas.removeAttribute('aria-describedby');
+      setRaikoDesk(startDeck);
+      resizeCanvas();
+    }
     const rect = wrap.getBoundingClientRect();
     ctx.clearRect(0, 0, rect.width, rect.height);
 
@@ -5781,14 +6011,7 @@ function makeRaikoDisplayRouter(definition) {
     ctx.scale(viewScale * z, viewScale * z);
     ctx.translate(-BW * 0.5, -BH * 0.5);
 
-    const t = game.time, style = cabinetStyle();
-    if (wrap.hasAttribute('data-modern-cabinet') !== (style === 2)) wrap.toggleAttribute('data-modern-cabinet', style === 2);
-    const startDeck=style===2 && hasPanoramaStart();
-    if (wrap.hasAttribute('data-start-deck')!==startDeck) {
-      wrap.toggleAttribute('data-start-deck',startDeck);
-      if(startDeck) canvas.setAttribute('aria-describedby','raikoBoardDescription');
-      else canvas.removeAttribute('aria-describedby');
-    }
+    const t = game.time;
     const stage = STAGES[game.stageIdx];
     if (style === 2) paintPanorama(t,style,mild,stage);
     else drawBoardContent(t,style,mild,stage,false);
@@ -6925,15 +7148,20 @@ function makeRaikoDisplayRouter(definition) {
   }
 
   if (els.pachiDataLampToggle && els.pachiTopDataPanel) {
-    const toggleTopData = () => {
-      const open = els.pachiTopDataPanel.classList.toggle('open');
+    const setTopDataOpen = (open) => {
+      els.pachiTopDataPanel.classList.toggle('open',open);
+      els.pachiDataLampToggle.setAttribute('aria-expanded',String(open));
       if (open) renderPachiTopData();
     };
+    const toggleTopData = () => setTopDataOpen(!els.pachiTopDataPanel.classList.contains('open'));
     els.pachiDataLampToggle.addEventListener('click', toggleTopData);
-    els.pachiDataLampToggle.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleTopData(); } });
-  }
-  if (els.pachiTopDataCloseBtn && els.pachiTopDataPanel) {
-    els.pachiTopDataCloseBtn.addEventListener('click', (e) => { e.stopPropagation(); els.pachiTopDataPanel.classList.remove('open'); });
+    els.pachiDataLampToggle.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault();e.stopPropagation();if(!e.repeat)toggleTopData(); }
+    });
+    els.pachiTopDataCloseBtn?.addEventListener('click', e => {
+      e.stopPropagation();setTopDataOpen(false);
+      if(e.detail===0)els.pachiDataLampToggle.focus({preventScroll:true});
+    });
   }
 
   let _miniSlumpTick = 0;
