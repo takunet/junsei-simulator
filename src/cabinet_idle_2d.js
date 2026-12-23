@@ -224,9 +224,136 @@
     c.restore();
     return true;
   }
+  // Ordinary quay work: one visible signal, two pulls, a flag that rises
+  // only when the helper pulls. Colors and timing contain no game cues.
+  const signalCutSeconds=4.1;
+  function signalEase(a,b,t){
+    const n=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return n*n*(3-2*n);
+  }
+  function signalPose(t){
+    const first=signalEase(1.22,1.85,t),second=signalEase(2.04,2.68,t);
+    const pull=first*(1-signalEase(1.85,2.04,t))+second*(1-signalEase(2.68,2.95,t));
+    return {point:t>=.83&&t<2.91,raise:.52*first+.48*second,pull};
+  }
+  let signalScenery;
+  function signalBay(){
+    if(signalScenery)return signalScenery;
+    const art=document.createElement('canvas');
+    art.width=640;art.height=500;
+    const p=art.getContext('2d');p.scale(2,2);
+    const sky=p.createLinearGradient(0,0,0,142);
+    sky.addColorStop(0,'#83adb6');sky.addColorStop(.65,'#c5d5c3');sky.addColorStop(1,'#ded5ad');
+    fill(p,sky,0,0,320,144);
+    poly(p,'#b7c4ac',[0,115,24,102,51,92,71,97,100,112,127,105,155,113,181,108,212,83,234,83,265,97,282,90,320,106,320,139,0,139]);
+    poly(p,'#829e94',[0,119,30,105,63,108,85,112,111,120,137,116,163,121,209,111,232,103,250,112,271,105,297,109,320,117,320,143,0,143]);
+    poly(p,'#628386',[0,125,38,116,80,124,105,130,141,124,172,129,203,123,231,117,262,128,281,122,320,121,320,142,0,142]);
+    for(let j=0;j<17;j++){
+      const x=j*19, y=122+(j*11%8), len=5+j*13%12;
+      fill(p,j%3===0?'#d0ccad':'#b8c3af',x,y,len,139-y);
+      poly(p,'#6d8780',[x-1,y+.25,x+1,y-2.9,x+len-2,y-3,x+len+1,y+.25]);
+      if(j%2===0)stroke(p,'#94a99a',.57,[x+2,y+3],[x+len-2,y+3]);
+    }
+    const sea=p.createLinearGradient(0,137,0,250);
+    sea.addColorStop(0,'#88acaa');sea.addColorStop(.60,'#4f7c85');sea.addColorStop(1,'#345766');
+    fill(p,sea,0,136,320,114);
+    poly(p,'#d4d7af42',[149,136,223,137,269,205,98,204]);
+    // Separate mid-distance jetty to the right. The helper is planted on it.
+    poly(p,'#647776',[240,179,309,170,320,175,320,190,238,201]);
+    poly(p,'#a5aca0',[237,183,309,170,320,174,320,181,239,193]);
+    stroke(p,'#d4cdb4',1.3,[240,183],[319,174],[275,178]);
+    for(let j=0;j<7;j++){
+      const x=249+j*10, y=184-(x-249)*.106;
+      stroke(p,'#536d6f',.7,[x,y],[x+3,y+6]);
+    }
+    stroke(p,'#526866',4,[265,195],[266,214]);stroke(p,'#526866',4,[311,190],[312,207]);
+    // Distant small storehouse and beams beneath the raised work platform.
+    poly(p,'#7c9187',[290,150,313,143,320,146,320,170,290,177]);
+    poly(p,'#516e73',[286,150,311,140,320,144,320,148,292,156]);
+    fill(p,'#556e6a',301,157,5,8);fill(p,'#586e65',311,154,5,8);
+    signalScenery=art;return art;
+  }
+  function signalHelper(c,pull){
+    const shift=-12;
+    c.save();c.translate(shift,0);
+    const hip=173+pull*2.1, knee=185, deck=190;
+    const armY=154+pull*13.0, armX=282-pull*4.6;
+    // A figure in the same indigo work clothes, one plane behind the lead.
+    poly(c,'#283d49',[255,hip,259,hip-1,261,184,259,deck,255,deck,256,183]);
+    poly(c,'#263944',[262,hip-1,267,hip+1,271,knee,270,deck,265,deck,265,184]);
+    stroke(c,'#354b53',1.6,[254,deck],[260,deck]);stroke(c,'#354b53',1.6,[265,deck],[272,deck]);
+    poly(c,'#415866',[258,155,266,153.5,270,158,269.6,174,262,176,255,174,255,162]);
+    poly(c,'#58727a',[258,156,265,156,265,166,260,171,255,170,255,163]);
+    stroke(c,'#c4c6b5',1.05,[256,171],[268.7,170.7]);
+    stroke(c,'#506673',4.4,[265.2,159],[276,armY+4.2],[271,166]);
+    stroke(c,'#a89176',3.1,[275,armY+4],[armX,armY],[279,armY+4.8]);
+    stroke(c,'#aab9b2',1.1,[273.8,armY+4.4],[276,armY+5.1]);
+    c.beginPath();c.ellipse(264.6,146.4+pull*.85,4.9,6.7,.20,0,pi);
+    c.fillStyle='#b99c7e';c.fill();
+    poly(c,'#334755',[259,144,261,139,267,139,270,142,270,147,265,146,262,147,259,147]);
+    stroke(c,'#bbbfb3',1,[261,144],[268,144],[266,143.3]);
+    c.restore();
+    return [armX+shift,armY];
+  }
+  function signalPennant(c,age,pose){
+    const mast=271,clip=137-pose.raise*71;
+    stroke(c,'#495f5d',3,[mast,174],[mast,43]);
+    stroke(c,'#d1c9b0',.95,[mast-1,172],[mast-1,45]);
+    stroke(c,'#728082',1.6,[mast-3,43],[mast+3,43]);
+    const hand=signalHelper(c,pose.pull);
+    stroke(c,'#d1c0a0',.86,[mast-1.6,46],[mast-1.6,clip+13]);
+    stroke(c,'#d5c7a0',1.18,[mast-3.8,48],hand,[mast-4,hand[1]-15]);
+    stroke(c,'#b9a98f',.82,hand,[mast-7,184],[mast-9,175]);
+    const flap=age*pi*.72,f=13+pose.raise*31;
+    const x=mast+1.7,y=clip,v=4.1*Math.sin(flap),z=3.1*Math.sin(flap+.68);
+    // The pennant is one piece of cloth with a dark seam, not a floating UI icon.
+    c.beginPath();c.moveTo(x,y);
+    c.bezierCurveTo(x+f*.35,y-1.1,x+f*.66,y+3.3+v,x+f,y+2.9+z);
+    c.lineTo(x+f*.8,y+10.2+z);c.lineTo(x+f,y+17.6+z);
+    c.bezierCurveTo(x+f*.64,y+18.6+v,x+f*.33,y+14.8,x,y+16.8);
+    c.closePath();c.fillStyle='#a1cac4';c.fill();
+    c.strokeStyle='#4a6d74';c.lineWidth=1.05;c.stroke();
+    c.strokeStyle='#375a6c';c.lineWidth=2.45;c.beginPath();c.moveTo(x+.66,y+4.35);
+    c.bezierCurveTo(x+f*.35,y+2.9,x+f*.62,y+8+v,x+f*.84,y+7.9+z);c.stroke();
+    stroke(c,'#d5ded1',.68,[x+f*.44,y+11.1+v*.58],[x+f*.67,y+13.7+v*.72],[x+f*.55,y+10.8+v]);
+    stroke(c,'#678678',.81,[x,y],[x,y+16.8]);
+  }
+  function workSignalCut(c,w,h,age){
+    const pose=signalPose(age),edge=atlas.naturalHeight/2;
+    c.save();
+    try{
+      c.scale(w/320,h/250);
+      c.drawImage(signalBay(),0,0,320,250);
+      for(let k=0;k<17;k++){
+        const phase=(k*67+age*(3+k%4))%344, z=(k+1)/18;
+        const yy=141+z*z*86;
+        stroke(c,k%5===0?'#e1dab477':'#bfd4bc68',.6+z*.42,[phase-13,yy],[phase-9+z*16,yy+.8],[phase+z*7,yy-.8]);
+      }
+      signalPennant(c,age,pose);
+      // Reuse the two authored faces and matching hands. No alpha swapping of
+      // detached limbs; the silhouette changes from looking to pointing.
+      const fit=128, tall=fit*(w/320)/(h/250), center=100+(pose.point?2.5:0);
+      c.drawImage(atlas,edge,pose.point?edge:0,edge,edge,center-fit*.5,192-tall*.97,fit,tall);
+      // The near boards and bulkhead cover the waist in world-space.
+      poly(c,'#445c61',[0,201,133,185,207,190,156,218,0,245]);
+      poly(c,'#829385',[0,201,132,186,202,190,149,209,0,228]);
+      for(let k=0;k<8;k++){
+        const start=k*24-19,end=139+k*4.4;
+        stroke(c,k%2?'#60776e':'#6e8174',.72,[start,225-k*2],[end,187+k*.32]);
+      }
+      stroke(c,'#b7b6a0',1.48,[0,201],[134,185],[67,195]);
+      poly(c,'#405559',[12,204,18,202,22,248,15,250]);
+      poly(c,'#566c65',[10,204,17,200,21,202,21,205,15,207]);
+    }finally{c.restore();}
+  }
+
   function draw(c,{w,h,t,berthRope=false}){
     if(!atlas?.complete||atlas.naturalWidth!==3*atlas.naturalHeight/2||!atlas.naturalHeight||w<160||h<120||!Number.isFinite(t))return false;
-    const stamp=((t%13.4)+13.4)%13.4;
+    const cycle=13.4+signalCutSeconds;
+    const loopAge=berthRope?t-Math.floor(t/cycle)*cycle:t;
+    if(berthRope&&loopAge>=13.4){workSignalCut(c,w,h,loopAge-13.4);return true;}
+    // Keep the old numerical wrap and its exact inter-cut boundaries.
+    const stamp=((loopAge%13.4)+13.4)%13.4;
     if(stamp>=10){ferryInterlude(c,w,h,stamp-10,berthRope);return true;}
     const group=stamp<cuts[0].end?0:stamp<cuts[1].end?1:2;
     const config=cuts[group],age=stamp-(group?cuts[group-1].end:0);

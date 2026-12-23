@@ -350,6 +350,51 @@
   }
 
 
+  /* Readout only: reuse the existing cut-in host and removal timer. */
+  #cutinOverlay .raiko-rush-receipt {
+    --receipt-rim: #ab8c61; --receipt-ink: #ffebc2;
+    position: absolute; top: 24%; width: min(76%, 268px); box-sizing: border-box;
+    padding: 9px 14px 8px; border: 1px solid var(--receipt-rim); border-radius: 7px;
+    background: linear-gradient(180deg, #243843, #101e29 43%, #0a151e 44%, #101e28);
+    box-shadow: 0 8px 20px #000b, inset 0 0 0 2px #30404a, inset 0 1px 0 2px #77818a;
+    color: #f1f0df; font-style: normal; letter-spacing: 0; text-shadow: none;
+    transform: none; opacity: 1; animation: raikoReceiptRead 1.8s ease-out both;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  #cutinOverlay .raiko-rush-receipt.is-lt { --receipt-rim: #85a8b4; --receipt-ink: #d7f6fa; }
+  #cutinOverlay .raiko-rush-receipt .main {
+    order: -1; display: flex; align-items: baseline; justify-content: space-between; gap: 5px;
+    border-bottom: 1px solid #55636b; padding-bottom: 5px;
+    font-size: clamp(12px, 3.7vw, 16px); font-weight: 780; line-height: 1.2; white-space: nowrap;
+  }
+  #cutinOverlay .raiko-rush-receipt .receipt-streak {
+    color: var(--receipt-ink); font-size: .91em; font-variant-numeric: tabular-nums;
+  }
+  #cutinOverlay .raiko-rush-receipt .sub {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px;
+    color: #d3dce0; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0;
+  }
+  #cutinOverlay .raiko-rush-receipt .receipt-number {
+    color: var(--receipt-ink); font-size: clamp(24px, 9.4vw, 36px); font-weight: 870;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #cutinOverlay .raiko-rush-receipt.is-quiet { animation-name: raikoReceiptStill; animation-timing-function: steps(1, end); }
+  @media (prefers-reduced-motion: reduce) {
+    #cutinOverlay .raiko-rush-receipt { animation-name: raikoReceiptStill; animation-timing-function: steps(1, end); }
+  }
+  #stageWrap[data-story-tier] #cutinOverlay .raiko-rush-receipt:last-child {
+    position: static; padding: 4px 7px; gap: 2px; text-align: center;
+    animation: raikoReceiptStill 1.8s steps(1, end) both;
+  }
+  #stageWrap[data-story-tier] #cutinOverlay .raiko-rush-receipt:last-child .sub { display: flex !important; }
+  #stageWrap[data-story-tier] #cutinOverlay .raiko-rush-receipt .receipt-number { font-size: 16px; }
+  @keyframes raikoReceiptRead {
+    0% { opacity: 0; transform: translateY(7px); }
+    8%, 90% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+  }
+  @keyframes raikoReceiptStill { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
   .cutin-sakibare { background: linear-gradient(90deg, rgba(130, 0, 18, 0.96), rgba(255, 20, 56, 0.98), rgba(255, 185, 0, 0.98), rgba(255, 20, 56, 0.98), rgba(130, 0, 18, 0.96)); color: #fff; }
   .cutin-gold { background: linear-gradient(90deg, #5e3400, #ffd24c, #fff6b8, #ff9900, #5e3400); color: #1c0900; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8); }
   .cutin-rainbow { background: linear-gradient(90deg, #ff0055, #ff9900, #ffee00, #00ff88, #00e5ff, #9933ff, #ff0055); background-size: 250% 100%; animation: cutinPop 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards, bgShift 0.6s linear infinite; color: #fff; }
@@ -4845,7 +4890,16 @@
     game.zone = 'normal'; game.vwingTargetOpen = 0;
     sfx.setBgm('ending');
     slamShutters(420);
+    if (hasPanoramaStart()) {
+      const mode = wasLT ? '極源炎舞LT' : '超源RUSH';
+      const receipt = 'cutin-steel raiko-rush-receipt' + (wasLT ? ' is-lt' : '') + (pachiShowInQuiet() ? ' is-quiet' : '');
+      triggerCutin(
+        `<span>${mode} 終了</span><span class="receipt-streak">${streak}連</span>`,
+        `<span>獲得</span><strong class="receipt-number">${total.toLocaleString()}</strong><span>発</span>`,
+        receipt, 1800);
+    } else {
     triggerCutin(`${wasLT ? '極源炎舞LT' : '超源RUSH'}終了 — ${streak}連`, `獲得 ${total.toLocaleString()}発`, 'cutin-steel', 1800);
+    }
     gsSay('kanna', 'win', '', 2.0);
     if (saveData.settings.autoRightRush) setShootPower(0.50);
     recordSlumpPoint(); persistSave(true);
@@ -6458,6 +6512,96 @@
     c.restore();
   }
 
+  // Scenery for the already-confirmed RUSH arrival. The phase and fade
+  // are driven by the existing arrival window, never by a future ticket.
+  const raikoRushArrivalLights=[
+    [186,79,2.15,0.035],[168,83,2.25,0.070],[207,85,2.4,0.110],
+    [141,90,2.65,0.158],[232,94,2.95,0.200],[103,100,3.15,0.246],
+    [263,105,3.45,0.294],[63,113,3.75,0.340],[304,118,4.0,0.387]
+  ];
+  let raikoRushArrivalPlate;
+  function raikoArrivalEase(a,b,t){
+    const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return u*u*(3-2*u);
+  }
+  function buildRaikoArrivalPlate(){
+    if(raikoRushArrivalPlate)return raikoRushArrivalPlate;
+    const off=document.createElement('canvas');off.width=688;off.height=326;
+    const c=off.getContext('2d');
+    c.scale(2,2);
+    function poly(ink,points){
+      c.fillStyle=ink;c.beginPath();c.moveTo(points[0],points[1]);
+      for(let k=2;k<points.length;k+=2)c.lineTo(points[k],points[k+1]);
+      c.closePath();c.fill();
+    }
+    function rule(ink,w,x,y,x2,y2){c.strokeStyle=ink;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();}
+    const sky=c.createLinearGradient(0,0,0,114);
+    for(const [a,v] of [[0,'#15243a'],[.51,'#23384a'],[1,'#5e6570']])sky.addColorStop(a,v);
+    c.fillStyle=sky;c.fillRect(0,0,344,114);
+    poly('#293f51',[0,83,35,69,57,66,91,78,125,73,153,68,178,79,211,73,245,62,270,68,297,79,319,75,344,78,344,114,0,114]);
+    poly('#1f3444',[0,92,37,79,80,83,129,91,171,84,184,89,219,85,249,90,287,84,330,80,344,84,344,115,0,115]);
+    for(let i=0;i<18;i++){
+      const x=i*21-6,y=86+i*7%13,w=8+i*8%17;
+      poly(i%3===0?'#304858':'#263d4d',[x,y,x+5,y-3,x+w,y-1,x+w,106,x,106]);
+      if(i%4!==0)rule('#c3b89453',.75,x+2,y+4,x+4,y+4);
+    }
+    const sea=c.createLinearGradient(0,101,0,165);
+    sea.addColorStop(0,'#425d65');sea.addColorStop(.45,'#293f50');sea.addColorStop(1,'#111f32');
+    c.fillStyle=sea;c.fillRect(0,102,344,63);
+    // The eye follows both embankments toward the same vanishing point.
+    poly('#283d49',[0,119,169,94,181,99,145,113,10,151,0,152]);
+    poly('#273a48',[344,123,202,98,197,104,232,119,344,155]);
+    rule('#8c9893a6',1.1,0,119,171,94);rule('#8c9893b2',1,204,98,344,124);
+    rule('#223142',1.5,0,146,150,109);rule('#1a2c3d',1.5,243,116,344,149);
+    for(let i=0;i<9;i++){
+      const h=106+i*4.9,x=(i*61)%302+10,w=5+i*2.1;
+      rule('#749c9b52',.62,x,h,x+w,h-.3);rule('#809ca84a',.52,x+72,h+2.2,x+78+w,h+2);
+    }
+    for(const [x,y,r] of raikoRushArrivalLights){
+      rule('#182632',1.26+r*.24,x,y+2,x,y+6+r*2.6);
+      rule('#778b8b',.55,x-.65,y+2,x-.65,y+5+r*2.5);
+      c.fillStyle='#26394a';c.fillRect(x-r,y-r*.48,r*2,r*.92);
+    }
+    raikoRushArrivalPlate=off;return off;
+  }
+  function paintRaikoRushArrival(c,movie,age){
+    const {x,y,w,h}=movie,cx=x+w*.50;
+    const cardW=w*.85, cardH=Math.min(124,h*.36), x0=cx-cardW*.50,y0=y+h*.345;
+    c.save();
+    drawRoundedRectPath(c,x0,y0,cardW,cardH,9);
+    c.fillStyle='#091826';c.fill();c.strokeStyle='#91b1ad';c.lineWidth=1.55;c.stroke();
+    c.save();c.clip();c.translate(x0,y0);c.scale(cardW/344,cardH/163);
+    c.drawImage(buildRaikoArrivalPlate(),0,0,344,163);
+    // Each light comes on once at a mild contrast. Ripples below inherit
+    // the same envelope rather than flashing independently.
+    for(const [xx,yy,r,start] of raikoRushArrivalLights){
+      const glow=raikoArrivalEase(start,start+.16,age);
+      if(glow<=0)continue;
+      const light=c.createRadialGradient(xx,yy,0,xx,yy,r*3.4);
+      light.addColorStop(0,'#e7d39cca');light.addColorStop(.29,'#d3b98264');light.addColorStop(1,'#dfbf8300');
+      c.globalAlpha*=glow;
+      c.fillStyle=light;c.fillRect(xx-r*3.4,yy-r*3.4,r*6.8,r*6.8);
+      c.fillStyle='#f7e5ae';c.fillRect(xx-r*.83,yy-r*.21,r*1.66,r*.43);
+      c.globalAlpha/=glow;
+      const maxH=Math.min(49,14+r*8), yBase=Math.max(105,yy+13);
+      for(let j=0;j<6;j++){
+        const at=yBase+j*maxH/6;
+        const drawW=(r*1.05+j*.73)*(1+Math.sin(age*13+j*.92+xx*.049)*.25);
+        const rise=raikoArrivalEase(start+.06+j*.027,start+.24+j*.027,age);
+        c.fillStyle='rgba(212,192,145,'+(.29*glow*rise*(1-j*.112))+')';
+        c.fillRect(xx-drawW*.5,at,drawW,.75+j*.12);
+      }
+    }
+    c.restore();
+    const topShade=c.createLinearGradient(0,y0+7,0,y0+cardH*.66);
+    topShade.addColorStop(0,'#101d278a');topShade.addColorStop(.65,'#122130b8');topShade.addColorStop(1,'#15263700');
+    c.fillStyle=topShade;
+    drawRoundedRectPath(c,x0+2,y0+2,cardW-4,cardH*.62,7);c.fill();
+    c.textAlign='center';c.textBaseline='middle';c.font='900 24px sans-serif';
+    c.fillStyle='#f7edd4';c.fillText('超源RUSH 突入',cx,y0+cardH*.28,cardW-22);
+    c.restore();
+  }
+
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
@@ -6499,11 +6643,14 @@
         const age=t-raikoFirstRushAt;
         if(!judge&&game.rushStreak===1&&age>=0&&age<(quiet?.62:.82)){
           const width=w*.70;
-          if(!quiet)c.globalAlpha=Math.min(1,(.82-age)*8);
-          raikoPanel(c,cx-width/2,yy,width,48,'#132630f3',tone);
-          c.font='900 25px sans-serif';c.fillStyle='#fff6ce';
-          c.fillText('超源RUSH 突入',cx,yy+22,width-20);
-          if(!quiet)raikoSlats(c,cx-width/2+10,yy+35,width-20,6,age,tone,-1);
+          if(quiet){
+            raikoPanel(c,cx-width/2,yy,width,48,'#132630f3',tone);
+            c.font='900 25px sans-serif';c.fillStyle='#fff6ce';
+            c.fillText('超源RUSH 突入',cx,yy+22,width-20);
+          }else{
+            c.globalAlpha=Math.min(1,(.82-age)*8);
+            paintRaikoRushArrival(c,movie,age);
+          }
         }else if(judge){
           // Preserve the real prompt, small figure window and result frame.
           paintRaikoJudgeGate(c,movie,t,quiet,phase);
