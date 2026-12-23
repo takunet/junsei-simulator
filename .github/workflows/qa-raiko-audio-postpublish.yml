@@ -8,11 +8,9 @@ permissions:
   contents: read
 jobs:
   public-audio-320:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/raiko103-audio-postpublish-320'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/raiko103-audio-postpublish-320-v2'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    env:
-      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/raiko181-pw
     steps:
       - name: Start diagnostic evidence
         run: |
@@ -76,6 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           E="$RUNNER_TEMP/raiko181-evidence"
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/raiko181-pw"
           { npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1; npx --no-install playwright install --only-shell chromium; } 2>&1 | tee "$E/browser-install.log"
           test "$(node -p 'require("playwright/package.json").version')" = 1.62.1
       - name: Run unchanged 320 Web audio, cache, real launch and offline acceptance
@@ -85,6 +84,7 @@ jobs:
           E="$RUNNER_TEMP/raiko181-evidence"
           W="$RUNNER_TEMP/raiko181-work"
           export NODE_PATH="$GITHUB_WORKSPACE/diag/node_modules"
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/raiko181-pw"
           mapfile -t bins < <(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell)
           test "${#bins[@]}" -eq 1
           export CHROMIUM_BIN="${bins[0]}" WEB_WIDTH=320 DEBUG='pw:browser*'
