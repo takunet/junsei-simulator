@@ -6381,6 +6381,83 @@
     }
     c.stroke();c.restore();
   }
+  // A brief 2D view of the harbour lock. No win/loss data enters this
+  // drawing: both its duration and its optional prompt still belong to
+  // the existing final-spin sequence.
+  function raikoJudgePose(age,progress,quiet,live) {
+    const pulse=(!quiet&&live&&age>=0&&age<.33);
+    const p=quiet?0:Math.max(0,Math.min(1,progress));
+    const latch=pulse ? (age<.065?age/.065:Math.pow(1-(age-.065)/.265,2.4)) : 0;
+    return {p,latch};
+  }
+
+  function paintRaikoJudgeGate(c,movie,t,quiet,phase) {
+    if (!sfx.seated||cabinetEjected||document.hidden)return;
+    const {x,y,w,h}=movie,cx=x+w*.5;
+    const band=Math.min(246,w*.77),height=80,top=y+h*.495;
+    const left=cx-band*.5,right=left+band,mid=top+32;
+    const active=!judgePanel.hidden && !game.pushActive && !game.blackoutActive;
+    const age=Math.max(0,t-pachiSequenceStart);
+    // This needle cycles by the time the panel has been visible, not by
+    // a ticket-dependent spin-duration field or a new decision deadline.
+    const progress=phase==='spinning' ? .5-.5*Math.cos(age*Math.PI*2/1.35) : 0;
+    const pose=raikoJudgePose(t-judgePressAt,progress,quiet,active);
+    const paint=c.createLinearGradient(left,top,right,top+height);
+    for(const [i,color] of [[0,'#0d1a29'],[.30,'#253d4e'],[.56,'#1c2336'],[1,'#0a1423']])paint.addColorStop(i,color);
+    c.save();
+    // A dark recess and a thin brushed-metal rim stay put as the two
+    // handle mounts and their dark sleeves take the force of the press.
+    drawRoundedRectPath(c,left-2,top-1,band+4,height+4,11);
+    c.fillStyle='#061017c8';c.fill();
+    drawRoundedRectPath(c,left,top,band,height,10);
+    c.fillStyle=paint;c.fill();c.lineWidth=1.45;c.strokeStyle='#7d99a7';c.stroke();
+    drawRoundedRectPath(c,left+4,top+4,band-8,height-7,8);
+    c.strokeStyle='#a9c2d43d';c.lineWidth=.9;c.stroke();
+    c.fillStyle='#0c1426';
+    drawRoundedRectPath(c,left+13,top+13,band-26,41,5);c.fill();
+    c.strokeStyle='#819caf5e';c.lineWidth=1;
+    c.beginPath();c.moveTo(left+20,top+52);c.lineTo(right-20,top+52);c.stroke();
+    for(const v of [-1,1]){
+      const mount=cx+v*(band*.5-26);
+      c.save();c.translate(mount,mid);
+      for(const dy of [-15,17]){
+        c.beginPath();c.arc(v*8,dy,2.25,0,Math.PI*2);
+        c.fillStyle='#2c4550';c.fill();c.strokeStyle='#849aa9';c.lineWidth=.7;c.stroke();
+      }
+      c.scale(v,1);
+      c.fillStyle='#081728';drawRoundedRectPath(c,-12,-10,25,20,4);c.fill();
+      const push=pose.latch*7;
+      const slide=c.createLinearGradient(-13,-8,13,7);
+      for(const [i,color] of [[0,'#ccd8e0'],[.26,'#7596a6'],[.55,'#395666'],[.79,'#adc4d0'],[1,'#516676']])slide.addColorStop(i,color);
+      c.translate(-push,0);
+      c.beginPath();c.moveTo(-10,-9);c.lineTo(8,-9);c.lineTo(13,-5);c.lineTo(13,5);
+      c.lineTo(8,9);c.lineTo(-10,9);c.lineTo(-7,5);c.lineTo(-7,-5);c.closePath();
+      c.fillStyle=slide;c.fill();c.strokeStyle='#1b2639';c.lineWidth=1.1;c.stroke();
+      c.beginPath();c.moveTo(-7,-7);c.lineTo(7,-7);c.strokeStyle='#e2eef584';c.lineWidth=1;c.stroke();
+      c.restore();
+    }
+    // Neutral position scale, not a hit cue, a number or a second timer.
+    // The reading "最後の1回" and the external optional PUSH remain intact.
+    const hh=top+66, span=band-68;
+    c.fillStyle='#080f1b';drawRoundedRectPath(c,cx-span/2,hh-5,span,10,2);c.fill();
+    c.fillStyle='#769eac8c';
+    for(let n=1;n<7;n++)c.fillRect(cx-span*.5+n*span/7-.5,hh-2.5,1,5);
+    if(!quiet&&phase==='spinning'){
+      const at=cx-span*.5+(span-12)*pose.p+6;
+      c.strokeStyle='#d7ebef';c.lineWidth=1.5;
+      c.beginPath();c.moveTo(at,hh-4);c.lineTo(at,hh+4);c.stroke();
+      c.fillStyle='#c1e0e8';c.fillRect(at-3,hh+3,6,1.5);
+    }
+    if(pose.latch>0){
+      c.strokeStyle='rgba(196,222,238,'+(.16+.35*pose.latch)+')';c.lineWidth=1.1;
+      drawRoundedRectPath(c,left+8,top+8,band-16,height-15,6);c.stroke();
+    }
+    c.textAlign='center';c.textBaseline='middle';
+    c.font='900 25px sans-serif';c.fillStyle='#f4f2e8';
+    c.fillText('最後の1回',cx,mid+.5,band-94);
+    c.restore();
+  }
+
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
@@ -6428,13 +6505,8 @@
           c.fillText('超源RUSH 突入',cx,yy+22,width-20);
           if(!quiet)raikoSlats(c,cx-width/2+10,yy+35,width-20,6,age,tone,-1);
         }else if(judge){
-          // Preserve the touch/PUSH panel and the LCD's right-bottom draw.
-          const band=w*.61;
-          raikoPanel(c,cx-band/2,yy,band,54,'#101326ef',tone);
-          raikoBadge(c,cx-band/2+18,yy+25,tone,'gold',9);
-          c.fillStyle='#fbf4ff';c.font='900 27px sans-serif';
-          c.fillText('最後の1回',cx+7,yy+26,band-39);
-          if(!quiet&&t-judgePressAt<.15){c.strokeStyle=tone;c.strokeRect(cx-band/2+4,yy+4,band-8,46);}
+          // Preserve the real prompt, small figure window and result frame.
+          paintRaikoJudgeGate(c,movie,t,quiet,phase);
         }else{
           const width=w*.56;
           raikoPanel(c,cx-width/2,yy,width,48,'#10232bf0',tone);
