@@ -7712,7 +7712,20 @@ function makeRaikoDisplayRouter(definition) {
       ctx.translate(movie.x,movie.y);
       const idleScene=game.reelState==='idle' || (hasPanoramaStart() && game.reelState==='spinning');
       const ordinary=!quiet&&!tuck&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&idleScene;
-      const idlePainted=ordinary&&window.__JUN_PACHI_IDLE_2D?.draw(ctx,{w:movie.w,h:movie.h,t,berthRope:hasPanoramaStart()&&!game.turboRemainingBalls})===true;
+      const berthRope=hasPanoramaStart()&&!game.turboRemainingBalls;
+      let lifeRoom=0;
+      if(ordinary&&berthRope&&sfx.seated&&!cabinetEjected&&!document.hidden&&!stopped&&!blend&&
+         !lowFilm&&!raikoLowRound&&!pachiSpokenLine&&game.gsLineTimer<=0&&game.gijirenCount===0&&
+         game.shutterClose<=.01&&game.shutterTarget<=.01&&game.countdownTimer<=0) {
+        if(game.reelState==='idle')lifeRoom=Infinity;
+        else if(game.reelDuration>=10) {
+          // The next visible reel stop can start a line: leave that picture alone.
+          const side=game.reelSpinning[0] ? .30 : game.reelSpinning[2] ? .65 : 1;
+          lifeRoom=(game.reelDuration*side-game.reelTimer)/pachiLotteryMotionTime(1,1);
+        }
+      }
+      const idlePainted=ordinary&&window.__JUN_PACHI_IDLE_2D?.draw(ctx,{w:movie.w,h:movie.h,t,berthRope,
+        lifeStage:stage.id,lifeRoom})===true;
       if(raikoRushCrossingEligible(t,quiet,frame,pachiVisualTail,bonus,battle,judge)){
         try{
           rushCrossingPainted=window.__JUN_SHOW_CAST?.drawRushCrossing?.(ctx,movie.w,movie.h,game.inLT,t,quiet||stopped)===true;

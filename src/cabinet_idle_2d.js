@@ -8,6 +8,11 @@
   }
   const handBytes='{{GENZO_WHARF_HAND_WEBP}}';
   let handAtlas;
+  const stageBytes='{{RAIKO103_ORDINARY_STAGES_WEBP}}';
+  const stageAtlas=stageBytes&&typeof Image==='function'?new Image():null;
+  if(stageAtlas){stageAtlas.decoding='async';stageAtlas.src='data:image/webp;base64,'+stageBytes;}
+  const stageColumns=['matsuri','shotengai','genba','kokuryu'];
+  let stageScene=null;
   // The three character cuts retain their original ten seconds; the ferry
   // interlude gives the LCD room to breathe. Action deliberately
   // stops short of anticipation graphics: no cue labels, rank, flash or sound.
@@ -347,15 +352,64 @@
     }finally{c.restore();}
   }
 
-  function draw(c,{w,h,t,berthRope=false}){
+  function stageAir(c,w,h,t,col){
+    // Secondary movement stays behind the performers and working props.
+    // No screen-length pulses, new cue colors, or foreground indicators.
+    c.save();
+    c.scale(w/312,h/291);
+    try{
+      const sway=Math.sin(t*2.1);
+      if(col===0){
+        const x=221+sway*1.8;
+        const light=c.createRadialGradient(x,55,4,x,55,19);
+        light.addColorStop(0,'#f4c28742');light.addColorStop(1,'#f4c28700');
+        fill(c,light,x-20,35,40,42);
+      }else if(col===1){
+        poly(c,'#3a343723',[246,41,287,43,281+sway*3,72,246-sway*2,63]);
+      }else if(col===2){
+        const y=48+(1+sway)*4;
+        stroke(c,'#f0d39558',.8,[243,y],[267,y+1],[256,y-.5]);
+        stroke(c,'#f0d39539',.65,[256,63+(1+sway)*2],[290,64]);
+      }else{
+        for(let i=0;i<4;i++){
+          const v=(t*(.39+i*.11)+i*.219)%1;
+          const alpha=.34*Math.sin(v*Math.PI);
+          c.globalAlpha=Math.max(0,alpha);
+          fill(c,'#e7e6ce',145+4*i+v*7,38+v*19+i*3,1.15,1.15);
+        }
+      }
+    }finally{c.restore();}
+  }
+  function paintStage(c,w,h,t,stage,room,stamp,group){
+    const col=stageColumns.indexOf(stage);
+    if(col<0||!stageAtlas?.complete||stageAtlas.naturalWidth!==1248||stageAtlas.naturalHeight!==582||
+       !(room>0)) {stageScene=null;return false;}
+    const left=Math.min(room,cuts[group].end-stamp);
+    // All times here are display seconds; none influence a spin or a cue.
+    // A new action has time to reach its second cel before the next stop.
+    const continuing=stageScene?.col===col&&stageScene.group===group&&t>=stageScene.last&&t-stageScene.last<=.14;
+    if(!continuing&&left<.63){stageScene=null;return false;}
+    if(!continuing)stageScene={col,group,from:t,last:t};
+    const action=t-stageScene.from;
+    const row=action>=.37?1:0;
+    try{
+      c.drawImage(stageAtlas,col*312,row*291,312,291,0,0,w,h);
+    }catch(_){stageScene=null;return false;}
+    stageAir(c,w,h,t,col);
+    stageScene.last=t;
+    return true;
+  }
+  function draw(c,{w,h,t,berthRope=false,lifeStage=null,lifeRoom=0}){
     if(!atlas?.complete||atlas.naturalWidth!==3*atlas.naturalHeight/2||!atlas.naturalHeight||w<160||h<120||!Number.isFinite(t))return false;
     const cycle=13.4+signalCutSeconds;
     const loopAge=berthRope?t-Math.floor(t/cycle)*cycle:t;
-    if(berthRope&&loopAge>=13.4){workSignalCut(c,w,h,loopAge-13.4);return true;}
+    if(berthRope&&loopAge>=13.4){stageScene=null;workSignalCut(c,w,h,loopAge-13.4);return true;}
     // Keep the old numerical wrap and its exact inter-cut boundaries.
     const stamp=((loopAge%13.4)+13.4)%13.4;
-    if(stamp>=10){ferryInterlude(c,w,h,stamp-10,berthRope);return true;}
+    if(stamp>=10){stageScene=null;ferryInterlude(c,w,h,stamp-10,berthRope);return true;}
     const group=stamp<cuts[0].end?0:stamp<cuts[1].end?1:2;
+    if(group===0||!berthRope)stageScene=null;
+    else if(paintStage(c,w,h,t,lifeStage,lifeRoom,stamp,group))return true;
     const config=cuts[group],age=stamp-(group?cuts[group-1].end:0);
     const ready=age>=config.swap;
     c.save();

@@ -56,9 +56,11 @@ const cabinetCastJs = castSource && fs.existsSync(castAtlas)
 const cabinetShowCss = optionalSource('cabinet_show.css');
 const cabinetIdleAtlas = path.join(SRC, 'art', 'genzo_idle_2d.webp');
 const wharfHandAtlas = path.join(SRC, 'art', 'genzo_wharf_hand.webp');
+const ordinaryStageAtlas = path.join(SRC, 'art', 'raiko103_ordinary_stages.webp');
 const cabinetIdleJs = fs.existsSync(cabinetIdleAtlas)
   ? optionalSource('cabinet_idle_2d.js').replace('{{GENZO_IDLE_CEL_WEBP}}', () => fs.readFileSync(cabinetIdleAtlas).toString('base64'))
-    .replace('{{GENZO_WHARF_HAND_WEBP}}', () => fs.existsSync(wharfHandAtlas) ? fs.readFileSync(wharfHandAtlas).toString('base64') : '') : '';
+    .replace('{{GENZO_WHARF_HAND_WEBP}}', () => fs.existsSync(wharfHandAtlas) ? fs.readFileSync(wharfHandAtlas).toString('base64') : '')
+    .replace('{{RAIKO103_ORDINARY_STAGES_WEBP}}', () => fs.existsSync(ordinaryStageAtlas) ? fs.readFileSync(ordinaryStageAtlas).toString('base64') : '') : '';
 const cabinetShowJs = [optionalSource('reveal_voice.js').replace('{}; // @RAIKO103_STORY_VOICE', () => JSON.stringify(raikoStoryVoice)+';'), cabinetCastJs, optionalSource('cabinet_show_director.js'),
   optionalSource('onomichi_pachi_mechanism.js'), cabinetIdleJs].filter(Boolean).join('\n');
 const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
