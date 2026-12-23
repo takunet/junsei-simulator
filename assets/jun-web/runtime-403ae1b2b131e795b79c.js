@@ -6360,6 +6360,77 @@ function makeRaikoDisplayRouter(definition) {
     refreshPachiStoryCaption();
   }
 
+  // Follow the actual queue in paint order. Never keep a ghost colored orb
+  // after its ticket is gone, and never choose or read a result from a ticket.
+  let raikoReserveSeen=null,raikoReserveAt=-Infinity,raikoReserveLeaving=-Infinity;
+  let raikoReserveArrivals=null;
+  function traceRaikoReserve(stock,consuming,t,motion,instant) {
+    const before=raikoReserveSeen;
+    const changed=!before||before.length!==stock.length||before.some((ticket,i)=>ticket!==stock[i]);
+    if(!motion||!before||t<raikoReserveAt||t-raikoReserveAt>.30){
+      raikoReserveArrivals=motion?new WeakMap():null;raikoReserveLeaving=-Infinity;
+    }else if(!raikoReserveArrivals){
+      // Coming back from a priority scene never replays old arrivals.
+      raikoReserveArrivals=new WeakMap();
+    }else if(changed){
+      if(before[0]&&before[0]===consuming&&stock[0]!==consuming)raikoReserveLeaving=t;
+      for(const ticket of stock)if(!before.includes(ticket))raikoReserveArrivals.set(ticket,t);
+    }
+    // Physics and the idle lottery can accept and consume within one frame.
+    // Give only the neutral transfer, never a colored hold that wasn't drawn.
+    if(instant&&motion&&!stock.length&&!before?.length&&consuming)raikoReserveLeaving=t;
+    if(changed)raikoReserveSeen=stock.slice();
+    raikoReserveAt=t;
+    return t-raikoReserveLeaving;
+  }
+
+  function paintRaikoReserveRail(x,y,w,t,quiet,motion,colors) {
+    const stock=game.horyu, center=y+16, first=x+71, step=(w-90)/STOCK_LIMIT;
+    const leave=traceRaikoReserve(stock,game.currentSpin,t,motion,t===panoramaStartAt&&game.reelState==='spinning');
+    ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+    // Smoked glass over a single metal tray. The occupied sockets retain the
+    // same centers, colors and capacity as the existing stock, including zero.
+    const recess=ctx.createLinearGradient(0,y+3,0,y+29);
+    for(const [v,col] of [[0,'#0c1a24'],[.13,'#384851'],[.25,'#132531'],[.79,'#111d26'],[1,'#4a5c61']])recess.addColorStop(v,col);
+    drawRoundedRectPath(ctx,x+59,y+5,w-74,23,8);
+    ctx.fillStyle=recess;ctx.fill();ctx.strokeStyle='#445760';ctx.lineWidth=1;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(first-10,center+.1);ctx.lineTo(first+step*(STOCK_LIMIT-1)+10,center+.1);
+    ctx.strokeStyle='#0b141d';ctx.lineWidth=4.6;ctx.stroke();
+    ctx.beginPath();ctx.moveTo(first-10,center+2);ctx.lineTo(first+step*(STOCK_LIMIT-1)+10,center+2);
+    ctx.strokeStyle='#8da09d69';ctx.lineWidth=.85;ctx.stroke();
+    // A short neutral transfer bar follows a real removal of the front
+    // ticket. The plate never shows a retired ticket or a new forecast color.
+    if(leave>=0&&leave<.21){
+      const pull=shotEase(0,.16,leave),q=first-8*pull;
+      ctx.strokeStyle='#dbe4d4';ctx.lineWidth=2;
+      ctx.globalAlpha=.75*(1-shotEase(.10,.21,leave));
+      ctx.beginPath();ctx.moveTo(q+3,center+7);ctx.lineTo(q-3,center+7);ctx.stroke();ctx.globalAlpha=1;
+    }
+    for(let i=0;i<STOCK_LIMIT;i++){
+      const ticket=stock[i],cx=first+i*step;
+      ctx.beginPath();ctx.ellipse(cx,center,9.45,9.05,0,0,Math.PI*2);
+      ctx.fillStyle='#080f18';ctx.fill();ctx.strokeStyle=!i&&ticket?'#c4ad7d':'#70828a';ctx.lineWidth=!i&&ticket?1.35:.8;ctx.stroke();
+      ctx.beginPath();ctx.ellipse(cx,center+.35,6.9,6.8,0,.14,2.82);
+      ctx.strokeStyle='#94a9ad62';ctx.lineWidth=.65;ctx.stroke();
+      if(!ticket)continue;
+      const birth=t-(raikoReserveArrivals?.get(ticket)??-Infinity), settle=1-shotEase(0,.15,birth);
+      const cy=center-2.2*settle;
+      const fill=ctx.createLinearGradient(cx-3,cy-7,cx+3,cy+7);
+      fill.addColorStop(0,'#f2f8ee');fill.addColorStop(.32,colors[ticket.color]||'#fff');
+      fill.addColorStop(.63,colors[ticket.color]||'#fff');fill.addColorStop(1,'#31445d');
+      ctx.beginPath();ctx.arc(cx,cy,7.05,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+      ctx.strokeStyle=ticket.sakibare?'#ff254f':'#e9f4f1';ctx.lineWidth=ticket.sakibare?2.45:.85;ctx.stroke();
+      ctx.beginPath();ctx.ellipse(cx-2,cy-2.85,2.4,.90,-.48,0,Math.PI*2);
+      ctx.fillStyle='#fff8dfca';ctx.fill();
+      if(!quiet&&birth>=0&&birth<.15){
+        ctx.beginPath();ctx.arc(cx,center,9.45,.29,1.42);
+        ctx.strokeStyle='#e4e8d1';ctx.globalAlpha=settle*.52;ctx.lineWidth=1.2;ctx.stroke();ctx.globalAlpha=1;
+      }
+      raikoLowNotePaintedDot(ticket,ticket.color,ticket.sakibare);
+    }
+    ctx.restore();
+  }
+
   function drawPanoramaLCD(t,stage) {
     const {x,y,w,h,r}=panoramaLCD, cx=x+w*.5, bottom=y+h;
     const frame=pachiShowFrame;
@@ -6527,7 +6598,12 @@ function makeRaikoDisplayRouter(definition) {
     ctx.fillStyle='#e6f2ff';ctx.font='900 17px sans-serif';
     ctx.fillText(game.horyu.length+'/'+STOCK_LIMIT,x+35,bottom-16);
     const orbCols={white:'#e2e8f0',blue:'#00b4ff',green:'#39ff14',red:'#ff1e42',gold:'#ffd24c',rainbow:quiet?'#ffe59c':`hsl(${(t*360)%360},100%,65%)`};
-    for(let i=0;i<STOCK_LIMIT;i++){
+    if(hasPanoramaStart()){
+      const transfer=!quiet&&!stopped&&!tuck&&!game.inRush&&!bonus&&!game.turboRemainingBalls&&
+        game.countdownTimer===0&&!game.blackoutActive&&!game.pushActive&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
+        (game.reelState==='idle'||game.reelState==='spinning');
+      paintRaikoReserveRail(x,bottom-32,w,t,quiet,transfer,orbCols);
+    }else for(let i=0;i<STOCK_LIMIT;i++){
       const held=game.horyu[i];
       ctx.beginPath();ctx.arc(x+71+i*((w-90)/STOCK_LIMIT),bottom-16,8,0,Math.PI*2);
       ctx.fillStyle=held?(orbCols[held.color]||'#fff'):'#172539';
