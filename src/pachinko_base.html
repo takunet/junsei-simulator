@@ -4299,7 +4299,7 @@
               b.vx -= 1.50 * vn * nx; b.vy -= 1.50 * vn * ny;
               b.vx += (Math.random() - 0.5) * 24;
               p.glow = 0.85;
-              if (s === 0 && Math.abs(vn) > 90 && Math.random() < 0.35 && pachiCabinetCueAudible()) sfx.nailClink();
+              if (s === 0 && Math.abs(vn) > 90 && Math.random() < 0.35 && pachiCabinetCueAudible()) sfx.nailClink(-vn);
             }
           }
         }
@@ -4496,7 +4496,9 @@
       !game.inRush && game.reelState!=='bonus_rounds';
     const wasIdle=game.reelState==='idle' && game.horyu.length===0;
     const stockBefore=game.horyu.length;
-    if (pachiCabinetCueAudible() && (!panoramaStart || !sfx.playSample('clink2',.27,1.16)) && !sfx.playSample('S76', .25)) sfx.chucker();
+    if (pachiCabinetCueAudible() &&
+        (!panoramaStart || (!sfx.raikoStartFoley?.() && !sfx.playSample('clink2',.27,1.16))) &&
+        !sfx.playSample('S76', .25)) sfx.chucker();
     vibrate(12);
     // Modern P-Machine: 1玉賞球!!
     awardBalls(1, HESO.x, HESO.y - 16, true);
@@ -6602,6 +6604,91 @@
     c.restore();
   }
 
+  // Both mechanisms use only the round already playing; never use the
+  // pending RUSH outcome, payout or a new display/animation clock.
+  function paintRaikoEntryChallenge(c,movie,battle,quiet,roundTimer){
+    const {x,y,w,h}=movie,cx=x+w*.5;
+    const width=Math.min(w*.69,210), height=Math.min(78,h*.275), top=y+h*.347;
+    const left=cx-width/2;
+    // Identical cycle for qualifying and non-qualifying bonuses. The preview
+    // cannot tell how many rounds lie ahead or what the outcome is.
+    const subPhase=Math.max(0,Math.min(1,roundTimer/.3));
+    const progress=quiet?0:Math.sin(Math.PI*subPhase)**2;
+    const edge=battle?'#a4c2c8':'#aeb5b0';
+    c.save();
+    drawRoundedRectPath(c,left,top,width,height,7);
+    c.fillStyle='#10202bee';c.fill();
+    c.strokeStyle=edge;c.lineWidth=1.2;c.stroke();c.clip();
+    c.translate(left,top);c.scale(width/210,height/78);
+    const shade=c.createLinearGradient(0,1,0,77);
+    shade.addColorStop(0,'#253744');shade.addColorStop(.48,'#14232d');shade.addColorStop(1,'#172935');
+    c.fillStyle=shade;c.fillRect(1,1,208,76);
+    const line=(a,b,d,e,color,thickness=1)=>{
+      c.strokeStyle=color;c.lineWidth=thickness;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
+    };
+    c.lineCap='round';c.lineJoin='round';
+    line(1,4,208,4,'#8cabae80');line(1,74,208,74,'#080f16',3);
+    for(const sx of [11,199]){
+      for(const sy of [10,68]){
+        c.fillStyle='#90a9b0';c.beginPath();c.arc(sx,sy,2.35,0,2*Math.PI);c.fill();
+        line(sx-1,sy+1,sx+1,sy-1,'#344c54',.7);
+      }
+    }
+    if(battle){
+      // A loaded rope holds between two capstans. Its slack and the cogs'
+      // angle are legible together, without showing an outcome.
+      const sag=18-15*progress, travel=Math.floor(progress*8)*.17;
+      for(const sx of [28,182]){
+        line(sx,20,sx,68,'#667e8a',4);
+        line(sx-8,58,sx+8,58,'#9baeb0',1.25);
+      }
+      c.lineWidth=4.2;c.strokeStyle='#0e1316';
+      c.beginPath();c.moveTo(51,34);c.quadraticCurveTo(105,35+sag,159,34);c.stroke();
+      c.lineWidth=2.15;c.strokeStyle='#c6b391';c.stroke();
+      c.lineWidth=.65;c.strokeStyle='#f2dec0';c.stroke();
+      for(const side of [-1,1]){
+        const xx=105+side*52;
+        c.save();c.translate(xx,35);c.rotate(side*(.2+travel+progress*.32));
+        c.fillStyle=side===-1?'#7599a8':'#acb0ae';
+        c.beginPath();
+        for(let i=0;i<32;i++){
+          const ang=i*Math.PI/16,r=i%4===0||i%4===3?15.2:18.1;
+          const px=Math.cos(ang)*r,py=Math.sin(ang)*r;
+          if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
+        }
+        c.closePath();c.fill();c.strokeStyle='#b7c8c7';c.lineWidth=.72;c.stroke();
+        c.fillStyle='#2c414e';c.beginPath();c.arc(0,0,11.8,0,Math.PI*2);c.fill();
+        c.strokeStyle='#465f6b';c.stroke();
+        for(let i=0;i<4;i++){
+          c.rotate(Math.PI/2);line(-3,0,-9,0,'#c2c9c4',1.28);
+        }
+        c.fillStyle='#b8bab0';c.beginPath();c.arc(0,0,3.6,0,Math.PI*2);c.fill();
+        c.restore();
+      }
+      line(99,60,111,60,'#869397',1.4);
+    }else{
+      // One suspended hammer moves into a ready position, never actually
+      // strikes while this preview is visible.
+      const pull=Math.min(.93,progress*.96), yy=25+16*pull;
+      for(const sx of [59,151]){
+        line(sx,14,sx,65,'#637784',3);
+        line(sx-5,44,sx+5,44,'#7b9098',1);
+      }
+      line(67,13,143,13,'#9bb1b4',2.7);line(105,14,105,yy+5,'#acbec0',6);
+      line(103,16,103,yy+3,'#e4ebe0',1);
+      c.fillStyle='#0e1b22';
+      drawRoundedRectPath(c,81,yy-2,48,20,4);c.fill();
+      const steel=c.createLinearGradient(82,yy-1,127,yy+17);
+      steel.addColorStop(0,'#415865');steel.addColorStop(.41,'#d0dbd7');steel.addColorStop(.55,'#6b8085');steel.addColorStop(1,'#3a4b59');
+      c.fillStyle=steel;drawRoundedRectPath(c,83,yy,44,15,3.8);c.fill();
+      line(86,yy+1,124,yy+1,'#edf1dfc5',1);
+      drawRoundedRectPath(c,72,62,66,7,2.5);
+      c.fillStyle='#718690';c.fill();line(75,63,136,63,'#c1ceca',1);
+      if(!quiet&&progress>.44)line(127,yy+4,137,yy+4,'#b0c2c5a0',1);
+    }
+    c.restore();
+  }
+
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
@@ -6618,7 +6705,6 @@
         const first=!game.currentSpin?.isRush&&game.reels[1]!==7&&game.currentSpin?.reachType!=='freeze3000';
         const last=game.bonusRoundNow*2>=game.bonusRoundsTotal;
         const trial=first&&last;
-        const round=game.bonusRoundNow;
         const tone=trial?raikoInk.judge:raikoInk.rush;
         const lane=Math.max(118,w*.58);
         const top=y+h*(trial?.68:.12);
@@ -6629,13 +6715,7 @@
           const battleMode=raikoNoticeStyle==='battle';
           c.font='800 14px sans-serif';c.fillStyle=tone;
           c.fillText(battleMode?'波止場対決':'一打告知',cx,top+38,lane-14);
-          if(battleMode){
-            for(let i=0;i<3;i++)raikoBadge(c,cx+(i-1)*23,top+53,tone,i+1<=round?'red':'preview',5);
-            if(!quiet)raikoSlats(c,cx-lane/2+6,top+45,lane-12,14,elapsed,tone,1);
-          }else{
-            c.beginPath();c.ellipse(cx,top+54,13,6,0,0,Math.PI*2);c.strokeStyle=tone;c.stroke();
-            if(!quiet&&game.bonusRoundTimer>.14){c.globalAlpha=.38;c.fillStyle=tone;c.fill();c.globalAlpha=1;}
-          }
+          paintRaikoEntryChallenge(c,movie,battleMode,quiet,game.bonusRoundTimer);
         }
       }else if(rush){
         const tone=judge?raikoInk.judge:raikoInk.rush;
