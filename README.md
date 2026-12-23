@@ -20,7 +20,7 @@
 ```bash
 node src/build.js
 ```
-`src/` 配下の各モジュールから単一オフラインHTML（`index.html` / `junsei-simulator.html`）を生成します。
+`src/` 配下の各モジュールからテスト用・配布用の単一オフラインHTML（`index.html` / `junsei-simulator.html`）を生成します。通常のGitHub Pages公開ファイルはこの完全同一のゲームから生成した静的Web版です。初回アクセスには通信が必要で、資産保存完了後は再訪・遊技をオフラインで行えます。最初からオフラインで遊ぶ場合はQuality Gateの単体HTML成果物またはローカルビルドを使用してください。公開更新手順は [DEVELOPMENT.md](DEVELOPMENT.md) を参照。
 
 ## 尾道での暮らし
 

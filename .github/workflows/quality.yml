@@ -34,6 +34,12 @@ jobs:
       - name: Verify generated output and source syntax
         run: node scripts/verify.js
 
+      - name: Verify cabinet source asset catalogs
+        run: node scripts/raiko-asset-catalog.cjs
+
+      - name: Verify the exact committed static Web distribution and offline equivalence
+        run: node scripts/verify-web-release.cjs --out "$RUNNER_TEMP/junsei-web-release"
+
       - name: Install browser test dependency
         run: npm install --no-save --no-package-lock playwright@1.62.1
 
@@ -73,6 +79,15 @@ jobs:
           node scripts/onomichi-phone-tools.cjs
           node scripts/shore-fishing-smoke.cjs
           node scripts/town-shore-boundary.cjs
+          node scripts/web-release-smoke.cjs "$RUNNER_TEMP/junsei-web-release"
+
+      - name: Upload the verified single-file offline game
+        uses: actions/upload-artifact@v7
+        with:
+          name: junsei-simulator-offline
+          path: junsei-simulator.html
+          retention-days: 14
+          if-no-files-found: error
 
   cabinet-presentation:
     runs-on: ubuntu-latest
@@ -385,7 +400,8 @@ jobs:
           before="$RUNNER_TEMP/apartment-before.html"
           git show 93660279eb170cce3f98cae1587bae530c1fe4bf:index.html > "$before"
           test "$(git hash-object "$before")" = ac79915003c6cabffde8eb33c0f9180b28fff474
-          node scripts/apartment-visual-comparison.cjs --base "$before" --base-blob ac79915003c6cabffde8eb33c0f9180b28fff474 --candidate index.html --candidate-blob "$(git rev-parse HEAD:index.html)" --scene home --output "$RUNNER_TEMP/apartment-visual-shots"
+          node scripts/verify-web-release.cjs --offline-only
+          node scripts/apartment-visual-comparison.cjs --base "$before" --base-blob ac79915003c6cabffde8eb33c0f9180b28fff474 --candidate index.html --candidate-blob "$(node -p "require('./web-manifest.json').offlineGitBlobSha1")" --scene home --output "$RUNNER_TEMP/apartment-visual-shots"
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -411,7 +427,7 @@ jobs:
           set -euo pipefail
           node src/build.js
           node scripts/verify.js
-          git diff --exit-code -- index.html junsei-simulator.html
+          node scripts/verify-web-release.cjs --out "$RUNNER_TEMP/junsei-web-release"
           node scripts/shiogane-pusher-flow.cjs
           node scripts/shiogane-physical-tower.cjs
           node scripts/shiogane-build-clearance.cjs
@@ -426,7 +442,7 @@ jobs:
           git fetch --no-tags --depth=1 origin fa12f40448a9f11026d0ffeb6237fc78e0668f7f
           old="$RUNNER_TEMP/shiogane-before.html"
           git show fa12f40448a9f11026d0ffeb6237fc78e0668f7f:index.html > "$old"
-          node scripts/shiogane-trial-browser.cjs --before "$old" --candidate index.html --candidate-blob "$(git rev-parse HEAD:index.html)" --sizes "$TEST_WIDTH" --output "$RUNNER_TEMP/shiogane-trial-evidence"
+          node scripts/shiogane-trial-browser.cjs --before "$old" --candidate index.html --candidate-blob "$(node -p "require('./web-manifest.json').offlineGitBlobSha1")" --sizes "$TEST_WIDTH" --output "$RUNNER_TEMP/shiogane-trial-evidence"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
