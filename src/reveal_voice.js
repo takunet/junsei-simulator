@@ -160,25 +160,31 @@
     track={frames,step:step/buffer.sampleRate};shapes.set(buffer,track);
     return track;
   }
+  const stockStoryClips={}; // @RAIKO103_STORY_VOICE
   const OWN = (value, key) => typeof key === 'string' && Object.hasOwn(value, key);
   function clip(actor, beat) {
+    if (beat==='raiko-story'&&OWN(stockStoryClips,actor)) return stockStoryClips[actor];
     if (!OWN(BANK, actor) || !OWN(BANK[actor], beat)) return null;
     return BANK[actor][beat];
   }
   const line = (actor, beat) => clip(actor, beat)?.[0] ?? '';
   const duration = (actor, beat) => (clip(actor, beat)?.[1] ?? 0) / 1000;
 
+  function decodeBytes(ctx, entry) {
+    const raw=atob(entry[2]), bytes=new Uint8Array(raw.length);
+    for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+    return new Promise((resolve,reject)=>{
+      const result=ctx.decodeAudioData(bytes.buffer,resolve,reject);
+      result?.catch?.(reject);
+    }).catch(()=>null);
+  }
+
   async function decode(ctx, entry) {
     let decoded = cache.get(ctx);
     if (!decoded) cache.set(ctx, decoded = new Map());
     let job = decoded.get(entry);
     if (!job) {
-      const raw = atob(entry[2]);
-      const bytes = new Uint8Array(raw.length);
-      for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
-      // The callback form also works on Safari versions predating the Promise API.
-      job = new Promise((resolve, reject) => ctx.decodeAudioData(bytes.buffer, resolve, reject))
-        .catch(() => null);
+      job = decodeBytes(ctx, entry);
       if (decoded.size >= 8) decoded.delete(decoded.keys().next().value);
       decoded.set(entry, job);
     }
@@ -220,18 +226,9 @@
     }
     function onVisibility() { if (document.hidden) stop(); }
 
-    async function play(actor, beat) {
-      const entry = clip(actor, beat);
-      if (!entry) return false;
-      stop();
-      const token = seq, ctx = sound?.ctx, start = performance.now();
-      if (!canPlay(ctx) || typeof ctx.decodeAudioData !== 'function') return false;
+    function startBuffer(ctx,buffer,actor,beat) {
       let voice;
       try {
-        const buffer = await decode(ctx, entry);
-        // An interrupted, muted, hidden or unusually late cue must stay silent,
-        // even when its decode completes after the scene has moved on.
-        if (!buffer || token !== seq || !canPlay(ctx) || performance.now() - start > 430) return false;
         const src = ctx.createBufferSource(), gain = ctx.createGain();
         voice = {ctx,src,gain,actor,beat,track:apertureTrack(buffer),began:0,duration:buffer.duration};
         current = voice;
@@ -245,10 +242,40 @@
         src.start(voice.began);
         frame = requestAnimationFrame(monitor);
         return true;
-      } catch (_) {
-        if (voice) clear(voice, true);
-        return false;
-      }
+      } catch (_) { if(voice)clear(voice,true); return false; }
+    }
+    const preparedStory=new Map();
+    function prepareStory(id) {
+      const ctx=sound?.ctx, item=clip(id,'raiko-story');
+      if(!item||!canPlay(ctx)||preparedStory.get(id)?.ctx===ctx)return;
+      const ready={ctx,buffer:null};
+      preparedStory.set(id,ready);
+      try{void decodeBytes(ctx,item).then(buf=>{ready.buffer=buf;}).catch(()=>{});}catch(_){}
+    }
+    function storyLength(id) {
+      const ready=preparedStory.get(id);
+      return ready?.buffer&&canPlay(ready.ctx) ? ready.buffer.duration : 0;
+    }
+    function playStoryReady(id) {
+      const ready=preparedStory.get(id);
+      if(!storyLength(id))return false;
+      stop();
+      return startBuffer(ready.ctx,ready.buffer,id,'raiko-story');
+    }
+
+    async function play(actor, beat) {
+      const entry = clip(actor, beat);
+      if (!entry) return false;
+      stop();
+      const token = seq, ctx = sound?.ctx, start = performance.now();
+      if (!canPlay(ctx) || typeof ctx.decodeAudioData !== 'function') return false;
+      try {
+        const buffer = await decode(ctx, entry);
+        // An interrupted, muted, hidden or unusually late cue must stay silent,
+        // even when its decode completes after the scene has moved on.
+        if (!buffer || token !== seq || !canPlay(ctx) || performance.now() - start > 430) return false;
+        return startBuffer(ctx,buffer,actor,beat);
+      } catch (_) { return false; }
     }
 
     function mouth(actor,beat) {
@@ -263,7 +290,7 @@
     document.addEventListener('visibilitychange', onVisibility);
     window.addEventListener('pagehide', stop);
     return Object.freeze({
-      play, stop, mouth,
+      play, stop, mouth, prepareStory, storyLength, playStoryReady,
       dispose() {
         if (disposed) return;
         disposed = true;

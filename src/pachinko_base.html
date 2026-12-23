@@ -2741,27 +2741,37 @@
     try { pachiStoryVoice?.stop(); } catch (_) { /* Optional voice never owns the cabinet. */ }
   }
 
-  function refreshPachiStoryCaption() {
+  function refreshPachiStoryCaption(syncVoice=false) {
     const a=pachiShowFrame;
-    const key=a ? a.id+':'+a.beat : '';
-    if (key===pachiStoryKey) return;
+    const plate=a?.id===raikoStoryCaptionPlate?.key ? raikoStoryCaptionPlate : null;
+    const low=!a?raikoLowCaption:null;
+    const key=plate ? a.id+':'+plate.id : a ? a.id+':'+a.beat : low ? 'ordinary:'+low.id : '';
+    if (key===pachiStoryKey&&!syncVoice) return;
+    const line=plate ? plate.line : !a ? low?.line||'' : pachiStoryNote
+      ? pachiStoryNote+(pachiSpokenLine?' ｜ '+pachiSpokenLine:'') : pachiSpokenLine || a.text;
+    if (key===pachiStoryKey) {
+      if (a&&!plate&&pachiStoryDetail.textContent!==line) pachiStoryDetail.textContent=line;
+      return;
+    }
     pachiStoryKey=key;
-    pachiStoryCaption.hidden=!a;
+    pachiStoryCaption.hidden=!a&&!low;
     if (a) pachiStoryCaption.parentElement.dataset.storyTier=a.tier;
     else delete pachiStoryCaption.parentElement.dataset.storyTier;
     if (!a) {
       for (const field of ['tier','story','actor','beat','motion','voice','gimmick','verdict']) delete pachiStoryCaption.dataset[field];
-      pachiStoryHeading.textContent=''; pachiStoryDetail.textContent='';
+      pachiStoryHeading.textContent=low?.title||''; pachiStoryDetail.textContent=low?.line||'';
       return;
     }
     Object.assign(pachiStoryCaption.dataset,{tier:a.tier,story:a.story,actor:a.actor,beat:a.beat,
       motion:a.motion,voice:a.voice || '',gimmick:a.gimmick || '',verdict:a.verdict || ''});
-    pachiStoryHeading.textContent=a.mark+' '+a.label+' ｜ '+a.title;
-    pachiStoryDetail.textContent=pachiStoryNote
-      ? pachiStoryNote+(pachiSpokenLine?' ｜ '+pachiSpokenLine:'') : pachiSpokenLine || a.text;
+    pachiStoryHeading.textContent=plate ? a.mark+' '+plate.title : a.mark+' '+a.label+' ｜ '+a.title;
+    pachiStoryDetail.textContent=line;
   }
 
   function cancelPachiStory() {
+    raikoDisplayRouter.end(); raikoDisplayTurn=null; raikoShownStrongCue=null;
+    raikoLowRound=null; raikoLowCaption=null;
+    raikoStorySignal=null; raikoStoryLease=null; raikoStoryCaptionPlate=null; raikoPendingStoryBeat=null;
     pachiShowPlayer?.cancel();
     stopPachiStoryVoice();
     pachiShowFrame=null;
@@ -2769,6 +2779,19 @@
     pachiStoryNote='';
     pachiSpokenLine='';
     refreshPachiStoryCaption();
+  }
+
+  function playPachiLegacyStoryBeat(event) {
+    if(!event?.voice||pachiShowInQuiet())return;
+    try {
+      const voice=window.__JUN_CABINET_VOICE;
+      const line=voice?.line(event.actor,event.voice) || '';
+      const name=window.__JUN_SHOW_CAST?.cast?.[event.actor]?.name;
+      pachiSpokenLine=line && name ? name+'｜'+line : line;
+      if (voice && !pachiStoryVoice) pachiStoryVoice=voice.create({core:window.__JUN_CORE,volume:.49});
+      pachiJudgeGuideOwnsVoice=false;
+      pachiStoryVoice?.play(event.actor,event.voice);
+    } catch (_) { /* Voice sample or speech provider may be unavailable. */ }
   }
 
   function openPachiStory(stage,cue={},outcome=null,note='') {
@@ -2781,19 +2804,15 @@
       const scene=show.plan({machine:'pachinko',stage,sequence:saveData.totalSpins,
         quiet:pachiShowInQuiet(),fast:rushWasActive || game.turboRemainingBalls>0,cue,outcome});
       if (!scene) return false;
-      if (!pachiShowPlayer) pachiShowPlayer=show.createPlayer(event=>{
-        if (event.voice && !pachiShowInQuiet()) {
-          try {
-            const voice=window.__JUN_CABINET_VOICE;
-            const line=voice?.line(event.actor,event.voice) || '';
-            const name=window.__JUN_SHOW_CAST?.cast?.[event.actor]?.name;
-            pachiSpokenLine=line && name ? name+'｜'+line : line;
-            if (voice && !pachiStoryVoice) pachiStoryVoice=voice.create({core:window.__JUN_CORE,volume:.49});
-            pachiJudgeGuideOwnsVoice=false;
-            pachiStoryVoice?.play(event.actor,event.voice);
-          } catch (_) { /* Voice sample or speech provider may be unavailable. */ }
-        }
+      if (!pachiShowPlayer) pachiShowPlayer=show.createPlayer((event,activeScene)=>{
+        if(!event.voice||pachiShowInQuiet())return;
+        if(!queueRaikoStoryBeat(activeScene,event))playPachiLegacyStoryBeat(event);
       });
+      if (hasPanoramaStart()&&stage==='signal'&&!game.inRush&&!pachiShowInQuiet()&&saveData.settings.sound!==false) {
+        const bank=window.__JUN_CABINET_VOICE;
+        if (bank&&sfx.ctx&&!pachiStoryVoice) pachiStoryVoice=bank.create({core:window.__JUN_CORE,volume:.49});
+        for (const id of Object.keys(raikoStoryPlates)) pachiStoryVoice?.prepareStory?.(id);
+      }
       // Let the subtitle hold the pose long enough for its actual voice.
       // It does not gate the next spin, ball or input; skip/leave stop it.
       const bank=window.__JUN_CABINET_VOICE;
@@ -2809,6 +2828,7 @@
       pachiStoryNote=note;
       pachiSpokenLine='';
       pachiShowFrame=pachiShowPlayer.snapshot();
+      if (stage==='signal') captureRaikoStorySignal(scene,cue);
       refreshPachiStoryCaption();
       return true;
     } catch (_) { cancelPachiStory(); return false; }
@@ -2825,7 +2845,7 @@
       if (pachiVisualTail.age>=230) pachiVisualTail=null;
       return;
     }
-    const old=pachiShowFrame;
+    const old=pachiShowFrame, previousLine=pachiSpokenLine;
     pachiShowPlayer.tick(rawDt*1000);
     pachiShowFrame=pachiShowPlayer.snapshot();
     if (pachiShowFrame) {
@@ -2837,7 +2857,7 @@
       if (!old.quiet && !pachiShowInQuiet()) pachiVisualTail={frame:old,age:0};
       pachiCutFrom=null;
     }
-    refreshPachiStoryCaption();
+    refreshPachiStoryCaption(pachiSpokenLine!==previousLine&&hasPanoramaStart());
   }
 
   // LCD speech caption (shown inside the center LCD — character dialogue, not inner monologue)
@@ -4375,6 +4395,7 @@
     game.gijirenMax = spin.gijiren;
     game.goldCutinShown = false;
     openPachiStory('signal',{color:spin.color,revabull:spin.revabull===true});
+    raikoLowBegin(spin);
 
     if (spin.reachType === 'kyuin_instant') { game.reelDuration = 0.36; return; }
     if (spin.reachType === 'freeze3000' && spin.isRush) { startBlackoutEvent('freeze3000'); return; }
@@ -6140,6 +6161,356 @@
     ctx.restore();
   }
 
+  // Port tales are image-only. A still owns only the existing LCD film and subtitle.
+// LCD-only controller. The input is an opaque display-round handle plus a shown colour.
+function makeRaikoDisplayRouter(definition) {
+  const kinds={white:'dot',blue:'dot',green:'dot',red:'signal',gold:'signal'};
+  const cursor=Object.fromEntries(Object.keys(kinds).map(k=>[k,0]));
+  let active=null, binding=null, advanced=false;
+  const offers=new WeakMap();
+  function begin(){
+    active=Object.freeze({});binding=null;advanced=false;
+    return active;
+  }
+  function end(){
+    active=null;binding=null;advanced=false;
+  }
+  function pick({round,band,source,blocked=false,ready,fits=()=>true,pairReady=ready}){
+    if(blocked||!active||round!==active||!Object.hasOwn(kinds,band)||kinds[band]!==source||
+       typeof ready!=='function'||typeof fits!=='function'||typeof pairReady!=='function')return null;
+    const offer=(row,plate,index,promotion)=>{
+      const token=Object.freeze({family:row.family,plate,band,promotion});
+      offers.set(token,{round,row,index,promotion});
+      return token;
+    };
+    if(binding){
+      if(band!=='gold'||binding.band!=='red'||advanced)return null;
+      const same=binding.row.gold;
+      return same&&ready(same)&&fits(same) ? offer(binding.row,same,-1,true) : null;
+    }
+    const list=definition[band]||[];
+    for(let off=0;off<list.length;off++){
+      const i=(cursor[band]+off)%list.length,row=list[i];
+      if(!ready(row.plate)||!fits(row.plate))continue;
+      // Do not predict whether a promotion will happen. A red story must already
+      // have a ready exit that preserves its family if the existing gold cue occurs.
+      if(band==='red'&&(!row.gold||!pairReady(row.gold)))continue;
+      return offer(row,row.plate,i,false);
+    }
+    return null;
+  }
+  function preparePaint(token){
+    const proposal=offers.get(token);
+    if(!proposal||proposal.round!==active)return null;
+    if(proposal.promotion ? (!binding||binding.row!==proposal.row||advanced) : !!binding)return null;
+    // In one synchronous display callback this seal never yields. Do not
+    // consume the offer or move its cursor until both image and sound succeed.
+    return ()=>{
+      offers.delete(token);
+      if(proposal.promotion)advanced=true;
+      else {
+        binding={band:token.band,row:proposal.row};
+        cursor[token.band]=(proposal.index+1)%definition[token.band].length;
+      }
+      return true;
+    };
+  }
+  function painted(token){return preparePaint(token)?.()??false;}
+  return Object.freeze({begin,end,pick,painted,preparePaint});
+}
+
+  const raikoDisplayPools={"white":[{"family":"RK001","plate":"RK001-B"},{"family":"RK011","plate":"RK011-B"},{"family":"RK031","plate":"RK031-B"},{"family":"RK051","plate":"RK051-B"},{"family":"RK021","plate":"RK021-C"},{"family":"RK042","plate":"RK042-C"},{"family":"RK061","plate":"RK061-C"},{"family":"RK002","plate":"RK002-C"},{"family":"RK032","plate":"RK032-C"},{"family":"RK092","plate":"RK092-C"},{"family":"RK012","plate":"RK012-C"},{"family":"RK062","plate":"RK062-C"},{"family":"RK091","plate":"RK091-C"},{"family":"RK022","plate":"RK022-C"},{"family":"RK052","plate":"RK052-C"},{"family":"RK072","plate":"RK072-C"},{"family":"RK041","plate":"RK041-C"},{"family":"RK071","plate":"RK071-C"},{"family":"RK081","plate":"RK081-C"},{"family":"RK082","plate":"RK082-C"}],"blue":[{"family":"RK013","plate":"RK013-C"},{"family":"RK024","plate":"RK024-C"},{"family":"RK033","plate":"RK033-C"},{"family":"RK073","plate":"RK073-C"},{"family":"RK014","plate":"RK014-C"},{"family":"RK043","plate":"RK043-C"},{"family":"RK094","plate":"RK094-C"},{"family":"RK003","plate":"RK003-C"},{"family":"RK044","plate":"RK044-C"},{"family":"RK083","plate":"RK083-C"},{"family":"RK004","plate":"RK004-C"},{"family":"RK034","plate":"RK034-C"},{"family":"RK093","plate":"RK093-C"},{"family":"RK023","plate":"RK023-C"},{"family":"RK053","plate":"RK053-C"},{"family":"RK054","plate":"RK054-C"},{"family":"RK063","plate":"RK063-C"},{"family":"RK064","plate":"RK064-C"},{"family":"RK074","plate":"RK074-C"},{"family":"RK084","plate":"RK084-C"}],"green":[{"family":"RK055","plate":"RK055-C"},{"family":"RK045","plate":"RK045-C"},{"family":"RK035","plate":"RK035-C"},{"family":"RK075","plate":"RK075-C"},{"family":"RK025","plate":"RK025-C"},{"family":"RK065","plate":"RK065-C"},{"family":"RK095","plate":"RK095-C"},{"family":"RK006","plate":"RK006-C"},{"family":"RK036","plate":"RK036-C"},{"family":"RK046","plate":"RK046-C"},{"family":"RK016","plate":"RK016-C"},{"family":"RK076","plate":"RK076-C"},{"family":"RK085","plate":"RK085-C"},{"family":"RK005","plate":"RK005-C"},{"family":"RK056","plate":"RK056-C"},{"family":"RK096","plate":"RK096-C"},{"family":"RK015","plate":"RK015-C"},{"family":"RK026","plate":"RK026-C"},{"family":"RK066","plate":"RK066-C"},{"family":"RK086","plate":"RK086-C"}],"red":[{"family":"RK087","plate":"RK087-B","gold":"RK087-C"},{"family":"RK067","plate":"RK067-B","gold":"RK067-C"},{"family":"RK007","plate":"RK007-B","gold":"RK007-C"},{"family":"RK077","plate":"RK077-B","gold":"RK077-C"},{"family":"RK027","plate":"RK027-B","gold":"RK027-C"},{"family":"RK058","plate":"RK058-B","gold":"RK058-C"},{"family":"RK098","plate":"RK098-B","gold":"RK098-C"},{"family":"RK018","plate":"RK018-B","gold":"RK018-C"},{"family":"RK047","plate":"RK047-B","gold":"RK047-C"},{"family":"RK097","plate":"RK097-B","gold":"RK097-C"},{"family":"RK008","plate":"RK008-B","gold":"RK008-C"},{"family":"RK037","plate":"RK037-B","gold":"RK037-C"},{"family":"RK048","plate":"RK048-B","gold":"RK048-C"},{"family":"RK028","plate":"RK028-B","gold":"RK028-C"},{"family":"RK057","plate":"RK057-B","gold":"RK057-C"},{"family":"RK088","plate":"RK088-B","gold":"RK088-C"},{"family":"RK017","plate":"RK017-B","gold":"RK017-C"},{"family":"RK038","plate":"RK038-B","gold":"RK038-C"},{"family":"RK068","plate":"RK068-B","gold":"RK068-C"},{"family":"RK078","plate":"RK078-B","gold":"RK078-C"}],"gold":[{"family":"RK009","plate":"RK009-C"},{"family":"RK099","plate":"RK099-C"},{"family":"RK019","plate":"RK019-C"},{"family":"RK080","plate":"RK080-C"},{"family":"RK010","plate":"RK010-C"},{"family":"RK039","plate":"RK039-C"},{"family":"RK089","plate":"RK089-C"},{"family":"RK030","plate":"RK030-C"},{"family":"RK049","plate":"RK049-C"},{"family":"RK060","plate":"RK060-C"},{"family":"RK020","plate":"RK020-C"},{"family":"RK059","plate":"RK059-C"},{"family":"RK100","plate":"RK100-C"},{"family":"RK029","plate":"RK029-C"},{"family":"RK050","plate":"RK050-C"},{"family":"RK070","plate":"RK070-C"},{"family":"RK040","plate":"RK040-C"},{"family":"RK069","plate":"RK069-C"},{"family":"RK079","plate":"RK079-C"},{"family":"RK090","plate":"RK090-C"}]};
+  const raikoNextCards={"RK011-B":{"title":"蜜柑の月","line":"もう少し、右","ms":200,"ink":"#f3e5cf","need":"WebP:作画受領待ち"},"RK024-C":{"title":"紙鳶の見晴台","line":"おかえり、空へ","ms":240,"ink":"#accfe5","need":"WebP:作画受領待ち"},"RK045-C":{"title":"小太鼓の返事","line":"届いてたね","ms":280,"ink":"#cbe0b0","need":"WebP:作画受領待ち"},"RK067-B":{"title":"夕焼けの差し替え","line":"空を借りる","need":"WebP・一致する専用音声・同話RK067-Cの準備"},"RK067-C":{"title":"夕焼けの差し替え","line":"今夜だけの色","need":"同一話の金専用。今回の作画割当外、未実装"},"RK099-C":{"title":"暗転の一周","line":"海まで届いた","need":"直金のみ。WebP・一致する専用音声"},"RK031-B":{"title":"鉋くずの鳥","line":"くちばしだ","ms":200,"ink":"#f3e5cf"},"RK051-B":{"title":"窓辺の駅名","line":"ここで降りるよ","ms":200,"ink":"#f3e5cf"},"RK033-C":{"title":"鳴かない戸車","line":"持ち場に戻れ","ms":240,"ink":"#accfe5"},"RK073-C":{"title":"帆布の地図","line":"帰ってきた","ms":240,"ink":"#accfe5"},"RK035-C":{"title":"藍が指す北","line":"この面でいい","ms":280,"ink":"#cbe0b0"},"RK075-C":{"title":"水槽の銀線","line":"この幅で編もう","ms":280,"ink":"#cbe0b0"},"RK021-C":{"title":"石段の朝寝坊","line":"一軒だけ休憩","ms":200,"ink":"#f3e5cf","readingMs":620},"RK042-C":{"title":"風鈴の手紙","line":"よく似てる","ms":200,"ink":"#f3e5cf","readingMs":620},"RK061-C":{"title":"映写窓の猫耳","line":"また次の幕で","ms":200,"ink":"#f3e5cf","readingMs":620},"RK014-C":{"title":"量りの旅人","line":"ぴたり","ms":240,"ink":"#accfe5","readingMs":620},"RK043-C":{"title":"団扇の裏絵","line":"泳ぎきった","ms":240,"ink":"#accfe5","readingMs":620},"RK094-C":{"title":"水面の投函口","line":"読めました","ms":240,"ink":"#accfe5","readingMs":620},"RK025-C":{"title":"影をつなぐ路地","line":"ここなら消えない","ms":280,"ink":"#cbe0b0","readingMs":620},"RK065-C":{"title":"レンズの小舟","line":"海も一緒に","ms":280,"ink":"#cbe0b0","readingMs":620},"RK095-C":{"title":"灯芯の長さ","line":"これで見える","ms":280,"ink":"#cbe0b0","readingMs":620},"RK002-C":{"title":"海図の折り目","line":"重ねておこう","ink":"#f3e5cf","ms":200,"readingMs":620},"RK032-C":{"title":"片方の取っ手","line":"ちょうどいい","ink":"#f3e5cf","ms":200,"readingMs":620},"RK092-C":{"title":"夕凪の郵便","line":"こんなに違う","ink":"#f3e5cf","ms":200,"readingMs":620},"RK003-C":{"title":"パン屋の汽笛","line":"六つ、届いた","ink":"#accfe5","ms":240,"readingMs":620},"RK044-C":{"title":"水ヨーヨーの輪","line":"灯りも釣れた","ink":"#accfe5","ms":240,"readingMs":620},"RK083-C":{"title":"こまの足音","line":"一息ぶんだ","ink":"#accfe5","ms":240,"readingMs":620},"RK006-C":{"title":"旗を結ぶ風","line":"向こうにも見えた","ink":"#cbe0b0","ms":280,"readingMs":620},"RK036-C":{"title":"焼印の隣","line":"うちの目印","ink":"#cbe0b0","ms":280,"readingMs":620},"RK046-C":{"title":"折り鶴の行灯","line":"そこが寝床","ink":"#cbe0b0","ms":280,"readingMs":620},"RK012-C":{"title":"釣り銭の皿","line":"今日は鳴った","ink":"#f3e5cf","ms":200,"readingMs":620},"RK062-C":{"title":"余った一文字","line":"見つけた","ink":"#f3e5cf","ms":200,"readingMs":620},"RK091-C":{"title":"灯台守の靴","line":"今日は沖向き","ink":"#f3e5cf","ms":200,"readingMs":620},"RK004-C":{"title":"桟橋の片手袋","line":"おかえり、右手","ink":"#accfe5","ms":240,"readingMs":620},"RK034-C":{"title":"ガラスの気泡","line":"今日は満席","ink":"#accfe5","ms":240,"readingMs":620},"RK093-C":{"title":"月欠けの窓","line":"もう満腹だね","ink":"#accfe5","ms":240,"readingMs":620},"RK016-C":{"title":"傘屋のひとしずく","line":"いい音だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK076-C":{"title":"無風の帆走会","line":"風なしで出航","ink":"#cbe0b0","ms":280,"readingMs":620},"RK085-C":{"title":"半歩の間合い","line":"それが半歩だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK022-C":{"title":"提灯のまばたき","line":"また灯った","ink":"#f3e5cf","ms":200,"readingMs":620},"RK052-C":{"title":"八分遅れの写真","line":"席は空いてた","ink":"#f3e5cf","ms":200,"readingMs":620},"RK072-C":{"title":"笛の貝殻","line":"同じ音だ","ink":"#f3e5cf","ms":200,"readingMs":620},"RK023-C":{"title":"坂の忘れ水","line":"ここにあった","ink":"#accfe5","ms":240,"readingMs":620},"RK053-C":{"title":"切符の小さな海","line":"これが表紙","ink":"#accfe5","ms":240,"readingMs":620},"RK054-C":{"title":"自転車の空席","line":"定位置だね","ink":"#accfe5","ms":240,"readingMs":620},"RK005-C":{"title":"潮待ちの白線","line":"読み取れた","ink":"#cbe0b0","ms":280,"readingMs":620},"RK056-C":{"title":"濡れた行先板","line":"行ってらっしゃい","ink":"#cbe0b0","ms":280,"readingMs":620},"RK096-C":{"title":"海霧の影絵","line":"向こうも元気だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK041-C":{"title":"屋台の裏側","line":"見えた？","ink":"#f3e5cf","ms":200,"readingMs":620},"RK071-C":{"title":"浮標の昼寝","line":"おはよう、海","ink":"#f3e5cf","ms":200,"readingMs":620},"RK081-C":{"title":"握りの白墨","line":"これで同じ土俵","ink":"#f3e5cf","ms":200,"readingMs":620},"RK082-C":{"title":"二色の鉢巻","line":"遠くても見える","ink":"#f3e5cf","ms":200,"readingMs":620},"RK063-C":{"title":"幕間の雨音","line":"やっと降った","ink":"#accfe5","ms":240,"readingMs":620},"RK064-C":{"title":"看板の裏にもう一本","line":"二本立てだ","ink":"#accfe5","ms":240,"readingMs":620},"RK074-C":{"title":"竿先の便り","line":"入港よし","ink":"#accfe5","ms":240,"readingMs":620},"RK084-C":{"title":"綱の取り分","line":"ようやく始まる","ink":"#accfe5","ms":240,"readingMs":620},"RK015-C":{"title":"穴あきのお品書き","line":"いつもの席だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK026-C":{"title":"鈴の通り道","line":"起こさず帰ろう","ink":"#cbe0b0","ms":280,"readingMs":620},"RK066-C":{"title":"一拍の無音","line":"ここで音になる","ink":"#cbe0b0","ms":280,"readingMs":620},"RK086-C":{"title":"盲打ちの的","line":"次はその真ん中","ink":"#cbe0b0","ms":280,"readingMs":620}};
+  const raikoDisplayRouter=makeRaikoDisplayRouter(raikoDisplayPools);
+  let raikoDisplayTurn=null,raikoShownStrongCue=null;
+  const raikoNewPictureReady=(images,id)=>!!images.get(id)?.complete&&images.get(id).naturalWidth>0;
+  function raikoNewStrongPick(signal,ready,fits){
+    if(raikoShownStrongCue!==signal.id)return null;
+    return raikoDisplayRouter.pick({round:raikoDisplayTurn,band:signal.grade,source:'signal',ready,fits});
+  }
+  const raikoStoryPlates=Object.freeze({
+    'RK067-B':raikoNextCards['RK067-B'],'RK067-C':raikoNextCards['RK067-C'],'RK099-C':raikoNextCards['RK099-C'],
+    'RK087-B':{title:'滑車場の対決',line:'勝負は後だ'},
+    'RK087-C':{title:'滑車場の対決',line:'同着でいい'},
+    'RK009-C':{title:'霧を割る二灯',line:'二つ、見えた'},
+    "RK007-B":{"title":"末広の引き波","line":"戻ってくるぞ"},
+    "RK007-C":{"title":"末広の引き波","line":"次は結んで"},
+    "RK077-B":{"title":"樽の帰港","line":"正面じゃ抜ける"},
+    "RK077-C":{"title":"樽の帰港","line":"荷役完了"},
+    "RK019-C":{"title":"雨の競り札","line":"読めた、渡そう"},
+    "RK080-C":{"title":"十艘目の灯","line":"十艘、そろった"},
+    "RK027-B":{"title":"石段の風車","line":"風にも角がある"},
+    "RK027-C":{"title":"石段の風車","line":"坂が回った"},
+    "RK058-B":{"title":"逆光の連結器","line":"影を起こして"},
+    "RK058-C":{"title":"逆光の連結器","line":"つながった音だ"},
+    "RK098-B":{"title":"星図の穴","line":"失くしたのは墨だ"},
+    "RK098-C":{"title":"星図の穴","line":"この穴からどうぞ"},
+    "RK010-C":{"title":"進水の花輪","line":"海でまた会おう"},
+    "RK039-C":{"title":"千の歯の櫛","line":"潮がつながった"},
+    "RK089-C":{"title":"火花を追う槌","line":"翔べ、からくり"},
+    "RK018-B":{"title":"鯛の拓本","line":"尾は一息で"},
+    "RK018-C":{"title":"鯛の拓本","line":"海の形だ"},
+    "RK047-B":{"title":"山車の曲がり角","line":"泳ぐ向きを変えろ"},
+    "RK047-C":{"title":"山車の曲がり角","line":"難所を抜けた"},
+    "RK097-B":{"title":"二枚の反射板","line":"あと指一本、左"},
+    "RK097-C":{"title":"二枚の反射板","line":"読めた、出よう"},
+    "RK030-C":{"title":"百段目の足形","line":"追い越したね"},
+    "RK049-C":{"title":"最後の灯籠舟","line":"流れに乗った"},
+    "RK060-C":{"title":"橋脚の影時計","line":"同じ刻を撮れた"},
+    "RK008-B":{"title":"ロープの耳","line":"影をほどけ"},
+    "RK008-C":{"title":"ロープの耳","line":"俺の耳だ"},
+    "RK037-B":{"title":"止まった振り子","line":"傾いてるのは台だ"},
+    "RK037-C":{"title":"止まった振り子","line":"歩き出した"},
+    "RK048-B":{"title":"雨粒の花火","line":"客席が見えるか"},
+    "RK048-C":{"title":"雨粒の花火","line":"一番近い花だ"},
+    "RK020-C":{"title":"祭りの飴舟","line":"舟は沈まない"},
+    "RK059-C":{"title":"対岸の忘れ物","line":"これで全員"},
+    "RK100-C":{"title":"夜明けを返す鐘","line":"おはよう、尾道"},
+    "RK028-B":{"title":"雨上がりの額","line":"私の街、こっち"},
+    "RK028-C":{"title":"雨上がりの額","line":"今のを描こう"},
+    "RK057-B":{"title":"橋上の追い風","line":"今なら結べる"},
+    "RK057-C":{"title":"橋上の追い風","line":"島まで持つよ"},
+    "RK088-B":{"title":"空振りの拍","line":"音を見て打つな"},
+    "RK088-C":{"title":"空振りの拍","line":"今のが返事だ"},
+    "RK029-C":{"title":"鐘のない刻","line":"いま、重なった"},
+    "RK050-C":{"title":"百枚のうろこ","line":"この向きで行こう"},
+    "RK070-C":{"title":"フィルムの継ぎ目","line":"おかえりなさい"},
+    "RK017-B":{"title":"朝市の鐘紐","line":"次、そっちだ"},
+    "RK017-C":{"title":"朝市の鐘紐","line":"今日も開いた"},
+    "RK038-B":{"title":"真鍮の文字","line":"残す面を決めよう"},
+    "RK038-C":{"title":"真鍮の文字","line":"これも船の名"},
+    "RK068-B":{"title":"三脚の片足","line":"坂を主役にしよう"},
+    "RK068-C":{"title":"三脚の片足","line":"そこで止めて"},
+    "RK078-B":{"title":"水尺の白鷺","line":"水にもう一本"},
+    "RK078-C":{"title":"水尺の白鷺","line":"合ってた"},
+    "RK040-C":{"title":"三代目の響き","line":"これがうちの音"},
+    "RK069-C":{"title":"スポットの継ぎ目","line":"今、羽ばたいた"},
+    "RK079-C":{"title":"網から昇る月","line":"昼に昇った"},
+    "RK090-C":{"title":"逆巻く幕綱","line":"幕を上げよう"}
+  });
+  const raikoStoryImages=new Map(), raikoDecodedStoryImages=new Set();
+  const raikoPackedStoryPlates={}; // @RAIKO103_STORY_PLATES
+  for (const [id,data] of Object.entries(raikoPackedStoryPlates)) {
+    if (!Object.hasOwn(raikoStoryPlates,id)||!data) continue;
+    const image=new Image();
+    image.src='data:image/webp;base64,'+data;
+    raikoStoryImages.set(id,image);
+    // complete/naturalWidth can precede a drawable raster. Decode outside the reveal.
+    if(typeof image.decode==='function') void image.decode().then(()=>{
+      if(raikoStoryImages.get(id)===image&&image.naturalWidth>0)raikoDecodedStoryImages.add(id);
+    }).catch(()=>{});
+  }
+  // Monotone turn state: a red-to-gold reveal never picks a different tale.
+  let raikoStorySignal=null, raikoStoryLease=null, raikoStoryCaptionPlate=null, raikoPendingStoryBeat=null;
+  function captureRaikoStorySignal(scene,cue) {
+    const prev=raikoStorySignal;
+    const rainbow=cue.color==='rainbow'||(prev?.turn===scene.turn&&prev.rainbow);
+    // Memo only what this successful signal presentation will actually paint.
+    const grade=cue.color===scene.tier&&(scene.tier==='red'||scene.tier==='gold') ? scene.tier : '';
+    raikoStorySignal={id:scene.id,turn:scene.turn,rainbow,grade,late:cue.goldCutin===true,
+      voiced:scene.events.some(event=>event.voice),
+      reach:cue.reachType==='battle'||cue.reachType==='normal_long'||cue.reachType==='mash'};
+  }
+  function queueRaikoStoryBeat(scene,event) {
+    const signal=raikoStorySignal;
+    if(!scene||signal?.id!==scene.id||scene.stage!=='signal'||scene.verdict||
+        !signal.reach||signal.rainbow||!signal.grade||raikoShownStrongCue!==signal.id||
+        !hasPanoramaStart()||!sfx.seated||cabinetEjected||document.hidden||
+        saveData.settings.sound===false||game.reelState!=='reach'||game.inRush||game.pushActive||
+        game.blackoutActive||game.turboRemainingBalls||pachiFastResultVisible()||pachiShowInQuiet()||
+        game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer>0||
+        (game.gsRival&&scene.story==='freight'))return false;
+    // To the very next draw only. No timer, ticket field or longer forecast.
+    raikoPendingStoryBeat={key:scene.id,event};
+    return true;
+  }
+
+  function raikoStrongFrameReady(frame,{stopped,battle,blend}) {
+    const signal=raikoStorySignal;
+    return hasPanoramaStart()&&sfx.seated&&!cabinetEjected&&!document.hidden&&!stopped&&!pachiShowInQuiet()&&
+        game.reelState==='reach'&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&!game.turboRemainingBalls&&
+        game.shutterClose<=.01&&game.shutterTarget<=.01&&game.countdownTimer===0&&blend>=.95&&
+        frame?.stage==='signal'&&!frame.verdict&&signal?.reach&&signal.id===frame.id&&!signal.rainbow&&
+        !(battle&&frame.story==='freight')&&!!signal.grade&&(!signal.late||frame.elapsed>=220);
+  }
+
+  function raikoPreparedPicture(id) {
+    return raikoDecodedStoryImages.has(id)&&raikoNewPictureReady(raikoStoryImages,id);
+  }
+
+  function raikoVoiceOfferForPaint(frame,view) {
+    if(!raikoStrongFrameReady(frame,view))return null;
+    const signal=raikoStorySignal, bank=window.__JUN_CABINET_VOICE;
+    const safeReach=(game.reelDuration-game.reelTimer)*1000/3;
+    const toPromotion=(game.reelDuration*.56-game.reelTimer)*1000/3;
+    const available=Math.min(safeReach,frame.duration-frame.elapsed,signal.grade==='red'&&toPromotion>0?toPromotion:Infinity);
+    const seconds=id=>Math.max(.55,pachiStoryVoice?.storyLength?.(id)||0);
+    const ready=id=>raikoNewPictureReady(raikoStoryImages,id)&&pachiStoryVoice?.storyLength?.(id)>0&&bank?.line(id,'raiko-story')===raikoStoryPlates[id]?.line;
+    const offer=raikoNewStrongPick(signal,ready,id=>available>=seconds(id)*1000+35);
+    if(!offer||!raikoPreparedPicture(offer.plate))return null;
+    if(signal.grade==='red'&&!raikoPreparedPicture(raikoDisplayPools.red.find(row=>row.family===offer.family)?.gold))return null;
+    const id=offer.plate;
+    return {key:signal.id,turn:signal.turn,at:game.time,id,...raikoStoryPlates[id],image:raikoStoryImages.get(id),
+      grade:signal.grade,holdSeconds:seconds(id),offer};
+  }
+
+  function readRaikoStoryPlate(frame,t,view) {
+    if(!raikoStrongFrameReady(frame,view))return null;
+    const signal=raikoStorySignal;
+    if (raikoStoryLease?.key===signal.id){
+      return (raikoStoryLease.audioUntil ? sfx.ctx?.currentTime<raikoStoryLease.audioUntil : t-raikoStoryLease.at<(raikoStoryLease.holdSeconds??.55)) ? raikoStoryLease : null;
+    }
+    if (signal.voiced&&saveData.settings.sound!==false) return null;
+    const remain=Math.min((game.reelDuration-game.reelTimer)*1000/3,pachiVisualDuration-frame.elapsed);
+    if(remain<585)return null;
+    const holdFor=id=>(id==='RK067-B'||id==='RK067-C') ? .575 : .55;
+    const offer=raikoNewStrongPick(signal,id=>raikoNewPictureReady(raikoStoryImages,id),id=>remain>=holdFor(id)*1000+35);
+    if(!offer||!raikoPreparedPicture(offer.plate))return null;
+    const id=offer.plate,image=raikoStoryImages.get(id),holdSeconds=holdFor(id);
+    return raikoStoryLease={key:signal.id,turn:signal.turn,at:t,id,...raikoStoryPlates[id],image,grade:signal.grade,holdSeconds,offer};
+  }
+  function paintRaikoStoryImage(c,plate,movie) {
+    const {x,y,w,h}=movie,img=plate.image;
+    const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+    c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,
+      img.naturalWidth*scale,img.naturalHeight*scale);
+  }
+  function paintRaikoStoryPlate(c,plate,movie) {
+    paintRaikoStoryImage(c,plate,movie);
+    raikoDisplayRouter.painted(plate.offer);
+  }
+
+  function restoreRaikoMovie(ctx,movie,height,dark,display) {
+    ctx.save();
+    drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,height,12);ctx.clip();
+    ctx.fillStyle=dark;ctx.fillRect(display.x,display.y,display.w,display.h);
+    drawPachiSequence(display);
+    ctx.restore();
+  }
+
+  // These three ordinary cels read only the low colour of a dot actually painted.
+  const raikoLowCels=Object.freeze({
+    white:{id:'RK001-B',title:'朝靄の青い椅子',line:'ここにも一艘',ms:200,ink:'#f3e5cf'},
+    blue:{id:'RK013-C',title:'氷屋の窓',line:'これで二尾',ms:240,ink:'#accfe5'},
+    green:{id:'RK055-C',title:'列車が描く帯',line:'顔まで見えた',ms:280,ink:'#cbe0b0'}
+  });
+  const raikoLowPacked={}; // @RAIKO103_LOW_CELS
+  const raikoLowImages=new Map();
+  const raikoLowById=Object.fromEntries(Object.values(raikoLowCels).map(row=>[row.id,row]));
+  for (const tone of ['white','blue','green']) for (const row of raikoDisplayPools[tone]) {
+    if(!raikoLowById[row.plate])raikoLowById[row.plate]={id:row.plate,...raikoNextCards[row.plate]};
+  }
+  for (const cel of Object.values(raikoLowById)) {
+    if(!raikoLowPacked[cel.id])continue;
+    const img=new Image();
+    img.src='data:image/webp;base64,'+raikoLowPacked[cel.id];
+    raikoLowImages.set(cel.id,img);
+  }
+  const raikoLowPaintedDots=new WeakMap();
+  let raikoLowRound=null,raikoLowCaption=null;
+  function raikoLowNotePaintedDot(ticket,color,warning) {
+    if(!ticket||!hasPanoramaStart()||!sfx.seated||document.hidden||game.inRush||game.blackoutActive||game.pushActive||game.shutterClose>.01||cabinetEjected||warning)return;
+    if(Object.hasOwn(raikoLowCels,color))raikoLowPaintedDots.set(ticket,color);
+  }
+  function raikoLowBegin(ticket) {
+    raikoDisplayTurn=raikoDisplayRouter.begin(); raikoShownStrongCue=null;
+    // In particular, do not read ticket.color, .win or any other hidden field here.
+    const color=raikoLowPaintedDots.get(ticket);
+    raikoLowPaintedDots.delete(ticket);
+    raikoLowRound=color ? {color,at:null} : null;
+  }
+  function raikoLowRead(frame,stopped) {
+    const round=raikoLowRound;
+    if(!round||!hasPanoramaStart()||!sfx.seated||document.hidden||cabinetEjected||pachiShowInQuiet()||
+      stopped||frame||pachiVisualTail||pachiJudgeGuideOwnsVoice||pachiSpokenLine||game.gsLineTimer>0||
+      game.reelState!=='spinning'||game.gijirenCount>0||game.inRush||game.blackoutActive||game.pushActive||
+      game.turboRemainingBalls||game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer>0){
+      // If another presenter has taken the frame, don't page back mid-turn.
+      if(round&&(round.at!==null||frame||pachiVisualTail||game.reelState!=='spinning'||game.gsLineTimer>0))raikoLowRound=null;
+      return null;
+    }
+    const now=performance.now();
+    const remaining=(game.reelDuration-game.reelTimer)*1000/3.6;
+    // The stock line may begin at a side-reel stop, even if there is ample
+    // time left in the spin. Use visible reel progress, never the draw result.
+    const sideStop=game.reelDuration>=10
+      ? game.reelSpinning[0] ? .30 : game.reelSpinning[2] ? .65 : Infinity
+      : Infinity;
+    const beforeStockVoice=(game.reelDuration*sideStop-game.reelTimer)*1000/(readableFastSpin()?3.6:1);
+    const windowMs=Math.min(remaining,beforeStockVoice);
+    const readingFor=id=>raikoLowById[id].readingMs||575;
+    const transitionFor=id=>Math.min(raikoLowById[id].ms,Math.max(105,Math.floor(windowMs-readingFor(id)-100)));
+    if(round.at===null) {
+      const offer=raikoDisplayRouter.pick({round:raikoDisplayTurn,band:round.color,source:'dot',
+        ready:id=>raikoNewPictureReady(raikoLowImages,id),fits:id=>windowMs>=transitionFor(id)+readingFor(id)+85});
+      if(!offer)return null;
+      round.offer=offer;round.card=raikoLowById[offer.plate];round.at=now;
+      round.transitionMs=transitionFor(offer.plate);
+    }
+    const card=round.card,image=raikoLowImages.get(card.id);
+    const elapsed=now-round.at,transitionMs=round.transitionMs;
+    const canCaption=elapsed>=transitionMs,readingMs=readingFor(card.id);
+    if(canCaption&&round.captionAt===undefined&&windowMs<readingMs+55){raikoLowRound=null;return null;}
+    if(round.captionAt!==undefined&&now-round.captionAt>=readingMs){raikoLowRound=null;return null;}
+    return {card,offer:round.offer,color:round.color,img:image,elapsed,q:Math.min(1,elapsed/transitionMs),caption:canCaption,round};
+  }
+  function raikoLowPaint(c,film,movie) {
+    const {x,y,w,h}=movie,img=film.img,q=film.q*film.q*(3-2*film.q);
+    c.save();
+    if(q<1){
+      c.beginPath();
+      if(film.color==='white')c.rect(x,y,w,h*q);
+      else if(film.color==='blue'){
+        const e=(w+h)*q;
+        c.moveTo(x,y);c.lineTo(x+e,y);c.lineTo(x,y+e);c.closePath();
+      }else{
+        const band=h*q;c.rect(x,y+(h-band)/2,w,band);
+      }
+      c.clip();
+    }
+    const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+    c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);
+    c.restore();
+    if(film.q>.01)raikoDisplayRouter.painted(film.offer);
+    // Ordinary moving numerals use the original lower path. The caption stays above them.
+    if(film.caption){
+      c.save();
+      const left=x+13,top=y+12,span=w-26;
+      c.fillStyle='#101b2af2';drawRoundedRectPath(c,left,top,span,35,6);c.fill();
+      c.strokeStyle=film.card.ink;c.globalAlpha=.72;c.lineWidth=1;
+      c.stroke();c.globalAlpha=1;
+      c.fillStyle=film.card.ink;c.font='800 21px sans-serif';c.textAlign='center';c.textBaseline='middle';
+      c.fillText(film.card.line,x+w/2,top+17.5,span-14);
+      if(film.round.captionAt===undefined)film.round.captionAt=performance.now();
+      c.restore();
+    }
+  }
+
+  function paintPanoramaStoryWords(words,{x,w,cx,subtitleY,wharf,storyPlate,freightTier,ordinary}) {
+    // The first voiced plate paints before the numeric HUD sets these.
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();}
+    if (words) {
+      ctx.fillStyle=storyPlate ? (storyPlate.grade==='gold'?'#ffe3a2':'#ffb3a4') : freightTier?(freightTier==='gold'?'#ffe3a2':'#ffb3a4'):'#ffffff';ctx.font='800 21px sans-serif';
+      const chars=Array.from(words), cap=w-35;
+      const midpoint=Math.ceil(chars.length/2);
+      const punctuation=chars.findIndex((ch,i)=>i>=Math.max(3,midpoint-4)&&i<midpoint+4&&/[、。！!？?]/.test(ch));
+      const split=punctuation>=0?punctuation+1:midpoint;
+      const lines=ctx.measureText(words).width<=cap?[words]:[chars.slice(0,split).join(''),chars.slice(split).join('')];
+      for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],cx,subtitleY+(lines.length===1?21:11+i*22),cap);
+    } else {
+      ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
+      if(ordinary)ctx.fillText('雷光｜遊技中',cx,subtitleY+20,w-35);
+    }
+  }
+
+  function syncRaikoStoryPlateCaption(frame,storyPlate) {
+    if(raikoStoryCaptionPlate===storyPlate)return;
+    if(raikoStoryCaptionPlate?.audioUntil&&raikoStoryCaptionPlate.key===frame?.id&&!storyPlate)pachiSpokenLine='';
+    raikoStoryCaptionPlate=storyPlate;
+    refreshPachiStoryCaption();
+  }
+
   function drawPanoramaLCD(t,stage) {
     const {x,y,w,h,r}=panoramaLCD, cx=x+w*.5, bottom=y+h;
     const frame=pachiShowFrame;
@@ -6153,6 +6524,14 @@
     // a continuum of raster-cache dimensions. Only the digits slide/scale.
     const movie={x:x+9,y:y+54,w:w-18,h:h-214+(tuck?66:0)};
     const subtitleY=movie.y+movie.h+6, reelY=bottom-114;
+    const storyView={stopped,battle,blend};
+    let storyPlate=readRaikoStoryPlate(frame,t,storyView), voiceCaptionDrawn=false;
+    const pending=raikoPendingStoryBeat;
+    raikoPendingStoryBeat=null;
+    const lowFilm=raikoLowRead(frame,stopped);
+    const lowCaption=lowFilm?.caption?lowFilm.card:null;
+    if(raikoLowCaption!==lowCaption){raikoLowCaption=lowCaption;refreshPachiStoryCaption();}
+    if(!pending)syncRaikoStoryPlateCaption(frame,storyPlate);
     let freightBrakePainted=false;
     const bezel=ctx.createLinearGradient(x,y,x+w,bottom);
     for (const [at,col] of [[0,'#fff4b1'],[.22,'#ad411f'],[.47,'#ff8636'],[.68,'#63301c'],[1,'#d7edff']]) bezel.addColorStop(at,col);
@@ -6165,9 +6544,49 @@
     drawPachiSequence(panoramaLCD);
     const wharf=!tuck&&!bonus&&!game.inRush;
     const surfaceHeight=wharf?bottom-32-movie.y:movie.h;
+    if(pending) {
+      let usedLegacyVoice=false;
+      // This is one synchronous draw. Trial pixels are not composited if
+      // either operation fails: restore the same base and paint stock below.
+      if(pending.key===frame?.id&&frame.stage==='signal'&&game.reelState==='reach'&&sfx.seated&&
+         !cabinetEjected&&!quiet&&!document.hidden&&saveData.settings.sound!==false) {
+        const next=raikoVoiceOfferForPaint(frame,storyView);
+        const seal=next&&raikoDisplayRouter.preparePaint(next.offer);
+        if(seal) {
+          try {
+            ctx.save();
+            try {
+              drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,surfaceHeight,12);ctx.clip();
+              paintRaikoStoryImage(ctx,next,movie);
+            } finally { ctx.restore(); }
+            ctx.save();
+            try {
+              paintPanoramaStoryWords(next.line,{x,w,cx,subtitleY,wharf,storyPlate:next});
+            } finally { ctx.restore(); }
+            if(pachiStoryVoice?.playStoryReady(next.id)){
+              seal();
+              next.audioUntil=sfx.ctx.currentTime+next.holdSeconds;
+              raikoStoryLease=storyPlate=next;
+              pachiSpokenLine=next.line;
+              pachiJudgeGuideOwnsVoice=false;
+              voiceCaptionDrawn=true;
+            }
+          } catch (_) { /* A failed optional draw must not start a voice. */ }
+          if(!voiceCaptionDrawn)restoreRaikoMovie(ctx,movie,surfaceHeight,dark,panoramaLCD);
+        }
+        if(!voiceCaptionDrawn){
+          playPachiLegacyStoryBeat(pending.event);
+          usedLegacyVoice=true;
+        }
+      }
+      syncRaikoStoryPlateCaption(frame,storyPlate);
+      // The director already refreshed this beat before the Canvas ran.
+      if(usedLegacyVoice)refreshPachiStoryCaption(true);
+    }
     ctx.save(); drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,surfaceHeight,12); ctx.clip();
     ctx.save();
-    if (frame || pachiVisualTail) {
+    if (storyPlate) {if(!voiceCaptionDrawn)paintRaikoStoryPlate(ctx,storyPlate,movie);}
+    else if (frame || pachiVisualTail) {
       const tail=!frame&&pachiVisualTail, source=frame||tail.frame;
       ctx.translate(movie.x,movie.y);
       if (tail) ctx.globalAlpha=1-shotEase(12,230,tail.age);
@@ -6192,11 +6611,16 @@
     ctx.restore();
     if(wharf)paintPanoramaWharf(movie,bottom,stage);
     drawRaikoPresentation(ctx,movie,t,quiet,frame,bonus,battle,judge);
+    if(frame?.stage==='signal'&&frame.id===raikoStorySignal?.id&&raikoStorySignal.reach&&
+       raikoStorySignal.grade&&!raikoStorySignal.rainbow&&!quiet&&!stopped&&game.reelState==='reach'&&
+       !game.inRush&&!game.blackoutActive&&!game.pushActive&&game.shutterClose<=.01&&
+       !(battle&&frame.story==='freight'))raikoShownStrongCue=frame.id;
+    if(lowFilm)raikoLowPaint(ctx,lowFilm,movie);
     ctx.restore();
     ctx.strokeStyle=judge?'#caa0ff':'#9ccdf0';ctx.lineWidth=1.6;
     drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,surfaceHeight,12);ctx.stroke();
 
-    const label=bonus ? 'ROUND '+game.bonusRoundNow+' / '+game.bonusRoundsTotal+' 消化中' :
+    const label=storyPlate ? storyPlate.title : lowCaption ? lowCaption.title : bonus ? 'ROUND '+game.bonusRoundNow+' / '+game.bonusRoundsTotal+' 消化中' :
       game.inRush ? (judge?'最終ジャッジ':game.inLT?'極源炎舞LT':'超源RUSH')+'　残'+game.rushSpinsLeft+'回｜'+game.rushStreak+'連' :
       battle&&game.gsScenario ? game.gsScenario.act+'・'+(game.reelState==='push'?'決めの一撃':game.reelTimer/Math.max(.001,game.reelDuration)<.29?'構え':'攻防')+'　'+game.gsScenario.title :
       stage.name+'　｜　'+saveData.currentSpinCount+'回転';
@@ -6218,20 +6642,8 @@
       ctx.fillStyle='#fff';ctx.font='900 21px monospace';ctx.fillText('00:0'+Math.ceil(game.countdownTimer),x+w-57,movie.y+24);
     }
 
-    const words=frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:'');
-    if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();}
-    if (words) {
-      ctx.fillStyle=freightBrakePainted&&frame?(frame.tier==='gold'?'#ffe3a2':'#ffb3a4'):'#ffffff';ctx.font='800 21px sans-serif';
-      const chars=Array.from(words), cap=w-35;
-      const midpoint=Math.ceil(chars.length/2);
-      const punctuation=chars.findIndex((ch,i)=>i>=Math.max(3,midpoint-4)&&i<midpoint+4&&/[、。！!？?]/.test(ch));
-      const split=punctuation>=0?punctuation+1:midpoint;
-      const lines=ctx.measureText(words).width<=cap?[words]:[chars.slice(0,split).join(''),chars.slice(split).join('')];
-      for(let i=0;i<lines.length;i++)ctx.fillText(lines[i],cx,subtitleY+(lines.length===1?21:11+i*22),cap);
-    } else {
-      ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
-      if(!game.inRush&&!bonus)ctx.fillText('雷光｜遊技中',cx,subtitleY+20,w-35);
-    }
+    const words=storyPlate?.line || (frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:''));
+    if(!voiceCaptionDrawn)paintPanoramaStoryWords(words,{x,w,cx,subtitleY,wharf,storyPlate,freightTier:freightBrakePainted&&frame?.tier,ordinary:!game.inRush&&!bonus});
 
     if (bonus && !stop) {
       ctx.fillStyle='#fbd685';ctx.font='900 34px sans-serif';
@@ -6259,6 +6671,7 @@
       ctx.fillStyle=held?(orbCols[held.color]||'#fff'):'#172539';
       ctx.strokeStyle=held?.sakibare?'#ff254f':held?'#f6faff':'#3e5973';
       ctx.lineWidth=held?.sakibare?2.6:1.4;ctx.fill();ctx.stroke();
+      if(held)raikoLowNotePaintedDot(held,held.color,held.sakibare);
     }
     if (game.shutterClose>.01) {
       const sw=(w*.5+2)*game.shutterClose;

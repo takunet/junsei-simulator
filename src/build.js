@@ -5,6 +5,25 @@ const SRC = __dirname;
 const ROOT = path.resolve(SRC, '..');
 
 let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
+const {createAssetReader}=require('./raiko_asset_catalog');
+const readRaikoLow=createAssetReader(path.join(SRC,'art','raiko103-ordinary'),'webp');
+const readRaikoStrong=createAssetReader(path.join(SRC,'art','raiko103-story'),'webp');
+const readRaikoVoice=createAssetReader(path.join(SRC,'audio','raiko103-story'),'mp3');
+
+const raikoLowArt = Object.fromEntries(["RK001-B","RK013-C","RK055-C","RK011-B","RK024-C","RK045-C","RK031-B","RK051-B","RK033-C","RK073-C","RK035-C","RK075-C","RK021-C","RK042-C","RK061-C","RK014-C","RK043-C","RK094-C","RK025-C","RK065-C","RK095-C","RK002-C","RK032-C","RK092-C","RK003-C","RK044-C","RK083-C","RK006-C","RK036-C","RK046-C","RK012-C","RK062-C","RK091-C","RK004-C","RK034-C","RK093-C","RK016-C","RK076-C","RK085-C","RK022-C","RK052-C","RK072-C","RK023-C","RK053-C","RK054-C","RK005-C","RK056-C","RK096-C","RK041-C","RK071-C","RK081-C","RK082-C","RK063-C","RK064-C","RK074-C","RK084-C","RK015-C","RK026-C","RK066-C","RK086-C"].flatMap(id => {
+  const data=readRaikoLow(id);
+  return data?[[id,data]]:[];
+}));
+html=html.replace('{}; // @RAIKO103_LOW_CELS',()=>JSON.stringify(raikoLowArt)+';');
+const raikoStoryArt = Object.fromEntries(["RK087-B","RK087-C","RK009-C","RK067-B","RK067-C","RK099-C","RK007-B","RK007-C","RK077-B","RK077-C","RK019-C","RK080-C","RK027-B","RK027-C","RK058-B","RK058-C","RK098-B","RK098-C","RK010-C","RK039-C","RK089-C","RK018-B","RK018-C","RK047-B","RK047-C","RK097-B","RK097-C","RK030-C","RK049-C","RK060-C","RK008-B","RK008-C","RK037-B","RK037-C","RK048-B","RK048-C","RK020-C","RK059-C","RK100-C","RK028-B","RK028-C","RK057-B","RK057-C","RK088-B","RK088-C","RK029-C","RK050-C","RK070-C","RK017-B","RK017-C","RK038-B","RK038-C","RK068-B","RK068-C","RK078-B","RK078-C","RK040-C","RK069-C","RK079-C","RK090-C"].flatMap(id => {
+  const data=readRaikoStrong(id);
+  return data ? [[id, data]] : [];
+}));
+const raikoStoryVoice = Object.fromEntries(Object.entries({"RK087-B":["勝負は後だ",725.33],"RK087-C":["同着でいい",693.33],"RK009-C":["二つ、見えた",746.67],"RK099-C":["海まで届いた",853.33],"RK067-B":["空を借りる",800.0],"RK067-C":["今夜だけの色",746.67],"RK007-B":["戻ってくるぞ",768.0],"RK007-C":["次は結んで",714.67],"RK077-B":["正面じゃ抜ける",832.0],"RK077-C":["荷役完了",736.0],"RK019-C":["読めた、渡そう",874.67],"RK080-C":["十艘、そろった",821.33],"RK027-B":["風にも角がある",810.67],"RK027-C":["坂が回った",725.33],"RK058-B":["影を起こして",842.67],"RK058-C":["つながった音だ",736.0],"RK098-B":["失くしたのは墨だ",842.67],"RK098-C":["この穴からどうぞ",725.33],"RK010-C":["海でまた会おう",842.67],"RK039-C":["潮がつながった",874.67],"RK089-C":["翔べ、からくり",842.67],"RK018-B":["尾は一息で",725.33],"RK018-C":["海の形だ",682.67],"RK047-B":["泳ぐ向きを変えろ",832.0],"RK047-C":["難所を抜けた",704.0],"RK097-B":["あと指一本、左",832.0],"RK097-C":["読めた、出よう",714.67],"RK030-C":["追い越したね",864.0],"RK049-C":["流れに乗った",810.67],"RK060-C":["同じ刻を撮れた",842.67],"RK008-B":["影をほどけ",821.33],"RK008-C":["俺の耳だ",661.33],"RK037-B":["傾いてるのは台だ",842.67],"RK037-C":["歩き出した",725.33],"RK048-B":["客席が見えるか",821.33],"RK048-C":["一番近い花だ",725.33],"RK020-C":["舟は沈まない",810.67],"RK059-C":["これで全員",842.67],"RK100-C":["おはよう、尾道",864.0],"RK028-B":["私の街、こっち",810.67],"RK028-C":["今のを描こう",682.67],"RK057-B":["今なら結べる",821.33],"RK057-C":["島まで持つよ",693.33],"RK088-B":["音を見て打つな",800.0],"RK088-C":["今のが返事だ",704.0],"RK029-C":["いま、重なった",853.33],"RK050-C":["この向きで行こう",842.67],"RK070-C":["おかえりなさい",832.0],"RK017-B":["次、そっちだ",832.0],"RK017-C":["今日も開いた",693.33],"RK038-B":["残す面を決めよう",842.67],"RK038-C":["これも船の名",693.33],"RK068-B":["坂を主役にしよう",832.0],"RK068-C":["そこで止めて",661.33],"RK078-B":["水にもう一本",842.67],"RK078-C":["合ってた",597.33],"RK040-C":["これがうちの音",853.33],"RK069-C":["今、羽ばたいた",842.67],"RK079-C":["昼に昇った",757.33],"RK090-C":["幕を上げよう",842.67]}).flatMap(([id, item]) => {
+  const data=readRaikoVoice(id);
+  return data ? [[id, [...item, data]]] : [];
+}));
+html = html.replace('{}; // @RAIKO103_STORY_PLATES', () => JSON.stringify(raikoStoryArt)+';');
 const rpgCss = fs.readFileSync(path.join(SRC, 'rpg_styles.css'), 'utf8');
 const designSystemCss = fs.readFileSync(path.join(SRC, 'design_system.css'), 'utf8');
 const mapCss = fs.readFileSync(path.join(SRC, 'onomichi_map.css'), 'utf8');
@@ -34,7 +53,7 @@ const wharfHandAtlas = path.join(SRC, 'art', 'genzo_wharf_hand.webp');
 const cabinetIdleJs = fs.existsSync(cabinetIdleAtlas)
   ? optionalSource('cabinet_idle_2d.js').replace('{{GENZO_IDLE_CEL_WEBP}}', () => fs.readFileSync(cabinetIdleAtlas).toString('base64'))
     .replace('{{GENZO_WHARF_HAND_WEBP}}', () => fs.existsSync(wharfHandAtlas) ? fs.readFileSync(wharfHandAtlas).toString('base64') : '') : '';
-const cabinetShowJs = [optionalSource('reveal_voice.js'), cabinetCastJs, optionalSource('cabinet_show_director.js'),
+const cabinetShowJs = [optionalSource('reveal_voice.js').replace('{}; // @RAIKO103_STORY_VOICE', () => JSON.stringify(raikoStoryVoice)+';'), cabinetCastJs, optionalSource('cabinet_show_director.js'),
   optionalSource('onomichi_pachi_mechanism.js'), cabinetIdleJs].filter(Boolean).join('\n');
 const mapJs = fs.readFileSync(path.join(SRC, 'onomichi_map.js'), 'utf8');
 const gensanJs = fs.readFileSync(path.join(SRC, 'gensan_stage.js'), 'utf8');

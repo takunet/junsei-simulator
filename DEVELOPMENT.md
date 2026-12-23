@@ -9,9 +9,45 @@ node src/build.js
 node scripts/verify.js
 ```
 
-`src/build.js` bundles `src/` into the single-file `index.html` and
-`junsei-simulator.html` served by GitHub Pages. Edit files under `src/`,
-rebuild, and commit both generated HTML files with the source change.
+`src/build.js` continues to produce identical, complete, offline HTML twins
+`index.html` / `junsei-simulator.html` for testing and standalone distribution.
+The checked-in Pages files are the static Web distribution assembled from that
+exact offline build. The regular Web URL and save keys do not change.
+
+Generate the Web output into a separate, empty directory:
+```sh
+node src/build.js
+node scripts/verify.js
+node src/build_web.js --out /tmp/junsei-web-release
+```
+Copy the generated Web twins, service-worker.js, web-manifest.json and
+assets/jun-web/ to the repository root for the integration PR. Do not commit
+the large offline twins into the Web paths; the Quality Gate uploads the
+verified standalone junsei-simulator.html artifact separately. Remove obsolete
+generated assets only according to the regenerated manifest. No change to
+existing GitHub Pages branch/source settings is needed.
+
+The 100-story artwork and dedicated speech are canonical source asset catalogs
+under the existing art/audio directories (one per media category). The build
+verifies the byte length, SHA-256, exact Base64 and media signatures of each
+entry before use. Original media remain exportable without data loss.
+
+The generated Web data modules are named by content SHA and loaded as ordinary
+same-origin scripts with SRI. The build reassembles the offline bytes from the
+written Web resources and verifies equality. The Quality Gate also compares
+every generated Web file and the offline SHA-256/Git blob against the committed
+manifest, then tests the actual Web entry including save migration and offline
+revisit. The first visit requires connectivity; the standalone artifact works
+without the network from the first open. No tracking or service outside this
+site is introduced. If a versioned asset cannot load, the Web entry displays
+an accessible retry prompt without starting the game or overwriting its save.
+
+Rollback: restore the approved older Git tree (large unchanged blobs can be
+referenced by their existing Git SHA), and keep a short retirement worker at
+the same service-worker.js URL until clients update. It deletes only cache
+names beginning with `junsei-web:<scope path>:` and unregisters itself; other
+apps and localStorage are not touched. Verify online legacy startup and the
+scope's cache retirement before removing that worker in a separate change.
 
 ## Source map
 

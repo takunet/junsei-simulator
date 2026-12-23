@@ -1,0 +1,1 @@
+if ((location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1") && "serviceWorker" in navigator) {navigator.serviceWorker.register("./service-worker.js").catch(e=>console.warn("Offline cache registration failed",e.message));}
