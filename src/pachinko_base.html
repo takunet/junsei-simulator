@@ -2166,6 +2166,8 @@
       this.customBuffers = {};
       this.customNames = {};
       this.activeCustomBgm = null;
+      this.cabinetMusicFocus = null;
+      this.cabinetDialogueOwner = null;
       this.cabinetSamples = new Set();
       this.db = null;
       this.openAudioDB();
@@ -2247,6 +2249,34 @@
       return true;
     }
 
+    // A separate multiplier leaves the track's original gain, fade and clock alone.
+    makeCabinetMusicFocus() {
+      if (!this.seated || window.__JUN_PACHI_MACHINE?.no!==103) return null;
+      const ctx=this.ctx, t=ctx.currentTime, g=ctx.createGain();
+      const level=this.cabinetDialogueOwner ? .6309573445 : 1;
+      g.gain.value=level;
+      g.connect(this.compressor);
+      return {node:g,from:level,to:level,at:t,end:t};
+    }
+
+    setCabinetDialogueMix(voice, active) {
+      if(active) {
+        if(!this.seated || window.__JUN_PACHI_MACHINE?.no!==103) return;
+        this.cabinetDialogueOwner=voice;
+      } else {
+        if(this.cabinetDialogueOwner!==voice) return;
+        this.cabinetDialogueOwner=null;
+      }
+      const m=this.cabinetMusicFocus, t=this.ctx.currentTime, dest=active ? .6309573445 : 1;
+      if(!m || m.to===dest)return;
+      const mix=m.end<=t?m.to:m.from+(m.to-m.from)*Math.max(0,(t-m.at)/(m.end-m.at));
+      const end=t+(active ? .055 : .22), g=m.node.gain;
+      g.cancelScheduledValues(t);
+      g.setValueAtTime(mix,t);
+      g.linearRampToValueAtTime(dest,end);
+      m.from=mix;m.to=dest;m.at=t;m.end=end;
+    }
+
     playBuffer(buffer, loop, vol, rate = 1) {
       if (!buffer || !this.canPlay(true)) return false;
       const src = this.ctx.createBufferSource();
@@ -2255,10 +2285,15 @@
       src.loop = loop;
       const g = this.ctx.createGain();
       g.gain.value = vol;
+      const focus=loop?this.makeCabinetMusicFocus():null;
       src.connect(g);
-      g.connect(this.compressor);
+      g.connect(focus?.node||this.compressor);
       src.start();
-      if (loop) { this.stopCustomBgm(); this.activeCustomBgm = src; }
+      if (loop) {
+        this.stopCustomBgm();
+        this.activeCustomBgm = src;
+        this.cabinetMusicFocus = focus;
+      }
       else if (this.seated) {
         this.cabinetSamples.add(src);
         src.addEventListener('ended', () => { this.cabinetSamples.delete(src); }, { once: true });
@@ -2324,6 +2359,9 @@
     stopCustomBgm() {
       this.musicRequest = null;
       this.trackId = null;
+      this.cabinetMusicFocus?.node.disconnect();
+      this.cabinetMusicFocus=null;
+      if(!this.seated || window.__JUN_PACHI_MACHINE?.no!==103) this.cabinetDialogueOwner=null;
       if (this.activeCustomBgm) {
         try { this.activeCustomBgm.stop(); } catch (_) {}
         this.activeCustomBgm = null;
@@ -2633,19 +2671,23 @@
         const gain = this.ctx.createGain();
         src.buffer = buffer;
         src.loop = ['reach','rush','lt'].includes(mode);
+        const focus=this.makeCabinetMusicFocus();
         src.connect(gain);
-        gain.connect(this.compressor);
+        gain.connect(focus?.node||this.compressor);
         const now = this.ctx.currentTime;
         gain.gain.setValueAtTime(0, now);
         gain.gain.linearRampToValueAtTime(mode === 'normal' ? .32 : .48, now + .08);
         src.onended = () => {
           if (!current() || this.activeCustomBgm !== src) return;
           this.activeCustomBgm = null;
+          focus?.node.disconnect();
+          this.cabinetMusicFocus=null;
           if (mode === 'normal') this.playCabinetTrack(mode, index + 1);
           if (mode === 'ending') this.setBgm('normal');
         };
         this.activeCustomBgm = src;
         this.trackId = id;
+        this.cabinetMusicFocus = focus;
         src.start();
       } catch (error) {
         if (current()) console.warn('Cannot play cabinet track', id, error);

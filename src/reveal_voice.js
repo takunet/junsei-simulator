@@ -197,6 +197,9 @@
     const sound = core?.sfx;
     const level = Number.isFinite(volume) ? Math.max(0, Math.min(1, volume)) : .74;
     let current = null, seq = 0, disposed = false, frame = 0;
+    function mixVoice(voice,active) {
+      try { sound?.setCabinetDialogueMix?.(voice,active); } catch (_) {} // The optional mix must not own speech.
+    }
     function canPlay(ctx) {
       return !disposed && !document.hidden && level > 0 && ctx &&
         sound?.ctx === ctx && sound.master && ctx.state === 'running' &&
@@ -213,13 +216,15 @@
       if (early) try { voice.src.stop(); } catch (_) {}
       voice.src.disconnect();
       voice.gain.disconnect();
+      mixVoice(voice,false);
     }
     function stop() {
       seq++;
       if (current) clear(current, true);
     }
     function watch() {
-      if (current && !canPlay(current.ctx)) stop();
+      if (current && (!canPlay(current.ctx) || (window.__JUN_PACHI_MACHINE?.no===103 &&
+          current.ctx.currentTime>=current.began+current.duration+.056))) stop();
     }
     function monitor() {
       frame = 0;
@@ -242,6 +247,7 @@
         ctx.addEventListener('statechange', watch);
         voice.began=ctx.currentTime;
         src.start(voice.began);
+        mixVoice(voice,true);
         frame = requestAnimationFrame(monitor);
         return true;
       } catch (_) { if(voice)clear(voice,true); return false; }
