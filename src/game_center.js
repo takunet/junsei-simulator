@@ -805,7 +805,7 @@
         ['#d97955', '#ffe0ba', '#492320']
       ][material];
       const rx = 40, ry = [3.2, 13, 22, 28, 34, 39][angle];
-      const edge = Math.round(5.8 * Math.sqrt(1 - (ry / rx) ** 2) + 1.7);
+      const edge = Math.round(6.6 * Math.sqrt(1 - (ry / rx) ** 2) + 1.45);
       const cy = 36 - edge * .5;
       pen.translate(48, cy);
       const oval = (y, scale, fill) => {
@@ -848,13 +848,13 @@
         const radius = Math.hypot(x, y);
         if (radius > 1) continue;
         const strip = cx * x + sx * y;
-        const sweep = .49 * Math.exp(-((strip + .35) ** 2) / .043) +
-          .24 * Math.exp(-((strip - .43) ** 2) / .095);
+        const sweep = .57 * Math.exp(-((strip + .28) ** 2) / .052) +
+          .21 * Math.exp(-((strip - .42) ** 2) / .082);
         const wear = (Math.imul(u + 1, 73417) ^ Math.imul(v + 1, 113147)) & 31;
         const turned = Math.cos(radius * 163 + wear * .025) * .034;
         const stamping = radius > .895 ? -.19 : radius > .865 ? .21 : radius > .84 ? -.13 : 0;
         const coloredInsert = material === 2 && radius < .76 ? -.12 : 0;
-        const ambient = .65 - y * .14 + turned + stamping + coloredInsert;
+        const ambient = .62 - y * .17 + turned + stamping + coloredInsert;
         const index = (v * 80 + u) * 4;
         for (let c = 0; c < 3; c++) {
           const tint = material === 2 && radius < .76 ? [246, 160, 112][c] : 244;
@@ -913,40 +913,47 @@
         ctx.lineTo(c.x, c.y); ctx.lineTo(d.x, d.y); ctx.closePath(); ctx.fill();
       };
       ctx.save();
-      bgGrad(ctx, '#10090a', '#38261c');
-      deck(26, 334, 56, 292, gradient(76, 263, '#24160e', '#604938', '#453426', '#302218'));
-      for (let y = 120; y < 292; y += 7) deck(26, 334, y, y + .6, '#ffebca0c');
+      // A fixed bed and a single rigid steel carriage. Both share the
+      // actual deck's projection; no new rails or checkers are simulated.
+      bgGrad(ctx, '#111c22', '#152229');
+      deck(26, 334, 56, 292, gradient(76, 263, '#283b41', '#56635e', '#444c47', '#303734'));
+      for (let y = 114; y < 292; y += 9) deck(26, 334, y, y + .43, '#e5f4da0c');
       for (const side of [1, -1]) {
         ctx.save(); ctx.translate(180, 0); ctx.scale(side, 1);
-        stroke(115, 73, 168, 264, '#140b06', 18);
-        stroke(115, 73, 168, 264, '#a67943', 14);
-        stroke(115, 73, 168, 264, '#483327', 11);
-        stroke(110, 73, 163, 264, '#ffdf9f', 1.5);
-        stroke(115, 73, 168, 264, '#fbead436', 8);
-        stroke(117, 73, 170, 264, '#f7eee1', 1.4);
-        for (let i = 0; i < 5; i++) {
-          const x = 117 + i * 12, y = 81 + i * 43;
-          stroke(x, y, x - 2, y + 10, '#261812', 4);
-          stroke(x, y, x - 2, y + 10, '#e7cfa8', 1.4);
-          disc(x, y, 2, '#fff2dc');
+        stroke(115, 73, 168, 264, '#0d1419', 18);
+        stroke(115, 73, 168, 264, '#6c6d63', 14);
+        stroke(115, 73, 168, 264, gradient(73, 264, '#a5b4b2', '#425559', '#648083', '#414f4f'), 11);
+        stroke(110, 73, 163, 264, '#d2dfd5', 1.1);
+        stroke(117, 73, 170, 264, '#212d2d', 1.6);
+        for (let i = 0; i < 4; i++) {
+          const x = 119 + i * 13, y = 86 + i * 47;
+          disc(x, y, 2.4, '#293735');
+          disc(x - .4, y - .55, 1.35, '#a6bcb9');
+          stroke(x - .9, y + .4, x + .8, y - .7, '#44545a', .65);
         }
         ctx.restore();
       }
-      // Pusher face uses the same sinusoidal displacement as stepMedal.
+      // Front cross-member tracks the existing collision edge exactly:
+      // same old sinusoid, no approximation or independent moving layer.
       const front = 104 + Math.sin(pusherT * 2.4) * 17;
       const left = project(28, front), right = project(332, front);
-      deck(28, 332, 56, front, gradient(76, left.y, '#70604a', '#c7bda9', '#fff3d9', '#b19d80'));
-      for (let i = 0; i < 5; i++) deck(30, 330, front - 6 - i * 5, front - 5 - i * 5, '#d1ffff48');
-      for (const x of [left.x + 10, right.x - 10]) {
-        disc(x, left.y - 10, 4, '#e3ece9'); disc(x, left.y - 10, 3.2, '#3a5869');
-        stroke(x - 1.8, left.y - 8.2, x + 1.8, left.y - 11.8, '#c3d8d9', 1.5);
+      deck(28, 332, front, front + 17, gradient(left.y, left.y + 14, '#080f14ad', '#080f1400'));
+      deck(28, 332, 56, front, gradient(76, left.y, '#36464a', '#7a8a86', '#a7b7b0', '#677d81'));
+      for (let i = 0; i < 4; i++) {
+        const depth = front - 4 - i * 5;
+        deck(30, 330, depth, depth + .51, i === 0 ? '#cfdfd785' : '#e0efe63b');
       }
-      deck(28, 332, front + 5, front + 14, gradient(left.y + 5, left.y + 11, '#0009', '#0000'));
-      panel(left.x, left.y - 4, right.x - left.x, 10, 2, gradient(left.y - 4, left.y + 6, '#ffeab0', '#9b5527', '#41201c'));
-      for (let x = left.x + 7; x < right.x; x += 9) stroke(x, left.y, x + 2, left.y + 3, '#683317', 2);
+      panel(left.x, left.y - 2, right.x - left.x, 9, 2, gradient(left.y - 2, left.y + 7,
+        '#eaeee1', '#9cafa9', '#566e76', '#273638', '#16262c'));
+      stroke(left.x + 2, left.y + .1, right.x - 2, left.y + .1, '#e5f5ef', .75);
+      stroke(left.x + 2, left.y + 6, right.x - 2, left.y + 6, '#61777a', .7);
+      for (const x of [left.x + 11, right.x - 11]) {
+        disc(x, left.y + 3.4, 2.6, '#293b42'); disc(x - .4, left.y + 2.9, 1.65, '#bcc7bc');
+        stroke(x - 1, left.y + 4.2, x + 1, left.y + 2.6, '#46595a', .8);
+      }
       // The physical scoring zones are x=52…308; the smaller centre checker
       // above the pile only starts the existing reel draw, not a payout.
-      deck(26, 52, 237, 292, '#e8393466'); deck(308, 334, 237, 292, '#e8393466');
+      deck(26, 52, 237, 292, '#682a3373'); deck(308, 334, 237, 292, '#682a3373');
       const gate = project(154, 112), gateEnd = project(206, 132);
       panel(gate.x - 1, gate.y, gateEnd.x - gate.x + 2, gateEnd.y - gate.y, 4, gateHit ? '#5befce' : '#06455c', mint);
       const chute = project(dropX, 60);
@@ -996,42 +1003,41 @@
       panel(153, gate.y - 11, 54, 14, 4, gateHit ? mint : '#082b3d', mint);
       type(gateHit ? '抽選受付' : '▼ 抽選 ▼', 180, gate.y - 4, 10, gateHit ? navy : mint);
       for (const x of [gate.x, gateEnd.x]) stroke(x, gate.y + 3, x, gateEnd.y, mint, 2);
-      // Pay tray reports only credited medals, never the value of items in play.
-      const edge = project(52, 292).x;
-      panel(0, 263, W, 37, 0, gradient(263, 300, '#1d120e', '#5f4734', '#281a14'));
-      for (const x of [0, W - edge]) {
-        panel(x, 263, edge, 31, 4, '#461c26', '#f48361');
-        type('×', x + edge / 2, 278, 20, '#ff9b81');
+      // One recessed opening, with the two non-paying edge channels.
+      // Its top stays at the real y=292 lip and its margins are x=52/308.
+      // No receiver tray or decorative, apparently collectible medals.
+      const lipY = project(180, 292).y, edge = project(52, 292).x;
+      panel(0, lipY, W, H - lipY, 0, gradient(lipY, H, '#202b2b', '#484338', '#1e251f'));
+      panel(1, lipY + 1, W - 2, 18, 3, gradient(lipY + 1, lipY + 19, '#101518', '#080d10', '#152024'));
+      for (const x of [1, W - edge]) {
+        panel(x, lipY + 1, edge - 1, 17, 2, gradient(lipY + 1, lipY + 18, '#402329', '#1d1118', '#3e2129'));
       }
-      panel(edge, 263, W - 2 * edge, 5, 2, gold);
-      panel(edge + 4, 271, W - 2 * edge - 8, 23, 5, navy, '#ab8352');
-      type('投入  ' + dropTotal, 94, 283, 11, pale, 64);
-      type('▼ 獲得 +' + collected + ' ▼', 180, 283, 13, gold, 105);
-      type('両端 ×' + sideFalls, 267, 283, 11, '#ffae99', 62);
-      // Recessed lip occludes falling pieces before they reach the counter.
       if (!quiet && lastFalls.length) {
         ctx.save();
         ctx.beginPath();
-        ctx.rect(0, 238, W, 33);
+        ctx.rect(0, lipY + 1, W, 18);
         ctx.clip();
         for (const fall of lastFalls) {
           const seconds = (now - fall.start) / 1000;
           if (seconds < 0 || seconds > .32) continue;
-          const depth = .28 * fall.vy * seconds + .5 * 780 * seconds ** 2;
-          const radius = fall.radius * (1 - depth / 145);
-          const x = fall.x + fall.vx * seconds;
+          // Only already settled and detached pieces are echoed in this
+          // narrow depth window, one per real record, with no 2nd payout.
+          const depth = .10 * fall.vy * seconds + 140 * seconds ** 2;
+          if (depth > 28) continue;
+          const radius = fall.radius * (1 - depth / 53);
+          const x = fall.x + clamp(fall.vx * seconds * .36, -4, 4);
           const ball = ballPaint[fall.kind];
           ctx.save();
-          ctx.translate(x, 263 + depth - (ball ? radius * .48 : 0));
+          ctx.translate(x, lipY + depth - (ball ? radius * .30 : 2));
+          ctx.globalAlpha = clamp(1 - Math.max(0, depth - 8) / 24, 0, 1);
           if (ball) {
-            const glass = ctx.createRadialGradient(-4, -6, 0, 0, 0, radius);
-            glass.addColorStop(0, '#fff');
-            glass.addColorStop(.28, ball[0]);
+            const glass = ctx.createRadialGradient(-3, -5, 0, 0, 0, radius);
+            glass.addColorStop(0, '#fff'); glass.addColorStop(.28, ball[0]);
             glass.addColorStop(1, ball[1]);
             disc(0, 0, radius, glass);
           } else {
-            const tilt = seconds * (7 + fall.vy / fall.radius);
-            ctx.rotate(Math.atan2(fall.vx, 100) * seconds * 3);
+            const tilt = seconds * (9 + fall.vy / fall.radius * .42);
+            ctx.rotate(Math.atan2(fall.vx, 100) * seconds * 2);
             const angle = Math.round(5 * Math.abs(Math.cos(tilt)));
             const facet = Math.round((fall.spin + tilt * .74) * 4 / Math.PI) & 7;
             ctx.drawImage(chipImage(fall, facet, angle),
@@ -1041,6 +1047,18 @@
         }
         ctx.restore();
       }
+      stroke(1, lipY + .2, edge, lipY + .2, '#a96c64', 1.1);
+      stroke(edge, lipY + .2, W - edge, lipY + .2, '#fae2aa', 1.35);
+      stroke(W - edge, lipY + .2, W - 1, lipY + .2, '#a96c64', 1.1);
+      for (const x of [edge, W - edge]) {
+        stroke(x, lipY + 1, x, lipY + 18, '#564744', 2.35);
+        stroke(x - .8, lipY + 2, x - .8, lipY + 17, '#b09a72', .55);
+      }
+      stroke(2, lipY + 19, W - 2, lipY + 19, '#847455', 1.1);
+      panel(3, 284, W - 6, 13.5, 3, '#1b2423', '#7e765c');
+      type('投入  ' + dropTotal, 78, 291, 10.5, pale, 70);
+      type('獲得 +' + collected, 181, 291, 12, gold, 105);
+      type('両端 ×' + sideFalls, 280, 291, 10.5, '#ffbbb0', 68);
       for (let i = lastFalls.length - 1; i >= 0; i--) {
         const f = lastFalls[i], age = (now - f.start) / 1050;
         if (age >= 1) { lastFalls.splice(i, 1); continue; }
