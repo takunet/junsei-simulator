@@ -1,0 +1,16 @@
+'use strict';
+// QA only: restore the verified, fetched static Web distribution to precisely the original single-file game.
+const fs=require('node:fs'),p=require('node:path'),a=require('node:assert/strict'),h=require('node:crypto');
+const root=p.resolve(process.argv[2]),out=p.resolve(process.argv[3]),expected=process.argv[4];
+const hash=(x,algorithm='sha256')=>h.createHash(algorithm).update(x).digest('hex');
+const raw=fs.readFileSync(p.join(root,'web-manifest.json'));a.equal(hash(raw),expected,'expected public manifest SHA');const m=JSON.parse(raw);
+const read=n=>{const meta={...m.generated,...m.staticFiles}[n];a(meta,n);const b=fs.readFileSync(p.join(root,n));a.equal(b.length,meta.bytes);a.equal(hash(b),meta.sha256);if(meta.sri)a.equal('sha256-'+h.createHash('sha256').update(b).digest('base64'),meta.sri);return b.toString('utf8');};
+for(const n of [...Object.keys(m.generated),...Object.keys(m.staticFiles)])read(n);
+const web=read('index.html');a.equal(web,read('junsei-simulator.html'));
+const begin=web.indexOf('<script>(function(){\n  window.__JUN_WEB_FAIL=');a(begin>=0);a.equal(web.indexOf('<script>(function(){\n  window.__JUN_WEB_FAIL=',begin+1),-1);
+const external=[...web.matchAll(/<script (?:data-jun-web-asset )?src="\.\/(assets\/jun-web\/[A-Za-z0-9.-]+\.js)" integrity="(sha256-[A-Za-z0-9+/=]+)"><\/script>/g)];a(external.length===35);const end=external.at(-1).index+external.at(-1)[0].length;
+const data={bank:{},strong:null,low:null,voice:null};let runtime=null;
+for(const q of external){const [tag,name,sri]=q;a.equal(sri,m.generated[name].sri);const b=read(name);if(name.includes('/audio-')){const hit=b.match(/^window\.__JUN_WEB_ASSETS\.bank\[("[A-Za-z0-9-]+")\]=(.*);\n$/s);a(hit,name);const key=JSON.parse(hit[1]);a(!Object.hasOwn(data.bank,key));data.bank[key]=JSON.parse(hit[2]);a.equal(JSON.stringify(data.bank[key]),hit[2]);} else if(name.includes('/raiko-')){const hit=b.match(/^window\.__JUN_WEB_ASSETS\.(strong|low|voice)=(.*);\n$/s);a(hit,name);a.equal(data[hit[1]],null);data[hit[1]]=JSON.parse(hit[2]);a.equal(JSON.stringify(data[hit[1]]),hit[2]);} else if(name.includes('/runtime-')){a.equal(runtime,null);a(b.startsWith('// Validate all static game data before running the original runtime.\nif(!window.__JUN_WEB_ASSETS'));const g=b.indexOf('\n',b.indexOf('\n')+1);a(g>0);runtime=b.slice(g+1);}else a(name.includes('/data-init-')||name.includes('/offline-register-'));
+}
+a(runtime);for(const [key,value] of Object.entries(data)){a(value);a.equal(Object.keys(value).length,m.resourceCounts[key]);const ref='window.__JUN_WEB_ASSETS.'+key;a.equal(runtime.split(ref).length,2);runtime=runtime.replace(ref,()=>JSON.stringify(value));}
+const full=Buffer.from(web.slice(0,begin)+'<script>'+runtime+'</script>'+web.slice(end));a.equal(full.length,m.bytes);a.equal(hash(full),m.offlineSha256);a.equal(hash(full),m.roundTripSha256);a.equal(hash(Buffer.concat([Buffer.from('blob '+full.length+'\0'),full]),'sha1'),m.offlineGitBlobSha1);a(!fs.existsSync(out));fs.mkdirSync(out,{recursive:true});fs.writeFileSync(p.join(out,'index.html'),full);fs.linkSync(p.join(out,'index.html'),p.join(out,'junsei-simulator.html'));a.deepEqual(fs.readFileSync(p.join(out,'junsei-simulator.html')),full);console.log('RECONSTRUCT_FETCHED_WEB_EXACT',full.length,hash(full),external.length,'scripts');
