@@ -496,6 +496,93 @@
   }
 
   // Foreground scenery for the slot LCD, over the bundled Onomichi channel.
+
+  // Upper display only. Atlas cells are original scenery and poses and
+  // contain no labels, paytables, unseen stop targets, or verdicts.
+  const SLOT_HARBOR_ATLAS='{{SLOT_CZ_AT_HARBOR_WEBP}}';
+  let slotHarborAtlas=null;
+  function prepareSlotHarborAtlas() {
+    if(!slotHarborAtlas&&/^[A-Za-z0-9+/]+={0,2}$/.test(SLOT_HARBOR_ATLAS)){
+      const art=new Image();art.decoding='async';art.src='data:image/webp;base64,'+SLOT_HARBOR_ATLAS;
+      art.decode?.().catch(()=>{});
+      slotHarborAtlas=art;
+    }
+    return slotHarborAtlas;
+  }
+  function slotHarborReady(art) {
+    return !!(art?.complete&&art.naturalWidth===1320&&art.naturalHeight===392);
+  }
+  function paintSlotHarborFilm(c,art,mode,elapsed,quiet,stageW) {
+    if(!slotHarborReady(art))return false;
+    const at=mode==='at', sy=at?196:0, t=quiet?0:Math.max(0,elapsed);
+    const cycle=t%(at?2.24:2.02);
+    // The two actor/tool drawings are distinct poses. Keep one cel per
+    // frame rather than blending faces, hands, ropes, or tools together.
+    const cel=!quiet&&cycle>=(at?.54:.48)&&cycle<(at?1.88:1.72)?660:0;
+    const width=Math.min(330,330*330/Math.max(330,stageW)), inset=(330-width)/2;
+    const source=(sx)=>{
+      if(inset>0){
+        c.drawImage(art,sx,sy,18,196,0,0,inset+.25,98);
+        c.drawImage(art,sx+642,sy,18,196,330-inset-.25,0,inset+.25,98);
+      }
+      c.drawImage(art,sx,sy,660,196,inset,0,width,98);
+    };
+    c.save();
+    try {
+      c.imageSmoothingEnabled=true;c.imageSmoothingQuality='high';
+      source(cel);
+      // Narrow environmental motion, never a full-LCD flashing cue.
+      c.translate(inset,0);c.scale(width/330,1);
+      c.beginPath();c.rect(at?182:117,at?41:47,at?144:97,at?12:24);c.clip();
+      c.lineCap='round';
+      for(let i=0;i<(at?5:4);i++){
+        const u=(i*.19+(quiet?.30:t*(at?.45:.56)))%1;
+        const x=(at?185:120)+u*(at?130:88),y=(at?43:50)+i*(at?1.45:4.6);
+        c.globalAlpha=(at?.32:.21)*Math.sin(u*Math.PI);
+        c.strokeStyle=at?'#c0dfd8':'#e9bf8d';c.lineWidth=at?.85:1;
+        c.beginPath();c.moveTo(x,y);c.lineTo(x+(at?14:5)*Math.sin(u*Math.PI),y+(at?0:1.55));c.stroke();
+      }
+      return true;
+    } catch (_) { return false; }
+    finally { c.restore(); }
+  }
+  function paintSlotHarborReadout(c,v) {
+    const at=v.mode==='at', ink=at?'#ffdfa3':'#d8e9fa', nav=at&&v.navi;
+    // A prior performance or cut-in owns the picture underneath. The
+    // narrow top strip can still show the same already-public stop order.
+    c.save();
+    try{
+      const plate=(x,y,w,h,edge,fill)=>{
+        c.beginPath();if(c.roundRect)c.roundRect(x,y,w,h,4);else c.rect(x,y,w,h);c.fillStyle=fill;c.fill();
+        c.lineWidth=.75;c.strokeStyle=edge;c.stroke();
+      };
+      const fill=(txt,x,y,sz,align,col,max)=>{
+        c.textAlign=align;c.textBaseline='middle';c.font='900 '+sz+'px system-ui,sans-serif';c.fillStyle=col;
+        c.fillText(txt,x,y,max);
+      };
+      plate(5,4,320,23,at?'#a58b55':'#587a94',at?'#201d16eb':'#101b29ee');
+      if(v.priority&&nav){
+        fill('AT 残'+v.left+'G',13,15.2,12.5,'left',ink,102);
+        fill('ナビ '+v.navi,317,15.2,14,'right','#fff3c9',191);
+      }else{
+        fill(at?'AT 超源RUSH':'鬼瓦決戦',13,15.4,at?13.5:13,'left',ink,110);
+        if(at)fill('獲得 +'+v.total+'枚',212,15.7,12,'right','#dce9d7',94);
+        else if(v.title&&!v.directorCue)fill(v.title,233,15.7,10.5,'right','#c7d3df',107);
+        fill('残 '+v.left+'G',314,15.2,15,'right','#fff4cf',77);
+      }
+      if(v.priority)return;
+      if(nav){
+        plate(136,56,183,19,'#c7974f','#251d12ef');
+        fill('ナビ '+v.navi,227.5,65.3,14,'center','#fff0bc',170);
+      }else if(!at){
+        // Three notches describe the remaining games, not rival health or
+        // a hidden win grade. Never advance them on the animation timer.
+        for(let i=0;i<3;i++)plate(137+i*19,66,15,4,'#577086',i<v.left?'#dcbc8d':'#1e2a38');
+        if(v.left===1)fill('最終G',165,57,11,'center','#fff1d8',70);
+      }
+    }finally{c.restore();}
+  }
+
   function createSlotShrine(scale) {
     const scene = document.createElement('canvas');
     scene.width = 330 * scale; scene.height = 98 * scale;
@@ -1237,6 +1324,8 @@
       const lc = lcdCvs.getContext('2d');
       const shrine = createSlotShrine(scale);
       const drums = createSlotDrums(cvs, SYMS, scale);
+      const harborAtlas=prepareSlotHarborAtlas();
+      let harborPhase=null,harborAt=0,harborFit=false;
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
       const quietSlot = () => motion.matches || core.getSave().settings?.flashLevel === 'mild';
       const cutinHost = body.querySelector('#slotCutinHost');
@@ -1362,7 +1451,7 @@
         }
         return scene;
       };
-      const onShowVisibility=()=>{if(document.hidden)clearShow();};
+      const onShowVisibility=()=>{if(document.hidden){clearShow();harborPhase=null;}};
       if(player)document.addEventListener('visibilitychange',onShowVisibility);
       disposeSlotShow=()=>{
         document.removeEventListener('visibilitychange',onShowVisibility);
@@ -1986,6 +2075,10 @@
 
         // --- 1. UPPER 60FPS GEN-SAN CHARACTER LCD STAGE & EFFECTS ---
         lc.clearRect(0, 0, 330, 98);
+        const phase=document.hidden||freezeTimer>.35 ? null : atLeft>0 ? 'at' : czLeft>0 ? 'cz' : null;
+        if(phase!==harborPhase){harborPhase=phase;harborAt=lcdTick;harborFit=!!phase&&slotHarborReady(harborAtlas);}
+        const harborPainted=harborFit&&paintSlotHarborFilm(lc,harborAtlas,phase,lcdTick-harborAt,quiet,stageWidth);
+        if(harborFit&&!harborPainted)harborFit=false;
         if (freezeTimer > 0.35) {
           lc.fillStyle = '#07030f'; lc.fillRect(0, 0, 330, 98);
           lc.strokeStyle = '#fde047'; lc.lineWidth = 3;
@@ -2005,11 +2098,13 @@
           } else if (highLeft > 0) {
             bg.addColorStop(0, '#7c2d12bb'); bg.addColorStop(0.55, '#ea580c66'); bg.addColorStop(1, '#fde04788');
           }
-          if (atLeft > 0 || czLeft > 0 || highLeft > 0) {
+          if (!harborPainted && (atLeft > 0 || czLeft > 0 || highLeft > 0)) {
             lc.fillStyle = bg; lc.fillRect(0, 0, 330, 98);
           }
 
-          if (atLeft > 0) {
+          if (harborPainted) {
+            // The established settlement/voice/caption layers still run below.
+          } else if (atLeft > 0) {
             // Blazing Festival 『超源RUSH』 background beams + Jungen & Genzo!
             for (let b = 0; b < 5; b++) {
               const bx = ((stageTime * 110 + b * 72) % 380) - 25;
@@ -2103,6 +2198,12 @@
         }
 
         const cue=renderShow(dt,quiet);
+        if(harborPainted)paintSlotHarborReadout(lc,{
+          mode:phase,left:phase==='at'?atLeft:czLeft,total:atTotal,
+          navi:phase==='at'?naviText:'',title:phase==='cz'?(czScenario?.title||''):'',
+          directorCue:!!cue,
+          priority:!!cue||!!(bannerTimer>0&&bannerText)||!!(cutinTier>0&&cutinTitle&&spinning.some(Boolean))
+        });
         // --- 2. 3D CYLINDRICAL DRUM REELS + LED + BLACKOUT STEPS ---
         for (let i = 0; i < 3; i++) {
           if (spinning[i]) reelPos[i] = (reelPos[i] + (17.5 + i * 1.5) * dt) % SYMS.length;

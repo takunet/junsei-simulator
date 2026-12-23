@@ -75,7 +75,9 @@ const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
 const portSoundJs = fs.readFileSync(path.join(SRC, 'onomichi_soundscape.js'), 'utf8');
 const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
 const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
-const gambleJs = fs.readFileSync(path.join(SRC, 'game_gambling.js'), 'utf8');
+const slotHarborAtlas=path.join(SRC,'art','slot_cz_at_harbor.webp');
+const gambleJs=fs.readFileSync(path.join(SRC,'game_gambling.js'),'utf8')
+  .replace('{{SLOT_CZ_AT_HARBOR_WEBP}}',()=>fs.existsSync(slotHarborAtlas)?fs.readFileSync(slotHarborAtlas).toString('base64'):'');
 // The local Shiogane trial is bundled before the game-center entry point.
 const shioganeTrialCss = optionalSource('onomichi_shiogane_trial.css');
 const shioganeTrialJs = [
