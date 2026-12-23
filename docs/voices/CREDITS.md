@@ -14,6 +14,12 @@
 
 公式作品・公式声優の収録音源は使っていません。登場人物名・作品の権利は各権利者に帰属します。このゲームは非公式のファン制作です。
 
+## 雷光103「巡回クレーン」
+
+音声合成：**VOICEVOX Nemo 0.26.0**（CPU版）。[生成音声の利用規約](https://voicevox.hiroshiba.jp/nemo/term/)。
+田村源三（男声1／10001）「凪、この風なら負けねえぞ！」、一条凪（女声6／10006）「源三、風は私の味方よ。」。
+上記2本は、この機種の「巡回クレーン」の赤・金の対決専用です。従来の同じ声種・同じ表示尺で、台詞を24 kHzモノラルMP3にまとめました。
+
 ## 雷光103「港町百景」初回2話
 
 音声合成：**VOICEVOX Nemo 0.26.0**（CPU版）。[VOICEVOX Nemo 利用規約](https://voicevox.hiroshiba.jp/nemo/term/) / [公式スタイル表](https://github.com/VOICEVOX/voicevox_vvm/blob/main/README.md#nemo-トーク)。
