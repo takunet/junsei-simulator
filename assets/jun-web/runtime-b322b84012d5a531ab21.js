@@ -3176,7 +3176,7 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
               b.vx -= 1.50 * vn * nx; b.vy -= 1.50 * vn * ny;
               b.vx += (Math.random() - 0.5) * 24;
               p.glow = 0.85;
-              if (s === 0 && Math.abs(vn) > 90 && Math.random() < 0.35 && pachiCabinetCueAudible()) sfx.nailClink();
+              if (s === 0 && Math.abs(vn) > 90 && Math.random() < 0.35 && pachiCabinetCueAudible()) sfx.nailClink(-vn);
             }
           }
         }
@@ -3373,7 +3373,9 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
       !game.inRush && game.reelState!=='bonus_rounds';
     const wasIdle=game.reelState==='idle' && game.horyu.length===0;
     const stockBefore=game.horyu.length;
-    if (pachiCabinetCueAudible() && (!panoramaStart || !sfx.playSample('clink2',.27,1.16)) && !sfx.playSample('S76', .25)) sfx.chucker();
+    if (pachiCabinetCueAudible() &&
+        (!panoramaStart || (!sfx.raikoStartFoley?.() && !sfx.playSample('clink2',.27,1.16))) &&
+        !sfx.playSample('S76', .25)) sfx.chucker();
     vibrate(12);
     // Modern P-Machine: 1玉賞球!!
     awardBalls(1, HESO.x, HESO.y - 16, true);
@@ -5479,6 +5481,91 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     c.restore();
   }
 
+  // Both mechanisms use only the round already playing; never use the
+  // pending RUSH outcome, payout or a new display/animation clock.
+  function paintRaikoEntryChallenge(c,movie,battle,quiet,roundTimer){
+    const {x,y,w,h}=movie,cx=x+w*.5;
+    const width=Math.min(w*.69,210), height=Math.min(78,h*.275), top=y+h*.347;
+    const left=cx-width/2;
+    // Identical cycle for qualifying and non-qualifying bonuses. The preview
+    // cannot tell how many rounds lie ahead or what the outcome is.
+    const subPhase=Math.max(0,Math.min(1,roundTimer/.3));
+    const progress=quiet?0:Math.sin(Math.PI*subPhase)**2;
+    const edge=battle?'#a4c2c8':'#aeb5b0';
+    c.save();
+    drawRoundedRectPath(c,left,top,width,height,7);
+    c.fillStyle='#10202bee';c.fill();
+    c.strokeStyle=edge;c.lineWidth=1.2;c.stroke();c.clip();
+    c.translate(left,top);c.scale(width/210,height/78);
+    const shade=c.createLinearGradient(0,1,0,77);
+    shade.addColorStop(0,'#253744');shade.addColorStop(.48,'#14232d');shade.addColorStop(1,'#172935');
+    c.fillStyle=shade;c.fillRect(1,1,208,76);
+    const line=(a,b,d,e,color,thickness=1)=>{
+      c.strokeStyle=color;c.lineWidth=thickness;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
+    };
+    c.lineCap='round';c.lineJoin='round';
+    line(1,4,208,4,'#8cabae80');line(1,74,208,74,'#080f16',3);
+    for(const sx of [11,199]){
+      for(const sy of [10,68]){
+        c.fillStyle='#90a9b0';c.beginPath();c.arc(sx,sy,2.35,0,2*Math.PI);c.fill();
+        line(sx-1,sy+1,sx+1,sy-1,'#344c54',.7);
+      }
+    }
+    if(battle){
+      // A loaded rope holds between two capstans. Its slack and the cogs'
+      // angle are legible together, without showing an outcome.
+      const sag=18-15*progress, travel=Math.floor(progress*8)*.17;
+      for(const sx of [28,182]){
+        line(sx,20,sx,68,'#667e8a',4);
+        line(sx-8,58,sx+8,58,'#9baeb0',1.25);
+      }
+      c.lineWidth=4.2;c.strokeStyle='#0e1316';
+      c.beginPath();c.moveTo(51,34);c.quadraticCurveTo(105,35+sag,159,34);c.stroke();
+      c.lineWidth=2.15;c.strokeStyle='#c6b391';c.stroke();
+      c.lineWidth=.65;c.strokeStyle='#f2dec0';c.stroke();
+      for(const side of [-1,1]){
+        const xx=105+side*52;
+        c.save();c.translate(xx,35);c.rotate(side*(.2+travel+progress*.32));
+        c.fillStyle=side===-1?'#7599a8':'#acb0ae';
+        c.beginPath();
+        for(let i=0;i<32;i++){
+          const ang=i*Math.PI/16,r=i%4===0||i%4===3?15.2:18.1;
+          const px=Math.cos(ang)*r,py=Math.sin(ang)*r;
+          if(i===0)c.moveTo(px,py);else c.lineTo(px,py);
+        }
+        c.closePath();c.fill();c.strokeStyle='#b7c8c7';c.lineWidth=.72;c.stroke();
+        c.fillStyle='#2c414e';c.beginPath();c.arc(0,0,11.8,0,Math.PI*2);c.fill();
+        c.strokeStyle='#465f6b';c.stroke();
+        for(let i=0;i<4;i++){
+          c.rotate(Math.PI/2);line(-3,0,-9,0,'#c2c9c4',1.28);
+        }
+        c.fillStyle='#b8bab0';c.beginPath();c.arc(0,0,3.6,0,Math.PI*2);c.fill();
+        c.restore();
+      }
+      line(99,60,111,60,'#869397',1.4);
+    }else{
+      // One suspended hammer moves into a ready position, never actually
+      // strikes while this preview is visible.
+      const pull=Math.min(.93,progress*.96), yy=25+16*pull;
+      for(const sx of [59,151]){
+        line(sx,14,sx,65,'#637784',3);
+        line(sx-5,44,sx+5,44,'#7b9098',1);
+      }
+      line(67,13,143,13,'#9bb1b4',2.7);line(105,14,105,yy+5,'#acbec0',6);
+      line(103,16,103,yy+3,'#e4ebe0',1);
+      c.fillStyle='#0e1b22';
+      drawRoundedRectPath(c,81,yy-2,48,20,4);c.fill();
+      const steel=c.createLinearGradient(82,yy-1,127,yy+17);
+      steel.addColorStop(0,'#415865');steel.addColorStop(.41,'#d0dbd7');steel.addColorStop(.55,'#6b8085');steel.addColorStop(1,'#3a4b59');
+      c.fillStyle=steel;drawRoundedRectPath(c,83,yy,44,15,3.8);c.fill();
+      line(86,yy+1,124,yy+1,'#edf1dfc5',1);
+      drawRoundedRectPath(c,72,62,66,7,2.5);
+      c.fillStyle='#718690';c.fill();line(75,63,136,63,'#c1ceca',1);
+      if(!quiet&&progress>.44)line(127,yy+4,137,yy+4,'#b0c2c5a0',1);
+    }
+    c.restore();
+  }
+
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
@@ -5495,7 +5582,6 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
         const first=!game.currentSpin?.isRush&&game.reels[1]!==7&&game.currentSpin?.reachType!=='freeze3000';
         const last=game.bonusRoundNow*2>=game.bonusRoundsTotal;
         const trial=first&&last;
-        const round=game.bonusRoundNow;
         const tone=trial?raikoInk.judge:raikoInk.rush;
         const lane=Math.max(118,w*.58);
         const top=y+h*(trial?.68:.12);
@@ -5506,13 +5592,7 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
           const battleMode=raikoNoticeStyle==='battle';
           c.font='800 14px sans-serif';c.fillStyle=tone;
           c.fillText(battleMode?'波止場対決':'一打告知',cx,top+38,lane-14);
-          if(battleMode){
-            for(let i=0;i<3;i++)raikoBadge(c,cx+(i-1)*23,top+53,tone,i+1<=round?'red':'preview',5);
-            if(!quiet)raikoSlats(c,cx-lane/2+6,top+45,lane-12,14,elapsed,tone,1);
-          }else{
-            c.beginPath();c.ellipse(cx,top+54,13,6,0,0,Math.PI*2);c.strokeStyle=tone;c.stroke();
-            if(!quiet&&game.bonusRoundTimer>.14){c.globalAlpha=.38;c.fillStyle=tone;c.fill();c.globalAlpha=1;}
-          }
+          paintRaikoEntryChallenge(c,movie,battleMode,quiet,game.bonusRoundTimer);
         }
       }else if(rush){
         const tone=judge?raikoInk.judge:raikoInk.rush;
@@ -10455,6 +10535,10 @@ function makeRaikoDisplayRouter(definition) {
     const cabinetCues = new Map([
       ['pin',     [24,  [0, 'steel', 1870, .042]]],
       ['launch',  [55,  [0, 'body', 340, .035], [11, 'steel', 2070, .034]]],
+      ['raiko-launch', [55, [0, 'ram', 294, .045], [3, 'rail', 1710, .026], [15, 'rail', 2350, .017]]],
+      ['raiko-pin-soft', [24, [0, 'rail', 2370, .028], [2, 'socket', 1417, .012]]],
+      ['raiko-pin-hard', [24, [0, 'rail', 2290, .044], [2, 'socket', 1289, .023], [10, 'rail', 1930, .011]]],
+      ['raiko-pocket', [80, [0, 'rail', 1510, .063], [8, 'socket', 680, .032], [23, 'rail', 1870, .029]]],
       ['cascade', [330, ...Array.from({ length: 12 }, (_, i) =>
         [i * 32 + (i * 7 % 11), 'steel', 1060 + (i * 281 % 940), .067])]],
       ['drop',    [60,  [0, 'body', 306, .097], [23, 'steel', 1380, .069]]],
@@ -10475,7 +10559,10 @@ function makeRaikoDisplayRouter(definition) {
     const materials = {
       body:  { decay: .015, attack: .0016, modes: [[1, .65], [1.48, .22], [3.21, .13]] },
       steel: { decay: .019, attack: .0007, modes: [[1, .52], [1.63, .27], [2.58, .15], [3.73, .06]] },
-      glass: { decay: .055, attack: .0035, modes: [[1, .70], [2, .19], [3.02, .11]] }
+      glass: { decay: .055, attack: .0035, modes: [[1, .70], [2, .19], [3.02, .11]] },
+      ram: { decay: .012, attack: .0009, modes: [[1, .55], [1.54, .26], [3.6, .15], [6.13, .04]] },
+      rail: { decay: .011, attack: .0003, modes: [[1, .41], [1.414, .29], [2.31, .20], [3.04, .10]] },
+      socket: { decay: .021, attack: .0012, modes: [[1, .66], [1.91, .19], [2.92, .10], [4.4, .05]] }
     };
     const cueBuffers = new Map();
     const lastCue = new Map();
@@ -10512,22 +10599,24 @@ function makeRaikoDisplayRouter(definition) {
       lastCue.clear();
     }
 
-    function cabinetCue(event) {
-      const cue = cabinetCues.get(event);
+    function cabinetCue(event, voice = event) {
+      const cue = cabinetCues.get(voice);
       if (!cue || !sfx.canPlay()) return;
       const ctx = sfx.ctx;
       const now = ctx.currentTime;
       if (now - (lastCue.get(event) ?? -Infinity) < cue[0] / 1000) return;
       // A burst from the tray must leave room for the feature melody.
-      const impact = ['pin', 'launch', 'collect', 'drop'].includes(event);
+      const impact = ['pin', 'launch', 'collect', 'drop', 'raiko-pocket'].includes(event);
       const limit = impact ? 6 : event === 'jackpot' ? 10 : 9;
       if (cabinetVoices.size >= limit) return;
       lastCue.set(event, now);
       if (event === 'jackpot' && sfx.playCustomSlot('jackpotSe', false, .85)) return;
-      if (!cueBuffers.has(event)) cueBuffers.set(event, makeCabinetBuffer(cue.slice(1)));
+      if (!cueBuffers.has(voice)) cueBuffers.set(voice, makeCabinetBuffer(cue.slice(1)));
       const src = ctx.createBufferSource();
-      src.buffer = cueBuffers.get(event);
-      if (impact) src.playbackRate.value = [1, .978, 1.029, .989, 1.012][variation++ % 5];
+      src.buffer = cueBuffers.get(voice);
+      // Soft and hard pins use the same event limiter and the existing variation
+      // cursor. The extra pocket voice does not shift other sounds' variation.
+      if (impact && event !== 'raiko-pocket') src.playbackRate.value = [1, .978, 1.029, .989, 1.012][variation++ % 5];
       src.connect(sfx.compressor);
       cabinetVoices.add(src);
       src.onended = () => { cabinetVoices.delete(src); src.disconnect(); };
@@ -10540,9 +10629,17 @@ function makeRaikoDisplayRouter(definition) {
       for (const timer of pachiCascadeTimers) clearTimeout(timer);
       pachiCascadeTimers.clear();
     };
-    sfx.arcadeCue = cabinetCue;
-    sfx.nailClink = () => cabinetCue('pin');
-    sfx.shoot = () => cabinetCue('launch');
+    const seatedRaiko = () => sfx.seated && window.__JUN_PACHI_MACHINE?.no === 103;
+    sfx.arcadeCue = event => cabinetCue(event);
+    sfx.nailClink = impact => cabinetCue('pin',
+      Number.isFinite(impact) && seatedRaiko() ? (impact >= 210 ? 'raiko-pin-hard' : 'raiko-pin-soft') : 'pin');
+    sfx.shoot = () => cabinetCue('launch', seatedRaiko() ? 'raiko-launch' : 'launch');
+    sfx.raikoStartFoley = () => {
+      if (!seatedRaiko()) return false;
+      if (!document.hidden) cabinetCue('raiko-pocket');
+      // A skipped strike (e.g. muted or in a close burst) must not play a second cue.
+      return true;
+    };
     sfx.ballCascade = () => cabinetCue('cascade');
 
     // Both blackout transitions and the cabinet's sound toggle sync ambience.

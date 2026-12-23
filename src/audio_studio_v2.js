@@ -114,6 +114,10 @@
     const cabinetCues = new Map([
       ['pin',     [24,  [0, 'steel', 1870, .042]]],
       ['launch',  [55,  [0, 'body', 340, .035], [11, 'steel', 2070, .034]]],
+      ['raiko-launch', [55, [0, 'ram', 294, .045], [3, 'rail', 1710, .026], [15, 'rail', 2350, .017]]],
+      ['raiko-pin-soft', [24, [0, 'rail', 2370, .028], [2, 'socket', 1417, .012]]],
+      ['raiko-pin-hard', [24, [0, 'rail', 2290, .044], [2, 'socket', 1289, .023], [10, 'rail', 1930, .011]]],
+      ['raiko-pocket', [80, [0, 'rail', 1510, .063], [8, 'socket', 680, .032], [23, 'rail', 1870, .029]]],
       ['cascade', [330, ...Array.from({ length: 12 }, (_, i) =>
         [i * 32 + (i * 7 % 11), 'steel', 1060 + (i * 281 % 940), .067])]],
       ['drop',    [60,  [0, 'body', 306, .097], [23, 'steel', 1380, .069]]],
@@ -134,7 +138,10 @@
     const materials = {
       body:  { decay: .015, attack: .0016, modes: [[1, .65], [1.48, .22], [3.21, .13]] },
       steel: { decay: .019, attack: .0007, modes: [[1, .52], [1.63, .27], [2.58, .15], [3.73, .06]] },
-      glass: { decay: .055, attack: .0035, modes: [[1, .70], [2, .19], [3.02, .11]] }
+      glass: { decay: .055, attack: .0035, modes: [[1, .70], [2, .19], [3.02, .11]] },
+      ram: { decay: .012, attack: .0009, modes: [[1, .55], [1.54, .26], [3.6, .15], [6.13, .04]] },
+      rail: { decay: .011, attack: .0003, modes: [[1, .41], [1.414, .29], [2.31, .20], [3.04, .10]] },
+      socket: { decay: .021, attack: .0012, modes: [[1, .66], [1.91, .19], [2.92, .10], [4.4, .05]] }
     };
     const cueBuffers = new Map();
     const lastCue = new Map();
@@ -171,22 +178,24 @@
       lastCue.clear();
     }
 
-    function cabinetCue(event) {
-      const cue = cabinetCues.get(event);
+    function cabinetCue(event, voice = event) {
+      const cue = cabinetCues.get(voice);
       if (!cue || !sfx.canPlay()) return;
       const ctx = sfx.ctx;
       const now = ctx.currentTime;
       if (now - (lastCue.get(event) ?? -Infinity) < cue[0] / 1000) return;
       // A burst from the tray must leave room for the feature melody.
-      const impact = ['pin', 'launch', 'collect', 'drop'].includes(event);
+      const impact = ['pin', 'launch', 'collect', 'drop', 'raiko-pocket'].includes(event);
       const limit = impact ? 6 : event === 'jackpot' ? 10 : 9;
       if (cabinetVoices.size >= limit) return;
       lastCue.set(event, now);
       if (event === 'jackpot' && sfx.playCustomSlot('jackpotSe', false, .85)) return;
-      if (!cueBuffers.has(event)) cueBuffers.set(event, makeCabinetBuffer(cue.slice(1)));
+      if (!cueBuffers.has(voice)) cueBuffers.set(voice, makeCabinetBuffer(cue.slice(1)));
       const src = ctx.createBufferSource();
-      src.buffer = cueBuffers.get(event);
-      if (impact) src.playbackRate.value = [1, .978, 1.029, .989, 1.012][variation++ % 5];
+      src.buffer = cueBuffers.get(voice);
+      // Soft and hard pins use the same event limiter and the existing variation
+      // cursor. The extra pocket voice does not shift other sounds' variation.
+      if (impact && event !== 'raiko-pocket') src.playbackRate.value = [1, .978, 1.029, .989, 1.012][variation++ % 5];
       src.connect(sfx.compressor);
       cabinetVoices.add(src);
       src.onended = () => { cabinetVoices.delete(src); src.disconnect(); };
@@ -199,9 +208,17 @@
       for (const timer of pachiCascadeTimers) clearTimeout(timer);
       pachiCascadeTimers.clear();
     };
-    sfx.arcadeCue = cabinetCue;
-    sfx.nailClink = () => cabinetCue('pin');
-    sfx.shoot = () => cabinetCue('launch');
+    const seatedRaiko = () => sfx.seated && window.__JUN_PACHI_MACHINE?.no === 103;
+    sfx.arcadeCue = event => cabinetCue(event);
+    sfx.nailClink = impact => cabinetCue('pin',
+      Number.isFinite(impact) && seatedRaiko() ? (impact >= 210 ? 'raiko-pin-hard' : 'raiko-pin-soft') : 'pin');
+    sfx.shoot = () => cabinetCue('launch', seatedRaiko() ? 'raiko-launch' : 'launch');
+    sfx.raikoStartFoley = () => {
+      if (!seatedRaiko()) return false;
+      if (!document.hidden) cabinetCue('raiko-pocket');
+      // A skipped strike (e.g. muted or in a close burst) must not play a second cue.
+      return true;
+    };
     sfx.ballCascade = () => cabinetCue('cascade');
 
     // Both blackout transitions and the cabinet's sound toggle sync ambience.
