@@ -4708,26 +4708,54 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
   function paintRaikoPin(peg) {
     const x=laneX(peg.x),y=laneY(peg.y),r=projectedContactRadius(peg.x,peg.y,peg.r);
     const head=Math.max(2.93,r*1.19), brass=peg.kind==='命釘';
-    const u=peg.x<225?-1:1, sx=x+u*3.7,sy=y+5.8;
+    const side=peg.x<225?-1:1, sx=x+side*3.7,sy=y+5.8;
+    // A single light from above-left: the post may lean in either direction,
+    // but both its cast shadow and the washer's lower lip face down-right.
+    const dx=x-sx,dy=y-sy,length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
     ctx.save();ctx.lineCap='round';
-    ctx.beginPath();ctx.ellipse(sx+.5,sy+.55,head*1.02,head*.76,.35,0,Math.PI*2);
-    ctx.fillStyle='#070f1ad8';ctx.fill();ctx.strokeStyle='#69809486';ctx.lineWidth=.75;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y+.75);ctx.lineWidth=head*1.27;
-    const neck=ctx.createLinearGradient(x-2,y,sx+1.3,sy);
-    neck.addColorStop(0,'#839bb2');neck.addColorStop(.38,'#c1d0d8');
-    neck.addColorStop(.62,'#496276');neck.addColorStop(1,'#233849');
-    ctx.strokeStyle=neck;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(sx-.6,sy-.78);ctx.lineTo(x-.65,y+.3);
-    ctx.strokeStyle='#e4edf2bf';ctx.lineWidth=1.05;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(sx+1.55,sy+1.85,head*1.30,head*.82,.34,0,Math.PI*2);
+    ctx.fillStyle='#02081194';ctx.fill();
+    ctx.beginPath();ctx.moveTo(sx+1.45,sy+1.60);ctx.lineTo(x+1.55,y+1.30);
+    ctx.strokeStyle='#0208119e';ctx.lineWidth=head*1.04;ctx.stroke();
+
+    // Fixed, recessed collar with a dark inner groove and a low steel rim.
+    const ring=ctx.createLinearGradient(sx-head,sy-head,sx+head,sy+head);
+    ring.addColorStop(0,brass?'#b49565':'#8fa8b0');
+    ring.addColorStop(.42,brass?'#675341':'#405561');
+    ring.addColorStop(.66,'#263643');ring.addColorStop(1,'#071421');
+    ctx.beginPath();ctx.ellipse(sx,sy,head*1.14,head*.80,.35,0,Math.PI*2);
+    ctx.fillStyle=ring;ctx.fill();ctx.strokeStyle='#0a1520';ctx.lineWidth=.58;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(sx,sy,head*.78,head*.53,.35,0,Math.PI*2);
+    ctx.fillStyle='#0e1923';ctx.fill();
+    ctx.beginPath();ctx.ellipse(sx-.08,sy-.16,head*.97,head*.67,.35,3.40,4.91);
+    ctx.strokeStyle=brass?'#d6ba827d':'#b4c9cf80';ctx.lineWidth=.67;ctx.stroke();
+
+    // Across the round shaft, rather than along its length, the reflection
+    // passes from a narrow light strip into the dark half of the metal.
+    const shaftWidth=head*.99, mx=(x+sx)*.5,my=(y+sy)*.5,half=shaftWidth*.5;
+    const shaft=ctx.createLinearGradient(mx-nx*half,my-ny*half,mx+nx*half,my+ny*half);
+    shaft.addColorStop(0,'#39505d');shaft.addColorStop(.19,'#b6c5cc');
+    shaft.addColorStop(.36,'#d4dfe0');shaft.addColorStop(.59,'#869da7');
+    shaft.addColorStop(.80,'#526975');shaft.addColorStop(1,'#1a303e');
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y+.40);
+    ctx.strokeStyle=shaft;ctx.lineWidth=shaftWidth;ctx.stroke();
+
+    // Retain the visible pinhead's centre and silhouette. Polished edges
+    // are smaller and less luminous than the highlight on a moving ball.
     ctx.beginPath();ctx.ellipse(x,y+.55,head,head*.77,-.25,0,Math.PI*2);
-    ctx.fillStyle='#091520';ctx.fill();
+    ctx.fillStyle='#0d1d29';ctx.fill();
     ctx.beginPath();ctx.ellipse(x,y,head*.91,head*.70,-.25,0,Math.PI*2);
-    const f=ctx.createLinearGradient(x-head,y-head,x+head,y+head);
-    f.addColorStop(0,brass?'#ffe7a0':'#d7dce0');f.addColorStop(.35,brass?'#cca76b':'#a7bac5');
-    f.addColorStop(.66,brass?'#7c633d':'#40586d');f.addColorStop(1,'#212735');
-    ctx.fillStyle=f;ctx.fill();ctx.strokeStyle=brass?'#ceab67':'#93a9ba';ctx.lineWidth=.65;ctx.stroke();
-    ctx.beginPath();ctx.ellipse(x-head*.23,y-head*.26,head*.50,head*.18,-.38,0,Math.PI*2);
-    ctx.fillStyle=brass?'#fff2cd':'#e7f0f7';ctx.fill();
+    const face=ctx.createLinearGradient(x-head,y-head,x+head,y+head);
+    face.addColorStop(0,brass?'#f3d7a1':'#c8d3d6');
+    face.addColorStop(.34,brass?'#d3aa72':'#9cadb6');
+    face.addColorStop(.48,brass?'#a38355':'#7e9098');
+    face.addColorStop(.64,brass?'#67523e':'#425968');
+    face.addColorStop(1,'#1f3140');
+    ctx.fillStyle=face;ctx.fill();ctx.strokeStyle=brass?'#b18e61':'#76919c';ctx.lineWidth=.65;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x,y,head*.72,head*.54,-.25,3.66,4.85);
+    ctx.strokeStyle=brass?'#ffe6bdc4':'#e2edeed1';ctx.lineWidth=.91;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x,y+.06,head*.74,head*.55,-.25,.66,2.57);
+    ctx.strokeStyle='#253d49';ctx.lineWidth=.60;ctx.stroke();
     ctx.restore();
   }
 
@@ -7524,6 +7552,7 @@ function makeRaikoDisplayRouter(definition) {
     brokeFloatBtn: document.getElementById('brokeFloatBtn'),
     soundToggleBtn: document.getElementById('soundToggleBtn'),
     retreatBtn: document.getElementById('retreatBtn'),
+    raikoGrip: document.getElementById('raikoGrip'),
     powerSlider: document.getElementById('powerSlider'),
     leftPresetBtn: document.getElementById('leftPresetBtn'),
     rightPresetBtn: document.getElementById('rightPresetBtn'),
@@ -7722,6 +7751,10 @@ function makeRaikoDisplayRouter(definition) {
     const powerLabel = els.powerSlider.value + '%';
     document.getElementById('powerValue').textContent = powerLabel;
     els.powerSlider.setAttribute('aria-valuetext', (game.power < RIGHT_POWER ? '左打ち ' : '右打ち ') + powerLabel);
+    els.raikoGrip.setAttribute('aria-valuenow',els.powerSlider.value);
+    els.raikoGrip.setAttribute('aria-valuetext',els.powerSlider.getAttribute('aria-valuetext'));
+    els.raikoGrip.dataset.side=game.power<RIGHT_POWER?'left':'right';
+    els.raikoGrip.style.setProperty('--grip-turn',(-120+(game.power-.35)*(240/.65))+'deg');
     els.leftPresetBtn.setAttribute('aria-pressed', String(game.power < RIGHT_POWER));
     els.rightPresetBtn.setAttribute('aria-pressed', String(game.power >= RIGHT_POWER));
     els.leftPresetBtn.classList.toggle('active-left', game.power < RIGHT_POWER);
@@ -7799,6 +7832,56 @@ function makeRaikoDisplayRouter(definition) {
     e.preventDefault(); sfx.init();
     if (game.pushActive) { handlePushTap(); return; }
     tryShootBall();
+  });
+
+  // A relative turn always starts at the current strength. The dial changes
+  // the same value as the slider; pointer capture never dispatches a shot.
+  let gripDrag=null;
+  function gripAngle(e,g) {
+    const dx=e.clientX-g.x,dy=g.y-e.clientY;
+    return dx*dx+dy*dy>=64 ? Math.atan2(dx,dy) : null;
+  }
+  function releaseRaikoGrip(e) {
+    if(!gripDrag||(e&&e.pointerId!==gripDrag.id))return;
+    const id=gripDrag.id;gripDrag=null;
+    delete els.raikoGrip.dataset.turning;
+    if(els.raikoGrip.hasPointerCapture(id))els.raikoGrip.releasePointerCapture(id);
+  }
+  els.raikoGrip.addEventListener('pointerdown',e=>{
+    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected||gripDrag||e.button!==0)return;
+    const {left,top,width,height}=els.raikoGrip.getBoundingClientRect();
+    const g={id:e.pointerId,x:left+width/2,y:top+height/2,angle:null,sweep:0,started:false,value:game.power};
+    g.angle=gripAngle(e,g);
+    if(g.angle===null)return;
+    els.raikoGrip.setPointerCapture(e.pointerId);
+    gripDrag=g;e.preventDefault();
+  });
+  els.raikoGrip.addEventListener('pointermove',e=>{
+    if(!gripDrag||e.pointerId!==gripDrag.id)return;
+    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected){releaseRaikoGrip();return;}
+    const g=gripDrag,a=gripAngle(e,g),prior=g.angle;g.angle=a;
+    if(a===null||prior===null){g.sweep=0;return;}
+    const d=a-prior;g.sweep+=Math.atan2(Math.sin(d),Math.cos(d));
+    if(!g.started&&Math.abs(g.sweep)<.10)return;
+    g.started=true;
+    els.raikoGrip.dataset.turning='';
+    g.value=Math.max(.35,Math.min(1,g.value+g.sweep*(.65/(Math.PI*4/3))));
+    g.sweep=0;
+    const value=Math.round(g.value*100)/100;
+    if(value!==game.power)setShootPower(value);
+    e.preventDefault();
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])els.raikoGrip.addEventListener(type,releaseRaikoGrip);
+  window.addEventListener('blur',()=>releaseRaikoGrip());
+  window.addEventListener('resize',()=>releaseRaikoGrip());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseRaikoGrip();});
+  els.raikoGrip.addEventListener('keydown',e=>{
+    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected)return;
+    const key=e.key;
+    const delta=key==='ArrowLeft'||key==='ArrowDown'?-1:key==='ArrowRight'||key==='ArrowUp'?1:key==='PageDown'?-10:key==='PageUp'?10:undefined;
+    if(delta===undefined&&e.key!=='Home'&&e.key!=='End')return;
+    e.preventDefault();e.stopPropagation();
+    setShootPower(e.key==='Home'?.35:e.key==='End'?1:(Math.round(game.power*100)+delta)/100);
   });
 
   els.powerSlider.addEventListener('input', (e) => setShootPower(Number(e.target.value) / 100));
