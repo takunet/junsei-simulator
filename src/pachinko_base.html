@@ -7068,7 +7068,16 @@
     c.restore();
   }
 
-  function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
+  function raikoRushCrossingEligible(t,quiet,frame,tail,bonus,battle,judge){
+    const age=t-raikoFirstRushAt;
+    return hasPanoramaStart()&&sfx.seated&&!cabinetEjected&&!document.hidden&&pachiSequence==='rush'&&
+      game.inRush&&game.rushSpinsLeft>1&&!bonus&&!battle&&!judge&&!frame&&!tail&&
+      !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.countdownTimer===0&&
+      game.shutterClose<=.01&&game.shutterTarget<=.01&&
+      (game.reelState==='idle'||game.reelState==='spinning')&&!(game.rushStreak===1&&age>=0&&age<(quiet?.62:.82));
+  }
+
+  function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge,rushCrossing=false) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
     const phase=game.reelState, elapsed=game.reelTimer;
@@ -7119,7 +7128,7 @@
         }else if(judge){
           // Preserve the real prompt, small figure window and result frame.
           paintRaikoJudgeGate(c,movie,t,quiet,phase);
-        }else{
+        }else if(!rushCrossing){
           const width=w*.56;
           raikoPanel(c,cx-width/2,yy,width,48,'#10232bf0',tone);
           // The existing heading already reads out the actual remaining turns.
@@ -7622,6 +7631,7 @@ function makeRaikoDisplayRouter(definition) {
     if(raikoLowCaption!==lowCaption){raikoLowCaption=lowCaption;refreshPachiStoryCaption();}
     if(!pending)syncRaikoStoryPlateCaption(frame,storyPlate);
     let freightBrakePainted=false;
+    let rushCrossingPainted=false;
     const bezel=ctx.createLinearGradient(x,y,x+w,bottom);
     for (const [at,col] of [[0,'#fff4b1'],[.22,'#ad411f'],[.47,'#ff8636'],[.68,'#63301c'],[1,'#d7edff']]) bezel.addColorStop(at,col);
     ctx.save();
@@ -7703,11 +7713,16 @@ function makeRaikoDisplayRouter(definition) {
       const idleScene=game.reelState==='idle' || (hasPanoramaStart() && game.reelState==='spinning');
       const ordinary=!quiet&&!tuck&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&idleScene;
       const idlePainted=ordinary&&window.__JUN_PACHI_IDLE_2D?.draw(ctx,{w:movie.w,h:movie.h,t,berthRope:hasPanoramaStart()&&!game.turboRemainingBalls})===true;
-      if(!idlePainted)paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
+      if(raikoRushCrossingEligible(t,quiet,frame,pachiVisualTail,bonus,battle,judge)){
+        try{
+          rushCrossingPainted=window.__JUN_SHOW_CAST?.drawRushCrossing?.(ctx,movie.w,movie.h,game.inLT,t,quiet||stopped)===true;
+        }catch(_){/* Optional art falls back to the established film and panel. */}
+      }
+      if(!idlePainted&&!rushCrossingPainted)paintPachiFilm(ctx,idle,pachiStoryShot(idle),movie.w,movie.h);
     }
     ctx.restore();
     if(wharf)paintPanoramaWharf(movie,bottom,stage);
-    drawRaikoPresentation(ctx,movie,t,quiet,frame,bonus,battle,judge);
+    drawRaikoPresentation(ctx,movie,t,quiet,frame,bonus,battle,judge,rushCrossingPainted);
     if(frame?.stage==='signal'&&frame.id===raikoStorySignal?.id&&raikoStorySignal.reach&&
        raikoStorySignal.grade&&!raikoStorySignal.rainbow&&!quiet&&!stopped&&game.reelState==='reach'&&
        !game.inRush&&!game.blackoutActive&&!game.pushActive&&game.shutterClose<=.01&&
