@@ -1,0 +1,110 @@
+# Temporary diagnostic branch only. Never merge this workflow into main.
+name: Release 181 - public 320 audio diagnostic
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+permissions:
+  contents: read
+jobs:
+  public-audio-320:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'qa/raiko103-audio-postpublish-320'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ runner.temp }}/raiko181-pw
+    steps:
+      - name: Start diagnostic evidence
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/raiko181-evidence"
+          { date -u -Iseconds; df -h /tmp /dev/shm; free -h; } > "$RUNNER_TEMP/raiko181-evidence/start-resources.log"
+      - name: Check out diagnostic PR
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          path: diag
+      - name: Check out exact old public source
+        uses: actions/checkout@v7
+        with:
+          ref: 442017f11dea6209f75b32413819efa068e5b97d
+          persist-credentials: false
+          path: old-release
+      - name: Check out exact new public source
+        uses: actions/checkout@v7
+        with:
+          ref: e8c7d966b3a47c9074b509582b0e576bac0f30ca
+          persist-credentials: false
+          path: new-release
+      - name: Setup Node 24 (same as quality gate)
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Rebuild the historical public bytes and retrieve current public bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/raiko181-evidence"
+          W="$RUNNER_TEMP/raiko181-work"
+          D="$GITHUB_WORKSPACE/diag/qa/release181"
+          mkdir -p "$W/harness" "$E/qa"
+          {
+            test "$(git -C old-release rev-parse HEAD^{tree})" = 1ab7cf4622f2f50c2375903dcf184f0996266508
+            test "$(git -C new-release rev-parse HEAD^{tree})" = da8d44bd08802b32d62c2df8c8464183e89bfe97
+            test "$(sha256sum "$D/qa-web-mix.cjs" | cut -d' ' -f1)" = b1ff9c7cf1efd4a6f8945066a563100733ba67ee96519d46dc04268e1b030b79
+            git -C old-release rev-parse HEAD HEAD^{tree}
+            git -C new-release rev-parse HEAD HEAD^{tree}
+            sha256sum "$D/qa-web-mix.cjs"
+            (cd old-release; node src/build.js; node scripts/verify-web-release.cjs --out "$W/base-web")
+            python3 "$D/public-version-fetch-frozen.py" "$GITHUB_WORKSPACE/new-release/web-manifest.json" e8c7d966 "$W/candidate-web" "$W/base-web" "$GITHUB_WORKSPACE/new-release"
+            cp "$W/public-version-bytes-proof.json" "$E/"
+            python3 "$D/verify-proof.py" "$W/base-web" "$W/candidate-web" "$D/old-public-proof.json" "$W/public-version-bytes-proof.json" "$GITHUB_WORKSPACE/new-release" "$E"
+            node "$D/public-web-reconstruct.cjs" "$W/base-web" "$W/old-offline" 3398c350a6bd03c30eb34d6a40117e3a55aefe57dccc1c4fe42bcdcb5fe01537
+            node "$D/public-web-reconstruct.cjs" "$W/candidate-web" "$W/new-offline" 86ef5440cfafb3b063f282be5416073096e90bc5077ad72cf98f5cab6869818c
+            test "$(sha256sum "$W/old-offline/index.html" | cut -d' ' -f1)" = 220f78cae530d9e51a29a7210c514ef2b3e20ec8a36c89fac2519669a25fc2c0
+            test "$(sha256sum "$W/new-offline/index.html" | cut -d' ' -f1)" = 30dab8f5a842b7e25f5ec8030803a95ccdc6875332dc4424f6d1fdfe2abdb602
+            cp "$D/qa-web-mix.cjs" "$W/harness/"
+            cp "$D/tree-and-payload.json" "$E/qa/"
+            ln -s "$W/base-web" "$W/harness/base-web"
+            ln -s "$W/candidate-web" "$W/harness/candidate-web"
+            ln -s "$E/qa" "$W/harness/qa"
+          } 2>&1 | tee "$E/build-and-public-proof.log"
+      - name: Install same Playwright and Chromium headless shell
+        working-directory: diag
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/raiko181-evidence"
+          { npm install --no-save --no-package-lock --ignore-scripts playwright@1.62.1; npx --no-install playwright install --only-shell chromium; } 2>&1 | tee "$E/browser-install.log"
+          test "$(node -p 'require("playwright/package.json").version')" = 1.62.1
+      - name: Run unchanged 320 Web audio, cache, real launch and offline acceptance
+        shell: bash
+        run: |
+          set -euo pipefail
+          E="$RUNNER_TEMP/raiko181-evidence"
+          W="$RUNNER_TEMP/raiko181-work"
+          export NODE_PATH="$GITHUB_WORKSPACE/diag/node_modules"
+          mapfile -t bins < <(find "$PLAYWRIGHT_BROWSERS_PATH" -type f -name chrome-headless-shell)
+          test "${#bins[@]}" -eq 1
+          export CHROMIUM_BIN="${bins[0]}" WEB_WIDTH=320 DEBUG='pw:browser*'
+          export TMPDIR="$W/isolated-chrome-tmp"
+          mkdir -p "$TMPDIR"
+          { date -u -Iseconds; "$CHROMIUM_BIN" --version; df -h /tmp /dev/shm; free -h; sha256sum "$W/harness/qa-web-mix.cjs"; } | tee "$E/chrome-environment.log"
+          "$CHROMIUM_BIN" --version | grep -F '151.0.7922.34'
+          test "$(sha256sum "$W/harness/qa-web-mix.cjs" | cut -d' ' -f1)" = b1ff9c7cf1efd4a6f8945066a563100733ba67ee96519d46dc04268e1b030b79
+          x=0
+          timeout 150 node "$W/harness/qa-web-mix.cjs" > "$E/qa-web-mix-320.log" 2> "$E/chrome-stderr.log" || x=$?
+          echo "$x" > "$E/web-320.exit"
+          { date -u -Iseconds; df -h /tmp /dev/shm; free -h; } > "$E/end-resources.log"
+          cat "$E/qa-web-mix-320.log"
+          test "$x" -eq 0
+          test -s "$E/qa/upgrade-raw-320.ndjson"
+      - name: Preserve raw logs, actual hashes, and generated test screenshot even on failure
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: release181-audio-320-diagnostic
+          path: ${{ runner.temp }}/raiko181-evidence
+          retention-days: 14
+          if-no-files-found: error

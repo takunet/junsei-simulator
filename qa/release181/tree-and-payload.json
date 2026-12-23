@@ -1,0 +1,68 @@
+{
+  "parentTree": "1ab7cf4622f2f50c2375903dcf184f0996266508",
+  "proposedTree": "da8d44bd08802b32d62c2df8c8464183e89bfe97",
+  "fromOffline": "220f78cae530d9e51a29a7210c514ef2b3e20ec8a36c89fac2519669a25fc2c0",
+  "toOffline": "30dab8f5a842b7e25f5ec8030803a95ccdc6875332dc4424f6d1fdfe2abdb602",
+  "fromWeb": "b8add6a1a1e19b1a45e4b62adfa91f8337ef4827dc3ec952493a6544d450f58f",
+  "toWeb": "2cb66a9f85dcff8394a87c018a60c6b5476e186a10580135d7740a5dea655534",
+  "manifest": "86ef5440cfafb3b063f282be5416073096e90bc5077ad72cf98f5cab6869818c",
+  "webByteReplay": 44,
+  "files": [
+    {
+      "path": "assets/jun-web/runtime-53eac5423f7ae2e4e0d6.js",
+      "old": "100644 blob 46a07a8aaffb43e2f4516086d429e16344c9bc20",
+      "new": null,
+      "sha256": null,
+      "bytes": 0
+    },
+    {
+      "path": "assets/jun-web/runtime-d59dde782f48f0d6363d.js",
+      "old": null,
+      "new": "100644 blob 72c86b78184285ae18dcc2d5b17f974c1f935d1f",
+      "sha256": "d59dde782f48f0d6363dfcca2bd0b5b350f6e9adfa7b6cb710757d2354317bfe",
+      "bytes": 6804483
+    },
+    {
+      "path": "index.html",
+      "old": "100644 blob 23c31ac79c460a7e642cf2e4ded97130150402f5",
+      "new": "100644 blob bdef5f100d152b89e6067420b193efe952fb139c",
+      "sha256": "2cb66a9f85dcff8394a87c018a60c6b5476e186a10580135d7740a5dea655534",
+      "bytes": 2793788
+    },
+    {
+      "path": "junsei-simulator.html",
+      "old": "100644 blob 23c31ac79c460a7e642cf2e4ded97130150402f5",
+      "new": "100644 blob bdef5f100d152b89e6067420b193efe952fb139c",
+      "sha256": "2cb66a9f85dcff8394a87c018a60c6b5476e186a10580135d7740a5dea655534",
+      "bytes": 2793788
+    },
+    {
+      "path": "service-worker.js",
+      "old": "100644 blob c9bc816ac427dd9e7fff942c109b211790bee001",
+      "new": "100644 blob a2dd4b467ee51c1f5b3445100389e13f99b42f09",
+      "sha256": "a3d311bde72b5aee0da9b5bf6f677ab706d5390356d3612851bf9ccac5fc71ae",
+      "bytes": 3336
+    },
+    {
+      "path": "src/pachinko_base.html",
+      "old": "100644 blob 0a0cd7daa50caf4f0cc04712d57ed4444c8872b4",
+      "new": "100644 blob 8a8adee06587358a955d1193e5b1af5e3f558176",
+      "sha256": "c5b4365a9fa5df6545333da62187cec96fe18266b32a0d5ab9ed374317e16cc7",
+      "bytes": 519657
+    },
+    {
+      "path": "src/reveal_voice.js",
+      "old": "100644 blob 2c02c10678c0eb31d2ac60bfe261dc90d2b4031b",
+      "new": "100644 blob afd531b128595199c9bf22b36af61fbdf3e919db",
+      "sha256": "be1dff855dfa17aa3eb01f1b63a254d73780a63b4774e320bb1a66ef46d4957d",
+      "bytes": 374122
+    },
+    {
+      "path": "web-manifest.json",
+      "old": "100644 blob 5cafb442747aaf38c760657d4866340c230e68fd",
+      "new": "100644 blob 7dc1c15a61a2457d350c445f68d75346302e1082",
+      "sha256": "86ef5440cfafb3b063f282be5416073096e90bc5077ad72cf98f5cab6869818c",
+      "bytes": 10116
+    }
+  ]
+}
