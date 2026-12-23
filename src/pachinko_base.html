@@ -6782,6 +6782,70 @@
     c.restore();
   }
 
+  // Once a bonus is already paying, keep the completed rounds on screen.
+  // This diagram owns neither the round clock nor the ball/award counters.
+  function paintRaikoBonusLading(c,movie,round,roundProgress,quiet){
+    const {x,y,w,h}=movie;
+    const width=Math.min(w*.74,226), height=Math.min(h*.37,106);
+    const left=x+(w-width)*.5,top=y+h*.335;
+    c.save();
+    drawRoundedRectPath(c,left,top,width,height,8);
+    c.fillStyle='#101d29f6';c.fill();c.strokeStyle='#718c95';c.lineWidth=1.2;c.stroke();c.clip();
+    c.translate(left,top);c.scale(width/226,height/106);
+    const backing=c.createLinearGradient(0,2,0,104);
+    backing.addColorStop(0,'#314b55');backing.addColorStop(.55,'#172a35');backing.addColorStop(1,'#101e29');
+    c.fillStyle=backing;c.fillRect(1,1,224,104);
+    const line=(a,b,d,e,color,lw=1)=>{
+      c.strokeStyle=color;c.lineWidth=lw;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
+    };
+    c.lineCap='round';c.lineJoin='round';
+    // Dock rails, bolted uprights and a trolley read before the smaller load.
+    for(const post of [15,211]){
+      line(post,12,post,94,'#111b21',9);
+      line(post-2,14,post-2,92,'#627c83',1.2);
+      for(const z of [17,91]){
+        c.fillStyle='#acc2c1';c.beginPath();c.arc(post,z,1.55,0,Math.PI*2);c.fill();
+      }
+    }
+    line(23,18,203,18,'#10222b',7);
+    line(23,15,203,15,'#adc2bf',1.25);
+    line(24,21,202,21,'#59727a',.85);
+    // Reveal only loads already earned or currently going through the sling.
+    // The number and layout of rails never announces remaining future rounds.
+    const size=15,heightPerCrate=12;
+    const slot=i=>[32+(i%10)*18,i<10?87:61];
+    for(const base of [61,87]){
+      line(24,base+3,202,base+3,'#091722',3.5);
+      line(24,base+1,202,base+1,'#526871',.9);
+    }
+    const crate=(cx,base,color,tone)=>{
+      const u=cx-size*.5,v=base-heightPerCrate;
+      drawRoundedRectPath(c,u,v,size,heightPerCrate,2);
+      c.fillStyle=color;c.fill();c.strokeStyle=tone;c.lineWidth=.85;c.stroke();
+      line(u+2,v+2,u+size-2,v+2,tone,.65);
+      line(u+3,v+9,u+size-3,v+4,tone,.7);
+    };
+    for(let i=0;i<round-1;i++){
+      const [cx,base]=slot(i);
+      crate(cx,base,'#937958','#e9d2a6');
+    }
+    const [cx,base]=slot(round-1);
+    if(quiet){
+      // Progress still changes at real round boundaries, with no gliding hook.
+      crate(cx,base,'#38555d','#b7d1cc');
+    }else{
+      const p=roundProgress*roundProgress*(3-2*roundProgress);
+      const loadY=base-(1-p)*19;
+      drawRoundedRectPath(c,cx-7,14,14,9,2);c.fillStyle='#abc1bd';c.fill();
+      line(cx,24,cx,loadY-17,'#d7cfb9',1.1);
+      line(cx,loadY-17,cx-size*.34,loadY-12,'#c9a779',.85);
+      line(cx,loadY-17,cx+size*.34,loadY-12,'#c9a779',.85);
+      crate(cx,loadY,'#586e67','#e7d6a7');
+    }
+    line(24,99,202,99,'#47616b',1);
+    c.restore();
+  }
+
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
@@ -6809,6 +6873,12 @@
           c.font='800 14px sans-serif';c.fillStyle=tone;
           c.fillText(battleMode?'波止場対決':'一打告知',cx,top+38,lane-14);
           paintRaikoEntryChallenge(c,movie,battleMode,quiet,game.bonusRoundTimer);
+        }else if(!game.pushActive&&!game.blackoutActive&&game.shutterClose<=.01){
+          const round=game.bonusRoundNow,total=game.bonusRoundsTotal;
+          if((total===3||total===10||total===20)&&round>=1&&round<=total){
+            const progress=Math.max(0,Math.min(1,game.bonusRoundTimer/(total===20?.2:.3)));
+            paintRaikoBonusLading(c,movie,round,progress,quiet);
+          }
         }
       }else if(rush){
         const tone=judge?raikoInk.judge:raikoInk.rush;
@@ -7320,7 +7390,11 @@ function makeRaikoDisplayRouter(definition) {
         (source.tier==='red'||source.tier==='gold');
       if(brake)freightBrakePainted=window.__JUN_SHOW_CAST?.drawFreightBrake?.(ctx,{x:0,y:0,w:movie.w,h:movie.h,
         elapsed:source.elapsed+(tail?tail.age:0),tier:source.tier})===true;
-      if(!freightBrakePainted)paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h);
+      const crane=hasPanoramaStart()&&!quiet&&!tail&&!stopped&&battle&&!game.inRush&&
+        !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
+        game.countdownTimer===0&&game.reelState==='reach'&&frame?.stage==='signal'&&frame.story==='rival'&&!frame.verdict&&
+        !raikoStorySignal?.rainbow&&(frame.tier==='red'||frame.tier==='gold');
+      if(!freightBrakePainted)paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h,crane);
     } else {
       // A composed 2D attract frame. Tier does not predict an unresolved hit.
       const idle={actor:'akari',opponent:battle?'kurogane':null,screenRight:battle?'kurogane':null,
@@ -8066,9 +8140,11 @@ function makeRaikoDisplayRouter(definition) {
     return pachiFilmFrames[index];
   }
 
-  function paintPachiFilm(c, a, motion, w=pachiStoryW, h=pachiStoryH) {
+  function paintPachiFilm(c, a, motion, w=pachiStoryW, h=pachiStoryH, crane=false) {
     const shade=pachiStoryTone[a.tier] || pachiStoryTone.normal;
     c.fillStyle='#071426'; c.fillRect(0,0,w,h);
+    const cast=window.__JUN_SHOW_CAST;
+    const cranePainted=crane&&cast?.drawRivalCrane?.(c,w,h,a.id,a.elapsed,a.tier);
     c.save();
     c.translate(w*.5+motion.x,h*.5+motion.y);
     c.rotate(motion.roll);
@@ -8076,9 +8152,8 @@ function makeRaikoDisplayRouter(definition) {
     // black columns. Quiet mode uses the original full, still composition.
     const z=motion.reduced ? 1 : motion.scale+.056;
     c.scale(z,z);c.translate(-w*.5,-h*.5);
-    const cast=window.__JUN_SHOW_CAST;
-    let painted=false;
-    if (!pachiCastDisabled && cast?.draw) {
+    let painted=cranePainted;
+    if (!painted && !pachiCastDisabled && cast?.draw) {
       c.save();
       try {
         painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
