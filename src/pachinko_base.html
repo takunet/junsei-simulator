@@ -7513,7 +7513,11 @@ function makeRaikoDisplayRouter(definition) {
         !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
         game.countdownTimer===0&&game.reelState==='reach'&&frame?.stage==='signal'&&frame.story==='rival'&&!frame.verdict&&
         !raikoStorySignal?.rainbow&&(frame.tier==='red'||frame.tier==='gold');
-      if(!freightBrakePainted)paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h,crane);
+      const bridge=hasPanoramaStart()&&!quiet&&!tail&&!stopped&&!game.inRush&&
+        !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
+        game.countdownTimer===0&&game.reelState==='reach'&&frame?.stage==='signal'&&frame.story==='bridge'&&!frame.verdict&&
+        !raikoStorySignal?.rainbow&&(frame.tier==='red'||frame.tier==='gold');
+      if(!freightBrakePainted)paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h,crane,bridge);
     } else {
       // A composed 2D attract frame. Tier does not predict an unresolved hit.
       const idle={actor:'akari',opponent:battle?'kurogane':null,screenRight:battle?'kurogane':null,
@@ -8262,11 +8266,12 @@ function makeRaikoDisplayRouter(definition) {
     return pachiFilmFrames[index];
   }
 
-  function paintPachiFilm(c, a, motion, w=pachiStoryW, h=pachiStoryH, crane=false) {
+  function paintPachiFilm(c, a, motion, w=pachiStoryW, h=pachiStoryH, crane=false, bridge=false) {
     const shade=pachiStoryTone[a.tier] || pachiStoryTone.normal;
     c.fillStyle='#071426'; c.fillRect(0,0,w,h);
     const cast=window.__JUN_SHOW_CAST;
     const cranePainted=crane&&cast?.drawRivalCrane?.(c,w,h,a.id,a.elapsed,a.tier);
+    const bridgePainted=bridge&&cast?.drawBridgeCoupler?.(c,w,h,a.id,a.elapsed,a.tier);
     c.save();
     c.translate(w*.5+motion.x,h*.5+motion.y);
     c.rotate(motion.roll);
@@ -8274,7 +8279,7 @@ function makeRaikoDisplayRouter(definition) {
     // black columns. Quiet mode uses the original full, still composition.
     const z=motion.reduced ? 1 : motion.scale+.056;
     c.scale(z,z);c.translate(-w*.5,-h*.5);
-    let painted=cranePainted;
+    let painted=cranePainted||bridgePainted;
     if (!painted && !pachiCastDisabled && cast?.draw) {
       c.save();
       try {
