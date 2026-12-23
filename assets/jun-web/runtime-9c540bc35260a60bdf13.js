@@ -3767,7 +3767,16 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     game.zone = 'normal'; game.vwingTargetOpen = 0;
     sfx.setBgm('ending');
     slamShutters(420);
+    if (hasPanoramaStart()) {
+      const mode = wasLT ? '極源炎舞LT' : '超源RUSH';
+      const receipt = 'cutin-steel raiko-rush-receipt' + (wasLT ? ' is-lt' : '') + (pachiShowInQuiet() ? ' is-quiet' : '');
+      triggerCutin(
+        `<span>${mode} 終了</span><span class="receipt-streak">${streak}連</span>`,
+        `<span>獲得</span><strong class="receipt-number">${total.toLocaleString()}</strong><span>発</span>`,
+        receipt, 1800);
+    } else {
     triggerCutin(`${wasLT ? '極源炎舞LT' : '超源RUSH'}終了 — ${streak}連`, `獲得 ${total.toLocaleString()}発`, 'cutin-steel', 1800);
+    }
     gsSay('kanna', 'win', '', 2.0);
     if (saveData.settings.autoRightRush) setShootPower(0.50);
     recordSlumpPoint(); persistSave(true);
@@ -5380,6 +5389,96 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     c.restore();
   }
 
+  // Scenery for the already-confirmed RUSH arrival. The phase and fade
+  // are driven by the existing arrival window, never by a future ticket.
+  const raikoRushArrivalLights=[
+    [186,79,2.15,0.035],[168,83,2.25,0.070],[207,85,2.4,0.110],
+    [141,90,2.65,0.158],[232,94,2.95,0.200],[103,100,3.15,0.246],
+    [263,105,3.45,0.294],[63,113,3.75,0.340],[304,118,4.0,0.387]
+  ];
+  let raikoRushArrivalPlate;
+  function raikoArrivalEase(a,b,t){
+    const u=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return u*u*(3-2*u);
+  }
+  function buildRaikoArrivalPlate(){
+    if(raikoRushArrivalPlate)return raikoRushArrivalPlate;
+    const off=document.createElement('canvas');off.width=688;off.height=326;
+    const c=off.getContext('2d');
+    c.scale(2,2);
+    function poly(ink,points){
+      c.fillStyle=ink;c.beginPath();c.moveTo(points[0],points[1]);
+      for(let k=2;k<points.length;k+=2)c.lineTo(points[k],points[k+1]);
+      c.closePath();c.fill();
+    }
+    function rule(ink,w,x,y,x2,y2){c.strokeStyle=ink;c.lineWidth=w;c.beginPath();c.moveTo(x,y);c.lineTo(x2,y2);c.stroke();}
+    const sky=c.createLinearGradient(0,0,0,114);
+    for(const [a,v] of [[0,'#15243a'],[.51,'#23384a'],[1,'#5e6570']])sky.addColorStop(a,v);
+    c.fillStyle=sky;c.fillRect(0,0,344,114);
+    poly('#293f51',[0,83,35,69,57,66,91,78,125,73,153,68,178,79,211,73,245,62,270,68,297,79,319,75,344,78,344,114,0,114]);
+    poly('#1f3444',[0,92,37,79,80,83,129,91,171,84,184,89,219,85,249,90,287,84,330,80,344,84,344,115,0,115]);
+    for(let i=0;i<18;i++){
+      const x=i*21-6,y=86+i*7%13,w=8+i*8%17;
+      poly(i%3===0?'#304858':'#263d4d',[x,y,x+5,y-3,x+w,y-1,x+w,106,x,106]);
+      if(i%4!==0)rule('#c3b89453',.75,x+2,y+4,x+4,y+4);
+    }
+    const sea=c.createLinearGradient(0,101,0,165);
+    sea.addColorStop(0,'#425d65');sea.addColorStop(.45,'#293f50');sea.addColorStop(1,'#111f32');
+    c.fillStyle=sea;c.fillRect(0,102,344,63);
+    // The eye follows both embankments toward the same vanishing point.
+    poly('#283d49',[0,119,169,94,181,99,145,113,10,151,0,152]);
+    poly('#273a48',[344,123,202,98,197,104,232,119,344,155]);
+    rule('#8c9893a6',1.1,0,119,171,94);rule('#8c9893b2',1,204,98,344,124);
+    rule('#223142',1.5,0,146,150,109);rule('#1a2c3d',1.5,243,116,344,149);
+    for(let i=0;i<9;i++){
+      const h=106+i*4.9,x=(i*61)%302+10,w=5+i*2.1;
+      rule('#749c9b52',.62,x,h,x+w,h-.3);rule('#809ca84a',.52,x+72,h+2.2,x+78+w,h+2);
+    }
+    for(const [x,y,r] of raikoRushArrivalLights){
+      rule('#182632',1.26+r*.24,x,y+2,x,y+6+r*2.6);
+      rule('#778b8b',.55,x-.65,y+2,x-.65,y+5+r*2.5);
+      c.fillStyle='#26394a';c.fillRect(x-r,y-r*.48,r*2,r*.92);
+    }
+    raikoRushArrivalPlate=off;return off;
+  }
+  function paintRaikoRushArrival(c,movie,age){
+    const {x,y,w,h}=movie,cx=x+w*.50;
+    const cardW=w*.85, cardH=Math.min(124,h*.36), x0=cx-cardW*.50,y0=y+h*.345;
+    c.save();
+    drawRoundedRectPath(c,x0,y0,cardW,cardH,9);
+    c.fillStyle='#091826';c.fill();c.strokeStyle='#91b1ad';c.lineWidth=1.55;c.stroke();
+    c.save();c.clip();c.translate(x0,y0);c.scale(cardW/344,cardH/163);
+    c.drawImage(buildRaikoArrivalPlate(),0,0,344,163);
+    // Each light comes on once at a mild contrast. Ripples below inherit
+    // the same envelope rather than flashing independently.
+    for(const [xx,yy,r,start] of raikoRushArrivalLights){
+      const glow=raikoArrivalEase(start,start+.16,age);
+      if(glow<=0)continue;
+      const light=c.createRadialGradient(xx,yy,0,xx,yy,r*3.4);
+      light.addColorStop(0,'#e7d39cca');light.addColorStop(.29,'#d3b98264');light.addColorStop(1,'#dfbf8300');
+      c.globalAlpha*=glow;
+      c.fillStyle=light;c.fillRect(xx-r*3.4,yy-r*3.4,r*6.8,r*6.8);
+      c.fillStyle='#f7e5ae';c.fillRect(xx-r*.83,yy-r*.21,r*1.66,r*.43);
+      c.globalAlpha/=glow;
+      const maxH=Math.min(49,14+r*8), yBase=Math.max(105,yy+13);
+      for(let j=0;j<6;j++){
+        const at=yBase+j*maxH/6;
+        const drawW=(r*1.05+j*.73)*(1+Math.sin(age*13+j*.92+xx*.049)*.25);
+        const rise=raikoArrivalEase(start+.06+j*.027,start+.24+j*.027,age);
+        c.fillStyle='rgba(212,192,145,'+(.29*glow*rise*(1-j*.112))+')';
+        c.fillRect(xx-drawW*.5,at,drawW,.75+j*.12);
+      }
+    }
+    c.restore();
+    const topShade=c.createLinearGradient(0,y0+7,0,y0+cardH*.66);
+    topShade.addColorStop(0,'#101d278a');topShade.addColorStop(.65,'#122130b8');topShade.addColorStop(1,'#15263700');
+    c.fillStyle=topShade;
+    drawRoundedRectPath(c,x0+2,y0+2,cardW-4,cardH*.62,7);c.fill();
+    c.textAlign='center';c.textBaseline='middle';c.font='900 24px sans-serif';
+    c.fillStyle='#f7edd4';c.fillText('超源RUSH 突入',cx,y0+cardH*.28,cardW-22);
+    c.restore();
+  }
+
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
@@ -5421,11 +5520,14 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
         const age=t-raikoFirstRushAt;
         if(!judge&&game.rushStreak===1&&age>=0&&age<(quiet?.62:.82)){
           const width=w*.70;
-          if(!quiet)c.globalAlpha=Math.min(1,(.82-age)*8);
-          raikoPanel(c,cx-width/2,yy,width,48,'#132630f3',tone);
-          c.font='900 25px sans-serif';c.fillStyle='#fff6ce';
-          c.fillText('超源RUSH 突入',cx,yy+22,width-20);
-          if(!quiet)raikoSlats(c,cx-width/2+10,yy+35,width-20,6,age,tone,-1);
+          if(quiet){
+            raikoPanel(c,cx-width/2,yy,width,48,'#132630f3',tone);
+            c.font='900 25px sans-serif';c.fillStyle='#fff6ce';
+            c.fillText('超源RUSH 突入',cx,yy+22,width-20);
+          }else{
+            c.globalAlpha=Math.min(1,(.82-age)*8);
+            paintRaikoRushArrival(c,movie,age);
+          }
         }else if(judge){
           // Preserve the real prompt, small figure window and result frame.
           paintRaikoJudgeGate(c,movie,t,quiet,phase);
@@ -48817,9 +48919,136 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     c.restore();
     return true;
   }
+  // Ordinary quay work: one visible signal, two pulls, a flag that rises
+  // only when the helper pulls. Colors and timing contain no game cues.
+  const signalCutSeconds=4.1;
+  function signalEase(a,b,t){
+    const n=Math.max(0,Math.min(1,(t-a)/(b-a)));
+    return n*n*(3-2*n);
+  }
+  function signalPose(t){
+    const first=signalEase(1.22,1.85,t),second=signalEase(2.04,2.68,t);
+    const pull=first*(1-signalEase(1.85,2.04,t))+second*(1-signalEase(2.68,2.95,t));
+    return {point:t>=.83&&t<2.91,raise:.52*first+.48*second,pull};
+  }
+  let signalScenery;
+  function signalBay(){
+    if(signalScenery)return signalScenery;
+    const art=document.createElement('canvas');
+    art.width=640;art.height=500;
+    const p=art.getContext('2d');p.scale(2,2);
+    const sky=p.createLinearGradient(0,0,0,142);
+    sky.addColorStop(0,'#83adb6');sky.addColorStop(.65,'#c5d5c3');sky.addColorStop(1,'#ded5ad');
+    fill(p,sky,0,0,320,144);
+    poly(p,'#b7c4ac',[0,115,24,102,51,92,71,97,100,112,127,105,155,113,181,108,212,83,234,83,265,97,282,90,320,106,320,139,0,139]);
+    poly(p,'#829e94',[0,119,30,105,63,108,85,112,111,120,137,116,163,121,209,111,232,103,250,112,271,105,297,109,320,117,320,143,0,143]);
+    poly(p,'#628386',[0,125,38,116,80,124,105,130,141,124,172,129,203,123,231,117,262,128,281,122,320,121,320,142,0,142]);
+    for(let j=0;j<17;j++){
+      const x=j*19, y=122+(j*11%8), len=5+j*13%12;
+      fill(p,j%3===0?'#d0ccad':'#b8c3af',x,y,len,139-y);
+      poly(p,'#6d8780',[x-1,y+.25,x+1,y-2.9,x+len-2,y-3,x+len+1,y+.25]);
+      if(j%2===0)stroke(p,'#94a99a',.57,[x+2,y+3],[x+len-2,y+3]);
+    }
+    const sea=p.createLinearGradient(0,137,0,250);
+    sea.addColorStop(0,'#88acaa');sea.addColorStop(.60,'#4f7c85');sea.addColorStop(1,'#345766');
+    fill(p,sea,0,136,320,114);
+    poly(p,'#d4d7af42',[149,136,223,137,269,205,98,204]);
+    // Separate mid-distance jetty to the right. The helper is planted on it.
+    poly(p,'#647776',[240,179,309,170,320,175,320,190,238,201]);
+    poly(p,'#a5aca0',[237,183,309,170,320,174,320,181,239,193]);
+    stroke(p,'#d4cdb4',1.3,[240,183],[319,174],[275,178]);
+    for(let j=0;j<7;j++){
+      const x=249+j*10, y=184-(x-249)*.106;
+      stroke(p,'#536d6f',.7,[x,y],[x+3,y+6]);
+    }
+    stroke(p,'#526866',4,[265,195],[266,214]);stroke(p,'#526866',4,[311,190],[312,207]);
+    // Distant small storehouse and beams beneath the raised work platform.
+    poly(p,'#7c9187',[290,150,313,143,320,146,320,170,290,177]);
+    poly(p,'#516e73',[286,150,311,140,320,144,320,148,292,156]);
+    fill(p,'#556e6a',301,157,5,8);fill(p,'#586e65',311,154,5,8);
+    signalScenery=art;return art;
+  }
+  function signalHelper(c,pull){
+    const shift=-12;
+    c.save();c.translate(shift,0);
+    const hip=173+pull*2.1, knee=185, deck=190;
+    const armY=154+pull*13.0, armX=282-pull*4.6;
+    // A figure in the same indigo work clothes, one plane behind the lead.
+    poly(c,'#283d49',[255,hip,259,hip-1,261,184,259,deck,255,deck,256,183]);
+    poly(c,'#263944',[262,hip-1,267,hip+1,271,knee,270,deck,265,deck,265,184]);
+    stroke(c,'#354b53',1.6,[254,deck],[260,deck]);stroke(c,'#354b53',1.6,[265,deck],[272,deck]);
+    poly(c,'#415866',[258,155,266,153.5,270,158,269.6,174,262,176,255,174,255,162]);
+    poly(c,'#58727a',[258,156,265,156,265,166,260,171,255,170,255,163]);
+    stroke(c,'#c4c6b5',1.05,[256,171],[268.7,170.7]);
+    stroke(c,'#506673',4.4,[265.2,159],[276,armY+4.2],[271,166]);
+    stroke(c,'#a89176',3.1,[275,armY+4],[armX,armY],[279,armY+4.8]);
+    stroke(c,'#aab9b2',1.1,[273.8,armY+4.4],[276,armY+5.1]);
+    c.beginPath();c.ellipse(264.6,146.4+pull*.85,4.9,6.7,.20,0,pi);
+    c.fillStyle='#b99c7e';c.fill();
+    poly(c,'#334755',[259,144,261,139,267,139,270,142,270,147,265,146,262,147,259,147]);
+    stroke(c,'#bbbfb3',1,[261,144],[268,144],[266,143.3]);
+    c.restore();
+    return [armX+shift,armY];
+  }
+  function signalPennant(c,age,pose){
+    const mast=271,clip=137-pose.raise*71;
+    stroke(c,'#495f5d',3,[mast,174],[mast,43]);
+    stroke(c,'#d1c9b0',.95,[mast-1,172],[mast-1,45]);
+    stroke(c,'#728082',1.6,[mast-3,43],[mast+3,43]);
+    const hand=signalHelper(c,pose.pull);
+    stroke(c,'#d1c0a0',.86,[mast-1.6,46],[mast-1.6,clip+13]);
+    stroke(c,'#d5c7a0',1.18,[mast-3.8,48],hand,[mast-4,hand[1]-15]);
+    stroke(c,'#b9a98f',.82,hand,[mast-7,184],[mast-9,175]);
+    const flap=age*pi*.72,f=13+pose.raise*31;
+    const x=mast+1.7,y=clip,v=4.1*Math.sin(flap),z=3.1*Math.sin(flap+.68);
+    // The pennant is one piece of cloth with a dark seam, not a floating UI icon.
+    c.beginPath();c.moveTo(x,y);
+    c.bezierCurveTo(x+f*.35,y-1.1,x+f*.66,y+3.3+v,x+f,y+2.9+z);
+    c.lineTo(x+f*.8,y+10.2+z);c.lineTo(x+f,y+17.6+z);
+    c.bezierCurveTo(x+f*.64,y+18.6+v,x+f*.33,y+14.8,x,y+16.8);
+    c.closePath();c.fillStyle='#a1cac4';c.fill();
+    c.strokeStyle='#4a6d74';c.lineWidth=1.05;c.stroke();
+    c.strokeStyle='#375a6c';c.lineWidth=2.45;c.beginPath();c.moveTo(x+.66,y+4.35);
+    c.bezierCurveTo(x+f*.35,y+2.9,x+f*.62,y+8+v,x+f*.84,y+7.9+z);c.stroke();
+    stroke(c,'#d5ded1',.68,[x+f*.44,y+11.1+v*.58],[x+f*.67,y+13.7+v*.72],[x+f*.55,y+10.8+v]);
+    stroke(c,'#678678',.81,[x,y],[x,y+16.8]);
+  }
+  function workSignalCut(c,w,h,age){
+    const pose=signalPose(age),edge=atlas.naturalHeight/2;
+    c.save();
+    try{
+      c.scale(w/320,h/250);
+      c.drawImage(signalBay(),0,0,320,250);
+      for(let k=0;k<17;k++){
+        const phase=(k*67+age*(3+k%4))%344, z=(k+1)/18;
+        const yy=141+z*z*86;
+        stroke(c,k%5===0?'#e1dab477':'#bfd4bc68',.6+z*.42,[phase-13,yy],[phase-9+z*16,yy+.8],[phase+z*7,yy-.8]);
+      }
+      signalPennant(c,age,pose);
+      // Reuse the two authored faces and matching hands. No alpha swapping of
+      // detached limbs; the silhouette changes from looking to pointing.
+      const fit=128, tall=fit*(w/320)/(h/250), center=100+(pose.point?2.5:0);
+      c.drawImage(atlas,edge,pose.point?edge:0,edge,edge,center-fit*.5,192-tall*.97,fit,tall);
+      // The near boards and bulkhead cover the waist in world-space.
+      poly(c,'#445c61',[0,201,133,185,207,190,156,218,0,245]);
+      poly(c,'#829385',[0,201,132,186,202,190,149,209,0,228]);
+      for(let k=0;k<8;k++){
+        const start=k*24-19,end=139+k*4.4;
+        stroke(c,k%2?'#60776e':'#6e8174',.72,[start,225-k*2],[end,187+k*.32]);
+      }
+      stroke(c,'#b7b6a0',1.48,[0,201],[134,185],[67,195]);
+      poly(c,'#405559',[12,204,18,202,22,248,15,250]);
+      poly(c,'#566c65',[10,204,17,200,21,202,21,205,15,207]);
+    }finally{c.restore();}
+  }
+
   function draw(c,{w,h,t,berthRope=false}){
     if(!atlas?.complete||atlas.naturalWidth!==3*atlas.naturalHeight/2||!atlas.naturalHeight||w<160||h<120||!Number.isFinite(t))return false;
-    const stamp=((t%13.4)+13.4)%13.4;
+    const cycle=13.4+signalCutSeconds;
+    const loopAge=berthRope?t-Math.floor(t/cycle)*cycle:t;
+    if(berthRope&&loopAge>=13.4){workSignalCut(c,w,h,loopAge-13.4);return true;}
+    // Keep the old numerical wrap and its exact inter-cut boundaries.
+    const stamp=((loopAge%13.4)+13.4)%13.4;
     if(stamp>=10){ferryInterlude(c,w,h,stamp-10,berthRope);return true;}
     const group=stamp<cuts[0].end?0:stamp<cuts[1].end?1:2;
     const config=cuts[group],age=stamp-(group?cuts[group-1].end:0);

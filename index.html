@@ -350,6 +350,51 @@
   }
 
 
+  /* Readout only: reuse the existing cut-in host and removal timer. */
+  #cutinOverlay .raiko-rush-receipt {
+    --receipt-rim: #ab8c61; --receipt-ink: #ffebc2;
+    position: absolute; top: 24%; width: min(76%, 268px); box-sizing: border-box;
+    padding: 9px 14px 8px; border: 1px solid var(--receipt-rim); border-radius: 7px;
+    background: linear-gradient(180deg, #243843, #101e29 43%, #0a151e 44%, #101e28);
+    box-shadow: 0 8px 20px #000b, inset 0 0 0 2px #30404a, inset 0 1px 0 2px #77818a;
+    color: #f1f0df; font-style: normal; letter-spacing: 0; text-shadow: none;
+    transform: none; opacity: 1; animation: raikoReceiptRead 1.8s ease-out both;
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  #cutinOverlay .raiko-rush-receipt.is-lt { --receipt-rim: #85a8b4; --receipt-ink: #d7f6fa; }
+  #cutinOverlay .raiko-rush-receipt .main {
+    order: -1; display: flex; align-items: baseline; justify-content: space-between; gap: 5px;
+    border-bottom: 1px solid #55636b; padding-bottom: 5px;
+    font-size: clamp(12px, 3.7vw, 16px); font-weight: 780; line-height: 1.2; white-space: nowrap;
+  }
+  #cutinOverlay .raiko-rush-receipt .receipt-streak {
+    color: var(--receipt-ink); font-size: .91em; font-variant-numeric: tabular-nums;
+  }
+  #cutinOverlay .raiko-rush-receipt .sub {
+    display: flex; align-items: baseline; justify-content: center; gap: 6px;
+    color: #d3dce0; font-size: 12px; font-weight: 700; line-height: 1; letter-spacing: 0;
+  }
+  #cutinOverlay .raiko-rush-receipt .receipt-number {
+    color: var(--receipt-ink); font-size: clamp(24px, 9.4vw, 36px); font-weight: 870;
+    letter-spacing: .01em; font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  #cutinOverlay .raiko-rush-receipt.is-quiet { animation-name: raikoReceiptStill; animation-timing-function: steps(1, end); }
+  @media (prefers-reduced-motion: reduce) {
+    #cutinOverlay .raiko-rush-receipt { animation-name: raikoReceiptStill; animation-timing-function: steps(1, end); }
+  }
+  #stageWrap[data-story-tier] #cutinOverlay .raiko-rush-receipt:last-child {
+    position: static; padding: 4px 7px; gap: 2px; text-align: center;
+    animation: raikoReceiptStill 1.8s steps(1, end) both;
+  }
+  #stageWrap[data-story-tier] #cutinOverlay .raiko-rush-receipt:last-child .sub { display: flex !important; }
+  #stageWrap[data-story-tier] #cutinOverlay .raiko-rush-receipt .receipt-number { font-size: 16px; }
+  @keyframes raikoReceiptRead {
+    0% { opacity: 0; transform: translateY(7px); }
+    8%, 90% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+  }
+  @keyframes raikoReceiptStill { 0% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
+
   .cutin-sakibare { background: linear-gradient(90deg, rgba(130, 0, 18, 0.96), rgba(255, 20, 56, 0.98), rgba(255, 185, 0, 0.98), rgba(255, 20, 56, 0.98), rgba(130, 0, 18, 0.96)); color: #fff; }
   .cutin-gold { background: linear-gradient(90deg, #5e3400, #ffd24c, #fff6b8, #ff9900, #5e3400); color: #1c0900; text-shadow: 0 1px 0 rgba(255, 255, 255, 0.8); }
   .cutin-rainbow { background: linear-gradient(90deg, #ff0055, #ff9900, #ffee00, #00ff88, #00e5ff, #9933ff, #ff0055); background-size: 250% 100%; animation: cutinPop 1.65s cubic-bezier(0.16, 1, 0.3, 1) forwards, bgShift 0.6s linear infinite; color: #fff; }
@@ -6861,7 +6906,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 <script data-jun-web-asset src="./assets/jun-web/raiko-strong-d1f40b946ea19041da61.js" integrity="sha256-0fQLlG6hkEHaYWyFyhOosE+qOAybtN+fdCKtrmfXtbQ="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-low-b17418e82ad2d7493a07.js" integrity="sha256-sXQY6CrS10k6B41uI4hvo0nQs9VgNNE2Bqpgl14Idbg="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js" integrity="sha256-miGfC9OCGb2qPNbdxzKveZ6LTWl1aBZAzSNOkVAj6Y4="></script>
-<script data-jun-web-asset src="./assets/jun-web/runtime-93f546c19d807716235a.js" integrity="sha256-k/VGwZ2AdxYjWmBnCSqjrRXHv7c+XNAj1JUky/ybNxw="></script>
+<script data-jun-web-asset src="./assets/jun-web/runtime-9c540bc35260a60bdf13.js" integrity="sha256-nFQLw1JgpgvfE68tzdH+XJVOGCkixs4oqaPGBtksrfE="></script>
 <script src="./assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js" integrity="sha256-7tekuVvp3Phq3HHicJs5LCdrxWzOzS9Ih1Ku8fWnRQ4="></script>
 </body>
 </html>
