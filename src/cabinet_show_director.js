@@ -118,8 +118,11 @@
       : verdict==='add' ? '上乗せ成立' : verdict==='loss' ? (machine==='pachinko'?'今回はハズレ':'決戦終了') : null;
     const events=[];
     function add(at,kind,text,actor,{voice=null,gimmick=null,motion='still'}={}) {
+      // Keep the other cabinets' lines. On this cabinet these two people address each other.
+      const craneLine=machine==='pachinko'&&input.voiceProfile==='raiko103'&&story==='rival'&&
+        voice==='challenge'&&(actor==='akari'||actor==='shino');
       events.push(Object.freeze({ at,kind,text,actor,opponent:path.opponent===actor?path.actor:path.opponent,
-        voice:quiet?null:voice,gimmick:quiet?null:gimmick,motion:quiet?'still':motion }));
+        voice:quiet?null:craneLine?'rivalChallenge':voice,gimmick:quiet?null:gimmick,motion:quiet?'still':motion }));
     }
     const duration=fast?780:quiet?Math.min(strength.frames,980):strength.frames;
     if (quiet) {

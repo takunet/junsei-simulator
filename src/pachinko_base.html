@@ -3001,7 +3001,7 @@
     // is absent, the player is in a hurry, or an optional asset fails.
     try {
       const rushWasActive=stage==='settled' ? game.currentSpin?.isRush===true : game.inRush;
-      const scene=show.plan({machine:'pachinko',stage,sequence:saveData.totalSpins,
+      const scene=show.plan({machine:'pachinko',stage,sequence:saveData.totalSpins,voiceProfile:hasPanoramaStart()?'raiko103':null,
         quiet:pachiShowInQuiet(),fast:rushWasActive || game.turboRemainingBalls>0,cue,outcome});
       if (!scene) return false;
       if (!pachiShowPlayer) pachiShowPlayer=show.createPlayer((event,activeScene)=>{
