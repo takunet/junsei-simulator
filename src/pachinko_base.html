@@ -2251,7 +2251,7 @@
 
     // A separate multiplier leaves the track's original gain, fade and clock alone.
     makeCabinetMusicFocus() {
-      if (!this.seated || window.__JUN_PACHI_MACHINE?.no!==103) return null;
+      if (!this.seated || !isRaikoSisterNumber()) return null;
       const ctx=this.ctx, t=ctx.currentTime, g=ctx.createGain();
       const level=this.cabinetDialogueOwner ? .6309573445 : 1;
       g.gain.value=level;
@@ -2261,7 +2261,7 @@
 
     setCabinetDialogueMix(voice, active) {
       if(active) {
-        if(!this.seated || window.__JUN_PACHI_MACHINE?.no!==103) return;
+        if(!this.seated || !isRaikoSisterNumber()) return;
         this.cabinetDialogueOwner=voice;
       } else {
         if(this.cabinetDialogueOwner!==voice) return;
@@ -2361,7 +2361,7 @@
       this.trackId = null;
       this.cabinetMusicFocus?.node.disconnect();
       this.cabinetMusicFocus=null;
-      if(!this.seated || window.__JUN_PACHI_MACHINE?.no!==103) this.cabinetDialogueOwner=null;
+      if(!this.seated || !isRaikoSisterNumber()) this.cabinetDialogueOwner=null;
       if (this.activeCustomBgm) {
         try { this.activeCustomBgm.stop(); } catch (_) {}
         this.activeCustomBgm = null;
@@ -2795,9 +2795,26 @@
     const name = window.__JUN_PACHI_MACHINE?.name || '';
     return name.endsWith('BLACK') ? 1 : name.endsWith('超韋駄天') ? 2 : 0;
   }
-  function hasPanoramaStart() { return window.__JUN_PACHI_MACHINE?.no===103 && cabinetStyle()===2; }
+  function isRaikoSisterNumber(no=window.__JUN_PACHI_MACHINE?.no) {
+    return no===103 || no===106;
+  }
+  function hasRaikoDisplay() { return isRaikoSisterNumber() && cabinetStyle()===2; }
+  // Same control deck and original handlers; never infer controls from the cue or movie.
+  function hasRaikoControls() { return isRaikoSisterNumber() && cabinetStyle()===2; }
 
-  function pachiCabinetCueAudible() { return !hasPanoramaStart() || !!sfx.seated; }
+  function raikoSwitchBlocker(nextNo) {
+    const oldNo=window.__JUN_PACHI_MACHINE?.no;
+    if(!Number.isInteger(oldNo)||!Number.isInteger(nextNo)||oldNo===nextNo||
+       (oldNo!==106&&nextNo!==106)||cabinetEjected)return null;
+    // The engine already settles its detached table on the old clock. Leave its
+    // owner alone until those balls and rounds finish. A same-table return is free.
+    if(game.inRush||game.inLT)return {no:oldNo,rush:true};
+    if(balls.length||game.horyu.length||game.reelState!=='idle'||game.pushActive||
+       game.blackoutActive||pachiFastResultVisible()||pachiFastRepeat!==null)return {no:oldNo,rush:false};
+    return null;
+  }
+
+  function pachiCabinetCueAudible() { return !hasRaikoDisplay() || !!sfx.seated; }
   function cabinetReelStop(idx, event) {
     const audible = pachiCabinetCueAudible();
     sfx.reelStop(idx, audible);
@@ -3087,14 +3104,14 @@
     // is absent, the player is in a hurry, or an optional asset fails.
     try {
       const rushWasActive=stage==='settled' ? game.currentSpin?.isRush===true : game.inRush;
-      const scene=show.plan({machine:'pachinko',stage,sequence:saveData.totalSpins,voiceProfile:hasPanoramaStart()?'raiko103':null,
+      const scene=show.plan({machine:'pachinko',stage,sequence:saveData.totalSpins,voiceProfile:hasRaikoDisplay()?'raiko103':null,
         quiet:pachiShowInQuiet(),fast:rushWasActive || game.turboRemainingBalls>0,cue,outcome});
       if (!scene) return false;
       if (!pachiShowPlayer) pachiShowPlayer=show.createPlayer((event,activeScene)=>{
         if(!event.voice||pachiShowInQuiet())return;
         if(!queueRaikoStoryBeat(activeScene,event))playPachiLegacyStoryBeat(event);
       });
-      if (hasPanoramaStart()&&stage==='signal'&&!game.inRush&&!pachiShowInQuiet()&&saveData.settings.sound!==false) {
+      if (hasRaikoDisplay()&&stage==='signal'&&!game.inRush&&!pachiShowInQuiet()&&saveData.settings.sound!==false) {
         const bank=window.__JUN_CABINET_VOICE;
         if (bank&&sfx.ctx&&!pachiStoryVoice) pachiStoryVoice=bank.create({core:window.__JUN_CORE,volume:.49});
         for (const id of Object.keys(raikoStoryPlates)) pachiStoryVoice?.prepareStory?.(id);
@@ -3143,7 +3160,7 @@
       if (!old.quiet && !pachiShowInQuiet()) pachiVisualTail={frame:old,age:0};
       pachiCutFrom=null;
     }
-    refreshPachiStoryCaption(pachiSpokenLine!==previousLine&&hasPanoramaStart());
+    refreshPachiStoryCaption(pachiSpokenLine!==previousLine&&hasRaikoDisplay());
   }
 
   // LCD speech caption (shown inside the center LCD — character dialogue, not inner monologue)
@@ -4581,7 +4598,7 @@
   // The physical capture is the one source for sound and presentation. The
   // LCD reaction does not pick a symbol or start a second lottery.
   function onEnterHeso() {
-    const panoramaStart=hasPanoramaStart() &&
+    const panoramaStart=hasRaikoDisplay() &&
       !game.inRush && game.reelState!=='bonus_rounds';
     const wasIdle=game.reelState==='idle' && game.horyu.length===0;
     const stockBefore=game.horyu.length;
@@ -4948,7 +4965,7 @@
     if (entersRush) {
       if (sfx.gensanHammer) sfx.gensanHammer(true);
       if (is3000 || game.inLT) { markEffectSeen('gs_enbu'); if (sfx.gensanEnbu) delayCabinetEffect(() => sfx.gensanEnbu(), 600); }
-      if (hasPanoramaStart()&&game.rushStreak>1) gsSay('jungen','continuation','「さあ、次もいくぞ！」',2.2);
+      if (hasRaikoDisplay()&&game.rushStreak>1) gsSay('jungen','continuation','「さあ、次もいくぞ！」',2.2);
       else gsSay(game.rushStreak <= 1 ? 'onigawara' : 'jungen', game.rushStreak <= 1 ? 'lose' : 'rush', '', 2.2);
     } else {
       gsSay('jungen', 'win', '', 1.8);
@@ -4981,7 +4998,7 @@
     game.zone = 'normal'; game.vwingTargetOpen = 0;
     sfx.setBgm('ending');
     slamShutters(420);
-    if (hasPanoramaStart()) {
+    if (hasRaikoDisplay()) {
       const mode = wasLT ? '極源炎舞LT' : '超源RUSH';
       const receipt = 'cutin-steel raiko-rush-receipt' + (wasLT ? ' is-lt' : '') + (pachiShowInQuiet() ? ' is-quiet' : '');
       triggerCutin(
@@ -5326,7 +5343,7 @@
         }
         if (game.bonusRoundNow >= game.bonusRoundsTotal) {
           if (game.inRush && game.rushStreak===1) {
-            if (hasPanoramaStart()) raikoFirstRushAt=game.time;
+            if (hasRaikoDisplay()) raikoFirstRushAt=game.time;
             if (readableFastSpin()) pachiFastNextAt=Math.max(pachiFastNextAt,game.time+.88);
           }
           recordSlumpPoint(); persistSave(true); game.reelState = 'idle';
@@ -6265,7 +6282,7 @@
 
   function paintPanoramaEntries(t,quiet) {
     const green='#83ffbe', gold='#ffd16d', blue='#90d9ff', amber='#ffad69';
-    const raiko=hasPanoramaStart();
+    const raiko=hasRaikoDisplay();
     const d=game.denchuOpen>.35,a=game.attackerOpen>.35;
     if(raiko){
       paintRaikoRightPort(raikoRightPortSpecs[0],game.denchuOpen,quiet);
@@ -6300,7 +6317,7 @@
   // small rack-and-link mechanism. Neither the rack nor its travel is a collider.
   let raikoFasciaSignal=null,raikoFasciaAllowed=false;
   function raikoFasciaStroke(frame, quiet) {
-    if(quiet||!hasPanoramaStart()||frame?.stage!=='signal'||frame.tier!=='gold'||frame.verdict||
+    if(quiet||!hasRaikoDisplay()||frame?.stage!=='signal'||frame.tier!=='gold'||frame.verdict||
        game.reelState!=='reach'||game.pushActive||game.inRush||game.blackoutActive||game.turboRemainingBalls||
        game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer!==0||pachiFastResultVisible()||pachiFastRepeat!==null||
        raikoStorySignal?.rainbow||raikoStorySignal?.id!==frame.id||raikoShownStrongCue!==frame.id){
@@ -6423,7 +6440,7 @@
     drawPanoramaLCD(t,stage);
     paintRaikoFascia(pachiShowFrame,mild||pachiShowInQuiet());
     paintPanoramaLaneGlass();
-    const raiko=hasPanoramaStart();
+    const raiko=hasRaikoDisplay();
     paintPanoramaNails(mild || pachiShowInQuiet(),raiko);
     if (!game.pushActive && judgePanel.hidden) ctx.drawImage(getCabinetPushMount(),218,683,66,30);
     paintPanoramaEntries(t,mild || pachiShowInQuiet());
@@ -6539,7 +6556,7 @@
   // A projected LCD glyph, not a physical drum. Read exactly the same live
   // value and outgoing/arriving pair as the existing pachinko renderer.
   function paintPanoramaGlyph(i,cx,w,t,quiet,blend) {
-    const moving=pachiLCDMoving(i),raiko=hasPanoramaStart(),compact=blend>.55;
+    const moving=pachiLCDMoving(i),raiko=hasRaikoDisplay(),compact=blend>.55;
     if (panoramaDrawMoving[i]&&!moving) panoramaPrintAt[i]=t;
     panoramaDrawMoving[i]=moving;
     const offset=moving&&!quiet?game.reelOffsets[i]%1:0;
@@ -6631,7 +6648,7 @@
     const right=x+w-15-span*.41/2;
     const center=cx+(right-cx)*blend;
     ctx.save();ctx.translate(center,y);ctx.scale(scale,scale);
-    if(hasPanoramaStart()){
+    if(hasRaikoDisplay()){
       const glass=raikoProjectedRail(span,blend>.55);
       ctx.drawImage(glass.art,-glass.w*.5,-23,glass.w,glass.h);
     }else{
@@ -6692,7 +6709,10 @@
   }
   // The 103 film only reads public display state. No fourth ticket, result
   // timer, new RNG, spin command, ball/wallet operation or save field.
-  let raikoNoticeStyle='battle', raikoFirstRushAt=-Infinity;
+  let raikoNoticeStyle='battle', raiko106NoticeStyle='battle', raikoFirstRushAt=-Infinity;
+  function currentRaikoNoticeStyle() {
+    return window.__JUN_PACHI_MACHINE?.no===106 ? raiko106NoticeStyle : raikoNoticeStyle;
+  }
   const raikoInk={
     preview:'#bce9f7', red:'#ff806d', gold:'#ffe29a', rush:'#80eee4', judge:'#e2bfff'
   };
@@ -7112,7 +7132,7 @@
 
   function raikoRushCrossingEligible(t,quiet,frame,tail,bonus,battle,judge){
     const age=t-raikoFirstRushAt;
-    return hasPanoramaStart()&&sfx.seated&&!cabinetEjected&&!document.hidden&&pachiSequence==='rush'&&
+    return hasRaikoDisplay()&&sfx.seated&&!cabinetEjected&&!document.hidden&&pachiSequence==='rush'&&
       game.inRush&&game.rushSpinsLeft>1&&!bonus&&!battle&&!judge&&!frame&&!tail&&
       !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.countdownTimer===0&&
       game.shutterClose<=.01&&game.shutterTarget<=.01&&
@@ -7120,7 +7140,7 @@
   }
 
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge,rushCrossing=false) {
-    if(!hasPanoramaStart())return;
+    if(!hasRaikoDisplay())return;
     const {x,y,w,h}=movie, cx=x+w/2;
     const phase=game.reelState, elapsed=game.reelTimer;
     const rush=game.inRush&&!bonus;
@@ -7142,7 +7162,7 @@
         c.fillStyle='#fcf8e9';c.font='900 '+(trial?22:20)+'px sans-serif';
         c.fillText(trial?'突入チャレンジ':'ボーナス',cx,top+18,lane-16);
         if(trial){
-          const battleMode=raikoNoticeStyle==='battle';
+          const battleMode=currentRaikoNoticeStyle()==='battle';
           c.font='800 14px sans-serif';c.fillStyle=tone;
           c.fillText(battleMode?'波止場対決':'一打告知',cx,top+38,lane-14);
           paintRaikoEntryChallenge(c,movie,battleMode,quiet,game.bonusRoundTimer);
@@ -7205,7 +7225,7 @@
     }finally{c.restore();}
   }
   function drawRaikoReelPulse(t,quiet,span,one) {
-    if(!hasPanoramaStart())return;
+    if(!hasRaikoDisplay())return;
     const repeat=game.reelState==='gijiren';
     const age=t-panoramaStartAt;
     const eligible=age>=0&&age<.33&&game.reelState==='spinning'&&!game.inRush;
@@ -7288,7 +7308,8 @@ function makeRaikoDisplayRouter(definition) {
 
   const raikoDisplayPools={"white":[{"family":"RK001","plate":"RK001-B"},{"family":"RK011","plate":"RK011-B"},{"family":"RK031","plate":"RK031-B"},{"family":"RK051","plate":"RK051-B"},{"family":"RK021","plate":"RK021-C"},{"family":"RK042","plate":"RK042-C"},{"family":"RK061","plate":"RK061-C"},{"family":"RK002","plate":"RK002-C"},{"family":"RK032","plate":"RK032-C"},{"family":"RK092","plate":"RK092-C"},{"family":"RK012","plate":"RK012-C"},{"family":"RK062","plate":"RK062-C"},{"family":"RK091","plate":"RK091-C"},{"family":"RK022","plate":"RK022-C"},{"family":"RK052","plate":"RK052-C"},{"family":"RK072","plate":"RK072-C"},{"family":"RK041","plate":"RK041-C"},{"family":"RK071","plate":"RK071-C"},{"family":"RK081","plate":"RK081-C"},{"family":"RK082","plate":"RK082-C"}],"blue":[{"family":"RK013","plate":"RK013-C"},{"family":"RK024","plate":"RK024-C"},{"family":"RK033","plate":"RK033-C"},{"family":"RK073","plate":"RK073-C"},{"family":"RK014","plate":"RK014-C"},{"family":"RK043","plate":"RK043-C"},{"family":"RK094","plate":"RK094-C"},{"family":"RK003","plate":"RK003-C"},{"family":"RK044","plate":"RK044-C"},{"family":"RK083","plate":"RK083-C"},{"family":"RK004","plate":"RK004-C"},{"family":"RK034","plate":"RK034-C"},{"family":"RK093","plate":"RK093-C"},{"family":"RK023","plate":"RK023-C"},{"family":"RK053","plate":"RK053-C"},{"family":"RK054","plate":"RK054-C"},{"family":"RK063","plate":"RK063-C"},{"family":"RK064","plate":"RK064-C"},{"family":"RK074","plate":"RK074-C"},{"family":"RK084","plate":"RK084-C"}],"green":[{"family":"RK055","plate":"RK055-C"},{"family":"RK045","plate":"RK045-C"},{"family":"RK035","plate":"RK035-C"},{"family":"RK075","plate":"RK075-C"},{"family":"RK025","plate":"RK025-C"},{"family":"RK065","plate":"RK065-C"},{"family":"RK095","plate":"RK095-C"},{"family":"RK006","plate":"RK006-C"},{"family":"RK036","plate":"RK036-C"},{"family":"RK046","plate":"RK046-C"},{"family":"RK016","plate":"RK016-C"},{"family":"RK076","plate":"RK076-C"},{"family":"RK085","plate":"RK085-C"},{"family":"RK005","plate":"RK005-C"},{"family":"RK056","plate":"RK056-C"},{"family":"RK096","plate":"RK096-C"},{"family":"RK015","plate":"RK015-C"},{"family":"RK026","plate":"RK026-C"},{"family":"RK066","plate":"RK066-C"},{"family":"RK086","plate":"RK086-C"}],"red":[{"family":"RK087","plate":"RK087-B","gold":"RK087-C"},{"family":"RK067","plate":"RK067-B","gold":"RK067-C"},{"family":"RK007","plate":"RK007-B","gold":"RK007-C"},{"family":"RK077","plate":"RK077-B","gold":"RK077-C"},{"family":"RK027","plate":"RK027-B","gold":"RK027-C"},{"family":"RK058","plate":"RK058-B","gold":"RK058-C"},{"family":"RK098","plate":"RK098-B","gold":"RK098-C"},{"family":"RK018","plate":"RK018-B","gold":"RK018-C"},{"family":"RK047","plate":"RK047-B","gold":"RK047-C"},{"family":"RK097","plate":"RK097-B","gold":"RK097-C"},{"family":"RK008","plate":"RK008-B","gold":"RK008-C"},{"family":"RK037","plate":"RK037-B","gold":"RK037-C"},{"family":"RK048","plate":"RK048-B","gold":"RK048-C"},{"family":"RK028","plate":"RK028-B","gold":"RK028-C"},{"family":"RK057","plate":"RK057-B","gold":"RK057-C"},{"family":"RK088","plate":"RK088-B","gold":"RK088-C"},{"family":"RK017","plate":"RK017-B","gold":"RK017-C"},{"family":"RK038","plate":"RK038-B","gold":"RK038-C"},{"family":"RK068","plate":"RK068-B","gold":"RK068-C"},{"family":"RK078","plate":"RK078-B","gold":"RK078-C"}],"gold":[{"family":"RK009","plate":"RK009-C"},{"family":"RK099","plate":"RK099-C"},{"family":"RK019","plate":"RK019-C"},{"family":"RK080","plate":"RK080-C"},{"family":"RK010","plate":"RK010-C"},{"family":"RK039","plate":"RK039-C"},{"family":"RK089","plate":"RK089-C"},{"family":"RK030","plate":"RK030-C"},{"family":"RK049","plate":"RK049-C"},{"family":"RK060","plate":"RK060-C"},{"family":"RK020","plate":"RK020-C"},{"family":"RK059","plate":"RK059-C"},{"family":"RK100","plate":"RK100-C"},{"family":"RK029","plate":"RK029-C"},{"family":"RK050","plate":"RK050-C"},{"family":"RK070","plate":"RK070-C"},{"family":"RK040","plate":"RK040-C"},{"family":"RK069","plate":"RK069-C"},{"family":"RK079","plate":"RK079-C"},{"family":"RK090","plate":"RK090-C"}]};
   const raikoNextCards={"RK011-B":{"title":"蜜柑の月","line":"もう少し、右","ms":200,"ink":"#f3e5cf","need":"WebP:作画受領待ち"},"RK024-C":{"title":"紙鳶の見晴台","line":"おかえり、空へ","ms":240,"ink":"#accfe5","need":"WebP:作画受領待ち"},"RK045-C":{"title":"小太鼓の返事","line":"届いてたね","ms":280,"ink":"#cbe0b0","need":"WebP:作画受領待ち"},"RK067-B":{"title":"夕焼けの差し替え","line":"空を借りる","need":"WebP・一致する専用音声・同話RK067-Cの準備"},"RK067-C":{"title":"夕焼けの差し替え","line":"今夜だけの色","need":"同一話の金専用。今回の作画割当外、未実装"},"RK099-C":{"title":"暗転の一周","line":"海まで届いた","need":"直金のみ。WebP・一致する専用音声"},"RK031-B":{"title":"鉋くずの鳥","line":"くちばしだ","ms":200,"ink":"#f3e5cf"},"RK051-B":{"title":"窓辺の駅名","line":"ここで降りるよ","ms":200,"ink":"#f3e5cf"},"RK033-C":{"title":"鳴かない戸車","line":"持ち場に戻れ","ms":240,"ink":"#accfe5"},"RK073-C":{"title":"帆布の地図","line":"帰ってきた","ms":240,"ink":"#accfe5"},"RK035-C":{"title":"藍が指す北","line":"この面でいい","ms":280,"ink":"#cbe0b0"},"RK075-C":{"title":"水槽の銀線","line":"この幅で編もう","ms":280,"ink":"#cbe0b0"},"RK021-C":{"title":"石段の朝寝坊","line":"一軒だけ休憩","ms":200,"ink":"#f3e5cf","readingMs":620},"RK042-C":{"title":"風鈴の手紙","line":"よく似てる","ms":200,"ink":"#f3e5cf","readingMs":620},"RK061-C":{"title":"映写窓の猫耳","line":"また次の幕で","ms":200,"ink":"#f3e5cf","readingMs":620},"RK014-C":{"title":"量りの旅人","line":"ぴたり","ms":240,"ink":"#accfe5","readingMs":620},"RK043-C":{"title":"団扇の裏絵","line":"泳ぎきった","ms":240,"ink":"#accfe5","readingMs":620},"RK094-C":{"title":"水面の投函口","line":"読めました","ms":240,"ink":"#accfe5","readingMs":620},"RK025-C":{"title":"影をつなぐ路地","line":"ここなら消えない","ms":280,"ink":"#cbe0b0","readingMs":620},"RK065-C":{"title":"レンズの小舟","line":"海も一緒に","ms":280,"ink":"#cbe0b0","readingMs":620},"RK095-C":{"title":"灯芯の長さ","line":"これで見える","ms":280,"ink":"#cbe0b0","readingMs":620},"RK002-C":{"title":"海図の折り目","line":"重ねておこう","ink":"#f3e5cf","ms":200,"readingMs":620},"RK032-C":{"title":"片方の取っ手","line":"ちょうどいい","ink":"#f3e5cf","ms":200,"readingMs":620},"RK092-C":{"title":"夕凪の郵便","line":"こんなに違う","ink":"#f3e5cf","ms":200,"readingMs":620},"RK003-C":{"title":"パン屋の汽笛","line":"六つ、届いた","ink":"#accfe5","ms":240,"readingMs":620},"RK044-C":{"title":"水ヨーヨーの輪","line":"灯りも釣れた","ink":"#accfe5","ms":240,"readingMs":620},"RK083-C":{"title":"こまの足音","line":"一息ぶんだ","ink":"#accfe5","ms":240,"readingMs":620},"RK006-C":{"title":"旗を結ぶ風","line":"向こうにも見えた","ink":"#cbe0b0","ms":280,"readingMs":620},"RK036-C":{"title":"焼印の隣","line":"うちの目印","ink":"#cbe0b0","ms":280,"readingMs":620},"RK046-C":{"title":"折り鶴の行灯","line":"そこが寝床","ink":"#cbe0b0","ms":280,"readingMs":620},"RK012-C":{"title":"釣り銭の皿","line":"今日は鳴った","ink":"#f3e5cf","ms":200,"readingMs":620},"RK062-C":{"title":"余った一文字","line":"見つけた","ink":"#f3e5cf","ms":200,"readingMs":620},"RK091-C":{"title":"灯台守の靴","line":"今日は沖向き","ink":"#f3e5cf","ms":200,"readingMs":620},"RK004-C":{"title":"桟橋の片手袋","line":"おかえり、右手","ink":"#accfe5","ms":240,"readingMs":620},"RK034-C":{"title":"ガラスの気泡","line":"今日は満席","ink":"#accfe5","ms":240,"readingMs":620},"RK093-C":{"title":"月欠けの窓","line":"もう満腹だね","ink":"#accfe5","ms":240,"readingMs":620},"RK016-C":{"title":"傘屋のひとしずく","line":"いい音だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK076-C":{"title":"無風の帆走会","line":"風なしで出航","ink":"#cbe0b0","ms":280,"readingMs":620},"RK085-C":{"title":"半歩の間合い","line":"それが半歩だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK022-C":{"title":"提灯のまばたき","line":"また灯った","ink":"#f3e5cf","ms":200,"readingMs":620},"RK052-C":{"title":"八分遅れの写真","line":"席は空いてた","ink":"#f3e5cf","ms":200,"readingMs":620},"RK072-C":{"title":"笛の貝殻","line":"同じ音だ","ink":"#f3e5cf","ms":200,"readingMs":620},"RK023-C":{"title":"坂の忘れ水","line":"ここにあった","ink":"#accfe5","ms":240,"readingMs":620},"RK053-C":{"title":"切符の小さな海","line":"これが表紙","ink":"#accfe5","ms":240,"readingMs":620},"RK054-C":{"title":"自転車の空席","line":"定位置だね","ink":"#accfe5","ms":240,"readingMs":620},"RK005-C":{"title":"潮待ちの白線","line":"読み取れた","ink":"#cbe0b0","ms":280,"readingMs":620},"RK056-C":{"title":"濡れた行先板","line":"行ってらっしゃい","ink":"#cbe0b0","ms":280,"readingMs":620},"RK096-C":{"title":"海霧の影絵","line":"向こうも元気だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK041-C":{"title":"屋台の裏側","line":"見えた？","ink":"#f3e5cf","ms":200,"readingMs":620},"RK071-C":{"title":"浮標の昼寝","line":"おはよう、海","ink":"#f3e5cf","ms":200,"readingMs":620},"RK081-C":{"title":"握りの白墨","line":"これで同じ土俵","ink":"#f3e5cf","ms":200,"readingMs":620},"RK082-C":{"title":"二色の鉢巻","line":"遠くても見える","ink":"#f3e5cf","ms":200,"readingMs":620},"RK063-C":{"title":"幕間の雨音","line":"やっと降った","ink":"#accfe5","ms":240,"readingMs":620},"RK064-C":{"title":"看板の裏にもう一本","line":"二本立てだ","ink":"#accfe5","ms":240,"readingMs":620},"RK074-C":{"title":"竿先の便り","line":"入港よし","ink":"#accfe5","ms":240,"readingMs":620},"RK084-C":{"title":"綱の取り分","line":"ようやく始まる","ink":"#accfe5","ms":240,"readingMs":620},"RK015-C":{"title":"穴あきのお品書き","line":"いつもの席だ","ink":"#cbe0b0","ms":280,"readingMs":620},"RK026-C":{"title":"鈴の通り道","line":"起こさず帰ろう","ink":"#cbe0b0","ms":280,"readingMs":620},"RK066-C":{"title":"一拍の無音","line":"ここで音になる","ink":"#cbe0b0","ms":280,"readingMs":620},"RK086-C":{"title":"盲打ちの的","line":"次はその真ん中","ink":"#cbe0b0","ms":280,"readingMs":620}};
-  const raikoDisplayRouter=makeRaikoDisplayRouter(raikoDisplayPools);
+  const raiko103DisplayRouter=makeRaikoDisplayRouter(raikoDisplayPools);
+  let raiko106DisplayRouter=null,raikoDisplayRouter=raiko103DisplayRouter;
   let raikoDisplayTurn=null,raikoShownStrongCue=null;
   const raikoNewPictureReady=(images,id)=>!!images.get(id)?.complete&&images.get(id).naturalWidth>0;
   function raikoNewStrongPick(signal,ready,fits){
@@ -7382,7 +7403,7 @@ function makeRaikoDisplayRouter(definition) {
     const signal=raikoStorySignal;
     if(!scene||signal?.id!==scene.id||scene.stage!=='signal'||scene.verdict||
         !signal.reach||signal.rainbow||!signal.grade||raikoShownStrongCue!==signal.id||
-        !hasPanoramaStart()||!sfx.seated||cabinetEjected||document.hidden||
+        !hasRaikoDisplay()||!sfx.seated||cabinetEjected||document.hidden||
         saveData.settings.sound===false||game.reelState!=='reach'||game.inRush||game.pushActive||
         game.blackoutActive||game.turboRemainingBalls||pachiFastResultVisible()||pachiShowInQuiet()||
         game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer>0||
@@ -7394,7 +7415,7 @@ function makeRaikoDisplayRouter(definition) {
 
   function raikoStrongFrameReady(frame,{stopped,battle,blend}) {
     const signal=raikoStorySignal;
-    return hasPanoramaStart()&&sfx.seated&&!cabinetEjected&&!document.hidden&&!stopped&&!pachiShowInQuiet()&&
+    return hasRaikoDisplay()&&sfx.seated&&!cabinetEjected&&!document.hidden&&!stopped&&!pachiShowInQuiet()&&
         game.reelState==='reach'&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&!game.turboRemainingBalls&&
         game.shutterClose<=.01&&game.shutterTarget<=.01&&game.countdownTimer===0&&blend>=.95&&
         frame?.stage==='signal'&&!frame.verdict&&signal?.reach&&signal.id===frame.id&&!signal.rainbow&&
@@ -7476,10 +7497,14 @@ function makeRaikoDisplayRouter(definition) {
   const raikoLowPaintedDots=new WeakMap();
   let raikoLowRound=null,raikoLowCaption=null;
   function raikoLowNotePaintedDot(ticket,color,warning) {
-    if(!ticket||!hasPanoramaStart()||!sfx.seated||document.hidden||game.inRush||game.blackoutActive||game.pushActive||game.shutterClose>.01||cabinetEjected||warning)return;
+    if(!ticket||!hasRaikoDisplay()||!sfx.seated||document.hidden||game.inRush||game.blackoutActive||game.pushActive||game.shutterClose>.01||cabinetEjected||warning)return;
     if(Object.hasOwn(raikoLowCels,color))raikoLowPaintedDots.set(ticket,color);
   }
   function raikoLowBegin(ticket) {
+    // Per-cabinet display order is not a save field and never changes a ticket.
+    // The previous round was ended by cancelPachiStory before changing owners.
+    raikoDisplayRouter=window.__JUN_PACHI_MACHINE?.no===106&&hasRaikoDisplay()
+      ? (raiko106DisplayRouter??=makeRaikoDisplayRouter(raikoDisplayPools)) : raiko103DisplayRouter;
     raikoDisplayTurn=raikoDisplayRouter.begin(); raikoShownStrongCue=null;
     // In particular, do not read ticket.color, .win or any other hidden field here.
     const color=raikoLowPaintedDots.get(ticket);
@@ -7488,7 +7513,7 @@ function makeRaikoDisplayRouter(definition) {
   }
   function raikoLowRead(frame,stopped) {
     const round=raikoLowRound;
-    if(!round||!hasPanoramaStart()||!sfx.seated||document.hidden||cabinetEjected||pachiShowInQuiet()||
+    if(!round||!hasRaikoDisplay()||!sfx.seated||document.hidden||cabinetEjected||pachiShowInQuiet()||
       stopped||frame||pachiVisualTail||pachiJudgeGuideOwnsVoice||pachiSpokenLine||game.gsLineTimer>0||
       game.reelState!=='spinning'||game.gijirenCount>0||game.inRush||game.blackoutActive||game.pushActive||
       game.turboRemainingBalls||game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer>0){
@@ -7662,7 +7687,7 @@ function makeRaikoDisplayRouter(definition) {
     // a continuum of raster-cache dimensions. Only the digits slide/scale.
     const movie={x:x+9,y:y+54,w:w-18,h:h-214+(tuck?66:0)};
     const subtitleHome=movie.y+movie.h+6, reelY=bottom-114;
-    const clearCaption=hasPanoramaStart()&&!bonus&&(tuck||blend>0);
+    const clearCaption=hasRaikoDisplay()&&!bonus&&(tuck||blend>0);
     const captionY=(b,pinIntro=false)=>clearCaption?raikoCaptionInClearLane(subtitleHome,movie,reelY,b,pinIntro):subtitleHome;
     const storyView={stopped,battle,blend};
     let storyPlate=readRaikoStoryPlate(frame,t,storyView), voiceCaptionDrawn=false;
@@ -7732,16 +7757,16 @@ function makeRaikoDisplayRouter(definition) {
       ctx.translate(movie.x,movie.y);
       if (tail) ctx.globalAlpha=1-shotEase(12,230,tail.age);
       // Only the already-visible freight battle, never a normal spin/PUSH/result.
-      const brake=hasPanoramaStart()&&!quiet&&!stopped&&!game.inRush&&battle&&game.reelState==='reach'&&
+      const brake=hasRaikoDisplay()&&!quiet&&!stopped&&!game.inRush&&battle&&game.reelState==='reach'&&
         game.currentSpin?.reachType==='battle'&&source.story==='freight'&&!source.verdict&&
         (source.tier==='red'||source.tier==='gold');
       if(brake)freightBrakePainted=window.__JUN_SHOW_CAST?.drawFreightBrake?.(ctx,{x:0,y:0,w:movie.w,h:movie.h,
         elapsed:source.elapsed+(tail?tail.age:0),tier:source.tier})===true;
-      const crane=hasPanoramaStart()&&!quiet&&!tail&&!stopped&&battle&&!game.inRush&&
+      const crane=hasRaikoDisplay()&&!quiet&&!tail&&!stopped&&battle&&!game.inRush&&
         !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
         game.countdownTimer===0&&game.reelState==='reach'&&frame?.stage==='signal'&&frame.story==='rival'&&!frame.verdict&&
         !raikoStorySignal?.rainbow&&(frame.tier==='red'||frame.tier==='gold');
-      const bridge=hasPanoramaStart()&&!quiet&&!tail&&!stopped&&!game.inRush&&
+      const bridge=hasRaikoDisplay()&&!quiet&&!tail&&!stopped&&!game.inRush&&
         !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
         game.countdownTimer===0&&game.reelState==='reach'&&frame?.stage==='signal'&&frame.story==='bridge'&&!frame.verdict&&
         !raikoStorySignal?.rainbow&&(frame.tier==='red'||frame.tier==='gold');
@@ -7752,9 +7777,9 @@ function makeRaikoDisplayRouter(definition) {
         tier:battle?'red':'normal',beat:'intro',elapsed:quiet?0:t*380,beatElapsed:quiet?0:t*380%600,
         progress:quiet?0:.54,story:battle?'rival':'freight',motion:quiet?'still':'drift',quiet};
       ctx.translate(movie.x,movie.y);
-      const idleScene=game.reelState==='idle' || (hasPanoramaStart() && game.reelState==='spinning');
+      const idleScene=game.reelState==='idle' || (hasRaikoDisplay() && game.reelState==='spinning');
       const ordinary=!quiet&&!tuck&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&idleScene;
-      const berthRope=hasPanoramaStart()&&!game.turboRemainingBalls;
+      const berthRope=hasRaikoDisplay()&&!game.turboRemainingBalls;
       let lifeRoom=0;
       if(ordinary&&berthRope&&sfx.seated&&!cabinetEjected&&!document.hidden&&!stopped&&!blend&&
          !lowFilm&&!raikoLowRound&&!pachiSpokenLine&&game.gsLineTimer<=0&&game.gijirenCount===0&&
@@ -7812,7 +7837,7 @@ function makeRaikoDisplayRouter(definition) {
     const words=storyPlate?.line || (frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:''));
     const visibleDigitBlend=freightBrakePainted&&!stopped?1:blend;
     const pinIntro=tuck&&!quiet&&!stopped&&!freightBrakePainted&&!storyPlate&&frame?.beat==='intro';
-    const returnY=raikoStableReturnCaption(words,movie,reelY,visibleDigitBlend,hasPanoramaStart()&&!bonus&&!tuck&&sfx.seated&&!cabinetEjected);
+    const returnY=raikoStableReturnCaption(words,movie,reelY,visibleDigitBlend,hasRaikoDisplay()&&!bonus&&!tuck&&sfx.seated&&!cabinetEjected);
     if(!voiceCaptionDrawn)paintPanoramaStoryWords(words,{x,w,cx,subtitleY:returnY??captionY(visibleDigitBlend,pinIntro),wharf,storyPlate,freightTier:freightBrakePainted&&frame?.tier,ordinary:!game.inRush&&!bonus});
 
     if (bonus && !stop) {
@@ -7835,7 +7860,7 @@ function makeRaikoDisplayRouter(definition) {
     ctx.fillStyle='#e6f2ff';ctx.font='900 17px sans-serif';
     ctx.fillText(game.horyu.length+'/'+STOCK_LIMIT,x+35,bottom-16);
     const orbCols={white:'#e2e8f0',blue:'#00b4ff',green:'#39ff14',red:'#ff1e42',gold:'#ffd24c',rainbow:quiet?'#ffe59c':`hsl(${(t*360)%360},100%,65%)`};
-    if(hasPanoramaStart()){
+    if(hasRaikoDisplay()){
       const transfer=!quiet&&!stopped&&!tuck&&!game.inRush&&!bonus&&!game.turboRemainingBalls&&
         game.countdownTimer===0&&!game.blackoutActive&&!game.pushActive&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
         (game.reelState==='idle'||game.reelState==='spinning');
@@ -7909,7 +7934,7 @@ function makeRaikoDisplayRouter(definition) {
   });
   function renderBoard() {
     const wrap = document.getElementById('stageWrap');
-    const style=cabinetStyle(), startDeck=style===2&&hasPanoramaStart();
+    const style=cabinetStyle(), startDeck=hasRaikoControls();
     if (wrap.hasAttribute('data-modern-cabinet') !== (style === 2)) wrap.toggleAttribute('data-modern-cabinet', style === 2);
     if (wrap.hasAttribute('data-start-deck')!==startDeck) {
       wrap.toggleAttribute('data-start-deck',startDeck);
@@ -9118,7 +9143,7 @@ function makeRaikoDisplayRouter(definition) {
     } else if (game.inRush) {
       els.lampState.className = 'lamp-state rush';
       // The inherited ordinary holds still precede the first ST spin.
-      const beforeFirstST = hasPanoramaStart() && game.rushStreak === 1 && game.rushSpinsLeft === game.rushMaxSpins &&
+      const beforeFirstST = hasRaikoDisplay() && game.rushStreak === 1 && game.rushSpinsLeft === game.rushMaxSpins &&
         game.reelState !== 'bonus_rounds' && !game.pushActive && !game.blackoutActive && game.currentSpin?.isRush !== true;
       const carried = beforeFirstST ? game.horyu.reduce((n, ticket) => n + Number(ticket.isRush === false), 0) : 0;
       const finishingCarry = beforeFirstST && game.currentSpin?.isRush === false &&
@@ -9210,7 +9235,7 @@ function makeRaikoDisplayRouter(definition) {
   let turboGapTouch = false;
   els.turbo1kBtn.addEventListener('pointerdown', e => {
     turboGapTouch = false;
-    if (e.pointerType !== 'touch' || !hasPanoramaStart() || !matchMedia('(max-width: 480px)').matches) return;
+    if (e.pointerType !== 'touch' || !hasRaikoControls() || !matchMedia('(max-width: 480px)').matches) return;
     const button = e.currentTarget;
     const box = button.getBoundingClientRect();
     const left = box.left + (box.width - parseFloat(getComputedStyle(button).width)) / 2;
@@ -9270,7 +9295,7 @@ function makeRaikoDisplayRouter(definition) {
     if(els.raikoGrip.hasPointerCapture(id))els.raikoGrip.releasePointerCapture(id);
   }
   els.raikoGrip.addEventListener('pointerdown',e=>{
-    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected||gripDrag||e.button!==0)return;
+    if(!hasRaikoControls()||!sfx.seated||cabinetEjected||gripDrag||e.button!==0)return;
     const {left,top,width,height}=els.raikoGrip.getBoundingClientRect();
     const g={id:e.pointerId,x:left+width/2,y:top+height/2,angle:null,sweep:0,started:false,value:game.power};
     g.angle=gripAngle(e,g);
@@ -9280,7 +9305,7 @@ function makeRaikoDisplayRouter(definition) {
   });
   els.raikoGrip.addEventListener('pointermove',e=>{
     if(!gripDrag||e.pointerId!==gripDrag.id)return;
-    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected){releaseRaikoGrip();return;}
+    if(!hasRaikoControls()||!sfx.seated||cabinetEjected){releaseRaikoGrip();return;}
     const g=gripDrag,a=gripAngle(e,g),prior=g.angle;g.angle=a;
     if(a===null||prior===null){g.sweep=0;return;}
     const d=a-prior;g.sweep+=Math.atan2(Math.sin(d),Math.cos(d));
@@ -9298,7 +9323,7 @@ function makeRaikoDisplayRouter(definition) {
   window.addEventListener('resize',()=>releaseRaikoGrip());
   document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseRaikoGrip();});
   els.raikoGrip.addEventListener('keydown',e=>{
-    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected)return;
+    if(!hasRaikoControls()||!sfx.seated||cabinetEjected)return;
     const key=e.key;
     const delta=key==='ArrowLeft'||key==='ArrowDown'?-1:key==='ArrowRight'||key==='ArrowUp'?1:key==='PageDown'?-10:key==='PageUp'?10:undefined;
     if(delta===undefined&&e.key!=='Home'&&e.key!=='End')return;
@@ -9656,11 +9681,11 @@ function makeRaikoDisplayRouter(definition) {
               <button class="seg-btn ${saveData.settings.autoRightRush ? 'active' : ''}" id="cfgRightBtn">${saveData.settings.autoRightRush ? 'ON' : 'OFF'}</button>
             </div>
           </div>
-          ${hasPanoramaStart() ? `<div class="setting-row">
-            <div><div class="setting-label">雷光103の突入告知</div><div class="setting-sub">見え方だけ切替。このページを開いている間だけ有効です。</div></div>
+          ${hasRaikoControls() ? `<div class="setting-row">
+            <div><div class="setting-label">雷光${window.__JUN_PACHI_MACHINE?.no===106 ? 106 : 103}の突入告知</div><div class="setting-sub">見え方だけ切替。このページを開いている間だけ有効です。</div></div>
             <div class="seg-group" id="raikoNoticeOptions" aria-label="突入告知の見え方">
-              <button type="button" class="seg-btn ${raikoNoticeStyle==='battle'?'active':''}" aria-pressed="${raikoNoticeStyle==='battle'}" data-raiko-notice="battle">対決</button>
-              <button type="button" class="seg-btn ${raikoNoticeStyle==='single'?'active':''}" aria-pressed="${raikoNoticeStyle==='single'}" data-raiko-notice="single">一打</button>
+              <button type="button" class="seg-btn ${currentRaikoNoticeStyle()==='battle'?'active':''}" aria-pressed="${currentRaikoNoticeStyle()==='battle'}" data-raiko-notice="battle">対決</button>
+              <button type="button" class="seg-btn ${currentRaikoNoticeStyle()==='single'?'active':''}" aria-pressed="${currentRaikoNoticeStyle()==='single'}" data-raiko-notice="single">一打</button>
             </div>
           </div>` : ''}
           <div class="setting-row">
@@ -9690,9 +9715,11 @@ function makeRaikoDisplayRouter(definition) {
         for (const button of opts) {
           button.addEventListener('keydown',e=>{if(e.code==='Space'||e.key==='Enter')e.stopPropagation();});
           button.addEventListener('click',()=>{
-            raikoNoticeStyle=button.dataset.raikoNotice==='single'?'single':'battle';
+            const noticeStyle=button.dataset.raikoNotice==='single'?'single':'battle';
+            if(window.__JUN_PACHI_MACHINE?.no===106)raiko106NoticeStyle=noticeStyle;
+            else raikoNoticeStyle=noticeStyle;
             for (const opt of opts) {
-              const selected=opt.dataset.raikoNotice===raikoNoticeStyle;
+              const selected=opt.dataset.raikoNotice===noticeStyle;
               opt.classList.toggle('active',selected);opt.setAttribute('aria-pressed',String(selected));
             }
           });
