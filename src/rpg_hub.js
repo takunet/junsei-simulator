@@ -1392,6 +1392,13 @@
   function enterPachinkoCabinet(machine) {
     const rpg = ensureRpgState(core.getSave());
     if (rpg.timeSlot > 3) { showToast('🌙 尾道パーラーは22:45で閉店中！'); return; }
+    const busy=core.raikoSwitchBlocker?.(machine?.no);
+    if(busy) {
+      showToast(busy.rush
+        ? `${busy.no}番台はRUSH・LT中です。同じ台に戻って続きを遊べます。`
+        : `${busy.no}番台の玉・保留・変動を処理中です。終了後に別の台へ移れます。`);
+      return;
+    }
     core.getSave().clockMin = [600, 780, 1020, 1260][rpg.timeSlot] ?? 600;
     window.__JUN_PACHI_MACHINE = machine || null;
     core.buildPegs();
@@ -1416,7 +1423,7 @@
 
   function detachPachinkoSeatAudio() {
     core.sfx.seated = false;
-    if (window.__JUN_PACHI_MACHINE?.no !== 103) return;
+    if (!core.isRaikoSisterNumber?.()) return;
     core.sfx.stopPachinkoFoley?.();
     core.sfx.stopCabinetSamples();
   }

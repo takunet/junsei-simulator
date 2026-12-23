@@ -208,7 +208,7 @@
       for (const timer of pachiCascadeTimers) clearTimeout(timer);
       pachiCascadeTimers.clear();
     };
-    const seatedRaiko = () => sfx.seated && window.__JUN_PACHI_MACHINE?.no === 103;
+    const seatedRaiko = () => sfx.seated && core.isRaikoSisterNumber?.();
     sfx.arcadeCue = event => cabinetCue(event);
     sfx.nailClink = impact => cabinetCue('pin',
       Number.isFinite(impact) && seatedRaiko() ? (impact >= 210 ? 'raiko-pin-hard' : 'raiko-pin-soft') : 'pin');

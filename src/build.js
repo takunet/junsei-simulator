@@ -446,7 +446,7 @@ html = html.replace(
 // 6. Core bridge + bundle all 6 modules into ONE self-contained offline HTML!
 const bridgeSnippet = `
   window.__JUN_CORE = {
-    buildPegs,
+    buildPegs, isRaikoSisterNumber, raikoSwitchBlocker,
     mode: PLAY_MODE,
     canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
     getSave: () => saveData,

@@ -223,7 +223,7 @@
       if (current) clear(current, true);
     }
     function watch() {
-      if (current && (!canPlay(current.ctx) || (window.__JUN_PACHI_MACHINE?.no===103 &&
+      if (current && (!canPlay(current.ctx) || (core?.isRaikoSisterNumber?.() &&
           current.ctx.currentTime>=current.began+current.duration+.056))) stop();
     }
     function monitor() {
