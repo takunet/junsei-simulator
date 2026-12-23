@@ -46,6 +46,37 @@
     freightGold2D.decoding='async';
     freightGold2D.src='data:image/webp;base64,{{RAIKO103_FREIGHT_GOLD_2D_WEBP}}';
   }
+  const rivalCraneWebp='{{RAIKO103_RIVAL_CRANE_2D_WEBP}}';
+  const rivalCrane2D=typeof Image==='function'&&rivalCraneWebp?new Image():null;
+  if(rivalCrane2D){
+    rivalCrane2D.decoding='async';
+    rivalCrane2D.src='data:image/webp;base64,'+rivalCraneWebp;
+  }
+  let rivalCraneScene='', rivalCraneReady=false;
+  function drawRivalCrane(c,w,h,id,elapsed,tier){
+    // Read the visible director clock; never start a different film halfway
+    // through a scene if the optional asset was not ready at its entrance.
+    if(!id||!Number.isFinite(elapsed)||(tier!=='red'&&tier!=='gold'))return false;
+    if(rivalCraneScene!==id){
+      rivalCraneScene=id;
+      rivalCraneReady=!!(elapsed<130&&rivalCrane2D?.complete&&rivalCrane2D.naturalWidth===780&&rivalCrane2D.naturalHeight===594);
+    }
+    if(!rivalCraneReady)return false;
+    const index=Math.floor(clamp(elapsed/130,0,5));
+    c.save();
+    try{
+      c.imageSmoothingEnabled=true;
+      c.imageSmoothingQuality='high';
+      c.drawImage(rivalCrane2D,index%3*260,Math.floor(index/3)*297,260,297,0,0,w,h);
+      // Preserve the existing two red bars or three gold diamonds over art.
+      const rank=moods[tier];
+      rect(c,0,0,w,.8,rank.color+'8a');
+      line(c,0,h-1,w,h-1,rank.color+(tier==='gold'?'85':'42'),1.08);
+      legend(c,w,h,'story',rank,rank.color);
+    }catch(_){rivalCraneReady=false;return false;}
+    finally{c.restore();}
+    return true;
+  }
   const actionCel=typeof Image==='function'?new Image():null;
   if(actionCel){
     actionCel.decoding='async';
@@ -704,5 +735,5 @@
     }finally{c.restore();}
     return true;
   }
-  window.__JUN_SHOW_CAST={draw,ready,cast,drawFreightBrake};
+  window.__JUN_SHOW_CAST={draw,ready,cast,drawFreightBrake,drawRivalCrane};
 })();
