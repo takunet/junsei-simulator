@@ -77,6 +77,76 @@
     finally{c.restore();}
     return true;
   }
+  const cruiseWebp='{{RAIKO103_RUSH_CROSSING_WEBP}}';
+  const cruiseAtlas=typeof Image==='function'&&cruiseWebp?new Image():null;
+  if(cruiseAtlas){
+    cruiseAtlas.decoding='async';cruiseAtlas.src='data:image/webp;base64,'+cruiseWebp;
+    cruiseAtlas.decode?.().catch(()=>{});
+  }
+
+  // Four original harbor cells. Waves follow only the water beside the
+  // actual hull painted into each cell. The deck comes forward from the art,
+  // and neither moving detail controls or predicts the lottery.
+  function drawRushCrossing(c,w,h,lt,t,still) {
+    if(!cruiseAtlas?.complete||cruiseAtlas.naturalWidth!==624||cruiseAtlas.naturalHeight!==582)return false;
+    const time=still?0:Math.max(0,t), frame=still?0:Math.floor(time*1.48)%2;
+    const heave=still?0:Math.sin(time*3.9)*1.35;
+    const wake=lt?['#b6d5e1','#ffdbc0','#e7eff0']:['#95cbca','#fedca8','#dcf5ef'];
+    const wash=(y,Y,stops)=>{
+      const g=c.createLinearGradient(0,y,0,Y);for(const [at,col] of stops)g.addColorStop(at,col);return g;
+    };
+    const stroke=(color,n)=>{c.strokeStyle=color;c.lineWidth=n;c.stroke();};
+    c.save();
+    try{
+      c.scale(w/312,h/357);
+      c.drawImage(cruiseAtlas,frame*312,lt?291:0,312,291,0,0,312,291);
+      c.lineCap='round';c.lineJoin='round';
+      for(const side of [-1,1]){
+        const L=side<0,edge=L?0:312,bow=lt?176:171,by=lt?115:129;
+        const endY=lt?(L?243:226):(L?215:186);
+        c.save();c.beginPath();c.moveTo(edge,by);c.lineTo(bow+side*20,by);
+        if(L&&!lt){c.lineTo(45,168);c.lineTo(42,181);}
+        if(!L&&lt){c.lineTo(247,161);c.lineTo(240,174);}
+        c.lineTo(edge,endY-1);c.closePath();c.clip();
+        for(let n=0;n<7;n++){
+          const p=(n+.55)/7, u=still?p:(p+time*(lt?.67:.56))%1;
+          const pX=bow+(edge-bow)*u+side*(12+9*Math.sin(n*1.4)), y=by+(endY-by)*u-3;
+          const width=5+u*27, taper=Math.sin(Math.PI*u);
+          c.globalAlpha=taper*(lt?.68:.64);
+          c.beginPath();c.moveTo(pX,y);c.bezierCurveTo(pX+side*width*.32,y+u*3,pX+side*width*.68,y+u*4,pX+side*width,y+u*6);
+          stroke(wake[0],.8+u*1.35);
+          c.globalAlpha=taper*.48;
+          c.beginPath();c.moveTo(pX+side*3,y-.6);c.quadraticCurveTo(pX+side*width*.45,y+u*1.9,pX+side*width*.68,y+u*2.4);
+          stroke(n%3===0?wake[1]:wake[2],.70+u*.74);
+        }
+        c.restore();
+      }
+      // The unchanged picture ends at y291. Continue that wood/steel plane
+      // into the same subdued foreground, not a raised second ship or HUD.
+      const deck=lt?['#bdaf9a','#837e7c','#334651']:['#b4a185','#897e6c','#35444f'];
+      c.fillStyle=wash(275,357,[[0,deck[0]+'00'],[.22,deck[0]],[.59,deck[1]],[1,deck[2]]]);
+      c.fillRect(0,275,312,82);
+      c.beginPath();c.moveTo(0,297);c.quadraticCurveTo(148,314,312,295);
+      stroke(lt?'#384959a4':'#4a473aaf',1.35);
+      c.beginPath();c.moveTo(0,299);c.quadraticCurveTo(150,315,312,297);
+      stroke('#eee2c66c',.80);
+      c.beginPath();c.moveTo(74,292);c.lineTo(57,357);c.moveTo(128,297);c.lineTo(120,357);
+      c.moveTo(175,296);c.lineTo(183,357);c.moveTo(223,293);c.lineTo(243,357);
+      stroke(lt?'#3f4f5c8f':'#4b463d87',1.04);
+      // The near left mooring eye and its rope lift slightly over the deck.
+      // Digits and their compact glass remain drawn above this film later.
+      c.save();c.translate(0,heave);
+      c.beginPath();c.ellipse(44,315,19,6.3,-.06,0,Math.PI*2);c.fillStyle='#17232d89';c.fill();
+      c.beginPath();c.moveTo(29,313);c.bezierCurveTo(29,307,41,305,53,307);c.quadraticCurveTo(62,311,53,314);
+      c.lineTo(33,318);c.closePath();c.fillStyle=wash(305,319,[[0,'#e2e3d3'],[.30,lt?'#8296a9':'#969e9f'],[.72,'#566b78'],[1,'#253643']]);c.fill();
+      stroke('#3d5361',.9);
+      c.beginPath();c.moveTo(45,310);c.quadraticCurveTo(27,322,0,331);stroke('#302b28',4.3);
+      c.beginPath();c.moveTo(45,309);c.quadraticCurveTo(27,319,0,329);stroke(lt?'#afb1aa':'#b5a789',2.2);
+      c.restore();
+    }finally{c.restore();}
+    return true;
+  }
+
   const bridgeWebp='{{RAIKO103_BRIDGE_2D_WEBP}}';
   const bridge2D=typeof Image==='function'&&bridgeWebp?new Image():null;
   if(bridge2D){
@@ -772,5 +842,5 @@
     }finally{c.restore();}
     return true;
   }
-  window.__JUN_SHOW_CAST={draw,ready,cast,drawFreightBrake,drawRivalCrane,drawBridgeCoupler};
+  window.__JUN_SHOW_CAST={draw,ready,cast,drawFreightBrake,drawRivalCrane,drawBridgeCoupler,drawRushCrossing};
 })();
