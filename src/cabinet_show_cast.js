@@ -77,6 +77,43 @@
     finally{c.restore();}
     return true;
   }
+  const bridgeWebp='{{RAIKO103_BRIDGE_2D_WEBP}}';
+  const bridge2D=typeof Image==='function'&&bridgeWebp?new Image():null;
+  if(bridge2D){
+    bridge2D.decoding='async';
+    bridge2D.src='data:image/webp;base64,'+bridgeWebp;
+  }
+  let bridgeScene='',bridgeReady=false,bridgeAge=0,bridgeCarry=0;
+  function drawBridgeCoupler(c,w,h,id,elapsed,tier){
+    if(!id||!Number.isFinite(elapsed)||elapsed<0||(tier!=='red'&&tier!=='gold'))return false;
+    // An unavailable optional atlas uses stock for the whole cue; no late
+    // join between a line of dialogue and its next drawing.
+    if(bridgeScene!==id){
+      const upgrade=tier==='gold'&&bridgeScene.endsWith(':signal:red:bridge')&&
+        id===bridgeScene.replace(':signal:red:bridge',':signal:gold:bridge');
+      bridgeCarry=upgrade?Math.min(bridgeAge,360):0;
+      const readyAtEntrance=!upgrade||bridgeReady;
+      bridgeScene=id;
+      bridgeReady=!!(readyAtEntrance&&elapsed<130&&bridge2D?.complete&&bridge2D.naturalWidth===1040&&bridge2D.naturalHeight===297);
+    }
+    if(!bridgeReady)return false;
+    // Both paths reach alignment, never locking. Gold alone cuts to the
+    // follow-up composition; the visible signal, not a pending result, picks it.
+    bridgeAge=elapsed+bridgeCarry;
+    const index=bridgeAge<170?0:bridgeAge<360?1:(tier==='gold'&&bridgeAge>=570)?3:2;
+    c.save();
+    try{
+      c.imageSmoothingEnabled=true;
+      c.imageSmoothingQuality='high';
+      c.drawImage(bridge2D,index*260,0,260,297,0,0,w,h);
+      const rank=moods[tier];
+      rect(c,0,0,w,.8,rank.color+'8a');
+      line(c,0,h-1,w,h-1,rank.color+(tier==='gold'?'85':'42'),1.08);
+      legend(c,w,h,'story',rank,rank.color);
+    }catch(_){bridgeReady=false;return false;}
+    finally{c.restore();}
+    return true;
+  }
   const actionCel=typeof Image==='function'?new Image():null;
   if(actionCel){
     actionCel.decoding='async';
@@ -735,5 +772,5 @@
     }finally{c.restore();}
     return true;
   }
-  window.__JUN_SHOW_CAST={draw,ready,cast,drawFreightBrake,drawRivalCrane};
+  window.__JUN_SHOW_CAST={draw,ready,cast,drawFreightBrake,drawRivalCrane,drawBridgeCoupler};
 })();
