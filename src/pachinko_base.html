@@ -6254,6 +6254,110 @@
     }
   }
 
+  // On the already visible gold cue the real fascia seems to uncover a
+  // small rack-and-link mechanism. Neither the rack nor its travel is a collider.
+  let raikoFasciaSignal=null,raikoFasciaAllowed=false;
+  function raikoFasciaStroke(frame, quiet) {
+    if(quiet||!hasPanoramaStart()||frame?.stage!=='signal'||frame.tier!=='gold'||frame.verdict||
+       game.reelState!=='reach'||game.pushActive||game.inRush||game.blackoutActive||game.turboRemainingBalls||
+       game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer!==0||pachiFastResultVisible()||pachiFastRepeat!==null||
+       raikoStorySignal?.rainbow||raikoStorySignal?.id!==frame.id||raikoShownStrongCue!==frame.id){
+      if(raikoStorySignal===raikoFasciaSignal)raikoFasciaAllowed=false;
+      return null;
+    }
+    const ms=frame.elapsed;
+    if(raikoStorySignal!==raikoFasciaSignal){
+      raikoFasciaSignal=raikoStorySignal;
+      // A shutter or another priority cue must not expose the ending of a stroke.
+      raikoFasciaAllowed=ms<=125;
+    }
+    if(!raikoFasciaAllowed)return null;
+    const lift=shotEase(52,172,ms)*(1-shotEase(604,785,ms));
+    if(lift<=0)return null;
+    // Its carrier extends first. The rack takes up play, engages and gives a
+    // short recoil before returning. This is the director's raw display clock.
+    const bite=shotEase(168,330,ms)-.13*(shotEase(331,362,ms)-shotEase(362,428,ms))-shotEase(580,672,ms);
+    return {lift,bite:Math.max(0,bite)};
+  }
+
+  function paintRaikoFascia(frame,quiet) {
+    const phase=raikoFasciaStroke(frame,quiet);
+    if(!phase)return;
+    const {lift,bite}=phase,c=ctx;
+    const metal=(y0,y1,bronze=false)=>{
+      const g=c.createLinearGradient(0,y0,0,y1);
+      const col=bronze?['#fff2c9','#ad7441','#d4a06a','#513021']:['#eff4ed','#9cb3bc','#d0d6cc','#334b5b'];
+      [0,.20,.48,1].forEach((v,i)=>g.addColorStop(v,col[i]));return g;
+    };
+    const rect=(x,y,w,h,r,fill,edge)=>{
+      drawRoundedRectPath(c,x,y,w,h,r);c.fillStyle=fill;c.fill();
+      if(edge){c.strokeStyle=edge;c.lineWidth=1;c.stroke();}
+    };
+    const segment=(x,y,X,Y,width,col)=>{
+      c.beginPath();c.moveTo(x,y);c.lineTo(X,Y);c.strokeStyle=col;c.lineWidth=width;c.stroke();
+    };
+    const boss=(x,y,r,bronze)=>{
+      c.beginPath();c.ellipse(x,y+1.7,r+.35,r*.86,0,0,Math.PI*2);c.fillStyle='#101820';c.fill();
+      c.beginPath();c.ellipse(x,y,r,r*.83,0,0,Math.PI*2);c.fillStyle=metal(y-r,y+r,bronze);c.fill();
+      c.strokeStyle='#50616a';c.lineWidth=.7;c.stroke();
+      segment(x-r*.4,y+r*.19,x+r*.4,y-r*.19,.83,'#31383b');
+    };
+    const slab=(z,face,edge)=>{
+      c.beginPath();c.moveTo(-8,-6+z);c.lineTo(18,-9+z);c.lineTo(55,-6+z);c.lineTo(65,-5+z);
+      c.lineTo(72,-2.5+z);c.lineTo(72,3.5+z);c.lineTo(63,7+z);c.lineTo(15,6+z);c.lineTo(-8,7+z);c.closePath();
+      c.fillStyle=face;c.fill();c.strokeStyle=edge;c.lineWidth=1;c.stroke();
+    };
+    c.save();c.beginPath();c.rect(112,7,226,49);c.clip();
+    // Preserve the original backdrop around each projected real ball. This
+    // protects the edge blend and its short glint when the small sphere passes
+    // over steel. Separate intersections keep overlapping balls protected too.
+    for(const ball of balls){
+      const x=laneX(ball.x),y=laneY(ball.y);
+      const r=projectedContactRadius(ball.x,ball.y,ball.r)*1.7+2;
+      if(x+r<=112||x-r>=338||y+r<=7||y-r>=56)continue;
+      c.beginPath();c.rect(0,0,BW,BH);c.moveTo(x+r,y);
+      c.arc(x,y,r,0,Math.PI*2);c.clip('evenodd');
+    }
+    c.lineJoin='round';c.lineCap='round';
+    // Slide from the housing behind the fascia; the rails stay behind glass.
+    c.translate(225,-45*(1-lift));
+    rect(-105,10,210,28,11,'#080f19d9');
+    rect(-107,9,214,23,9,metal(7,32),'#a8b5b8');
+    rect(-105,12,210,17,8,'#26343c','#151b22');
+    rect(-32,13,64,21,8,'#0e1d27','#a08b67');
+    for(const s of [1,-1]){
+      c.save();c.scale(s,1);
+      rect(-98,16,43,14,6,'#131d28','#79828a');
+      segment(-94,19,-58,19,1,'#d4d6c1ac');
+      boss(-99,21,2.7,false);
+      const px=-84+10*bite,py=23,angle=-.31+.43*bite;
+      const pinX=px+34*Math.cos(angle),pinY=py+34*Math.sin(angle);
+      const rackX=-41+9*bite;
+      rect(-55,13,28,9,3,'#192532','#60717b');
+      segment(rackX,17,pinX,pinY+1,6,'#151c27');
+      segment(rackX,16,pinX,pinY,3.4,'#9aabb4');
+      segment(rackX,15.3,pinX,pinY-.65,.75,'#eee4cc');
+      boss(rackX,16,2.35,true);
+      rect(px-9,py-5.5,18,13,5,'#334853','#a1afa7');
+      c.save();c.translate(px,py);c.rotate(angle);
+      slab(4.2,'#273c4a','#0a1721');
+      slab(0,metal(-9,8),'#748795');
+      segment(9,-6,58,-4.8,1.08,'#fff0d3ab');
+      segment(12,2.7,51,3.6,1.03,'#52717f');
+      segment(55,-4.3,64,-3.6,2.2,'#af7947');
+      boss(0,0,5,false);boss(34,0,3,true);
+      c.restore();c.restore();
+    }
+    // Brass stops interlock with the two mirrored steel noses, on the same y.
+    rect(-12,18,24,24,6,'#151f27','#17202a');
+    const y=22+7*bite;
+    rect(-12,y-3,24,13,3,'#604532','#221c1b');
+    rect(-12,y-5,24,11,3,metal(y-5,y+6,true),'#91683f');
+    rect(-4,y-2,8,5,2,'#302a25','#b69267');
+    segment(-9,y-3,9,y-3,.72,'#fff0c8');
+    c.restore();
+  }
+
   function paintPanorama(t,style,mild,stage) {
     if (!panoramaLanes) {
       panoramaLaneCanvas=document.createElement('canvas');
@@ -6275,6 +6379,7 @@
     }
     paintPanoramaSideWells();
     drawPanoramaLCD(t,stage);
+    paintRaikoFascia(pachiShowFrame,mild||pachiShowInQuiet());
     paintPanoramaLaneGlass();
     const raiko=hasPanoramaStart();
     paintPanoramaNails(mild || pachiShowInQuiet(),raiko);
