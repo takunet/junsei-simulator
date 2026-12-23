@@ -4655,6 +4655,24 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     ctx.restore();
   }
 
+  // One tapered specular trace follows the previous real displacement; it
+  // stops at a reversal or change of course. Never paint a second sphere.
+  function paintRaikoBallGlint(b,{x,y,r}){
+    const past=b.trail,prev=past[past.length-1],earlier=past[past.length-2];
+    if(!prev||!earlier)return;
+    const px=laneX(prev.x),py=laneY(prev.y),dx=x-px,dy=y-py,d=Math.hypot(dx,dy);
+    if(d<r*1.25||d>r*9)return;
+    const ox=px-laneX(earlier.x), oy=py-laneY(earlier.y),pd=Math.hypot(ox,oy);
+    const vx=laneX(b.x+b.vx*.006)-x,vy=laneY(b.y+b.vy*.006)-y,vd=Math.hypot(vx,vy);
+    if(pd<r*.55||vd<.05||dx*ox+dy*oy<.86*d*pd||dx*vx+dy*vy<.92*d*vd)return;
+    const ux=dx/d,uy=dy/d,tail=Math.min(r*1.63,d*.94),edge=r*.255,front=r*.49;
+    ctx.beginPath();
+    ctx.moveTo(x-ux*front-uy*edge,y-uy*front+ux*edge);
+    ctx.lineTo(x-ux*tail,y-uy*tail);
+    ctx.lineTo(x-ux*front+uy*edge,y-uy*front-ux*edge);
+    ctx.closePath();ctx.fillStyle='#d3e9fb88';ctx.fill();
+  }
+
   // A baked sphere keeps the black steel edge, a cool area reflection and a
   // warm lower bounce distinct even when a real ball projects to just a few pixels.
   let raikoBallFace;
@@ -4663,19 +4681,22 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
       raikoBallFace=document.createElement('canvas');
       raikoBallFace.width=raikoBallFace.height=80;
       const c=raikoBallFace.getContext('2d');
-      const a=c.createRadialGradient(29,24,1,45,39,37);
-      a.addColorStop(0,'#e9f5fb');a.addColorStop(.24,'#b9d3e2');
-      a.addColorStop(.48,'#9bbbcf');a.addColorStop(.67,'#7896ac');
-      a.addColorStop(.86,'#3b556c');a.addColorStop(1,'#081421');
+      const a=c.createLinearGradient(15,5,62,76);
+      a.addColorStop(0,'#54636d');a.addColorStop(.20,'#eff9f9');a.addColorStop(.40,'#cfdddf');
+      a.addColorStop(.57,'#758b9b');a.addColorStop(.75,'#46535d');a.addColorStop(.91,'#14202d');
+      a.addColorStop(1,'#08131e');
       c.beginPath();c.arc(40,40,38,0,Math.PI*2);c.fillStyle=a;c.fill();c.clip();
-      c.beginPath();c.arc(40,40,34,.44,2.27);
-      c.strokeStyle='#bddeed';c.lineWidth=3.9;c.stroke();
-      c.beginPath();c.ellipse(30,25,18,8,-.32,0,Math.PI*2);
-      const b=c.createLinearGradient(0,19,0,34);
-      b.addColorStop(0,'#fbfdffef');b.addColorStop(1,'#d9eaf900');
+      // The rim and the window reflection stay inside the original diameter.
+      c.beginPath();c.arc(40,40,35.4,.14,2.88);
+      c.strokeStyle='#091722';c.lineWidth=4.1;c.stroke();
+      c.beginPath();c.arc(40,40,33.4,-2.89,-.34);
+      c.strokeStyle='#ebfbfd';c.lineWidth=3.25;c.stroke();
+      c.beginPath();c.ellipse(29,25,19,9,-.39,0,Math.PI*2);
+      const b=c.createLinearGradient(0,16,0,36);
+      b.addColorStop(0,'#ffffffff');b.addColorStop(.35,'#f4fbfaf0');b.addColorStop(1,'#d0e8ed00');
       c.fillStyle=b;c.fill();
-      c.beginPath();c.ellipse(34,57,17,3,.16,0,Math.PI*2);
-      c.fillStyle='#e3b67534';c.fill();
+      c.beginPath();c.ellipse(43,58,18,4.2,.02,0,Math.PI*2);
+      c.fillStyle='#e7caa380';c.fill();
     }
     contact(x,y,r);
     ctx.drawImage(raikoBallFace,x-r,y-r,2*r,2*r);
@@ -5065,11 +5086,15 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     ctx.save(); ctx.translate(0,projectLane(crestY,laneSourceY,laneTargetY)-crestY);
     renderVWingGimmick(t,style,mild);
     ctx.restore();
+    const quietRaikoBall=mild||pachiShowInQuiet();
     for (const b of balls) {
       const p=panoramaBall;
       p.x=projectLane(b.x,laneSourceX,laneTargetX);p.y=projectLane(b.y,laneSourceY,laneTargetY);
       p.r=projectedContactRadius(b.x,b.y,b.r);
-      if (raiko) {paintRaikoBall(p);continue;}
+      if (raiko) {
+        if(!quietRaikoBall)paintRaikoBallGlint(b,p);
+        paintRaikoBall(p);continue;
+      }
       const last=b.trail[b.trail.length-1];
       if (last&&!mild) {
         panoramaTrail.x=projectLane(last.x,laneSourceX,laneTargetX);
@@ -5566,6 +5591,74 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     c.restore();
   }
 
+  // One reveal on the existing repeated portion of a single lottery ticket.
+  // Only the visible repeat clock and its existing grade reach this painter.
+  function paintRaikoRepeatCoupler(c,movie,repeated,quiet,phase,tone){
+    const {x,y,w,h}=movie, width=Math.min(233,w*.74),height=Math.min(58,h*.23);
+    const left=x+w*.5-width*.5,top=y+h*.236;
+    const clamp=n=>Math.max(0,Math.min(1,n));
+    const join=quiet?.75:clamp((phase-.10)/.47), closes=join*join*(3-2*join);
+    const travel=27*(1-closes);
+    const recoil=quiet?0:2.3*Math.sin(clamp((phase-.52)/.19)*Math.PI)*closes;
+    const collar=repeated>=2;
+    c.save();
+    drawRoundedRectPath(c,left,top,width,height,6);
+    c.fillStyle='#101c27eb';c.fill();c.strokeStyle='#738e97';c.lineWidth=1.35;c.stroke();c.clip();
+    c.translate(left,top);c.scale(width/232,height/58);
+    const field=c.createLinearGradient(0,0,0,58);
+    field.addColorStop(0,'#223747');field.addColorStop(.55,'#122530');field.addColorStop(1,'#172938');
+    c.fillStyle=field;c.fillRect(2,2,228,54);
+    const line=(a,b,d,e,color,thickness=1)=>{
+      c.strokeStyle=color;c.lineWidth=thickness;c.beginPath();c.moveTo(a,b);c.lineTo(d,e);c.stroke();
+    };
+    c.lineCap='round';c.lineJoin='round';
+    line(3,5,229,5,'#54717f');line(3,53,229,53,'#050e16',2.4);
+    line(15,33,216,33,'#56768468',3);line(87,33,146,33,'#8da3a33c');
+    for(const xx of [122,111])line(xx,9,xx,15,'#78929a',1);
+    const drawHalf=(side)=>{
+      c.save();c.translate(116+side*(travel+recoil),32);c.scale(side,1);
+      c.fillStyle='#0a141b';
+      drawRoundedRectPath(c,29,-10,74,24,4);c.fill();
+      c.fillStyle=rolledMetal(c,0,-13,0,9,false);
+      drawRoundedRectPath(c,30,-9,70,19,3);c.fill();
+      c.beginPath();
+      c.moveTo(44,-12);c.lineTo(15,-12);c.lineTo(4,-6);c.lineTo(4,-2);
+      c.lineTo(21,-2);c.lineTo(28,4);c.lineTo(10,4);c.lineTo(10,9);
+      c.lineTo(17,13);c.lineTo(44,12);c.closePath();c.fill();
+      c.strokeStyle='#e3eee9';c.lineWidth=.74;c.stroke();
+      line(47,-6,96,-6,'#d1dfdc',.72);
+      line(49,7,94,7,'#30414c',.78);
+      for(const xx of [57,69,81,93])line(xx,-2,xx+3,3,'#566c77',.85);
+      c.restore();
+    };
+    drawHalf(-1);drawHalf(1);
+    if(closes>.72){
+      const opacity=clamp((closes-.72)/.20);
+      c.save();c.globalAlpha*=opacity;
+      c.fillStyle=rolledMetal(c,0,26,0,38,false);
+      drawRoundedRectPath(c,102,27,28,9,2.6);c.fill();
+      c.strokeStyle='#c0d2d0';c.lineWidth=.71;c.stroke();
+      line(105,29,127,29,'#e0e5d9',.74);
+      c.restore();
+    }
+    if(collar){
+      // Same original gilt/red tiers, now distinguished by a second visible
+      // clasp instead of adding brightness or a separate victory signal.
+      const jaw=3.5+(1-closes)*5;
+      c.fillStyle='#526978';c.strokeStyle='#a7bec1';c.lineWidth=.85;
+      drawRoundedRectPath(c,101,13-jaw,30,6,2);c.fill();c.stroke();
+      drawRoundedRectPath(c,101,44+jaw,30,5,2);c.fill();c.stroke();
+      line(105,16-jaw,127,16-jaw,tone,.95);line(105,46+jaw,127,46+jaw,tone,.95);
+    }else{
+      line(108,16,124,16,tone,1.48);
+    }
+    for(const xx of [12,220])for(const yy of [11,47]){
+      c.fillStyle='#9cb0b5';c.beginPath();c.arc(xx,yy,2.4,0,Math.PI*2);c.fill();
+      line(xx-1.05,yy+.72,xx+1.05,yy-.72,'#29444d',.7);
+    }
+    c.restore();
+  }
+
   function drawRaikoPresentation(c,movie,t,quiet,frame,bonus,battle,judge) {
     if(!hasPanoramaStart())return;
     const {x,y,w,h}=movie, cx=x+w/2;
@@ -5632,6 +5725,7 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
         c.fillStyle='#fff2da';c.font='900 22px sans-serif';
         c.fillText('継ぎ '+(game.gijirenCount+1),cx+5,yy+21,band-22);
         raikoBadge(c,cx-band/2+12,yy+21,tone,game.gijirenCount>=2?'gold':'red',7);
+        paintRaikoRepeatCoupler(c,movie,game.gijirenCount,quiet,elapsed/Math.max(.01,game.reelDuration),tone);
       }else if(battle||frame?.beat==='story'||frame?.beat==='impact'){
         const tone=raikoInk[grade], inset=grade==='gold'?10:7;
         c.strokeStyle=tone;c.lineWidth=grade==='gold'?3:2;
