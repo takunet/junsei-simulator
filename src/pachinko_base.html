@@ -727,6 +727,43 @@
   #app[data-raiko-deck] input[type="range"]#powerSlider::-moz-range-thumb {
     width:23px;height:23px;box-shadow:0 2px 5px #07141b; border:2px solid #def0f2;
   }
+  #raikoGrip { display:none; }
+  #app[data-raiko-deck] #raikoGrip {
+    position:relative;display:grid;place-items:center;flex:0 0 48px;width:48px;height:44px;min-width:44px;
+    box-sizing:border-box;touch-action:none;user-select:none;cursor:grab;outline-offset:0;
+    border-radius:8px;color:#c5d5dc;
+  }
+  #raikoGrip[aria-valuenow] { --grip-ink:#82c3c9; }
+  #raikoGrip[data-side=right] { --grip-ink:#e3ae79; }
+  #raikoGrip:focus-visible { outline:2px solid #80ecff; }
+  #raikoGrip[data-turning] { cursor:grabbing; }
+  #raikoGrip .grip-shell {
+    pointer-events:none;position:absolute;inset:1px 3px;border-radius:50%;
+    border:1px solid #667984;box-shadow:0 2px 4px #040b12,inset 0 1px #b0c3c84d;
+    background:radial-gradient(circle at 50% 48%,transparent 58%,#0a1620 60%,transparent 63%),
+      conic-gradient(from 240deg,#657d85 0deg,#9aafb2 24deg,#384957 154deg,#72838a 243deg,#22303b 300deg,#657d85 360deg);
+  }
+  #raikoGrip .grip-shell::before {
+    content:'';position:absolute;inset:5px;border-radius:50%;border:1px solid #060e16;
+    box-shadow:0 1px 0 #adc0c733, inset 0 -2px #040a11,inset 0 1px #8b9ba43d;
+    background:radial-gradient(ellipse at 35% 24%,#40535e,#182734 65%,#0c1926);
+  }
+  #raikoGrip .grip-ticks {
+    position:absolute;pointer-events:none;inset:2px;border-radius:50%;
+    background:conic-gradient(from 240deg,#92bfc4 0deg 4deg,transparent 4deg 56deg,#7d949c 56deg 59deg,transparent 59deg 115deg,
+      #879ca2 115deg 118deg,transparent 118deg 176deg,#879ca2 176deg 179deg,transparent 179deg 231deg,#c19b79 231deg 235deg,transparent 235deg);
+    mask-image:radial-gradient(circle,transparent 65%,black 67%);
+  }
+  #raikoGrip .grip-pointer { position:absolute;pointer-events:none;inset:4px 6px;transform:rotate(var(--grip-turn,-65deg)); }
+  #raikoGrip .grip-pointer::before {
+    content:'';position:absolute;top:1px;left:calc(50% - 1px);width:2px;height:8px;border-radius:1px;
+    background:var(--grip-ink);box-shadow:0 0 3px #000,0 0 3px var(--grip-ink);
+  }
+  #raikoGrip .grip-label {
+    position:relative;pointer-events:none;z-index:1;font:700 9px/1 sans-serif;letter-spacing:.02em;
+    color:#d7e3e9;text-shadow:0 1px #060d14;
+  }
+  #raikoGrip[data-turning] .grip-shell { border-color:var(--grip-ink); }
   #app[data-raiko-deck] .action-row { grid-template-columns:44px minmax(80px,1fr) 58px 44px 44px;gap:5px; }
   #app[data-raiko-deck] .action-row .ctrl-btn {
     min-width:44px;min-height:48px;border:1px solid var(--desk-line);border-radius:7px;
@@ -1068,6 +1105,13 @@
       <button class="zone-chip active-left" id="leftPresetBtn" aria-pressed="true">左打ち</button>
       <div class="slider-wrap">
         <input type="range" id="powerSlider" min="35" max="100" value="50" aria-label="ハンドル強さ" />
+        <div id="raikoGrip" role="slider" tabindex="0" aria-label="回転ハンドルの強さ" aria-valuemin="35" aria-valuemax="100"
+             aria-valuenow="50" aria-valuetext="左打ち 50%" title="ハンドルを回して強さを調整">
+          <span class="grip-shell" aria-hidden="true"></span>
+          <span class="grip-ticks" aria-hidden="true"></span>
+          <span class="grip-pointer" aria-hidden="true"></span>
+          <span class="grip-label" aria-hidden="true">回す</span>
+        </div>
         <span aria-hidden="true" id="powerValue">50%</span>
       </div>
       <button class="zone-chip" id="rightPresetBtn" aria-pressed="false">右打ち</button>
@@ -5831,26 +5875,54 @@
   function paintRaikoPin(peg) {
     const x=laneX(peg.x),y=laneY(peg.y),r=projectedContactRadius(peg.x,peg.y,peg.r);
     const head=Math.max(2.93,r*1.19), brass=peg.kind==='命釘';
-    const u=peg.x<225?-1:1, sx=x+u*3.7,sy=y+5.8;
+    const side=peg.x<225?-1:1, sx=x+side*3.7,sy=y+5.8;
+    // A single light from above-left: the post may lean in either direction,
+    // but both its cast shadow and the washer's lower lip face down-right.
+    const dx=x-sx,dy=y-sy,length=Math.hypot(dx,dy),nx=-dy/length,ny=dx/length;
     ctx.save();ctx.lineCap='round';
-    ctx.beginPath();ctx.ellipse(sx+.5,sy+.55,head*1.02,head*.76,.35,0,Math.PI*2);
-    ctx.fillStyle='#070f1ad8';ctx.fill();ctx.strokeStyle='#69809486';ctx.lineWidth=.75;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y+.75);ctx.lineWidth=head*1.27;
-    const neck=ctx.createLinearGradient(x-2,y,sx+1.3,sy);
-    neck.addColorStop(0,'#839bb2');neck.addColorStop(.38,'#c1d0d8');
-    neck.addColorStop(.62,'#496276');neck.addColorStop(1,'#233849');
-    ctx.strokeStyle=neck;ctx.stroke();
-    ctx.beginPath();ctx.moveTo(sx-.6,sy-.78);ctx.lineTo(x-.65,y+.3);
-    ctx.strokeStyle='#e4edf2bf';ctx.lineWidth=1.05;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(sx+1.55,sy+1.85,head*1.30,head*.82,.34,0,Math.PI*2);
+    ctx.fillStyle='#02081194';ctx.fill();
+    ctx.beginPath();ctx.moveTo(sx+1.45,sy+1.60);ctx.lineTo(x+1.55,y+1.30);
+    ctx.strokeStyle='#0208119e';ctx.lineWidth=head*1.04;ctx.stroke();
+
+    // Fixed, recessed collar with a dark inner groove and a low steel rim.
+    const ring=ctx.createLinearGradient(sx-head,sy-head,sx+head,sy+head);
+    ring.addColorStop(0,brass?'#b49565':'#8fa8b0');
+    ring.addColorStop(.42,brass?'#675341':'#405561');
+    ring.addColorStop(.66,'#263643');ring.addColorStop(1,'#071421');
+    ctx.beginPath();ctx.ellipse(sx,sy,head*1.14,head*.80,.35,0,Math.PI*2);
+    ctx.fillStyle=ring;ctx.fill();ctx.strokeStyle='#0a1520';ctx.lineWidth=.58;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(sx,sy,head*.78,head*.53,.35,0,Math.PI*2);
+    ctx.fillStyle='#0e1923';ctx.fill();
+    ctx.beginPath();ctx.ellipse(sx-.08,sy-.16,head*.97,head*.67,.35,3.40,4.91);
+    ctx.strokeStyle=brass?'#d6ba827d':'#b4c9cf80';ctx.lineWidth=.67;ctx.stroke();
+
+    // Across the round shaft, rather than along its length, the reflection
+    // passes from a narrow light strip into the dark half of the metal.
+    const shaftWidth=head*.99, mx=(x+sx)*.5,my=(y+sy)*.5,half=shaftWidth*.5;
+    const shaft=ctx.createLinearGradient(mx-nx*half,my-ny*half,mx+nx*half,my+ny*half);
+    shaft.addColorStop(0,'#39505d');shaft.addColorStop(.19,'#b6c5cc');
+    shaft.addColorStop(.36,'#d4dfe0');shaft.addColorStop(.59,'#869da7');
+    shaft.addColorStop(.80,'#526975');shaft.addColorStop(1,'#1a303e');
+    ctx.beginPath();ctx.moveTo(sx,sy);ctx.lineTo(x,y+.40);
+    ctx.strokeStyle=shaft;ctx.lineWidth=shaftWidth;ctx.stroke();
+
+    // Retain the visible pinhead's centre and silhouette. Polished edges
+    // are smaller and less luminous than the highlight on a moving ball.
     ctx.beginPath();ctx.ellipse(x,y+.55,head,head*.77,-.25,0,Math.PI*2);
-    ctx.fillStyle='#091520';ctx.fill();
+    ctx.fillStyle='#0d1d29';ctx.fill();
     ctx.beginPath();ctx.ellipse(x,y,head*.91,head*.70,-.25,0,Math.PI*2);
-    const f=ctx.createLinearGradient(x-head,y-head,x+head,y+head);
-    f.addColorStop(0,brass?'#ffe7a0':'#d7dce0');f.addColorStop(.35,brass?'#cca76b':'#a7bac5');
-    f.addColorStop(.66,brass?'#7c633d':'#40586d');f.addColorStop(1,'#212735');
-    ctx.fillStyle=f;ctx.fill();ctx.strokeStyle=brass?'#ceab67':'#93a9ba';ctx.lineWidth=.65;ctx.stroke();
-    ctx.beginPath();ctx.ellipse(x-head*.23,y-head*.26,head*.50,head*.18,-.38,0,Math.PI*2);
-    ctx.fillStyle=brass?'#fff2cd':'#e7f0f7';ctx.fill();
+    const face=ctx.createLinearGradient(x-head,y-head,x+head,y+head);
+    face.addColorStop(0,brass?'#f3d7a1':'#c8d3d6');
+    face.addColorStop(.34,brass?'#d3aa72':'#9cadb6');
+    face.addColorStop(.48,brass?'#a38355':'#7e9098');
+    face.addColorStop(.64,brass?'#67523e':'#425968');
+    face.addColorStop(1,'#1f3140');
+    ctx.fillStyle=face;ctx.fill();ctx.strokeStyle=brass?'#b18e61':'#76919c';ctx.lineWidth=.65;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x,y,head*.72,head*.54,-.25,3.66,4.85);
+    ctx.strokeStyle=brass?'#ffe6bdc4':'#e2edeed1';ctx.lineWidth=.91;ctx.stroke();
+    ctx.beginPath();ctx.ellipse(x,y+.06,head*.74,head*.55,-.25,.66,2.57);
+    ctx.strokeStyle='#253d49';ctx.lineWidth=.60;ctx.stroke();
     ctx.restore();
   }
 
@@ -8647,6 +8719,7 @@ function makeRaikoDisplayRouter(definition) {
     brokeFloatBtn: document.getElementById('brokeFloatBtn'),
     soundToggleBtn: document.getElementById('soundToggleBtn'),
     retreatBtn: document.getElementById('retreatBtn'),
+    raikoGrip: document.getElementById('raikoGrip'),
     powerSlider: document.getElementById('powerSlider'),
     leftPresetBtn: document.getElementById('leftPresetBtn'),
     rightPresetBtn: document.getElementById('rightPresetBtn'),
@@ -8845,6 +8918,10 @@ function makeRaikoDisplayRouter(definition) {
     const powerLabel = els.powerSlider.value + '%';
     document.getElementById('powerValue').textContent = powerLabel;
     els.powerSlider.setAttribute('aria-valuetext', (game.power < RIGHT_POWER ? '左打ち ' : '右打ち ') + powerLabel);
+    els.raikoGrip.setAttribute('aria-valuenow',els.powerSlider.value);
+    els.raikoGrip.setAttribute('aria-valuetext',els.powerSlider.getAttribute('aria-valuetext'));
+    els.raikoGrip.dataset.side=game.power<RIGHT_POWER?'left':'right';
+    els.raikoGrip.style.setProperty('--grip-turn',(-120+(game.power-.35)*(240/.65))+'deg');
     els.leftPresetBtn.setAttribute('aria-pressed', String(game.power < RIGHT_POWER));
     els.rightPresetBtn.setAttribute('aria-pressed', String(game.power >= RIGHT_POWER));
     els.leftPresetBtn.classList.toggle('active-left', game.power < RIGHT_POWER);
@@ -8921,6 +8998,56 @@ function makeRaikoDisplayRouter(definition) {
     e.preventDefault(); sfx.init();
     if (game.pushActive) { handlePushTap(); return; }
     tryShootBall();
+  });
+
+  // A relative turn always starts at the current strength. The dial changes
+  // the same value as the slider; pointer capture never dispatches a shot.
+  let gripDrag=null;
+  function gripAngle(e,g) {
+    const dx=e.clientX-g.x,dy=g.y-e.clientY;
+    return dx*dx+dy*dy>=64 ? Math.atan2(dx,dy) : null;
+  }
+  function releaseRaikoGrip(e) {
+    if(!gripDrag||(e&&e.pointerId!==gripDrag.id))return;
+    const id=gripDrag.id;gripDrag=null;
+    delete els.raikoGrip.dataset.turning;
+    if(els.raikoGrip.hasPointerCapture(id))els.raikoGrip.releasePointerCapture(id);
+  }
+  els.raikoGrip.addEventListener('pointerdown',e=>{
+    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected||gripDrag||e.button!==0)return;
+    const {left,top,width,height}=els.raikoGrip.getBoundingClientRect();
+    const g={id:e.pointerId,x:left+width/2,y:top+height/2,angle:null,sweep:0,started:false,value:game.power};
+    g.angle=gripAngle(e,g);
+    if(g.angle===null)return;
+    els.raikoGrip.setPointerCapture(e.pointerId);
+    gripDrag=g;e.preventDefault();
+  });
+  els.raikoGrip.addEventListener('pointermove',e=>{
+    if(!gripDrag||e.pointerId!==gripDrag.id)return;
+    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected){releaseRaikoGrip();return;}
+    const g=gripDrag,a=gripAngle(e,g),prior=g.angle;g.angle=a;
+    if(a===null||prior===null){g.sweep=0;return;}
+    const d=a-prior;g.sweep+=Math.atan2(Math.sin(d),Math.cos(d));
+    if(!g.started&&Math.abs(g.sweep)<.10)return;
+    g.started=true;
+    els.raikoGrip.dataset.turning='';
+    g.value=Math.max(.35,Math.min(1,g.value+g.sweep*(.65/(Math.PI*4/3))));
+    g.sweep=0;
+    const value=Math.round(g.value*100)/100;
+    if(value!==game.power)setShootPower(value);
+    e.preventDefault();
+  });
+  for(const type of ['pointerup','pointercancel','lostpointercapture'])els.raikoGrip.addEventListener(type,releaseRaikoGrip);
+  window.addEventListener('blur',()=>releaseRaikoGrip());
+  window.addEventListener('resize',()=>releaseRaikoGrip());
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseRaikoGrip();});
+  els.raikoGrip.addEventListener('keydown',e=>{
+    if(!hasPanoramaStart()||!sfx.seated||cabinetEjected)return;
+    const key=e.key;
+    const delta=key==='ArrowLeft'||key==='ArrowDown'?-1:key==='ArrowRight'||key==='ArrowUp'?1:key==='PageDown'?-10:key==='PageUp'?10:undefined;
+    if(delta===undefined&&e.key!=='Home'&&e.key!=='End')return;
+    e.preventDefault();e.stopPropagation();
+    setShootPower(e.key==='Home'?.35:e.key==='End'?1:(Math.round(game.power*100)+delta)/100);
   });
 
   els.powerSlider.addEventListener('input', (e) => setShootPower(Number(e.target.value) / 100));
