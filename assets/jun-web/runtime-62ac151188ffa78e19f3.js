@@ -1579,6 +1579,7 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
   const DENCHU = { x: 390, y: 464, w: 42, h: 18 };
   const ATTACKER = { x: 378, y: 576, w: 76, h: 22 };
   let panoramaStartAt=-Infinity, panoramaStartSync=false;
+  let raikoCaptionReturnHold=null;
 
   function cabinetStyle() {
     const name = window.__JUN_PACHI_MACHINE?.name || '';
@@ -2150,6 +2151,7 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
   function resetRuntimeMachine() {
     clearPachiFastReadout();
     panoramaStartAt=-Infinity;panoramaStartSync=false;
+    raikoCaptionReturnHold=null;
     buildPegs();
     game.displayBalls = saveData.balls;
     game.inRush = false; game.inLT = false;
@@ -2164,6 +2166,7 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     clearPachiFastReadout();
     cabinetEjected = true;
     panoramaStartAt=-Infinity;panoramaStartSync=false;
+    raikoCaptionReturnHold=null;
     sfx.seated = false;
     stopShooting();
     stopAllAuto();
@@ -5238,11 +5241,53 @@ if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-b
     ctx.restore();
   }
 
+  // The caption and visible symbols share the projection, not a clock.
+  function panoramaDigitProjection(movie,reelY,blend) {
+    return {y:reelY+(movie.y+movie.h-42-reelY)*blend,scale:1-.59*blend};
+  }
+
+  const raikoCaptionHeight=43;
+  function raikoCaptionInClearLane(home,movie,reelY,blend,pinIntro=false) {
+    const {y,scale}=panoramaDigitProjection(movie,reelY,blend);
+    // The numbers only paint inside their clipped window. The compact
+    // layout also has the original '抽選' label just over the numbers.
+    const top=y+(blend>.55?-24:1)*scale;
+    const bottom=y+77*scale, padding=5;
+    if(pinIntro){
+      // While the same opening line is read, hold a location clear of
+      // the entire slide. The next director beat can use the home lane.
+      const compact=panoramaDigitProjection(movie,reelY,1);
+      const beforeDigits=Math.min(reelY+1,compact.y-24*compact.scale);
+      return Math.min(home,beforeDigits-raikoCaptionHeight-padding);
+    }
+    if(home+raikoCaptionHeight+padding<=top||home>=bottom+padding)return home;
+    return Math.min(home,top-raikoCaptionHeight-padding);
+  }
+
+  function raikoStableReturnCaption(words,movie,reelY,blend,eligible) {
+    if(!eligible||!words){
+      raikoCaptionReturnHold=null;
+      return null;
+    }
+    if(raikoCaptionReturnHold?.words===words)return raikoCaptionReturnHold.y;
+    raikoCaptionReturnHold=null;
+    if(blend<=0)return null;
+    // On the way back the window only moves down from its initial compact
+    // pose. Hold this line above its highest position until the line ends.
+    const from=Math.max(blend,panoramaTuckFrom);
+    const highest=panoramaDigitProjection(movie,reelY,from);
+    const top=highest.y+(from>.55?-24:1)*highest.scale;
+    const y=Math.min(movie.y+movie.h+6,top-raikoCaptionHeight-5);
+    raikoCaptionReturnHold={words,y};
+    return y;
+  }
+
   function drawPanoramaDigits(display,movie,reelY,blend,t,quiet) {
-    const {x,w}=display,cx=x+w/2,scale=1-(.59*blend);
+    const {x,w}=display,cx=x+w/2;
+    const {y,scale}=panoramaDigitProjection(movie,reelY,blend);
     const one=Math.min(92,(w-48)/3),span=3*one+18;
     const right=x+w-15-span*.41/2;
-    const center=cx+(right-cx)*blend,y=reelY+(movie.y+movie.h-42-reelY)*blend;
+    const center=cx+(right-cx)*blend;
     ctx.save();ctx.translate(center,y);ctx.scale(scale,scale);
     if(hasPanoramaStart()){
       const glass=raikoProjectedRail(span,blend>.55);
@@ -6160,7 +6205,7 @@ function makeRaikoDisplayRouter(definition) {
   function paintPanoramaStoryWords(words,{x,w,cx,subtitleY,wharf,storyPlate,freightTier,ordinary}) {
     // The first voiced plate paints before the numeric HUD sets these.
     ctx.textAlign='center';ctx.textBaseline='middle';
-    if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,43,7);ctx.fill();}
+    if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,raikoCaptionHeight,7);ctx.fill();}
     if (words) {
       ctx.fillStyle=storyPlate ? (storyPlate.grade==='gold'?'#ffe3a2':'#ffb3a4') : freightTier?(freightTier==='gold'?'#ffe3a2':'#ffb3a4'):'#ffffff';ctx.font='800 21px sans-serif';
       const chars=Array.from(words), cap=w-35;
@@ -6194,7 +6239,9 @@ function makeRaikoDisplayRouter(definition) {
     // Keep the two film layouts at fixed sizes so shot changes do not create
     // a continuum of raster-cache dimensions. Only the digits slide/scale.
     const movie={x:x+9,y:y+54,w:w-18,h:h-214+(tuck?66:0)};
-    const subtitleY=movie.y+movie.h+6, reelY=bottom-114;
+    const subtitleHome=movie.y+movie.h+6, reelY=bottom-114;
+    const clearCaption=hasPanoramaStart()&&!bonus&&(tuck||blend>0);
+    const captionY=(b,pinIntro=false)=>clearCaption?raikoCaptionInClearLane(subtitleHome,movie,reelY,b,pinIntro):subtitleHome;
     const storyView={stopped,battle,blend};
     let storyPlate=readRaikoStoryPlate(frame,t,storyView), voiceCaptionDrawn=false;
     const pending=raikoPendingStoryBeat;
@@ -6232,7 +6279,7 @@ function makeRaikoDisplayRouter(definition) {
             } finally { ctx.restore(); }
             ctx.save();
             try {
-              paintPanoramaStoryWords(next.line,{x,w,cx,subtitleY,wharf,storyPlate:next});
+              paintPanoramaStoryWords(next.line,{x,w,cx,subtitleY:captionY(blend),wharf,storyPlate:next});
             } finally { ctx.restore(); }
             if(pachiStoryVoice?.playStoryReady(next.id)){
               seal();
@@ -6318,7 +6365,10 @@ function makeRaikoDisplayRouter(definition) {
     }
 
     const words=storyPlate?.line || (frame?(pachiSpokenLine||pachiStoryNote||frame.text):(game.gsLineTimer>0?game.gsLine:''));
-    if(!voiceCaptionDrawn)paintPanoramaStoryWords(words,{x,w,cx,subtitleY,wharf,storyPlate,freightTier:freightBrakePainted&&frame?.tier,ordinary:!game.inRush&&!bonus});
+    const visibleDigitBlend=freightBrakePainted&&!stopped?1:blend;
+    const pinIntro=tuck&&!quiet&&!stopped&&!freightBrakePainted&&!storyPlate&&frame?.beat==='intro';
+    const returnY=raikoStableReturnCaption(words,movie,reelY,visibleDigitBlend,hasPanoramaStart()&&!bonus&&!tuck&&sfx.seated&&!cabinetEjected);
+    if(!voiceCaptionDrawn)paintPanoramaStoryWords(words,{x,w,cx,subtitleY:returnY??captionY(visibleDigitBlend,pinIntro),wharf,storyPlate,freightTier:freightBrakePainted&&frame?.tier,ordinary:!game.inRush&&!bonus});
 
     if (bonus && !stop) {
       ctx.fillStyle='#fbd685';ctx.font='900 34px sans-serif';
@@ -6330,7 +6380,7 @@ function makeRaikoDisplayRouter(definition) {
         ctx.fillStyle='#081623f3';
         drawRoundedRectPath(ctx,x+13,reelY+4,w-26,75,9);ctx.fill();
       }
-      drawPanoramaDigits(panoramaLCD,movie,bonus?reelY-10:reelY,freightBrakePainted&&!stopped?1:blend,t,quiet||stopped);
+      drawPanoramaDigits(panoramaLCD,movie,bonus?reelY-10:reelY,visibleDigitBlend,t,quiet||stopped);
       if (bonus) {
         ctx.fillStyle='#fbd685';ctx.font='800 17px sans-serif';
         ctx.fillText('獲得 '+game.bonusAwardedSoFar.toLocaleString()+' / '+game.bonusTargetBalls.toLocaleString()+'発',cx,reelY+68,w-26);
