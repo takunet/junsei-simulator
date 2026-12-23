@@ -1,0 +1,365 @@
+{
+  "version": "442017f1",
+  "resources": [
+    {
+      "path": "assets/jun-web/data-init-1bf08e027547549feabd.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/data-init-1bf08e027547549feabd.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 74,
+      "sha256": "1bf08e027547549feabdf31c06c240002af408e04a62ad91487697cc530f1ec5",
+      "verifiedAtUtc": "2026-12-23T09:48:39.176946+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-clink2-ee2b533bf9b101d84482.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-clink2-ee2b533bf9b101d84482.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 6787,
+      "sha256": "ee2b533bf9b101d844828a7979e400caad8de93a46addb5c48a52df46e0652c0",
+      "verifiedAtUtc": "2026-12-23T09:48:39.247698+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-smart-pocket-bell-73061f2a2fbf570bfb1b.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-smart-pocket-bell-73061f2a2fbf570bfb1b.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 4290,
+      "sha256": "73061f2a2fbf570bfb1b66b5e85065e8a78017c6a1ef7c1d9348b8ca741abb7b",
+      "verifiedAtUtc": "2026-12-23T09:48:39.227632+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M01-5b9212097501e74dc9f4.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M01-5b9212097501e74dc9f4.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 739780,
+      "sha256": "5b9212097501e74dc9f4be2020aa1dc19054be772b043f8126929a190a394dfd",
+      "verifiedAtUtc": "2026-12-23T09:48:39.302242+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1262500,
+      "sha256": "4f1774d21701eaf01f4d0036c6e02d918652bdc8fb0aa004ac5b72ef1844df37",
+      "verifiedAtUtc": "2026-12-23T09:48:44.304294+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M04-eda86947ad71f257e731.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M04-eda86947ad71f257e731.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 884260,
+      "sha256": "eda86947ad71f257e7312f44d19df8a0db8fa9e51ee0e31ae4273654bd6aa54b",
+      "verifiedAtUtc": "2026-12-23T09:48:44.119580+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M07-360bde681e416ae187a9.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M07-360bde681e416ae187a9.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 732580,
+      "sha256": "360bde681e416ae187a9fbf121bb24562e80101aa1138db96c6f36a7ec5e144d",
+      "verifiedAtUtc": "2026-12-23T09:48:44.122832+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M08-61d2e23582dea4804285.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M08-61d2e23582dea4804285.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 285700,
+      "sha256": "61d2e23582dea48042852787db5b3cdd30832eb53c4d54079aea03952d21045e",
+      "verifiedAtUtc": "2026-12-23T09:48:44.160453+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M09-70352ec131860fdf9383.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M09-70352ec131860fdf9383.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 2122180,
+      "sha256": "70352ec131860fdf9383d61d45360da759e798ec2c20c6e6c217b60801d30225",
+      "verifiedAtUtc": "2026-12-23T09:48:47.713907+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M10-840cb351140962bf9183.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M10-840cb351140962bf9183.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 915460,
+      "sha256": "840cb351140962bf91834d8f9bdfe775b7fca713207e9ab92917e3ceb1504ab2",
+      "verifiedAtUtc": "2026-12-23T09:48:47.352680+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M19-945fea931c548b33b6da.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M19-945fea931c548b33b6da.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 736900,
+      "sha256": "945fea931c548b33b6da96b0f8c071041549fff302463fd69eaf1e5148f01411",
+      "verifiedAtUtc": "2026-12-23T09:48:47.591564+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M20-ae6daa6c4d4410f79736.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M20-ae6daa6c4d4410f79736.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 92740,
+      "sha256": "ae6daa6c4d4410f7973642e4cfcae8c77584896f34fdc0871a354534228bd0a2",
+      "verifiedAtUtc": "2026-12-23T09:48:47.347880+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M21-f2b01142f326b0b9fdc0.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M21-f2b01142f326b0b9fdc0.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1515460,
+      "sha256": "f2b01142f326b0b9fdc0693e29de9f07edfe715f7f86447de396180b79def2ca",
+      "verifiedAtUtc": "2026-12-23T09:49:07.298543+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M25-1a3990458c09e88c3a34.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M25-1a3990458c09e88c3a34.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1182820,
+      "sha256": "1a3990458c09e88c3a34d203615b3c4289bccec9ea6896db46e17b4d7ea20e5c",
+      "verifiedAtUtc": "2026-12-23T09:49:07.092277+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M29-0c43bba925f8dfa28397.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M29-0c43bba925f8dfa28397.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 712420,
+      "sha256": "0c43bba925f8dfa28397a2497a51541006870dcbaee866915321081f24e97244",
+      "verifiedAtUtc": "2026-12-23T09:49:07.022013+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M30-5205cc41764d0abe2bcf.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M30-5205cc41764d0abe2bcf.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1201060,
+      "sha256": "5205cc41764d0abe2bcf786c1061d09d877994650d199c3f3505c7f9ea9c9770",
+      "verifiedAtUtc": "2026-12-23T09:49:07.171689+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M31-3e2c2ffb3eb0a214302c.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M31-3e2c2ffb3eb0a214302c.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1008100,
+      "sha256": "3e2c2ffb3eb0a214302cccfb7e8468cc7cd6d4d6057c1f5cbe32365c9d7633a7",
+      "verifiedAtUtc": "2026-12-23T09:49:11.056223+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M32-6996da404273c9d708d7.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M32-6996da404273c9d708d7.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1499140,
+      "sha256": "6996da404273c9d708d74cf6efdffae2846ff6f83d5480da232f87c9571b5b90",
+      "verifiedAtUtc": "2026-12-23T09:49:11.061478+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M33-d2cb2455c45550396d60.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M33-d2cb2455c45550396d60.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1472740,
+      "sha256": "d2cb2455c45550396d60a7b9b87931375f7f46c264c9741da9d497e9c93e8ec1",
+      "verifiedAtUtc": "2026-12-23T09:49:11.300888+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M40-a1cb314b0d7b40aef9eb.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M40-a1cb314b0d7b40aef9eb.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 322660,
+      "sha256": "a1cb314b0d7b40aef9eb968b2e3355e57967c9b2aa7bf343d06c35f6f2924969",
+      "verifiedAtUtc": "2026-12-23T09:49:11.172650+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M41-75739e8044394d502f5b.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M41-75739e8044394d502f5b.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 575332,
+      "sha256": "75739e8044394d502f5bda483905ab33b5ce75a0be8779002d8cfd13d5713498",
+      "verifiedAtUtc": "2026-12-23T09:49:20.701079+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M42-384cc42aab64d0b33c41.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M42-384cc42aab64d0b33c41.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 788836,
+      "sha256": "384cc42aab64d0b33c4130d718aa54fbd01645dbe8454b92941cf6d584e682a6",
+      "verifiedAtUtc": "2026-12-23T09:49:20.545633+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M43-71228ba65afe31d4cd19.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M43-71228ba65afe31d4cd19.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 658660,
+      "sha256": "71228ba65afe31d4cd19175c3acccca77f502209176cd1810a4e3d0be2c1c418",
+      "verifiedAtUtc": "2026-12-23T09:49:20.538375+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M44-0dcef73cae08d5cbc247.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M44-0dcef73cae08d5cbc247.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 939748,
+      "sha256": "0dcef73cae08d5cbc247bc06c526800ae257344e5eb2aa6ad167bf229a5f48db",
+      "verifiedAtUtc": "2026-12-23T09:49:20.533711+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M45-ef70587c54a6fc43da66.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M45-ef70587c54a6fc43da66.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 432868,
+      "sha256": "ef70587c54a6fc43da666b5f96cf787ee493aecf865c880177f4824cb18d8f9d",
+      "verifiedAtUtc": "2026-12-23T09:49:25.977882+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-M46-66bbfbfb80334feb83df.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-M46-66bbfbfb80334feb83df.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 441492,
+      "sha256": "66bbfbfb80334feb83dfc83096f9e967e614241b0b7f984d215aeafdcad5ff02",
+      "verifiedAtUtc": "2026-12-23T09:49:25.924687+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-S100-c198e744a73453738d4e.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-S100-c198e744a73453738d4e.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 4697,
+      "sha256": "c198e744a73453738d4e70c7e605f50cc7fe27003a3b9370f9d0552c78d2522a",
+      "verifiedAtUtc": "2026-12-23T09:49:25.677397+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-S57-662e8c2482ec54d88cfd.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-S57-662e8c2482ec54d88cfd.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 8460,
+      "sha256": "662e8c2482ec54d88cfdc70db9dd78e3fd9222e5c10cfffa3764767dcb3d7326",
+      "verifiedAtUtc": "2026-12-23T09:49:25.868148+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-S61-8c4a364118a50c1991a9.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-S61-8c4a364118a50c1991a9.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 5952,
+      "sha256": "8c4a364118a50c1991a97b786126da7e48f9e1c5ecfc13157e6eba839e14f5b1",
+      "verifiedAtUtc": "2026-12-23T09:49:32.561472+00:00"
+    },
+    {
+      "path": "assets/jun-web/audio-S76-392f7b40e0ed13610c6f.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/audio-S76-392f7b40e0ed13610c6f.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 25596,
+      "sha256": "392f7b40e0ed13610c6f46ba58847f4155b116505ba804a75d88c58351f149f4",
+      "verifiedAtUtc": "2026-12-23T09:49:32.860397+00:00"
+    },
+    {
+      "path": "assets/jun-web/raiko-strong-d1f40b946ea19041da61.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/raiko-strong-d1f40b946ea19041da61.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 3322146,
+      "sha256": "d1f40b946ea19041da616c85ca13a8b04faa380c9bb4df9f7422adae67d7b5b4",
+      "verifiedAtUtc": "2026-12-23T09:49:33.073492+00:00"
+    },
+    {
+      "path": "assets/jun-web/raiko-low-b17418e82ad2d7493a07.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/raiko-low-b17418e82ad2d7493a07.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 3145895,
+      "sha256": "b17418e82ad2d7493a078d6e23886fa349d0b3d56034d13606aa60975e0875b8",
+      "verifiedAtUtc": "2026-12-23T09:49:33.064513+00:00"
+    },
+    {
+      "path": "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 426885,
+      "sha256": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
+      "verifiedAtUtc": "2026-12-23T09:49:37.669000+00:00"
+    },
+    {
+      "path": "assets/jun-web/runtime-53eac5423f7ae2e4e0d6.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/runtime-53eac5423f7ae2e4e0d6.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 6802417,
+      "sha256": "53eac5423f7ae2e4e0d6d2eeae5f65b135ae50f10d1a8e80237d9ee4e2314801",
+      "verifiedAtUtc": "2026-12-23T09:49:37.885263+00:00"
+    },
+    {
+      "path": "assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js",
+      "url": "https://takunet.github.io/junsei-simulator/assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 273,
+      "sha256": "eed7a4b95be9dcf86adc71e2709b392c276bc56ccecd2f488752aef1f5a7450e",
+      "verifiedAtUtc": "2026-12-23T09:49:37.572263+00:00"
+    },
+    {
+      "path": "index.html",
+      "url": "https://takunet.github.io/junsei-simulator/index.html?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 2793788,
+      "sha256": "b8add6a1a1e19b1a45e4b62adfa91f8337ef4827dc3ec952493a6544d450f58f",
+      "verifiedAtUtc": "2026-12-23T09:49:37.889291+00:00"
+    },
+    {
+      "path": "junsei-simulator.html",
+      "url": "https://takunet.github.io/junsei-simulator/junsei-simulator.html?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 2793788,
+      "sha256": "b8add6a1a1e19b1a45e4b62adfa91f8337ef4827dc3ec952493a6544d450f58f",
+      "verifiedAtUtc": "2026-12-23T09:49:42.265135+00:00"
+    },
+    {
+      "path": "service-worker.js",
+      "url": "https://takunet.github.io/junsei-simulator/service-worker.js?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 3336,
+      "sha256": "80458883947a2c8e1a4a9c911d9ec72b25eaeb489adbc017614d0ef2f4b531ea",
+      "verifiedAtUtc": "2026-12-23T09:49:41.909603+00:00"
+    },
+    {
+      "path": "sound-check.html",
+      "url": "https://takunet.github.io/junsei-simulator/sound-check.html?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 7825348,
+      "sha256": "5a2bdb8969f88e206c59dabc49d86cdd4121b4118696bd01c643bf45aea793dc",
+      "verifiedAtUtc": "2026-12-23T09:49:42.419366+00:00"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "url": "https://takunet.github.io/junsei-simulator/manifest.webmanifest?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 707,
+      "sha256": "5beb4297cfbc63a4f76413bb2fd17f994eabcd596f44228411e8e0390c3d7c8b",
+      "verifiedAtUtc": "2026-12-23T09:49:41.917821+00:00"
+    },
+    {
+      "path": "icon-192.png",
+      "url": "https://takunet.github.io/junsei-simulator/icon-192.png?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 68042,
+      "sha256": "9eb27d5afa63db6e4f623ab2fb8184f198dd99ee3dc2a9cf84b04b8b2824fff1",
+      "verifiedAtUtc": "2026-12-23T09:49:59.406938+00:00"
+    },
+    {
+      "path": "icon-512.png",
+      "url": "https://takunet.github.io/junsei-simulator/icon-512.png?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 439201,
+      "sha256": "a59375914561f42f8fea32348629160b9a80ea0f452ca548fb2df56e3b7694b1",
+      "verifiedAtUtc": "2026-12-23T09:49:59.546836+00:00"
+    },
+    {
+      "path": "og-card.png",
+      "url": "https://takunet.github.io/junsei-simulator/og-card.png?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 1490812,
+      "sha256": "92f740ac6f96a8b8af2333f69535fba4b3910d8e25caa989d403dee58f73bb12",
+      "verifiedAtUtc": "2026-12-23T09:49:59.530245+00:00"
+    },
+    {
+      "path": "web-manifest.json",
+      "url": "https://takunet.github.io/junsei-simulator/web-manifest.json?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 10116,
+      "sha256": "3398c350a6bd03c30eb34d6a40117e3a55aefe57dccc1c4fe42bcdcb5fe01537",
+      "verifiedAtUtc": "2026-12-23T09:49:59.435735+00:00"
+    },
+    {
+      "path": "(site root)",
+      "url": "https://takunet.github.io/junsei-simulator/?v=442017f1&mode=free",
+      "status": 200,
+      "bytes": 2793788,
+      "sha256": "b8add6a1a1e19b1a45e4b62adfa91f8337ef4827dc3ec952493a6544d450f58f",
+      "verifiedAtUtc": "2026-12-23T09:50:03.276732+00:00"
+    }
+  ]
+}
