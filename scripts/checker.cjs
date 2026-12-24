@@ -18,7 +18,7 @@ const window = {
 const math = Object.create(Math);
 math.random = () => 0.5;
 vm.runInNewContext(source.replace('const stepSmart =', `
-  window.board = { coins, stepMedal, pending: () => [slotQueue, slotResult] };
+  window.board = { coins, stepMedal, track: trackChecker, active: () => checkerActive, queue: () => [...checkerWaiting], pending: () => [slotQueue, slotResult] };
   const stepSmart =`).replace('function render() {', `
     window.cabinet = {
       ah, stepAir, peak, stepPeak, launchPeak, settlePeak,
@@ -33,16 +33,37 @@ function enter() {
 function coin(kind, y, x = 180) {
   return { kind, x, y, r: 12, vx: 0, vy: 0, spin: 0 };
 }
-function tick(ms, roll = 0.9) {
+function tick(ms, roll = 0.9, dt = 0) {
   now += ms;
   math.random = () => roll;
-  window.board.stepMedal(0);
+  window.board.stepMedal(dt);
 }
 
+// Tests must supply actual velocity-driven crossings. The old dt=0
+// positional fixture is now explicitly checked as a rejected condition.
+function crossing(board, x, y=136, vy=180) {
+ const c=coin('medal',y,x);c.vy=vy;board.track(c);board.coins.push(c);return c;
+}
+const bad=enter();
+bad.coins.push(coin('medal',120,165),coin('medal',120,195));tick(1,.1);assert.deepEqual(Array.from(bad.pending()),[0,'']);
+bad.coins.length=0;const clip=crossing(bad,94,137,0);bad.coins.push(coin('medal',132,94));tick(1,.1,0);assert.deepEqual(Array.from(bad.pending()),[0,'']);assert(clip.y>=138,'fixture moved by overlap correction only');
+clip.vy=80;tick(1,.1,1/60);assert.deepEqual(Array.from(bad.pending()),[0,'']);
+const central=crossing(bad,180);const tooWide=crossing(bad,117);tick(1,.1,1/60);assert.deepEqual(Array.from(bad.pending()),[0,''],'center and rim-overlap miss');
+close();
+const repeated=enter();
+const same=crossing(repeated,94);
+tick(1,.9,1/60);assert.equal(repeated.active().side,'left');
+const physicalId=repeated.active().id;
+Object.assign(same,{x:266,y:136,vx:0,vy:180});repeated.track(same);
+tick(1,.9,1/60);
+assert.equal(repeated.active().id,physicalId,'one real object keeps one original acceptance');
+assert.deepEqual(Array.from(repeated.pending()),[0,'miss'],'same body crossing other aperture cannot queue twice');
+close();
 const board = enter();
 const base = board.coins.length;
-board.coins.push(coin('medal', 120, 165), coin('medal', 120, 195));
-tick(1, 0.1);
+const right=crossing(board,266,137,180),left=crossing(board,94,136,180);
+tick(1, 0.1, 1/60);
+assert.equal(board.active().side,'right');assert.equal(board.queue()[0].side,'left');assert(right.checked&&left.checked);
 assert.deepEqual(Array.from(board.pending()), [1, 'shower']);
 tick(1400);
 assert.equal(board.coins.length, base + 2);
@@ -56,8 +77,9 @@ assert.equal(save.medals, 100);
 
 close();
 const streak = enter();
-for (const x of [155, 180, 205]) streak.coins.push(coin("medal", 120, x));
-tick(1, 0.4);
+for (const x of [82, 106, 266]) crossing(streak,x);
+tick(1, 0.4, 1/60);
+assert.deepEqual(Array.from(streak.queue(), h=>h.id),[2,3],'same-time FIFO follows physical insertion identities');
 tick(1401, 0.61);
 tick(1401, 0.7);
 tick(1401);
@@ -68,8 +90,8 @@ assert.equal(save.medals, 100);
 
 close();
 const single = enter();
-single.coins.push(coin('medal', 120));
-tick(1, 0.55);
+crossing(single,94);
+tick(1, 0.55, 1/60);
 tick(1401);
 assert.equal(single.coins.at(-1).kind, 'jp');
 assert.equal(single.coins.length, base + 2);
@@ -83,8 +105,8 @@ assert.equal(save.medals, 140);
 
 close();
 const leaving = enter();
-leaving.coins.push(coin('medal', 120, 165), coin('medal', 120, 195));
-tick(1, 0.1);
+crossing(leaving,94);crossing(leaving,266);
+tick(1, 0.1,1/60);
 assert.deepEqual(Array.from(leaving.pending()), [1, 'shower']);
 close();
 const fresh = enter();

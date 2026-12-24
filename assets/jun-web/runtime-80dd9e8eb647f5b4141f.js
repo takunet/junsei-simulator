@@ -34184,14 +34184,47 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     let closed = false;
     let raf = null;
     let lastT = performance.now();
-    let msg = '中央の水色ゲートで抽選。手前の金色の口に落とすと獲得、両端の赤い口は回収されます。';
+    let msg = '抽選は左右の水色の口へ。左口・右口ボタンで狙いを合わせられます。手前の金色の口に落とすと獲得、両端の赤い口は回収されます。';
 
     /* ---------- medal pusher state ---------- */
     const coins = [];
-    let pusherT = 0, dropX = 180, dropCd = 0;
+    let pusherT = 0, dropX = 94, dropCd = 0;
     // reference-grade systems: checker slot, orbs/tower, JP balls, fever
     let orbCount = 0, jpCount = 0, jpPool = 120, feverUntil = 0, dropTotal = 0;
     let slotQueue = 0, slotSpinUntil = 0, slotReels = ['🍒', '⭐', '🪙'], slotResult = '';
+    // Two real-width metering apertures on the existing 2D deck. Their
+    // common plane is beyond the maximum plate correction (121 + 13.5).
+    // Only the velocity-integrated movement of a top-fed medal counts.
+    // Collision overlap correction, drawing projection and backflow do not.
+    const checkerY = 138, checkerPorts = Object.freeze([
+      Object.freeze({ side: 'left', x: 94, half: 25.5 }),
+      Object.freeze({ side: 'right', x: 266, half: 25.5 })
+    ]);
+    const checkerTrack = new WeakMap(), checkerWaiting = [];
+    const checkerLight = { left: -Infinity, right: -Infinity };
+    let checkerId = 0, checkerActive = null;
+    function trackChecker(c) {
+      if (c.kind === 'medal' && c.y < checkerY && !checkerTrack.has(c))
+        checkerTrack.set(c, { id: ++checkerId, finished: false });
+    }
+    function witnessChecker(c, x0, y0, hits) {
+      const token = checkerTrack.get(c);
+      if (!token || token.finished || c.kind !== 'medal') return;
+      if (y0 >= checkerY) { token.finished = true; return; }
+      if (c.y < checkerY) return;
+      token.finished = true;
+      if (!(c.y > y0 && Number.isFinite(c.r) && c.r > 0)) return;
+      const fraction = (checkerY - y0) / (c.y - y0);
+      const x = x0 + (c.x - x0) * fraction;
+      const port = checkerPorts.find(p => Math.abs(p.x - x) + c.r <= p.half + 1e-9);
+      if (!port) return;
+      c.checked = true;
+      hits.push({ id: token.id, side: port.side, fraction });
+    }
+    function rejectCheckerCorrection(c) {
+      const token = checkerTrack.get(c);
+      if (token && !token.finished && c.y >= checkerY) token.finished = true;
+    }
     let autoDrop = false, holdTimer = null, autoTimer = null;
     const stopHold = () => { clearInterval(holdTimer); holdTimer = null; };
     const stopDrops = () => {
@@ -34244,7 +34277,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (slider) slider.value = Math.round(dropX);
     };
     const lastFalls = [];
-    let collected = 0, sideFalls = 0, lastGate = -Infinity;
+    let collected = 0, sideFalls = 0;
     let show = null;
     const celebrate = (title, detail, color, priority = 1) => {
       const now = performance.now();
@@ -34263,8 +34296,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     };
     const showerCoins = (n, kind = 'medal') => {
       for (let i = 0; i < n; i++) {
-        coins.push({ x: rand(70, 290), y: rand(64, 96), vx: rand(-30, 30), vy: rand(20, 90),
-          r: kind === 'medal' ? rand(11, 12.5) : 15, kind, spin: rand(0, 6.28) });
+        const c = { x: rand(70, 290), y: rand(64, 96), vx: rand(-30, 30), vy: rand(20, 90),
+          r: kind === 'medal' ? rand(11, 12.5) : 15, kind, spin: rand(0, 6.28) };
+        coins.push(c); trackChecker(c);
       }
     };
     const spawnSpecial = (kind) => {
@@ -34351,6 +34385,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
 
     /* ================= physics / updates ================= */
     const stepMedal = (dt) => {
+      const hits = [];
       const balanceBefore = r.medals;
       const impactTime = performance.now();
       pusherT += dt;
@@ -34370,7 +34405,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           c.y = plateY + c.r;
           if (plateVel > 0) c.vy = Math.max(c.vy, plateVel);
         }
+        const xBefore = c.x, yBefore = c.y;
         c.x += c.vx * dt; c.y += c.vy * dt;
+        witnessChecker(c, xBefore, yBefore, hits);
         c.vx *= damp; c.vy *= (c.y < 122 ? 0.995 : damp);
         if (c.kind === 'medal' && c.launched && c.y > 92 &&
             impactTime - c.launched >= 155 && !landedMedals.has(c)) {
@@ -34408,6 +34445,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           }
         }
       }
+      for (const c of coins) rejectCheckerCorrection(c);
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
         if (c.y > 292) {
@@ -34474,12 +34512,13 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         }
       }
       collected += r.medals - balanceBefore;
-      // checker gate: dropped coins passing the center gate spin the slot
-      for (const c of coins) {
-        if (c.kind === 'medal' && !c.checked && c.y > 112 && c.y < 132 && Math.abs(c.x - 180) < 26) {
-          c.checked = true; slotQueue += 1; lastGate = performance.now();
-        }
+      // Preserve one shared FIFO in actual substep crossing order. An exact
+      // same-time pair uses the insertion identity, not left/right priority.
+      hits.sort((a, b) => a.fraction - b.fraction || a.id - b.id);
+      for (const hit of hits) {
+        checkerWaiting.push(hit); checkerLight[hit.side] = performance.now();
       }
+      slotQueue = checkerWaiting.length;
       const nowMs = performance.now();
       // Settle the completed spin before a queued spin replaces its result.
       if (slotResult && nowMs > slotSpinUntil) {
@@ -34488,10 +34527,10 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めると大漁祭'; }
         else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
         else if (slotResult === 'chain') { spawnSpecial('chain'); msg = '🎰 連鎖ボール出現！'; }
-        slotResult = '';
+        slotResult = ''; checkerActive = null;
       }
       if (slotQueue > 0 && nowMs > slotSpinUntil) {
-        slotQueue -= 1; slotSpinUntil = nowMs + 1400;
+        checkerActive = checkerWaiting.shift(); slotQueue = checkerWaiting.length; slotSpinUntil = nowMs + 1400;
         const syms = ['🍒', '⭐', '🪙', '🔔', '💎'];
         const roll = Math.random();
         if (roll < 0.34) { slotReels = ['🍒', '🍒', '🍒']; slotResult = 'shower'; }
@@ -35044,7 +35083,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const reelKeys = Object.keys(reelPaint);
     const drawMedal = (ctx) => {
       const now = performance.now(), quiet = quietCabinet();
-      const spinning = now < slotSpinUntil, gateHit = now - lastGate < 430;
+      const spinning = now < slotSpinUntil;
       const scene = show && now < show.until ? show : null;
       const fever = now < feverUntil;
       const gold = '#ffe09b', mint = '#8dfff1', pale = '#fff7e3', navy = '#211712';
@@ -35079,7 +35118,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       };
       ctx.save();
       // A fixed bed and a single rigid steel carriage. Both share the
-      // actual deck's projection; no new rails or checkers are simulated.
+      // actual deck's projection; the meter uses the fixed physical plane.
       bgGrad(ctx, '#111c22', '#152229');
       deck(26, 334, 56, 292, gradient(76, 263, '#283b41', '#56635e', '#444c47', '#303734'));
       for (let y = 114; y < 292; y += 9) deck(26, 334, y, y + .43, '#e5f4da0c');
@@ -35116,13 +35155,17 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         disc(x, left.y + 3.4, 2.6, '#293b42'); disc(x - .4, left.y + 2.9, 1.65, '#bcc7bc');
         stroke(x - 1, left.y + 4.2, x + 1, left.y + 2.6, '#46595a', .8);
       }
-      // The physical scoring zones are x=52…308; the smaller centre checker
-      // above the pile only starts the existing reel draw, not a payout.
+      // Both meters use the exact world apertures used by witnessChecker.
       deck(26, 52, 237, 292, '#682a3373'); deck(308, 334, 237, 292, '#682a3373');
-      const gate = project(154, 112), gateEnd = project(206, 132);
-      panel(gate.x - 1, gate.y, gateEnd.x - gate.x + 2, gateEnd.y - gate.y, 4, gateHit ? '#5befce' : '#06455c', mint);
+      for (const port of checkerPorts) {
+        const a = project(port.x - port.half, checkerY), b = project(port.x + port.half, checkerY);
+        const lit = now - checkerLight[port.side] < 430;
+        const w = b.x - a.x;
+        panel(a.x - 1, a.y - 5, w + 2, 10, 3, gradient(a.y - 5, a.y + 5, '#79a3a1', '#213a40', '#b1c8b7'), '#c7eee0');
+        panel(a.x + 1, a.y - 3, w - 2, 6, 2, lit ? '#5bedce' : '#071f2c', lit ? '#e4fff2' : '#48857e');
+      }
       const chute = project(dropX, 60);
-      const aim = project(dropX, 122);
+      const aim = project(dropX, checkerY);
       stroke(chute.x, chute.y, aim.x, aim.y, '#ffe7a35c', 5);
       stroke(chute.x, chute.y, aim.x, aim.y, '#ffffd6', 1);
       panel(chute.x - 13, 67, 26, 8, 3, '#080f1e', gold);
@@ -35164,10 +35207,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         disc(x, cy + 1, radius * .61, '#07142cca');
         type(glyph, x, cy + 1, Math.max(9, radius * .8), pale, radius * 1.2);
       }
-      // Light over the checker remains visible even under a high pile.
-      panel(153, gate.y - 11, 54, 14, 4, gateHit ? mint : '#082b3d', mint);
-      type(gateHit ? '抽選受付' : '▼ 抽選 ▼', 180, gate.y - 4, 10, gateHit ? navy : mint);
-      for (const x of [gate.x, gateEnd.x]) stroke(x, gate.y + 3, x, gateEnd.y, mint, 2);
+      // Local indicator lamps stay readable without covering the medals.
+      for (const port of checkerPorts) {
+        const p = project(port.x, checkerY), lit = now - checkerLight[port.side] < 430;
+        panel(p.x - 19, p.y - 17, 38, 11, 3, lit ? mint : '#143135', lit ? '#defff4' : '#648c86');
+        type(lit ? '受付' : 'CHECK', p.x, p.y - 11.5, 8.5, lit ? navy : pale, 34);
+      }
       // One recessed opening, with the two non-paying edge channels.
       // Its top stays at the real y=292 lip and its margins are x=52/308.
       // No receiver tray or decorative, apparently collectible medals.
@@ -35804,10 +35849,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       canvas.style.touchAction = ['medal', 'rhythm', 'air'].includes(tab) ? 'none' : 'pan-y';
       const controls = {
         medal: `
-          <div style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:800;color:var(--ui-gold-strong);">
+          <div style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800;color:var(--ui-gold-strong);">
             <label for="gcAim">狙い</label>
             <input type="range" id="gcAim" aria-label="メダル投入位置" min="60" max="300" value="${Math.round(dropX)}" style="flex:1;min-width:0;min-height:44px;accent-color:var(--ui-cyan);">
-            <button class="mg-btn dark" id="gcAimCenter" style="padding:5px 12px;font-size:12px;">中央へ</button>
+            <button class="mg-btn dark" id="gcAimLeft" aria-label="左の抽選口を狙う" style="min-width:44px;min-height:44px;padding:3px 4px;font-size:12px;">左口</button>
+            <button class="mg-btn dark" id="gcAimCenter" aria-label="中央へ" style="min-width:44px;min-height:44px;padding:3px 4px;font-size:12px;">中央</button>
+            <button class="mg-btn dark" id="gcAimRight" aria-label="右の抽選口を狙う" style="min-width:44px;min-height:44px;padding:3px 4px;font-size:12px;">右口</button>
           </div>
           <div class="mg-row2" style="grid-template-columns:1.35fr 1fr;">
             <button class="mg-btn gold" id="gcDrop" style="padding:7px 4px;font-size:14px;touch-action:none;user-select:none;">1 枚 投入 <small style="display:block;font-size:11px;">長押しで連続</small></button>
@@ -35818,7 +35865,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           <details style="font-size:12px;color:var(--ui-muted);line-height:1.7;">
             <summary style="cursor:pointer;min-height:44px;line-height:44px;color:var(--ui-cyan);">潮鋼（しおがね）の遊び方・当たりの見方</summary>
             盤面をドラッグ、または「狙い」を矢印キーで調整。投入ボタンはタップ・Enter・Spaceで1枚。オートは別の筐体に移ると停止します。<br>
-            <b>中央の抽選口（CHECKER）</b>を金・銀メダルが通ると抽選。雨＝メダル追加、灯＝灯台の玉、JP＝赤い玉、×2＝フィーバーの玉、連＝連鎖の玉。<br>
+            <b>左右の抽選口（CHECKER）</b>を金・銀メダルが通ると抽選。1枚につき1回、先に通った順で抽選。雨＝メダル追加、灯＝灯台の玉、JP＝赤い玉、×2＝フィーバーの玉、連＝連鎖の玉。<br>
             手前の金色の口に落として獲得。金・銀各1枚、赤10枚、？はボーナス。両端の×は獲得なし。<br><b>灯台点灯（タワーチャンス）</b>：灯を3個集めると、赤メダル入りのタワーが出現。<br><b>大漁祭（JACKPOT）</b>：JPを7個集めると発動。プールの3分の1（切り捨て）を獲得し、別に3分の1（切り上げ、最大70枚）が盤面に降ります。<br>演出を抑える設定は今回の来店中のみ。端末の視差効果を減らす設定やゲームの光マイルド設定は常に優先します。
           </details>`,
         smart: `
@@ -35881,13 +35928,16 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         if (!spendMedals(1)) return;
         dropCd = performance.now() < feverUntil ? 0.11 : 0.22;
         dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 5;
-        coins.push({ x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0, launched: performance.now() });
+        const c = { x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0, launched: performance.now() };
+        coins.push(c); trackChecker(c);
         cabinetCue('drop', 'cashCount');
         renderMedalCount();
       };
       const aim = bodyEl.querySelector('#gcAim');
       if (aim) aim.addEventListener('input', () => { dropX = Number(aim.value); });
+      on('#gcAimLeft', () => trackAim(project(checkerPorts[0].x, 60).x));
       on('#gcAimCenter', () => trackAim(180));
+      on('#gcAimRight', () => trackAim(project(checkerPorts[1].x, 60).x));
       on('#gcCalm', event => {
         reduceEffects = !reduceEffects;
         event.currentTarget.setAttribute('aria-pressed', String(reduceEffects));
