@@ -830,6 +830,8 @@
     // selects a real face/edge ratio; the milled edge keeps its thickness at
     // ninety degrees instead of compressing the entire sprite into a line.
     const chips = new Map();
+    const chipFaceRadii = [3.2, 13, 22, 28, 34, 39];
+    const chipEdges = chipFaceRadii.map(ry => Math.round(6.6 * Math.sqrt(1 - (ry / 40) ** 2) + 1.45));
     const chipImage = (coin, facet, angle = 2, shadow = false) => {
       const material = coin.kind === 'red10' ? 2 : coin.silver ? 1 : 0;
       const key = ((angle * 8 + facet) * 3 + material) * 2 + Number(shadow);
@@ -843,8 +845,8 @@
         ['#bdc6ce', '#f8faf7', '#313b43'],
         ['#d97955', '#ffe0ba', '#492320']
       ][material];
-      const rx = 40, ry = [3.2, 13, 22, 28, 34, 39][angle];
-      const edge = Math.round(6.6 * Math.sqrt(1 - (ry / rx) ** 2) + 1.45);
+      const rx = 40, ry = chipFaceRadii[angle];
+      const edge = chipEdges[angle];
       const cy = 36 - edge * .5;
       pen.translate(48, cy);
       const oval = (y, scale, fill) => {
@@ -1014,7 +1016,26 @@
         const ball = ballPaint[c.kind];
         if (!ball) {
           const facet = quiet ? 0 : Math.round(c.spin * 4 / Math.PI) & 7;
-          const tilt = Math.round(2 * progress + (1 - progress) * (.5 + 3 * Math.abs(Math.cos(progress * 5))));
+          // Once landed, a disk's face is the very same projected footprint
+          // that the deck solver uses. Prevent visually disconnected disks
+          // when their true radii touch/overlap. Only the display is changed.
+          const deckRy = c.r * 187 / 236;
+          const restingAngle = deckRy / radius > .91 ? 5 : 4;
+          let tilt, height, top;
+          // The vast majority of medals have settled. Skip air-angle trig,
+          // blend arithmetic and repeated edge geometry for those objects.
+          if (progress === 1) {
+            tilt = restingAngle;
+            height = 84 * deckRy / chipFaceRadii[tilt];
+            top = (36 + chipEdges[tilt] * .5) / 84 * height;
+          } else {
+            const settle = clamp((progress - .60) / .40, 0, 1);
+            const airAngle = 2 * progress + (1 - progress) * (.5 + 3 * Math.abs(Math.cos(progress * 5)));
+            tilt = Math.round(airAngle * (1 - settle) + restingAngle * settle);
+            const ry = chipFaceRadii[tilt];
+            height = radius * 2.05 * (1 - settle) + 84 * deckRy / ry * settle;
+            top = radius * .90 * (1 - settle) + (36 + chipEdges[tilt] * .5) / 84 * height * settle;
+          }
           const touch = !quiet && progress === 1 && medalRock.get(c);
           const age = touch ? (now - touch.at) / 245 : 1;
           if (age >= 0 && age < 1) {
@@ -1026,10 +1047,10 @@
             ctx.rotate(touch.side * rock * .22);
             ctx.scale(1, 1 + rock * .50);
             ctx.drawImage(chipImage(c, facet, tilt, true),
-              -radius * 1.17, -radius * .90, radius * 2.34, radius * 2.05);
+              -radius * 1.20, -top, radius * 2.40, height);
             ctx.restore();
           } else ctx.drawImage(chipImage(c, facet, tilt, progress > .82),
-            x - radius * 1.17, y - radius * .90, radius * 2.34, radius * 2.05);
+            x - radius * 1.20, y - top, radius * 2.40, height);
           continue;
         }
         const [light, shade, glyph] = ball;
