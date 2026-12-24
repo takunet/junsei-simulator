@@ -25,7 +25,7 @@
     const coins = [];
     let pusherT = 0, dropX = 94, dropCd = 0;
     // reference-grade systems: checker slot, orbs/tower, JP balls, fever
-    let orbCount = 0, jpCount = 0, jpPool = 120, feverUntil = 0, dropTotal = 0;
+    let orbCount = 0, jpCount = 0, jpPool = 18, feverUntil = 0, dropTotal = 0;
     let slotQueue = 0, slotSpinUntil = 0, slotReels = ['🍒', '⭐', '🪙'], slotResult = '';
     // Two real-width metering apertures on the existing 2D deck. Their
     // common plane is beyond the maximum plate correction (121 + 13.5).
@@ -143,18 +143,18 @@
       coins.length = 0;
       // settled grid pile: overlapping spawns would explode outward and
       // pay out for free, so seed coins already at rest, barely touching
-      for (let row = 0; row < 7; row++) {
-        for (let col = 0; col < 12; col++) {
-          if (row === 0 && col % 3 === 0) continue; // gaps near the pusher
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 10; col++) {
+          // Eighty pieces, non-overlapping staggered opening stock.
           coins.push({
-            x: 48 + col * 24.5 + (row % 2 ? 11 : 0) + rand(-2.5, 2.5),
-            y: 146 + row * 20.5 + rand(-2, 2), vx: 0, vy: 0,
-            r: rand(11, 12.5), kind: 'medal', silver: (col * 7 + row * 3) % 11 < 4, spin: rand(0, 6.28)
+            x: 62 + col * 24.4 + (row % 2 ? 12.2 : 0) + rand(-0.2, 0.2),
+            y: 136.2 + row * 20.4 + rand(-0.2, 0.2), vx: 0, vy: 0,
+            r: rand(11, 11.5), kind: 'medal', silver: (col * 7 + row * 3) % 11 < 4, spin: rand(0, 6.28)
           });
         }
       }
       for (let i = 0; i < 2; i++) {
-        coins.push({ x: 120 + i * 120 + rand(-8, 8), y: 196 + (i % 2) * 42, vx: 0, vy: 0, r: 16, kind: 'ball', spin: 0 });
+        coins.push({ x: (i === 0 ? 42.6 : 317.4) + rand(-0.1, 0.1), y: i === 0 ? 197.4 : 217.8, vx: 0, vy: 0, r: 16, kind: 'ball', spin: 0 });
       }
     };
     seedPile();
@@ -285,7 +285,7 @@
         const c = coins[i];
         if (c.y > 292) {
           coins.splice(i, 1);
-          const side = c.x < 52 || c.x > 308;
+          const side = c.x < 84 || c.x > 276;
           if (side && (c.kind === 'medal' || c.kind === 'red10')) boardFalls = Math.min(boardFalls + 1, 5);
           if (side) {
             sideFalls++;
@@ -299,9 +299,9 @@
                 orbCount = 0;
                 celebrate('潮鋼  •  灯台点灯', 'タワー出現   /   赤メダルは 10 枚分', '#75f5ff', 2);
                 msg = '🗼 灯台の玉3個！メダルタワーが盤面に登場！崩して落とせ！';
-                for (let row = 0; row < 5; row++) for (let col = 0; col < 5 - (row > 2 ? 1 : 0); col++) {
+                for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
                   coins.push({ x: 132 + col * 24 + row * 5, y: 196 + row * 17, vx: 0, vy: 0,
-                    r: 12.5, kind: row % 2 ? 'red10' : 'medal', spin: 0 });
+                    r: 12.5, kind: row === 1 && col === 1 ? 'red10' : 'medal', spin: 0 });
                 }
                 cabinetCue('tower', 'jackpotFanfare');
               }
@@ -316,21 +316,21 @@
                 msg = `🏆 大漁祭！JPで${direct}枚獲得。さらに盤面に${rain}枚追加！`;
                 showerCoins(rain);
                 gainMedals(direct);
-                jpPool = 120;
+                jpPool = 18;
                 cabinetCue('jackpot', 'jackpotFanfare');
               }
             } else if (c.kind === 'fever') {
-              feverUntil = performance.now() + 20000;
-              celebrate('満潮フィーバー', '20 秒間   /   金・銀メダルの払い出し 2 倍', '#e2b7ff');
+              feverUntil = performance.now() + 5000;
+              celebrate('満潮フィーバー', '5 秒間   /   金・銀メダルの払い出し 2 倍', '#e2b7ff');
               cabinetCue('fever');
-              msg = '🟣 フィーバー！20秒間、投入が速く金・銀メダル払い出し2倍！';
+              msg = '🟣 フィーバー！5秒間、投入が速く金・銀メダル払い出し2倍！';
             } else if (c.kind === 'chain') {
-              celebrate('連鎖ボール', '盤面に 14 枚 ＋ 次のボール', '#ffe67e');
+              celebrate('連鎖ボール', '盤面に 2 枚 ＋ 次のボール', '#ffe67e');
               cabinetCue('chain');
-              msg = '🟡 連鎖ボール！次のボールとメダルシャワー！';
-              showerCoins(14); spawnSpecial(['orb', 'jp', 'fever', 'ball'][Math.floor(Math.random() * 4)]);
+              msg = '🟡 連鎖ボール！メダル2枚と次のボール！';
+              showerCoins(2); spawnSpecial(['orb', 'jp', 'fever', 'ball'][Math.floor(Math.random() * 4)]);
             } else if (c.kind === 'ball') {
-              const bonus = [15, 25, 40, 60, 100][Math.floor(Math.random() * 5)];
+              const bonus = [1, 2, 3, 5, 8][Math.floor(Math.random() * 5)];
               gainMedals(bonus); fx(`+${bonus}`);
               celebrate('宝玉ボーナス', `ルーレット   /   +${bonus} 枚獲得`, '#ffb5df');
               msg = `🎱 ボール落下！ルーレットで +${bonus}メダル！`;
@@ -357,7 +357,7 @@
       const nowMs = performance.now();
       // Settle the completed spin before a queued spin replaces its result.
       if (slotResult && nowMs > slotSpinUntil) {
-        if (slotResult === 'shower') { showerCoins(12); msg = '🎰 スロット当たり！メダルシャワー！'; celebrate('メダルシャワー', '盤面に 12 枚追加', '#ffda84'); }
+        if (slotResult === 'shower') { showerCoins(1); msg = '🎰 雨の役！メダル1枚を盤面へ追加！'; celebrate('メダル追加', '盤面に 1 枚追加', '#ffda84'); }
         else if (slotResult === 'orb') { spawnSpecial('orb'); msg = '🎰 灯台の玉が出現！手前に落として集めよう'; }
         else if (slotResult === 'jp') { spawnSpecial('jp'); msg = '🎰 JPボール出現！7個集めると大漁祭'; }
         else if (slotResult === 'fever') { spawnSpecial('fever'); msg = '🎰 フィーバーボール出現！'; }
@@ -368,10 +368,10 @@
         checkerActive = checkerWaiting.shift(); slotQueue = checkerWaiting.length; slotSpinUntil = nowMs + 1400;
         const syms = ['🍒', '⭐', '🪙', '🔔', '💎'];
         const roll = Math.random();
-        if (roll < 0.34) { slotReels = ['🍒', '🍒', '🍒']; slotResult = 'shower'; }
-        else if (roll < 0.50) { slotReels = ['⭐', '⭐', '⭐']; slotResult = 'orb'; }
-        else if (roll < 0.60) { slotReels = ['💎', '💎', '💎']; slotResult = 'jp'; }
-        else if (roll < 0.68) { slotReels = ['🔔', '🔔', '🔔']; slotResult = 'fever'; }
+        if (roll < 0.58) { slotReels = ['🍒', '🍒', '🍒']; slotResult = 'shower'; }
+        else if (roll < 0.64) { slotReels = ['⭐', '⭐', '⭐']; slotResult = 'orb'; }
+        else if (roll < 0.68) { slotReels = ['💎', '💎', '💎']; slotResult = 'jp'; }
+        else if (roll < 0.72) { slotReels = ['🔔', '🔔', '🔔']; slotResult = 'fever'; }
         else if (roll < 0.74) { slotReels = ['🪙', '🪙', '🪙']; slotResult = 'chain'; }
         else { slotReels = [syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))]]; slotResult = 'miss'; }
         cabinetCue('checker', 'pokerFlip');
@@ -991,7 +991,7 @@
         stroke(x - 1, left.y + 4.2, x + 1, left.y + 2.6, '#46595a', .8);
       }
       // Both meters use the exact world apertures used by witnessChecker.
-      deck(26, 52, 237, 292, '#682a3373'); deck(308, 334, 237, 292, '#682a3373');
+      deck(26, 84, 237, 292, '#682a3373'); deck(276, 334, 237, 292, '#682a3373');
       for (const port of checkerPorts) {
         const a = project(port.x - port.half, checkerY), b = project(port.x + port.half, checkerY);
         const lit = now - checkerLight[port.side] < 430;
@@ -1049,9 +1049,9 @@
         type(lit ? '受付' : 'CHECK', p.x, p.y - 11.5, 8.5, lit ? navy : pale, 34);
       }
       // One recessed opening, with the two non-paying edge channels.
-      // Its top stays at the real y=292 lip and its margins are x=52/308.
+      // Its top stays at the real y=292 lip and its margins are x=84/276.
       // No receiver tray or decorative, apparently collectible medals.
-      const lipY = project(180, 292).y, edge = project(52, 292).x;
+      const lipY = project(180, 292).y, edge = project(84, 292).x;
       panel(0, lipY, W, H - lipY, 0, gradient(lipY, H, '#202b2b', '#484338', '#1e251f'));
       panel(1, lipY + 1, W - 2, 18, 3, gradient(lipY + 1, lipY + 19, '#101518', '#080d10', '#152024'));
       for (const x of [1, W - edge]) {
@@ -1700,8 +1700,8 @@
           <details style="font-size:12px;color:var(--ui-muted);line-height:1.7;">
             <summary style="cursor:pointer;min-height:44px;line-height:44px;color:var(--ui-cyan);">潮鋼（しおがね）の遊び方・当たりの見方</summary>
             盤面をドラッグ、または「狙い」を矢印キーで調整。投入ボタンはタップ・Enter・Spaceで1枚。オートは別の筐体に移ると停止します。<br>
-            <b>左右の抽選口（CHECKER）</b>を金・銀メダルが通ると抽選。1枚につき1回、先に通った順で抽選。雨＝メダル追加、灯＝灯台の玉、JP＝赤い玉、×2＝フィーバーの玉、連＝連鎖の玉。<br>
-            手前の金色の口に落として獲得。金・銀各1枚、赤10枚、？はボーナス。両端の×は獲得なし。<br><b>灯台点灯（タワーチャンス）</b>：灯を3個集めると、赤メダル入りのタワーが出現。<br><b>大漁祭（JACKPOT）</b>：JPを7個集めると発動。プールの3分の1（切り捨て）を獲得し、別に3分の1（切り上げ、最大70枚）が盤面に降ります。<br>演出を抑える設定は今回の来店中のみ。端末の視差効果を減らす設定やゲームの光マイルド設定は常に優先します。
+            <b>左右の抽選口（CHECKER）</b>を金・銀メダルが通ると抽選。1枚につき1回、先に通った順で抽選。雨＝メダル1枚追加、灯＝灯台の玉、JP＝赤い玉、×2＝5秒間のフィーバーの玉、連＝メダル2枚と次の玉。<br>役の抽選：雨58%、灯6%、JP4%、×2 4%、連2%、外れ26%。<br>
+            手前の金色の口に落として獲得。金・銀各1枚、赤10枚、？は1・2・3・5・8枚のボーナス。両端の×は獲得なし。<br><b>灯台点灯（タワーチャンス）</b>：灯を3個集めると、メダル8枚（うち赤1枚）のタワーが出現。<br><b>大漁祭（JACKPOT）</b>：JPを7個集めると発動。プールは18枚から始まり、投入10枚ごとに1枚増加。プールの3分の1（切り捨て）を獲得し、別に3分の1（切り上げ、最大70枚）が盤面に降ります。<br>演出を抑える設定は今回の来店中のみ。端末の視差効果を減らす設定やゲームの光マイルド設定は常に優先します。
           </details>`,
         smart: `
           <div style="display:flex;align-items:center;gap:8px;font-size:11px;font-weight:900;color:#fde68a;">
@@ -1762,7 +1762,7 @@
         if (r.medals < 1) stopDrops();
         if (!spendMedals(1)) return;
         dropCd = performance.now() < feverUntil ? 0.11 : 0.22;
-        dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 5;
+        dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 1;
         const c = { x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0, launched: performance.now() };
         coins.push(c); trackChecker(c);
         cabinetCue('drop', 'cashCount');
