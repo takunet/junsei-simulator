@@ -17,8 +17,8 @@ const window = {
 };
 const math = Object.create(Math);
 math.random = () => 0.5;
-vm.runInNewContext(source.replace('const stepSmart =', `
-  window.board = { coins, stepMedal, track: trackChecker, active: () => checkerActive, queue: () => [...checkerWaiting], pending: () => [slotQueue, slotResult] };
+vm.runInNewContext(source.replace('micro(coins,at,h,move,correct,handed,offset,dt);if(latest.maxOverlap', 'micro(coins,at,h,move,correct,handed,offset,dt);if(window.__rejectUpperTest){window.__rejectUpperTest=false;throw Error(\"fixture uncommitted physical step\");}if(latest.maxOverlap').replace('const stepSmart =', `
+  window.board = { coins, stepMedal, track: trackChecker, upper: upperTray, clearFixture(){upperTray.reset();coins.length=0;}, paused:()=>medalPhysicsPaused, faultState:()=>JSON.stringify({pusherT,dropCd,medals:r.medals,slotQueue,slotSpinUntil,slotResult,dropTotal,checkerWaiting,coins:coins.map(c=>[upperTray.ownerId(c),c.kind,c.x,c.y,c.vx,c.vy,c.r]),upper:upperTray.inspect()}), active: () => checkerActive, queue: () => [...checkerWaiting], pending: () => [slotQueue, slotResult] };
   const stepSmart =`).replace('function render() {', `
     window.cabinet = {
       ah, stepAir, peak, stepPeak, launchPeak, settlePeak,
@@ -45,6 +45,7 @@ function crossing(board, x, y=136, vy=180) {
  const c=coin('medal',y,x);c.vy=vy;board.track(c);board.coins.push(c);return c;
 }
 const initial=enter();const initSave=save.medals;
+assert.equal(initial.coins.length,82);assert.equal(initial.coins.filter(c=>c.kind==='medal').length,80);assert.equal(initial.coins.filter(c=>c.kind==='ball').length,2);const upperOpening=initial.upper.inspect();assert.equal(upperOpening.length,12);assert.equal(new Set(upperOpening.map(c=>c.id)).size,12);const f=initial.upper.geometry.front(0);for(let i=0;i<upperOpening.length;i++){const a=upperOpening[i];assert.equal(a.height,.3);assert(Math.abs(a.x)+a.r<=.72&&a.z-a.r>=2.324&&a.z+a.r<=f);for(let j=i+1;j<upperOpening.length;j++){const b=upperOpening[j];assert(Math.hypot(a.x-b.x,a.z-b.z)>=a.r+b.r-1e-9,'no material overlap at actual opening');}}
 const initialPose=JSON.stringify(initial.coins.map(c=>[c.kind,c.x,c.y,c.vx,c.vy,c.r]));
 for(let step=0;step<240;step++)tick(1,.5,0);
 assert.equal(save.medals,initSave,'new opening cannot yield a medal from repeated zero-time correction');
@@ -53,7 +54,7 @@ assert.deepEqual(Array.from(initial.pending()),[0,'']);
 close();
 const bad=enter();
 bad.coins.push(coin('medal',120,165),coin('medal',120,195));tick(1,.1);assert.deepEqual(Array.from(bad.pending()),[0,'']);
-bad.coins.length=0;const clip=crossing(bad,94,137,0);bad.coins.push(coin('medal',132,94));tick(1,.1,0);assert.deepEqual(Array.from(bad.pending()),[0,'']);assert(clip.y>=138,'fixture moved by overlap correction only');
+bad.clearFixture();const clip=crossing(bad,94,137,0);bad.coins.push(coin('medal',132,94));tick(1,.1,0);assert.deepEqual(Array.from(bad.pending()),[0,'']);assert(clip.y>=138,'fixture moved by overlap correction only');
 clip.vy=80;tick(1,.1,1/60);assert.deepEqual(Array.from(bad.pending()),[0,'']);
 const central=crossing(bad,180);const tooWide=crossing(bad,117);tick(1,.1,1/60);assert.deepEqual(Array.from(bad.pending()),[0,''],'center and rim-overlap miss');
 close();
@@ -86,7 +87,8 @@ close();
 const streak = enter();
 for (const x of [82, 106, 266]) crossing(streak,x);
 tick(1, 0.60, 1/60);
-assert.deepEqual(Array.from(streak.queue(), h=>h.id),[2,3],'same-time FIFO follows physical insertion identities');
+assert.equal(streak.active().id,13,'the 12 actual opening upper owners reserve the earlier IDs');
+assert.deepEqual(Array.from(streak.queue(), h=>h.id),[streak.active().id+1,streak.active().id+2],'same-time FIFO follows physical insertion identities');
 tick(1401, 0.70);
 tick(1401, 0.73);
 tick(1401);
@@ -143,6 +145,13 @@ assert.equal(save.medals,sideBefore,'both widened visible side channels nonpayin
 tower.coins.push(coin('medal',300,85));tower.coins.push(coin('medal',300,275));tick(1);
 assert.equal(save.medals,sideBefore+2,'boundary inside still pays the original medal value');
 close();enter();
+// Force failure *after* an actual candidate microstep and require exact
+// rollback plus a paused subsequent frame. The artificial hook exists
+// solely in this test's VM copy; every old checker assertion remains.
+close();const fault=enter(),faultBefore=fault.faultState();let faultRng=0;math.random=()=>{faultRng++;return .5;};window.__rejectUpperTest=true;
+assert.equal(fault.stepMedal(1/60),false);assert(fault.paused());assert.equal(fault.faultState(),faultBefore);assert.equal(faultRng,0);assert.equal(fault.stepMedal(1/60),false);assert.equal(fault.faultState(),faultBefore);assert.equal(faultRng,0);
+console.log('UPPER_ROLLBACK_OK');
+close();
 console.log('CHECKER_OK');
 
 // Drive the same cabinet updates with controlled contacts and gate positions.
@@ -192,3 +201,4 @@ console.log('ARCADE_OK');
 
 // Run the free-table contact and return-rail check in the same arcade gate.
 require("./smart-ball-physical.cjs");
+require("./checker-mouth.cjs");

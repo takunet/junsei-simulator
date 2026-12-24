@@ -34174,6 +34174,121 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const rand = (a, b) => a + Math.random() * (b - a);
 
+// Reduced horizontal finite-cylinder support for the existing K5 ownership
+// and settlement. Relative cap sweeps precede the full contact projection;
+// no projected correction can generate a gate, a payout, or another owner.
+function makeUpperTray({contact=()=>{},transition=null}={}){
+ const SX=.72/154,SZ=.288/34,D=.0063,H=D/2,G=9.81*2.6/.66,DECK=.30,BEVEL=.065,SLOPE=1.2,COVER=2.324,HALF=.72,LIP=2.612+(292-87)*SZ,EPS=1e-9,CELL=.15,TOL=.000025,active=new Map,ids=new WeakMap;let seq=0,queue=null,latest={maxOverlap:0,badSupport:0,violation:false},lastMetrics={};
+ const front=t=>2.756+.144*Math.sin(2.4*t),xWorld=x=>(x-180)*SX,zWorld=y=>2.612+(y-87)*SZ,xOld=x=>180+x/SX,zOld=z=>87+(z-2.612)/SZ,radius=c=>c.r*SX,clamp=(q,a,b)=>Math.max(a,Math.min(b,q));
+ const id=c=>{if(!ids.has(c))ids.set(c,++seq);return ids.get(c);};
+ const sync=(c,s)=>{c.x=xOld(s.x);c.y=zOld(s.z);c.vx=s.vx/SX;c.vy=s.vz/SZ;};
+ function seed(c,row){if(active.has(c)||c.kind!=='medal')throw Error('one original opening medal owner');const r=radius(c),x=xWorld(c.x),z=row===0?front(0)-r-.019:front(0)-.205;if(Math.abs(x)+r>HALF||z-r<COVER||z+r>front(0))throw Error('opening upper geometry');for(const b of active.values())if(Math.hypot(x-b.x,z-b.z)<r+b.r-EPS)throw Error('opening upper interpenetration');const b={c,id:id(c),x,z,y:DECK+H,r,vx:0,vz:0,vy:0,layer:'upper',mode:'plate',angle:0,support:null};active.set(c,b);sync(c,b);emit(b,'opening-upper-owner',{physicalSameObject:true,row,r:b.r,legalUpperFront:front(0)});return b.id;}
+ function emit(b,type,details={}){if(transition){const e={id:b.id,type,layer:b.layer,x:b.x,z:b.z,height:b.y,mode:b.mode,...details};if(queue)queue.push({type:'event',e});else transition(e);}}
+ function sound(...args){if(queue)queue.push({type:'sound',args});else contact(...args);}
+ function admit(c){if(active.has(c)||c.kind!=='medal')throw Error('one paid medal owner');const r=radius(c),b={c,id:id(c),x:clamp(xWorld(c.x),-HALF+r,HALF-r),z:clamp(COVER+.188+(c.y-66)*.0012,COVER+r+.002,2.54),y:.64+H,r,vx:c.vx*SX,vz:c.vy*SZ,vy:0,layer:'upper',mode:'flight',angle:0,support:null};active.set(c,b);sync(c,b);return b.id;}
+ const overlap=(a,b)=>((a.x-b.x)**2+(a.z-b.z)**2)<(a.r+b.r-EPS)**2;
+ function setPlane(b,y){if(b.y<y)b.y=y;if(b.vy<0)b.vy=0;b.solid=true;}
+ function projected(b,dx,dz,f){if(b.fixed)return[0,0];const e=.00006;if(dx>0&&HALF-b.r-b.x<e||dx<0&&b.x+HALF-b.r<e)dx=0;if(dz<0){if(b.layer==='upper'&&b.y-H>=DECK-TOL&&b.z-(COVER+b.r)<e)dz=0;else if(b.layer!=='receiver'&&b.y-H<DECK-TOL&&b.y+H>0&&b.z>=f-.12&&b.z-(f+b.r)<e)dz=0;}return[dx,dz];}
+ function bounds(b,f,v){if(b.fixed)return;if(b.x < -HALF+b.r){b.x=-HALF+b.r;b.vx=Math.max(0,b.vx);}if(b.x>HALF-b.r){b.x=HALF-b.r;b.vx=Math.min(0,b.vx);}
+  if(b.layer==='upper'&&b.y-H>=DECK-TOL&&b.z<COVER+b.r){b.z=COVER+b.r;b.vz=Math.max(0,b.vz);}
+  if(b.layer!=='receiver'&&b.y-H<DECK-TOL&&b.y+H>0&&b.z>=f-.12&&b.z<f+b.r){b.z=f+b.r;b.vz=Math.max(b.vz,v);}
+  if(b.plate&&b.z-b.r<=f+EPS&&b.z+b.r>=COVER-EPS)setPlane(b,DECK+H);
+  if(b.floor&&b.z<=LIP+EPS)setPlane(b,H);
+ }
+ function adjust(b,tx,tz,dt,mu){const dx=tx-b.vx,dz=tz-b.vz,d=Math.hypot(dx,dz),q=d?Math.min(1,mu*G*dt/d):0;b.vx+=dx*q;b.vz+=dz*q;}
+ function horizontal(a,b,nx,nz){const rel=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rel>=0)return;const mass=2,j=-rel*1.03/mass;if(!a.fixed){a.vx+=j*nx;a.vz+=j*nz;}if(!b.fixed){b.vx-=j*nx;b.vz-=j*nz;}if(a.fixed){a.vx+=j*nx;a.vz+=j*nz;}if(b.fixed){b.vx-=j*nx;b.vz-=j*nz;}if(rel<-.035){if(!a.fixed)sound(a.c,b.c,-rel,nx);else if(!b.fixed)sound(b.c,a.c,-rel,-nx);}}
+ function vertical(up,dn){const rel=up.vy-dn.vy;if(rel>=0)return 0;const invUp=up.fixed?0:1,invDn=dn.fixed||dn.solid?0:1,j=-rel/(invUp+invDn||1);if(invUp)up.vy+=j;if(invDn)dn.vy-=j;else up.solid=true;return j;}
+ function capFriction(up,dn,dt,j=0,load=1){const dx=dn.vx-up.vx,dz=dn.vz-up.vz,d=Math.hypot(dx,dz),k=d?Math.min(.5, .10*(j+load*G*dt)/d):0,dvx=dx*k,dvz=dz*k;up.vx+=dvx;up.vz+=dvz;dn.vx-=dvx;dn.vz-=dvz;}
+ function normalPoint(up,dn){const x=up.x-dn.x,z=up.z-dn.z,d=Math.hypot(x,z),k=d?Math.min(1,dn.r/d):0;return[dn.x+x*k,dn.y+H,dn.z+z*k];}
+ const NX=20,NZ=48,head=new Int32Array(NX*NZ),next=new Int32Array(2048),pI=new Int32Array(65536),pJ=new Int32Array(65536);
+ function bevel(b,f0,f,dt){
+  if(b.fixed||b.plate||b.layer!=='upper'||b.oy-H<DECK-SLOPE*BEVEL-EPS)return;
+  const a=b.oy-H-DECK+SLOPE*(b.oz-b.r-f0),z=b.py-H-DECK+SLOPE*(b.pz-b.r-f);if(a< -1e-7||z>0||a<=z)return;
+  const q=clamp(a/(a-z),0,1),edge=f0+(f-f0)*q,x=b.ox+(b.px-b.ox)*q,y=b.oy+(b.py-b.oy)*q,cz=b.oz+(b.pz-b.oz)*q,relz=cz-b.r-edge;
+  if(relz< -EPS||relz>BEVEL+EPS||Math.abs(x)>HALF-b.r+EPS)return;
+  const N=Math.hypot(1,SLOPE),ny=1/N,nz=SLOPE/N,pv=(f-f0)/dt,relative=b.vy*ny+(b.vz-pv)*nz;if(relative>=-EPS)return;
+  const j=-1.06*relative,old=.5*(b.vy*b.vy+b.vz*b.vz),vy=b.vy+j*ny,vz=b.vz+j*nz,next=.5*(vy*vy+vz*vz),work=j*nz*pv;if(next-old-work>1e-8)throw Error('bevel contact energy');
+  const rem=dt*(1-q);b.x=x+b.vx*rem;b.y=y+vy*rem;b.z=cz+vz*rem;b.vy=vy;b.vz=vz;b.px=b.x;b.py=b.y;b.pz=b.z;b.pathVy=vy;b.pathLip=true;
+  const end=b.z-b.r-f;if(end>=0&&end<=BEVEL){const floor=DECK-SLOPE*end+H;if(b.y<floor){b.y=floor;b.py=floor;}}
+  emit(b,'bevel-contact',{point:[x,DECK-SLOPE*relz,cz-b.r],edge,normal:[0,ny,nz],fraction:q,impulse:j,energyBefore:old,energyAfter:next,work,loss:next-old-work,bevelDepth:BEVEL});sound(b.c,null,j,0);
+ }
+ function getPairs(bodies,remember=false,full=false){if(bodies.length>next.length)throw Error('active contact index capacity');let n=0;if(full){for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++)if(!bodies[i].fixed||!bodies[j].fixed){if(n>=pI.length)throw Error('physical pair capacity');pI[n]=i;pJ[n++]=j;}return n;}
+  head.fill(-1);for(let i=0;i<bodies.length;i++){const a=bodies[i],x=clamp(Math.floor((a.x+1.1)/CELL),0,NX-1),z=clamp(Math.floor((a.z-2.0)/CELL),0,NZ-1),k=z*NX+x;next[i]=head[k];head[k]=i;a.cx=x;a.cz=z;if(remember){a.gx=a.x;a.gz=a.z;}}
+  for(let i=0;i<bodies.length;i++){const a=bodies[i];for(let z=Math.max(0,a.cz-1);z<=Math.min(NZ-1,a.cz+1);z++)for(let x=Math.max(0,a.cx-1);x<=Math.min(NX-1,a.cx+1);x++)for(let j=head[z*NX+x];j!==-1;j=next[j]){if(j<=i||a.fixed&&bodies[j].fixed)continue;const b=bodies[j],dx=a.x-b.x,dz=a.z-b.z,r=a.r+b.r+.018;if(dx*dx+dz*dz>=r*r)continue;if(n>=pI.length)throw Error('physical pair capacity');pI[n]=i;pJ[n++]=j;}}
+  return n;
+ }
+ function allContacts(bodies,existing=null){let m=0,worst=null;const count=existing===null?getPairs(bodies):existing;for(let i=0;i<count;i++){const a=bodies[pI[i]],b=bodies[pJ[i]],v=D-Math.abs(a.y-b.y),r=a.r+b.r-Math.hypot(a.x-b.x,a.z-b.z);if(v>0&&r>0&&Math.min(v,r)>m){m=Math.min(v,r);worst=[a.id,b.id];}}return[m,worst];}
+ function micro(coins,t,dt,onMove,onCorrection,handed,offset,outerDt){const f0=front(t),f=front(t+dt),pv=(f-f0)/dt,owned=new Set(coins),bs=[...active.values()];for(const b of bs)if(!owned.has(b.c))throw Error('lost upper owner');
+  // Old lower stable owners are finite kinematic cap/side obstacles during
+  // this split step. Equal-opposite horizontal impulse updates their
+  // existing velocities; their original lower solver advances them once.
+  const low=bs.filter(b=>b.y-H<.12||b.layer==='lower'),lowCells=new Set;for(const b of low){const xx=Math.floor(b.x/CELL),zz=Math.floor(b.z/CELL);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)lowCells.add(xx+u+64*(zz+v));}const omitted=[];if(low.length)for(const c of coins)if(!active.has(c)&&(c.kind==='medal'||c.kind==='red10')){const x=xWorld(c.x),z=zWorld(c.y),q={c,id:id(c),x,z,y:H,r:radius(c),vx:c.vx*SX,vz:c.vy*SZ,vy:0,layer:'lower',mode:'fixed',fixed:true,solid:true};if(lowCells.has(Math.floor(x/CELL)+64*Math.floor(z/CELL)))bs.push(q);else omitted.push(q);}
+  const by=new Map(bs.map(b=>[b.c,b])),load=new Map;for(const b of bs)if(!b.fixed)load.set(b.c,{mass:1,x:b.x,z:b.z,y:b.y});for(const b of bs.filter(o=>!o.fixed).sort((a,b)=>b.y-a.y)){const p=b.support&&by.get(b.support),q=load.get(b.c),r=p&&load.get(p.c);if(r&&Math.abs(b.y-p.y-D)<.00015&&overlap(b,p)){r.mass+=q.mass;r.x+=q.x;r.z+=q.z;r.y+=q.y;}}
+  // Establish static supports from bottom to top, independent of ID order.
+  for(const b of bs.slice().sort((a,b)=>a.y-b.y||a.id-b.id)){b.ox=b.x;b.oy=b.y;b.oz=b.z;b.px=b.x;b.py=b.y;b.pz=b.z;b.solid=!!b.fixed;b.plate=false;b.floor=false;b.newCap=null;b.newGround=null;b.newPlate=false;b.pathLip=false;if(b.fixed)continue;
+   const dn=b.support&&by.get(b.support),cap=dn&&Math.abs(b.y-dn.y-D)<=.0001&&overlap(b,dn),plate=b.layer==='upper'&&Math.abs(b.y-DECK-H)<=.0001&&b.z-b.r<=f0+EPS&&b.z+b.r>=COVER-EPS;
+   if(plate){b.plate=true;b.solid=true;b.vy=0;const q=load.get(b.c);adjust(b,0,pv,dt,(pv>=0?.45:.095)*Math.min(3,q?.mass??1));if(b.z>f0||(q&&q.z/q.mass>f0))b.vz+=G*.13*dt;}
+   else if(cap){b.solid=!!dn.solid||!!dn.fixed;b.vy=0;const q=load.get(b.c),cx=q.x/q.mass,cz=q.z/q.mass;capFriction(b,dn,dt,0,Math.min(q.mass,4));if(Math.hypot(cx-dn.x,cz-dn.z)>dn.r||Math.hypot(cx-b.x,cz-b.z)>b.r){const dx=cx-dn.x,dz=cz-dn.z,d=Math.hypot(dx,dz)||1;b.vx+=dx/d*G*.16*dt;b.vz+=dz/d*G*.16*dt;}}
+   else{b.support=null;b.vy-=G*dt;}
+   b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.px=b.x;b.py=b.y;b.pz=b.z;b.pathVy=b.vy;
+   if(b.plate&&b.z-b.r>f+EPS){b.plate=false;b.solid=false;b.mode='fall';b.vy=Math.min(0,b.vy);emit(b,'support-release',{reason:'actual upper footprint clears moving front'});}
+   if(!b.plate&&b.oy-H>=DECK-EPS&&b.py-H<=DECK&&b.pathVy<0){const q=(b.oy-H-DECK)/(b.oy-b.py),x=b.ox+(b.px-b.ox)*q,z=b.oz+(b.pz-b.oz)*q,edge=f0+(f-f0)*q;if(x-b.r>=-HALF-EPS&&x+b.r<=HALF+EPS&&z-b.r<=edge+EPS&&z+b.r>=COVER-EPS){b.plate=true;b.layer='upper';b.newPlate=true;b.mode='plate';setPlane(b,DECK+H);emit(b,'plate-contact',{plane:DECK,crossing:[x,DECK,z],fraction:q});sound(b.c,null,-b.pathVy,0);}}
+   bevel(b,f0,f,dt);
+   if(!b.plate&&b.oy-H>=-EPS&&b.py-H<=0&&b.pathVy<0&&b.pz<=LIP+EPS){b.floor=true;b.newGround={from:[b.ox,b.oy,b.oz],to:[b.px,b.py,b.pz]};setPlane(b,H);}
+   bounds(b,f,pv);
+  }
+  let pairs=getPairs(bs,false,bs.some(b=>!b.fixed&&Math.hypot(b.px-b.ox,b.pz-b.oz)>.009));
+  // True relative vertical cap crossing from the integrated, unprojected
+  // segments, against the same radius and thickness used by the solve.
+  function crossed(up,dn){if(up.fixed||up.pathLip||dn.pathLip)return;const d0=up.oy-dn.oy,d1=up.py-dn.py;if(d0<D-EPS||d1>=D||d0<=d1)return;const q=clamp((d0-D)/(d0-d1),0,1),ux=up.ox+(up.px-up.ox)*q,uz=up.oz+(up.pz-up.oz)*q,dx=dn.ox+(dn.px-dn.ox)*q,dz=dn.oz+(dn.pz-dn.oz)*q;if(Math.hypot(ux-dx,uz-dz)>=up.r+dn.r-EPS)return;
+   const dy=D-(up.y-dn.y);if(dy>0){if(dn.fixed||dn.solid)up.y+=dy;else{up.y+=dy*.5;dn.y-=dy*.5;}}const imp=vertical(up,dn);const already=up.support===dn.c&&Math.abs(d0-D)<.00015;up.newCap={dn,already,fraction:q,upper:[ux,up.oy+(up.py-up.oy)*q,uz],lower:[dx,dn.oy+(dn.py-dn.oy)*q,dz],impulse:imp};if(imp>0&&!already){capFriction(up,dn,dt,imp);sound(up.c,dn.c,imp,0);}}
+  for(let i=0;i<pairs;i++){const a=bs[pI[i]],b=bs[pJ[i]];if(a.oy>=b.oy)crossed(a,b);else crossed(b,a);}
+  let iterations=0,peakProjection=0,rebuilds=0;pairs=getPairs(bs,true);for(let pass=0;pass<96;pass++){iterations++;let max=0;for(let kk=0;kk<pairs;kk++){const k=pass&1?pairs-1-kk:kk,a=bs[pI[k]],b=bs[pJ[k]],dy=a.y-b.y,prev=a.oy-b.oy,vert=D-Math.abs(dy);if(vert<=TOL)continue;const dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz),rad=a.r+b.r-d;if(rad<=TOL)continue;max=Math.max(max,Math.min(vert,rad));const up=prev>0?a:b,dn=up===a?b:a;
+    if(!up.fixed&&(Math.abs(prev)>=D*.8||Math.abs(dy)>D*.5&&vert<rad)){const delta=D-(up.y-dn.y)+EPS;if(dn.fixed||dn.solid){up.y+=delta;}else{up.y+=delta*.5;dn.y-=delta*.5;}vertical(up,dn);}
+    else{const nx=d>EPS?dx/d:1,nz=d>EPS?dz/d:0,need=rad+EPS,A=projected(a,nx,nz,f),B=projected(b,-nx,-nz,f),den=nx*(A[0]-B[0])+nz*(A[1]-B[1]);if(den>1e-12){const k=need/den;a.x+=A[0]*k;a.z+=A[1]*k;b.x+=B[0]*k;b.z+=B[1]*k;}horizontal(a,b,nx,nz);}
+   }for(const b of bs)bounds(b,f,pv);peakProjection=Math.max(peakProjection,max);if(max<=TOL)break;if(bs.some(b=>Math.hypot(b.x-b.gx,b.z-b.gz)>.0085)){pairs=getPairs(bs,true);rebuilds++;}
+  }
+  const omittedRisk=omitted.length&&bs.some(b=>!b.fixed&&((b.y-H<.0064&&b.oy-H>=.12)||Math.hypot(b.x-b.ox,b.z-b.oz)>.14));const validCache=!omittedRisk&&bs.every(b=>Math.hypot(b.x-b.gx,b.z-b.gz)<=.0085);const [pen,worst]=allContacts(omittedRisk?[...bs,...omitted]:bs,validCache?pairs:null);latest={maxOverlap:pen,overlapPair:worst,badSupport:0,owners:active.size,checks:pairs};lastMetrics={iterations,rebuilds,peakProjection,finalPen:pen,obstacles:bs.filter(b=>b.fixed).length,omitted:omitted.length};
+  // Actual committed support and physical unprojected gate evidence. No
+  // visual or overlap correction passes through the original slot meter.
+  for(const b of bs){if(b.fixed){b.c.vx=b.vx/SX;b.c.vy=b.vz/SZ;continue;}const oldX=xOld(b.ox),oldZ=zOld(b.oz),integratedY=zOld(b.pz),integratedX=xOld(b.px);
+   if(!b.pathLip&&(b.layer==='lower'||b.mode==='fall'||b.oy-H<DECK)&&integratedY>=138&&oldZ<138&&zOld(b.z)>=138){b.c.x=integratedX;b.c.y=integratedY;onMove?.(b.c,oldX,oldZ,b.oy-H,b.py-H,{offset,duration:dt,outerDt,vy:b.pathVy,gravity:0});}
+   if(!b.pathLip&&b.oy-H>.124&&b.py-H<=.124&&b.py<b.oy&&b.y-H<=.124&&(oldZ>=138-4||integratedY>=138-4)){
+    const q=(b.oy-H-.124)/(b.oy-b.py),xx=xOld(b.ox+(b.px-b.ox)*q),zz=zOld(b.oz+(b.pz-b.oz)*q);
+    b.c.x=xx;b.c.y=zz;onMove?.(b.c,oldX,oldZ,b.oy-H,b.py-H,{kind:'descend',offset,duration:dt,outerDt,fraction:q,fromHeight:b.oy-H,toHeight:b.py-H,correctedHeight:b.y-H,correctedShift:Math.hypot(b.x-b.px,b.y-b.py,b.z-b.pz),forward:integratedY-oldZ});
+   }
+   let dn=b.support&&by.get(b.support);if(b.newCap){const c=b.newCap,st=c.dn;if(Math.abs(b.y-st.y-D)<=.00015&&overlap(b,st)){b.support=st.c;b.layer=st.layer;dn=st;if(!c.already)emit(b,'cap-contact',{supportId:st.id,point:normalPoint(b,st),crossingUpper:c.upper,crossingBase:c.lower,fraction:c.fraction,impulse:c.impulse});}}
+   if(dn&&Math.abs(b.y-dn.y-D)<=.00015&&overlap(b,dn)){b.mode=Math.hypot(b.x-dn.x,b.z-dn.z)<=dn.r?'cap':'lean';b.layer=dn.layer;b.angle=b.mode==='lean'?.05:0;}
+   else if(b.plate&&Math.abs(b.y-DECK-H)<=.00015&&b.z-b.r<=f+EPS){b.mode=b.z<=f?'plate':'lip';b.layer='upper';b.support=null;b.angle=b.mode==='lip'?.07:0;}
+   else{if(b.support){emit(b,'support-release',{supportId:id(b.support)});b.support=null;}b.mode='fall';b.angle=Math.min(.20,b.angle+.015);}
+   if((b.mode==='cap'||b.mode==='lean')&&(!dn||!overlap(b,dn)||Math.abs(b.y-dn.y-D)>.00015))latest.badSupport++;if((b.mode==='plate'||b.mode==='lip')&&(Math.abs(b.y-DECK-H)>.00015||b.z-b.r>f+EPS))latest.badSupport++;sync(b.c,b);onCorrection?.(b.c,oldZ,integratedY);
+   // Scope of this first production-oriented stage: genuine upper tray
+   // through the first real lower contact. The same old owner joins the
+   // existing stable lower pusher immediately after a verified lower cap
+   // impact, not after an arbitrary timer or projected payout.
+   if(b.newCap&&b.newCap.dn.fixed&&b.newCap.dn.layer==='lower'&&Math.abs(b.y-b.newCap.dn.y-D)<=.00015&&overlap(b,b.newCap.dn)&&b.z<=LIP-EPS){b.layer='lower';active.delete(b.c);emit(b,'lower-cap-handoff',{supportId:b.newCap.dn.id,physicalSameObject:true,point:normalPoint(b,b.newCap.dn),contactFraction:b.newCap.fraction});handed.add(b.c);continue;}
+   if(b.newGround&&Math.abs(b.y-H)<=.00015&&b.z<=LIP+EPS&&!b.support){b.layer='lower';emit(b,'lower-floor-contact',b.newGround);active.delete(b.c);emit(b,'lower-handoff',{physicalSameObject:true});handed.add(b.c);continue;}
+   if(b.z-b.r>LIP-EPS&&b.oy-H>=-.075-EPS&&b.py-H<-.075&&b.y-H<-.075){b.layer='lower';active.delete(b.c);emit(b,'receiver-handoff',{physicalSameObject:true,plane:-.075});handed.add(b.c);}
+  }
+ }
+ function step(coins,t,dt,onMove,onCorrection){
+  const n=Math.max(1,Math.ceil(dt*60)),handed=new Set;if(!(dt>0))return handed;if(!active.size){latest={maxOverlap:0,overlapPair:null,badSupport:0,owners:0,checks:0};lastMetrics={splits:0,accepted:0,peakProjection:0};return handed;}for(const c of coins)id(c);
+  const snap=()=>({body:[...active].map(([c,b])=>[c,{c,id:b.id,x:b.x,y:b.y,z:b.z,r:b.r,vx:b.vx,vy:b.vy,vz:b.vz,layer:b.layer,mode:b.mode,angle:b.angle,support:b.support,solid:b.solid}]),coinRefs:coins.slice(),coinState:Float64Array.from(coins.flatMap(c=>[c.x,c.y,c.vx,c.vy])),handed:[...handed],latest,lastMetrics});
+  function restore(s){active.clear();for(const [c,b] of s.body)active.set(c,{...b});for(let i=0;i<s.coinRefs.length;i++){const c=s.coinRefs[i],k=i*4;c.x=s.coinState[k];c.y=s.coinState[k+1];c.vx=s.coinState[k+2];c.vy=s.coinState[k+3];}handed.clear();for(const c of s.handed)handed.add(c);latest=s.latest;lastMetrics=s.lastMetrics;}
+  const outer=snap();queue=[];let maximum=0,worst=null,badSupport=0,splits=0,accepted=0,peakProjection=0;
+  const move=(c,...args)=>queue.push({type:'move',c,x:c.x,y:c.y,args}),correct=(c,oldZ,rawZ)=>{if(c.y>=138||oldZ>=138||rawZ>=138)queue.push({type:'correct',c,x:c.x,y:c.y});};
+  function commit(at,h,offset,level,priorSnapshot=null){const prior=priorSnapshot??snap(),mark=queue.length;micro(coins,at,h,move,correct,handed,offset,dt);if(latest.maxOverlap>.0002||latest.badSupport>0){const failed={...latest,metrics:lastMetrics};restore(prior);queue.length=mark;if(level>=4){const err=Error('upper physical transaction unresolved '+JSON.stringify(failed));err.physical={at,h,offset,failed,states:prior.body.map(([c,b])=>({id:b.id,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,mode:b.mode,layer:b.layer,r:b.r,support:b.support?id(b.support):null})),owners:prior.coinRefs.map((c,i)=>({id:id(c),x:prior.coinState[i*4],y:prior.coinState[i*4+1],vx:prior.coinState[i*4+2],vy:prior.coinState[i*4+3],kind:c.kind,r:c.r}))};throw err;}splits++;commit(at,h*.5,offset,level+1,prior);commit(at+h*.5,h*.5,offset+h*.5,level+1);return;}
+   accepted++;peakProjection=Math.max(peakProjection,lastMetrics.peakProjection);if(latest.maxOverlap>maximum){maximum=latest.maxOverlap;worst=latest.overlapPair;}badSupport=Math.max(badSupport,latest.badSupport);}
+  try{for(let k=0;k<n;k++)commit(t-dt+k*dt/n,dt/n,k*dt/n,0,k===0?outer:null);}catch(e){restore(outer);queue=null;e.upperUncommitted=true;throw e;}
+  const q=queue;queue=null;const sounded=new Set;for(const e of q){if(e.type==='event')transition?.(e.e);else if(e.type==='sound'){if(!sounded.has(e.args[0])){sounded.add(e.args[0]);contact(...e.args);}}else{const x=e.c.x,y=e.c.y;e.c.x=e.x;e.c.y=e.y;if(e.type==='move')onMove?.(e.c,...e.args);else onCorrection?.(e.c);e.c.x=x;e.c.y=y;}}
+  latest={...latest,maxOverlap:maximum,overlapPair:worst,badSupport};lastMetrics={...lastMetrics,splits,accepted,peakProjection};return handed;
+ }
+
+ function audit(){return {...latest,metrics:lastMetrics};}
+ function view(c){const b=active.get(c);return b?{id:b.id,mode:b.mode,layer:b.layer,height:b.y-H,angle:b.angle,supportId:b.support?ids.get(b.support):null,x:b.x,z:b.z,r:b.r}:null;}
+ return {admit,seed,reset:()=>{active.clear();latest={maxOverlap:0,badSupport:0,owners:0};},step,audit,has:c=>active.has(c),view,id,ownerId:c=>ids.get(c),count:()=>active.size,inspect:()=>[...active].map(([c,b])=>({...view(c),vx:b.vx,vz:b.vz,vy:b.vy,legacy:{x:c.x,y:c.y}})),geometry:{SX,SZ,D,H,G,DECK,COVER,HALF,LIP,front,xWorld,zWorld,xOld,zOld}};
+}
+
   function openCenter() {
     const { core, rpg } = getCtx();
     const s = core.getSave();
@@ -34188,7 +34303,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
 
     /* ---------- medal pusher state ---------- */
     const coins = [];
-    let pusherT = 0, dropX = 94, dropCd = 0;
+    let pusherT = 0, dropX = 94, dropCd = 0, medalPhysicsPaused = false;
     // reference-grade systems: checker slot, orbs/tower, JP balls, fever
     let orbCount = 0, jpCount = 0, jpPool = 18, feverUntil = 0, dropTotal = 0;
     let slotQueue = 0, slotSpinUntil = 0, slotReels = ['🍒', '⭐', '🪙'], slotResult = '';
@@ -34196,7 +34311,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     // common plane is beyond the maximum plate correction (121 + 13.5).
     // Only the velocity-integrated movement of a top-fed medal counts.
     // Collision overlap correction, drawing projection and backflow do not.
-    const checkerY = 138, checkerPorts = Object.freeze([
+    const checkerY = 138, checkerMouthHalfDepth = 3 / (187 / 236), checkerMouthHeight = .124, checkerPorts = Object.freeze([
       Object.freeze({ side: 'left', x: 94, half: 25.5 }),
       Object.freeze({ side: 'right', x: 266, half: 25.5 })
     ]);
@@ -34207,9 +34322,36 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (c.kind === 'medal' && c.y < checkerY && !checkerTrack.has(c))
         checkerTrack.set(c, { id: ++checkerId, finished: false });
     }
+    const checkerFits = (p,c,x=c.x) => Number.isFinite(c.r) && c.r > 0 && Math.abs(p.x-x)+c.r<=p.half+1e-9;
+    function witnessHighChecker(c, x0, y0, height, motion) {
+      const token=checkerTrack.get(c);
+      if(!token || token.finished || token.highEntry || !(y0<checkerY && c.y>=checkerY && c.y>y0 && height>checkerMouthHeight))return false;
+      const q=(checkerY-y0)/(c.y-y0),x=x0+(c.x-x0)*q,p=checkerPorts.find(v=>checkerFits(v,c,x));
+      if(!p){token.finished=true;return false;}
+      token.highEntry={side:p.side,enteredAt:motion.offset+motion.duration*q};
+      return true;
+    }
+    function witnessDescendingChecker(c,motion,hits) {
+      const token=checkerTrack.get(c),entry=token?.highEntry;
+      if(!entry||token.finished||motion.kind!=='descend')return false;
+      // The real sensor is the six-pixel deep slot already painted at
+      // checkerY. It is a through-throat, not a hole that must contain a
+      // whole medal along its travel axis at one instant. Entire medal
+      // width must fit the original side mouth; its lower face must pass
+      // the finite visible longitudinal volume on its unprojected path.
+      const p=checkerPorts.find(q=>q.side===entry.side),upper=checkerY+checkerMouthHalfDepth;
+      token.finished=true;
+      const fit=p&&checkerFits(p,c)&&Number.isFinite(c.y)&&c.y>=checkerY-1e-9&&c.y<=upper+1e-9;
+      const actual=motion.forward>=-1e-9&&motion.fromHeight>checkerMouthHeight&&motion.toHeight<=checkerMouthHeight&&motion.correctedHeight<=checkerMouthHeight&&motion.fraction>=0&&motion.fraction<=1&&motion.correctedShift<=.0002+1e-9;
+      if(!fit||!actual)return false;
+      c.checked=true;
+      hits.push({id:token.id,side:p.side,fraction:(motion.offset+motion.fraction*motion.duration)/motion.outerDt});
+      return true;
+    }
     function witnessChecker(c, x0, y0, hits) {
       const token = checkerTrack.get(c);
       if (!token || token.finished || c.kind !== 'medal') return;
+      if(token.highEntry){token.finished=true;return;}
       if (y0 >= checkerY) { token.finished = true; return; }
       if (c.y < checkerY) return;
       token.finished = true;
@@ -34223,7 +34365,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     }
     function rejectCheckerCorrection(c) {
       const token = checkerTrack.get(c);
-      if (token && !token.finished && c.y >= checkerY) token.finished = true;
+      if(!token||token.finished)return;
+      if(token.highEntry){const p=checkerPorts.find(q=>q.side===token.highEntry.side);
+        if(!p||!checkerFits(p,c)||c.y<checkerY-1e-9||c.y>checkerY+checkerMouthHalfDepth+1e-9)token.finished=true;
+        return;
+      }
+      if(c.y>=checkerY)token.finished=true;
     }
     let autoDrop = false, holdTimer = null, autoTimer = null;
     const stopHold = () => { clearInterval(holdTimer); holdTimer = null; };
@@ -34262,6 +34409,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         boardSoundAt = now + 105;
       }
     };
+    const upperTray = makeUpperTray({ contact: (a,b,speed,side) => {
+      const v = Math.max(0, speed * 160);
+      noteMedalImpact(a,v,side < 0 ? -1 : 1,performance.now());
+      if (b) noteMedalImpact(b,v,side < 0 ? 1 : -1,performance.now());
+    } });
     const stopMedalSound = () => {
       boardTaps = boardLandings = boardFalls = boardSoundAt = 0;
       core.sfx.stopShioganeRecovery?.();
@@ -34298,14 +34450,14 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       for (let i = 0; i < n; i++) {
         const c = { x: rand(70, 290), y: rand(64, 96), vx: rand(-30, 30), vy: rand(20, 90),
           r: kind === 'medal' ? rand(11, 12.5) : 15, kind, spin: rand(0, 6.28) };
-        coins.push(c); trackChecker(c);
+        coins.push(c); upperTray.id(c); trackChecker(c);
       }
     };
     const spawnSpecial = (kind) => {
-      coins.push({ x: rand(90, 270), y: 72, vx: rand(-16, 16), vy: 40, r: 15, kind, spin: 0 });
+      const c = { x: rand(90, 270), y: 72, vx: rand(-16, 16), vy: 40, r: 15, kind, spin: 0 }; coins.push(c); upperTray.id(c);
     };
     const seedPile = () => {
-      coins.length = 0;
+      upperTray.reset(); coins.length = 0;
       // settled grid pile: overlapping spawns would explode outward and
       // pay out for free, so seed coins already at rest, barely touching
       for (let row = 0; row < 8; row++) {
@@ -34318,11 +34470,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           });
         }
       }
+      for (const i of [0,1,2,3,4,5,6,7,8,9,13,16]) { const c=coins[i]; upperTray.seed(c,i<10?0:1); trackChecker(c); }
       for (let i = 0; i < 2; i++) {
         coins.push({ x: (i === 0 ? 42.6 : 317.4) + rand(-0.1, 0.1), y: i === 0 ? 197.4 : 217.8, vx: 0, vy: 0, r: 16, kind: 'ball', spin: 0 });
       }
     };
-    seedPile();
+    seedPile(); for (const c of coins) upperTray.id(c);
 
     /* ---------- smart ball state ---------- */
     let sbBalls = [], sbLeft = 10, sbScore = 0, sbPower = 0.62, sbActive = false;
@@ -34385,6 +34538,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
 
     /* ================= physics / updates ================= */
     const stepMedal = (dt) => {
+      if (medalPhysicsPaused) return false;
+      const clockBefore = pusherT, cooldownBefore = dropCd;
       const hits = [];
       const balanceBefore = r.medals;
       const impactTime = performance.now();
@@ -34393,7 +34548,27 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const plateY = 104 + Math.sin(pusherT * 2.4) * 17; // pusher front edge
       const plateVel = Math.cos(pusherT * 2.4) * 40.8; // d(plateY)/dt
       const damp = Math.exp(-4.2 * dt); // frame-rate independent friction
+      // Genuine upper and lower-cap movement shares each original owner.
+      // A gate is observed only on an actual velocity-integrated segment
+      // at lower aperture height; positional contact correction never pays.
+      let upperHandoff;
+      try { upperHandoff = upperTray.step(coins,pusherT,dt,(c,x0,y0,h0,h1,motion) => {
+        if(motion.kind==='descend'){witnessDescendingChecker(c,motion,hits);return;}
+        if (y0 < checkerY && c.y >= checkerY && c.y > y0) {
+          const fraction = (checkerY-y0)/(c.y-y0), elapsed = motion.duration*fraction, height = h0+motion.vy*elapsed-.5*motion.gravity*elapsed*elapsed;
+          if (height <= checkerMouthHeight + 1e-9) { const before=hits.length; witnessChecker(c,x0,y0,hits); if(hits.length>before) hits.at(-1).fraction=(motion.offset+elapsed)/motion.outerDt; }
+          else if(!witnessHighChecker(c,x0,y0,height,motion)) rejectCheckerCorrection(c);
+        }
+      }, c => rejectCheckerCorrection(c)); }
+      catch (error) {
+        if (error && error.upperUncommitted) { pusherT=clockBefore; dropCd=cooldownBefore; }
+        medalPhysicsPaused=true; stopDrops(); stopMedalSound();
+        msg='盤面の安全確認のため投入を停止しました。街へ戻ってから再入店してください。';
+        if (bodyEl) render();
+        return false;
+      }
       for (const c of coins) {
+        if (upperTray.has(c) || upperHandoff.has(c)) continue;
         // gravity only while a dropped coin is still falling onto the field;
         // coins lying flat on the field stay put until pushed
         if (c.y < 122) c.vy += 620 * dt;
@@ -34423,8 +34598,10 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       // coin-coin collisions (pile behaviour)
       for (let i = 0; i < coins.length; i++) {
         const a = coins[i];
+        if (upperTray.has(a)) continue;
         for (let j = i + 1; j < coins.length; j++) {
           const b = coins[j];
+          if (upperTray.has(b)) continue;
           const dx = b.x - a.x, dy = b.y - a.y;
           const min = a.r + b.r - 2.5, d2 = dx * dx + dy * dy;
           if (d2 > 0.01 && d2 < min * min) {
@@ -34448,7 +34625,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       for (const c of coins) rejectCheckerCorrection(c);
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
-        if (c.y > 292) {
+        if (!upperTray.has(c) && c.y > 292) {
           coins.splice(i, 1);
           const side = c.x < 84 || c.x > 276;
           if (side && (c.kind === 'medal' || c.kind === 'red10')) boardFalls = Math.min(boardFalls + 1, 5);
@@ -34465,8 +34642,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
                 celebrate('潮鋼  •  灯台点灯', 'タワー出現   /   赤メダルは 10 枚分', '#75f5ff', 2);
                 msg = '🗼 灯台の玉3個！メダルタワーが盤面に登場！崩して落とせ！';
                 for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
-                  coins.push({ x: 132 + col * 24 + row * 5, y: 196 + row * 17, vx: 0, vy: 0,
-                    r: 12.5, kind: row === 1 && col === 1 ? 'red10' : 'medal', spin: 0 });
+                  const piece = { x: 132 + col * 24 + row * 5, y: 196 + row * 17, vx: 0, vy: 0,
+                    r: 12.5, kind: row === 1 && col === 1 ? 'red10' : 'medal', spin: 0 }; coins.push(piece); upperTray.id(piece);
                 }
                 cabinetCue('tower', 'jackpotFanfare');
               }
@@ -34542,7 +34719,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         cabinetCue('checker', 'pokerFlip');
       }
       if (coins.length < 52) { // attendant tops up the back rows
-        for (let i = 0; i < 12; i++) coins.push({ x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 });
+        for (let i = 0; i < 12; i++) { const c = { x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 }; coins.push(c); upperTray.id(c); }
       }
     };
 
@@ -35144,6 +35321,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const front = 104 + Math.sin(pusherT * 2.4) * 17;
       const left = project(28, front), right = project(332, front);
       deck(28, 332, front, front + 17, gradient(left.y, left.y + 14, '#080f14ad', '#080f1400'));
+      ctx.save(); ctx.translate(0, -9.6);
       deck(28, 332, 56, front, gradient(76, left.y, '#36464a', '#7a8a86', '#a7b7b0', '#677d81'));
       for (let i = 0; i < 4; i++) {
         const depth = front - 4 - i * 5;
@@ -35157,6 +35335,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         disc(x, left.y + 3.4, 2.6, '#293b42'); disc(x - .4, left.y + 2.9, 1.65, '#bcc7bc');
         stroke(x - 1, left.y + 4.2, x + 1, left.y + 2.6, '#46595a', .8);
       }
+      ctx.restore();
+      // The physical .065-world bevel uses the same projection as its
+      // actual collision plane, not a separate moving decorative strip.
+      const bevelEnd=front+.065/upperTray.geometry.SZ,bl=project(28,bevelEnd),br=project(332,bevelEnd),topY=left.y-9.6,bottomY=bl.y-(.30-1.2*.065)*32;
+      ctx.fillStyle=gradient(topY,bottomY,'#c7d0c7','#95a6a3','#485c64');ctx.beginPath();ctx.moveTo(left.x,topY);ctx.lineTo(right.x,topY);ctx.lineTo(br.x,bottomY);ctx.lineTo(bl.x,bottomY);ctx.closePath();ctx.fill();
+      stroke(left.x,topY,right.x,topY,'#edf5eb',.65);stroke(bl.x,bottomY,br.x,bottomY,'#405159',.75);
       // Both meters use the exact world apertures used by witnessChecker.
       deck(26, 84, 237, 292, '#682a3373'); deck(276, 334, 237, 292, '#682a3373');
       for (const port of checkerPorts) {
@@ -35164,7 +35348,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         const lit = now - checkerLight[port.side] < 430;
         const w = b.x - a.x;
         panel(a.x - 1, a.y - 5, w + 2, 10, 3, gradient(a.y - 5, a.y + 5, '#79a3a1', '#213a40', '#b1c8b7'), '#c7eee0');
-        panel(a.x + 1, a.y - 3, w - 2, 6, 2, lit ? '#5bedce' : '#071f2c', lit ? '#e4fff2' : '#48857e');
+        const innerDepth=checkerMouthHalfDepth*(187/236);panel(a.x + 1, a.y - innerDepth, w - 2, innerDepth*2, 2, lit ? '#5bedce' : '#071f2c', lit ? '#e4fff2' : '#48857e');
       }
       const chute = project(dropX, 60);
       const aim = project(dropX, checkerY);
@@ -35172,25 +35356,34 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       stroke(chute.x, chute.y, aim.x, aim.y, '#ffffd6', 1);
       panel(chute.x - 13, 67, 26, 8, 3, '#080f1e', gold);
       type('▼', chute.x, 79, 12, gold);
-      const sorted = [...coins].sort((a, b) => a.y - b.y);
+      const sorted = [...coins].sort((a,b)=>a.y-b.y);
+      // Read-only real support order: a cap always paints over its actual
+      // supporting same-ID medal. Existing lower ordering is unchanged.
+      if (upperTray.count()) {
+        const byId=new Map,seen=new Set,visiting=new Set,arr=[];
+        for(const c of sorted){const id=upperTray.ownerId?.(c);if(id!==undefined)byId.set(id,c);}
+        const visit=c=>{if(seen.has(c)||visiting.has(c))return;visiting.add(c);const base=byId.get(upperTray.view(c)?.supportId);if(base)visit(base);visiting.delete(c);seen.add(c);arr.push(c);};
+        for(const c of sorted)visit(c);sorted.splice(0,sorted.length,...arr);
+      }
       for (const c of sorted) {
         const p = project(c.x, c.y);
         const radius = c.r * p.scale;
-        const progress = !quiet && c.launched ? clamp((now - c.launched) / 165, 0, 1) : 1;
-        const x = p.x, y = 76 + (p.y - 76) * progress;
+        const upper = upperTray.view(c);
+        const progress = upper ? 1 : !quiet && c.launched ? clamp((now - c.launched) / 165, 0, 1) : 1;
+        const x = p.x, y = upper ? p.y - upper.height * 32 : 76 + (p.y - 76) * progress;
         const ball = ballPaint[c.kind];
         if (!ball) {
           const facet = quiet ? 0 : Math.round(c.spin * 4 / Math.PI) & 7;
           // Once landed, a disk's face is the very same projected footprint
           // that the deck solver uses. Prevent visually disconnected disks
           // when their true radii touch/overlap. Only the display is changed.
-          const deckRy = c.r * 187 / 236;
+          const deckRy = upper ? upper.r / upperTray.geometry.SZ * 187 / 236 : c.r * 187 / 236;
           const restingAngle = deckRy / radius > .91 ? 5 : 4;
           let tilt, height, top;
           // The vast majority of medals have settled. Skip air-angle trig,
           // blend arithmetic and repeated edge geometry for those objects.
           if (progress === 1) {
-            tilt = restingAngle;
+            tilt = upper && !quiet && upper.angle > 0 ? clamp(Math.round(restingAngle + upper.angle * 6), restingAngle, 5) : restingAngle;
             height = 84 * deckRy / chipFaceRadii[tilt];
             top = (36 + chipEdges[tilt] * .5) / 84 * height;
           } else {
@@ -35707,6 +35900,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       on('#gcSmartTrial', () => openTrial('bell'));
       on('#gcCranePhysicsPractice', () => openTrial('crane'));
       on('#gcBuy', () => {
+        if (tab === 'medal' && medalPhysicsPaused) return;
         if (tab === trialTab) return;
         const cur = core.getSave();
         if (cur.walletYen < 1000) { msg = '💸 財布が足りない！'; render(); return; }
@@ -35944,13 +36138,13 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       });
       // medal
       const dropCoin = () => {
-        if (closed || tab !== 'medal' || dropCd > 0) return;
+        if (closed || tab !== 'medal' || medalPhysicsPaused || dropCd > 0) return;
         if (r.medals < 1) stopDrops();
         if (!spendMedals(1)) return;
         dropCd = performance.now() < feverUntil ? 0.11 : 0.22;
         dropTotal += 1; if (dropTotal % 10 === 0) jpPool += 1;
         const c = { x: dropX + rand(-4, 4), y: 66, vx: rand(-14, 14), vy: 60, r: rand(11, 13.5), kind: 'medal', spin: 0, launched: performance.now() };
-        coins.push(c); trackChecker(c);
+        coins.push(c); trackChecker(c); upperTray.admit(c);
         cabinetCue('drop', 'cashCount');
         renderMedalCount();
       };
@@ -35967,7 +36161,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       const dropBtn = bodyEl.querySelector('#gcDrop');
       if (dropBtn) {
         const startHold = (e) => {
-          if (e.button !== 0) return;
+          if (e.button !== 0 || medalPhysicsPaused) return;
           e.preventDefault();
           stopHold();
           holdTimer = setInterval(dropCoin, 240);
@@ -35980,6 +36174,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         dropBtn.addEventListener('pointercancel', stopHold);
       }
       on('#gcAuto', () => {
+        if (medalPhysicsPaused) return;
         autoDrop = !autoDrop;
         clearInterval(autoTimer);
         if (autoDrop) autoTimer = setInterval(() => { if (!closed && tab === 'medal') dropCoin(); }, 300);
@@ -36128,8 +36323,11 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if (status.textContent !== msg) status.textContent = msg;
       const focused = document.activeElement;
       let next = null;
+      const buy = bodyEl.querySelector('#gcBuy'); if (buy) buy.disabled = tab === 'medal' && medalPhysicsPaused;
       if (tab === 'medal') {
         const auto = bodyEl.querySelector('#gcAuto');
+        auto.disabled = medalPhysicsPaused;
+        const drop = bodyEl.querySelector('#gcDrop'); if (drop) drop.disabled = medalPhysicsPaused;
         auto.setAttribute('aria-pressed', String(autoDrop));
         auto.classList.toggle('green', autoDrop);
         auto.classList.toggle('dark', !autoDrop);
@@ -36204,7 +36402,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         else if (tab === 'medal') {
           accumulated += Math.min(elapsed, 4 * medalStep);
           while (accumulated >= medalStep) {
-            stepMedal(medalStep);
+            if (stepMedal(medalStep) === false) { accumulated = 0; break; }
             accumulated -= medalStep;
           }
         } else if (tab === 'smart') stepSmart(dt);
