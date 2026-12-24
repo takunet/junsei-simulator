@@ -202,9 +202,9 @@ async function run(browser,w,b){
     assert.ok(r.layout.old.bodyWidth>=r.layout.old.bodyScrollWidth-1);
     await shot('old-cabinet','#centerCanvas');
     await q('#gcDrop').scrollIntoViewIfNeeded();await shot('old-controls');
-    const aim=q('#gcAim');assert.equal(await aim.inputValue(),'180');
+    const aim=q('#gcAim'), initialAim=b.tag==='before'?'180':'94';assert.equal(await aim.inputValue(),initialAim);
     await aim[touch?'tap':'click']({position:{x:28,y:20}});
-    assert.notEqual(await aim.inputValue(),'180','Old physical aim input still works');
+    assert.notEqual(await aim.inputValue(),initialAim,'Physical aim input still works');
     await hit('#gcAimCenter');assert.equal(await aim.inputValue(),'180');
     const coreSave=await readSave(p);compare(await readEconomy(p),old,'aim is not a wager');
     const trial=q('#gcShioganeTrial');
