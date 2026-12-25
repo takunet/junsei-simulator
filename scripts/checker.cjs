@@ -7,6 +7,7 @@ let now = 1;
 let close;
 const save = { medals: 100 };
 const window = {
+  towerJournal: [],
   __JUN_CORE: { getSave: () => save, persist() {}, sfx: {} },
   __JUN_RPG: {
     clampHp: hp => hp, addDiary() {}, advanceTimeSlot() {},
@@ -17,8 +18,8 @@ const window = {
 };
 const math = Object.create(Math);
 math.random = () => 0.5;
-vm.runInNewContext(source.replace('micro(coins,at,h,move,correct,handed,offset,dt);if(latest.maxOverlap', 'micro(coins,at,h,move,correct,handed,offset,dt);if(window.__rejectUpperTest){window.__rejectUpperTest=false;throw Error(\"fixture uncommitted physical step\");}if(latest.maxOverlap').replace('const stepSmart =', `
-  window.board = { coins, stepMedal, track: trackChecker, upper: upperTray, clearFixture(){upperTray.reset();coins.length=0;}, paused:()=>medalPhysicsPaused, faultState:()=>JSON.stringify({pusherT,dropCd,medals:r.medals,slotQueue,slotSpinUntil,slotResult,dropTotal,checkerWaiting,coins:coins.map(c=>[upperTray.ownerId(c),c.kind,c.x,c.y,c.vx,c.vy,c.r]),upper:upperTray.inspect()}), active: () => checkerActive, queue: () => [...checkerWaiting], pending: () => [slotQueue, slotResult] };
+vm.runInNewContext(source.replace('return {admit,admitTower,hasSupportedDetached:', `return {__testTerminal(c){const b=active.get(c);if(!b?.tower)throw Error('fixture requires an actual accepted tower medal');const identity=b.id;active.delete(c);refreshTowerSweep();if(ids.get(c)!==identity)throw Error('fixture owner changed');return identity;},admit,admitTower,hasSupportedDetached:`).replace('towerPort=towerApi.makePort({ownerId:',`towerPort=towerApi.makePort({transition:e=>window.towerJournal.push(e),ownerId:`).replace('micro(coins,at,h,move,correct,handed,offset,dt);if(latest.maxOverlap', 'micro(coins,at,h,move,correct,handed,offset,dt);if(window.__rejectUpperTest){window.__rejectUpperTest=false;throw Error(\"fixture uncommitted physical step\");}if(latest.maxOverlap').replace('const stepSmart =', `
+  window.board = { coins, stepMedal, track: trackChecker, upper: upperTray, towerPort, fixtureClearAperture(){const removed=[];for(let i=coins.length-1;i>=0;i--){const c=coins[i];if(upperTray.has(c)||towerApi.clearCircle(towerGeometry(c)))continue;removed.push(upperTray.ownerId(c));coins.splice(i,1);}return removed;}, clearFixture(){upperTray.reset();coins.length=0;}, paused:()=>medalPhysicsPaused, faultState:()=>JSON.stringify({pusherT,dropCd,medals:r.medals,slotQueue,slotSpinUntil,slotResult,dropTotal,checkerWaiting,coins:coins.map(c=>[upperTray.ownerId(c),c.kind,c.x,c.y,c.vx,c.vy,c.r]),upper:upperTray.inspect()}), active: () => checkerActive, queue: () => [...checkerWaiting], pending: () => [slotQueue, slotResult] };
   const stepSmart =`).replace('function render() {', `
     window.cabinet = {
       ah, stepAir, peak, stepPeak, launchPeak, settlePeak,
@@ -129,10 +130,29 @@ const tower=enter();const towerBase=tower.coins.length;
 for(let i=0;i<3;i++)tower.coins.push(coin('orb',300,110+i*48));
 const afterJP=save.medals;tick(1);
 assert.equal(save.medals,afterJP,'three orbs create physical pieces, not direct wallet');
-assert.equal(tower.coins.length,towerBase+8);
-assert.equal(tower.coins.slice(towerBase).filter(c=>c.kind==='red10').length,1);
-const newTowerRed=tower.coins.find((c,i)=>i>=towerBase&&c.kind==='red10');
+assert.equal(tower.coins.length,towerBase,'no board body until physically received');
+assert.equal(tower.towerPort.pendingCount(),8,'unchanged eight real medal entitlement');
+const reservation=window.towerJournal.filter(e=>e.type==='tower-reserved').at(-1);
+assert.equal(reservation.ids.length,8);
+assert.equal(new Set(reservation.ids).size,8);
+const removed=tower.fixtureClearAperture();assert(removed.every(id=>!reservation.ids.includes(id)),'only pre-existing obstructing stock removed in fixture');
+const beforePlacement=tower.coins.length,visible=new Set();
+for(let i=0;i<180&&tower.towerPort.pendingCount();i++){
+  tower.towerPort.step(tower.coins,1/120);
+  tower.towerPort.poses((c,p)=>{if(p.y+0.00315>0)visible.add(p.id);});
+}
+assert.equal(tower.towerPort.pendingCount(),0,'real finite placement accepted');
+assert.equal(tower.coins.length,beforePlacement+8,'eight physical board owners after actual receipt');
+assert.equal(visible.size,8,'all eight original lift owners appeared');
+const received=tower.coins.filter(c=>reservation.ids.includes(tower.upper.ownerId(c)));
+assert.equal(received.length,8);assert.equal(received.filter(c=>c.kind==='red10').length,1);
+assert.deepEqual(Array.from(received.map(c=>tower.upper.ownerId(c))).sort((a,b)=>a-b),Array.from(reservation.ids).sort((a,b)=>a-b));
+assert(received.every(c=>tower.upper.has(c)),'actual physical tower owner exists');
+assert.equal(save.medals,afterJP,'lift or receipt cannot directly add wallet');
+const newTowerRed=received.find(c=>c.kind==='red10');
+const redId=tower.upper.ownerId(newTowerRed);assert.equal(tower.upper.__testTerminal(newTowerRed),redId,'same actual red token forced to terminal in VM fixture');
 newTowerRed.y=300;newTowerRed.x=180;tick(1);
+assert(!tower.coins.includes(newTowerRed),'same body consumed only once at receipt');
 assert.equal(save.medals,afterJP+10,'red medal still worth ten');
 const chainCount=tower.coins.length;tower.coins.push(coin('chain',300,180));tick(1,0.40);
 assert.equal(tower.coins.length,chainCount+3,'chain produces 2 medals + 1 special ball');

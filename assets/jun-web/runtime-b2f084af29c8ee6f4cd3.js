@@ -34163,6 +34163,345 @@ ul{padding-inline-start:1.4em;margin:4px 0}
 });
 
 
+(function(){
+'use strict';// Actual expanding rectangular clearing blade, independent of
+// ordinary pusher stroke. Exact front/side/corner swept disc collision.
+const EPS=1e-10,C={x:0,z:2.90+.146+.012,r:.146,height:.045},HALF=C.r+.016,BACK=2.612,TARGET=C.z+C.r+.008,SPEED=.24;
+function closest(p,front){const x=p.x,z=p.z,qx=Math.max(-HALF,Math.min(HALF,x)),qz=Math.max(BACK,Math.min(front,z)),dx=x-qx,dz=z-qz,l=Math.hypot(dx,dz);if(l>EPS)return{signed:l,normal:[dx/l,dz/l],point:{x:qx,z:qz},feature:qz===front?(Math.abs(qx)===HALF?'front-corner':'front'):Math.abs(qx)===HALF?'side':'back'};const opts=[{d:front-z,n:[0,1],point:{x,z:front},feature:'front'},{d:HALF-x,n:[1,0],point:{x:HALF,z},feature:'side'},{d:HALF+x,n:[-1,0],point:{x:-HALF,z},feature:'side'},{d:z-BACK,n:[0,-1],point:{x,z:BACK},feature:'back'}].sort((a,b)=>a.d-b.d);const q=opts[0];return{signed:-q.d,normal:q.n,point:q.point,feature:q.feature};}
+function move({from,to,vel,r,front0,front1,dt,correctionOnly=false}){if(![from.x,from.z,to.x,to.z,vel.x,vel.z,r,front0,front1,dt].every(Number.isFinite)||r<=0||dt<=0||front0<BACK-EPS||front1<BACK-EPS)throw Error('finite clearing motion');const wallV=(front1-front0)/dt;
+ // Conservative swept bounding box: outside bodies return the exact same
+ // original pose/velocity as the detailed kernel, no numerical changes.
+ if(Math.max(from.x,to.x)<-HALF-r||Math.min(from.x,to.x)>HALF+r||Math.max(from.z,to.z)<BACK-r||Math.min(from.z,to.z)>Math.max(front0,front1)+r)return{to,vel,hit:null};
+ // Positional overlap corrections are explicitly separate from actual contacts.
+ const correct=(p,v,front)=>{const q=closest(p,front),g=q.signed-r;if(g>=-EPS)return{to:p,vel:v,hit:null};const [nx,nz]=q.normal,wall=q.feature.startsWith('front')?wallV:0,rel=v.x*nx+(v.z-wall)*nz,j=-Math.min(0,rel);return{to:{x:p.x-g*nx,z:p.z-g*nz},vel:{x:v.x+j*nx,z:v.z+j*nz},hit:null,correction:{amount:-g,normal:q.normal,feature:q.feature,point:q.point}};};
+ if(correctionOnly)return correct(to,vel,front1);const q0=closest(from,front0);if(q0.signed<r-EPS){const c=correct(from,vel,front0);const end={x:c.to.x+(to.x-from.x),z:c.to.z+(to.z-from.z)},p=move({from:c.to,to:end,vel:c.vel,r,front0,front1,dt});return{...p,initialCorrection:c.correction,correction:!p.correction||c.correction.amount>p.correction.amount?c.correction:p.correction};}const dx=to.x-from.x,dz=to.z-from.z,fd=front1-front0,candidates=[];
+ const put=(t,n,point,feature)=>{if(t>=-EPS&&t<=1+EPS)candidates.push({t:Math.max(0,Math.min(1,t)),n,point,feature});};
+ // Moving front face, complete finite width.
+ const g0=from.z-front0-r,g1=to.z-front1-r;if(g0>=-EPS&&g1<0&&g1<g0){const t=g0/(g0-g1),x=from.x+dx*t;if(Math.abs(x)<=HALF+EPS)put(t,[0,1],{x,z:front0+fd*t},'front');}
+ // Rear face and rounded rear corners are also real solid boundaries.
+ const gB=BACK-from.z-r,gB1=BACK-to.z-r;if(gB>=-EPS&&gB1<0&&gB1<gB){const t=gB/(gB-gB1),x=from.x+dx*t;if(Math.abs(x)<=HALF+EPS)put(t,[0,-1],{x,z:BACK},'back');}
+ for(const sign of [-1,1]){const x=from.x-sign*HALF,z=from.z-BACK,A=dx*dx+dz*dz,B=x*dx+z*dz,Q=x*x+z*z-r*r,D=B*B-A*Q;if(A<1e-20||B>=0||D<0||Q< -EPS)continue;const t=(-B-Math.sqrt(D))/A,xx=x+dx*t,zz=z+dz*t;if(sign*xx>=-EPS&&zz<=EPS)put(t,[xx/r,zz/r],{x:sign*HALF,z:BACK},'back-corner');}
+ // Stationary sides, extended to the same true moving front.
+ for(const sign of [-1,1]){const a=sign*from.x-HALF-r,b=sign*to.x-HALF-r;if(a>=-EPS&&b<0&&b<a){const t=a/(a-b),z=from.z+dz*t;if(z>=BACK-EPS&&z<=front0+fd*t+EPS)put(t,[sign,0],{x:sign*HALF,z},'side');}}
+ // Rounded Minkowski boundary at either moving front corner.
+ for(const sign of [-1,1]){const x=from.x-sign*HALF,z=from.z-front0,vx=dx,vz=dz-fd,A=vx*vx+vz*vz,B=x*vx+z*vz,Q=x*x+z*z-r*r,D=B*B-A*Q;if(A<1e-20||B>=0||D<0||Q< -EPS)continue;const t=(-B-Math.sqrt(D))/A,xx=x+vx*t,zz=z+vz*t;if(sign*xx>=-EPS&&zz>=-EPS)put(t,[xx/r,zz/r],{x:sign*HALF,z:front0+fd*t},'front-corner');}
+ if(!candidates.length)return correct(to,vel,front1);candidates.sort((a,b)=>a.t-b.t);const h=candidates[0],x=from.x+dx*h.t,z=from.z+dz*h.t,nx=h.n[0],nz=h.n[1],vWall=h.feature.startsWith('front')?wallV:0,rel=vel.x*nx+(vel.z-vWall)*nz,j=-1.04*Math.min(0,rel),nv={x:vel.x+j*nx,z:vel.z+j*nz},rem=dt*(1-h.t),raw={x:x+nv.x*rem,z:z+nv.z*rem},end=correct(raw,nv,front1),energyBefore=.5*(vel.x*vel.x+vel.z*vel.z),energyAfter=.5*(nv.x*nv.x+nv.z*nv.z),work=j*nz*vWall;
+ return{...end,hit:{fraction:h.t,point:h.point,normal:h.n,feature:h.feature,contactCenter:{x,z},front:front0+fd*h.t,wallVelocity:vWall,relative:rel,impulse:j,energyBefore,energyAfter,work,from,to,actualRemainder:raw}};}
+// Pure position constraint: the actual projection ends at FIRST legal
+// contact, never the hypothetical post-impact remainder. Preserve original
+// displacement after correcting tiny input roundoff, and use the actual
+// world contact center rather than reapplying a fraction to an old origin.
+function clip({from,to,r,front}){const d={x:to.x-from.x,z:to.z-from.z},q=closest(from,front),g=q.signed-r;let start=from,correction=null;if(g<0){const n=q.normal;start={x:from.x+(1e-10-g)*n[0],z:from.z+(1e-10-g)*n[1]};correction={amount:-g,normal:n,feature:q.feature,point:q.point};}const end={x:start.x+d.x,z:start.z+d.z},p=move({from:start,to:end,vel:d,r,front0:front,front1:front,dt:1});if(p.hit){const h=p.hit;return{to:{x:h.contactCenter.x+h.normal[0]*1e-10,z:h.contactCenter.z+h.normal[1]*1e-10},hit:h,correction};}return{to:p.to,hit:null,correction:!p.correction||correction&&correction.amount>=p.correction.amount?correction:p.correction};}
+// Actual top contact of a horizontal finite cylinder against a moving
+// rectangular blade. A footprint that already leaves before its vertical
+// crossing has no top contact and must not be horizontally projected.
+function roofCross({from,to,r,h,front0,front1,height0,height1}){const g0=from.y-h-height0,g1=to.y-h-height1;if(g0< -EPS||g1>=0||g0<=g1)return null;const t=Math.max(0,Math.min(1,g0/(g0-g1))),x=from.x+(to.x-from.x)*t,z=from.z+(to.z-from.z)*t,f=front0+(front1-front0)*t;if(closest({x,z},f).signed>=r+EPS)return null;return{fraction:t,x,z,front:f,height:height0+(height1-height0)*t};}
+function sideAllowed({fromY,toY,h,height0,height1,fraction}){const y=fromY+(toY-fromY)*fraction,top=height0+(height1-height0)*fraction;return y-h<top-EPS&&y+h>EPS&&top>EPS;}
+function plan(front,dt,pusherFront){const from=Math.max(front,pusherFront),to=Math.min(TARGET,Math.max(from,from+SPEED*dt));return{front0:from,front1:to,dt,half:HALF,back:BACK,target:TARGET,height:C.height};}
+// A floor-supported sphere contacts a short vertical blade at the
+ // actual spherical cross-section below its equator, not its full radius.
+ function sphereSideRadius(r,h){const dy=Math.max(0,r-h);return dy>=r?0:Math.sqrt(Math.max(0,r*r-dy*dy));}
+ window.__JUN_SWEEP_COLLAR={move,clip,roofCross,sideAllowed,closest,plan,sphereSideRadius,C,HALF,BACK,TARGET,SPEED};
+
+})();
+/* 床下の実リングを回旋しながら同じ座標へ底積み。会計・セーブ・描画なし。 */
+((root)=>{
+  'use strict';
+  const STEP=1/120,THICK=.0063,DIAM=.096,R=DIAM/2,RING=.098,STAGGER=Math.PI*24/180;
+  const MAX=1000,STATIONS=3,STRIDE=4;
+  const DRIVE=Object.freeze({climbTicks:8,seatingTicks:2,twistDegrees:9});
+  const eased=p=>p*p*(3-2*p);
+  const DEFAULT=Object.freeze({mainHalf:1.36,mainBack:.34,mainLip:3.78,mainY:0,carriageForward:2.90});
+  const HATCH=Object.freeze({x:0,z:3.08}),FRONT_CLEARANCE=.012;
+  const id=x=>typeof x==='string'&&/^[a-zA-Z0-9:_-]{1,64}$/.test(x);
+  const finite=Number.isFinite,xy=p=>p&&finite(p.x)&&finite(p.z);
+  const CROWN=Object.freeze([0,3,1,4,2,5]);
+  const LIMITS=Object.freeze({step:STEP,thickness:THICK,diameter:DIAM,radius:R,orbit:RING,outerRadius:RING+R,
+    width:2*DEFAULT.mainHalf,maxPerTower:MAX,stationCount:1,maxQueuedTowers:STATIONS,poseStride:STRIDE,drive:DRIVE});
+  function makePlan({awardId,pieces,towers:reserved}={}){
+    if(reserved!==undefined&&(!Array.isArray(reserved)||reserved.length<1||reserved.length>STATIONS||
+      reserved.some(t=>!t||!id(t.towerId)||t.towerId===awardId||!Array.isArray(t.pieces))||
+      new Set(reserved.map(t=>t.towerId)).size!==reserved.length))throw Error('rise: invalid reserved tower authorities');
+    const ordered=reserved?.flatMap(t=>t.pieces);
+    if(reserved&&pieces&&(pieces.length!==ordered.length||pieces.some((p,i)=>p.medalId!==ordered[i].medalId||p.amount!==ordered[i].amount)))
+      throw Error('rise: explicit manifest disagrees with reserved IDs');
+    pieces=pieces??ordered;
+    if(!id(awardId)||!Array.isArray(pieces)||pieces.length<1||pieces.length>MAX*STATIONS)throw Error('rise: invalid/overcapacity manifest');
+    if(reserved&&(reserved.length!==Math.ceil(pieces.length/MAX)||reserved.some((t,i)=>t.pieces.length!==Math.min(MAX,pieces.length-i*MAX))))
+      throw Error('rise: non-canonical reserved partition');
+    const seen=new Set(),p=pieces.map((piece,ordinal)=>{
+      if(!piece||!id(piece.medalId)||piece.amount!==1||seen.has(piece.medalId))throw Error('rise: duplicate or invalid exact medal id');
+      seen.add(piece.medalId);
+      return Object.freeze({medalId:piece.medalId,amount:1,ordinal});
+    });
+    let chunk=0;const towers=[];
+    for(let off=0;off<p.length;off+=MAX){
+      const coinList=p.slice(off,off+MAX),count=coinList.length;
+      const first=count%6,full=Math.floor(count/6);
+      let cursor=0;const upside=[];
+      function row(level,n,crown){
+        const pieces=[];
+        for(let j=0;j<n;j++){
+          const slot=crown?CROWN[j]:j;
+          const rad=full===0&&n===1?0:RING,angle=slot*Math.PI/3+(level%2)*STAGGER;
+          pieces.push(Object.freeze({...coinList[cursor++],level,slot,dx:rad*Math.cos(angle),dz:rad*Math.sin(angle)}));
+        }
+        return Object.freeze({level,crown,pieces:Object.freeze(pieces)});
+      }
+      if(first)upside.push(row(full,first,true));
+      for(let level=full-1;level>=0;level--)upside.push(row(level,6,false));
+      if(cursor!==count)throw Error('rise: incomplete manifest');
+      const external=reserved?.[chunk],towerId=external?.towerId??(awardId+':t'+(chunk+1));
+      if(!id(towerId))throw Error('rise: derived tower id exceeds authority bounds');
+      if(external?.liftLayers&&(!Array.isArray(external.liftLayers)||external.liftLayers.length!==upside.length||
+        external.liftLayers.some((rr,i)=>!Array.isArray(rr)||rr.length!==upside[i].pieces.length||
+          rr.some((m,j)=>m?.medalId!==upside[i].pieces[j].medalId||m.amount!==1))))
+        throw Error('rise: external row manifest disagrees with physical construction');
+      towers.push(Object.freeze({towerId,index:chunk++,count,fullLayers:full,
+        crownCount:first,height:upside.length*THICK,radius:full||count>1?RING+R:R,
+        pieces:Object.freeze(coinList),rowsBuildOrder:Object.freeze(upside),rowsBottomUp:Object.freeze(upside.slice().reverse())}));
+    }
+    return Object.freeze({awardId,total:p.length,pieces:Object.freeze(p),towers:Object.freeze(towers)});
+  }
+  function planInvariant(plan){
+    if(!plan||!Array.isArray(plan.towers)||!id(plan.awardId))throw Error('rise: plan required');
+    const exact=makePlan(plan);
+    if(plan.towers.length!==exact.towers.length||
+        plan.towers.some((t,i)=>t.towerId!==exact.towers[i].towerId||t.count!==exact.towers[i].count))
+      throw Error('rise: invalid derived partitions');
+    return exact;
+  }
+  function makeRise({plan,field,lift=HATCH,targets,rowTicks=DRIVE.climbTicks,
+    seatingTicks=DRIVE.seatingTicks,twistDegrees=DRIVE.twistDegrees}={}){
+    const p=planInvariant(plan),B={...DEFAULT,...field},apertureRadius=RING+R;
+    if(![B.mainHalf,B.mainLip,B.mainBack,B.mainY,B.carriageForward].every(finite)||B.mainLip<=B.mainBack||
+      !xy(lift)||!Number.isSafeInteger(rowTicks)||rowTicks<2||rowTicks>120||
+      !Number.isSafeInteger(seatingTicks)||seatingTicks<0||seatingTicks>60||
+      !finite(twistDegrees)||twistDegrees<0||twistDegrees>12)throw Error('rise: invalid lift geometry');
+    if(targets!==undefined&&(!Array.isArray(targets)||targets.length!==p.towers.length||
+      targets.some(q=>!xy(q)||q.x!==lift.x||q.z!==lift.z)))throw Error('rise: no lateral tower transfer');
+    if(Math.abs(lift.x)+apertureRadius>B.mainHalf||lift.z+apertureRadius>B.mainLip||
+      lift.z-apertureRadius<B.mainBack||lift.z-apertureRadius<B.carriageForward+FRONT_CLEARANCE-1e-12)
+      throw Error('rise: aperture overlaps deck boundary or pusher stroke');
+    const aperture=Object.freeze({x:lift.x,z:lift.z,radius:apertureRadius,
+      width:apertureRadius*2,depth:apertureRadius*2,clearance:lift.z-apertureRadius-B.carriageForward});
+    const states=p.towers.map(t=>({tower:t,phase:'queued',build:0,up:0,lifting:false,dwell:0,x:lift.x,z:lift.z,receipt:null,blocked:null}));
+    const twist=twistDegrees*Math.PI/180;
+    const angularPosition=(row,u)=>u>=1||twist===0?0:(row.level%2?1:-1)*twist*(1-eased(u));
+    let active=0,tickNo=0,lastEvent=null;
+    const events=[];
+    function notify(type,s,extra={}){
+      lastEvent={type,tick:tickNo,towerId:s.tower.towerId,...extra};events.push(lastEvent);
+    }
+    function frozenPose(s,point,plane=0){
+      return Object.freeze({x:point.x,y:B.mainY+plane,z:point.z,radius:s.tower.radius,height:s.tower.height});
+    }
+    function risingPose(s,u,row){
+      return Object.freeze({...frozenPose(s,s,(eased(u)-1)*THICK),yaw:angularPosition(row,u)});
+    }
+    function finishSeating(s){
+      const t=s.tower,r=t.rowsBuildOrder[s.build-1];
+      notify('row-settled',s,{level:r.level,count:r.pieces.length,yaw:0});
+      if(s.build===t.rowsBuildOrder.length){
+        s.phase='await-receipt';notify('height-complete',s,{count:t.count,height:t.height});
+      }
+    }
+    function block(s,why){
+      if(s.blocked!==why)notify('blocked',s,{why});
+      s.blocked=why;
+    }
+    function tick({canLift,acceptTower}={}){
+      tickNo++;
+      const s=states[active];
+      if(!s)return false;
+      const t=s.tower;
+      if(s.phase==='queued'||s.phase==='lifting'){
+        if(s.dwell>0){
+          if(--s.dwell===0)finishSeating(s);
+          return true; // actual pose is stationary while the collar seats
+        }
+        const u=s.up/rowTicks,next=Math.min(1,(s.up+1)/rowTicks),r=t.rowsBuildOrder[s.build];
+        const witness=Object.freeze({towerId:t.towerId,priorTowerId:states[active-1]?.tower.towerId??null,
+          firstInShaft:s.build===0&&!s.lifting,
+          from:risingPose(s,u,r),to:risingPose(s,next,r),aperture,
+          nextRow:Object.freeze(r.pieces.map(c=>c.medalId)),presentlyAbove:s.build*THICK,openingRadius:apertureRadius});
+        if(active>0&&typeof canLift!=='function'){
+          block(s,'prior-tower-occupancy');return false; // receiving an earlier tower is not evidence that it moved
+        }
+        if(typeof canLift==='function'&&canLift(witness)!==true){
+          block(s,'lift-aperture');return false;
+        }
+        if(s.phase==='queued'){s.phase='lifting';notify('lift-start',s);}
+        s.blocked=null;s.up++;s.lifting=true;
+        if(s.up===rowTicks){
+          s.up=0;s.lifting=false;s.build++;s.dwell=seatingTicks;
+          notify('row-raised',s,{level:r.level,count:r.pieces.length,medalIds:r.pieces.map(c=>c.medalId)});
+          if(!s.dwell)finishSeating(s);
+        }
+        return true;
+      }
+      if(s.phase==='await-receipt'){
+        const handoff=Object.freeze({awardId:p.awardId,tower:t,pose:frozenPose(s,s),step:STEP});
+        if(typeof acceptTower!=='function'||acceptTower(handoff)!==true){
+          block(s,'placement-receipt');return false; // No loss of ID based on a non-authoritative acknowledgement.
+        }
+        s.blocked=null;s.phase='parked';s.receipt=tickNo;active++;notify('parked',s,{count:t.count});return true;
+      }
+      return false;
+    }
+    function visitPoses(fn,{includeUnder=false}={}){
+      const s=states[active];
+      if(!s)return 0;
+      const n=s.tower.rowsBuildOrder.length;let delivered=0;
+      // Inversed build order lets the top stay top as the next full layer rises from below.
+      const shown=s.build+(s.lifting?1:0),u=s.lifting?s.up/rowTicks:0,frac=eased(u);
+      for(let i=0;i<shown;i++){
+        const row=s.tower.rowsBuildOrder[i],offset=(s.build-1-i+frac)*THICK;
+        if(!includeUnder&&offset<-THICK+1e-10)continue;
+        const y=B.mainY+THICK*.5+offset;
+        if(s.lifting&&i===s.build){
+          // Only the collar's real new group rotates. Already-supported
+          // medals rise on the same ledge without spinning beneath the crown.
+          const angle=angularPosition(row,u),c=Math.cos(angle),d=Math.sin(angle);
+          for(const coin of row.pieces){
+            const x=s.x+c*coin.dx-d*coin.dz,z=s.z+d*coin.dx+c*coin.dz;
+            fn(coin.ordinal,x,y,z,coin,angle);delivered++;
+          }
+        }else for(const coin of row.pieces){fn(coin.ordinal,s.x+coin.dx,y,s.z+coin.dz,coin,0);delivered++;}
+      }
+      if(shown>n)throw Error('rise: rendering invariant');
+      return delivered;
+    }
+    function fillPoses(buffer,opts){
+      if(!(buffer instanceof Float32Array||buffer instanceof Float64Array))throw Error('rise: numeric pose buffer required');
+      let i=0;visitPoses((ordinal,x,y,z)=>{
+        if(i+STRIDE>buffer.length)throw Error('rise: short pose buffer');
+        buffer[i++]=ordinal;buffer[i++]=x;buffer[i++]=y;buffer[i++]=z;
+      },opts);return i/STRIDE;
+    }
+    function observeState(s){
+        const u=s.up/rowTicks,next=s.lifting?s.tower.rowsBuildOrder[s.build]:null;
+        const rowPhase=s.dwell?'seating':s.lifting?'climbing':'waiting';
+        return {towerId:s.tower.towerId,count:s.tower.count,phase:s.phase,raised:s.build,layers:s.tower.rowsBuildOrder.length,
+          up:eased(u),rowClock:u,rowPhase,yaw:next?angularPosition(next,u):0,seatingTicksLeft:s.dwell,
+          x:s.x,z:s.z,receipt:s.receipt,blocked:s.blocked};
+    }
+    function inspectState(index){
+      const s=states[index];return s?observeState(s):undefined;
+    }
+    function inspect(){
+      const owners={magazine:0,onLift:0,accepted:0};
+      const snapshot=states.map(s=>{
+        const built=s.tower.rowsBuildOrder.slice(0,s.build+(s.lifting?1:0)).reduce((n,r)=>n+r.pieces.length,0);
+        if(s.receipt!==null)owners.accepted+=s.tower.count;
+        else {owners.onLift+=built;owners.magazine+=s.tower.count-built;}
+        return observeState(s);
+      });
+      return {awardId:p.awardId,tick:tickNo,total:p.total,geometry:{...B},aperture:{...aperture},owners,states:snapshot,
+        lastEvent:lastEvent?{...lastEvent, ...(lastEvent.medalIds?{medalIds:[...lastEvent.medalIds]}:{})}:null};
+    }
+    function drain(){return events.splice(0).map(e=>({...e,...(e.medalIds?{medalIds:[...e.medalIds]}:{})}));}
+    return Object.freeze({tick,inspect,inspectState,visitPoses,fillPoses,drain});
+  }
+  const api=Object.freeze({makePlan,makeRise,LIMITS});
+  if(typeof module==='object'&&module.exports)module.exports=api;
+  else root.__JUN_TOWER_FLOOR_RISE=api;
+})(typeof window==='object'?window:null);
+
+(function(){
+'use strict';
+// Physical central storage collar and real floor-rise reservation. The
+// collar has an outer cylindrical wall; during a tower departure its front
+// half opens. No money or lottery behavior lives in this module.
+const sweep=window.__JUN_SWEEP_COLLAR,rise=window.__JUN_TOWER_FLOOR_RISE,SX=.72/154,SZ=.288/34,H=.00315,R=.048,C={x:0,z:2.90+.146+.012,r:.146,height:.045},EPS=1e-9;
+const X=x=>(x-180)*SX,Z=y=>2.612+(y-87)*SZ,oldX=x=>180+x/SX,oldZ=z=>87+(z-2.612)/SZ;
+function clearCircle(q,r=C.r){const x=q.x-C.x,z=q.z-C.z,d=r+q.r-EPS;return Math.abs(x)>=d||Math.abs(z)>=d||Math.hypot(x,z)>=d;}
+const guarded=(x,z,mode)=>mode==='closed'||mode==='rear'&&z<=C.z+EPS;
+function guardMove({from,to,vel,r,mode='closed'}={}){
+ if(mode==='open')return {to,vel,hit:null};const a=[from.x-C.x,from.z-C.z],b=[to.x-from.x,to.z-from.z],rad=C.r+r,rr=rad*rad,bb=b[0]*b[0]+b[1]*b[1],ab=a[0]*b[0]+a[1]*b[1],g=a[0]*a[0]+a[1]*a[1]-rr;let time=null;
+ if(g>=-EPS&&bb>0&&ab<0){const d=ab*ab-bb*g;if(d>=0){const t=(-ab-Math.sqrt(d))/bb;if(t>=-EPS&&t<=1+EPS)time=Math.max(0,Math.min(1,t));}}
+ if(time===null){if(g< -EPS&&guarded(from.x,from.z,mode)){const d=Math.hypot(...a);if(d<1e-10)return {pass:false,reason:'undefined physical guard normal at collar center'};const nx=a[0]/d,nz=a[1]/d,rel=nx*vel.x+nz*vel.z;return {to:{x:C.x+nx*rad,z:C.z+nz*rad},vel:{x:vel.x-Math.min(0,rel)*nx,z:vel.z-Math.min(0,rel)*nz},hit:null,correction:{amount:rad-d,normal:[nx,nz]}};}return {to,vel,hit:null};}
+ const x=a[0]+b[0]*time,z=a[1]+b[1]*time;if(!guarded(x+C.x,z+C.z,mode))return{to,vel,hit:null};const d=Math.hypot(x,z),nx=x/d,nz=z/d,normal=(b[0]*nx+b[1]*nz),remain=1-time;
+ const u=vel.x*nx+vel.z*nz,newV={x:vel.x-1.12*Math.min(0,u)*nx,z:vel.z-1.12*Math.min(0,u)*nz};const dx=b[0]-Math.min(0,normal)*nx,dz=b[1]-Math.min(0,normal)*nz;
+ return {to:{x:C.x+x+dx*remain,z:C.z+z+dz*remain},vel:newV,hit:{fraction:time,point:{x:C.x+nx*C.r,z:C.z+nz*C.r},normal:[nx,nz],closing:u,impulse:-1.12*Math.min(0,u),from,to,contactCenter:{x:C.x+x,z:C.z+z}}};}
+function makePort({ownerId,geometryOf,radiusOf,accept,transition=()=>{}}){if(typeof ownerId!=='function'||typeof geometryOf!=='function'||typeof accept!=='function')throw Error('tower port dependencies');let seq=0,mode='idle',pending=[],active=null,prior=new Set(),allTowers=new Set(),clock=0,clearFront=null,clearHeight=null,contactAssist=false,assistCount=0,lastAssistInput=-Infinity;
+ const field={mainHalf:.72,mainBack:Z(40),mainLip:Z(292),mainY:0,carriageForward:2.9};
+ const apertureClear=(coins,ignore=null)=>coins.every(c=>{if(ignore&&ignore.has(c))return true;const q=geometryOf(c);return !q||q.y-q.h>C.height+1e-8||clearCircle(q);});
+ function reserve(objects){if(!Array.isArray(objects)||objects.length!==8||objects.filter(c=>c.kind==='red10').length!==1||objects.filter(c=>c.kind==='medal').length!==7)throw Error('unchanged ordinary eight reward');const ids=objects.map(ownerId);if(ids.some(i=>!Number.isSafeInteger(i)||i<=0)||new Set(ids).size!==8)throw Error('real owner IDs required');const awardId='lift'+(++seq),by=new Map(ids.map((id,i)=>[awardId+':'+id,objects[i]])),plan=rise.makePlan({awardId,pieces:[...by.keys()].map(medalId=>({medalId,amount:1}))});pending.push({awardId,by,lift:rise.makeRise({plan,field,lift:{x:C.x,z:C.z},rowTicks:18,seatingTicks:3,twistDegrees:9})});transition({type:'tower-reserved',awardId,ids});}
+ function priorSafe(coins,front=sweep.TARGET,margin=.015){for(const c of allTowers){if(!coins.includes(c)){allTowers.delete(c);continue;}const q=geometryOf(c);if(q&&q.active&&sweep.closest(q,front).signed<q.r+margin)return false;}return true;}
+ // Full footprint remains solid while the blade sinks smoothly into the
+ // deck. Unlike a horizontal retreat, a cleared aperture cannot refill
+ // from the side until the blade is physically stored below the floor.
+ function bladeFrontLimit(coins,from,wanted){let diameter=0;for(const c of coins)diameter=Math.max(diameter,2*radiusOf(c));let limit=wanted;for(const c of allTowers){if(!coins.includes(c))continue;const q=geometryOf(c);if(!q||!q.active||q.z<sweep.BACK-q.r-EPS)continue;const dx=Math.max(0,Math.abs(q.x)-sweep.HALF),R=q.r+diameter+.012;if(dx>=R)continue;limit=Math.min(limit,q.z-Math.sqrt(Math.max(0,R*R-dx*dx)));}return Math.max(from,limit);}
+ // A real overload clutch stops the visible blade at the first actual
+ // existing finite front-contact surface. The drive can apply pressure at
+ // that contact, but the plate does not advance until the real body moves.
+ function contactFrontLimit(coins,from,wanted,dt){let front=wanted;for(const c of coins){const q=geometryOf(c);if(!q||q.y-q.h>=sweep.C.height-EPS||q.y+q.h<=0||q.z+q.r<from-EPS)continue;const rr=c.kind==='medal'||c.kind==='red10'?q.r:sweep.sphereSideRadius(q.r,sweep.C.height);const x1=q.x+c.vx*SX*dt,z1=q.z+c.vy*SZ*dt,x0=q.x,near=x0*x1<=0?0:Math.min(Math.abs(x0),Math.abs(x1)),dx=Math.max(0,near-sweep.HALF);if(dx>=rr)continue;const surface=Math.min(q.z,z1)-Math.sqrt(Math.max(0,rr*rr-dx*dx));front=Math.min(front,Math.max(from,surface));}return front-from<=EPS?from:front;}
+ function planClear(coins,dt,pusher0,pusher1,acceptedInputs){if(mode!=='idle'&&mode!=='departing'&&mode!=='clearing'&&mode!=='stowing')return null;if(!pending.length&&!active)return null;const from=contactAssist&&clearFront!==null?clearFront:Math.max(clearFront??pusher0,pusher0),starting=mode==='departing'||mode==='idle';// Only a blocked pending tower can engage the already visible clearance
+ // plate's contact assist. Its extra forward travel is powered solely by
+ // the ordinary pusher's actual forward stroke (and never exceeds its
+ // forward displacement or existing clearance speed). A stored blade has
+ // a completely legal initial footprint; no body is moved to start it.
+ const blockedAtStart=starting&&bladeFrontLimit(coins,from,sweep.TARGET)<sweep.TARGET-EPS,assistStart=blockedAtStart;
+ if(starting&&(!priorSafe(coins,from)||apertureClear(coins)||coins.some(c=>{const q=geometryOf(c);return q&&!q.active&&q.y-q.h<sweep.C.height&&sweep.closest(q,from).signed<q.r-EPS;})))return null;
+ if(assistStart&&(!Number.isSafeInteger(acceptedInputs)||assistCount>=4||acceptedInputs-lastAssistInput<4||pusher1<=pusher0+EPS))return null;
+ const direct=starting?assistStart:contactAssist,drive=direct?Math.min(sweep.SPEED*dt,Math.max(0,pusher1-pusher0)):sweep.SPEED*dt;
+ let stow=mode==='stowing'||mode==='clearing'&&!direct&&!priorSafe(coins,from),wanted=Math.min(sweep.TARGET,direct?from+drive:Math.max(from+drive,pusher1)),limit=direct?from:bladeFrontLimit(coins,from,wanted);
+ if(mode==='clearing'&&!stow&&!direct&&wanted>from+EPS&&limit<=from+EPS)stow=true;
+ const to=direct?from:(stow?Math.max(from,pusher1):Math.max(pusher1,limit)),h0=clearHeight??sweep.C.height,h1=stow?Math.max(0,h0-.30*dt):h0;
+ return{front0:from,front1:to,dt,half:sweep.HALF,back:sweep.BACK,target:sweep.TARGET,height:h1,height0:h0,newlyStarted:starting,stow,beginStow:stow&&mode!=='stowing',pusher1,pusher0,direct,assistStart,acceptedInputs,drive,motorV:0,bodyFront1:to,interlocked:!stow&&to<wanted-EPS};}
+
+ function advanceDirectBlade(coins,p){if(!p?.direct||p.stow||!(p.drive>EPS))return;const from=p.front0,wanted=Math.min(sweep.TARGET,from+p.drive),to=contactFrontLimit(coins,from,wanted,0);let min=Infinity;const contactIds=[];
+  for(const c of coins){const q=geometryOf(c);if(!q||q.y-q.h>=p.height-EPS||q.y+q.h<=0)continue;const rr=c.kind==='medal'||c.kind==='red10'?q.r:sweep.sphereSideRadius(q.r,p.height),near=sweep.closest(q,to),gap=near.signed-rr;min=Math.min(min,gap);if(gap<=2.5e-5+EPS&&near.feature.startsWith('front'))contactIds.push(ownerId(c));}
+  if(min<-.0002-EPS){p.front1=from;p.motorV=0;p.interlocked=true;transition({type:'tower-clutch-actuator-interlocked',from,wanted,to,minimum:min,contactIds});return;}
+  p.front1=to;p.motorV=to>=p.pusher1-EPS?p.drive/p.dt:0;p.interlocked=to<wanted-EPS;p.actuatedAfterBodies=true;transition({type:'tower-clutch-actuator-travel',from,wanted,to,minimum:Number.isFinite(min)?min:null,contactIds,drive:p.drive,pusher0:p.pusher0,pusher1:p.pusher1,motorV:p.motorV,correction:0});}
+ function commitClear(coins,p){if(!p)return;if(p.newlyStarted){mode='clearing';contactAssist=p.assistStart;if(contactAssist){assistCount++;lastAssistInput=p.acceptedInputs;}transition({type:'tower-clearer-start',front:p.front0,target:p.target,prior:[...allTowers].map(ownerId),direct:contactAssist,attempt:assistCount,input:p.acceptedInputs});}if(p.beginStow){mode='stowing';transition({type:'tower-clearer-retract-start',reason:'prior physical body approaching clearance',front:p.front0,height:p.height0});}clearFront=p.front1;clearHeight=p.height;if(!p.stow&&clearFront>=sweep.TARGET-EPS&&(contactAssist||apertureClear(coins)&&priorSafe(coins))){mode='stowing';transition({type:'tower-clearer-retract-start',reason:contactAssist?'actual contact assist reached its finite end':'actual aperture and prior clear',front:clearFront,height:clearHeight});}if(p.stow&&clearHeight<=EPS){const clear=apertureClear(coins);transition({type:'tower-clearer-retracted',reason:clear?'actual aperture clear after vertical storage':'aperture reoccupied during physical storage',front:clearFront,height:clearHeight});mode=clear?'closed':'departing';clearFront=null;clearHeight=null;contactAssist=false;if(clear)prior.clear();}}
+ function noteClearance(e){transition(e);}
+ function run(coins,dt){if(mode==='clearing'||mode==='stowing'){clock=0;return;}if(!active&&!pending.length){if(mode==='departing'||mode==='closed'){mode='idle';prior.clear();}clock=0;return;}clock+=dt*120;let turns=Math.min(4,Math.floor(clock));clock-=turns;while(turns-->0){if(!active){if(mode==='departing'||mode==='idle'){if(!pending.length||!apertureClear(coins))continue;mode='closed';prior.clear();transition({type:'tower-hatch-closed'});}if(!pending.length)continue;active=pending.shift();assistCount=0;lastAssistInput=-Infinity;}
+ const q=active;const changed=q.lift.tick({canLift:()=>mode==='closed'&&apertureClear(coins),acceptTower:r=>{const bodies=r.tower.rowsBottomUp.flatMap(row=>row.pieces.map(p=>({c:q.by.get(p.medalId),id:ownerId(q.by.get(p.medalId)),x:r.pose.x+p.dx,y:r.pose.y+(row.level+.5)*rise.LIMITS.thickness,z:r.pose.z+p.dz,r:R,h:H,level:row.level,slot:p.slot,yaw:row.level%2?Math.PI*24/180:0})));if(!apertureClear(coins)||!accept(bodies,coins,q.awardId))return false;prior=new Set(bodies.map(b=>b.c));for(const c of prior)allTowers.add(c);mode='departing';transition({type:'tower-admitted',awardId:q.awardId,ids:bodies.map(b=>b.id),bodies:bodies.map(({c,...b})=>b)});return true;}});for(const e of q.lift.drain())transition({...e,awardId:q.awardId});if(q.lift.inspect().owners.accepted===8)active=null;}}
+ return {reserve,step:run,planClear,advanceDirectBlade,commitClear,noteClearance,reset(){seq=0;mode='idle';pending=[];active=null;prior.clear();allTowers.clear();clock=0;clearFront=null;clearHeight=null;contactAssist=false;assistCount=0;lastAssistInput=-Infinity;},guardMode:()=>mode==='idle'||mode==='departing'||mode==='clearing'||mode==='stowing'?'open':mode,priorHas:c=>allTowers.has(c),pendingCount:()=>pending.length*8+(active?8:0),poses(fn){if(active)active.lift.visitPoses((ordinal,x,y,z,p,yaw)=>fn(active.by.get(p.medalId),{x,y,z,yaw,level:p.level,slot:p.slot,id:ownerId(active.by.get(p.medalId))}));},inspect:()=>({mode,clearer:clearFront===null?null:{front:clearFront,half:sweep.HALF,back:sweep.BACK,height:clearHeight},allTowerIds:[...allTowers].map(ownerId),pending:pending.map(q=>q.awardId),active:active?.lift.inspect()??null,prior:[...prior].map(ownerId)})};}
+window.__JUN_TOWER_PORT={makePort,guardMove,clearCircle,C,X,Z,oldX,oldZ,SX,SZ,R,H};
+
+})();
+(function(){
+'use strict';
+// Actual unsupported COM on a finite coin at a straight horizontal lip.
+// Motion is planar rigid pitch about the real contact line (no lateral
+// teleport). The contact reaction and friction determine pivot/slip/free.
+const R=.048,H=.00315,G=9.81*2.6/.66,I=(3*R*R+4*H*H)/12,mu=1.42/G;
+const ext=t=>({y:R*Math.abs(Math.sin(t))+H*Math.abs(Math.cos(t)),z:R*Math.abs(Math.cos(t))+H*Math.abs(Math.sin(t))});
+function floorGap(y,z,t){const n=[Math.sin(t),Math.cos(t)],q=[Math.cos(t),-Math.sin(t)],axes=[[1,0],[0,1],n,q,n.map(v=>-v),q.map(v=>-v)];let best=-Infinity;for(const a of axes)if(a[0]>=-1e-14&&a[1]>=-1e-14){const h=R*Math.abs(a[0]*q[0]+a[1]*q[1])+H*Math.abs(a[0]*n[0]+a[1]*n[1]);best=Math.max(best,a[0]*z+a[1]*y-h);}return best;}
+function physicalEdge({id,x,z,y=H,vz=0,vx=0,lip,receiver=-.075}={}){
+ if(typeof id!=='string'||![x,z,y,vz,vx,lip,receiver].every(Number.isFinite)||Math.abs(y-H)>1e-8||!(z>lip&&z<=lip+R+1e-8)||Math.abs(vx)>.003||Math.abs(vz)>.12)throw Error('actual horizontal overhang state required');
+ const d=z-lip,dir=1,q=[Math.min(d,R),0,vz,0,0],rows=[],ev=[],dt=1/2400;let time=0,mode='slip',theta=0,omega=0,free=null,normal=0,fric=0,stop=null,work=0,maxPen=0,prev=null,maxTheta=0;
+ const energy=(a)=>{const[u,t,v,w]=a;return .5*((v+H*w)**2+(u*w)**2+I*w*w)+G*(H*Math.cos(t)-u*Math.sin(t));};const E0=energy(q)+vx*vx*.5;
+ function stat(a){const[u,t,v,w]=a,alpha=G*(H*Math.sin(t)+u*Math.cos(t))/(I+H*H+u*u),N=G*Math.cos(t)-2*v*w-u*alpha-H*w*w,F=H*alpha-u*w*w-G*Math.sin(t);return{alpha,N,F};}
+ function slip(a,sign){const[u,t,v,w]=a,co=Math.cos(t),si=Math.sin(t),aa=H-mu*sign*u,bb=H*H+u*u+I,v1=u*w*w+G*si-mu*sign*(G*co-2*v*w-H*w*w),v2=G*(H*si+u*co)-2*u*v*w,det=bb-H*aa,alpha=(v2-H*v1)/det,acc=v1-aa*alpha,N=G*co-2*v*w-u*alpha-H*w*w,F=-mu*sign*N;return{alpha,N,F,acc};}
+ const deriv=(a,sg,pinned)=>{if(pinned){const p=stat(a);return[0,a[3],0,p.alpha,0];}const p=slip(a,sg);return[a[2],a[3],p.acc,p.alpha,p.F*a[2]];};
+ const advance=(a,h,sg,pinned)=>{const add=(a,k,h)=>a.map((v,i)=>v+k[i]*h),k1=deriv(a,sg,pinned),k2=deriv(add(a,k1,h*.5),sg,pinned),k3=deriv(add(a,k2,h*.5),sg,pinned),k4=deriv(add(a,k3,h),sg,pinned);return a.map((v,i)=>v+h*(k1[i]+2*k2[i]+2*k3[i]+k4[i])/6);};
+ const state=()=>{if(free)return{x:x+vx*time,y:free.y,z:lip+free.z,vx,vy:free.vy,vz:free.vz,theta:free.theta,omega:free.omega};const[u,t,v,w]=q,c=Math.cos(t),s=Math.sin(t),a=v+H*w,b=-u*w;return{x:x+vx*time,y:H*c-u*s,z:lip+u*c+H*s,vx,vy:-a*s+b*c,vz:a*c+b*s,theta:t,omega:w};};
+ function snap(){const a=state(),g=floorGap(a.y,a.z-lip,a.theta),ee=ext(a.theta);maxTheta=Math.max(maxTheta,Math.abs(a.theta));maxPen=Math.max(maxPen,Math.max(0,-g));const e=.5*(a.vx*a.vx+a.vy*a.vy+a.vz*a.vz+I*a.omega*a.omega)+G*a.y;return{t:time,mode,...a,gap:g,normal,friction:fric,work:q[4],energyResidual:e-E0-q[4],extent:ee};}
+ function release(reason){const a=state();free={y:a.y,z:a.z-lip,vy:a.vy,vz:a.vz,theta:a.theta,omega:a.omega};mode='free';ev.push({type:'physical-lip-release',reason,t:time,pose:a});normal=fric=0;}
+ if(d>=R-1e-9&&vz>=0){release('actual cap rim at departure edge');}
+ rows.push(snap());
+ for(let k=0;k<2400;k++){
+  let h=dt;prev=rows.at(-1);
+  if(!free){const s=stat(q);let pinned=Math.abs(q[2])<1e-8&&s.N>0&&Math.abs(s.F)<=mu*s.N+1e-10,sg=Math.abs(q[2])>1e-8?Math.sign(q[2]):Math.sign(-s.F)||1;mode=pinned?'pivot':'slip';
+   const classify=a=>{const p=pinned?stat(a):slip(a,sg);if(a[0]>=R-1e-10)return 'actual face rim';if(a[1]>=Math.PI*.5-1e-9||a[1]<-1e-9)return 'secondary edge';if(p.N<=0)return 'normal compression lost';if(pinned&&Math.abs(p.F)>mu*p.N+1e-9)return 'friction slip';if(!pinned&&a[2]*sg< -1e-9)return 'zero slip';return null;};
+   const v=advance(q,h,sg,pinned),why=classify(v);if(why){let lo=0,hi=h;for(let j=0;j<36;j++){const m=(lo+hi)*.5;if(classify(advance(q,m,sg,pinned)))hi=m;else lo=m;}const a=advance(q,lo,sg,pinned);for(let i=0;i<q.length;i++)q[i]=a[i];time+=lo;const p=pinned?stat(q):slip(q,sg);normal=p.N;fric=p.F;if(why==='normal compression lost'||why==='actual face rim'){release(why);h-=lo;}else if(why==='friction slip'||why==='zero slip'){if(why==='zero slip')q[2]=0;if(lo<1e-10){stop={reason:'unresolved switching',why,time};break;}rows.push(snap());continue;}else{stop={reason:why,time};break;}}
+   else{for(let i=0;i<q.length;i++)q[i]=v[i];time+=h;const p=pinned?stat(q):slip(q,sg);normal=p.N;fric=p.F;rows.push(snap());continue;}}
+  if(free){free.y+=free.vy*h-.5*G*h*h;free.z+=free.vz*h;free.vy-=G*h;free.theta+=free.omega*h;time+=h;const a=snap();
+   // The entire finite cross-section against the floor quadrant, including
+   // rotation: endpoint Lipschitz bound certifies the intervening interval.
+   const L=Math.max(Math.hypot(prev.vy,prev.vz),Math.hypot(a.vy,a.vz))+(R+H)*Math.max(Math.abs(prev.omega),Math.abs(a.omega));const bound=Math.max(0,-Math.min(prev.gap,a.gap))+L*h*.5;if(bound>.0002){ // sharpen by sampling the analytic ballistic segment
+    const M=Math.max(2,Math.ceil(L*h/.00008));let min=Math.min(prev.gap,a.gap);for(let j=1;j<M;j++){const e=h*j/M,yy=a.y-a.vy*e-.5*G*e*e,zz=a.z-a.vz*e,tt=a.theta-a.omega*e;min=Math.min(min,floorGap(yy,zz-lip,tt));}const b=Math.max(0,-min)+L*h/M*.5;if(b>.0002){stop={reason:'real floor quadrant collision',bound:b,time};break;}maxPen=Math.max(maxPen,b);}else maxPen=Math.max(maxPen,bound);
+   rows.push(a);if(a.y+a.extent.y<receiver&&a.z-a.extent.z>=lip-EPS){ev.push({type:'whole finite receiver crossing',t:time,pose:a,receiver});return {pass:true,id,rows,events:ev,initial:rows[0],final:a,maxPen,maxTheta,energyResidual:Math.max(...rows.map(q=>Math.abs(q.energyResidual))) };}if(a.y+a.extent.y<receiver-.1&&a.z-a.extent.z<lip-EPS){stop={reason:'receiver geometry outside front',time};break;}}
+ }
+ return {pass:false,id,rows,events:ev,initial:rows[0],final:rows.at(-1),maxPen,maxTheta,stop};}
+const EPS=1e-9;
+window.__JUN_EDGE_ROLL={physicalEdge,floorGap,ext};
+
+})();
 /* =========================================================
    JUNCHAN GAME CENTER — medal pusher / smart ball / rhythm
    + provisional crane & air hockey. Canvas 2.5D, 60fps physics.
@@ -34177,30 +34516,92 @@ ul{padding-inline-start:1.4em;margin:4px 0}
 // Reduced horizontal finite-cylinder support for the existing K5 ownership
 // and settlement. Relative cap sweeps precede the full contact projection;
 // no projected correction can generate a gate, a payout, or another owner.
-function makeUpperTray({contact=()=>{},transition=null}={}){
- const SX=.72/154,SZ=.288/34,D=.0063,H=D/2,G=9.81*2.6/.66,DECK=.30,BEVEL=.065,SLOPE=1.2,COVER=2.324,HALF=.72,LIP=2.612+(292-87)*SZ,EPS=1e-9,CELL=.15,TOL=.000025,active=new Map,ids=new WeakMap;let seq=0,queue=null,latest={maxOverlap:0,badSupport:0,violation:false},lastMetrics={};
+function makeUpperTray({contact=()=>{},transition=null,hatchMode=()=>'open',clearerPlan=()=>null}={}){
+ const SX=.72/154,SZ=.288/34,D=.0063,H=D/2,G=9.81*2.6/.66,DECK=.30,BEVEL=.065,SLOPE=1.2,COVER=2.324,HALF=.72,LIP=2.612+(292-87)*SZ,EPS=1e-9,CELL=.15,TOL=.000025,active=new Map,ids=new WeakMap,detached=new Map,supportedDetached=new Map;let seq=0,queue=null,towerSweepCache=[],towerSphereCache=[],towerSweepBounds=null,towerOldBounds=null,towerCells=new Map,legacyFailure=false,latest={maxOverlap:0,badSupport:0,violation:false},lastMetrics={};
  const front=t=>2.756+.144*Math.sin(2.4*t),xWorld=x=>(x-180)*SX,zWorld=y=>2.612+(y-87)*SZ,xOld=x=>180+x/SX,zOld=z=>87+(z-2.612)/SZ,radius=c=>c.r*SX,clamp=(q,a,b)=>Math.max(a,Math.min(b,q));
+ const isDisc=c=>c.kind==='medal'||c.kind==='red10';const sphereSection=(r,y)=>{const dy=Math.max(0,Math.abs(r-y)-H);return dy<r?Math.sqrt(Math.max(0,r*r-dy*dy)):null;};const contactRadius=(c,b)=>isDisc(c)?radius(c):sphereSection(radius(c),b.y);const floorSpherePair=(a,b)=>a.sphere?!!b.tower:b.sphere?!!a.tower:true;const spherePairRadius=(a,b)=>a.sphere?sphereSection(a.wallR,b.y):b.sphere?sphereSection(b.wallR,a.y):null;const actualSphereGap=(a,b)=>{const p=a.sphere?a:b,q=a.sphere?b:a,h=Math.hypot(p.x-q.x,p.z-q.z);return Math.hypot(Math.max(0,h-q.r),Math.max(0,Math.abs(p.wallR-q.y)-H))-p.wallR;};
+ const sphereKernel=(()=>{const EPS=1e-12;
+function gap(p,r,h,s){return Math.hypot(Math.max(0,Math.hypot(p[0],p[2])-r),Math.max(0,Math.abs(p[1])-h))-s;}
+function sphereCylinderSweep(from,to,r,h,s){
+ if(!Array.isArray(from)||!Array.isArray(to)||from.length!==3||to.length!==3||![...from,...to,r,h,s].every(Number.isFinite)||Math.min(r,h,s)<=0)throw Error('finite sphere/cylinder sweep');
+ const d=to.map((v,i)=>v-from[i]),point=t=>from.map((v,i)=>v+d[i]*t),g0=gap(from,r,h,s),g1=gap(to,r,h,s);
+ if(g0<-2.5e-5-EPS)return {hit:false,invalid:true,g0,g1,reason:'initial physical sphere/cylinder penetration'};
+ const reach=r+s;if(Math.min(from[0],to[0])>reach||Math.max(from[0],to[0])< -reach||Math.min(from[2],to[2])>reach||Math.max(from[2],to[2])< -reach||Math.min(from[1],to[1])>s+h||Math.max(from[1],to[1])< -s-h)return{hit:false,g0,g1,min:Math.min(g0,g1),boundOnly:true};
+ function derivative(t){const px=from[0]+d[0]*t,py=from[1]+d[1]*t,pz=from[2]+d[2]*t,w=Math.hypot(px,pz),x=Math.max(0,w-r),y=Math.max(0,Math.abs(py)-h);return 2*(w?x*(px*d[0]+pz*d[2])/w:0)+2*y*Math.sign(py)*d[1];}const gapAt=t=>Math.hypot(Math.max(0,Math.hypot(from[0]+d[0]*t,from[2]+d[2]*t)-r),Math.max(0,Math.abs(from[1]+d[1]*t)-h))-s;
+ let minAt=0;if(derivative(0)<0){if(derivative(1)<=0)minAt=1;else{let a=0,b=1;for(let i=0;i<38;i++){const m=(a+b)*.5;if(derivative(m)<0)a=m;else b=m;}minAt=(a+b)*.5;}}
+ const min=gapAt(minAt);if(min>=-EPS||minAt===0&&g1>=g0-EPS||g0<0&&min>=g0-1e-10)return {hit:false,g0,g1,min,minAt};
+ let t=0;if(g0>EPS){let a=0,b=minAt;for(let i=0;i<44;i++){const m=(a+b)*.5;if(gapAt(m)>0)a=m;else b=m;}t=(a+b)*.5;}
+ const p=point(t),w=Math.hypot(p[0],p[2]),u=Math.max(0,w-r),v=Math.sign(p[1])*Math.max(0,Math.abs(p[1])-h),l=Math.hypot(u,v);if(l<EPS)return{hit:false,invalid:true,reason:'degenerate finite contact normal',g0,g1,min,minAt};
+ const n=[w?u*p[0]/(w*l):0,v/l,w?u*p[2]/(w*l):0];return {hit:true,t,relative:p,normal:n,contactGap:gap(p,r,h,s),g0,g1,min,minAt};
+}
+function sphereCylinderImpulse(vDisc,vSphere,n,verticalFree,e=.03){
+ const rel=(vDisc[0]-vSphere[0])*n[0]+(verticalFree?vDisc[1]*n[1]:0)+(vDisc[2]-vSphere[2])*n[2],den=2*(n[0]**2+n[2]**2)+(verticalFree?n[1]**2:0);
+ if(rel>=0)return{disc:vDisc.slice(),sphere:vSphere.slice(),rel,impulse:0};
+ if(den<EPS)return{invalid:true,rel,reason:'unsupported constrained contact normal'};
+ const j=-(1+e)*rel/den,disc=[vDisc[0]+j*n[0],vDisc[1]+(verticalFree?j*n[1]:0),vDisc[2]+j*n[2]],sphere=[vSphere[0]-j*n[0],0,vSphere[2]-j*n[2]],energy=(a,b)=>.5*(a[0]**2+a[1]**2+a[2]**2+b[0]**2+b[2]**2);
+ return {disc,sphere,rel,impulse:j,energyBefore:energy(vDisc,vSphere),energyAfter:energy(disc,sphere)};
+}
+return {sphereCylinderSweep,sphereCylinderImpulse,gap};})();
  const id=c=>{if(!ids.has(c))ids.set(c,++seq);return ids.get(c);};
  const sync=(c,s)=>{c.x=xOld(s.x);c.y=zOld(s.z);c.vx=s.vx/SX;c.vy=s.vz/SZ;};
  function seed(c,row){if(active.has(c)||c.kind!=='medal')throw Error('one original opening medal owner');const r=radius(c),x=xWorld(c.x),z=row===0?front(0)-r-.019:front(0)-.205;if(Math.abs(x)+r>HALF||z-r<COVER||z+r>front(0))throw Error('opening upper geometry');for(const b of active.values())if(Math.hypot(x-b.x,z-b.z)<r+b.r-EPS)throw Error('opening upper interpenetration');const b={c,id:id(c),x,z,y:DECK+H,r,vx:0,vz:0,vy:0,layer:'upper',mode:'plate',angle:0,support:null};active.set(c,b);sync(c,b);emit(b,'opening-upper-owner',{physicalSameObject:true,row,r:b.r,legalUpperFront:front(0)});return b.id;}
  function emit(b,type,details={}){if(transition){const e={id:b.id,type,layer:b.layer,x:b.x,z:b.z,height:b.y,mode:b.mode,...details};if(queue)queue.push({type:'event',e});else transition(e);}}
  function sound(...args){if(queue)queue.push({type:'sound',args});else contact(...args);}
  function admit(c){if(active.has(c)||c.kind!=='medal')throw Error('one paid medal owner');const r=radius(c),b={c,id:id(c),x:clamp(xWorld(c.x),-HALF+r,HALF-r),z:clamp(COVER+.188+(c.y-66)*.0012,COVER+r+.002,2.54),y:.64+H,r,vx:c.vx*SX,vz:c.vy*SZ,vy:0,layer:'upper',mode:'flight',angle:0,support:null};active.set(c,b);sync(c,b);return b.id;}
+ function admitTower(bodies,coins,group){
+  if(!Array.isArray(bodies)||bodies.length!==8||bodies.some(b=>active.has(b.c)||coins.includes(b.c)||id(b.c)!==b.id))return false;
+  const ordered=bodies.slice().sort((a,b)=>a.level-b.level||a.slot-b.slot),map=new Map;
+  for(const b of ordered){if(Math.abs(b.x)+b.r>HALF||b.z-b.r<front(0)||b.z+b.r>LIP)return false;
+   for(const c of coins){const q=active.get(c),x=q?q.x:xWorld(c.x),z=q?q.z:zWorld(c.y),y=q?q.y:H,r=q?q.r:radius(c),h=(c.kind==='medal'||c.kind==='red10')?H:r;if(Math.abs(y-b.y)<h+H-EPS&&Math.hypot(x-b.x,z-b.z)<r+b.r-EPS)return false;}
+   const dn=b.level?ordered.filter(q=>q.level===b.level-1&&Math.hypot(q.x-b.x,q.z-b.z)<=q.r-EPS).sort((a,c)=>Math.hypot(a.x-b.x,a.z-b.z)-Math.hypot(c.x-b.x,c.z-b.z))[0]:null;
+   if(b.level&&!dn)return false;
+   const q={c:b.c,id:b.id,x:b.x,y:b.y,z:b.z,r:b.r,vx:0,vz:0,vy:0,layer:'lower',mode:b.level?'cap':'tower-floor',angle:0,support:dn?.c||null,solid:true,tower:group};map.set(b.c,q);
+  }
+  for(const b of ordered){const q=map.get(b.c);b.c.r=b.r/SX;b.c.spin=b.yaw;coins.push(b.c);active.set(b.c,q);sync(b.c,q);emit(q,'tower-physical-admission',{tower:group,level:b.level,slot:b.slot,supportId:q.support?id(q.support):null,physicalSameObject:true});}
+  return true;
+ }
  const overlap=(a,b)=>((a.x-b.x)**2+(a.z-b.z)**2)<(a.r+b.r-EPS)**2;
  function setPlane(b,y){if(b.y<y)b.y=y;if(b.vy<0)b.vy=0;b.solid=true;}
- function projected(b,dx,dz,f){if(b.fixed)return[0,0];const e=.00006;if(dx>0&&HALF-b.r-b.x<e||dx<0&&b.x+HALF-b.r<e)dx=0;if(dz<0){if(b.layer==='upper'&&b.y-H>=DECK-TOL&&b.z-(COVER+b.r)<e)dz=0;else if(b.layer!=='receiver'&&b.y-H<DECK-TOL&&b.y+H>0&&b.z>=f-.12&&b.z-(f+b.r)<e)dz=0;}return[dx,dz];}
- function bounds(b,f,v){if(b.fixed)return;if(b.x < -HALF+b.r){b.x=-HALF+b.r;b.vx=Math.max(0,b.vx);}if(b.x>HALF-b.r){b.x=HALF-b.r;b.vx=Math.min(0,b.vx);}
+ function projected(b,dx,dz,f,towerContact=false){if(b.fixed&&!towerContact)return[0,0];if(b.fixed&&towerContact){b.towerMoved=true;if(dz>0&&b.z>=LIP-1e-6)dz=0;}const e=.00006,rWall=b.wallR??b.r;if(dx>0&&HALF-rWall-b.x<e||dx<0&&b.x+HALF-rWall<e)dx=0;if(dz<0){if(b.layer==='upper'&&b.y-H>=DECK-TOL&&b.z-(COVER+b.r)<e)dz=0;else if(b.layer!=='receiver'&&b.y-H<DECK-TOL&&b.y+H>0&&b.z>=f-.12&&b.z-(f+b.r)<e)dz=0;}return[dx,dz];}
+ function bounds(b,f,v){if(b.fixed){if(b.towerMoved){const r=b.wallR??b.r;b.x=clamp(b.x,-HALF+r,HALF-r);b.z=Math.min(LIP,b.z);if(b.z>=f-.12&&b.z<f+r)b.z=f+r;}return;}if(b.x < -HALF+b.r){b.x=-HALF+b.r;b.vx=Math.max(0,b.vx);}if(b.x>HALF-b.r){b.x=HALF-b.r;b.vx=Math.min(0,b.vx);}
   if(b.layer==='upper'&&b.y-H>=DECK-TOL&&b.z<COVER+b.r){b.z=COVER+b.r;b.vz=Math.max(0,b.vz);}
   if(b.layer!=='receiver'&&b.y-H<DECK-TOL&&b.y+H>0&&b.z>=f-.12&&b.z<f+b.r){b.z=f+b.r;b.vz=Math.max(b.vz,v);}
   if(b.plate&&b.z-b.r<=f+EPS&&b.z+b.r>=COVER-EPS)setPlane(b,DECK+H);
-  if(b.floor&&b.z<=LIP+EPS)setPlane(b,H);
+  if(b.tower&&b.floor&&!b.towerLipEligible&&b.pz<=LIP+EPS&&b.z>LIP+EPS)b.z=LIP; if(b.tower&&b.floor&&b.pz-b.r<=LIP+EPS&&b.z-b.r>LIP+EPS)b.z=LIP+b.r; if(b.floor&&b.z-b.r<=LIP+EPS)setPlane(b,H);
  }
  function adjust(b,tx,tz,dt,mu){const dx=tx-b.vx,dz=tz-b.vz,d=Math.hypot(dx,dz),q=d?Math.min(1,mu*G*dt/d):0;b.vx+=dx*q;b.vz+=dz*q;}
  function horizontal(a,b,nx,nz){const rel=(a.vx-b.vx)*nx+(a.vz-b.vz)*nz;if(rel>=0)return;const mass=2,j=-rel*1.03/mass;if(!a.fixed){a.vx+=j*nx;a.vz+=j*nz;}if(!b.fixed){b.vx-=j*nx;b.vz-=j*nz;}if(a.fixed){a.vx+=j*nx;a.vz+=j*nz;}if(b.fixed){b.vx-=j*nx;b.vz-=j*nz;}if(rel<-.035){if(!a.fixed)sound(a.c,b.c,-rel,nx);else if(!b.fixed)sound(b.c,a.c,-rel,-nx);}}
  function vertical(up,dn){const rel=up.vy-dn.vy;if(rel>=0)return 0;const invUp=up.fixed?0:1,invDn=dn.fixed||dn.solid?0:1,j=-rel/(invUp+invDn||1);if(invUp)up.vy+=j;if(invDn)dn.vy-=j;else up.solid=true;return j;}
  function capFriction(up,dn,dt,j=0,load=1){const dx=dn.vx-up.vx,dz=dn.vz-up.vz,d=Math.hypot(dx,dz),k=d?Math.min(.5, .10*(j+load*G*dt)/d):0,dvx=dx*k,dvz=dz*k;up.vx+=dvx;up.vz+=dvz;dn.vx-=dvx;dn.vz-=dvz;}
+ const leanDirections=Array.from({length:24},(_,i)=>[Math.cos(i*Math.PI/12),Math.sin(i*Math.PI/12)]);
+ function lensSupport(ax,az,ar,q,nx,nz){const x=ax+ar*nx,z=az+ar*nz;if((x-q.x)**2+(z-q.z)**2<=q.r*q.r+1e-14)return nx*x+nz*z;const u=q.x+q.r*nx,v=q.z+q.r*nz;if((u-ax)**2+(v-az)**2<=ar*ar+1e-14)return nx*u+nz*v;const dx=q.x-ax,dz=q.z-az,d=Math.hypot(dx,dz);if(d<=EPS)return nx*ax+nz*az+Math.min(ar,q.r);const k=(ar*ar-q.r*q.r+d*d)/(2*d),h=Math.sqrt(Math.max(0,ar*ar-k*k)),ex=dx/d,ez=dz/d;return nx*(ax+k*ex)+nz*(az+k*ez)+h*Math.abs(-nx*ez+nz*ex);}
+ function certifiedTowerLean(b,bs,cx,cz){const ax=b.ox,az=b.oz,ar=b.r,patches=[];for(const q of bs){if(q===b||q.sphere||q.layer!=='lower'||!q.fixed&&!q.solid)continue;const x=q.ox??q.x,y=q.oy??q.y,z=q.oz??q.z;if(Math.abs(b.oy-y-D)>.00015||Math.hypot(ax-x,az-z)>=ar+q.r-EPS)continue;// Every actual contact patch, including structural supports, is included in the same convex hull.
+  if((cx-ax)**2+(cz-az)**2<=ar*ar+EPS&&(cx-x)**2+(cz-z)**2<=q.r*q.r+EPS)return null;patches.push({id:q.id,x,z,r:q.r});}
+  if(!patches.length)return null;let best=null,margin=.0002;const dirs=leanDirections.slice(),offerDir=(x,z)=>{const d=Math.hypot(x,z);if(d>EPS)dirs.push([x/d,z/d]);};offerDir(cx-ax,cz-az);for(const q of patches)offerDir(cx-q.x,cz-q.z);for(const [nx,nz] of dirs){let bound=-Infinity;for(const q of patches)bound=Math.max(bound,lensSupport(ax,az,ar,q,nx,nz));const gap=nx*cx+nz*cz-bound;if(gap>margin){margin=gap;best={normal:[nx,nz],margin:gap,bound,com:[cx,cz],upper:[ax,az,ar],patches};}}return best;}
  function normalPoint(up,dn){const x=up.x-dn.x,z=up.z-dn.z,d=Math.hypot(x,z),k=d?Math.min(1,dn.r/d):0;return[dn.x+x*k,dn.y+H,dn.z+z*k];}
- const NX=20,NZ=48,head=new Int32Array(NX*NZ),next=new Int32Array(2048),pI=new Int32Array(65536),pJ=new Int32Array(65536);
+ // The stationary central lift collar is a finite circular raised object.
+ // Its sloped roof sheds upper-fed medals, rather than deleting them or
+ // letting a normal medal occupy the inner lifting ring.
+ function clearingGeometry(b,dt,offset,outerDt){const all=clearerPlan();if(!all||b.tower&&!all.direct||b.fixed&&!b.towerMoved)return null;const q=b.fixed?0:offset/outerDt,w=b.fixed?0:Math.min(1,(offset+dt)/outerDt),S=window.__JUN_SWEEP_COLLAR;return {S,front0:all.front0+(all.front1-all.front0)*q,front1:all.front0+(all.front1-all.front0)*w,h0:all.height0+(all.height-all.height0)*q,h1:all.height0+(all.height-all.height0)*w};}
+ function clearingContact(b,dt,offset,outerDt,correctionOnly=false){const a=clearingGeometry(b,dt,offset,outerDt);if(!a)return;const {S,front0,front1,h0,h1}=a,inside=(x,z,f)=>S.closest({x,z},f).signed<b.r+EPS,inside0=inside(b.ox,b.oz,front0);if(correctionOnly&&h1<=EPS)return;
+  if(b.sphere&&clearerPlan()?.direct){const r=S.sphereSideRadius(b.wallR,correctionOnly?h1:Math.max(h0,h1));if(r<=EPS)return;const from=correctionOnly?{x:b.x,z:b.z}:{x:b.ox,z:b.oz},to={x:b.x,z:b.z},p=S.move({from,to,vel:{x:b.vx,z:b.vz},r,front0,front1,dt,correctionOnly});b.x=p.to.x;b.z=p.to.z;b.vx=p.vel.x;b.vz=p.vel.z;if(p.hit&&!correctionOnly)emit(b,'tower-clearer-sphere-side-contact',{...p.hit,sphereRadius:b.wallR,sectionRadius:r,bladeHeight:Math.max(h0,h1)});if(p.correction)emit(b,'tower-clearer-active-correction',{...p.correction,sphereRadius:b.wallR,sectionRadius:r});return;}
+  // Flat steel top. A true descending finite coin over the footprint hits
+  // the actual top plane before its side can enter the steel volume.
+  if(!correctionOnly){const hit=S.roofCross({from:{x:b.ox,y:b.oy,z:b.oz},to:{x:b.px,y:b.py,z:b.pz},r:b.r,h:H,front0,front1,height0:h0,height1:h1});if(hit){const {fraction:u,x,z,height:y}=hit,wall=(h1-h0)/dt,rel=b.vy-wall;if(rel<0){const j=-1.02*rel;b.vy+=j;b.x=x+b.vx*dt*(1-u);b.z=z+b.vz*dt*(1-u);b.y=y+H+b.vy*dt*(1-u);b.px=b.x;b.py=b.y;b.pz=b.z;b.pathLip=true;b.pathVy=b.vy;b.bladeSupported=true;emit(b,'tower-clearer-roof-contact',{fraction:u,point:[x,y,z],normal:[0,1,0],impulse:j,relative:rel,wallVelocity:wall});}}}
+
+  if((b.bladeSupported||inside0&&b.oy-H>=h0-EPS)&&inside(b.x,b.z,front1)&&b.y-H<h1+EPS){b.y=Math.max(b.y,h1+H);if(b.vy<(h1-h0)/dt)b.vy=(h1-h0)/dt;b.solid=true;b.bladeSupported=true;return;}
+  if(!correctionOnly&&inside0&&b.oy-H>=h0-EPS)return;
+  if(b.y-H<h1-EPS&&b.y+H>0){const from=correctionOnly?{x:b.x,z:b.z}:{x:b.ox,z:b.oz},to={x:b.x,z:b.z},p=S.move({from,to,vel:{x:b.vx,z:b.vz},r:b.r,front0,front1,dt,correctionOnly});if(!correctionOnly&&p.hit&&!S.sideAllowed({fromY:b.oy,toY:b.py,h:H,height0:h0,height1:h1,fraction:p.hit.fraction}))return;if(b.tower&&p.correction&&p.correction.amount>.0002){const e=Error('direct prior blade requires unresolved correction');e.physical={tower:b.id,correction:p.correction,pose:[b.x,b.y,b.z],from,to,front0,front1};throw e;}b.x=p.to.x;b.z=p.to.z;b.vx=p.vel.x;b.vz=p.vel.z;if(!correctionOnly&&p.hit){b.px=b.x;b.pz=b.z;b.pathLip=true;emit(b,b.tower?'tower-clearer-direct-tower-contact':'tower-clearer-active-contact',{...p.hit,tower:b.tower||null,height:b.y,radius:b.r,bladeHeight:h1});}if(p.correction)emit(b,'tower-clearer-active-correction',p.correction);}
+ }
+ function clipBladeBody(b,x,z,dt,offset,outerDt){const a=clearingGeometry(b,dt,offset,outerDt);if(!a||a.h1<=EPS||b.y-H>=a.h1-EPS||b.y+H<=0)return;const {S,front1}=a,r=b.sphere&&clearerPlan()?.direct?S.sphereSideRadius(b.wallR,a.h1):b.r;if(r<=EPS)return;const p=S.clip({from:{x,z},to:{x:b.x,z:b.z},r,front:front1});if(b.tower&&p.correction&&p.correction.amount>.0002){const e=Error('direct prior blade position overlaps');e.physical={tower:b.id,correction:p.correction,pose:[b.x,b.y,b.z],previous:[x,z],front:front1};throw e;}b.x=p.to.x;b.z=p.to.z;if(p.correction)emit(b,'tower-clearer-active-position-overlap',p.correction);if(p.hit){emit(b,'tower-clearer-active-position-constraint',{fraction:p.hit.fraction,feature:p.hit.feature,normal:p.hit.normal});}}
+ function hatch(b,f,dt,correctionOnly=false){if((b.fixed&&!b.towerMoved)||b.tower||hatchMode()==='open')return;const p=window.__JUN_TOWER_PORT,C=p.C,mode=hatchMode();if(b.y-H>C.height+EPS&&b.oy-H>C.height+EPS&&b.py-H>C.height+EPS)return;const d0=Math.hypot(b.ox-C.x,b.oz-C.z),d1=Math.hypot(b.px-C.x,b.pz-C.z);if(mode==='rear'&&b.oz>C.z&&b.pz>C.z)return;if(correctionOnly&&Math.hypot(b.x-C.x,b.z-C.z)>=C.r+b.r)return;
+  const surface=d=>C.height*Math.max(0,1-Math.max(0,d-b.r)/C.r),a=b.oy-H-surface(d0),z=b.py-H-surface(d1);
+  if(!correctionOnly&&a>=-EPS&&z<0&&d1<C.r+b.r){let lo=0,hi=1;for(let i=0;i<24;i++){const q=(lo+hi)*.5,x=b.ox+(b.px-b.ox)*q,zz=b.oz+(b.pz-b.oz)*q,y=b.oy+(b.py-b.oy)*q;if(y-H-surface(Math.hypot(x-C.x,zz-C.z))>=0)lo=q;else hi=q;}const q=(lo+hi)*.5,x=b.ox+(b.px-b.ox)*q,zz=b.oz+(b.pz-b.oz)*q,y=b.oy+(b.py-b.oy)*q,d=Math.hypot(x-C.x,zz-C.z)||1,rx=(x-C.x)/d,rz=(zz-C.z)/d,s=C.height/C.r,N=Math.hypot(1,s),nx=s*rx/N,nz=s*rz/N,ny=1/N,rel=b.vx*nx+b.vy*ny+b.vz*nz;
+   if(rel<0){const j=-1.06*rel;b.vx+=nx*j;b.vy+=ny*j;b.vz+=nz*j;b.x=x+b.vx*dt*(1-q);b.z=zz+b.vz*dt*(1-q);b.y=y+b.vy*dt*(1-q);b.px=b.x;b.pz=b.z;b.py=b.y;b.pathLip=true;b.pathVy=b.vy;emit(b,'hatch-roof-contact',{point:[x,surface(d),zz],normal:[nx,ny,nz],impulse:j,fraction:q});}
+  }
+  if(b.y-H<=C.height+EPS&&b.y+H>0){const d=Math.hypot(b.x-C.x,b.z-C.z),h=surface(d);if(b.y-H<h-EPS&&d<C.r+b.r){if(b.y-H<.0064){const r=p.guardMove({from:{x:b.x,z:b.z},to:{x:b.x,z:b.z},vel:{x:b.vx,z:b.vz},r:b.r,mode});if(r.pass===false)throw Error(r.reason);b.x=r.to.x;b.z=r.to.z;b.vx=r.vel.x;b.vz=r.vel.z;}else{b.y=h+H;if(b.vy<0)b.vy=0;}}}
+ }
+ const NX=20,NZ=48,head=new Int32Array(NX*NZ),next=new Int32Array(2048),headMoving=new Int32Array(NX*NZ),nextMoving=new Int32Array(2048),neighborCells=Array.from({length:NX*NZ},(_,k)=>{const cx=k%NX,cz=Math.floor(k/NX),q=[];for(let z=Math.max(0,cz-1);z<=Math.min(NZ-1,cz+1);z++)for(let x=Math.max(0,cx-1);x<=Math.min(NX-1,cx+1);x++)q.push(z*NX+x);return q;}),pI=new Int32Array(65536),pJ=new Int32Array(65536),dirtySweep=new Uint8Array(next.length),bodyPositionRevision=new Uint32Array(next.length),pairPositionA=new Int32Array(pI.length),pairPositionB=new Int32Array(pJ.length),boundaryMemo=new Float64Array(next.length*6),boundaryMemoFlags=new Uint8Array(next.length),boundaryMemoValid=new Uint8Array(next.length);
  function bevel(b,f0,f,dt){
   if(b.fixed||b.plate||b.layer!=='upper'||b.oy-H<DECK-SLOPE*BEVEL-EPS)return;
   const a=b.oy-H-DECK+SLOPE*(b.oz-b.r-f0),z=b.py-H-DECK+SLOPE*(b.pz-b.r-f);if(a< -1e-7||z>0||a<=z)return;
@@ -34212,29 +34613,118 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
   const end=b.z-b.r-f;if(end>=0&&end<=BEVEL){const floor=DECK-SLOPE*end+H;if(b.y<floor){b.y=floor;b.py=floor;}}
   emit(b,'bevel-contact',{point:[x,DECK-SLOPE*relz,cz-b.r],edge,normal:[0,ny,nz],fraction:q,impulse:j,energyBefore:old,energyAfter:next,work,loss:next-old-work,bevelDepth:BEVEL});sound(b.c,null,j,0);
  }
- function getPairs(bodies,remember=false,full=false){if(bodies.length>next.length)throw Error('active contact index capacity');let n=0;if(full){for(let i=0;i<bodies.length;i++)for(let j=i+1;j<bodies.length;j++)if(!bodies[i].fixed||!bodies[j].fixed){if(n>=pI.length)throw Error('physical pair capacity');pI[n]=i;pJ[n++]=j;}return n;}
-  head.fill(-1);for(let i=0;i<bodies.length;i++){const a=bodies[i],x=clamp(Math.floor((a.x+1.1)/CELL),0,NX-1),z=clamp(Math.floor((a.z-2.0)/CELL),0,NZ-1),k=z*NX+x;next[i]=head[k];head[k]=i;a.cx=x;a.cz=z;if(remember){a.gx=a.x;a.gz=a.z;}}
-  for(let i=0;i<bodies.length;i++){const a=bodies[i];for(let z=Math.max(0,a.cz-1);z<=Math.min(NZ-1,a.cz+1);z++)for(let x=Math.max(0,a.cx-1);x<=Math.min(NX-1,a.cx+1);x++)for(let j=head[z*NX+x];j!==-1;j=next[j]){if(j<=i||a.fixed&&bodies[j].fixed)continue;const b=bodies[j],dx=a.x-b.x,dz=a.z-b.z,r=a.r+b.r+.018;if(dx*dx+dz*dz>=r*r)continue;if(n>=pI.length)throw Error('physical pair capacity');pI[n]=i;pJ[n++]=j;}}
+ function getPairs(bodies,remember=false,full=false){if(bodies.length>next.length)throw Error('active contact index capacity');let n=0;if(full){const moving=[],landing=[],landingSet=new Uint8Array(bodies.length);for(let i=0;i<bodies.length;i++){const a=bodies[i];if(a.fixed)continue;moving.push(i);if(!a.pathLip&&a.oy-H>=D-EPS&&a.py-H<D&&a.oy>a.py){landing.push(i);landingSet[i]=1;}}for(let i=0,m=0,l=0;i<bodies.length;i++){while(m<moving.length&&moving[m]<=i)m++;while(l<landing.length&&landing[l]<=i)l++;const fixed=bodies[i].fixed,all=!fixed&&landingSet[i],list=fixed?landing:moving,start=all?i+1:fixed?l:m,end=all?bodies.length:list.length;for(let pos=start;pos<end;pos++){const j=all?pos:list[pos];const a=bodies[i],b=bodies[j];if(a.sphere||b.sphere)continue;const up=a.oy>=b.oy?a:b,dn=up===a?b:a,d0=up.oy-dn.oy,d1=up.py-dn.py;if(up.fixed||up.pathLip||dn.pathLip||d0<D-EPS||d1>=D||d0<=d1)continue;const r=up.r+dn.r+EPS;if(Math.max(up.ox,up.px)+r<Math.min(dn.ox,dn.px)||Math.min(up.ox,up.px)-r>Math.max(dn.ox,dn.px)||Math.max(up.oz,up.pz)+r<Math.min(dn.oz,dn.pz)||Math.min(up.oz,up.pz)-r>Math.max(dn.oz,dn.pz))continue;if(n>=pI.length)throw Error('physical pair capacity');pI[n]=i;pJ[n++]=j;}}return n;}
+  head.fill(-1);headMoving.fill(-1);for(let i=0;i<bodies.length;i++){const a=bodies[i],xx=Math.floor((a.x+1.1)/CELL),zz=Math.floor((a.z-2.0)/CELL),x=xx<0?0:xx>=NX?NX-1:xx,z=zz<0?0:zz>=NZ?NZ-1:zz,k=z*NX+x;next[i]=head[k];head[k]=i;if(!a.fixed){nextMoving[i]=headMoving[k];headMoving[k]=i;}a.cx=x;a.cz=z;if(remember){a.gx=a.x;a.gz=a.z;}}
+  for(let i=0;i<bodies.length;i++){const a=bodies[i],heads=a.fixed?headMoving:head,links=a.fixed?nextMoving:next,cells=neighborCells[a.cz*NX+a.cx];for(let k=0;k<cells.length;k++)for(let j=heads[cells[k]];j!==-1;j=links[j]){if(j<=i)continue;const b=bodies[j];if(!floorSpherePair(a,b))continue;const dx=a.x-b.x,dz=a.z-b.z,r=a.r+b.r+.018;if(dx*dx+dz*dz>=r*r)continue;if(n>=pI.length)throw Error('physical pair capacity');pI[n]=i;pJ[n++]=j;}}
   return n;
  }
- function allContacts(bodies,existing=null){let m=0,worst=null;const count=existing===null?getPairs(bodies):existing;for(let i=0;i<count;i++){const a=bodies[pI[i]],b=bodies[pJ[i]],v=D-Math.abs(a.y-b.y),r=a.r+b.r-Math.hypot(a.x-b.x,a.z-b.z);if(v>0&&r>0&&Math.min(v,r)>m){m=Math.min(v,r);worst=[a.id,b.id];}}return[m,worst];}
- function micro(coins,t,dt,onMove,onCorrection,handed,offset,outerDt){const f0=front(t),f=front(t+dt),pv=(f-f0)/dt,owned=new Set(coins),bs=[...active.values()];for(const b of bs)if(!owned.has(b.c))throw Error('lost upper owner');
+ function allContacts(bodies,existing=null){let m=0,worst=null;const count=existing===null?getPairs(bodies):existing;for(let i=0;i<count;i++){const a=bodies[pI[i]],b=bodies[pJ[i]];if(!floorSpherePair(a,b))continue;if(a.sphere||b.sphere){const penetration=-actualSphereGap(a,b);if(penetration>m){m=penetration;worst=[a.id,b.id];}continue;}const v=D-Math.abs(a.y-b.y);if(v<=m)continue;const r=a.r+b.r-Math.hypot(a.x-b.x,a.z-b.z);if(r>0&&Math.min(v,r)>m){m=Math.min(v,r);worst=[a.id,b.id];}}return[m,worst];}
+ // Edge-domain ownership is transferred only by an actual raw floor
+ // trajectory over the front lip, then the finite coin pitches and falls.
+ // Do not run horizontal-disc constraints on its tilted shape.
+ const ed=window.__JUN_EDGE_ROLL;
+ function edgeGap(p,q){const a=[0,Math.cos(p.theta),Math.sin(p.theta)],b=q.edgeTheta!==undefined?[0,Math.cos(q.edgeTheta),Math.sin(q.edgeTheta)]:[0,1,0],d=[q.x-p.x,q.y-p.y,q.z-p.z],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2],mag=u=>Math.hypot(...u),cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],axis=[d,[1,0,0],[0,1,0],[0,0,1],a,b,cross(a,b)];let max=-Infinity;for(const u of axis){const m=mag(u);if(!m)continue;const n=u.map(v=>v/m),extent=(axis,r,h)=>{const v=Math.min(1,Math.abs(dot(axis,n)));return h*v+r*Math.sqrt(Math.max(0,1-v*v));},g=Math.abs(dot(d,n))-extent(a,.048,H)-(q.ball?q.r:extent(b,q.r,H));max=Math.max(max,g);}return max;}
+ function edgeOthers(coins,b){return coins.filter(c=>c!==b.c).map(c=>{const q=active.get(c),ball=!(c.kind==='medal'||c.kind==='red10');return q?{x:q.x,y:q.y,z:q.z,r:q.r,edgeTheta:q.edgeTheta,ball:false,id:q.id,vx:q.vx,vz:q.vz,vy:q.vy}:{x:xWorld(c.x),y:ball?radius(c):H,z:zWorld(c.y),r:radius(c),ball,id:id(c),vx:c.vx*SX,vz:c.vy*SZ,vy:0};});}
+ function edgeClear(path,from,to,others,strict=false){const rows=path.rows.filter(p=>p.t>=from-1/2400&&p.t<=to+1/2400);if(!rows.length)return true;let xmin=Infinity,xmax=-Infinity,ymin=Infinity,ymax=-Infinity,zmin=Infinity,zmax=-Infinity;for(const p of rows){xmin=Math.min(xmin,p.x);xmax=Math.max(xmax,p.x);ymin=Math.min(ymin,p.y);ymax=Math.max(ymax,p.y);zmin=Math.min(zmin,p.z);zmax=Math.max(zmax,p.z);}for(const q of others){const span=to-from,speed=Math.hypot(q.vx||0,q.vy||0,q.vz||0),margin=strict?.05+speed*span:.0003,r=.048+q.r+margin,h=.048+(q.ball?q.r:H)+margin;if(q.x<xmin-r||q.x>xmax+r||q.y<ymin-h||q.y>ymax+h||q.z<zmin-r||q.z>zmax+r)continue;const near=rows.some(p=>Math.abs(p.x-q.x)<.048+q.r+margin&&Math.abs(p.z-q.z)<.048+q.r+margin&&Math.abs(p.y-q.y)<.048+(q.ball?q.r:H)+margin);if(!near)continue;for(const p of rows){const g=edgeGap(p,q);if(g<margin)return false;}}return true;}
+ function startEdge(b,coins,t){if(!b.tower||b.edgePath||!b.towerLipEligible||b.z<=LIP+1e-7||Math.abs(b.y-H)>.0001||Math.abs(b.vx)>1e-7||Math.abs(b.vz)>.12||t<(b.edgeTry||0)||[...active.values()].some(q=>q.support===b.c))return false;b.edgeTry=t+.075;if(b.z>LIP+.048+1e-8)return false;const others=edgeOthers(coins,b),initial={x:b.x,y:H,z:LIP+Math.min(b.z-LIP,.048),theta:0};for(const q of others){if(Math.abs(initial.x-q.x)<.048+q.r+.05&&Math.abs(initial.z-q.z)<.048+q.r+.05&&Math.abs(initial.y-q.y)<.048+(q.ball?q.r:H)+.05&&edgeGap(initial,q)<.05)return false;}let path;try{path=ed.physicalEdge({id:String(b.id),x:b.x,z:b.z,y:H,vx:b.vx,vz:b.vz,lip:LIP});}catch(e){return false;}if(!path.pass||path.maxPen>.0002||path.energyResidual>1e-7||!edgeClear(path,0,path.final.t,others,true))return false;b.edgePath=path;b.edgeAt=0;b.edgeTheta=0;b.mode='tower-edge-roll';b.support=null;emit(b,'tower-edge-physical-start',{lip:LIP,eligible:b.towerLipEligible,overhang:b.z-LIP,initial:path.initial,energyResidual:path.energyResidual,geometryBound:path.maxPen,rotation:path.maxTheta});return true;}
+ function advanceEdge(b,coins,dt,handed){const path=b.edgePath,t0=b.edgeAt,t1=Math.min(path.final.t,t0+dt);if(!edgeClear(path,t0,t1,edgeOthers(coins,b)))throw Object.assign(Error('tower edge path encountered a physical neighbor'),{upperUncommitted:true});let k=0;while(k+1<path.rows.length&&path.rows[k+1].t<t1)k++;const p=path.rows[k],q=path.rows[Math.min(k+1,path.rows.length-1)],v=q.t>p.t?(t1-p.t)/(q.t-p.t):0,lerp=n=>p[n]+(q[n]-p[n])*v;b.x=lerp('x');b.y=lerp('y');b.z=lerp('z');b.vx=lerp('vx');b.vy=lerp('vy');b.vz=lerp('vz');b.edgeTheta=lerp('theta');b.angle=Math.abs(b.edgeTheta);b.mode='tower-edge-roll';b.edgeAt=t1;sync(b.c,b);
+  if(t1>=path.final.t-1e-12){const q=path.final;emit(b,'tower-real-front-edge',{physicalSameObject:true,tower:b.tower,eligible:b.towerLipEligible,release:path.events.find(e=>e.type==='physical-lip-release'),geometryBound:path.maxPen});emit(b,'receiver-handoff',{physicalSameObject:true,tower:b.tower,plane:-.075,actualFiniteReceiver:q,edgeProof:path.events,geometryBound:path.maxPen,energyResidual:path.energyResidual});active.delete(b.c);handed.add(b.c);handed.finiteReceived.add(b.c);}}
+ // Supported horizontal tower coins have a genuine planar degree of
+ // freedom: solve the first finite sphere/cylinder contact before endpoint
+ // projection. The vertical normal is borne by the already-established
+ // floor or real cap. Sphere centers remain fixed during this split segment;
+ // their equal-opposite velocity is retained for the ordinary lower step.
+ // A correction demanded by a separate medal pair must not move a tower
+ // cylinder through a sphere (or the sphere through another tower). Use
+ // the same true height-dependent shape and the existing TOL; these are
+ // position constraints, never movement/lottery/receiver witnesses.
+ function sphereProjected(b,dx,dz,f,towerContact,partner,spheres,towers){const base=projected(b,dx,dz,f,towerContact);if(!spheres.length||!towers.length||(!b.sphere&&!b.tower)||Math.abs(base[0])+Math.abs(base[1])<=EPS)return base;const normals=[];
+  for(const q of b.sphere?towers:spheres){if(q===partner)continue;const d=Math.hypot(b.x-q.x,b.z-q.z);if(d<=EPS)continue;const g=actualSphereGap(b,q);if(g<=TOL+EPS)normals.push([(b.x-q.x)/d,(b.z-q.z)/d]);}
+  if(!normals.length)return base;const e=.00006,r=b.wallR??b.r;
+  if(HALF-r-b.x<e)normals.push([-1,0]);if(b.x+HALF-r<e)normals.push([1,0]);
+  if(b.fixed&&b.z>=LIP-1e-6)normals.push([0,-1]);if(b.layer==='upper'&&b.y-H>=DECK-TOL&&b.z-(COVER+b.r)<e||b.layer!=='receiver'&&b.y-H<DECK-TOL&&b.y+H>0&&b.z>=f-.12&&b.z-(f+b.r)<e)normals.push([0,1]);
+  const feasible=(x,z)=>normals.every(n=>n[0]*x+n[1]*z>=-1e-12);if(feasible(base[0],base[1]))return base;let out=[0,0],best=base[0]**2+base[1]**2;
+  for(const n of normals){const inward=base[0]*n[0]+base[1]*n[1];if(inward>=0)continue;const x=base[0]-inward*n[0],z=base[1]-inward*n[1],d=(x-base[0])**2+(z-base[1])**2;if(d<best&&feasible(x,z)){out=[x,z];best=d;}}return out;
+ }
+ // A vertical stacking correction may only use an available physical
+ // direction. If a nearby sphere occupies the proposed higher slab, keep
+ // the true sphere boundary and let the existing side contact solve the
+ // two discs instead of snapping the upper cylinder into solid material.
+ function verticalSphereAllowed(b,dy,spheres){if(!b.tower||!spheres.length||Math.abs(dy)<=EPS)return true;for(const q of spheres){const sr=q.wallR,dx=b.x-q.x,dz=b.z-q.z,reach=b.r+sr+TOL;if(Math.abs(dx)>reach||Math.abs(dz)>reach)continue;const h=Math.max(0,Math.hypot(dx,dz)-b.r),y0=b.y-sr,y1=b.y+dy-sr,near=y0*y1<=0?0:Math.min(Math.abs(y0),Math.abs(y1)),g0=Math.hypot(h,Math.max(0,Math.abs(y0)-H))-sr,gm=Math.hypot(h,Math.max(0,near-H))-sr,allowed=Math.min(-TOL,g0);if(gm<allowed-1e-10){if(transition)emit(b,'tower-cap-vertical-sphere-block',{sphere:q.id,sphereCenter:[q.x,sr,q.z],sphereRadius:sr,from:[b.x,b.y,b.z],proposed:[b.x,b.y+dy,b.z],g0,gm,allowed});return false;}}return true;
+ }
+ function horizontalSphereFraction(a,b,am,bm,spheres,towers){if(!spheres.length||!towers.length||!a.sphere&&!a.tower&&!b.sphere&&!b.tower)return 1;let fraction=1,witness=null;const motion=q=>q===a?am:q===b?bm:[0,0],seen=new Set;
+  function offer(disc,sphere){const key=disc.id+':'+sphere.id;if(seen.has(key))return;seen.add(key);const dm=motion(disc),sm=motion(sphere),x=disc.x-sphere.x,z=disc.z-sphere.z,u=dm[0]-sm[0],v=dm[1]-sm[1],aa=u*u+v*v;if(aa<=EPS*EPS)return;
+   const sr=sphere.wallR,dy=Math.max(0,Math.abs(sr-disc.y)-H),rad=disc.r,reach=rad+sr;if(dy>=sr||Math.min(x,x+u)>reach||Math.max(x,x+u)<-reach||Math.min(z,z+v)>reach||Math.max(z,z+v)<-reach)return;const t=clamp(-(x*u+z*v)/aa,0,1),h0=Math.hypot(x,z),hm=Math.hypot(x+u*t,z+v*t),g0=Math.hypot(Math.max(0,h0-rad),dy)-sr,gm=Math.hypot(Math.max(0,hm-rad),dy)-sr;
+   if(g0<-.0002-EPS){const error=Error('sphere position constraint starts beyond tolerance');error.physical={tower:disc.id,sphere:sphere.id,g0,pose:[disc.x,disc.y,disc.z],spherePose:[sphere.x,sr,sphere.z]};throw error;}
+   const allowed=Math.min(-TOL,g0);if(gm>=allowed-1e-10)return;const limit=sr+allowed;if(limit<=dy)return;const rr=rad+Math.sqrt(Math.max(0,limit*limit-dy*dy)),bb=x*u+z*v,cc=x*x+z*z-rr*rr,discQ=bb*bb-aa*cc;
+   if(bb>=0||discQ<0)return;const f=clamp(cc<=0?0:(-bb-Math.sqrt(Math.max(0,discQ)))/aa,0,1);
+   if(f<fraction){fraction=f;witness={disc,sphere,from:[disc.x,disc.y,disc.z],proposed:[disc.x+dm[0],disc.y,disc.z+dm[1]],sphereFrom:[sphere.x,sr,sphere.z],sphereProposed:[sphere.x+sm[0],sr,sphere.z+sm[1]],g0,gm,allowed,fraction:f};}
+  }
+  if(a.tower)for(const q of spheres)offer(a,q);if(b.tower)for(const q of spheres)offer(b,q);if(a.sphere)for(const q of towers)offer(q,a);if(b.sphere)for(const q of towers)offer(q,b);
+  if(witness&&transition){const {disc,sphere,...w}=witness;emit(disc,'tower-sphere-projection-limited',{sphere:sphere.id,...w});}return fraction;
+ }
+ function supportedSpherePathCone(b,bs,at,vx,vz){const normals=[];for(const q of bs){if(!q.sphere)continue;const sr=q.wallR,dx=at[0]-q.x,dz=at[2]-q.z,d=Math.hypot(dx,dz);if(d<=EPS)continue;const g=sphereKernel.gap([dx,at[1]-sr,dz],b.r,H,sr);if(g<=TOL+EPS)normals.push({id:q.id,normal:[dx/d,dz/d],gap:g});}
+  const feasible=(x,z)=>normals.every(q=>q.normal[0]*x+q.normal[1]*z>=-1e-12);if(feasible(vx,vz))return{x:vx,z:vz,normals};let out={x:0,z:0,normals},best=vx*vx+vz*vz;for(const q of normals){const n=q.normal,inward=vx*n[0]+vz*n[1];if(inward>=0)continue;const x=vx-inward*n[0],z=vz-inward*n[1],d=(x-vx)**2+(z-vz)**2;if(d<best&&feasible(x,z)){best=d;out={x,z,normals};}}return out;
+ }
+ function supportedSphereSweep(b,bs,dt){if(!bs.length||!b.tower||!b.solid||Math.abs(b.oy-b.py)>EPS||Math.abs(b.vy)>EPS)return;
+  let from=[b.ox,b.oy,b.oz],to=[b.px,b.py,b.pz],elapsed=0,remain=dt,segments=[],hitAny=false,lastProof=null;
+  for(let iter=0;iter<8;iter++){let best=null;
+   for(const q of bs){if(!q.sphere)continue;const sr=q.wallR,reach=b.r+sr;if(Math.min(from[0],to[0])-reach>q.x||Math.max(from[0],to[0])+reach<q.x||Math.min(from[2],to[2])-reach>q.z||Math.max(from[2],to[2])+reach<q.z||Math.abs(from[1]-sr)>sr+H)continue;
+    const relative=p=>[p[0]-q.x,p[1]-sr,p[2]-q.z],proof=sphereKernel.sphereCylinderSweep(relative(from),relative(to),b.r,H,sr);
+    if(proof.invalid){const error=Error('sphere cylinder initial contact invalid');error.physical={tower:b.id,sphere:q.id,proof,from,to};throw error;}if(!proof.hit)continue;
+    if(!best||proof.t<best.proof.t-EPS||Math.abs(proof.t-best.proof.t)<=EPS&&q.id<best.q.id)best={q,proof};}
+   if(!best){segments.push({from:from.slice(),to:to.slice(),offset:elapsed,duration:remain});from=to;remain=0;break;}
+   hitAny=true;const {q,proof}=best,sr=q.wallR,n=proof.normal,used=remain*proof.t,at=from.map((v,i)=>v+(to[i]-v)*proof.t);
+   segments.push({from:from.slice(),to:at.slice(),offset:elapsed,duration:used});elapsed+=used;remain-=used;
+   const impulse=sphereKernel.sphereCylinderImpulse([b.vx,b.vy,b.vz],[q.vx,0,q.vz],n,false);
+   if(impulse.invalid){const error=Error('unresolved constrained sphere normal');error.physical={tower:b.id,sphere:q.id,normal:n,pose:at,impulse};throw error;}
+   [b.vx,b.vy,b.vz]=impulse.disc;[q.vx,,q.vz]=impulse.sphere;
+   const contactPoint=[q.x+sr*n[0],sr+sr*n[1],q.z+sr*n[2]],supportId=b.support?id(b.support):null;
+   if(transition)emit(b,'tower-supported-sphere-first-contact',{sphere:q.id,sphereKind:q.c.kind,sphereRadius:sr,discRadius:b.r,discCenter:at,sphereCenter:[q.x,sr,q.z],contactPoint,normal:n,fraction:proof.t,outerOffset:elapsed,contactGap:proof.contactGap,actualFrom:from,proposedTo:to,supportId,actualFloor:!!b.floor,impulse:impulse.impulse,relative:impulse.rel,energyBefore:impulse.energyBefore,energyAfter:impulse.energyAfter});
+   from=at;if(remain<=EPS){remain=0;break;}
+   // The true post-impact velocities are kept. Only the position path is
+   // clipped to the tangent of the sphere fixed in this substep.
+   const cone=supportedSpherePathCone(b,bs,at,b.vx,b.vz),vx=cone.x,vz=cone.z;lastProof={sphere:q.id,proof,impulse,cone,at,from:from.slice(),to:to.slice(),remaining:remain,spherePose:[q.x,q.wallR,q.z]};if(transition&&(vx!==b.vx||vz!==b.vz))emit(b,'tower-supported-sphere-path-cone',{pose:at,physicalVelocity:[b.vx,b.vz],pathVelocity:[vx,vz],constraints:cone.normals});
+   to=[at[0]+vx*remain,at[1],at[2]+vz*remain];if(Math.hypot(to[0]-at[0],to[2]-at[2])<=EPS){segments.push({from:at.slice(),to:at.slice(),offset:elapsed,duration:remain});remain=0;break;}
+  }
+  if(remain>EPS){const error=Error('supported sphere contact event budget');error.physical={tower:b.id,remain,segments,lastProof};throw error;}
+  if(hitAny){b.spherePath=segments;b.x=from[0];b.y=from[1];b.z=from[2];b.px=b.x;b.py=b.y;b.pz=b.z;b.pathVy=b.vy;}
+ }
+ function micro(coins,t,dt,onMove,onCorrection,handed,offset,outerDt){const f0=front(t),f=front(t+dt),pv=(f-f0)/dt,hasHatch=hatchMode()!=='open',hasClearer=!!clearerPlan(),owned=new Set(coins),all=[...active.values()];for(const b of all)if(!owned.has(b.c))throw Error('lost upper owner');for(const b of all)if(b.edgePath)advanceEdge(b,coins,dt,handed);const bs=[...active.values()].filter(b=>!b.edgePath);
   // Old lower stable owners are finite kinematic cap/side obstacles during
   // this split step. Equal-opposite horizontal impulse updates their
   // existing velocities; their original lower solver advances them once.
-  const low=bs.filter(b=>b.y-H<.12||b.layer==='lower'),lowCells=new Set;for(const b of low){const xx=Math.floor(b.x/CELL),zz=Math.floor(b.z/CELL);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++)lowCells.add(xx+u+64*(zz+v));}const omitted=[];if(low.length)for(const c of coins)if(!active.has(c)&&(c.kind==='medal'||c.kind==='red10')){const x=xWorld(c.x),z=zWorld(c.y),q={c,id:id(c),x,z,y:H,r:radius(c),vx:c.vx*SX,vz:c.vy*SZ,vy:0,layer:'lower',mode:'fixed',fixed:true,solid:true};if(lowCells.has(Math.floor(x/CELL)+64*Math.floor(z/CELL)))bs.push(q);else omitted.push(q);}
-  const by=new Map(bs.map(b=>[b.c,b])),load=new Map;for(const b of bs)if(!b.fixed)load.set(b.c,{mass:1,x:b.x,z:b.z,y:b.y});for(const b of bs.filter(o=>!o.fixed).sort((a,b)=>b.y-a.y)){const p=b.support&&by.get(b.support),q=load.get(b.c),r=p&&load.get(p.c);if(r&&Math.abs(b.y-p.y-D)<.00015&&overlap(b,p)){r.mass+=q.mass;r.x+=q.x;r.z+=q.z;r.y+=q.y;}}
+  const low=bs.filter(b=>b.y-H<.12||b.layer==='lower'),lowCells=new Uint8Array(4096),otherCells=new Set;for(const b of low){const xx=Math.floor(b.x/CELL),zz=Math.floor(b.z/CELL);for(let u=-2;u<=2;u++)for(let v=-2;v<=2;v++){const k=xx+u+64*(zz+v);if(k>=0&&k<lowCells.length)lowCells[k]=1;else otherCells.add(k);}}const proxy=(c,x=xWorld(c.x),z=zWorld(c.y))=>({c,id:id(c),x,z,y:H,r:radius(c),sphere:!isDisc(c),wallR:radius(c),vx:c.vx*SX,vz:c.vy*SZ,vy:0,layer:'lower',mode:'fixed',fixed:true,solid:true}),omitted=[],floorTower=bs.some(b=>b.tower&&!b.edgePath);if(low.length)for(const c of coins)if(!active.has(c)&&!handed.finiteReceived.has(c)&&(isDisc(c)||floorTower)){const x=xWorld(c.x),z=zWorld(c.y),k=Math.floor(x/CELL)+64*Math.floor(z/CELL);if((k>=0&&k<lowCells.length?lowCells[k]:otherCells.has(k)))bs.push(proxy(c,x,z));else omitted.push(c);}
+  const by=new Map(bs.map(b=>[b.c,b])),load=new Map,movingBodies=bs.filter(b=>!b.fixed),sphereBodies=bs.filter(b=>b.sphere),towerBodies=bs.filter(b=>b.tower&&!b.edgePath);
+  // Recover only a real resting cap contact already present at t=0 (actual
+  // planes coincide, horizontal footprints intersect and relative vertical
+  // velocity is zero). Do not let that coin fall and then project it back
+  // to a higher sphere cross-section at the end of the same step.
+  const supportBins=new Map;if(towerBodies.length)for(const q of bs){if(q.sphere||q.layer!=='lower'||!q.fixed&&!q.solid)continue;const bin=Math.floor(q.y/1e-7);let ary=supportBins.get(bin);if(!ary)supportBins.set(bin,ary=[]);ary.push(q);}for(const b of towerBodies){if(b.support||b.layer!=='lower'||Math.abs(b.vy)>EPS)continue;let best=null,bestDistance=Infinity;const bin=Math.floor((b.y-D)/1e-7);for(let k=bin-1;k<=bin+1;k++)for(const q of supportBins.get(k)||[]){if(q===b||Math.abs(b.vy-q.vy)>EPS||Math.abs(b.y-q.y-D)>1e-8)continue;const d=Math.hypot(b.x-q.x,b.z-q.z);if(d>=b.r+q.r-EPS)continue;if(d<bestDistance-EPS||Math.abs(d-bestDistance)<=EPS&&(!best||q.id<best.id)){best=q;bestDistance=d;}}if(best){b.support=best.c;if(transition)emit(b,'tower-real-resting-cap-contact',{supportId:best.id,disc:[b.x,b.y,b.z],supportCenter:[best.x,best.y,best.z],radii:[b.r,best.r],verticalGap:b.y-best.y-D,overlap:b.r+best.r-bestDistance,relativeY:b.vy-best.vy,fraction:0,correction:0});}}
+  for(const b of movingBodies)load.set(b.c,{mass:1,x:b.x,z:b.z,y:b.y});for(const b of movingBodies.slice().sort((a,b)=>b.y-a.y)){const p=b.support&&by.get(b.support),q=load.get(b.c),r=p&&load.get(p.c);if(r&&Math.abs(b.y-p.y-D)<.00015&&overlap(b,p)){r.mass+=q.mass;r.x+=q.x;r.z+=q.z;r.y+=q.y;}}
   // Establish static supports from bottom to top, independent of ID order.
-  for(const b of bs.slice().sort((a,b)=>a.y-b.y||a.id-b.id)){b.ox=b.x;b.oy=b.y;b.oz=b.z;b.px=b.x;b.py=b.y;b.pz=b.z;b.solid=!!b.fixed;b.plate=false;b.floor=false;b.newCap=null;b.newGround=null;b.newPlate=false;b.pathLip=false;if(b.fixed)continue;
-   const dn=b.support&&by.get(b.support),cap=dn&&Math.abs(b.y-dn.y-D)<=.0001&&overlap(b,dn),plate=b.layer==='upper'&&Math.abs(b.y-DECK-H)<=.0001&&b.z-b.r<=f0+EPS&&b.z+b.r>=COVER-EPS;
+  function initBody(b){b.ox=b.x;b.oy=b.y;b.oz=b.z;b.px=b.x;b.py=b.y;b.pz=b.z;b.solid=!!b.fixed;b.plate=false;b.floor=false;b.newCap=null;b.newGround=null;b.newPlate=false;b.pathLip=false;b.floorTravel=null;b.bladeSupported=false;if(b.tower)b.spherePath=null;}for(const b of bs)if(b.fixed)initBody(b);for(const b of movingBodies.sort((a,b)=>a.y-b.y||a.id-b.id)){initBody(b);
+   let dn=b.support&&by.get(b.support),cap=dn&&Math.abs(b.y-dn.y-D)<=.0001&&overlap(b,dn);const plate=b.layer==='upper'&&Math.abs(b.y-DECK-H)<=.0001&&b.z-b.r<=f0+EPS&&b.z+b.r>=COVER-EPS;
+   // A genuine lower support patch can survive when the previously selected
+   // moving tower member leaves. Select that already-contacting static cap
+   // BEFORE gravity, never simulate a false fall and snap the coin back up.
+   // Require exact t=0 height, original physical footprint overlap and
+   // still-valid current support. No arbitrary re-stacking or displacement.
+   if(!cap&&b.tower&&b.support&&b.layer==='lower'&&Math.abs(b.vy)<=EPS){let base=null,dist=Infinity;const bin=Math.floor((b.y-D)/1e-7);for(let k=bin-1;k<=bin+1;k++)for(const q of supportBins.get(k)||[]){if(q===b||!q.fixed||q.sphere||Math.abs(b.y-q.oy-D)>1e-8||Math.abs(b.y-q.y-D)>.0001||Math.abs(b.vy-q.vy)>EPS||!overlap(b,q))continue;const d=Math.hypot(b.x-q.ox,b.z-q.oz);if(d>=b.r+q.r-EPS)continue;if(d<dist-EPS||Math.abs(d-dist)<=EPS&&(!base||q.id<base.id)){base=q;dist=d;}}if(base){const before=b.support?ids.get(b.support):null;b.support=base.c;dn=base;cap=true;if(transition)emit(b,'tower-real-alternate-resting-cap',{previousSupport:before,supportId:base.id,disc:[b.x,b.y,b.z],supportCenter:[base.ox,base.oy,base.oz],currentCenter:[base.x,base.y,base.z],radii:[b.r,base.r],verticalGap:b.y-base.oy-D,overlap:b.r+base.r-dist,relativeY:b.vy-base.vy,fraction:0,correction:0});}}
+
    if(plate){b.plate=true;b.solid=true;b.vy=0;const q=load.get(b.c);adjust(b,0,pv,dt,(pv>=0?.45:.095)*Math.min(3,q?.mass??1));if(b.z>f0||(q&&q.z/q.mass>f0))b.vz+=G*.13*dt;}
-   else if(cap){b.solid=!!dn.solid||!!dn.fixed;b.vy=0;const q=load.get(b.c),cx=q.x/q.mass,cz=q.z/q.mass;capFriction(b,dn,dt,0,Math.min(q.mass,4));if(Math.hypot(cx-dn.x,cz-dn.z)>dn.r||Math.hypot(cx-b.x,cz-b.z)>b.r){const dx=cx-dn.x,dz=cz-dn.z,d=Math.hypot(dx,dz)||1;b.vx+=dx/d*G*.16*dt;b.vz+=dz/d*G*.16*dt;}}
+   else if(b.tower&&b.layer==='lower'&&Math.abs(b.y-H)<=.0001&&b.z-b.r<=LIP+EPS){b.floor=true;b.solid=true;b.vy=0;const q=load.get(b.c),mass=q?.mass??1;if(mass===1){ // Same flat metal on the same lower tray uses the ordinary deck's damping law.
+     const after=Math.exp(-4.2*dt),ratio=(1-after)/4.2;b.floorTravel=[b.vx*ratio,b.vz*ratio];b.vx*=after;b.vz*=after;
+    }else{const speed=Math.hypot(b.vx,b.vz),decel=1.42*Math.min(3,mass),moving=speed?Math.min(dt,speed/decel):0,dist=speed*moving-.5*decel*moving*moving,ratio=speed?dist/speed:0;b.floorTravel=[b.vx*ratio,b.vz*ratio];const after=speed?Math.max(0,1-decel*moving/speed):0;b.vx*=after;b.vz*=after;}}
+   else if(cap){b.solid=!!dn.solid||!!dn.fixed;b.vy=0;const q=load.get(b.c),cx=q.x/q.mass,cz=q.z/q.mass;capFriction(b,dn,dt,0,Math.min(q.mass,4));if(!b.tower&&(Math.hypot(cx-dn.x,cz-dn.z)>dn.r||Math.hypot(cx-b.x,cz-b.z)>b.r)){const dx=cx-dn.x,dz=cz-dn.z,d=Math.hypot(dx,dz)||1;b.vx+=dx/d*G*.16*dt;b.vz+=dz/d*G*.16*dt;}else if(b.tower){const proof=certifiedTowerLean(b,bs,cx,cz);if(proof){const dv=G*.16*dt;b.vx+=proof.normal[0]*dv;b.vz+=proof.normal[1]*dv;if(transition)emit(b,'tower-cap-gravity-lean',{...proof,deltaV:dv,load:q.mass});}}}
    else{b.support=null;b.vy-=G*dt;}
-   b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;b.px=b.x;b.py=b.y;b.pz=b.z;b.pathVy=b.vy;
+   b.x+=b.floorTravel?b.floorTravel[0]:b.vx*dt;b.y+=b.vy*dt;b.z+=b.floorTravel?b.floorTravel[1]:b.vz*dt;b.px=b.x;b.py=b.y;b.pz=b.z;b.pathVy=b.vy;if(b.tower)supportedSphereSweep(b,sphereBodies,dt);
    if(b.plate&&b.z-b.r>f+EPS){b.plate=false;b.solid=false;b.mode='fall';b.vy=Math.min(0,b.vy);emit(b,'support-release',{reason:'actual upper footprint clears moving front'});}
    if(!b.plate&&b.oy-H>=DECK-EPS&&b.py-H<=DECK&&b.pathVy<0){const q=(b.oy-H-DECK)/(b.oy-b.py),x=b.ox+(b.px-b.ox)*q,z=b.oz+(b.pz-b.oz)*q,edge=f0+(f-f0)*q;if(x-b.r>=-HALF-EPS&&x+b.r<=HALF+EPS&&z-b.r<=edge+EPS&&z+b.r>=COVER-EPS){b.plate=true;b.layer='upper';b.newPlate=true;b.mode='plate';setPlane(b,DECK+H);emit(b,'plate-contact',{plane:DECK,crossing:[x,DECK,z],fraction:q});sound(b.c,null,-b.pathVy,0);}}
-   bevel(b,f0,f,dt);
-   if(!b.plate&&b.oy-H>=-EPS&&b.py-H<=0&&b.pathVy<0&&b.pz<=LIP+EPS){b.floor=true;b.newGround={from:[b.ox,b.oy,b.oz],to:[b.px,b.py,b.pz]};setPlane(b,H);}
+   bevel(b,f0,f,dt);if(hasHatch)hatch(b,f,dt);if(hasClearer)clearingContact(b,dt,offset,outerDt);
+   if(b.tower&&b.pz>LIP+EPS){const path=b.spherePath||[{from:[b.ox,b.oy,b.oz],to:[b.px,b.py,b.pz]}];for(const s of path){if(s.from[2]<=LIP+EPS&&s.to[2]>LIP+EPS){const q=(LIP-s.from[2])/(s.to[2]-s.from[2]);b.towerLipEligible={from:s.from,to:s.to,fraction:q,lip:LIP};emit(b,'tower-actual-COM-overhang',b.towerLipEligible);}}}
+   if(b.tower&&b.floor&&b.z-b.r>LIP+EPS){b.floor=false;b.solid=false;b.mode='fall';emit(b,'tower-floor-release',{lip:LIP,rawFrom:[b.ox,b.oy,b.oz],rawTo:[b.px,b.py,b.pz],actualClear:b.pz-b.r-LIP});}
+   if(!b.tower&&!b.plate&&b.oy-H>=-EPS&&b.py-H<=0&&b.pathVy<0&&b.pz<=LIP+EPS){b.floor=true;b.newGround={from:[b.ox,b.oy,b.oz],to:[b.px,b.py,b.pz]};setPlane(b,H);}else if(b.tower&&!b.plate&&b.oy-H>=-EPS&&b.py-H<=0&&b.pathVy<0){const fraction=clamp((b.oy-H)/(b.oy-b.py),0,1),cx=b.ox+(b.px-b.ox)*fraction,cz=b.oz+(b.pz-b.oz)*fraction;if(cz-b.r<=LIP+EPS){b.newGround={from:[b.ox,b.oy,b.oz],to:[b.px,b.py,b.pz],fraction,crossing:[cx,0,cz],finiteRear:cz-b.r};setPlane(b,H);b.floor=b.pz-b.r<=LIP+EPS;emit(b,'tower-finite-lip-floor-contact',{...b.newGround,lip:LIP,wholeClearAtEnd:!b.floor});if(!b.floor){b.solid=false;b.mode='fall';emit(b,'tower-floor-release',{lip:LIP,rawFrom:[b.ox,b.oy,b.oz],rawTo:[b.px,b.py,b.pz],actualClear:b.pz-b.r-LIP,afterFloorContact:true});}}}
    bounds(b,f,pv);
   }
   let pairs=getPairs(bs,false,bs.some(b=>!b.fixed&&Math.hypot(b.px-b.ox,b.pz-b.oz)>.009));
@@ -34242,23 +34732,30 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
   // segments, against the same radius and thickness used by the solve.
   function crossed(up,dn){if(up.fixed||up.pathLip||dn.pathLip)return;const d0=up.oy-dn.oy,d1=up.py-dn.py;if(d0<D-EPS||d1>=D||d0<=d1)return;const q=clamp((d0-D)/(d0-d1),0,1),ux=up.ox+(up.px-up.ox)*q,uz=up.oz+(up.pz-up.oz)*q,dx=dn.ox+(dn.px-dn.ox)*q,dz=dn.oz+(dn.pz-dn.oz)*q;if(Math.hypot(ux-dx,uz-dz)>=up.r+dn.r-EPS)return;
    const dy=D-(up.y-dn.y);if(dy>0){if(dn.fixed||dn.solid)up.y+=dy;else{up.y+=dy*.5;dn.y-=dy*.5;}}const imp=vertical(up,dn);const already=up.support===dn.c&&Math.abs(d0-D)<.00015;up.newCap={dn,already,fraction:q,upper:[ux,up.oy+(up.py-up.oy)*q,uz],lower:[dx,dn.oy+(dn.py-dn.oy)*q,dz],impulse:imp};if(imp>0&&!already){capFriction(up,dn,dt,imp);sound(up.c,dn.c,imp,0);}}
-  for(let i=0;i<pairs;i++){const a=bs[pI[i]],b=bs[pJ[i]];if(a.oy>=b.oy)crossed(a,b);else crossed(b,a);}
-  let iterations=0,peakProjection=0,rebuilds=0;pairs=getPairs(bs,true);for(let pass=0;pass<96;pass++){iterations++;let max=0;for(let kk=0;kk<pairs;kk++){const k=pass&1?pairs-1-kk:kk,a=bs[pI[k]],b=bs[pJ[k]],dy=a.y-b.y,prev=a.oy-b.oy,vert=D-Math.abs(dy);if(vert<=TOL)continue;const dx=a.x-b.x,dz=a.z-b.z,d=Math.hypot(dx,dz),rad=a.r+b.r-d;if(rad<=TOL)continue;max=Math.max(max,Math.min(vert,rad));const up=prev>0?a:b,dn=up===a?b:a;
-    if(!up.fixed&&(Math.abs(prev)>=D*.8||Math.abs(dy)>D*.5&&vert<rad)){const delta=D-(up.y-dn.y)+EPS;if(dn.fixed||dn.solid){up.y+=delta;}else{up.y+=delta*.5;dn.y-=delta*.5;}vertical(up,dn);}
-    else{const nx=d>EPS?dx/d:1,nz=d>EPS?dz/d:0,need=rad+EPS,A=projected(a,nx,nz,f),B=projected(b,-nx,-nz,f),den=nx*(A[0]-B[0])+nz*(A[1]-B[1]);if(den>1e-12){const k=need/den;a.x+=A[0]*k;a.z+=A[1]*k;b.x+=B[0]*k;b.z+=B[1]*k;}horizontal(a,b,nx,nz);}
-   }for(const b of bs)bounds(b,f,pv);peakProjection=Math.max(peakProjection,max);if(max<=TOL)break;if(bs.some(b=>Math.hypot(b.x-b.gx,b.z-b.gz)>.0085)){pairs=getPairs(bs,true);rebuilds++;}
+  for(let i=0;i<pairs;i++){const a=bs[pI[i]],b=bs[pJ[i]];if(a.sphere||b.sphere)continue;if(a.oy>=b.oy)crossed(a,b);else crossed(b,a);}
+  let iterations=0,peakProjection=0,rebuilds=0;pairs=getPairs(bs,true);const dirty=dirtySweep,allBounds=hasHatch||hasClearer,revision=bodyPositionRevision;revision.fill(0,0,bs.length);pairPositionA.fill(-1,0,pairs);pairPositionB.fill(-1,0,pairs);boundaryMemoValid.fill(0,0,bs.length);const boundaryFlags=b=>(b.solid?1:0)|(b.bladeSupported?2:0)|(b.towerMoved?4:0)|(b.floor?8:0)|(b.plate?16:0);for(let pass=0;pass<96;pass++){iterations++;dirty.fill(pass===0||allBounds?1:0,0,bs.length);let max=0;for(let kk=0;kk<pairs;kk++){const k=pass&1?pairs-1-kk:kk,ia=pI[k],ib=pJ[k],a=bs[ia],b=bs[ib];if(pairPositionA[k]===revision[ia]&&pairPositionB[k]===revision[ib])continue;pairPositionA[k]=revision[ia];pairPositionB[k]=revision[ib];if(!floorSpherePair(a,b))continue;const sphere=!!(a.sphere||b.sphere),section=sphere?spherePairRadius(a,b):null;if(sphere&&section===null)continue;const dy=a.y-b.y,prev=a.oy-b.oy,vert=sphere?Infinity:D-Math.abs(dy);if(vert<=TOL)continue;const dx=a.x-b.x,dz=a.z-b.z,rs=sphere?section+(a.sphere?b.r:a.r):a.r+b.r,bound=rs-TOL+1e-12;if(bound>0&&dx*dx+dz*dz>=bound*bound)continue;const d=Math.hypot(dx,dz),rad=rs-d;if(rad<=TOL)continue;pairPositionA[k]=pairPositionB[k]=-1;const ax0=a.x,ay0=a.y,az0=a.z,bx0=b.x,by0=b.y,bz0=b.z;dirty[ia]=dirty[ib]=1;max=Math.max(max,Math.min(vert,rad));const up=prev>0?a:b,dn=up===a?b:a;
+    const proposesVertical=!sphere&&!up.fixed&&(Math.abs(prev)>=D*.8||Math.abs(dy)>D*.5&&vert<rad),towerPair=!!(up.tower||dn.tower),actualCap=!towerPair||up.support===dn.c||up.newCap?.dn===dn,verticalWanted=proposesVertical&&actualCap,delta=verticalWanted?D-(up.y-dn.y)+EPS:0,oneSided=dn.fixed||dn.solid;
+    // A supported layer keeps its same physical owner and support plane.
+    // A previously unsupported tower member may obtain a NEW cap support
+    // only from the unprojected descending contact recorded by crossed().
+    // Side overlap alone must not manufacture a new stratum or postpone
+    // real collapse. The ordinary non-tower pair behavior is untouched.
+    if(proposesVertical&&!actualCap&&transition)emit(up.tower?up:dn,'tower-unwitnessed-cap-side-contact',{upper:up.id,lower:dn.id,upperPose:[up.x,up.y,up.z],lowerPose:[dn.x,dn.y,dn.z],priorSeparation:prev,actualSupport:up.support?id(up.support):null,actualCrossing:up.newCap?.dn?.id??null,correction:0});if(verticalWanted&&verticalSphereAllowed(up,oneSided?delta:delta*.5,sphereBodies)&&(oneSided||verticalSphereAllowed(dn,-delta*.5,sphereBodies))){if(oneSided){up.y+=delta;}else{up.y+=delta*.5;dn.y-=delta*.5;}vertical(up,dn);}
+    else{const nx=d>EPS?dx/d:1,nz=d>EPS?dz/d:0,need=rad+EPS,sphereCoupled=!!(sphereBodies.length&&towerBodies.length&&(a.tower||a.sphere||b.tower||b.sphere)),A=sphereCoupled&&(a.tower||a.sphere)?sphereProjected(a,nx,nz,f,!!b.tower,b,sphereBodies,towerBodies):projected(a,nx,nz,f,!!b.tower),B=sphereCoupled&&(b.tower||b.sphere)?sphereProjected(b,-nx,-nz,f,!!a.tower,a,sphereBodies,towerBodies):projected(b,-nx,-nz,f,!!a.tower),den=nx*(A[0]-B[0])+nz*(A[1]-B[1]);if(den>1e-12){const k=need/den,ax=a.x,az=a.z,bx=b.x,bz=b.z;if(sphereCoupled){const am=[A[0]*k,A[1]*k],bm=[B[0]*k,B[1]*k],portion=horizontalSphereFraction(a,b,am,bm,sphereBodies,towerBodies);a.x+=am[0]*portion;a.z+=am[1]*portion;b.x+=bm[0]*portion;b.z+=bm[1]*portion;}else{a.x+=A[0]*k;a.z+=A[1]*k;b.x+=B[0]*k;b.z+=B[1]*k;}if(hasClearer){clipBladeBody(a,ax,az,dt,offset,outerDt);clipBladeBody(b,bx,bz,dt,offset,outerDt);}}horizontal(a,b,nx,nz);}if(a.x!==ax0||a.y!==ay0||a.z!==az0)revision[ia]++;if(b.x!==bx0||b.y!==by0||b.z!==bz0)revision[ib]++;
+   }for(let i=0;i<bs.length;i++){if(!dirty[i])continue;const b=bs[i];if(b.fixed&&!b.towerMoved)continue;const x0=b.x,y0=b.y,z0=b.z,vx0=b.vx,vy0=b.vy,vz0=b.vz,k=6*i,flags=boundaryFlags(b);if(allBounds&&boundaryMemoValid[i]&&boundaryMemoFlags[i]===flags&&boundaryMemo[k]===x0&&boundaryMemo[k+1]===y0&&boundaryMemo[k+2]===z0&&boundaryMemo[k+3]===vx0&&boundaryMemo[k+4]===vy0&&boundaryMemo[k+5]===vz0)continue;const eventCount=queue.length;bounds(b,f,pv);if(hasHatch)hatch(b,f,dt,true);if(hasClearer)clearingContact(b,dt,offset,outerDt,true);if(b.x!==x0||b.y!==y0||b.z!==z0)revision[i]++;if(allBounds&&b.x===x0&&b.y===y0&&b.z===z0&&b.vx===vx0&&b.vy===vy0&&b.vz===vz0&&boundaryFlags(b)===flags&&queue.length===eventCount){boundaryMemoValid[i]=1;boundaryMemoFlags[i]=flags;boundaryMemo[k]=x0;boundaryMemo[k+1]=y0;boundaryMemo[k+2]=z0;boundaryMemo[k+3]=vx0;boundaryMemo[k+4]=vy0;boundaryMemo[k+5]=vz0;}else boundaryMemoValid[i]=0;}peakProjection=Math.max(peakProjection,max);if(max<=TOL)break;if(bs.some(b=>(!b.fixed||b.towerMoved)&&Math.hypot(b.x-b.gx,b.z-b.gz)>.0085)){pairs=getPairs(bs,true);pairPositionA.fill(-1,0,pairs);pairPositionB.fill(-1,0,pairs);rebuilds++;}
   }
-  const omittedRisk=omitted.length&&bs.some(b=>!b.fixed&&((b.y-H<.0064&&b.oy-H>=.12)||Math.hypot(b.x-b.ox,b.z-b.oz)>.14));const validCache=!omittedRisk&&bs.every(b=>Math.hypot(b.x-b.gx,b.z-b.gz)<=.0085);const [pen,worst]=allContacts(omittedRisk?[...bs,...omitted]:bs,validCache?pairs:null);latest={maxOverlap:pen,overlapPair:worst,badSupport:0,owners:active.size,checks:pairs};lastMetrics={iterations,rebuilds,peakProjection,finalPen:pen,obstacles:bs.filter(b=>b.fixed).length,omitted:omitted.length};
+  const omittedRisk=omitted.length&&bs.some(b=>!b.fixed&&((b.y-H<.0064&&b.oy-H>=.12)||Math.hypot(b.x-b.ox,b.z-b.oz)>.14));const validCache=!omittedRisk&&bs.every(b=>b.fixed&&!b.towerMoved||Math.hypot(b.x-b.gx,b.z-b.gz)<=.0085);const [pen,worst]=allContacts(omittedRisk?[...bs,...omitted.map(c=>proxy(c))]:bs,validCache?pairs:null);latest={maxOverlap:pen,overlapPair:worst,badSupport:0,owners:active.size,checks:pairs};lastMetrics={iterations,rebuilds,peakProjection,finalPen:pen,obstacles:bs.filter(b=>b.fixed).length,omitted:omitted.length};
   // Actual committed support and physical unprojected gate evidence. No
   // visual or overlap correction passes through the original slot meter.
-  for(const b of bs){if(b.fixed){b.c.vx=b.vx/SX;b.c.vy=b.vz/SZ;continue;}const oldX=xOld(b.ox),oldZ=zOld(b.oz),integratedY=zOld(b.pz),integratedX=xOld(b.px);
-   if(!b.pathLip&&(b.layer==='lower'||b.mode==='fall'||b.oy-H<DECK)&&integratedY>=138&&oldZ<138&&zOld(b.z)>=138){b.c.x=integratedX;b.c.y=integratedY;onMove?.(b.c,oldX,oldZ,b.oy-H,b.py-H,{offset,duration:dt,outerDt,vy:b.pathVy,gravity:0});}
+  for(const b of bs){if(b.fixed){if(b.towerMoved){sync(b.c,b);onCorrection?.(b.c,zOld(b.oz),zOld(b.oz));}else{b.c.vx=b.vx/SX;b.c.vy=b.vz/SZ;}continue;}const oldX=xOld(b.ox),oldZ=zOld(b.oz),integratedY=zOld(b.pz),integratedX=xOld(b.px);
+   if(b.spherePath&&zOld(b.z)>=138){for(const s of b.spherePath){const fromY=zOld(s.from[2]),toY=zOld(s.to[2]);if(fromY<138&&toY>=138&&s.duration>EPS){b.c.x=xOld(s.to[0]);b.c.y=toY;onMove?.(b.c,xOld(s.from[0]),fromY,s.from[1]-H,s.to[1]-H,{offset:offset+s.offset,duration:s.duration,outerDt,vy:0,gravity:0});}}}else if(!b.pathLip&&(b.layer==='lower'||b.mode==='fall'||b.oy-H<DECK)&&integratedY>=138&&oldZ<138&&zOld(b.z)>=138){b.c.x=integratedX;b.c.y=integratedY;onMove?.(b.c,oldX,oldZ,b.oy-H,b.py-H,{offset,duration:dt,outerDt,vy:b.pathVy,gravity:0});}
    if(!b.pathLip&&b.oy-H>.124&&b.py-H<=.124&&b.py<b.oy&&b.y-H<=.124&&(oldZ>=138-4||integratedY>=138-4)){
     const q=(b.oy-H-.124)/(b.oy-b.py),xx=xOld(b.ox+(b.px-b.ox)*q),zz=zOld(b.oz+(b.pz-b.oz)*q);
     b.c.x=xx;b.c.y=zz;onMove?.(b.c,oldX,oldZ,b.oy-H,b.py-H,{kind:'descend',offset,duration:dt,outerDt,fraction:q,fromHeight:b.oy-H,toHeight:b.py-H,correctedHeight:b.y-H,correctedShift:Math.hypot(b.x-b.px,b.y-b.py,b.z-b.pz),forward:integratedY-oldZ});
    }
    let dn=b.support&&by.get(b.support);if(b.newCap){const c=b.newCap,st=c.dn;if(Math.abs(b.y-st.y-D)<=.00015&&overlap(b,st)){b.support=st.c;b.layer=st.layer;dn=st;if(!c.already)emit(b,'cap-contact',{supportId:st.id,point:normalPoint(b,st),crossingUpper:c.upper,crossingBase:c.lower,fraction:c.fraction,impulse:c.impulse});}}
    if(dn&&Math.abs(b.y-dn.y-D)<=.00015&&overlap(b,dn)){b.mode=Math.hypot(b.x-dn.x,b.z-dn.z)<=dn.r?'cap':'lean';b.layer=dn.layer;b.angle=b.mode==='lean'?.05:0;}
+   else if(b.tower&&b.floor&&Math.abs(b.y-H)<=.00015&&b.z-b.r<=LIP+EPS){b.mode='tower-floor';b.layer='lower';b.support=null;b.angle=0;}
    else if(b.plate&&Math.abs(b.y-DECK-H)<=.00015&&b.z-b.r<=f+EPS){b.mode=b.z<=f?'plate':'lip';b.layer='upper';b.support=null;b.angle=b.mode==='lip'?.07:0;}
    else{if(b.support){emit(b,'support-release',{supportId:id(b.support)});b.support=null;}b.mode='fall';b.angle=Math.min(.20,b.angle+.015);}
    if((b.mode==='cap'||b.mode==='lean')&&(!dn||!overlap(b,dn)||Math.abs(b.y-dn.y-D)>.00015))latest.badSupport++;if((b.mode==='plate'||b.mode==='lip')&&(Math.abs(b.y-DECK-H)>.00015||b.z-b.r>f+EPS))latest.badSupport++;sync(b.c,b);onCorrection?.(b.c,oldZ,integratedY);
@@ -34266,27 +34763,139 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
    // through the first real lower contact. The same old owner joins the
    // existing stable lower pusher immediately after a verified lower cap
    // impact, not after an arbitrary timer or projected payout.
-   if(b.newCap&&b.newCap.dn.fixed&&b.newCap.dn.layer==='lower'&&Math.abs(b.y-b.newCap.dn.y-D)<=.00015&&overlap(b,b.newCap.dn)&&b.z<=LIP-EPS){b.layer='lower';active.delete(b.c);emit(b,'lower-cap-handoff',{supportId:b.newCap.dn.id,physicalSameObject:true,point:normalPoint(b,b.newCap.dn),contactFraction:b.newCap.fraction});handed.add(b.c);continue;}
-   if(b.newGround&&Math.abs(b.y-H)<=.00015&&b.z<=LIP+EPS&&!b.support){b.layer='lower';emit(b,'lower-floor-contact',b.newGround);active.delete(b.c);emit(b,'lower-handoff',{physicalSameObject:true});handed.add(b.c);continue;}
-   if(b.z-b.r>LIP-EPS&&b.oy-H>=-.075-EPS&&b.py-H<-.075&&b.y-H<-.075){b.layer='lower';active.delete(b.c);emit(b,'receiver-handoff',{physicalSameObject:true,plane:-.075});handed.add(b.c);}
+   if(!b.tower&&b.newCap&&b.newCap.dn.fixed&&b.newCap.dn.layer==='lower'&&Math.abs(b.y-b.newCap.dn.y-D)<=.00015&&overlap(b,b.newCap.dn)&&b.z<=LIP-EPS){b.pendingCapHandoff={support:b.newCap.dn.c,supportId:b.newCap.dn.id,contactFraction:b.newCap.fraction,point:normalPoint(b,b.newCap.dn)};}
+   if(b.pendingCapHandoff){const p=b.pendingCapHandoff;if(!dn||!dn.fixed||b.support!==p.support||Math.abs(b.y-dn.y-D)>.00015||!overlap(b,dn))b.pendingCapHandoff=null;else if(b.z<=LIP-EPS&&![...active.values()].some(q=>q.tower&&Math.abs(q.y-H)<D-EPS&&Math.hypot(b.x-q.x,b.z-q.z)<b.r+q.r-EPS)){b.layer='lower';active.delete(b.c);emit(b,'lower-cap-handoff',{supportId:p.supportId,physicalSameObject:true,point:b.newCap?normalPoint(b,dn):p.point,contactFraction:p.contactFraction,...(!b.newCap?{deferredUntilFlatClear:true}:{} )});handed.add(b.c);continue;}}
+
+   if(b.tower&&b.newGround&&Math.abs(b.y-H)<=.00015&&b.z<=LIP+EPS&&!b.support){b.layer='lower';b.mode='tower-floor';emit(b,'tower-lower-floor-contact',b.newGround);}
+   if(!b.tower&&b.newGround&&Math.abs(b.y-H)<=.00015&&b.z<=LIP+EPS&&!b.support){b.layer='lower';emit(b,'lower-floor-contact',b.newGround);active.delete(b.c);emit(b,'lower-handoff',{physicalSameObject:true});handed.add(b.c);continue;}
+   if(b.tower&&b.oy-H>=-EPS&&b.py-H<0&&b.y-H<0){const q=(b.oy-H)/(b.oy-b.py),x=b.ox+(b.px-b.ox)*q,z=b.oz+(b.pz-b.oz)*q;if(z-b.r>=LIP-EPS){b.towerEdge={x,z,fraction:q,from:[b.ox,b.oy,b.oz],to:[b.px,b.py,b.pz],lip:LIP};emit(b,'tower-real-front-edge',b.towerEdge);}}
+   if(b.towerLipEligible&&!b.edgePath&&b.z<=LIP+EPS){emit(b,'tower-overhang-return',{previous:b.towerLipEligible});b.towerLipEligible=null;}
+   if(b.tower&&b.floor&&b.z>LIP+EPS&&startEdge(b,coins,t+dt))continue;
+   if(b.towerEdge&&b.y-H>=0){emit(b,'tower-front-return',{previous:b.towerEdge});b.towerEdge=null;}
+   if(b.tower&&b.y+H<-.075-EPS&&!b.towerEdge&&!b.edgePath){const err=Error('finite tower receiver missing true front-edge witness');err.physical={id:b.id,tower:b.tower,from:[b.ox,b.oy,b.oz],raw:[b.px,b.py,b.pz],committed:[b.x,b.y,b.z],velocity:[b.vx,b.vy,b.vz],lip:LIP,r:b.r};throw err;}
+   const terminalExtent=b.tower?H:-H; if(b.z-b.r>LIP-EPS&&b.oy+terminalExtent>=-.075-EPS&&b.py+terminalExtent<-.075&&b.y+terminalExtent<-.075){const q=(b.oy+terminalExtent+.075)/(b.oy-b.py),x=b.ox+(b.px-b.ox)*q,z=b.oz+(b.pz-b.oz)*q;if(!b.tower||(b.towerEdge&&z-b.r>=LIP-EPS&&Math.abs(x)+b.r<=HALF+EPS)){b.layer='lower';active.delete(b.c);emit(b,'receiver-handoff',{physicalSameObject:true,plane:-.075,tower:b.tower,edge:b.towerEdge||null,actualFrom:[b.ox,b.oy,b.oz],actualTo:[b.px,b.py,b.pz],crossing:[x,-.075,z],wholeFinite:!!b.tower,axis:[0,1,0],fraction:q,correction:Math.hypot(b.x-b.px,b.y-b.py,b.z-b.pz)});handed.add(b.c);handed.finiteReceived.add(b.c);}}
+   
   }
  }
- function step(coins,t,dt,onMove,onCorrection){
-  const n=Math.max(1,Math.ceil(dt*60)),handed=new Set;if(!(dt>0))return handed;if(!active.size){latest={maxOverlap:0,overlapPair:null,badSupport:0,owners:0,checks:0};lastMetrics={splits:0,accepted:0,peakProjection:0};return handed;}for(const c of coins)id(c);
-  const snap=()=>({body:[...active].map(([c,b])=>[c,{c,id:b.id,x:b.x,y:b.y,z:b.z,r:b.r,vx:b.vx,vy:b.vy,vz:b.vz,layer:b.layer,mode:b.mode,angle:b.angle,support:b.support,solid:b.solid}]),coinRefs:coins.slice(),coinState:Float64Array.from(coins.flatMap(c=>[c.x,c.y,c.vx,c.vy])),handed:[...handed],latest,lastMetrics});
+ function step(coins,t,dt,onMove,onCorrection){legacyFailure=false;
+  const n=Math.max(1,Math.ceil(dt*60)),handed=new Set;handed.finiteReceived=new Set;if(!(dt>0))return handed;if(!active.size){supportedDetached.clear();towerSweepCache=[];towerSphereCache=[];latest={maxOverlap:0,overlapPair:null,badSupport:0,owners:0,checks:0};lastMetrics={splits:0,accepted:0,peakProjection:0};return handed;}for(const c of coins)id(c);
+  const snap=()=>({body:[...active].map(([c,b])=>[c,{c,id:b.id,x:b.x,y:b.y,z:b.z,r:b.r,vx:b.vx,vy:b.vy,vz:b.vz,layer:b.layer,mode:b.mode,angle:b.angle,support:b.support,solid:b.solid,tower:b.tower,towerEdge:b.towerEdge,towerLipEligible:b.towerLipEligible,edgePath:b.edgePath,edgeAt:b.edgeAt,edgeTheta:b.edgeTheta,edgeTry:b.edgeTry,pendingCapHandoff:b.pendingCapHandoff}]),coinRefs:coins.slice(),coinState:(()=>{const q=new Float64Array(coins.length*4);for(let i=0;i<coins.length;i++){const c=coins[i],k=4*i;q[k]=c.x;q[k+1]=c.y;q[k+2]=c.vx;q[k+3]=c.vy;}return q;})(),handed:[...handed],latest,lastMetrics});
   function restore(s){active.clear();for(const [c,b] of s.body)active.set(c,{...b});for(let i=0;i<s.coinRefs.length;i++){const c=s.coinRefs[i],k=i*4;c.x=s.coinState[k];c.y=s.coinState[k+1];c.vx=s.coinState[k+2];c.vy=s.coinState[k+3];}handed.clear();for(const c of s.handed)handed.add(c);latest=s.latest;lastMetrics=s.lastMetrics;}
   const outer=snap();queue=[];let maximum=0,worst=null,badSupport=0,splits=0,accepted=0,peakProjection=0;
   const move=(c,...args)=>queue.push({type:'move',c,x:c.x,y:c.y,args}),correct=(c,oldZ,rawZ)=>{if(c.y>=138||oldZ>=138||rawZ>=138)queue.push({type:'correct',c,x:c.x,y:c.y});};
-  function commit(at,h,offset,level,priorSnapshot=null){const prior=priorSnapshot??snap(),mark=queue.length;micro(coins,at,h,move,correct,handed,offset,dt);if(latest.maxOverlap>.0002||latest.badSupport>0){const failed={...latest,metrics:lastMetrics};restore(prior);queue.length=mark;if(level>=4){const err=Error('upper physical transaction unresolved '+JSON.stringify(failed));err.physical={at,h,offset,failed,states:prior.body.map(([c,b])=>({id:b.id,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,mode:b.mode,layer:b.layer,r:b.r,support:b.support?id(b.support):null})),owners:prior.coinRefs.map((c,i)=>({id:id(c),x:prior.coinState[i*4],y:prior.coinState[i*4+1],vx:prior.coinState[i*4+2],vy:prior.coinState[i*4+3],kind:c.kind,r:c.r}))};throw err;}splits++;commit(at,h*.5,offset,level+1,prior);commit(at+h*.5,h*.5,offset+h*.5,level+1);return;}
+  function commit(at,h,offset,level,priorSnapshot=null){const prior=priorSnapshot??snap(),mark=queue.length,handBefore=handed.size?[...handed]:null,recvBefore=handed.finiteReceived.size?[...handed.finiteReceived]:null;micro(coins,at,h,move,correct,handed,offset,dt);if(latest.maxOverlap>.0002||latest.badSupport>0){const failed={...latest,metrics:lastMetrics};restore(prior);queue.length=mark;handed.clear();handed.finiteReceived.clear();if(handBefore)for(const c of handBefore)handed.add(c);if(recvBefore)for(const c of recvBefore)handed.finiteReceived.add(c);if(level>=4){const err=Error('upper physical transaction unresolved '+JSON.stringify(failed));err.physical={at,h,offset,failed,states:prior.body.map(([c,b])=>({id:b.id,x:b.x,y:b.y,z:b.z,vx:b.vx,vy:b.vy,vz:b.vz,mode:b.mode,layer:b.layer,r:b.r,support:b.support?id(b.support):null})),owners:prior.coinRefs.map((c,i)=>({id:id(c),x:prior.coinState[i*4],y:prior.coinState[i*4+1],vx:prior.coinState[i*4+2],vy:prior.coinState[i*4+3],kind:c.kind,r:c.r}))};throw err;}splits++;commit(at,h*.5,offset,level+1,prior);commit(at+h*.5,h*.5,offset+h*.5,level+1);return;}
    accepted++;peakProjection=Math.max(peakProjection,lastMetrics.peakProjection);if(latest.maxOverlap>maximum){maximum=latest.maxOverlap;worst=latest.overlapPair;}badSupport=Math.max(badSupport,latest.badSupport);}
   try{for(let k=0;k<n;k++)commit(t-dt+k*dt/n,dt/n,k*dt/n,0,k===0?outer:null);}catch(e){restore(outer);queue=null;e.upperUncommitted=true;throw e;}
   const q=queue;queue=null;const sounded=new Set;for(const e of q){if(e.type==='event')transition?.(e.e);else if(e.type==='sound'){if(!sounded.has(e.args[0])){sounded.add(e.args[0]);contact(...e.args);}}else{const x=e.c.x,y=e.c.y;e.c.x=e.x;e.c.y=e.y;if(e.type==='move')onMove?.(e.c,...e.args);else onCorrection?.(e.c);e.c.x=x;e.c.y=y;}}
-  latest={...latest,maxOverlap:maximum,overlapPair:worst,badSupport};lastMetrics={...lastMetrics,splits,accepted,peakProjection};return handed;
+  detachSettled(coins,handed);refreshTowerSweep();latest={...latest,maxOverlap:maximum,overlapPair:worst,badSupport};lastMetrics={...lastMetrics,splits,accepted,peakProjection};return handed;
  }
 
+ const emptyTowerCells=[];function towerLocal(x,z,ex,ez,r){if(r>.08)return towerSweepCache;const xx=Math.floor(x/CELL),zz=Math.floor(z/CELL);if(xx!==Math.floor(ex/CELL)||zz!==Math.floor(ez/CELL))return towerSweepCache;return towerCells.get(xx+64*zz)||emptyTowerCells;}
+ function towerNear(x,z,ex,ez,r){const q=towerSweepBounds;return !!q&&!(Math.max(x,ex)+r<q.xmin-EPS||Math.min(x,ex)-r>q.xmax+EPS||Math.max(z,ez)+r<q.zmin-EPS||Math.min(z,ez)-r>q.zmax+EPS)&&towerLocal(x,z,ex,ez,r).length>0;}
+ function towerAllFor(c){return isDisc(c)?towerSweepCache:towerSphereCache.filter(b=>contactRadius(c,b)!==null);}
+ function towerLocalFor(c,x,z,ex,ez,r){if(isDisc(c))return towerLocal(x,z,ex,ez,r);return towerSphereCache.filter(b=>{const section=contactRadius(c,b);return section!==null&&Math.max(x,ex)+section+b.r>=b.x-EPS&&Math.min(x,ex)-section-b.r<=b.x+EPS&&Math.max(z,ez)+section+b.r>=b.z-EPS&&Math.min(z,ez)-section-b.r<=b.z+EPS;});}
+ function towerNearFor(c,x,z,ex,ez,r){if(isDisc(c))return towerNear(x,z,ex,ez,r);return towerSphereCache.some(b=>{const section=contactRadius(c,b);return section!==null&&Math.max(x,ex)+section+b.r>=b.x-EPS&&Math.min(x,ex)-section-b.r<=b.x+EPS&&Math.max(z,ez)+section+b.r>=b.z-EPS&&Math.min(z,ez)-section-b.r<=b.z+EPS;});}
+ const TOWER_CONTACT_SLOP=.00005;
+ // The carried ordinary-disc radial tolerance cannot be used unchanged for
+ // a sphere touching a raised cylinder. Convert the existing stricter
+ // finite sphere gap TOL to the exact horizontal cross-section allowance.
+ // Keep the ordinary-disc law identical and never loosen its boundary.
+ function radialContactSlop(c,b){if(isDisc(c))return TOWER_CONTACT_SLOP;const sr=radius(c),dy=Math.max(0,Math.abs(sr-b.y)-H),section=sphereSection(sr,b.y);if(section===null)return 0;const exact=Math.max(0,section-Math.sqrt(Math.max(0,(sr-TOL)*(sr-TOL)-dy*dy)));return Math.min(TOWER_CONTACT_SLOP,exact);}
+ // The accepted limit is actual geometric penetration AND actual
+ // translation, not radial-section depth (which overstates true sphere
+ // contact depth on a raised cylinder). The numerical .0002 bound and
+ // existing stricter .000025 sphere boundary remain unchanged.
+ function towerInitialLegal(c,x,z,r){let worst=null,max=0,radialMax=0;const wallR=radius(c);for(const b of towerLocalFor(c,x,z,x,z,r)){const rd=contactRadius(c,b)+b.r,dx=x-b.x,dz=z-b.z;if(Math.abs(dx)>rd||Math.abs(dz)>rd)continue;const distance=Math.hypot(dx,dz),d=rd-distance;if(d>radialContactSlop(c,b)){const sr=wallR,dy=Math.max(0,Math.abs(sr-b.y)-H),pen=isDisc(c)?d:sr-Math.hypot(Math.max(0,distance-b.r),dy);if(pen>max){max=pen;radialMax=d;worst=b;}}}if(!worst)return null;let best=null,dist=Infinity;const circles=towerAllFor(c).map(b=>({b,x:b.x,z:b.z,r:contactRadius(c,b)+b.r-radialContactSlop(c,b)*.8}));const offer=(px,pz)=>{const d=(px-x)**2+(pz-z)**2;if(px< -HALF+wallR-EPS||px>HALF-wallR+EPS||d>=dist||circles.some(q=>Math.hypot(px-q.x,pz-q.z)<q.r-EPS))return;dist=d;best={x:px,z:pz};};for(const q of circles){for(const wx of [-HALF+wallR,HALF-wallR]){const dx=wx-q.x;if(Math.abs(dx)<=q.r+EPS){const hz=Math.sqrt(Math.max(0,q.r*q.r-dx*dx));offer(wx,q.z+hz);offer(wx,q.z-hz);}}const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>EPS)offer(q.x+q.r*dx/d,q.z+q.r*dz/d);else for(const n of [[1,0],[-1,0],[0,1],[0,-1]])offer(q.x+n[0]*q.r,q.z+n[1]*q.r);}
+  for(let i=0;i<circles.length;i++)for(let j=i+1;j<circles.length;j++){const a=circles[i],b=circles[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<=EPS||d>a.r+b.r+EPS||d<Math.abs(a.r-b.r)-EPS)continue;const u=(a.r*a.r-b.r*b.r+d*d)/(2*d),v=Math.sqrt(Math.max(0,a.r*a.r-u*u)),px=a.x+u*dx/d,pz=a.z+u*dz/d;offer(px-v*dz/d,pz+v*dx/d);offer(px+v*dz/d,pz-v*dx/d);}
+  if(!best||dist>.0002*.0002||max>.0002){legacyFailure=true;emit(worst,'tower-legacy-unresolved-start',{driver:id(c),amount:max,radialAmount:radialMax,required:Math.sqrt(dist)});return{x,z,amount:max,blocked:true};}emit(worst,'tower-legacy-position-overlap',{driver:id(c),amount:max,radialAmount:radialMax,translation:Math.sqrt(dist),normal:[(best.x-x)/Math.sqrt(dist||1),0,(best.z-z)/Math.sqrt(dist||1)]});return{...best,amount:Math.max(max,Math.sqrt(dist))};}
+ function refreshSupportedDetached(){supportedDetached.clear();for(const b of active.values()){if(!b.tower||!b.support||!detached.has(b.support)||b.edgePath)continue;let a=supportedDetached.get(b.support);if(!a)supportedDetached.set(b.support,a=[]);a.push(b);}}
+ function refreshTowerSweep(){refreshSupportedDetached();towerSphereCache=[...active.values()].filter(b=>b.tower&&!b.edgePath&&b.y+H>=0);towerSweepCache=[...active.values()].filter(b=>b.tower&&Math.abs(b.y-H)<=.00015);towerSweepBounds=null;for(const b of towerSweepCache){if(!towerSweepBounds)towerSweepBounds={xmin:b.x-b.r,xmax:b.x+b.r,zmin:b.z-b.r,zmax:b.z+b.r};else{const q=towerSweepBounds;q.xmin=Math.min(q.xmin,b.x-b.r);q.xmax=Math.max(q.xmax,b.x+b.r);q.zmin=Math.min(q.zmin,b.z-b.r);q.zmax=Math.max(q.zmax,b.z+b.r);}}towerOldBounds=towerSweepBounds&&{xmin:xOld(towerSweepBounds.xmin),xmax:xOld(towerSweepBounds.xmax),zmin:zOld(towerSweepBounds.zmin),zmax:zOld(towerSweepBounds.zmax)};towerCells.clear();for(const b of towerSweepCache){const d=b.r+.0802;for(let xx=Math.floor((b.x-d)/CELL);xx<=Math.floor((b.x+d)/CELL);xx++)for(let zz=Math.floor((b.z-d)/CELL);zz<=Math.floor((b.z+d)/CELL);zz++){const k=xx+64*zz;let q=towerCells.get(k);if(!q)towerCells.set(k,q=[]);q.push(b);}}}
+ // Structural members remain in the finite solver until their actual flat
+ // footprint leaves the central annulus, supports no other object, and is
+ // disjoint from every other structurally-owned tower piece. Only the
+ // already committed pose/velocity/physical radius pass to the established
+ // ordinary lower-deck engine. No position, velocity or economic adjustment.
+ function finiteTransferGap(x,y,z,r,c){const sr=radius(c),h=Math.hypot(x-xWorld(c.x),z-zWorld(c.y));if(c.kind==='medal'||c.kind==='red10')return h-r-sr;const dx=Math.max(0,h-r),dy=Math.max(0,Math.abs(sr-y)-H);return Math.hypot(dx,dy)-sr;}
+ // Structural ownership describes actual support, not membership of an
+ // original shaft or an arbitrary distance from it. A flat connected
+ // component with no actual cap/support dependency becomes the ordinary
+ // lower solver's same unmodified physical IDs at the committed pose.
+ // A real tilted/overhanging/supporting body remains in the finite domain.
+ function detachSettled(coins,handed){if(!active.size)return;const C=window.__JUN_TOWER_PORT.C,all=[...active.values()],structural=all.filter(q=>q.tower);if(!structural.length)return;
+  const candidates=new Set,oldGaps=new Map;
+  const structuralGap=(a,b)=>b.edgePath?Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)-Math.hypot(a.r,H)-Math.hypot(b.r,H):Math.max(Math.hypot(a.x-b.x,a.z-b.z)-a.r-b.r,Math.abs(a.y-b.y)-D);
+  const isRealSupport=(b,q)=>q!==b&&(q.support===b.c||q.solid&&q.support&&Math.abs(q.y-b.y-D)<=.00015&&Math.hypot(q.x-b.x,q.z-b.z)<q.r+b.r-EPS);const verticalSupport=(b,q)=>isRealSupport(b,q)&&!q.edgePath&&q.solid&&Math.abs(q.y-b.y-D)<=TOL&&Math.hypot(q.x-b.x,q.z-b.z)<q.r+b.r-EPS;
+  for(const b of structural){if(b.edgePath||b.mode!=='tower-floor'||!b.floor||Math.abs(b.y-H)>.0001||Math.abs(b.vy)>EPS||b.angle!==0||b.support||b.z-b.r>=LIP-EPS||all.some(q=>isRealSupport(b,q)&&!verticalSupport(b,q)))continue;
+   let oldGap=Infinity,oldWitness=null;for(const c of coins){if(c===b.c||active.has(c)||handed.finiteReceived.has(c))continue;const g=finiteTransferGap(b.x,b.y,b.z,b.r,c);if(g<oldGap){oldGap=g;oldWitness={id:ids.get(c),kind:c.kind,x:xWorld(c.x),z:zWorld(c.y),r:radius(c)};}if(oldGap< -TOL-EPS)break;}if(oldGap< -TOL-EPS)continue;candidates.add(b);oldGaps.set(b,{oldGap,oldWitness});}
+  let changed=true;while(changed&&candidates.size){changed=false;for(const b of candidates){for(const q of structural){if(q===b||verticalSupport(b,q))continue;const g=structuralGap(b,q),loose=candidates.has(q);if(loose?g< -TOL-EPS:g<=.0002){candidates.delete(b);changed=true;break;}}}}
+  const batch=[...candidates].map(b=>b.id);for(const b of candidates){let gap=Infinity,looseGap=Infinity;for(const q of structural){if(q===b||verticalSupport(b,q))continue;const g=structuralGap(b,q);if(candidates.has(q))looseGap=Math.min(looseGap,g);else gap=Math.min(gap,g);}const {oldGap,oldWitness}=oldGaps.get(b),supports=all.filter(q=>verticalSupport(b,q)).map(q=>({id:q.id,selected:q.support===b.c,pose:[q.x,q.y,q.z],radius:q.r,verticalGap:q.y-b.y-D,overlap:q.r+b.r-Math.hypot(q.x-b.x,q.z-b.z)})),meta={tower:b.tower,id:b.id,r:b.r,pose:[b.x,b.y,b.z],velocity:[b.vx,b.vy,b.vz],pending:null};detached.set(b.c,meta);active.delete(b.c);handed.add(b.c);emit(b,supports.length?'tower-supported-base-handoff':'tower-detached-flat-handoff',{tower:b.tower,physicalSameObject:true,pose:meta.pose,velocity:meta.velocity,radius:b.r,legacy:[b.c.x,b.c.y,b.c.vx,b.c.vy,b.c.r],structuralGap:Number.isFinite(gap)?gap:null,looseContactGap:Number.isFinite(looseGap)?looseGap:null,looseBatch:batch,oldGap:Number.isFinite(oldGap)?oldGap:null,oldWitness,ringClear:Math.hypot(b.x-C.x,b.z-C.z)-b.r-C.r,detachmentBasis:supports.length?'real-flat-base-retains-finite-cap-contact':'independent-flat-supported-component',supportCount:supports.length,supports,support:null,correction:0});}}
+
+ function supportedCorrection(c,x0,y0,x1,y1){const base=detached.get(c),caps=supportedDetached.get(c);if(!base||!caps?.length)return{x:x1,y:y1,limited:false};const x=xWorld(x0),z=zWorld(y0),ex=xWorld(x1),ez=zWorld(y1),u=ex-x,v=ez-z,A=u*u+v*v;let fraction=1,actor=null;if(A<=0)return{x:x1,y:y1,limited:false};for(const q of caps){if(q.support!==c)continue;const dx=x-q.x,dz=z-q.z,R=q.r+base.r-2*EPS,B=dx*u+dz*v,C=dx*dx+dz*dz-R*R;if(C>2*R*TOL+TOL*TOL){legacyFailure=true;transition?.({type:"tower-supported-base-correction-start-unresolved",id:q.id,base:base.id,gap:Math.hypot(dx,dz)-R});continue;}if(Math.hypot(ex-q.x,ez-q.z)<=R)continue;const d=B*B-A*C,t=C>0&&B>=0?0:(-B+Math.sqrt(Math.max(0,d)))/A;if(t<fraction){fraction=clamp(t,0,1);actor=q;}}
+  if(!actor)return{x:x1,y:y1,limited:false};const px=x+u*fraction,pz=z+v*fraction;if(transition)emit(actor,'tower-supported-base-position-limit',{base:base.id,from:[x,H,z],to:[ex,H,ez],actual:[px,H,pz],fraction,cap:[actor.x,actor.y,actor.z],radii:[base.r,actor.r],correctionOnly:true});return{x:xOld(px),y:zOld(pz),limited:true};}
+ function observeSupportedBase(c,segments){const base=detached.get(c),caps=supportedDetached.get(c);if(!base||!caps?.length)return;for(const q of caps){if(q.support!==c)continue;const R=q.r+base.r;let released=false;for(const m of segments||[]){const x=m.from[0],z=m.from[1],ex=m.to[0],ez=m.to[1],dx=x-q.x,dz=z-q.z,u=ex-x,v=ez-z,A=u*u+v*v,d0=Math.hypot(dx,dz),d1=Math.hypot(ex-q.x,ez-q.z);if(d0>R+1e-7){legacyFailure=true;transition?.({type:'tower-supported-base-unwitnessed-release',id:q.id,base:base.id,from:m.from,to:m.to,gap:d0-R});break;}if(d1<R-EPS||A<=0)continue;const B=dx*u+dz*v,C=dx*dx+dz*dz-R*R,D=B*B-A*C;if(D<0)continue;const f=clamp((-B+Math.sqrt(D))/A,0,1),px=x+u*f,pz=z+v*f;if(Math.abs(Math.hypot(px-q.x,pz-q.z)-R)>1e-7){legacyFailure=true;transition?.({type:"tower-supported-base-release-root-unresolved",id:q.id,base:base.id,actual:[px,pz],gap:Math.hypot(px-q.x,pz-q.z)-R});continue;}q.support=null;q.solid=false;q.mode='fall';q.angle=0;released=true;emit(q,'tower-supported-base-actual-release',{base:base.id,cap:[q.x,q.y,q.z],radii:[base.r,q.r],baseFrom:[x,H,z],baseTo:[ex,H,ez],actualBase:[px,H,pz],fraction:f,outerFraction:(m.start||0)+(m.duration??1)*f,verticalGap:q.y-H-D,correction:0});break;}
+  if(!released&&q.support===c&&Math.hypot(xWorld(c.x)-q.x,zWorld(c.y)-q.z)>R+TOL){legacyFailure=true;transition?.({type:'tower-supported-base-unwitnessed-release',id:q.id,base:base.id,pose:[xWorld(c.x),H,zWorld(c.y)],cap:[q.x,q.y,q.z],gap:Math.hypot(xWorld(c.x)-q.x,zWorld(c.y)-q.z)-R});}}
+  const live=caps.filter(q=>q.support===c);if(live.length)supportedDetached.set(c,live);else supportedDetached.delete(c);}
+ function verifySupportedDetached(){for(const [c,caps] of supportedDetached){const base=detached.get(c);if(!base)continue;for(const q of caps)if(q.support===c){const gap=Math.hypot(xWorld(c.x)-q.x,zWorld(c.y)-q.z)-base.r-q.r;if(gap>TOL||Math.abs(q.y-H-D)>.00015){legacyFailure=true;transition?.({type:'tower-supported-base-post-correction-unresolved',id:q.id,base:base.id,gap,vertical:q.y-H-D});}}}}
+ // Record the TRUE pre-correction velocity path crossing the front lip.
+ // A pair separation or wall correction is never a terminal witness.
+ function detachedBoundary(c){const q=detached.get(c);return q?zOld(LIP+q.r):292;}
+ function observeDetachedLip(c,x0,y0){const q=detached.get(c);if(!q)return;const a=zWorld(y0),b=zWorld(c.y),boundary=LIP+q.r;if(a<=boundary+EPS&&b>boundary+EPS&&b>a){const fraction=clamp((boundary-a)/(b-a),0,1);q.pending={from:[xWorld(x0),H,a],to:[xWorld(c.x),H,b],fraction,lip:LIP,boundary,radius:q.r,wholeRear:true};}else if(b<=boundary+EPS)q.pending=null;}
+ function reacquireDetached(c,coins){const q=detached.get(c);if(!q||zWorld(c.y)<=LIP+q.r+EPS)return false;const w=q.pending;if(!w){legacyFailure=true;return false;}const x=xWorld(c.x),z=zWorld(c.y),r=q.r;let gap=Infinity;for(const p of coins){if(p===c)continue;const b=active.get(p);if(b){if(Math.abs(b.y-H)>=D-EPS)continue;gap=Math.min(gap,Math.hypot(x-b.x,z-b.z)-r-b.r);}else gap=Math.min(gap,finiteTransferGap(x,H,z,r,p));}
+  if(gap< -TOL-EPS){ // Stop at the witnessed domain boundary, not a projected payout.
+   const xx=w.from[0]+(w.to[0]-w.from[0])*w.fraction;c.x=xOld(xx);c.y=zOld(LIP+q.r);q.pending=null;if(transition)transition({type:'tower-detached-lip-wait',id:q.id,tower:q.tower,witness:w,clearance:gap,pose:[xx,H,LIP+q.r]});return false;}
+  const b={c,id:q.id,x,z,y:H,r,vx:c.vx*SX,vz:c.vy*SZ,vy:0,layer:'lower',mode:'fall',angle:0,support:null,solid:false,tower:q.tower,towerLipEligible:w};detached.delete(c);active.set(c,b);refreshTowerSweep();emit(b,'tower-detached-edge-reacquire',{tower:q.tower,physicalSameObject:true,witness:w,pose:[x,H,z],velocity:[b.vx,0,b.vz],radius:r,clearance:Number.isFinite(gap)?gap:null,correction:0});return true;}
+ function towerMayBlock(c,x0,y0,x1,y1){if(!isDisc(c))return towerNearFor(c,xWorld(x0),zWorld(y0),xWorld(x1),zWorld(y1),radius(c));const q=towerOldBounds;if(!q||!towerSweepCache.length)return false;const rx=c.r+1e-5,rz=c.r*SX/SZ+1e-5;return !(Math.max(x0,x1)+rx<q.xmin||Math.min(x0,x1)-rx>q.xmax||Math.max(y0,y1)+rz<q.zmin||Math.min(y0,y1)-rz>q.zmax)&&towerLocal(xWorld(x0),zWorld(y0),xWorld(x1),zWorld(y1),radius(c)).length>0; }
+ function ringNear(x,z,ex,ez,r){const C=window.__JUN_TOWER_PORT.C,R=C.r+r;return Math.max(x,ex)+R>=C.x-EPS&&Math.min(x,ex)-R<=C.x+EPS&&Math.max(z,ez)+R>=C.z-EPS&&Math.min(z,ez)-R<=C.z+EPS;}
+ function ringHitAlong(x,z,ex,ez,r){if(!ringNear(x,z,ex,ez,r))return null;const C=window.__JUN_TOWER_PORT.C,R=C.r+r,dx=x-C.x,dz=z-C.z,u=ex-x,v=ez-z,A=u*u+v*v,B=dx*u+dz*v,d=Math.hypot(dx,dz),g=d-R;if(A<=0||B>=-R*1e-10)return null;if(g< -TOL-EPS){legacyFailure=true;return null;}const discriminant=B*B-A*(dx*dx+dz*dz-R*R);if(discriminant<0&&g>EPS)return null;const t=g<=EPS?0:(-B-Math.sqrt(discriminant))/A;if(t< -EPS||t>1+EPS)return null;const q=clamp(t,0,1),px=x+q*u,pz=z+q*v,dd=Math.hypot(px-C.x,pz-C.z);return {t:q,n:[(px-C.x)/(dd||1),(pz-C.z)/(dd||1)],radius:R};}
+ function jointRingInitial(c,x,z,r){const C=window.__JUN_TOWER_PORT.C,rad=C.r+r,gr=rad-Math.hypot(x-C.x,z-C.z),wallR=radius(c);if(!ringNear(x,z,x,z,r))return towerInitialLegal(c,x,z,r);const bs=towerLocalFor(c,x,z,x,z,r);let max=Math.max(0,gr),requires=gr>TOL;
+  for(const b of bs){const rr=contactRadius(c,b)+b.r,d=Math.hypot(x-b.x,z-b.z),pen=rr-d;if(pen>radialContactSlop(c,b)){requires=true;if(isDisc(c))max=Math.max(max,pen);else{const dy=Math.max(0,Math.abs(r-b.y)-H);max=Math.max(max,r-Math.hypot(Math.max(0,d-b.r),dy));}}}if(!requires)return null;
+  const circles=[{x:C.x,z:C.z,r:rad-TOL*.8},...towerAllFor(c).map(b=>({x:b.x,z:b.z,r:contactRadius(c,b)+b.r-radialContactSlop(c,b)*.8}))];let best=null,dist=Infinity;
+  const offer=(px,pz)=>{const d=(px-x)**2+(pz-z)**2;if(px< -HALF+wallR-EPS||px>HALF-wallR+EPS||d>=dist||circles.some(q=>Math.hypot(px-q.x,pz-q.z)<q.r-EPS))return;dist=d;best={x:px,z:pz};};
+  for(const q of circles){for(const wx of [-HALF+wallR,HALF-wallR]){const dx=wx-q.x;if(Math.abs(dx)<=q.r+EPS){const hz=Math.sqrt(Math.max(0,q.r*q.r-dx*dx));offer(wx,q.z+hz);offer(wx,q.z-hz);}}const dx=x-q.x,dz=z-q.z,d=Math.hypot(dx,dz);if(d>EPS)offer(q.x+q.r*dx/d,q.z+q.r*dz/d);else for(const n of [[1,0],[-1,0],[0,1],[0,-1]])offer(q.x+n[0]*q.r,q.z+n[1]*q.r);}
+  for(let i=0;i<circles.length;i++)for(let j=i+1;j<circles.length;j++){const a=circles[i],b=circles[j],dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<=EPS||d>a.r+b.r+EPS||d<Math.abs(a.r-b.r)-EPS)continue;const u=(a.r*a.r-b.r*b.r+d*d)/(2*d),v=Math.sqrt(Math.max(0,a.r*a.r-u*u)),px=a.x+u*dx/d,pz=a.z+u*dz/d;offer(px-v*dz/d,pz+v*dx/d);offer(px+v*dz/d,pz-v*dx/d);}
+  if(!best||dist>.0002*.0002||max>.0002){legacyFailure=true;transition?.({type:'tower-ring-unresolved-start',id:id(c),pose:[x,z],amount:max,required:Math.sqrt(dist)});return{x,z,amount:max,blocked:true};}transition?.({type:'tower-ring-position-overlap',id:id(c),pose:[x,z],actual:[best.x,best.z],amount:max,translation:Math.sqrt(dist)});return {...best,amount:Math.max(max,Math.sqrt(dist))};}
+ function towerPointClip(c,x0,y0,x1,y1,ring=false){if((!ring&&!(isDisc(c)?towerSweepCache.length:towerSphereCache.length))||active.has(c))return null;let x=xWorld(x0),z=zWorld(y0),ex=xWorld(x1),ez=zWorld(y1),r=radius(c);if(!towerNearFor(c,x,z,ex,ez,r)&&(!ring||!ringNear(x,z,ex,ez,r)))return null;const u=ex-x,v=ez-z,adjust=ring?jointRingInitial(c,x,z,r):towerInitialLegal(c,x,z,r);if(adjust){if(adjust.blocked)return{x:x0,y:y0,corrected:true,maxCorrection:adjust.amount,blocked:true};x=adjust.x;z=adjust.z;ex=x+u;ez=z+v;}const hit=towerHitAlong(c,x,z,ex,ez,r),rh=ring?ringHitAlong(x,z,ex,ez,r):null;if(rh&&(!hit||rh.t<hit.t-EPS)){const px=x+(ex-x)*rh.t,pz=z+(ez-z)*rh.t;transition?.({type:"tower-ring-position-constraint",id:id(c),fraction:rh.t,normal:rh.n,from:[x,z],to:[ex,ez],actual:[px,pz],radius:r});return{x:xOld(px),y:zOld(pz),corrected:!!adjust,maxCorrection:adjust?.amount||0};}if(hit){const {t,b}=hit,px=x+(ex-x)*t,pz=z+(ez-z)*t,d=Math.hypot(px-b.x,pz-b.z),nx=(px-b.x)/(d||1),nz=(pz-b.z)/(d||1);if(transition)emit(b,'tower-legacy-position-constraint',{driver:id(c),fraction:t,normal:[nx,0,nz],from:[x,H,z],to:[ex,H,ez],actualCenter:[px,H,pz],radii:[contactRadius(c,b),b.r]});return{x:xOld(px),y:zOld(pz),corrected:!!adjust,maxCorrection:adjust?.amount||0};}return adjust?{x:xOld(ex),y:zOld(ez),corrected:true,maxCorrection:adjust.amount}:null;}
+ function towerHitAlong(c,x,z,ex,ez,r){if(!towerNearFor(c,x,z,ex,ez,r))return null;let hit=null;const u=ex-x,v=ez-z,A=u*u+v*v;if(A<=0)return null;for(const b of towerLocalFor(c,x,z,ex,ez,r)){const dx=x-b.x,dz=z-b.z,rd=contactRadius(c,b)+b.r;if(Math.abs(dx)>rd+Math.abs(u)+EPS||Math.abs(dz)>rd+Math.abs(v)+EPS)continue;const B=dx*u+dz*v,C=dx*dx+dz*dz-rd*rd;if(B>=-rd*1e-10)continue;const gap=Math.hypot(dx,dz)-rd;if(gap< -radialContactSlop(c,b)-EPS){legacyFailure=true;emit(b,'tower-legacy-unresolved-start',{amount:-gap});continue;}const D=B*B-A*C;if(D<0&&gap>EPS)continue;const t=gap<=EPS?0:(-B-Math.sqrt(D))/A;if(t< -EPS||t>1+EPS)continue;const q=clamp(t,0,1);if(!hit||q<hit.t-EPS||Math.abs(q-hit.t)<=EPS&&b.id<hit.b.id)hit={t:q,b};}return hit;}
+ function coupledSpherePosition(c,x0,y0,x1,y1,plan,bladeAt){const S=window.__JUN_SWEEP_COLLAR,r=radius(c),front=bladeAt===0?plan.front0:plan.front1,height=bladeAt===0?plan.height0:plan.height,br=S.sphereSideRadius(r,height);let x=xWorld(x0),z=zWorld(y0),ex=xWorld(x1),ez=zWorld(y1),u=ex-x,v=ez-z;const original=[x,z];let correction=0;
+  const allowed=(a,b)=>towerLocalFor(c,a,b,a,b,r).every(q=>Math.hypot(a-q.x,b-q.z)>=contactRadius(c,q)+q.r-radialContactSlop(c,q)-EPS);
+  const adjust=towerInitialLegal(c,x,z,r);if(adjust){if(adjust.blocked)return{x:x0,y:y0,blocked:true};const amount=Math.hypot(adjust.x-x,adjust.z-z);x=adjust.x;z=adjust.z;correction=amount;}
+  if(br>EPS){const q=S.closest({x,z},front),g=q.signed-br;if(g<0){const nx=q.normal[0],nz=q.normal[1],a=x-g*nx,b=z-g*nz;if(!allowed(a,b)||Math.hypot(a-original[0],b-original[1])>.0002){legacyFailure=true;return{x:x0,y:y0,blocked:true};}x=a;z=b;correction=Math.hypot(x-original[0],z-original[1]);}}
+  if(!allowed(x,z)||correction>.0002){legacyFailure=true;return{x:x0,y:y0,blocked:true};}ex=x+u;ez=z+v;
+  const tHit=towerHitAlong(c,x,z,ex,ez,r),bHit=br>EPS?S.clip({from:{x,z},to:{x:ex,z:ez},r:br,front}):null;let fraction=1,feature=null;if(tHit){fraction=tHit.t;feature='tower';}if(bHit?.hit&&bHit.hit.fraction<fraction){fraction=bHit.hit.fraction;feature='blade';}const px=x+u*fraction,pz=z+v*fraction;
+  if(!allowed(px,pz)||br>EPS&&S.closest({x:px,z:pz},front).signed<br-TOL-EPS){legacyFailure=true;return{x:x0,y:y0,blocked:true};}
+  if(transition&&feature)transition({type:'tower-coupled-sphere-position-constraint',id:id(c),feature,fraction,from:[x,r,z],to:[ex,r,ez],actual:[px,r,pz],front,sectionRadius:br,correction});return{x:xOld(px),y:zOld(pz),correction};}
+ function towerWallAlong(x,ex,r){const lo=-HALF+r,hi=HALF-r;if(ex<lo-EPS&&x>=lo-EPS&&ex<x)return{t:clamp((lo-x)/(ex-x),0,1),n:1,x:lo};if(ex>hi+EPS&&x<=hi+EPS&&ex>x)return{t:clamp((hi-x)/(ex-x),0,1),n:-1,x:hi};return null;}
+ function towerCone(c,x,z,r,vx,vz,plan,t,wallR=r,bladeR=r,ring=false){const constraints=[];if(ring){const C=window.__JUN_TOWER_PORT.C,dx=x-C.x,dz=z-C.z,d=Math.hypot(dx,dz);if(d>EPS&&d<=C.r+r+TOL+EPS)constraints.push({n:[dx/d,dz/d],w:0});}if(x<=-HALF+wallR+TOWER_CONTACT_SLOP+EPS)constraints.push({n:[1,0],w:0});if(x>=HALF-wallR-TOWER_CONTACT_SLOP-EPS)constraints.push({n:[-1,0],w:0});for(const b of towerLocalFor(c,x,z,x,z,r)){const dx=x-b.x,dz=z-b.z,rd=contactRadius(c,b)+b.r,lim=rd+TOWER_CONTACT_SLOP+EPS;if(Math.abs(dx)>lim||Math.abs(dz)>lim)continue;const d=Math.hypot(dx,dz);if(d<=lim&&d>EPS)constraints.push({n:[dx/d,dz/d],w:0});}if(plan){const S=window.__JUN_SWEEP_COLLAR,f=plan.front0+(plan.front1-plan.front0)*t,q=S.closest({x,z},f);if(bladeR>EPS&&q.signed<=bladeR+TOWER_CONTACT_SLOP+EPS){const w=q.feature.startsWith('front')?(plan.front1-plan.front0)/plan.dt*q.normal[1]:0;constraints.push({n:q.normal,w});}}
+  if(!constraints.length)return{x:vx,z:vz,work:0,constraints};const feasible=(a,b)=>constraints.every(q=>a*q.n[0]+b*q.n[1]>=q.w-1e-10);if(feasible(vx,vz))return{x:vx,z:vz,work:0,constraints};let result=null,best=Infinity;const offer=(a,b,work)=>{const d=(a-vx)**2+(b-vz)**2;if(d<best&&feasible(a,b)){best=d;result={x:a,z:b,work,constraints};}};if(feasible(0,0))offer(0,0,0);for(let i=0;i<constraints.length;i++){const a=constraints[i],n=a.n,l=a.w-vx*n[0]-vz*n[1];if(l>=-1e-10)offer(vx+l*n[0],vz+l*n[1],Math.max(0,l)*a.w);for(let j=i+1;j<constraints.length;j++){const b=constraints[j],m=b.n,d=n[0]*m[1]-n[1]*m[0];if(Math.abs(d)<1e-12)continue;const xx=(a.w*m[1]-n[1]*b.w)/d,zz=(n[0]*b.w-a.w*m[0])/d,dx=xx-vx,dz=zz-vz,la=(dx*m[1]-m[0]*dz)/d,lb=(n[0]*dz-dx*n[1])/d;if(la>=-1e-10&&lb>=-1e-10)offer(xx,zz,Math.max(0,la)*a.w+Math.max(0,lb)*b.w);}}if(!result){legacyFailure=true;return{x:0,z:0,work:0,constraints,blocked:true};}return result;}
+ function observeTowerSide(c,x0,y0,dt,offset=0,outerDt=dt,combined=false,ring=false){if((!ring&&!(isDisc(c)?towerSweepCache.length:towerSphereCache.length))||active.has(c)||!(dt>0))return null;let x=xWorld(x0),z=zWorld(y0),ex=xWorld(c.x),ez=zWorld(c.y),r=radius(c),wallR=radius(c),cvx=c.vx*SX,cvz=c.vy*SZ,elapsed=0,remaining=dt,segments=[],first=null,changed=false;const plan=combined?clearerPlan():null,S=window.__JUN_SWEEP_COLLAR,bladeR=plan&&!isDisc(c)?S.sphereSideRadius(r,Math.max(plan.height0,plan.height)):r;
+  if(!towerNearFor(c,x,z,ex,ez,r)&&(!ring||!ringNear(x,z,ex,ez,r))&&(!plan||Math.max(x,ex)+r< -plan.half-EPS||Math.min(x,ex)-r>plan.half+EPS||Math.max(z,ez)+r<plan.back-EPS||Math.min(z,ez)-r>Math.max(plan.front0,plan.front1)+EPS))return null;const p=towerPointClip(c,x0,y0,x0,y0,ring);if(p){if(p.blocked){c.x=p.x;c.y=p.y;return{segments:[],initialCorrection:true};}const xx=xWorld(p.x),zz=zWorld(p.y);ex+=xx-x;ez+=zz-z;x=xx;z=zz;changed=true;}
+  if(plan&&bladeR>EPS){const f=plan.front0+(plan.front1-plan.front0)*offset/outerDt,q=S.move({from:{x,z},to:{x,z},vel:{x:cvx,z:cvz},r:bladeR,front0:f,front1:f,dt:1,correctionOnly:true});if(q.correction){if(q.correction.amount>.0002){legacyFailure=true;return{segments:[],initialCorrection:true};}if(transition)transition({type:'tower-clearer-legacy-correction',id:id(c),kind:c.kind,...q.correction});ex+=q.to.x-x;ez+=q.to.z-z;x=q.to.x;z=q.to.z;changed=true;}}
+  for(let k=0;k<12;k++){const hit=towerHitAlong(c,x,z,ex,ez,r),wall=towerWallAlong(x,ex,wallR),rh=ring?ringHitAlong(x,z,ex,ez,r):null,t0=(offset+elapsed)/outerDt,t1=(offset+elapsed+remaining)/outerDt;let blade=null;if(plan&&bladeR>EPS){const bf0=plan.front0+(plan.front1-plan.front0)*t0,bf1=plan.front0+(plan.front1-plan.front0)*t1,q=S.move({from:{x,z},to:{x:ex,z:ez},vel:{x:cvx,z:cvz},r:bladeR,front0:bf0,front1:bf1,dt:remaining});if(q.hit&&!(q.hit.fraction<1e-9&&q.hit.relative>=-1e-10))blade=q.hit;}
+   const useRing=!!rh&&(!hit||rh.t<hit.t-EPS)&&(!blade||rh.t<blade.fraction-EPS)&&(!wall||rh.t<wall.t-EPS),useWall=!useRing&&!!wall&&(!hit||wall.t<hit.t-EPS)&&(!blade||wall.t<blade.fraction-EPS),useBlade=!useRing&&!useWall&&!!blade&&(!hit||blade.fraction<hit.t-EPS);if(!hit&&!blade&&!wall&&!rh){if(!changed)return null;segments.push({from:[x,z],to:[ex,ez],start:elapsed/dt,duration:remaining/dt});x=ex;z=ez;remaining=0;break;}changed=true;const t=useRing?rh.t:useWall?wall.t:useBlade?blade.fraction:hit.t,u=ex-x,v=ez-z,px=useWall?wall.x:x+u*t,pz=z+v*t;segments.push({from:[x,z],to:[px,pz],start:elapsed/dt,duration:remaining*t/dt});elapsed+=remaining*t;remaining*=1-t;if(!first)first={fraction:elapsed/dt,x:xOld(px),y:zOld(pz)};
+   let nvx=cvx,nvz=cvz,actor=null;if(useRing){const [nx,nz]=rh.n,rel=cvx*nx+cvz*nz,j=-1.12*Math.min(0,rel);nvx+=j*nx;nvz+=j*nz;transition?.({type:"tower-ring-motion-contact",id:id(c),fraction:t,outerFraction:(offset+elapsed)/outerDt,normal:[nx,nz],relative:rel,impulse:j,from:[x,z],to:[ex,ez],actual:[px,pz],radius:r,old:[cvx,cvz],after:[nvx,nvz],energyBefore:.5*(cvx*cvx+cvz*cvz),energyAfter:.5*(nvx*nvx+nvz*nvz),work:0});}else if(useWall){const rel=cvx*wall.n,j=-1.4*Math.min(0,rel);nvx+=j*wall.n;if(transition)transition({type:'tower-coupled-sidewall-contact',id:id(c),fraction:t,outerFraction:(offset+elapsed)/outerDt,normal:[wall.n,0],contactCenter:[px,H,pz],from:[x,H,z],to:[ex,H,ez],relative:rel,impulse:j,energyBefore:.5*(cvx*cvx+cvz*cvz),energyAfter:.5*(nvx*nvx+nvz*nvz),work:0});}else if(useBlade){const h=blade;nvx+=h.impulse*h.normal[0];nvz+=h.impulse*h.normal[1];if(transition)transition({type:'tower-clearer-legacy-contact',id:id(c),kind:c.kind,...h,outerFraction:(offset+elapsed)/outerDt});}else{const b=hit.b;actor=b;const d=Math.hypot(px-b.x,pz-b.z),nx=(px-b.x)/(d||1),nz=(pz-b.z)/(d||1),rel=(cvx-b.vx)*nx+(cvz-b.vz)*nz,j=-Math.min(0,rel)*1.03*.5,old=[cvx,cvz,b.vx,b.vz];nvx+=j*nx;nvz+=j*nz;b.vx-=j*nx;b.vz-=j*nz;const after=[nvx,nvz,b.vx,b.vz];if(transition&&j>0)emit(b,'tower-real-driver-contact',{driver:id(c),driverKind:c.kind,driverSphereRadius:isDisc(c)?null:wallR,actualContactRadius:contactRadius(c,b),contactSlabY:b.y,fraction:t,outerFraction:(offset+elapsed)/outerDt,driverFrom:[x,H,z],driverTo:[ex,H,ez],towerPose:[b.x,b.y,b.z],actualCenter:[px,H,pz],radii:[contactRadius(c,b),b.r],normal:[nx,0,nz],impulse:j,relative:rel,old,after,energyBefore:.5*old.reduce((s,k)=>s+k*k,0),energyAfter:.5*after.reduce((s,k)=>s+k*k,0),actualRemainder:[px+nvx*remaining,H,pz+nvz*remaining]});else if(transition)emit(b,'tower-driver-touch-constraint',{driver:id(c),fraction:t,driverFrom:[x,H,z],driverTo:[ex,H,ez],actualCenter:[px,H,pz],normal:[nx,0,nz]});}
+   const cone=towerCone(c,px,pz,r,nvx,nvz,plan,(offset+elapsed)/outerDt,wallR,bladeR,ring);if(cone.blocked){if(actor)emit(actor,'tower-driver-cone-unresolved',{driver:id(c),remaining});x=px;z=pz;cvx=cvz=0;remaining=0;break;}if(transition&&(cone.x!==nvx||cone.z!==nvz)){const details={driver:id(c),constraints:cone.constraints,before:[nvx,nvz],after:[cone.x,cone.z],energyBefore:.5*(nvx*nvx+nvz*nvz),energyAfter:.5*(cone.x*cone.x+cone.z*cone.z),work:cone.work};if(actor)emit(actor,'tower-driver-contact-cone',details);else if(transition)transition({type:'tower-driver-contact-cone',id:id(c),...details});}
+   x=px;z=pz;cvx=cone.x;cvz=cone.z;ex=x+cvx*remaining;ez=z+cvz*remaining;if(remaining<=1e-12||Math.hypot(ex-x,ez-z)<EPS){remaining=0;break;}}
+  if(remaining>1e-12){legacyFailure=true;emit((isDisc(c)?towerSweepCache:towerSphereCache)[0],'tower-driver-budget-unresolved',{driver:id(c),remaining});cvx=cvz=0;}c.x=xOld(x);c.y=zOld(z);c.vx=cvx/SX;c.vy=cvz/SZ;return{...(first||{fraction:0,x:xOld(x),y:zOld(z)}),segments,initialCorrection:!!p};}
+
+ // The actual front stays at the clutch limit. A motor impulse can only be
+ // delivered at a finite blade contact during the main forward stroke.
+ // Work is bounded by the commanded contact-plane velocity and actual
+ // impulse; no position or receiver is altered here. The existing next
+ // physical step moves the coin under the resulting velocity.
+ function transmitBladeContactMotor(legacy,excluded,plan){if(!plan?.direct||plan.stow||!(plan.motorV>EPS)||!plan.height)return;const S=window.__JUN_SWEEP_COLLAR;
+  const candidates=[],nearFront=(x,z,r)=>!(z<plan.front1-r-EPS||z>plan.front1+r+TOL+EPS||Math.abs(x)>plan.half+r+TOL+EPS);for(const b of active.values())if(b.tower&&!b.edgePath&&b.y-H<plan.height-EPS&&b.y+H>0&&nearFront(b.x,b.z,b.r))candidates.push({b,c:b.c,id:b.id,x:b.x,y:b.y,z:b.z,r:b.r,vx:b.vx,vz:b.vz});for(const c of legacy)if(!active.has(c)&&!excluded.has(c)){const full=radius(c),sphere=!isDisc(c),r=sphere?S.sphereSideRadius(full,plan.height):full,x=xWorld(c.x),z=zWorld(c.y);if(r>EPS&&nearFront(x,z,r))candidates.push({b:null,c,id:ids.get(c),x,y:sphere?full:H,z,r,fullRadius:full,sphere,vx:c.vx*SX,vz:c.vy*SZ});}
+  candidates.sort((a,b)=>a.id-b.id);for(const q of candidates){const near=S.closest(q,plan.front1),gap=near.signed-q.r,nx=near.normal[0],nz=near.normal[1];if(gap>TOL+EPS||nz<=EPS||!near.feature.startsWith('front'))continue;if(gap<-.0002-EPS){legacyFailure=true;continue;}const w=plan.motorV*nz,rel=q.vx*nx+q.vz*nz-w;if(rel>=-1e-9)continue;const j=-rel,vx=q.vx+j*nx,vz=q.vz+j*nz;if(q.b){q.b.vx=vx;q.b.vz=vz;}q.c.vx=vx/SX;q.c.vy=vz/SZ;// A ball's centre stays on the existing actual lower floor. At the short
+ // blade's real edge the 3D normal has a vertical component balanced by
+ // that support. Resolve only its true horizontal normal component;
+ // the actual 3D impulse and work remain explicit, with no position shift.
+ const scale=q.sphere?q.r/q.fullRadius:1,contactY=q.sphere?Math.min(q.fullRadius,plan.height):q.y,ny=q.sphere?(q.fullRadius-contactY)/q.fullRadius:0;
+ const e={id:q.id,tower:q.b?.tower||null,type:'tower-blade-clutch-contact',gap,normal:[nx*scale,ny,nz*scale],horizontalNormal:[nx,nz],point:near.point,pointY:contactY,pose:[q.x,q.y,q.z],radius:q.r,sphereRadius:q.sphere?q.fullRadius:null,front:plan.front1,bladeHeight:plan.height,pusher0:plan.pusher0,pusher1:plan.pusher1,motorV:plan.motorV,actualFront0:plan.front0,actualFront1:plan.front1,relative:rel*scale,horizontalRelative:rel,impulse:j/scale,horizontalImpulse:j,old:[q.vx,q.vz],after:[vx,vz],work:j*w,energyBefore:.5*(q.vx*q.vx+q.vz*q.vz),energyAfter:.5*(vx*vx+vz*vz),correction:0};if(transition)transition(e);}
+  // Carry real contact velocity through actual touching retained tower
+  // floor and ordinary lower pieces, never through a position correction.
+  const pairs=[];for(const b of towerSweepCache){if(b.mode!=='tower-floor'||!b.solid||b.support||!active.has(b.c))continue;for(const c of legacy){if(active.has(c)||excluded.has(c)||!isDisc(c))continue;const x=xWorld(c.x),z=zWorld(c.y),r=radius(c),dx=x-b.x,dz=z-b.z,lim=r+b.r+TOL+EPS;if(Math.abs(dx)>lim||Math.abs(dz)>lim)continue;const d=Math.hypot(dx,dz),gap=d-r-b.r;if(d<=EPS||gap>TOL+EPS||gap<-.0002-EPS)continue;pairs.push({b,c,id:ids.get(c),nx:dx/d,nz:dz/d,gap,x,z,r});}}pairs.sort((a,b)=>a.b.id-b.b.id||a.id-b.id);for(let pass=0;pass<4;pass++){let changed=false;for(let k=0;k<pairs.length;k++){const q=pairs[pass&1?pairs.length-1-k:k],{b,c,nx,nz}=q,vx=c.vx*SX,vz=c.vy*SZ,bx=b.vx,bz=b.vz,rel=(vx-bx)*nx+(vz-bz)*nz;if(rel>=-1e-9)continue;const j=-rel*.5,ax=vx+j*nx,az=vz+j*nz,tx=bx-j*nx,tz=bz-j*nz;c.vx=ax/SX;c.vy=az/SZ;b.vx=tx;b.vz=tz;b.c.vx=tx/SX;b.c.vy=tz/SZ;changed=true;if(transition)emit(b,'tower-blade-clutch-resting-contact',{driver:q.id,pass,gap:q.gap,normal:[nx,0,nz],relative:rel,impulse:j,radii:[b.r,q.r],towerPose:[b.x,b.y,b.z],driverPose:[q.x,H,q.z],old:[vx,vz,bx,bz],after:[ax,az,tx,tz],energyBefore:.5*(vx*vx+vz*vz+bx*bx+bz*bz),energyAfter:.5*(ax*ax+az*az+tx*tx+tz*tz),correction:0});}if(!changed)break;}}
  function audit(){return {...latest,metrics:lastMetrics};}
- function view(c){const b=active.get(c);return b?{id:b.id,mode:b.mode,layer:b.layer,height:b.y-H,angle:b.angle,supportId:b.support?ids.get(b.support):null,x:b.x,z:b.z,r:b.r}:null;}
- return {admit,seed,reset:()=>{active.clear();latest={maxOverlap:0,badSupport:0,owners:0};},step,audit,has:c=>active.has(c),view,id,ownerId:c=>ids.get(c),count:()=>active.size,inspect:()=>[...active].map(([c,b])=>({...view(c),vx:b.vx,vz:b.vz,vy:b.vy,legacy:{x:c.x,y:c.y}})),geometry:{SX,SZ,D,H,G,DECK,COVER,HALF,LIP,front,xWorld,zWorld,xOld,zOld}};
+ function view(c){const b=active.get(c);return b?{id:b.id,mode:b.mode,layer:b.layer,height:b.y-H,angle:b.angle,supportId:b.support?ids.get(b.support):null,x:b.x,z:b.z,r:b.r,tower:b.tower,edgeTheta:b.edgeTheta}:null;}
+ return {admit,admitTower,hasSupportedDetached:c=>supportedDetached.has(c),supportedCorrection,observeSupportedBase,verifySupportedDetached,transmitBladeContactMotor,coupledSpherePosition,observeTowerSide,towerPointClip,towerMayBlock,detachedHas:c=>detached.has(c),detachedBoundary,observeDetachedLip,reacquireDetached,inspectDetached:()=>[...detached].map(([c,q])=>({id:q.id,tower:q.tower,r:q.r,x:c.x,y:c.y,vx:c.vx,vy:c.vy,pending:q.pending})),physicalRadius:c=>active.get(c)?.r??radius(c),hasTowerFloor:()=>towerSweepCache.length>0,hasTowerContact:()=>towerSphereCache.length>0||towerSweepCache.length>0,legacyFailed:()=>legacyFailure,seed,reset:()=>{active.clear();detached.clear();supportedDetached.clear();towerSweepCache=[];towerSphereCache=[];latest={maxOverlap:0,badSupport:0,owners:0};},step,audit,has:c=>active.has(c),view,id,ownerId:c=>ids.get(c),count:()=>active.size,inspect:()=>[...active].map(([c,b])=>({...view(c),vx:b.vx,vz:b.vz,vy:b.vy,legacy:{x:c.x,y:c.y}})),geometry:{SX,SZ,D,H,G,DECK,COVER,HALF,LIP,front,xWorld,zWorld,xOld,zOld}};
 }
 
   function openCenter() {
@@ -34349,6 +34958,7 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
       return true;
     }
     function witnessChecker(c, x0, y0, hits) {
+      upperTray.observeDetachedLip(c,x0,y0);
       const token = checkerTrack.get(c);
       if (!token || token.finished || c.kind !== 'medal') return;
       if(token.highEntry){token.finished=true;return;}
@@ -34409,11 +35019,18 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
         boardSoundAt = now + 105;
       }
     };
-    const upperTray = makeUpperTray({ contact: (a,b,speed,side) => {
+    let towerPort,activeSweepPlan=null,deferredPrizes=[]; const towerApi=window.__JUN_TOWER_PORT;
+    const upperTray = makeUpperTray({ hatchMode:()=>towerPort?.guardMode()||'closed',clearerPlan:()=>activeSweepPlan, contact: (a,b,speed,side) => {
       const v = Math.max(0, speed * 160);
       noteMedalImpact(a,v,side < 0 ? -1 : 1,performance.now());
       if (b) noteMedalImpact(b,v,side < 0 ? 1 : -1,performance.now());
     } });
+    const towerGeometry=c=>{const v=upperTray.view(c),medal=c.kind==='medal'||c.kind==='red10';return v?{x:v.x,z:v.z,y:v.height+upperTray.geometry.H,r:v.r,h:upperTray.geometry.H,active:true}:{x:towerApi.X(c.x),z:towerApi.Z(c.y),y:medal?upperTray.geometry.H:c.r*upperTray.geometry.SX,r:c.r*upperTray.geometry.SX,h:medal?upperTray.geometry.H:c.r*upperTray.geometry.SX};};
+    towerPort=towerApi.makePort({ownerId:c=>upperTray.ownerId(c),geometryOf:towerGeometry,radiusOf:c=>upperTray.physicalRadius(c),accept:(b,coin,g)=>upperTray.admitTower(b,coin,g)});
+    function hatchLower(c,x0,y0,correctionOnly=false){if(towerPort.priorHas(c)&&!upperTray.detachedHas(c)||!activeSweepPlan&&towerPort.guardMode()==='open')return null;if(correctionOnly&&!activeSweepPlan&&towerPort.guardMode()==='closed'&&upperTray.hasTowerContact()){const q=upperTray.towerPointClip(c,c.x,c.y,c.x,c.y,true);if(q){c.x=q.x;c.y=q.y;}return null;}if(activeSweepPlan&&!activeSweepPlan.cancel){const s=window.__JUN_SWEEP_COLLAR,a=activeSweepPlan,from={x:towerApi.X(x0),z:towerApi.Z(y0)},to={x:towerApi.X(c.x),z:towerApi.Z(c.y)},v={x:c.vx*towerApi.SX,z:c.vy*towerApi.SZ},rr=a.direct&&c.kind!=='medal'&&c.kind!=='red10'?s.sphereSideRadius(c.r*towerApi.SX,correctionOnly?a.height:Math.max(a.height0,a.height)):c.r*towerApi.SX;if(rr<=1e-9)return null;const p=s.move({from,to,vel:v,r:rr,front0:a.front0,front1:a.front1,dt:a.dt,correctionOnly});c.x=towerApi.oldX(p.to.x);c.y=towerApi.oldZ(p.to.z);c.vx=p.vel.x/towerApi.SX;c.vy=p.vel.z/towerApi.SZ;if(p.hit)towerPort.noteClearance({type:'tower-clearer-legacy-contact',id:upperTray.ownerId(c),kind:c.kind,...p.hit});if(p.correction)towerPort.noteClearance({type:'tower-clearer-legacy-correction',id:upperTray.ownerId(c),kind:c.kind,...p.correction});return p;}const sx=towerApi.SX,sz=towerApi.SZ,from={x:towerApi.X(x0),z:towerApi.Z(y0)},to={x:towerApi.X(c.x),z:towerApi.Z(c.y)},vel={x:c.vx*sx,z:c.vy*sz},rad=c.r*sx,mode=towerPort.guardMode(),safe=Math.hypot(from.x-towerApi.C.x,from.z-towerApi.C.z)>towerApi.C.r+rad+Math.hypot(to.x-from.x,to.z-from.z)+1e-9,p=(mode==='open'||safe)?{to,vel,hit:null}:towerApi.guardMove({from,to,vel,r:rad,mode});if(p.pass===false)throw Error(p.reason);c.x=towerApi.oldX(p.to.x);c.y=towerApi.oldZ(p.to.z);c.vx=p.vel.x/sx;c.vy=p.vel.z/sz;return p;}
+    function clearerMayBlock(c,x0,y0,x1,y1){const a=activeSweepPlan;if(!a||a.cancel)return false;const r=c.r*towerApi.SX+1e-7;return !(Math.max(x0,x1)<towerApi.oldX(-a.half-r)||Math.min(x0,x1)>towerApi.oldX(a.half+r)||Math.max(y0,y1)<towerApi.oldZ(a.back-r)||Math.min(y0,y1)>towerApi.oldZ(a.front1+r));}
+    function clipClearerShift(c,dx,dy,bladeAt=1){const a=activeSweepPlan;if(!a||a.cancel||towerPort.priorHas(c)&&!upperTray.detachedHas(c)||!clearerMayBlock(c,c.x,c.y,c.x+dx,c.y+dy)){c.x+=dx;c.y+=dy;return;}const S=window.__JUN_SWEEP_COLLAR,x=c.x,y=c.y,from={x:towerApi.X(x),z:towerApi.Z(y)},to={x:towerApi.X(x+dx),z:towerApi.Z(y+dy)},rr=a.direct&&c.kind!=='medal'&&c.kind!=='red10'?S.sphereSideRadius(c.r*towerApi.SX,bladeAt===0?a.height0:a.height):c.r*towerApi.SX;if(rr<=1e-9){c.x+=dx;c.y+=dy;return;}const p=S.clip({from,to,r:rr,front:bladeAt===0?a.front0:a.front1});if(p.hit){c.x=towerApi.oldX(p.to.x);c.y=towerApi.oldZ(p.to.z);towerPort.noteClearance({type:'tower-clearer-position-constraint',id:upperTray.ownerId(c),kind:c.kind,feature:p.hit.feature,fraction:p.hit.fraction,normal:p.hit.normal});if(p.correction)towerPort.noteClearance({type:'tower-clearer-position-overlap',id:upperTray.ownerId(c),kind:c.kind,...p.correction});}else if(p.correction){c.x=towerApi.oldX(p.to.x);c.y=towerApi.oldZ(p.to.z);towerPort.noteClearance({type:'tower-clearer-position-overlap',id:upperTray.ownerId(c),kind:c.kind,...p.correction});}else{c.x+=dx;c.y+=dy;}}
+    function clipLowerShift(c,dx,dy,bladeAt=1){if(upperTray.detachedHas(c)||upperTray.hasTowerContact()&&upperTray.towerMayBlock(c,c.x,c.y,c.x+dx,c.y+dy)){const lo=26+c.r,hi=334-c.r,tx=c.x+dx;if(c.x>=lo-1e-8&&c.x<=hi+1e-8)dx=Math.max(lo,Math.min(hi,tx))-c.x;else if(c.x<lo&&dx<0||c.x>hi&&dx>0)dx=0;}if(upperTray.detachedHas(c))dy=Math.min(dy,upperTray.detachedBoundary(c)-c.y);const x=c.x,y=c.y;const supportLimit=upperTray.supportedCorrection(c,x,y,x+dx,y+dy),tx=supportLimit.x,ty=supportLimit.y;dx=tx-x;dy=ty-y;if(!activeSweepPlan&&towerPort.guardMode()==='closed'&&upperTray.hasTowerContact()){const q=upperTray.towerPointClip(c,x,y,tx,ty,true);c.x=q?q.x:tx;c.y=q?q.y:ty;return;}if(!upperTray.towerMayBlock(c,x,y,tx,ty)&&!clearerMayBlock(c,x,y,tx,ty)){c.x=tx;c.y=ty;return;}if(activeSweepPlan?.direct&&c.kind!=='medal'&&c.kind!=='red10'&&upperTray.hasTowerContact()){const q=upperTray.coupledSpherePosition(c,x,y,tx,ty,activeSweepPlan,bladeAt);c.x=q.x;c.y=q.y;return;}const hit=upperTray.towerPointClip(c,x,y,tx,ty);if(hit&&!activeSweepPlan){c.x=hit.x;c.y=hit.y;return;}clipClearerShift(c,hit?hit.x-x:dx,hit?hit.y-y:dy,bladeAt);if(activeSweepPlan&&upperTray.hasTowerFloor()){const q=upperTray.towerPointClip(c,c.x,c.y,c.x,c.y);if(q){c.x=q.x;c.y=q.y;}}}
     const stopMedalSound = () => {
       boardTaps = boardLandings = boardFalls = boardSoundAt = 0;
       core.sfx.stopShioganeRecovery?.();
@@ -34446,18 +35063,21 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
         spin: coin.spin, label, color, start: performance.now()
       });
     };
+    function prizeObstruction(c){const q=towerGeometry(c),a=activeSweepPlan,blade=a&&!a.cancel?{front:a.front1,height:a.height}:towerPort.inspect().clearer,S=window.__JUN_SWEEP_COLLAR;if(blade&&blade.height>1e-9&&q.y-q.h<blade.height-1e-9&&S.closest(q,blade.front).signed<q.r+1e-9)return 'sweep-blade';for(const p of coins){if(!towerPort.priorHas(p)||upperTray.detachedHas(p))continue;const v=upperTray.view(p),g=towerGeometry(p),vertical=v&&v.angle>1e-9?Math.max(g.h,g.r*Math.sin(Math.min(Math.PI/2,Math.abs(v.angle)))+g.h):g.h;if(Math.abs(q.y-g.y)<q.h+vertical+1e-9&&Math.hypot(q.x-g.x,q.z-g.z)<q.r+g.r+1e-9)return 'prior-tower';}return null;}
+    function putLegacyPrize(c,meter=false){upperTray.id(c);const reason=prizeObstruction(c);if(reason){deferredPrizes.push({c,meter});towerPort.noteClearance({type:'tower-clearer-prize-held',id:upperTray.ownerId(c),kind:c.kind,reason,pose:[c.x,c.y,c.r]});return;}coins.push(c);if(meter)trackChecker(c);}
+    function releaseDeferredPrizes(){if(!deferredPrizes.length)return;const waiting=[];for(const q of deferredPrizes){if(prizeObstruction(q.c)){waiting.push(q);continue;}coins.push(q.c);if(q.meter)trackChecker(q.c);towerPort.noteClearance({type:'tower-clearer-prize-released',id:upperTray.ownerId(q.c),kind:q.c.kind,pose:[q.c.x,q.c.y,q.c.r]});}deferredPrizes=waiting;}
     const showerCoins = (n, kind = 'medal') => {
       for (let i = 0; i < n; i++) {
         const c = { x: rand(70, 290), y: rand(64, 96), vx: rand(-30, 30), vy: rand(20, 90),
           r: kind === 'medal' ? rand(11, 12.5) : 15, kind, spin: rand(0, 6.28) };
-        coins.push(c); upperTray.id(c); trackChecker(c);
+        putLegacyPrize(c,true);
       }
     };
     const spawnSpecial = (kind) => {
-      const c = { x: rand(90, 270), y: 72, vx: rand(-16, 16), vy: 40, r: 15, kind, spin: 0 }; coins.push(c); upperTray.id(c);
+      const c = { x: rand(90, 270), y: 72, vx: rand(-16, 16), vy: 40, r: 15, kind, spin: 0 }; putLegacyPrize(c);
     };
     const seedPile = () => {
-      upperTray.reset(); coins.length = 0;
+      upperTray.reset(); towerPort.reset(); deferredPrizes=[]; coins.length = 0;
       // settled grid pile: overlapping spawns would explode outward and
       // pay out for free, so seed coins already at rest, barely touching
       for (let row = 0; row < 8; row++) {
@@ -34551,6 +35171,7 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
       // Genuine upper and lower-cap movement shares each original owner.
       // A gate is observed only on an actual velocity-integrated segment
       // at lower aperture height; positional contact correction never pays.
+      activeSweepPlan=towerPort.planClear(coins,dt,upperTray.geometry.front(clockBefore),upperTray.geometry.front(pusherT),dropTotal);
       let upperHandoff;
       try { upperHandoff = upperTray.step(coins,pusherT,dt,(c,x0,y0,h0,h1,motion) => {
         if(motion.kind==='descend'){witnessDescendingChecker(c,motion,hits);return;}
@@ -34561,7 +35182,7 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
         }
       }, c => rejectCheckerCorrection(c)); }
       catch (error) {
-        if (error && error.upperUncommitted) { pusherT=clockBefore; dropCd=cooldownBefore; }
+        activeSweepPlan=null;if (error && error.upperUncommitted) { pusherT=clockBefore; dropCd=cooldownBefore; }
         medalPhysicsPaused=true; stopDrops(); stopMedalSound();
         msg='盤面の安全確認のため投入を停止しました。街へ戻ってから再入店してください。';
         if (bodyEl) render();
@@ -34577,12 +35198,15 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
           if (plateVel > 0 && plateVel - c.vy > 14) {
             noteMedalImpact(c, plateVel - c.vy, c.x < 180 ? -1 : 1, impactTime);
           }
-          c.y = plateY + c.r;
+          const targetY=plateY+c.r;if(activeSweepPlan&&!activeSweepPlan.cancel||towerPort.guardMode()==='closed'&&upperTray.hasTowerContact()||upperTray.hasSupportedDetached(c)){clipLowerShift(c,0,targetY-c.y,0);}else{const blocked=upperTray.towerPointClip(c,c.x,c.y,c.x,targetY);if(blocked){c.x=blocked.x;c.y=blocked.y;}else c.y=targetY;}
           if (plateVel > 0) c.vy = Math.max(c.vy, plateVel);
         }
-        const xBefore = c.x, yBefore = c.y;
+        const xBefore = c.x, yBefore = c.y,supportTracked=upperTray.hasSupportedDetached(c);let supportSegments=null;
         c.x += c.vx * dt; c.y += c.vy * dt;
-        witnessChecker(c, xBefore, yBefore, hits);
+        const ringCombined=!activeSweepPlan&&towerPort.guardMode()==='closed'&&upperTray.hasTowerContact()&&(!towerPort.priorHas(c)||upperTray.detachedHas(c)),combined=activeSweepPlan&&(upperTray.hasTowerFloor()&&(c.kind==='medal'||c.kind==='red10')||activeSweepPlan.direct&&upperTray.hasTowerContact()&&c.kind!=='medal'&&c.kind!=='red10'),hatchHit=combined||ringCombined?null:hatchLower(c,xBefore,yBefore),towerHit=!hatchHit?.hit&&!hatchHit?.correction?upperTray.observeTowerSide(c,xBefore,yBefore,dt,0,dt,!!combined,ringCombined):null; // true swept contacts, never a projection-generated gate
+        if(hatchHit?.hit){const hx=c.x,hy=c.y,hit=hatchHit.hit;c.x=towerApi.oldX(hit.contactCenter.x);c.y=towerApi.oldZ(hit.contactCenter.z);const before=hits.length,fx=hatchHit.initialCorrection&&hit.from?towerApi.oldX(hit.from.x):xBefore,fy=hatchHit.initialCorrection&&hit.from?towerApi.oldZ(hit.from.z):yBefore;witnessChecker(c,fx,fy,hits);if(hits.length>before)hits.at(-1).fraction*=hit.fraction;const cx=c.x,cy=c.y,raw=hatchHit.correction&&hit.actualRemainder;if(supportTracked)supportSegments=[{from:[towerApi.X(fx),towerApi.Z(fy)],to:[towerApi.X(cx),towerApi.Z(cy)],start:0,duration:hit.fraction}];c.x=raw?towerApi.oldX(raw.x):hx;c.y=raw?towerApi.oldZ(raw.z):hy;const post=upperTray.observeTowerSide(c,cx,cy,dt*(1-hit.fraction));if(post){const ex=c.x,ey=c.y;if(supportTracked)for(const seg of post.segments)supportSegments.push({...seg,start:hit.fraction+(1-hit.fraction)*seg.start,duration:(1-hit.fraction)*seg.duration});for(const seg of post.segments){c.x=towerApi.oldX(seg.to[0]);c.y=towerApi.oldZ(seg.to[1]);const n=hits.length;witnessChecker(c,towerApi.oldX(seg.from[0]),towerApi.oldZ(seg.from[1]),hits);if(hits.length>n)hits.at(-1).fraction=hit.fraction+(1-hit.fraction)*(seg.start+seg.duration*hits.at(-1).fraction);}c.x=ex;c.y=ey;}else{if(supportTracked)supportSegments.push({from:[towerApi.X(cx),towerApi.Z(cy)],to:[towerApi.X(c.x),towerApi.Z(c.y)],start:hit.fraction,duration:1-hit.fraction});const n=hits.length;witnessChecker(c,cx,cy,hits);c.x=hx;c.y=hy;if(raw)rejectCheckerCorrection(c);if(hits.length>n)hits.at(-1).fraction=hit.fraction+(1-hit.fraction)*hits.at(-1).fraction;}}
+        else if(towerHit){const x=c.x,y=c.y;if(supportTracked)supportSegments=towerHit.segments;for(const seg of towerHit.segments){c.x=towerApi.oldX(seg.to[0]);c.y=towerApi.oldZ(seg.to[1]);const b1=hits.length;witnessChecker(c,towerApi.oldX(seg.from[0]),towerApi.oldZ(seg.from[1]),hits);if(hits.length>b1)hits.at(-1).fraction=seg.start+seg.duration*hits.at(-1).fraction;}c.x=x;c.y=y;}
+        else if(!hatchHit?.correction){witnessChecker(c, xBefore, yBefore, hits);if(supportTracked)supportSegments=[{from:[towerApi.X(xBefore),towerApi.Z(yBefore)],to:[towerApi.X(c.x),towerApi.Z(c.y)],start:0,duration:1}];}if(supportTracked)upperTray.observeSupportedBase(c,supportSegments||[]);
         c.vx *= damp; c.vy *= (c.y < 122 ? 0.995 : damp);
         if (c.kind === 'medal' && c.launched && c.y > 92 &&
             impactTime - c.launched >= 155 && !landedMedals.has(c)) {
@@ -34594,20 +35218,18 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
         if (c.x < 26 + c.r) { c.x = 26 + c.r; c.vx = Math.abs(c.vx) * 0.4; }
         if (c.x > 334 - c.r) { c.x = 334 - c.r; c.vx = -Math.abs(c.vx) * 0.4; }
         if (c.y < 40 + c.r) { c.y = 40 + c.r; c.vy = Math.abs(c.vy) * 0.3; }
+        upperTray.reacquireDetached(c,coins);
       }
       // coin-coin collisions (pile behaviour)
-      for (let i = 0; i < coins.length; i++) {
-        const a = coins[i];
-        if (upperTray.has(a)) continue;
-        for (let j = i + 1; j < coins.length; j++) {
-          const b = coins[j];
-          if (upperTray.has(b)) continue;
+      const legacyPairCoins=coins.filter(c=>!upperTray.has(c)&&!upperHandoff.finiteReceived.has(c)),towerWallActive=upperTray.hasTowerFloor(),pairConstraints=!!(activeSweepPlan&&!activeSweepPlan.cancel||upperTray.hasTowerContact()),ringPairs=!activeSweepPlan&&towerPort.guardMode()==='closed'&&upperTray.hasTowerContact(),ringMay=(c,x,y)=>{const R=towerApi.C.r+c.r*towerApi.SX,xx=towerApi.X(c.x),zz=towerApi.Z(c.y),ex=towerApi.X(x),ez=towerApi.Z(y);return Math.max(xx,ex)+R>=towerApi.C.x&&Math.min(xx,ex)-R<=towerApi.C.x&&Math.max(zz,ez)+R>=towerApi.C.z&&Math.min(zz,ez)-R<=towerApi.C.z;};
+      for (let i=0;i<legacyPairCoins.length;i++){
+        const a=legacyPairCoins[i];
+        for(let j=i+1;j<legacyPairCoins.length;j++){const b=legacyPairCoins[j];
           const dx = b.x - a.x, dy = b.y - a.y;
           const min = a.r + b.r - 2.5, d2 = dx * dx + dy * dy;
           if (d2 > 0.01 && d2 < min * min) {
             const d = Math.sqrt(d2), push = (min - d) / d * 0.5;
-            a.x -= dx * push; a.y -= dy * push;
-            b.x += dx * push; b.y += dy * push;
+            if(upperTray.hasSupportedDetached(a)||upperTray.hasSupportedDetached(b)||upperTray.detachedHas(a)&&a.y-dy*push>upperTray.detachedBoundary(a)||upperTray.detachedHas(b)&&b.y+dy*push>upperTray.detachedBoundary(b)||upperTray.detachedHas(a)&&(a.x-dx*push<26+a.r||a.x-dx*push>334-a.r)||upperTray.detachedHas(b)&&(b.x+dx*push<26+b.r||b.x+dx*push>334-b.r)||ringPairs&&(ringMay(a,a.x-dx*push,a.y-dy*push)||ringMay(b,b.x+dx*push,b.y+dy*push))||pairConstraints&&(upperTray.towerMayBlock(a,a.x,a.y,a.x-dx*push,a.y-dy*push)||upperTray.towerMayBlock(b,b.x,b.y,b.x+dx*push,b.y+dy*push)||clearerMayBlock(a,a.x,a.y,a.x-dx*push,a.y-dy*push)||clearerMayBlock(b,b.x,b.y,b.x+dx*push,b.y+dy*push))){const ux=dx/d,uy=dy/d,ax=a.x,ay=a.y,bx=b.x,by=b.y;clipLowerShift(a,-dx*push,-dy*push);clipLowerShift(b,dx*push,dy*push);let missing=2*d*push-(-(a.x-ax)*ux-(a.y-ay)*uy+(b.x-bx)*ux+(b.y-by)*uy);if(missing>1e-8){const x=b.x,y=b.y;clipLowerShift(b,ux*missing,uy*missing);missing-=(b.x-x)*ux+(b.y-y)*uy;if(missing>1e-8)clipLowerShift(a,-ux*missing,-uy*missing);}}else{a.x -= dx * push; a.y -= dy * push;b.x += dx * push; b.y += dy * push;}
             const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
             const imp = (rvx * dx + rvy * dy) / d;
             if (imp < 0) {
@@ -34622,10 +35244,12 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
           }
         }
       }
-      for (const c of coins) rejectCheckerCorrection(c);
+      for (const c of coins) {if(!upperTray.has(c)&&!upperHandoff.has(c))hatchLower(c,c.x,c.y,true);if(!upperTray.has(c)&&!upperHandoff.has(c)&&c.y<=(upperTray.detachedHas(c)?upperTray.detachedBoundary(c):292)){const q=upperTray.towerPointClip(c,c.x,c.y,c.x,c.y);if(q){c.x=q.x;c.y=q.y;}}rejectCheckerCorrection(c);}
+      upperTray.verifySupportedDetached();if(!upperTray.legacyFailed()){towerPort.advanceDirectBlade(coins,activeSweepPlan);upperTray.transmitBladeContactMotor(legacyPairCoins,upperHandoff,activeSweepPlan);}
+      if(upperTray.legacyFailed()){activeSweepPlan=null;medalPhysicsPaused=true;stopDrops();stopMedalSound();msg='盤面の安全確認のため投入を停止しました。街へ戻ってから再入店してください。';if(bodyEl)render();return false;}
       for (let i = coins.length - 1; i >= 0; i--) {
         const c = coins[i];
-        if (!upperTray.has(c) && c.y > 292) {
+        if (!upperTray.has(c) && !upperTray.detachedHas(c) && c.y > 292) {
           coins.splice(i, 1);
           const side = c.x < 84 || c.x > 276;
           if (side && (c.kind === 'medal' || c.kind === 'red10')) boardFalls = Math.min(boardFalls + 1, 5);
@@ -34639,13 +35263,13 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
               msg = `🔵 灯台の玉を獲得！ ${orbCount}/3`;
               if (orbCount >= 3) {
                 orbCount = 0;
-                celebrate('潮鋼  •  灯台点灯', 'タワー出現   /   赤メダルは 10 枚分', '#75f5ff', 2);
-                msg = '🗼 灯台の玉3個！メダルタワーが盤面に登場！崩して落とせ！';
-                for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
+                celebrate('潮鋼  •  灯台点灯', '中央リフト準備   /   赤メダルは 10 枚分', '#75f5ff', 2);
+                msg = '🗼 灯台の玉3個！中央リフトでメダルタワーを準備。';
+                const towerPieces=[];for (let row = 0; row < 2; row++) for (let col = 0; col < 4; col++) {
                   const piece = { x: 132 + col * 24 + row * 5, y: 196 + row * 17, vx: 0, vy: 0,
-                    r: 12.5, kind: row === 1 && col === 1 ? 'red10' : 'medal', spin: 0 }; coins.push(piece); upperTray.id(piece);
+                    r: 12.5, kind: row === 1 && col === 1 ? 'red10' : 'medal', spin: 0 }; towerPieces.push(piece); upperTray.id(piece);
                 }
-                cabinetCue('tower', 'jackpotFanfare');
+                towerPort.reserve(towerPieces);cabinetCue('tower', 'jackpotFanfare');
               }
             } else if (c.kind === 'jp') {
               jpCount += 1; fx(`JP ${jpCount}/7`, '#fca5a5');
@@ -34718,8 +35342,9 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
         else { slotReels = [syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))], syms[Math.floor(rand(0, 5))]]; slotResult = 'miss'; }
         cabinetCue('checker', 'pokerFlip');
       }
-      if (coins.length < 52) { // attendant tops up the back rows
-        for (let i = 0; i < 12; i++) { const c = { x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 }; coins.push(c); upperTray.id(c); }
+      towerPort.commitClear(coins,activeSweepPlan);activeSweepPlan=null;towerPort.step(coins,dt);releaseDeferredPrizes();
+      if (coins.length+towerPort.pendingCount()+deferredPrizes.length < 52) { // attendant tops up the back rows
+        for (let i = 0; i < 12; i++) { const c = { x: 52 + i * 24 + rand(-3, 3), y: 140 + rand(-3, 3), vx: 0, vy: 0, r: rand(11, 12.5), kind: 'medal', spin: 0 }; putLegacyPrize(c); }
       }
     };
 
@@ -35356,35 +35981,64 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
       stroke(chute.x, chute.y, aim.x, aim.y, '#ffffd6', 1);
       panel(chute.x - 13, 67, 26, 8, 3, '#080f1e', gold);
       type('▼', chute.x, 79, 12, gold);
-      const sorted = [...coins].sort((a,b)=>a.y-b.y);
+      const hatchC=towerApi.C,cm=towerPort.guardMode(),towerPose=towerPort.inspect();
+      // Local vertical projection follows the very same cabinet camera's
+      // transverse and longitudinal scale. Real medal thickness is no
+      // longer flattened to a fraction of a pixel on the tower.
+      const towerDepth=187/236/towerApi.SZ, towerHeightScale=p=>Math.sqrt(Math.max(0,(p.scale/towerApi.SX)**2-towerDepth*towerDepth));
+      const hatchPoint=(r,a,h=0)=>{const p=project(towerApi.oldX(hatchC.x+r*Math.cos(a)),towerApi.oldZ(hatchC.z+r*Math.sin(a)));return{x:p.x,y:p.y-h*towerHeightScale(p)};};
+      const hatchShape=(r,h,start=0,end=Math.PI*2)=>{ctx.beginPath();for(let i=0;i<=48;i++){const a=start+(end-start)*i/48,p=hatchPoint(r,a,h);if(i===0)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}if(end-start>6)ctx.closePath();};
+      ctx.save();const hc=project(towerApi.oldX(hatchC.x),towerApi.oldZ(hatchC.z)),rimH=cm==='closed'?hatchC.height:0;
+      hatchShape(hatchC.r+.006,0);ctx.fillStyle='#0a1218';ctx.fill();hatchShape(hatchC.r,0);ctx.fillStyle=gradient(hc.y-8,hc.y+9,'#ded3a5','#5d5b45','#bb9970','#40352b');ctx.fill();ctx.lineWidth=.8;ctx.strokeStyle='#f3e4bb';ctx.stroke();
+      if(rimH>0){ctx.beginPath();for(let i=0;i<=24;i++){const a=Math.PI*i/24,p=hatchPoint(hatchC.r,a,rimH);if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);}for(let i=24;i>=0;i--){const a=Math.PI*i/24,p=hatchPoint(hatchC.r,a,0);ctx.lineTo(p.x,p.y);}ctx.closePath();ctx.fillStyle=gradient(hc.y-rimH*towerHeightScale(hc),hc.y+12,'#a79362','#6e5a35','#d7b87b','#322a23');ctx.fill();ctx.strokeStyle='#423226';ctx.lineWidth=.7;ctx.stroke();}
+      hatchShape(hatchC.r,rimH);ctx.fillStyle=gradient(hc.y-22,hc.y+8,'#f8e6a9','#b49a60','#776141','#f1dca1');ctx.fill();ctx.strokeStyle='#f6e5b0';ctx.lineWidth=1;ctx.stroke();
+      hatchShape(hatchC.r-.011,rimH+.0005);ctx.fillStyle=gradient(hc.y-20,hc.y+10,'#09161e','#12252b','#354a48','#111a20');ctx.fill();ctx.lineWidth=1.2;ctx.strokeStyle='#433626';ctx.stroke();
+      const yaw=towerPose.active?.states?.[0]?.yaw||0;for(let i=0;i<8;i++){const a=i*Math.PI/4+yaw,q=hatchPoint(hatchC.r-.006,a,rimH+.001);disc(q.x,q.y,1.12,'#41342a');disc(q.x-.21,q.y-.26,.55,'#e5c98f');}
+      ctx.restore();
+      // The clearing blade is painted from the exact world footprint and
+      // committed vertical position. The old broad carriage occludes its
+      // rear section; the exposed chrome edge lowers continuously into the
+      // same deck surface when the central aperture is actually clear.
+      const blade=towerPose.clearer;if(blade&&blade.front>=Math.max(blade.back,upperTray.geometry.front(pusherT))){const z0=Math.max(blade.back,upperTray.geometry.front(pusherT)),z1=blade.front,h=blade.height;
+        const point=(x,z,y)=>{const p=project(towerApi.oldX(x),towerApi.oldZ(z));return{x:p.x,y:p.y-y*towerHeightScale(p)};};
+        const a=point(-blade.half,z0,h),b=point(blade.half,z0,h),c=point(blade.half,z1,h),d=point(-blade.half,z1,h),e=point(blade.half,z1,0),f=point(-blade.half,z1,0);
+        ctx.beginPath();ctx.moveTo(d.x,d.y);ctx.lineTo(c.x,c.y);ctx.lineTo(e.x,e.y);ctx.lineTo(f.x,f.y);ctx.closePath();ctx.fillStyle=gradient(Math.min(d.y,c.y),Math.max(e.y,f.y),'#ece0b6','#8b7353','#43372d');ctx.fill();ctx.strokeStyle='#473529';ctx.lineWidth=.7;ctx.stroke();
+        ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.lineTo(c.x,c.y);ctx.lineTo(d.x,d.y);ctx.closePath();ctx.fillStyle=gradient(a.y,d.y,'#c0b997','#8d8164','#f0d396','#5e4a2b');ctx.fill();ctx.strokeStyle='#f4e5b2';ctx.lineWidth=.7;ctx.stroke();
+      }
+      const visibleLift=[];towerPort.poses((c,p)=>{if(p.y+upperTray.geometry.H>0)visibleLift.push({...c,x:towerApi.oldX(p.x),y:towerApi.oldZ(p.z),r:towerApi.R/towerApi.SX,spin:p.yaw,_liftId:p.id,_liftLevel:p.level,_liftWorld:[p.x,p.y,p.z],_liftView:{height:p.y-upperTray.geometry.H,angle:0,r:towerApi.R,tower:'lifting',visible:Math.min(1,(p.y+upperTray.geometry.H)/(2*upperTray.geometry.H))}});});
+      // Actual supporting lower row paints before its crown, including
+      // the phase where the next finite group rises beneath the first one.
+      for(const c of visibleLift){let base=null,best=Infinity;for(const q of visibleLift){if(q._liftLevel!==c._liftLevel-1)continue;const d=Math.hypot(q._liftWorld[0]-c._liftWorld[0],q._liftWorld[2]-c._liftWorld[2]);if(d>=2*towerApi.R)continue;if(d<best||d===best&&(!base||q._liftId<base._liftId)){best=d;base=q;}}if(base)c._liftView.drawBaseId=base._liftId;}
+      const sorted = [...coins,...visibleLift].sort((a,b)=>a.y-b.y||((a._liftView?.height||0)-(b._liftView?.height||0)));
       // Read-only real support order: a cap always paints over its actual
       // supporting same-ID medal. Existing lower ordering is unchanged.
-      if (upperTray.count()) {
+      if (upperTray.count()||visibleLift.length) {
         const byId=new Map,seen=new Set,visiting=new Set,arr=[];
-        for(const c of sorted){const id=upperTray.ownerId?.(c);if(id!==undefined)byId.set(id,c);}
-        const visit=c=>{if(seen.has(c)||visiting.has(c))return;visiting.add(c);const base=byId.get(upperTray.view(c)?.supportId);if(base)visit(base);visiting.delete(c);seen.add(c);arr.push(c);};
+        for(const c of sorted){const id=c._liftId??upperTray.ownerId?.(c);if(id!==undefined)byId.set(id,c);}
+        const visit=c=>{if(seen.has(c)||visiting.has(c))return;visiting.add(c);const v=c._liftView||upperTray.view(c);const base=byId.get(v?.drawBaseId??v?.supportId);if(base)visit(base);visiting.delete(c);seen.add(c);arr.push(c);};
         for(const c of sorted)visit(c);sorted.splice(0,sorted.length,...arr);
       }
       for (const c of sorted) {
         const p = project(c.x, c.y);
         const radius = c.r * p.scale;
-        const upper = upperTray.view(c);
+        const upper = c._liftView||upperTray.view(c);
         const progress = upper ? 1 : !quiet && c.launched ? clamp((now - c.launched) / 165, 0, 1) : 1;
-        const x = p.x, y = upper ? p.y - upper.height * 32 : 76 + (p.y - 76) * progress;
+        const towerVertical=upper?.tower?towerHeightScale(p):32;
+        const x = p.x, y = upper ? p.y - upper.height * towerVertical : 76 + (p.y - 76) * progress;
         const ball = ballPaint[c.kind];
         if (!ball) {
           const facet = quiet ? 0 : Math.round(c.spin * 4 / Math.PI) & 7;
           // Once landed, a disk's face is the very same projected footprint
           // that the deck solver uses. Prevent visually disconnected disks
           // when their true radii touch/overlap. Only the display is changed.
-          const deckRy = upper ? upper.r / upperTray.geometry.SZ * 187 / 236 : c.r * 187 / 236;
+          const physicalAxis=upper?.edgeTheta,deckRy=physicalAxis!==undefined?upper.r*Math.abs(towerDepth*Math.cos(physicalAxis)+towerVertical*Math.sin(physicalAxis)):upper?upper.r/upperTray.geometry.SZ*187/236:c.r*187/236,edgeRy=physicalAxis!==undefined?upperTray.geometry.H*Math.abs(towerDepth*Math.sin(physicalAxis)-towerVertical*Math.cos(physicalAxis)):0;
           const restingAngle = deckRy / radius > .91 ? 5 : 4;
           let tilt, height, top;
           // The vast majority of medals have settled. Skip air-angle trig,
           // blend arithmetic and repeated edge geometry for those objects.
           if (progress === 1) {
-            tilt = upper && !quiet && upper.angle > 0 ? clamp(Math.round(restingAngle + upper.angle * 6), restingAngle, 5) : restingAngle;
-            height = 84 * deckRy / chipFaceRadii[tilt];
+            tilt = upper && !upper.tower && !quiet && upper.angle > 0 ? clamp(Math.round(restingAngle + upper.angle * 6), restingAngle, 5) : restingAngle;
+            height = physicalAxis===undefined?84*deckRy/chipFaceRadii[tilt]:84*(deckRy+edgeRy)/(chipFaceRadii[tilt]+chipEdges[tilt]*.5);
             top = (36 + chipEdges[tilt] * .5) / 84 * height;
           } else {
             const settle = clamp((progress - .60) / .40, 0, 1);
@@ -35394,7 +36048,7 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
             height = radius * 2.05 * (1 - settle) + 84 * deckRy / ry * settle;
             top = radius * .90 * (1 - settle) + (36 + chipEdges[tilt] * .5) / 84 * height * settle;
           }
-          const touch = !quiet && progress === 1 && medalRock.get(c);
+          const touch = !quiet && progress === 1 && upper?.edgeTheta===undefined && !c._liftView && !towerPort.priorHas(c) && medalRock.get(c);
           const age = touch ? (now - touch.at) / 245 : 1;
           if (age >= 0 && age < 1) {
             // The lower rim remains over the contact point while the far rim rides
@@ -35407,6 +36061,10 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
             ctx.drawImage(chipImage(c, facet, tilt, true),
               -radius * 1.20, -top, radius * 2.40, height);
             ctx.restore();
+          } else if(c._liftView){
+            // The fraction is the actual finite thickness above y=0, not
+            // a free animation timer or fake extra medal.
+            ctx.save();ctx.beginPath();ctx.rect(x-radius*1.25,y-top,radius*2.5,height-(chipEdges[tilt]*height/84)*(1-c._liftView.visible));ctx.clip();ctx.drawImage(chipImage(c,facet,tilt,true),x-radius*1.20,y-top,radius*2.40,height);ctx.restore();
           } else ctx.drawImage(chipImage(c, facet, tilt, progress > .82),
             x - radius * 1.20, y - top, radius * 2.40, height);
           continue;
@@ -35525,7 +36183,7 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
         const t = (now - scene.start) / (scene.until - scene.start);
         panel(97, 7, 166, 51, 6, '#07182d', scene.color);
         type(scene.title, 180, 24, 17, scene.color, 154);
-        type(scene.detail, 180, 43, 11, pale, 152);
+        type(scene.detail.startsWith('中央リフト準備')&&!towerPort.pendingCount()?'タワー形成済   /   赤メダルは 10 枚分':scene.detail, 180, 43, 11, pale, 152);
         if (!quiet && scene.priority > 1) {
           // A short harbour celebration confined to the outer rails.
           for (let i = 0; i < 32; i++) {
@@ -36316,11 +36974,12 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
       });
     }
     // Only change state in place so keyboard focus and live announcements survive.
+    function medalStatusText(){if(tab!=='medal'||medalPhysicsPaused)return msg;const parts=[];if(towerPort.pendingCount())parts.push('タワー準備中 '+towerPort.pendingCount()+'枚');if(deferredPrizes.length)parts.push('賞品搬送待ち '+deferredPrizes.length+'個');return parts.length?parts.join(' ・ '):msg==='🗼 灯台の玉3個！中央リフトでメダルタワーを準備。'?'🗼 タワーが盤面に登場！崩して落とせ！':msg;}
     function render() {
       renderMedalCount();
       bodyEl.querySelector('#gcWallet').textContent = '財布 ¥' + core.getSave().walletYen.toLocaleString();
       const status = bodyEl.querySelector('#gcMsg');
-      if (status.textContent !== msg) status.textContent = msg;
+      const notice=medalStatusText();if(status.textContent!==notice)status.textContent=notice;
       const focused = document.activeElement;
       let next = null;
       const buy = bodyEl.querySelector('#gcBuy'); if (buy) buy.disabled = tab === 'medal' && medalPhysicsPaused;
@@ -36423,7 +37082,7 @@ function makeUpperTray({contact=()=>{},transition=null}={}){
           else if (tab === 'peak') drawPeak(sc.ctx);
           else drawAir(sc.ctx);
           const m = body.querySelector('#gcMsg');
-          if (m && m.textContent !== msg) m.textContent = msg;
+          const notice=medalStatusText();if(m&&m.textContent!==notice)m.textContent=notice;
           if (tab === 'medal') renderMedalCount();
         }
         raf = requestAnimationFrame(loop);
