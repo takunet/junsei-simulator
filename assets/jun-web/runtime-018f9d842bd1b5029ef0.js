@@ -49449,6 +49449,54 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     cruiseAtlas.decode?.().catch(()=>{});
   }
 
+  // A daymark drifts outward as the viewpoint approaches it. World-fixed
+  // station spacing projects nonlinearly onto the LCD. Water, silhouette and
+  // collar use the same position; no ticket, ST count or result is consulted.
+  function paintCruiseDaymark(c,lt,time){
+    const leg=Math.floor(time/6.4), cycle=time/6.4-leg;
+    const port=(leg%2===0)!==lt;
+    // An interval beyond either edge separates two different buoys.
+    const travel=cycle/(1.72-.92*cycle);
+    const x=port?(lt?78:39)-(lt?90:54)*travel:(lt?262:252)+(lt?70:83)*travel;
+    const y=(lt?108:118)+(port?(lt?63:64):(lt?48:65))*travel;
+    const size=.39+travel*1.30;
+    const sun=lt?'#f0d6ab':'#dfddc5', lit=lt?'#789999':'#78a6a0', dark=lt?'#384c58':'#324e59';
+    const alpha=Math.min(1,cycle*14); // soften its arrival at the horizon
+    const bob=Math.sin(time*3.05+(port?1.2:0));
+    c.save();
+    try{
+      c.globalAlpha*=alpha;
+      c.translate(x,y+size*.77*bob);c.scale(size,size);
+      // Broken reflection stays on the water when the cage rolls.
+      for(let j=0;j<4;j++){
+        const dx=Math.sin(time*3.3+j*.9)*(j+.5)*.5;
+        c.fillStyle=j%2?'#a4b9b379':'#2b455d7d';
+        c.beginPath();c.ellipse(dx,1.6+j*1.6,7.5-j*1.2,.66-j*.055,0,0,2*Math.PI);c.fill();
+      }
+      c.save();c.rotate(bob*.043);
+      c.lineCap='round';c.lineJoin='round';
+      // Low conical float, tide-dark band and an illuminated upper lip.
+      c.fillStyle=dark;c.beginPath();c.moveTo(-8,-4);c.quadraticCurveTo(0,-8,8,-4);
+      c.lineTo(6.4,.3);c.quadraticCurveTo(0,2.2,-6.5,.3);c.closePath();c.fill();
+      c.strokeStyle='#96b1a4';c.lineWidth=1.1;c.beginPath();c.moveTo(-7.2,-2.35);c.quadraticCurveTo(-.2,-.6,7.1,-2.35);c.stroke();
+      c.fillStyle=lit;c.beginPath();c.ellipse(0,-4.4,8.1,2.9,0,0,Math.PI*2);c.fill();
+      c.strokeStyle=sun;c.lineWidth=.85;c.beginPath();c.moveTo(-7.4,-4.4);c.quadraticCurveTo(-4.8,-7,1.7,-6.7);c.stroke();
+      c.fillStyle=dark;c.beginPath();c.moveTo(-4.3,-5);c.lineTo(-1.6,-19);c.lineTo(1.6,-19);
+      c.lineTo(4.4,-5);c.lineTo(2.9,-5.1);c.lineTo(.1,-16.4);c.lineTo(-2.7,-5);c.closePath();c.fill();
+      c.strokeStyle=sun;c.lineWidth=.79;c.beginPath();c.moveTo(-4,-5.3);c.lineTo(-1.35,-18.9);
+      c.moveTo(-2.6,-9.4);c.lineTo(1.65,-13.9);c.stroke();
+      c.fillStyle=sun;c.fillRect(-2.4,-20,4.8,2.35);
+      // Two nautical silhouettes, not coloured success/failure signals.
+      c.fillStyle=dark;c.beginPath();
+      if(port){c.rect(-3.3,-25.1,6.6,4.9);}
+      else{c.moveTo(0,-27);c.lineTo(3.7,-20.3);c.lineTo(-3.7,-20.3);c.closePath();}
+      c.fill();c.restore();
+      c.strokeStyle=lt?'#e3c9ab9e':'#d5e4d19e';c.lineWidth=.9;
+      c.beginPath();c.moveTo(-12,1);c.quadraticCurveTo(-8,1.9,-4,1.2);
+      c.moveTo(3,1.8);c.quadraticCurveTo(9,2.4,12,.6);c.stroke();
+    }finally{c.restore();}
+  }
+
   // Four original harbor cells. Waves follow only the water beside the
   // actual hull painted into each cell. The deck comes forward from the art,
   // and neither moving detail controls or predicts the lottery.
@@ -49465,6 +49513,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     try{
       c.scale(w/312,h/357);
       c.drawImage(cruiseAtlas,frame*312,lt?291:0,312,291,0,0,312,291);
+      if(!still)paintCruiseDaymark(c,lt,time);
       c.lineCap='round';c.lineJoin='round';
       for(const side of [-1,1]){
         const L=side<0,edge=L?0:312,bow=lt?176:171,by=lt?115:129;
