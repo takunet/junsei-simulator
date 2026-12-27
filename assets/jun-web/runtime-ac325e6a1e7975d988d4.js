@@ -22822,9 +22822,34 @@ function makeRaikoDisplayRouter(definition) {
             : '';
         }
         const isSpinning = spinning.some(Boolean);
+        // Mirror only the order already shown on the LCD. A wrong-order
+        // press still works; neither the input handler nor the draw is gated.
+        const positions = '左中右';
+        const guide = isSpinning && naviText ? naviText.match(/[左中右]/g) : null;
+        const next = guide?.find(pos => spinning[positions.indexOf(pos)]);
         for (let i = 0; i < 3; i++) {
           const btn = document.getElementById(`sStop${i}`);
-          if (btn) btn.disabled = !spinning[i];
+          if (btn) {
+            btn.disabled = !spinning[i];
+            const pos = positions[i];
+            if (guide) {
+              const rank = guide.indexOf(pos) + 1;
+              const state = !spinning[i] ? 'done' : pos === next ? 'next' : 'wait';
+              const mark = rank + '-' + state;
+              if (btn.dataset.navStep !== mark) {
+                btn.dataset.navStep = mark;
+                btn.dataset.navState = state;
+                btn.firstElementChild.textContent = String(rank);
+                btn.lastElementChild.textContent = state === 'next' ? '次・' + pos : state === 'done' ? '済・' + pos : pos;
+                btn.setAttribute('aria-label', pos+'リールを停止、押し順'+rank+'番'+(state==='next'?'、次に押す':state==='done'?'、停止済み':''));
+              }
+            } else if (btn.hasAttribute('data-nav-step')) {
+              delete btn.dataset.navStep; delete btn.dataset.navState;
+              btn.firstElementChild.textContent = pos;
+              btn.lastElementChild.textContent = 'STOP';
+              btn.setAttribute('aria-label', pos+'リールを停止');
+            }
+          }
           const led = document.getElementById(`slotBetLed${i}`);
           if (led) led.classList.toggle('on', betInserted > i || isSpinning);
         }

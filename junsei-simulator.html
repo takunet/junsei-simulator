@@ -2548,6 +2548,27 @@
     inset 0 -3px 8px rgba(153, 27, 27, 0.8),
     inset 0 3px 6px rgba(255, 255, 255, 0.55);
 }
+/* AT directions are engraved on the usable switch itself. No blinking:
+   the number, NEXT marker and dark spent lens remain distinct without hue. */
+#slotCabEl .slot-stop-btn[data-nav-step] > span {
+  font: 800 21px/.95 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#slotCabEl .slot-stop-btn[data-nav-step] > small {
+  margin-top: 2px; font-size: 9px; font-weight: 800; opacity: 1;
+}
+#slotCabEl .slot-stop-btn[data-nav-state="next"] {
+  border-color: #fff0bf;
+  color: #2c1a08; text-shadow: 0 1px #fff2bd;
+  background: radial-gradient(ellipse at 35% 18%, #fff8cf 0%, #f8d17c 37%, #cc8d3c 76%, #814820 100%);
+  box-shadow: inset 0 1px 1px #fffce9, inset 0 -3px 3px #9b612d, 0 3px #532c19, 0 0 0 1px #694927;
+}
+#slotCabEl .slot-stop-btn[data-nav-state="wait"] {
+  color: #f7f4e9; border-color: #75818d;
+  background: radial-gradient(ellipse at 35% 18%, #687580, #374651 54%, #202a33);
+  box-shadow: inset 0 1px 1px #a5aeb6, inset 0 -3px 3px #26333e, 0 3px #161d23;
+}
+#slotCabEl .slot-stop-btn[data-nav-state="done"] { color: #acb6c0; }
 .slot-stop-btn:not(:disabled):active {
   transform: translateY(3px) scale(0.95);
   box-shadow: 0 1px 0 #082f49, inset 0 4px 9px rgba(0, 0, 0, 0.6);
@@ -7038,7 +7059,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 <script data-jun-web-asset src="./assets/jun-web/raiko-strong-d1f40b946ea19041da61.js" integrity="sha256-0fQLlG6hkEHaYWyFyhOosE+qOAybtN+fdCKtrmfXtbQ="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-low-b17418e82ad2d7493a07.js" integrity="sha256-sXQY6CrS10k6B41uI4hvo0nQs9VgNNE2Bqpgl14Idbg="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js" integrity="sha256-miGfC9OCGb2qPNbdxzKveZ6LTWl1aBZAzSNOkVAj6Y4="></script>
-<script data-jun-web-asset src="./assets/jun-web/runtime-018f9d842bd1b5029ef0.js" integrity="sha256-AY+dhCvRtQKe8OoAeFja+37SGLW5GI1ildPEyz6z2ng="></script>
+<script data-jun-web-asset src="./assets/jun-web/runtime-ac325e6a1e7975d988d4.js" integrity="sha256-rDJeah55ddmI1B/LmzbAN+R2eeOtu/MW/bO/yX8CbNs="></script>
 <script src="./assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js" integrity="sha256-7tekuVvp3Phq3HHicJs5LCdrxWzOzS9Ih1Ku8fWnRQ4="></script>
 </body>
 </html>
