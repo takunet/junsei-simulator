@@ -3589,9 +3589,65 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       ellipse(p.x+r*.36,p.y-r*.37,r*.11,r*.14,'#fcffff');
       ellipse(p.x+Math.cos(spin)*r*.6,p.y+Math.sin(spin)*r*.6,r*.07,r*.07,'#fffee3ba');
     }
+    // Physical return acknowledgement: computed only from the solver's received balls.
+    // No visual ball, change to payout, extra timer or audio is generated here.
+    let seenSession = null, lastReceived = 0, returnAt = -Infinity;
+    const exit = pt(...d.returnRail[d.returnRail.length-1], 0);
+    const returnBezel = grad(exit.x-9,exit.y-9,exit.x+9,exit.y+9,
+      '#624324','#ffe5a3','#a06d39','#5a381e');
+    function drawPayout(s, quiet) {
+      const received = s.won - s.pending;
+      if (seenSession !== s || received < lastReceived) {
+        seenSession = s; lastReceived = received; returnAt = -Infinity;
+      } else if (received > lastReceived) {
+        // Bezel confirms an actual arrival at the tray, never a scheduled ball.
+        lastReceived = received; returnAt = s.ticks;
+      }
+      const arrived = s.ticks - returnAt < (quiet ? 72 : 48);
+      const sending = s.pending > 0;
+      g.save();
+      // A real return-rail endpoint surrounds the existing exit. Paint a ring, not another ball.
+      g.beginPath(); g.ellipse(exit.x,exit.y,9.7,6.9,0,0,Math.PI*2);
+      g.strokeStyle=returnBezel; g.lineWidth=3; g.stroke();
+      if (sending || arrived) {
+        g.beginPath(); g.ellipse(exit.x,exit.y,9.7,6.9,0,0,Math.PI*2);
+        g.strokeStyle=arrived?'#d2fff0':'#ffcc6c'; g.lineWidth=1.7; g.stroke();
+      }
+      // A brass-framed counter on the cabinet's lower apron, below the actual balls/rail.
+      // High contrast for the small mobile glass; fixed layout even when a payout begins.
+      g.beginPath();g.roundRect(62,376,217,22,4);
+      g.fillStyle='#231b14';g.fill();g.strokeStyle='#b68c4f';g.lineWidth=1.3;g.stroke();
+      g.beginPath();g.roundRect(66,379,209,16,2);
+      g.fillStyle=arrived?'#163e35':'#142823';g.fill();
+      g.fillStyle=arrived?'#bbffdd':sending?'#ffde8c':'#dbd3b5';
+      g.beginPath();g.arc(76,387,3.4,0,Math.PI*2);g.fill();
+      g.font='800 12px system-ui';g.textBaseline='middle';g.textAlign='left';
+      g.fillText('払出待ち',84,387);
+      g.font='900 17px system-ui';g.textAlign='right';
+      g.fillStyle=sending?'#ffe5a4':'#e4ddc5';g.fillText(String(s.pending),158,387,29);
+      g.fillStyle='#bfa46d';g.fillRect(166,381,1,12);
+      g.font='800 12px system-ui';g.textAlign='left';g.fillStyle='#dbd3b5';g.fillText('受取累計',173,387);
+      g.font='900 17px system-ui';g.textAlign='right';g.fillStyle=arrived?'#c5ffdf':'#f7e5ae';
+      g.fillText(String(received),269,387,43);
+      g.restore();
+    }
     return (s,quiet) => {
       g.drawImage(plate,0,0,W,H);
       if (s.mode==='free') drawLamps(bellLampMask(s));
+      // The same physical capture that rings the bell lights the struck pocket.
+      // Quiet mode keeps a brief steady rim instead of a travelling highlight.
+      s.pulse.forEach((at,index)=>{
+        const age=s.ticks-at, span=quiet?72:112;
+        if (age<0 || age>=span) return;
+        const hole=d.wells[index], p=pt(hole.x,hole.y), r=17.9*p.k;
+        g.save();
+        g.globalAlpha=quiet?1:Math.max(.2,1-age/span);
+        g.beginPath();g.ellipse(p.x,p.y,r,r*.89,0,0,Math.PI*2);
+        g.lineWidth=2.7*p.k;g.strokeStyle='#ffdc78';g.stroke();
+        g.beginPath();g.ellipse(p.x,p.y,r-1.5*p.k,(r-1.5*p.k)*.89,0,0,Math.PI*2);
+        g.lineWidth=1.2*p.k;g.strokeStyle='#fff4cb';g.stroke();
+        g.restore();
+      });
       const angle=s.tip, end=d.lane-d.bend;
       const tongue = [[end+9,11],[end,11],
         [end+(d.bend+10)*Math.cos(angle),d.bendY-(d.bend+10)*Math.sin(angle)]];
@@ -3614,6 +3670,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       }
       rect(287,start-4,20,7,grad(0,pt(0,start-4).y,0,pt(0,start+3).y,'#ffedbc','#875330','#f7cb81'));
       post({x:d.lane,y:399,r:10},'#ab251c');
+      drawPayout(s,quiet);
       const stored = Math.min(10, s.left - (s.feed>0 ? 1 : 0));
       for(let i=0;i<stored;i++) globe(243-19*i,382,i*.8);
       for (const b of s.returns) {
@@ -3716,7 +3773,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           width:12px;height:12px;margin-right:2px;border:1px solid #bda67c;border-radius:50%;
           vertical-align:-1px;font:700 10px/1 system-ui;font-style:normal;color:#251d15}
         #bellLamps li[data-lit="true"] i{background:#ffde83;border-color:#ffe9b1}
-        #bellLampsReadout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        #bellLampsReadout,#bellPayoutReadout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
         #bellCabinet .bell-stage{position:relative;display:grid;place-items:center;background:#0d2a24;
           border-block:2px solid #68331e}
         /* Reserve the header, controls and room padding before fitting the 9:10 glass. */
@@ -3769,6 +3826,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           <span>残り<b id="bellClock">60秒</b></span>
           <span>持ち球<b id="bellLeft">30</b></span>
           <span><em id="bellStat" style="font-style:normal">預け</em><b id="bellCount">0</b></span>
+          <span id="bellPayoutReadout" role="status" aria-live="polite" aria-atomic="true"></span>
         </div>
         <div id="bellLamps" hidden>
           <strong aria-hidden="true" id="bellLampTitle">3穴点灯 0/3</strong>
@@ -3845,6 +3903,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       text(clock,timed ? Math.max(0,Math.ceil(60-s.ticks/240))+'秒' : '∞');
       text(held,s.left);
       text(count,timed ? s.hits : s.bank);
+      text($('PayoutReadout'),'払い出し待ち '+s.pending+'球、受取累計 '+(s.won-s.pending)+'球');
       if (s.phase==='over') {
         owner=null;
         panel.hidden=actions.hidden=true;
