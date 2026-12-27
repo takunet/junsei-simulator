@@ -35975,8 +35975,73 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     // selects a real face/edge ratio; the milled edge keeps its thickness at
     // ninety degrees instead of compressing the entire sprite into a line.
     const chips = new Map();
+    const chipFaces = new Map();
     const chipFaceRadii = [3.2, 13, 22, 28, 34, 39];
     const chipEdges = chipFaceRadii.map(ry => Math.round(6.6 * Math.sqrt(1 - (ry / 40) ** 2) + 1.45));
+    // A stamped arcade token: broad room reflections, a rolled collar and restrained lathe texture.
+    // The face is independent of viewing angle/shadow, so generate it once per material/facet.
+    function chipFace(material, facet) {
+      const key = material * 8 + facet;
+      if (chipFaces.has(key)) return chipFaces.get(key);
+      const face = document.createElement('canvas');
+      face.width = face.height = 80;
+      const brush = face.getContext('2d');
+      const layer = brush.createImageData(80, 80);
+      const metal = [[175, 137, 79], [162, 175, 184], [154, 59, 40]][material];
+      const tint = [[255, 235, 191], [231, 245, 255], [255, 204, 163]][material];
+      const theta = Math.PI * facet / 4;
+      const cx = Math.cos(theta), sx = Math.sin(theta);
+      for (let v = 0; v < 80; v++) for (let u = 0; u < 80; u++) {
+        const x = (u - 39.5) / 39.5, y = (v - 39.5) / 39.5;
+        const radius = Math.hypot(x, y);
+        if (radius > 1) continue;
+        // A broad off-axis softbox remains light on the flat face instead of a dark concave bowl.
+        const strip = cx * x + sx * y;
+        const sweep = .46 * Math.exp(-((strip + .25) ** 2) / .115) +
+          .13 * Math.exp(-((strip - .62) ** 2) / .13);
+        const wear = (Math.imul(u + 1, 73417) ^ Math.imul(v + 1, 113147)) & 31;
+        const turned = Math.cos(radius * 151 + wear * .031) * .018;
+        const collar = radius > .94 ? -.15 : radius > .91 ? .19 :
+          radius > .87 ? -.075 : radius > .835 ? .10 : 0;
+        const ambient = .72 - y * .095 + (wear - 15.5) * .0015 + turned + collar;
+        const index = (v * 80 + u) * 4;
+        for (let c = 0; c < 3; c++) layer.data[index + c] = metal[c] * ambient + tint[c] * sweep;
+        layer.data[index + 3] = Math.min(255, (1 - radius) * 6200);
+      }
+      brush.putImageData(layer, 0, 0);
+      // Letterless, original harbor-wave strike. Each thin relief pairs a shallow shadow with
+      // a lit shoulder; no raster text or random decorations flicker when the face rotates.
+      const dark = ['#62421988','#43576288','#692c2588'][material];
+      const light = ['#fff4c486','#f4fcff9a','#ffceaa99'][material];
+      brush.save();
+      brush.translate(40, 40);
+      brush.rotate(theta);
+      const stamp = (dx, dy, color) => {
+        brush.save(); brush.translate(dx, dy);
+        brush.strokeStyle = color; brush.lineWidth = 1.05; brush.lineCap = 'round';
+        brush.beginPath(); brush.arc(0, 0, 23.7, 0, Math.PI * 2); brush.stroke();
+        for (let j = -1; j <= 1; j++) {
+          const y = j * 7;
+          brush.beginPath(); brush.moveTo(-14, y);
+          brush.bezierCurveTo(-7, y - 5.8, 1, y + 5.8, 14, y);
+          brush.stroke();
+        }
+        brush.restore();
+      };
+      stamp(.62, .72, dark);
+      stamp(-.45, -.50, light);
+      // Fine collar punch marks read only where sprite scale permits; the outer metal rim stays clean.
+      for (let j = 0; j < 32; j++) {
+        const a = j * Math.PI / 16;
+        brush.strokeStyle = j % 4 === 0 ? light : dark;
+        brush.lineWidth = .85;
+        brush.beginPath(); brush.moveTo(28.1 * Math.cos(a), 28.1 * Math.sin(a));
+        brush.lineTo(30.0 * Math.cos(a), 30.0 * Math.sin(a)); brush.stroke();
+      }
+      brush.restore();
+      chipFaces.set(key, face);
+      return face;
+    }
     const chipImage = (coin, facet, angle = 2, shadow = false) => {
       const material = coin.kind === 'red10' ? 2 : coin.silver ? 1 : 0;
       const key = ((angle * 8 + facet) * 3 + material) * 2 + Number(shadow);
@@ -35984,11 +36049,10 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       const image = document.createElement('canvas');
       image.width = 96; image.height = 84;
       const pen = image.getContext('2d', { alpha: true });
-      const metal = [[176, 132, 72], [163, 171, 176], [155, 50, 33]][material];
       const [rim, bevel, floor] = [
-        ['#d9a85e', '#ffe3ae', '#4f321c'],
-        ['#bdc6ce', '#f8faf7', '#313b43'],
-        ['#d97955', '#ffe0ba', '#492320']
+        ['#cfa45d', '#fbe1a6', '#503918'],
+        ['#aebcc6', '#f2fafc', '#384b59'],
+        ['#ca7457', '#f5c5a4', '#4d2722']
       ][material];
       const rx = 40, ry = chipFaceRadii[angle];
       const edge = chipEdges[angle];
@@ -35998,58 +36062,32 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         pen.beginPath(); pen.ellipse(0, y, rx * scale, ry * scale, 0, 0, Math.PI * 2);
         pen.fillStyle = fill; pen.fill();
       };
-      const steel = pen.createLinearGradient(-rx, -4, rx, 4);
-      for (const [at, col] of [[0, floor],[.13, rim],[.29, bevel],[.43, rim],[.65, floor],[.82, rim],[1, floor]]) {
+      const steel = pen.createLinearGradient(-rx, -5, rx, 5);
+      for (const [at, col] of [[0, floor],[.14, rim],[.32, bevel],[.47, rim],[.73, floor],[.88, rim],[1, floor]]) {
         steel.addColorStop(at, col);
       }
       if (shadow) {
-        pen.beginPath(); pen.ellipse(3.5, edge + 6, rx * .95, ry * .69, 0, 0, Math.PI * 2);
-        pen.fillStyle = '#0f090866'; pen.fill();
+        // A soft cast penumbra plus a narrow, close contact shadow; same original sprite footprint.
+        pen.beginPath(); pen.ellipse(2.5, edge + 5.2, rx * .95, ry * .67, 0, 0, Math.PI * 2);
+        pen.fillStyle = '#0a080638'; pen.fill();
+        pen.beginPath(); pen.ellipse(.8, edge + 2.6, rx * .91, ry * .65, 0, 0, Math.PI * 2);
+        pen.fillStyle = '#0a08064b'; pen.fill();
       }
       oval(edge, 1, floor);
       for (let height = edge; height >= 0; height--) oval(height, .997, steel);
-      // Tangential ridges are visible on the near half of the cylinder.
-      pen.lineWidth = 1;
-      for (let i = 1; i < 42; i++) {
-        const a = i * Math.PI / 42;
+      // Closely spaced milling on the exposed near edge; glints follow the material/facet.
+      pen.lineWidth = .78;
+      for (let i = 1; i < 48; i++) {
+        const a = i * Math.PI / 48;
         const x = Math.cos(a) * (rx - .6), y = Math.sin(a) * ry;
         const glint = (i + facet * 2) % 7 < 2;
-        pen.strokeStyle = glint ? '#fff4d881' : '#170e0c80';
-        pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x, y + edge * .82); pen.stroke();
+        pen.strokeStyle = glint ? '#fff6df79' : '#251b1678';
+        pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x, y + edge * .91); pen.stroke();
       }
       oval(0, 1, bevel);
-      oval(0, .967, floor);
-      oval(0, .935, rim);
-
-      // The reflection rolls across lathe marks on an unlettered solid face.
-      // Generate only at a cache miss; no gameplay randomness or per-frame image reads.
-      const face = document.createElement('canvas');
-      face.width = face.height = 80;
-      const brush = face.getContext('2d');
-      const layer = brush.createImageData(80, 80);
-      const theta = Math.PI * facet / 4;
-      const cx = Math.cos(theta), sx = Math.sin(theta);
-      for (let v = 0; v < 80; v++) for (let u = 0; u < 80; u++) {
-        const x = (u - 39.5) / 39.5, y = (v - 39.5) / 39.5;
-        const radius = Math.hypot(x, y);
-        if (radius > 1) continue;
-        const strip = cx * x + sx * y;
-        const sweep = .57 * Math.exp(-((strip + .28) ** 2) / .052) +
-          .21 * Math.exp(-((strip - .42) ** 2) / .082);
-        const wear = (Math.imul(u + 1, 73417) ^ Math.imul(v + 1, 113147)) & 31;
-        const turned = Math.cos(radius * 163 + wear * .025) * .034;
-        const stamping = radius > .895 ? -.19 : radius > .865 ? .21 : radius > .84 ? -.13 : 0;
-        const coloredInsert = material === 2 && radius < .76 ? -.12 : 0;
-        const ambient = .62 - y * .17 + turned + stamping + coloredInsert;
-        const index = (v * 80 + u) * 4;
-        for (let c = 0; c < 3; c++) {
-          const tint = material === 2 && radius < .76 ? [246, 160, 112][c] : 244;
-          layer.data[index + c] = metal[c] * ambient + tint * sweep + wear * .31;
-        }
-        layer.data[index + 3] = Math.min(255, (1 - radius) * 6200);
-      }
-      brush.putImageData(layer, 0, 0);
-      pen.drawImage(face, -rx * .921, -ry * .921, rx * 1.842, ry * 1.842);
+      oval(0, .974, floor);
+      oval(0, .946, rim);
+      pen.drawImage(chipFace(material, facet), -rx * .929, -ry * .929, rx * 1.858, ry * 1.858);
       chips.set(key, image);
       return image;
     };
