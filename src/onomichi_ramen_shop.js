@@ -29,8 +29,17 @@
         <g transform="rotate(13 327 208)"><ellipse cx="327" cy="208" rx="31" ry="17" fill="#a26043" stroke="#763b29" stroke-width="3"/><path d="M307 210q4-18 29-12t14 14q-6 5-16 5" stroke="#edc397" stroke-width="2" opacity=".86"/></g>
         <path d="m376 175 43 18m-38-25 36 16m-18-21 28 14m-30 4 28 13" stroke="#ae7140" stroke-width="5.8" stroke-linecap="round"/>${greens}
       </g>
+      <g class="rs-aftermeal" aria-hidden="true">
+        <ellipse cx="360" cy="203" rx="126" ry="44" fill="url(#rsEmptyGlaze)" stroke="#af895e" stroke-width="1.6"/>
+        <path d="M251 210q31 30 109 33q72-1 110-31" fill="none" stroke="#ad8265" stroke-width="1.7" opacity=".6"/>
+        <path d="M261 193q34-22 100-23q55 1 94 20" fill="none" stroke="#fff3d5" stroke-width="2.2" opacity=".66"/>
+        <ellipse cx="360" cy="222" rx="74" ry="14.5" fill="url(#rsSoup)" opacity=".88"/>
+        <path d="M301 219q40-11 94-4l21 5m-89 6 27 2" fill="none" stroke="#e2ab70" opacity=".7" stroke-width="1.3" stroke-linecap="round"/>
+        <g fill="#f0c894" opacity=".7"><ellipse cx="321" cy="221" rx="3" ry="1.4"/><ellipse cx="361" cy="226" rx="2.2" ry="1.3"/><ellipse cx="399" cy="218" rx="3.1" ry="1.4"/><ellipse cx="385" cy="229" rx="1.8" ry="1.1"/></g>
+      </g>
       <g class="rs-steam" fill="none" stroke="#fff3d4" stroke-linecap="round"><path d="M303 175c-27-39 34-36 10-77" opacity=".62" stroke-width="5"/><path d="M357 164c22-24-22-38 1-73" opacity=".47" stroke-width="6"/><path d="M411 174c30-34-24-44 4-73" opacity=".54" stroke-width="3.5"/></g>
       <g class="rs-lift" fill="none" stroke-linecap="round"><path d="M550 93 407 153m144-48-137 47" stroke="#c88750" stroke-width="4"/><path d="M415 153c-9 19 6 35-19 65m16-63c-17 19 4 40-19 59m29-65c-10 16 0 35-23 61" stroke="#f0c577" stroke-width="2.7"/></g>
+      <g class="rs-rest" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M448 242l146 10m-145-5 147 11" stroke="#301b12" stroke-width="4.5" opacity=".45"/><path d="M446 239l148 10m-147-6 149 11" stroke="#8f482b" stroke-width="3.8"/><path d="M448 238l144 10m-143-6 145 11" stroke="#dfb27c" stroke-width="1.3"/><path d="M552 246l41 3m-40 1 42 4" stroke="#3d2520" stroke-width="3.1"/></g>
     </g>`;
   }
   function kitchen(){
@@ -75,6 +84,7 @@
         <linearGradient id="rsWood" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#8c5a36"/><stop offset="1" stop-color="#402819"/></linearGradient>
         <linearGradient id="rsPorcelain" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#f4dfbb"/><stop offset=".6" stop-color="#c2a281"/><stop offset="1" stop-color="#7c573e"/></linearGradient>
         <radialGradient id="rsSoup" cx=".42" cy=".31" r=".7"><stop stop-color="#b66d2b"/><stop offset=".74" stop-color="#8b481a"/><stop offset="1" stop-color="#572b13"/></radialGradient>
+        <radialGradient id="rsEmptyGlaze" cx=".5" cy=".8" r=".86"><stop stop-color="#f7e6c6"/><stop offset=".58" stop-color="#e6cda6"/><stop offset="1" stop-color="#9d795c"/></radialGradient>
         <linearGradient id="rsNoren" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#a34335"/><stop offset="1" stop-color="#562820"/></linearGradient>
         <radialGradient id="rsGlow"><stop stop-color="#fbd89b" stop-opacity=".26"/><stop offset="1" stop-color="#fbd89b" stop-opacity="0"/></radialGradient>
       </defs>
@@ -91,7 +101,7 @@
       <path d="M0 161h720v134H0Z" fill="url(#rsWood)"/><path d="M0 164h720m-720 17 720 6m-720 45 720 5m-720 41 720-3" stroke="#c38c63" stroke-width="2" opacity=".32"/>
       <path d="M80 295 219 164m370 131L499 164" stroke="#4c2f20" stroke-width="2" opacity=".42"/>
       <rect x="91" y="167" width="30" height="25" rx="5" fill="#b3a689"/><ellipse cx="106" cy="169" rx="13" ry="5" fill="#e0d6b7"/>
-      <path d="M573 182l46 63m-41-63 50 63" stroke="#e6b488" stroke-width="2.5" stroke-linecap="round"/>
+      <path class="rs-counter-chopsticks" d="M573 182l46 63m-41-63 50 63" stroke="#e6b488" stroke-width="2.5" stroke-linecap="round"/>
       <g class="rs-work" fill="none" stroke="#f9e3bc" stroke-linecap="round"><path d="M334 160q-14-17 1-35m25 35q17-17 0-37m25 34q16-19 2-34" stroke-width="3.5" opacity=".65"/></g>
       ${kitchen()}
       ${bowl()}
@@ -111,7 +121,7 @@
       .rs-shop .rs-action{width:100%;min-height:46px;border:1px solid #edc183;border-radius:8px;background:#9b392e;color:#fff3d5;font:inherit;font-weight:700;cursor:pointer}
       .rs-shop .rs-action:disabled{background:#352823;cursor:default}
       .rs-shop .rs-action:focus-visible{outline:3px solid #ffd178;outline-offset:3px}
-      .rs-shop .rs-bowl,.rs-shop .rs-work,.rs-shop .rs-lift{opacity:0}
+      .rs-shop .rs-bowl,.rs-shop .rs-work,.rs-shop .rs-lift,.rs-shop .rs-aftermeal,.rs-shop .rs-rest{opacity:0}
       .rs-shop[data-stage="work"] .rs-work{opacity:1;animation:rs-steam 1s ease-in-out infinite alternate}
       .rs-shop .rs-kitchen,.rs-shop .rs-ladle,.rs-shop .rs-pour,.rs-shop .rs-drainwater,.rs-shop .rs-stock-pool{opacity:0}
       .rs-shop[data-stage="work"] .rs-kitchen{opacity:1}
@@ -138,13 +148,30 @@
       }
       @keyframes rs-pour-action{0%,61%,92%,100%{opacity:0;transform:scaleY(.08)}67%,78%{opacity:.95;transform:scaleY(1)}87%{opacity:.32;transform:scaleY(.9)}}
       @keyframes rs-fill-stock{0%,62%{opacity:0}86%,100%{opacity:.87}}
-      .rs-shop[data-stage="ready"] .rs-bowl,.rs-shop[data-stage="paid"] .rs-bowl{opacity:1;animation:rs-serve .45s ease-out both}
+      .rs-shop[data-stage="ready"] .rs-bowl{opacity:1;animation:rs-serve .45s ease-out both}
       .rs-shop[data-stage="ready"] .rs-steam{animation:rs-steam 1.5s ease-in-out infinite alternate}
-      .rs-shop[data-stage="paid"] .rs-lift{opacity:1;animation:rs-lift .6s ease-out both}
-      .rs-shop[data-stage="paid"] .rs-steam{opacity:.3}.rs-shop[data-stage="paid"] .rs-toppings{opacity:.76}
+      /* The paid state is already settled: show a bite and the finished bowl,
+         without re-serving the dish or delaying the receipt/back control. */
+      .rs-shop[data-stage="paid"] .rs-bowl{opacity:1}
+      .rs-shop[data-stage="paid"] .rs-counter-chopsticks{opacity:0}
+      .rs-shop[data-stage="paid"] .rs-lift{animation:rs-bite 1.08s ease-in-out both}
+      .rs-shop[data-stage="paid"] .rs-aftermeal{opacity:1;animation:rs-finished 1.08s ease-in-out both}
+      .rs-shop[data-stage="paid"] .rs-rest{opacity:1;animation:rs-rest 1.08s ease-out both}
+      .rs-shop[data-stage="paid"] .rs-steam{opacity:.09;animation:rs-cooling 1.08s ease-out both}
+      .rs-shop[data-stage="paid"] .rs-toppings{opacity:0;animation:rs-ate 1.08s ease-in-out both}
       @keyframes rs-steam{from{transform:translateY(4px);opacity:.38}to{transform:translateY(-4px);opacity:.83}}
       @keyframes rs-serve{from{transform:translateY(-12px);opacity:.25}to{transform:translateY(0);opacity:1}}
-      @keyframes rs-lift{from{transform:translateY(18px);opacity:.5}to{transform:translateY(0);opacity:1}}
+      @keyframes rs-bite{
+        0%{transform:translate(4px,14px);opacity:0}
+        15%{transform:translate(0,10px);opacity:1}
+        43%{transform:translate(15px,-32px);opacity:1}
+        63%{transform:translate(38px,-63px);opacity:0}
+        100%{transform:translate(38px,-63px);opacity:0}
+      }
+      @keyframes rs-ate{0%,42%{opacity:1}76%,100%{opacity:0}}
+      @keyframes rs-finished{0%,42%{opacity:0}76%,100%{opacity:1}}
+      @keyframes rs-rest{0%,80%{transform:translate(12px,-4px);opacity:0}100%{transform:translate(0,0);opacity:1}}
+      @keyframes rs-cooling{0%{opacity:.47}80%,100%{opacity:.09}}
       .rs-shop[data-mild] *{animation:none!important}
       @media(prefers-reduced-motion:reduce){.rs-shop *{animation:none!important}}
     </style>
@@ -160,8 +187,9 @@
     let stage='menu', timer=0, disposed=false;
     const render=(label,message,disabled=false)=>{
       section.dataset.stage=stage;
-      section.querySelector('.rs-art').setAttribute('aria-label',stage==='ready'||stage==='paid'
-        ?'木のカウンターに、醤油色のスープ、平打ち麺と背脂を盛った丼。'
+      section.querySelector('.rs-art').setAttribute('aria-label',stage==='paid'
+        ?'食べ終えた丼に少し醤油だしが残り、箸が木のカウンターに置かれている。'
+        :stage==='ready'?'木のカウンターに、醤油色のスープ、平打ち麺と背脂を盛った丼。'
         :stage==='work'?'店員が網で麺の湯を切り、おたまで丼に醤油だしを注ぐカウンター。'
         :'暖簾の掛かった中華そば屋の木のカウンター。');
       button.textContent=label;
