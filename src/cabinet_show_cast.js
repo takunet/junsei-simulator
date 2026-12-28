@@ -132,6 +132,54 @@
     }finally{c.restore();}
   }
 
+  // The evening LT takes the painted lighthouse's own two lantern positions.
+  // Camera time drives a slow sweep; the dusk signal is not a result cue.
+  // Sky and open-water masks leave the original character and boat untouched.
+  function paintCruiseLighthouse(c,frame,time){
+    const x=frame===0?260:248, y=87.5;
+    const phase=(time%5.6)/5.6*Math.PI*2;
+    const swing=Math.sin(phase), front=.5+.5*Math.cos(phase);
+    const farX=x+98*swing, farY=y-11-8*(1-Math.abs(swing))-13*Math.max(0,-swing);
+    const spread=7+12*(1-Math.abs(swing)), strength=.48+.17*front, opacity=c.globalAlpha;
+    c.save();
+    try{
+      c.beginPath();c.moveTo(0,0);c.lineTo(309,0);c.lineTo(309,95);
+      c.lineTo(237,95);c.lineTo(223,73);c.lineTo(0,73);c.closePath();c.clip();
+      // A diffuse cone and narrower lens core sweep from the actual glass.
+      // It grows broad towards the viewer, then tapers along the horizon.
+      const light=c.createLinearGradient(x,y,farX,farY);
+      light.addColorStop(0,'#fff1c9e6');light.addColorStop(.42,'#ffe2b08a');light.addColorStop(1,'#f8d99e00');
+      c.fillStyle=light;c.globalAlpha=opacity*strength;
+      c.beginPath();c.moveTo(x-1,y-1);
+      c.lineTo(farX,farY-spread);c.lineTo(farX+5*swing,farY+spread);c.lineTo(x+1,y+1);c.closePath();c.fill();
+      c.globalAlpha=opacity*strength*.92;
+      c.beginPath();c.moveTo(x,y-1.1);c.lineTo(farX,farY-spread*.22);
+      c.lineTo(farX,farY+spread*.25);c.lineTo(x,y+1.1);c.closePath();c.fill();
+      // A single modest lamp glow, without a strobe or full-screen wash.
+      c.globalAlpha=opacity*(.66+front*.20);
+      const lamp=c.createRadialGradient(x,y,0,x,y,7);
+      lamp.addColorStop(0,'#fff9dc');lamp.addColorStop(.28,'#ffe0a7b0');lamp.addColorStop(1,'#e8bf8400');
+      c.fillStyle=lamp;c.fillRect(x-7,y-7,14,14);
+    }finally{c.restore();}
+    c.save();
+    try{
+      // Keep the reflected light in the unobstructed water to starboard.
+      // The painted figure, rail and hull remain on their original plane.
+      c.beginPath();c.moveTo(240,105);c.lineTo(309,105);c.lineTo(309,194);
+      c.lineTo(286,174);c.lineTo(264,151);c.lineTo(248,128);c.closePath();c.clip();
+      c.lineCap='round';
+      for(let j=0;j<11;j++){
+        const q=(j+.45)/11, ry=106+q*84;
+        const rx=x+(312-x)*q*.94+swing*q*12+Math.sin(time*2.35+j*.9)*(1.1+q*3);
+        const half=2+q*16, gate=.64+.36*Math.sin(time*2.1-j*.82);
+        c.globalAlpha=opacity*(.38+.40*front)*(1-.62*q)*gate;
+        c.strokeStyle=j%3===1?'#ffdeb2':'#f7e9cf';c.lineWidth=1.1+q*2.5;
+        c.beginPath();c.moveTo(rx-half,ry);
+        c.quadraticCurveTo(rx,ry+.8+q,rx+half*.8,ry-.25);c.stroke();
+      }
+    }finally{c.restore();}
+  }
+
   // Four original harbor cells. Waves follow only the water beside the
   // actual hull painted into each cell. The deck comes forward from the art,
   // and neither moving detail controls or predicts the lottery.
@@ -148,6 +196,7 @@
     try{
       c.scale(w/312,h/357);
       c.drawImage(cruiseAtlas,frame*312,lt?291:0,312,291,0,0,312,291);
+      if(lt&&!still)paintCruiseLighthouse(c,frame,time);
       if(!still)paintCruiseDaymark(c,lt,time);
       c.lineCap='round';c.lineJoin='round';
       for(const side of [-1,1]){
