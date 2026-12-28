@@ -5600,6 +5600,24 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
   #rpgSubView .casino-baccarat-hands .card-hand { min-height: 51px; }
 }
 
+/* Face-up baccarat laydown: the live hand is authoritative immediately.
+   The animation belongs to a successful deal, not a rate or tab change. */
+#rpgSubView .casino-baccarat-hands.bac-dealt-now .player-side { --bac-inward: 19px; --bac-tilt: 7deg; }
+#rpgSubView .casino-baccarat-hands.bac-dealt-now .banker-side { --bac-inward: -19px; --bac-tilt: -7deg; }
+#rpgSubView .casino-baccarat-hands.bac-dealt-now .playing-card {
+  animation: bac-card-laydown 255ms cubic-bezier(.18,.62,.35,1) var(--bac-deal-delay,0ms) backwards;
+  transform-origin: 50% 82%;
+}
+@keyframes bac-card-laydown {
+  0% { opacity: 0; transform: translate(var(--bac-inward), -20px) rotate(var(--bac-tilt)) scale(.86); }
+  24% { opacity: 1; }
+  73% { opacity: 1; transform: translate(-1px, 1px) rotate(-.8deg) scale(1.015); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rpgSubView .casino-baccarat-hands.bac-dealt-now .playing-card { animation: none; }
+}
+
 .onomichi-map{
   --om-bg:#15272a;--om-quiet:#b6cacc;--om-ink:#edf7f5;--om-mint:#a4e1d0;
   width:min(100%,60rem);margin:0 auto;padding:clamp(.65rem,2.5vw,1.25rem);
@@ -7059,7 +7077,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 <script data-jun-web-asset src="./assets/jun-web/raiko-strong-d1f40b946ea19041da61.js" integrity="sha256-0fQLlG6hkEHaYWyFyhOosE+qOAybtN+fdCKtrmfXtbQ="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-low-b17418e82ad2d7493a07.js" integrity="sha256-sXQY6CrS10k6B41uI4hvo0nQs9VgNNE2Bqpgl14Idbg="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js" integrity="sha256-miGfC9OCGb2qPNbdxzKveZ6LTWl1aBZAzSNOkVAj6Y4="></script>
-<script data-jun-web-asset src="./assets/jun-web/runtime-7ef46337aebfb6bd3037.js" integrity="sha256-fvRjN66/tr0wN++0Jt7ehrBtCX37gal9sfN1CvSGl14="></script>
+<script data-jun-web-asset src="./assets/jun-web/runtime-058199b155e5d1f3e0e9.js" integrity="sha256-BYGZsVXl0fPg6UCXFDfdlgiNTOd6cSTjnbyqO3+8dQs="></script>
 <script src="./assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js" integrity="sha256-7tekuVvp3Phq3HHicJs5LCdrxWzOzS9Ih1Ku8fWnRQ4="></script>
 </body>
 </html>
