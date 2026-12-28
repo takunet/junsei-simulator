@@ -1819,16 +1819,19 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         layer.data[index + 3] = Math.min(255, (1 - radius) * 6200);
       }
       brush.putImageData(layer, 0, 0);
-      // Letterless, original harbor-wave strike. Each thin relief pairs a shallow shadow with
-      // a lit shoulder; no raster text or random decorations flicker when the face rotates.
+      // A nearly unmarked arcade medal: the shallow strike only catches glancing room light.
+      // Keep the metal field, bead collar and milled edge as the dominant features.
       const dark = ['#62421988','#43576288','#692c2588'][material];
       const light = ['#fff4c486','#f4fcff9a','#ffceaa99'][material];
       brush.save();
       brush.translate(40, 40);
       brush.rotate(theta);
+      const facing = Math.max(0, cx * .866 + sx * .5);
+      const reliefOpacity = .025 + .095 * facing * facing;
       const stamp = (dx, dy, color) => {
         brush.save(); brush.translate(dx, dy);
-        brush.strokeStyle = color; brush.lineWidth = 1.05; brush.lineCap = 'round';
+        brush.globalAlpha = reliefOpacity;
+        brush.strokeStyle = color; brush.lineWidth = .72; brush.lineCap = 'round';
         brush.beginPath(); brush.arc(0, 0, 23.7, 0, Math.PI * 2); brush.stroke();
         for (let j = -1; j <= 1; j++) {
           const y = j * 7;
@@ -1838,8 +1841,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         }
         brush.restore();
       };
-      stamp(.62, .72, dark);
-      stamp(-.45, -.50, light);
+      stamp(.28, .32, dark);
+      stamp(-.24, -.28, light);
       // Fine collar punch marks read only where sprite scale permits; the outer metal rim stays clean.
       for (let j = 0; j < 32; j++) {
         const a = j * Math.PI / 16;
