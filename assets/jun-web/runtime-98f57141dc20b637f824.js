@@ -37509,13 +37509,88 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     ]
   };
 
+  // Presentation-only inventory: IDs mirror the native left/return ledger.
+  // A received return retains its queue ID, and never increments left itself.
+  function makeBellTray(d) {
+    const radius=d.radius*.77, pitch=radius*2+.24, capacity=18;
+    const bounds={left:73,right:254,back:363,front:401};
+    const model={stock:Array.from({length:30},(_,i)=>i+1),bodies:[],contacts:0,overflow:0,lastReceivedId:0,received:0};
+    let issued=30, active=0;
+    const {stock,bodies}=model;
+    for(let i=0;i<capacity;i++) {
+      bodies.push({id:stock[stock.length-capacity+i],x:bounds.right-radius-2-Math.floor(i/2)*pitch,
+        y:374+(i%2)*pitch,vx:0,vy:0,spin:0});
+    }
+    const remove=id=>{const i=bodies.findIndex(b=>b.id===id);if(i>=0){bodies.splice(i,1);active=Math.max(active,120);}};
+    const issue=()=>++issued;
+    const consume=()=>remove(stock.shift());
+    const deposit=n=>{for(let i=0;i<n;i++)remove(stock.pop());};
+    const receive=b=>{
+      // The native FIFO rail has reached its existing exit; move the same ID into the tray.
+      stock.push(b.viewId);model.lastReceivedId=b.viewId;model.received++;
+      const [x,y]=d.returnRail[d.returnRail.length-1];
+      bodies.push({id:b.viewId,x,y,vx:Math.min(94,Math.max(34,b.speed)),vy:0,spin:b.dist/d.radius});
+      active=Math.max(active,240);
+    };
+    function step(feed) {
+      if(!active&&bodies.length<=capacity)return;
+      if(active>0)active--;
+      const reserved=feed&&stock.length?stock[0]:0, visible=bodies.filter(b=>b.id!==reserved);
+      const dt=1/120, overflow=visible.length>capacity;
+      for(const b of visible){
+        b.vx=(b.vx+49*dt)*.985;b.vy=(b.vy+12*dt)*.975;
+        b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=b.vx*dt/radius;
+      }
+      const walls=b=>{
+        if(b.x<bounds.left+radius){b.x=bounds.left+radius;b.vx=Math.abs(b.vx)*.22;}
+        if(b.y<bounds.back+radius){b.y=bounds.back+radius;b.vy=Math.abs(b.vy)*.22;}
+        if(b.y>bounds.front-radius){b.y=bounds.front-radius;b.vy=-Math.abs(b.vy)*.22;}
+        if(!overflow&&b.x>bounds.right-radius){b.x=bounds.right-radius;b.vx=-Math.abs(b.vx)*.18;}
+      };
+      // A small finite-disc contact system, confined to the visible collection basin.
+      // Fixed steps, no random numbers, no access to the board's prize/clock/wallet state.
+      for(let iteration=0;iteration<12;iteration++){
+        for(const b of visible)walls(b);
+        for(let i=0;i<visible.length;i++)for(let j=0;j<i;j++){
+          const a=visible[j],b=visible[i],dx=b.x-a.x,dy=b.y-a.y,dist2=dx*dx+dy*dy,gap=2*radius;
+          if(dist2>=gap*gap)continue;
+          const dist=Math.sqrt(dist2),nx=dist?dx/dist:1,ny=dist?dy/dist:0;
+          const move=(gap-dist+.0001)*.5;
+          a.x-=nx*move;a.y-=ny*move;b.x+=nx*move;b.y+=ny*move;
+          const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
+          if(closing>0){
+            const impulse=closing*.66;
+            a.vx-=nx*impulse;a.vy-=ny*impulse;b.vx+=nx*impulse;b.vy+=ny*impulse;
+            if(iteration===0&&closing>3)model.contacts++;
+          }
+        }
+      }
+      for(const b of visible)walls(b);
+      // Covered storage is connected to the right lip. Only a real inventory ball
+      // crossing the lip leaves the visible basin; it is still in stock, not a new payout.
+      if(overflow){
+        for(const b of visible)if(bodies.filter(q=>q.id!==reserved).length>capacity&&b.x-radius>=bounds.right){
+          remove(b.id);model.overflow++;
+        }
+      }
+      if(!active&&bodies.length<=capacity)for(const b of bodies)b.vx=b.vy=0;
+    }
+    return {model,issue,receive,consume,deposit,step};
+  }
+  function bellTrayView(s) {
+    const feedId=s.feed>0&&s.left>0?s.tray.stock[0]:0;
+    const balls=s.tray.bodies.filter(b=>b.id!==feedId);
+    return {balls,feedId,covered:s.tray.stock.length-balls.length-(feedId?1:0)};
+  }
+
   function createBellSession(mode, cue = () => {}) {
     const d = bellDeck, radius = d.radius, hz = 240, dt = 1/hz;
+    const tray=makeBellTray(d);
     const s = {
       mode, phase:mode === 'preview' ? 'preview' : 'live', ticks:0, reason:'',
       left:30, bank:0, shots:0, hits:0, won:0, missed:0, unresolved:0,
       balls:[], drops:[], wings:d.wings.map(w=>({...w})), returns:[], pending:0, feed:0, held:false, power:0, rod:0,
-      tip:Math.PI/2 + .17, slider:{ x:142, y:171, r:5.6, vx:0 }, pulse:[], last:'', lastAt:0
+      tip:Math.PI/2 + .17, slider:{ x:142, y:171, r:5.6, vx:0 }, pulse:[], last:'', lastAt:0, tray:tray.model
     };
     let remainder = 0, deadline = 0, drawnAt = 0, impulseAt = -100, nextReturn = 0;
     const moveWings = angle => {
@@ -37529,12 +37604,12 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     };
     moveWings(0);
     const activeBalls = () => s.balls.length || s.returns.length;
-    const queueReturn = n => {
+    const queueReturn = (n, sourceShotId) => {
       // An earned ball is available to shoot/deposit only at the tray exit.
       nextReturn = Math.max(nextReturn, s.ticks+1);
       s.pending += n;
       for (let i=0; i<n; i++) {
-        s.returns.push({at:nextReturn, dist:0, speed:48, x:d.returnRail[0][0], y:d.returnRail[0][1]});
+        s.returns.push({at:nextReturn, dist:0, speed:48, x:d.returnRail[0][0], y:d.returnRail[0][1], viewId:tray.issue(), sourceShotId});
         nextReturn += 72;
       }
     };
@@ -37557,8 +37632,9 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         b.y=r.sy+r.dy*remaining/r.length;
       }
       while (s.returns.length && s.returns[0].dist>=railLength) {
-        s.returns.shift();
+        const b=s.returns.shift();
         s.pending--; s.left++;
+        tray.receive(b);
         cue('return');
       }
     };
@@ -37588,6 +37664,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       if (accessible) s.power = .58;
       s.held = false;
       s.left--;
+      tray.consume();
       s.shots++;
       s.feed = 0;
       s.rod = s.power;
@@ -37600,6 +37677,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       if (s.phase !== 'live' || mode !== 'free' || s.held || s.left < 2) return;
       const count = Math.min(5, s.left - 1);
       s.left -= count;
+      tray.deposit(count);
       s.bank += count;
       say(count + '球を預けたよ。預け' + s.bank + '球');
       cue('deposit');
@@ -37715,7 +37793,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         if (k >= 0) {
           const n = d.wells[k].prize;
           s.pulse[k] = s.ticks;
-          s.hits++; s.won += n; queueReturn(n);
+          s.hits++; s.won += n; queueReturn(n,b.id);
           say('入賞！ ' + n + '球を払い出し中');
           cue('bell', n);
         } else {
@@ -37730,6 +37808,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         s.balls.length = 0;
       }
       if (s.phase === 'draining' && !activeBalls()) s.phase = 'over';
+      if (s.ticks%2===0) tray.step(s.feed>0);
     };
     s.advance = elapsed => {
       if (elapsed <= 0 || !Number.isFinite(elapsed)) return;
@@ -37881,7 +37960,13 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     path([[13,361],[272,361]],'#ffdf99',1.1);
     rect(10,364,264,38,grad(0,342,0,377,'#443127','#0a1c1c','#292620','#7c4b28'));
     rect(12,367,260,32,'#0c332e');
-    const tray=[[61,382],[245,382],[263,374],[272,358],[280,343],[297,334]];
+    const tray=[[245,382],[263,374],[272,358],[280,343],[297,334]];
+    const trayFloor=[[73,363],[252,363],[265,374],[254,401],[73,401],[66,382]];
+    path(trayFloor,'#ad7947');
+    path([[76,365],[250,365],[262,374],[251,399],[76,399],[69,382]],
+      grad(0,334,0,375,'#3e3328','#172827','#18201f','#4c3220'));
+    path([[76,366],[250,366],[261,375]],'#f3cc83',1.2);
+    path([[76,399],[251,399],[261,375]],'#765032',1.2);
     path(d.returnRail,'#b98a52',17); path(d.returnRail,'#231613',14);
     // The payout magazine has its own covered exit, below the pin board.
     // Its lower edge also masks the first part of the real return track.
@@ -37941,7 +38026,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       ellipse(p.x+Math.cos(spin)*r*.6,p.y+Math.sin(spin)*r*.6,r*.07,r*.07,'#fffee3ba');
     }
     // Physical return acknowledgement: computed only from the solver's received balls.
-    // No visual ball, change to payout, extra timer or audio is generated here.
+    // The tray representation has its own real inventory IDs, but cannot change payout or audio.
     let seenSession = null, lastReceived = 0, returnAt = -Infinity;
     const exit = pt(...d.returnRail[d.returnRail.length-1], 0);
     const returnBezel = grad(exit.x-9,exit.y-9,exit.x+9,exit.y+9,
@@ -38022,8 +38107,17 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       rect(287,start-4,20,7,grad(0,pt(0,start-4).y,0,pt(0,start+3).y,'#ffedbc','#875330','#f7cb81'));
       post({x:d.lane,y:399,r:10},'#ab251c');
       drawPayout(s,quiet);
-      const stored = Math.min(10, s.left - (s.feed>0 ? 1 : 0));
-      for(let i=0;i<stored;i++) globe(243-19*i,382,i*.8);
+      const stored=bellTrayView(s);
+      g.save();
+      path(trayFloor,'#0000');g.clip();
+      for(const b of stored.balls.slice().sort((a,b)=>a.y-b.y||a.id-b.id)) globe(b.x,b.y,b.spin,.77);
+      g.restore();
+      // The right lip leads to covered inventory. The label is the exact hidden count.
+      g.save();g.beginPath();g.roundRect(5,376,53,22,4);g.fillStyle='#231b14';g.fill();
+      g.strokeStyle='#b68c4f';g.lineWidth=1.1;g.stroke();
+      g.fillStyle='#e7d7b1';g.font='700 9px system-ui';g.textAlign='left';g.textBaseline='middle';
+      g.fillText('庫内',10,387);g.textAlign='right';g.font='900 15px system-ui';
+      g.fillText(String(stored.covered),53,387,28);g.restore();
       for (const b of s.returns) {
         if (b.at>s.ticks) break;
         // The ball already exists in the solver. Only the portion past the
@@ -38124,7 +38218,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           width:12px;height:12px;margin-right:2px;border:1px solid #bda67c;border-radius:50%;
           vertical-align:-1px;font:700 10px/1 system-ui;font-style:normal;color:#251d15}
         #bellLamps li[data-lit="true"] i{background:#ffde83;border-color:#ffe9b1}
-        #bellLampsReadout,#bellPayoutReadout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+        #bellLampsReadout,#bellPayoutReadout,#bellTrayReadout{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
         #bellCabinet .bell-stage{position:relative;display:grid;place-items:center;background:#0d2a24;
           border-block:2px solid #68331e}
         /* Reserve the header, controls and room padding before fitting the 9:10 glass. */
@@ -38178,6 +38272,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           <span>持ち球<b id="bellLeft">30</b></span>
           <span><em id="bellStat" style="font-style:normal">預け</em><b id="bellCount">0</b></span>
           <span id="bellPayoutReadout" role="status" aria-live="polite" aria-atomic="true"></span>
+          <span id="bellTrayReadout" aria-live="polite" aria-atomic="true"></span>
         </div>
         <div id="bellLamps" hidden>
           <strong aria-hidden="true" id="bellLampTitle">3穴点灯 0/3</strong>
@@ -38255,6 +38350,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       text(held,s.left);
       text(count,timed ? s.hits : s.bank);
       text($('PayoutReadout'),'払い出し待ち '+s.pending+'球、受取累計 '+(s.won-s.pending)+'球');
+      const stored=bellTrayView(s);
+      text($('TrayReadout'),'受け皿 '+stored.balls.length+'球、庫内 '+stored.covered+'球、装填 '+(stored.feedId?1:0)+'球');
       if (s.phase==='over') {
         owner=null;
         panel.hidden=actions.hidden=true;
