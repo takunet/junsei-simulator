@@ -74,7 +74,11 @@ const cabinetAudio = Object.fromEntries(['clink2', 'smart-pocket-bell', ...fs.re
 const audioV2Js = fs.readFileSync(path.join(SRC, 'audio_studio_v2.js'), 'utf8');
 const portSoundJs = fs.readFileSync(path.join(SRC, 'onomichi_soundscape.js'), 'utf8');
 const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
-const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8');
+// The card shop is the existing complete offline document, not a second card
+// engine. Base64 keeps its closing script tags out of the enclosing runtime.
+const setouchiCardDocument = fs.readFileSync(path.join(ROOT, 'docs', 'setouchi-legends', 'index.html')).toString('base64');
+const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8')
+  .replace('{{SETOUCHI_CARD_DOCUMENT_BASE64}}', () => setouchiCardDocument);
 const slotHarborAtlas=path.join(SRC,'art','slot_cz_at_harbor.webp');
 const gambleJs=fs.readFileSync(path.join(SRC,'game_gambling.js'),'utf8')
   .replace('{{SLOT_CZ_AT_HARBOR_WEBP}}',()=>fs.existsSync(slotHarborAtlas)?fs.readFileSync(slotHarborAtlas).toString('base64'):'');
@@ -313,6 +317,11 @@ const rpgMarkup = `
           <div class="loc-head"><span class="loc-ico">🕹️🪙</span><span class="loc-tag open">営業中</span></div>
           <div class="loc-title">ドパミンゲームセンター</div>
           <div class="loc-desc">メダル/スマートボール/音ゲー/クレーン/ホッケー</div>
+        </button>
+        <button class="loc-card" id="locSetouchiCards" hidden style="display:none">
+          <div class="loc-head"><span class="loc-ico" aria-hidden="true">🎴</span><span class="loc-tag open">独立コイン</span></div>
+          <div class="loc-title">潮風カード店</div>
+          <div class="loc-desc">原画・パック開封・収集・査定</div>
         </button>
         <button class="loc-card" id="locScratchTrial" hidden style="display:none">
           <div class="loc-head"><span class="loc-ico" aria-hidden="true">⚓</span><span class="loc-tag open">独立試遊</span></div>

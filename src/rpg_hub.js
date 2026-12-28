@@ -12,6 +12,7 @@
   const INITIAL_DEBT = 1000000;
   const DEADLINE_DAY = 60;
   const freeLife = () => core?.mode === 'free';
+  const setouchiCardDocument = '{{SETOUCHI_CARD_DOCUMENT_BASE64}}';
   const lifeCareers = ['student', 'freeter', 'regular', 'halows_mgr'];
 
   const TIME_SLOTS = [
@@ -1198,6 +1199,12 @@
     setLocCard('locHorse', horseOpen, horseOpen ? 'G1発走中' : 'レース終了', horseOpen ? 'open' : 'off');
     setLocCard('locBoat', boatOpen, boatOpen ? (rpg.timeSlot === 3 ? 'ナイター開催' : '開催中') : 'ナイター終了', boatOpen ? 'open' : 'off');
     setLocCard('locCasino', true, casinoOpen ? '🔥裏営業中' : '🍄3Dポーカー営業', casinoOpen ? 'hot' : 'open');
+    const cardStore = document.getElementById('locSetouchiCards');
+    if (cardStore) {
+      const showStore = freeLife() && setouchiCardDocument.length > 1024;
+      cardStore.hidden = !showStore;
+      cardStore.style.display = showStore ? '' : 'none';
+    }
     const scratchCard = document.getElementById('locScratchTrial');
     if (scratchCard) {
       const showScratch = freeLife() && typeof window.__JUN_SCRATCH_LAB?.mount === 'function';
@@ -1358,6 +1365,74 @@
       if (view.classList.contains('open') && !bodyEl.contains(document.activeElement)) {
         try { titleEl.focus({ preventScroll: true }); } catch (_) { titleEl.focus(); }
       }
+    });
+  }
+
+  function openSetouchiCards() {
+    if (!freeLife() || setouchiCardDocument.length < 1024) return;
+    const settings = core.getSave().settings || {};
+    const quiet = settings.flashLevel === 'mild' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const muted = settings.sound === false;
+    // Only the embedded shop's player-facing wording changes. Its standalone
+    // document and its original card ledger remain exactly as before.
+    const source = new TextDecoder().decode(Uint8Array.from(atob(setouchiCardDocument), c => c.charCodeAt(0)))
+      .replace('<h1>Setouchi Legends</h1>', '<h1>潮風カード店</h1>')
+      .replace('BOX開封<br>独立試遊', '店内専用コイン<br>（本編財布とは別）')
+      .replace('開封結果と残高は従来どおり試遊専用です。','開封結果と残高は店内専用コインで管理します。')
+      .replace('試遊専用。実際のお金・換金・本編セーブとの連動はありません。','店内専用コイン（本編財布とは別）。実際のお金・換金・本編セーブとの連動はありません。')
+      .replaceAll('試遊コイン','店内専用コイン')
+      .replace('単品試遊','単品購入')
+      .replace('試遊受付','店内受付')
+      .replace('試遊内でのみ','店内でのみ')
+      .replaceAll('試遊購入','購入')
+      .replaceAll('試遊の受取棚','店内の受取棚')
+      .replace('試遊状態','店内状態')
+      .replace("'試遊 '","'店内専用 '")
+      .replace('試遊の固定見積','店内の固定見積')
+      .replaceAll('仮価格','店内価格');
+    const guard = '<style>button,summary,select{min-height:44px!important}body{overscroll-behavior:contain}'
+      + (quiet ? '*{animation:none!important;transition:none!important}.front.tide-ur>.tide-foil{opacity:.24;background:radial-gradient(ellipse at 46% 40%,#e7fff154,transparent 58%);mask-image:none}' : '')
+      + '</style><scr'+'ipt>(()=>{'
+      + (quiet ? "const media=window.matchMedia.bind(window);window.matchMedia=q=>media(q==='(prefers-reduced-motion: reduce)'?'(min-width:0px)':q);" : '')
+      + (muted ? "window.AudioContext=undefined;window.webkitAudioContext=undefined;" : '')
+      + '})();</scr'+'ipt>';
+    const html = source.replace(/<head(?:\s[^>]*)?>/i, head => head+guard);
+    const opener = document.getElementById('navWarpBtn');
+    opener?.focus({preventScroll:true});
+    let frame=null, body=null, oldBodyStyle='', meta=null, oldMetaLabel=null, live=true;
+    openSubView('潮風カード店', host => {
+      body=host;
+      oldBodyStyle=body.style.cssText;
+      body.style.cssText=oldBodyStyle+';padding:0;overflow:hidden;display:flex;min-height:0;';
+      meta=document.getElementById('subViewMeta');oldMetaLabel=meta.getAttribute('aria-label');
+      meta.textContent='店内コイン';meta.setAttribute('aria-label','店内専用コイン、本編財布とは別');
+      frame=document.createElement('iframe');frame.id='setouchiCardFrame';
+      frame.title='潮風カード店 ｜ 店内専用コイン';
+      frame.style.cssText='display:block;border:0;width:100%;height:100%;flex:1 1 auto;min-height:0;background:#10242a';
+      frame.setAttribute('referrerpolicy','no-referrer');
+      frame.addEventListener('load', () => {
+        if (!live||!frame?.isConnected) return;
+        const doc=frame.contentDocument;
+        if (!doc?.getElementById('card')) return;
+        if (muted) {
+          const sound=doc.getElementById('mute');
+          if (sound) { if (sound.getAttribute('aria-pressed')!=='true') sound.click();sound.disabled=true;sound.textContent='開封音：本編設定でオフ'; }
+        }
+        doc.addEventListener('keydown', e => {
+          if (!live||e.key!=='Escape'||e.defaultPrevented||doc.querySelector('dialog[open]')||
+              e.target?.closest?.('input, textarea, select, [contenteditable="true"]'))return;
+          e.preventDefault();e.stopPropagation();closeSubView();
+        });
+      });
+      frame.srcdoc=html;body.append(frame);
+    }, () => {
+      live=false;
+      const sound=frame?.contentDocument?.getElementById('mute');
+      if (sound&&sound.getAttribute('aria-pressed')!=='true')sound.click();
+      if(frame)frame.remove();
+      frame=null;
+      if(body)body.style.cssText=oldBodyStyle;
+      if(meta){if(oldMetaLabel===null)meta.removeAttribute('aria-label');else meta.setAttribute('aria-label',oldMetaLabel);}
     });
   }
 
@@ -2683,6 +2758,11 @@
     if (locCenter) locCenter.addEventListener('click', () => {
       closeHam();
       travelTo('🕹️', 'ドパミンゲームセンター', () => { if (window.__JUN_CENTER) window.__JUN_CENTER.openCenter(); }, 'locCenter');
+    });
+    document.getElementById('locSetouchiCards')?.addEventListener('click', () => {
+      if (!freeLife() || setouchiCardDocument.length < 1024) return;
+      closeHam();
+      openSetouchiCards();
     });
     document.getElementById('locScratchTrial')?.addEventListener('click', () => {
       const scratch = window.__JUN_SCRATCH_LAB;
