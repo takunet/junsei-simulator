@@ -2462,6 +2462,12 @@
               <button type="button" class="mg-btn dark" id="lifeFundsCancelBtn">やめる</button>
             </div>
           </section>` : ''}
+          ${window.__JUN_ISLAND_MARKET ? `
+          <section class="mg-card om-bank" aria-labelledby="islandMarketHeading">
+            <div class="om-bank-title" id="islandMarketHeading">島通貨の架空取引 <small>専用仮想口座</small></div>
+            <p style="font-size:12px">架空の1週間を、証拠金管理と建玉の決済で体験できます。本編の財布・借金とは無関係です。</p>
+            <button type="button" class="mg-btn cyan" id="openIslandTradeBtn" style="min-height:44px">架空市場へ</button>
+          </section>` : ''}
           <div class="mg-card">
             <div style="font-size:12px;font-weight:900;color:#fca5a5;">その他の窓口</div>
             <div class="mg-row2">
@@ -2543,6 +2549,7 @@
         armRepay(body.querySelector('#repay10kBtn'), () => 10000);
         armRepay(body.querySelector('#repay50kBtn'), () => 50000);
         armRepay(body.querySelector('#repayAllBtn'), () => core.getSave().walletYen);
+        body.querySelector('#openIslandTradeBtn')?.addEventListener('click', openIslandTrade);
         body.querySelector('#openDeepFinanceBtn').addEventListener('click', () => { closeSubView(); core.openDrawer('finance'); });
         body.querySelector('#openNumaFromHubBtn').addEventListener('click', () => {
           if (s.walletYen < 1000 && s.yamikinDebt < 50000) { showToast('🕳️ 『沼』は軍資金¥1,000以上、またはヤミ金ルートで利用可能！'); return; }
@@ -2551,6 +2558,17 @@
       };
       render();
     });
+  }
+
+  function openIslandTrade() {
+    const market=window.__JUN_ISLAND_MARKET;
+    if(!market)return;
+    let participant=null;
+    openSubView('島通貨の架空取引', body=>{
+      const meta=document.getElementById('subViewMeta');
+      if(meta)meta.textContent='専用仮想口座';
+      participant=market.mount(body);
+    },()=>participant?.dispose(),{returnTo:openFinanceHub,backLabel:'← 金融窓口へ'});
   }
 
   // =========================================================
