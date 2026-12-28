@@ -43732,7 +43732,62 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
   }
 
   const LECTURE_ENTER=2300, LECTURE_WRITE=4700, LECTURE_END=8200;
-  function drawLecture(canvas,t,course,seat,reduce){
+  // Desk-level view used only by the lecture player. The pen and notebook are
+  // pictures of the existing note action, not another academic reward.
+  function drawLectureNotebook(c,w,h,course,seat,progress,writing,reduce){
+    if(!seat)return;
+    c.save();
+    c.scale(w/648,h/330);c.translate(seat==='window'?-9:9,0);
+    const polygon=(color,ps)=>{c.fillStyle=color;c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();c.fill();};
+    const stroke=(color,width,...ps)=>{c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.beginPath();ps.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.stroke();};
+    const gradient=(x,y,a,b,stops)=>{const g=c.createLinearGradient(x,y,a,b);stops.forEach(([p,col])=>g.addColorStop(p,col));return g;};
+    const wood=gradient(0,252,0,330,[[0,'#c2a080'],[.38,'#d2b28b'],[1,'#a67c59']]);
+    polygon('#87684d',[[142,253],[514,253],[618,330],[36,330]]);
+    polygon(wood,[[147,254],[511,254],[609,330],[45,330]]);
+    stroke('#edd2a6',1.4,[152,255],[506,255]);
+    for(let k=0;k<9;k++){const y=267+k*8;stroke('rgba(107,71,39,.13)',.8,[130-k*9,y],[505+k*8,y+2]);}
+    polygon('rgba(67,48,32,.27)',[[220,261],[426,261],[467,329],[189,329]]);
+    polygon('#466661',[[226,257],[418,257],[455,328],[194,328]]);
+    polygon('#c4a982',[[230,257],[415,257],[448,326],[201,326]]);
+    const paper=gradient(202,0,447,0,[[0,'#ece3c8'],[.40,'#fff4db'],[.50,'#c8b899'],[.59,'#fff6dc'],[1,'#eae0c4']]);
+    polygon(paper,[[231,257],[414,257],[446,323],[203,323]]);
+    stroke('#a7997e',1.1,[322,257],[324,323]);
+    c.save();c.beginPath();c.moveTo(235,261);c.lineTo(411,261);c.lineTo(440,318);c.lineTo(209,318);c.closePath();c.clip();
+    for(let i=0;i<6;i++){
+      const y=269+i*8;
+      stroke('#9cabb059',.65,[231-i*3,y],[315,y]);stroke('#9cabb059',.65,[333,y],[415+i*3,y]);
+    }
+    c.fillStyle='#607274';c.textAlign='left';c.font='600 8px system-ui';c.fillText('講義ノート',239,267,68);
+    // The already visible course note supplies the ink, no synthetic content.
+    const ink=Array.from(course.notes[0]||'').slice(0,36),shown=Math.ceil(ink.length*climbClamp(progress/.72,0,1));
+    c.font='500 7.5px system-ui';c.fillStyle='#35536a';
+    const writePoint=i=>[237-(i>=12?3:0)+(i%12)*6.1,279+Math.floor(i/12)*9];
+    for(let i=0;i<shown;i++){const [x,y]=writePoint(i);c.fillText(ink[i],x,y);}
+    c.restore();
+    const n=Math.min(Math.max(shown-1,0),Math.max(ink.length-1,0)),pos=writePoint(n);
+    const release=climbClamp((progress-.72)/.28,0,1),sweep=release*release*(3-2*release);
+    const px=writing&&!reduce?pos[0]+5+(386-pos[0]-5)*sweep:386;
+    const py=writing&&!reduce?pos[1]-1+(297-pos[1])*sweep:296;
+    c.save();c.translate(px,py);c.rotate(-.68);
+    // Nickel nib, ink reservoir and the pocket clip catch the desk light.
+    stroke('rgba(59,46,36,.23)',7,[2,2],[54,2]);
+    polygon('#d2d7cd',[[0,0],[10,-2.7],[10,2.7]]);
+    polygon(gradient(0,-3,0,3,[[0,'#162e39'],[.37,'#52818d'],[.56,'#263d47'],[1,'#182a31']]),[[9,-3],[53,-3],[56,-1.7],[56,1.7],[53,3],[9,3]]);
+    stroke('#cfcdac',.9,[43,-2],[52,-2]);c.restore();
+    if(writing&&!reduce){
+      // The hand follows the point along the line, then returns to the margin.
+      c.save();c.globalAlpha=1-sweep;c.translate(px+34,py-1+24*sweep);
+      polygon('#243d47',[[20,11],[39,1],[72,29],[51,49],[23,36]]);
+      const skin=gradient(0,-19,28,20,[[0,'#edcbb1'],[.46,'#c99b80'],[1,'#936b57']]);
+      c.fillStyle=skin;c.beginPath();c.moveTo(24,27);c.quadraticCurveTo(2,22,-3,8);
+      c.quadraticCurveTo(-8,-5,-14,-5);c.quadraticCurveTo(-21,-9,-18,-14);c.quadraticCurveTo(-13,-17,-5,-11);
+      c.quadraticCurveTo(2,-22,9,-17);c.quadraticCurveTo(12,-23,19,-15);c.quadraticCurveTo(29,-12,34,3);c.quadraticCurveTo(42,15,24,27);c.fill();
+      stroke('#996e5a',.85,[-4,1],[4,-7]);stroke('#996e5a',.85,[8,-9],[10,-2]);stroke('#e8c4a7',.8,[-17,-12],[-12,-10]);
+      c.restore();
+    }
+    c.restore();
+  }
+  function drawLecture(canvas,t,course,seat,reduce,noteAt=-1){
     const c=canvas.getContext('2d');if(!c)return;
     const w=canvas.width,h=canvas.height;
     c.save();
@@ -43743,7 +43798,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       c.fillRect(seat==='window'?0:w*.78,h*.94,w*.22,h*.06);
       c.fillStyle='#f0dfa7';c.fillRect(seat==='window'?w*.09:w*.89,h*.965,w*.026,2);
     }
-    if(t<0){c.restore();return;}
+    if(t<0){c.restore();drawLectureNotebook(c,w,h,course,seat,0,false,reduce);return;}
     c.fillStyle='#335855';c.fillRect(w*.258,h*.291,w*.48,h*.178);
     const boardLine=(message,x,y,size,color)=>{
       c.fillStyle=color;c.textAlign='left';c.font='500 '+size+'px system-ui';
@@ -43777,6 +43832,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     c.fillStyle='#414747';c.beginPath();c.ellipse(x-1,y-56,8.8,5.4,-.09,0,Math.PI*2);c.fill();
     c.strokeStyle='#5b655f';c.lineWidth=1;c.beginPath();c.moveTo(x-5,y-53);c.lineTo(x+7,y-53);c.stroke();
     c.restore();
+    const ink=noteAt<0?0:reduce||t>=LECTURE_END?1:climbClamp((t-noteAt)/1050,0,1);
+    drawLectureNotebook(c,w,h,course,seat,ink,noteAt>=0&&ink<1,reduce);
   }
 
   function campusLecture(shell,course,onFinish,onExit){
@@ -43793,7 +43850,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     const actions=node('div','');actions.style.cssText='display:flex;flex-wrap:wrap;gap:.4rem;justify-content:center';
     const detail=node('p','','');detail.id='campusLectureDetail';detail.setAttribute('aria-live','polite');detail.hidden=true;
     const reduce=matchMedia('(prefers-reduced-motion: reduce)');
-    let seat='',state='seat',elapsed=0,frame=0,last=0,lastPaint=-1,step=-1,noteTaken=false,asked=false;
+    let seat='',state='seat',elapsed=0,frame=0,last=0,lastPaint=-1,step=-1,noteTaken=false,asked=false,noteAt=-1;
     const live=()=>state!=='closed'&&card.isConnected;
     const currentText=[
       '先生が入室し、教壇へ向かいます。',
@@ -43815,7 +43872,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     });
     const note=btn('campusLectureNoteBtn','ノートを取る',()=>{
       if(!live()||noteTaken||elapsed<LECTURE_ENTER)return;
-      noteTaken=true;note.disabled=true;detail.hidden=false;detail.textContent='ノート ｜ '+course.notes[0];
+      noteTaken=true;noteAt=elapsed;note.disabled=true;detail.hidden=false;detail.textContent='ノート ｜ '+course.notes[0];
+      render(true);
     },'cyan');
     const question=btn('campusLectureQuestionBtn','先生に質問する',()=>{
       if(!live()||asked||elapsed<LECTURE_WRITE)return;
@@ -43851,7 +43909,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         note.hidden=step<1;question.hidden=step<2;
       }
       if(force||changed||(!reduce.matches&&elapsed-lastPaint>=100)){
-        drawLecture(canvas,elapsed,course,seat,reduce.matches);lastPaint=elapsed;
+        drawLecture(canvas,elapsed,course,seat,reduce.matches,noteAt);lastPaint=elapsed;
       }
     }
     function tick(now){
