@@ -545,6 +545,8 @@ const ramenShopJs = optionalSource('onomichi_ramen_shop.js');
 if (ramenShopJs) html = html.replace('\nwindow.__JUN_RPG.initHub();', () => '\n' + ramenShopJs + '\n\nwindow.__JUN_RPG.initHub();');
 const wharfCafeJs = optionalSource('onomichi_wharf_cafe.js');
 if (wharfCafeJs) html = html.replace('\nwindow.__JUN_RPG.initHub();', () => '\n' + wharfCafeJs + '\n\nwindow.__JUN_RPG.initHub();');
+const islandTradePath=path.join(ROOT,'docs','island-market-lab','trade-runtime.js');
+if(fs.existsSync(islandTradePath)) html=html.replace('\nwindow.__JUN_RPG.initHub();',()=> '\n'+fs.readFileSync(islandTradePath,'utf8')+'\n\nwindow.__JUN_RPG.initHub();');
 for (const scene of ['channel', 'flat', 'minami', 'platform', 'sanyo']) {
   const art = fs.readFileSync(path.join(SRC, scene + '.webp')).toString('base64');
   html = html.replace('ONOMICHI_' + scene, () => 'data:image/webp;base64,' + art);
