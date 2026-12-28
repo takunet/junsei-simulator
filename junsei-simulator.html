@@ -6405,7 +6405,12 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 .crane-practice-badge {color:var(--crane-gold);padding:4px 7px;border:1px solid #806e59;border-radius:7px;font-size:12px;white-space:nowrap;}
 .crane-practice-canvas {display:block;width:100%;aspect-ratio:1.15;border:1px solid #816a50;border-radius:11px;background:#29292e;}
 .crane-practice-info {display:flex;justify-content:space-between;align-items:flex-start;gap:7px;padding:7px 0;min-height:52px;font-size:14px;line-height:1.35;}
-.crane-practice-count {color:var(--crane-gold);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.crane-practice-feedback {min-width:0;flex:1;}
+.crane-practice-result {font-size:11px;line-height:1.3;color:#c9c0b3;margin-top:4px;overflow-wrap:anywhere;}
+.crane-practice-result[data-result="landed"],.crane-practice-result[data-result="slip"] {color:#ffc87e;}
+.crane-practice-result[data-result="received"] {color:#a6e1c2;}
+.crane-practice-score {flex:none;text-align:right;white-space:nowrap;color:#d3c7b7;font-size:11px;line-height:1.3;}
+.crane-practice-count {font-size:14px;color:var(--crane-gold);white-space:nowrap;font-variant-numeric:tabular-nums;}
 .crane-practice-controls {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
 .crane-practice-controls button {
   appearance:none;min-height:46px;padding:6px 2px;border:1px solid #8c7d6c;border-radius:8px;
@@ -6419,7 +6424,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 @media (max-height:580px) and (max-width:420px) {
   .crane-practice {padding:3px 2px 7px;}
   .crane-practice-canvas {aspect-ratio:1.26;}
-  .crane-practice-info {min-height:46px;}
+  .crane-practice-info {min-height:46px;padding:5px 0;}
   .crane-practice-help {display:none;}
 }
 /* The inspection camera is opt-in and lives outside the aiming surface. */
@@ -7092,7 +7097,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 <script data-jun-web-asset src="./assets/jun-web/raiko-strong-d1f40b946ea19041da61.js" integrity="sha256-0fQLlG6hkEHaYWyFyhOosE+qOAybtN+fdCKtrmfXtbQ="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-low-b17418e82ad2d7493a07.js" integrity="sha256-sXQY6CrS10k6B41uI4hvo0nQs9VgNNE2Bqpgl14Idbg="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js" integrity="sha256-miGfC9OCGb2qPNbdxzKveZ6LTWl1aBZAzSNOkVAj6Y4="></script>
-<script data-jun-web-asset src="./assets/jun-web/runtime-1703ba5d50c40f3e6e5e.js" integrity="sha256-FwO6XVDEDz5uXqDOfqARrjIsL/jc6jmiI8O15xWfA+E="></script>
+<script data-jun-web-asset src="./assets/jun-web/runtime-be2cc93b40e55fc85ad6.js" integrity="sha256-vizJO0DlX8ha1tTuOC9fFXadYCxa0fTY0IkO/Ifa1VU="></script>
 <script src="./assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js" integrity="sha256-7tekuVvp3Phq3HHicJs5LCdrxWzOzS9Ih1Ku8fWnRQ4="></script>
 </body>
 </html>

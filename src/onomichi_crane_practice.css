@@ -13,7 +13,12 @@
 .crane-practice-badge {color:var(--crane-gold);padding:4px 7px;border:1px solid #806e59;border-radius:7px;font-size:12px;white-space:nowrap;}
 .crane-practice-canvas {display:block;width:100%;aspect-ratio:1.15;border:1px solid #816a50;border-radius:11px;background:#29292e;}
 .crane-practice-info {display:flex;justify-content:space-between;align-items:flex-start;gap:7px;padding:7px 0;min-height:52px;font-size:14px;line-height:1.35;}
-.crane-practice-count {color:var(--crane-gold);white-space:nowrap;font-variant-numeric:tabular-nums;}
+.crane-practice-feedback {min-width:0;flex:1;}
+.crane-practice-result {font-size:11px;line-height:1.3;color:#c9c0b3;margin-top:4px;overflow-wrap:anywhere;}
+.crane-practice-result[data-result="landed"],.crane-practice-result[data-result="slip"] {color:#ffc87e;}
+.crane-practice-result[data-result="received"] {color:#a6e1c2;}
+.crane-practice-score {flex:none;text-align:right;white-space:nowrap;color:#d3c7b7;font-size:11px;line-height:1.3;}
+.crane-practice-count {font-size:14px;color:var(--crane-gold);white-space:nowrap;font-variant-numeric:tabular-nums;}
 .crane-practice-controls {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;}
 .crane-practice-controls button {
   appearance:none;min-height:46px;padding:6px 2px;border:1px solid #8c7d6c;border-radius:8px;
@@ -27,7 +32,7 @@
 @media (max-height:580px) and (max-width:420px) {
   .crane-practice {padding:3px 2px 7px;}
   .crane-practice-canvas {aspect-ratio:1.26;}
-  .crane-practice-info {min-height:46px;}
+  .crane-practice-info {min-height:46px;padding:5px 0;}
   .crane-practice-help {display:none;}
 }
 /* The inspection camera is opt-in and lives outside the aiming surface. */

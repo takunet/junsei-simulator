@@ -330,7 +330,7 @@
   }
   function createRenderer({surfaceFactory=nativeSurface}={}) {
     let fixed=null, floor=null;
-    function draw(ctx,s,{width=ctx.canvas?.width,height=ctx.canvas?.height,reduced=false}={}) {
+    function draw(ctx,s,{width=ctx.canvas?.width,height=ctx.canvas?.height,reduced=false,lastLandedKey=null}={}) {
       if (!s?.field || !Number.isFinite(width) || !Number.isFinite(height) || width<=0 || height<=0) return false;
       const project=camera(width,height), dynamic=scene(project),f=s.field;
       const ratio=Math.min(1.6,Math.max(1,(ctx.canvas?.width||width)/width));
@@ -380,6 +380,20 @@
           dynamic.line([s.aim.x+Math.cos(a)*r,.010,s.aim.z+Math.sin(a)*r],[s.aim.x+Math.cos(b)*r,.010,s.aim.z+Math.sin(b)*r],
             s.aim.settled?'#dec18c':'#aebbc1',1.45);
         }
+      }
+      // Re-aim marker: show only a physically landed piece, directly above its current pose.
+      // It is a quiet annotation, not a predicted grip or changed physical position.
+      const landed=s.phase==='idle'&&lastLandedKey&&s.pieces.find(p=>p.key===lastLandedKey&&p.state==='deck');
+      if(landed) {
+        dynamic.setLayer(1);
+        const y=landed.y+landed.halfY+.020, x=landed.x,z=landed.z;
+        const r=Math.max(landed.halfX,landed.halfZ)+.023;
+        for(let i=0;i<24;i++) if(i%6<4) {
+          const a=i*PI2/24,b=(i+1)*PI2/24;
+          const u=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],v=[x+Math.cos(b)*r,y,z+Math.sin(b)*r];
+          dynamic.line(u,v,'#3a241c',3.0);dynamic.line(u,v,'#ffc87e',1.6);
+        }
+        dynamic.line([x,y+.014,z],[x,y+.045,z],'#ffc87e',1.5);
       }
       dynamic.setLayer(0);addMotor(dynamic,s.mechanism,f);
       const rows=dynamic.faces.concat(dynamic.lines);
