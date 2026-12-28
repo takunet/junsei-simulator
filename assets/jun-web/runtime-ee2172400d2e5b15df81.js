@@ -44161,6 +44161,11 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
               if(!alive)return;view='cafeteria-from-lecture';paint();
             },'cyan'));
           }
+          if(c.mode==='active'&&c.office){
+            result.append(btn('campusLectureLibraryBtn','大学附属図書館へ行く',()=>{
+              if(!alive)return;view='library';paint();
+            },'cyan'));
+          }
           if(c.mode==='active'&&c.slot===2&&globalThis.__JUN_CAMPUS_PHOTO_CLUB){
             result.append(node('p','','13時の講義のあとは、17時台に写真部を見学できます。練習は無料で、受講結果に戻れます。'),
               btn('campusPhotoClubBtn','放課後の写真部を見学',()=>{if(!alive)return;view='photo-club';paint();},'cyan'));
