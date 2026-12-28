@@ -3468,20 +3468,69 @@
         bg.strokeStyle='#fff0bc'; bg.lineWidth=1.6;
         bg.beginPath(); bg.moveTo(12, height-14); bg.lineTo(25, height-14); bg.stroke();
       }
+      // Project a short wake down the same course as the hull. Use the sprite's
+      // stern in screen pixels (the hull is enlarged for this broadcast view).
+      // Scratch is shared by the six boats and never becomes simulation state.
+      const wash = new Float32Array(11 * 4);
       function wake(bt, i) {
-        const load = Math.min(2.6, bt.curSpeed || 0);
-        if (load < .05) return;
-        for (const sign of [-1, 1]) {
-          ctx.beginPath();
-          for (let j = 0; j <= 4; j++) {
-            const p = sampleOval(bt.progress - 1 - j * (.4 + load * .22), i, bt.turnDrift || 0);
-            const s = sign * (.23 + j * .28);
-            const x = cx + (p.x + Math.sin(p.yaw)*s) * sx, y = cy + (p.z + Math.cos(p.yaw)*s) * sy;
-            if (j) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-          }
-          ctx.strokeStyle = '#c1eaf16b'; ctx.lineWidth = 2.2 * size; ctx.stroke();
-          ctx.strokeStyle = '#f0fbfbc7'; ctx.lineWidth = .75 * size; ctx.stroke();
+        const power = Math.min(1, Math.max(0, (bt.curSpeed || 0) / 2.12));
+        if (power < .035) return;
+        const drift = bt.turnDrift || 0, stern = 10.7 * size;
+        const length = size * (9 + 34 * power), step = length / 10;
+        const rx = 13.6 + i * .85 + drift, rz = 5.6 + i * .85 + drift * .65;
+        let progress = bt.progress;
+        for (let j = 0; j <= 10; j++) {
+          const a = progress * tau / 100, ca = Math.cos(a), sa = Math.sin(a);
+          const dx = ca * rx * sx, dy = -sa * rz * sy;
+          const scale = Math.max(1, Math.hypot(dx, dy)), tx = dx / scale, ty = dy / scale;
+          const k = j * 4;
+          wash[k] = cx + sa * rx * sx - tx * stern;
+          wash[k+1] = cy + ca * rz * sy - ty * stern + 1.3;
+          wash[k+2] = -ty; wash[k+3] = tx;
+          progress -= step * 100 / (tau * scale);
         }
+        const bend = Math.pow(Math.abs(Math.sin(bt.progress * tau / 100)), 3);
+        const flick = bt.progress * 2.8 + i * 1.7;
+        // Centre propeller boils break into spaced, progressively finer curls.
+        // The continuous foundation starts exactly beneath the outboard.
+        ctx.save();
+        ctx.beginPath(); ctx.moveTo(wash[0], wash[1]);
+        for (let j=1; j<=8; j++) {
+          const k=j*4, w=size*(1+j*.22);
+          ctx.lineTo(wash[k]+wash[k+2]*w,wash[k+1]+wash[k+3]*w);
+        }
+        ctx.lineTo(wash[40],wash[41]);
+        for (let j=8; j>=0; j--) {
+          const k=j*4, w=size*(1+j*.22);
+          ctx.lineTo(wash[k]-wash[k+2]*w,wash[k+1]-wash[k+3]*w);
+        }
+        const foam=ctx.createLinearGradient(wash[0],wash[1],wash[40],wash[41]);
+        foam.addColorStop(0,'#e1f3eb'); foam.addColorStop(.5,'#bddee0cb'); foam.addColorStop(1,'#aacdd700');
+        ctx.closePath(); ctx.globalAlpha=.26*power; ctx.fillStyle=foam; ctx.fill();
+        for (let j=0; j<9; j++) {
+          const k=j*4, fade=1-j/10, spread=size*(.65+j*.18);
+          const side=.52*Math.sin(flick-j*1.9)*spread;
+          const x=wash[k]+wash[k+2]*side, y=wash[k+1]+wash[k+3]*side;
+          ctx.strokeStyle=j<3?'#edf8e5':'#c6e5e0';
+          ctx.globalAlpha=power*fade*.88;
+          ctx.lineWidth=(.65+fade*1.2)*size;
+          ctx.beginPath(); ctx.moveTo(x-wash[k+2]*spread,y-wash[k+3]*spread);
+          ctx.quadraticCurveTo(x-wash[k+3]*size,y+wash[k+2]*size,
+            x+wash[k+2]*spread*.65,y+wash[k+3]*spread*.65); ctx.stroke();
+        }
+        // The outer chine throws more water as the boat comes around the buoy.
+        for (const side of [-1,1]) {
+          const out = side > 0 ? bend * power : 0;
+          ctx.beginPath();
+          for (let j=0; j<=10; j++) {
+            const k=j*4, t=j/10, w=side*size*(2.75+t*(4+power*3+out*6));
+            const x=wash[k]+wash[k+2]*w, y=wash[k+1]+wash[k+3]*w;
+            if (j) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+          }
+          ctx.globalAlpha=power*(.31+.17*out);
+          ctx.strokeStyle=foam; ctx.lineWidth=size*(1.5+.9*out); ctx.stroke();
+        }
+        ctx.restore();
       }
       function drawHull(p, paint) {
         ctx.save(); ctx.translate(p.x, p.y + 1.3); ctx.rotate(p.yaw); ctx.scale(size, size);
