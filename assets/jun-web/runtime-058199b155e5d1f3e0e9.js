@@ -26884,6 +26884,22 @@ function makeRaikoDisplayRouter(definition) {
               rpg.addDiary(`裏カジノ・バカラ敗北 (-¥${betYen.toLocaleString()})`);
             }
             core.persist(true); refreshMeta(); render(); rpg.checkSpecialEndings();
+            // Show only the just-dealt hand settling onto the felt. Settlement
+            // and the next bet are already available; this has no timer or RNG.
+            if (!matchMedia('(prefers-reduced-motion: reduce)').matches &&
+                core.getSave().settings.flashLevel !== 'mild') {
+              const hands = body.querySelectorAll('.casino-baccarat-hands .card-hand');
+              if (hands.length === 2) {
+                let order = 0;
+                for (let i = 0; i < 3; i++) {
+                  for (const hand of hands) {
+                    const card = hand.children[i];
+                    if (card) card.style.setProperty('--bac-deal-delay', `${order++ * 92}ms`);
+                  }
+                }
+                hands[0].closest('.casino-baccarat-hands').classList.add('bac-dealt-now');
+              }
+            }
           };
           tbl.querySelector('#bacPlayerBtn').addEventListener('click', () => playBac('player'));
           tbl.querySelector('#bacTieBtn').addEventListener('click', () => playBac('tie'));

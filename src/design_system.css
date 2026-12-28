@@ -1750,3 +1750,21 @@
   #rpgSubView .casino-baccarat-hands > .casino-hand-section { padding: 4px; }
   #rpgSubView .casino-baccarat-hands .card-hand { min-height: 51px; }
 }
+
+/* Face-up baccarat laydown: the live hand is authoritative immediately.
+   The animation belongs to a successful deal, not a rate or tab change. */
+#rpgSubView .casino-baccarat-hands.bac-dealt-now .player-side { --bac-inward: 19px; --bac-tilt: 7deg; }
+#rpgSubView .casino-baccarat-hands.bac-dealt-now .banker-side { --bac-inward: -19px; --bac-tilt: -7deg; }
+#rpgSubView .casino-baccarat-hands.bac-dealt-now .playing-card {
+  animation: bac-card-laydown 255ms cubic-bezier(.18,.62,.35,1) var(--bac-deal-delay,0ms) backwards;
+  transform-origin: 50% 82%;
+}
+@keyframes bac-card-laydown {
+  0% { opacity: 0; transform: translate(var(--bac-inward), -20px) rotate(var(--bac-tilt)) scale(.86); }
+  24% { opacity: 1; }
+  73% { opacity: 1; transform: translate(-1px, 1px) rotate(-.8deg) scale(1.015); }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rpgSubView .casino-baccarat-hands.bac-dealt-now .playing-card { animation: none; }
+}
