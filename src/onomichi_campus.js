@@ -531,7 +531,7 @@
         currentDay(old)===day&&sameLoan(libraryLoan(old),expected));
     });
   }
-  function drawLibrary(canvas,stage,book,page,move=1,readingSeat='window'){
+  function drawLibrary(canvas,stage,book,page,move=1){
     const c=canvas.getContext('2d');if(!c)return;
     const w=canvas.width,h=canvas.height;
     const fill=(t,x,y,a,b)=>{c.fillStyle=t;c.fillRect(x,y,a,b);};
@@ -571,46 +571,8 @@
       return;
     }
     const desk=stage==='read', shelf=stage==='shelf'||stage==='chosen', returned=stage==='returned', loanCounter=stage.startsWith('loan-'),counter=loanCounter||stage==='return'||returned;
-    const carrel=desk&&readingSeat==='carrel';
     const shift=shelf?(1-move)*30:0;
     c.save();c.translate(shift,0);
-    if(carrel){
-      // The quiet individual desk is a different point of view in the same library.
-      // Natural oak dividers, a linen pinboard and a warm desk lamp; no new game state.
-      fill(gradient(0,0,0,h,[[0,'#d7c4a1'],[.48,'#b9a17a'],[1,'#81694e']]),0,0,w,h);
-      fill('#705b45',132,36,384,191);
-      fill(gradient(142,44,501,225,[[0,'#c9b99a'],[.55,'#b1a185'],[1,'#9a8767']]),141,45,366,174);
-      // Soft, fine linen weave instead of an empty flat wall.
-      for(let y=48;y<217;y+=5)line('rgba(73,56,39,.075)',143,y,505,y);
-      for(let x=144;x<506;x+=7)line('rgba(252,236,198,.09)',x,46,x,218);
-      const ambience=c.createRadialGradient(467,153,12,467,153,178);
-      ambience.addColorStop(0,'rgba(255,239,185,.27)');ambience.addColorStop(1,'rgba(255,239,185,0)');
-      fill(ambience,141,45,366,174);
-      // Thick dividers with rounded highlights and individual grain lines.
-      const sideLeft=gradient(0,58,150,217,[[0,'#8d6745'],[.44,'#bc966f'],[1,'#98714c']]);
-      const sideRight=gradient(648,58,500,220,[[0,'#805b3e'],[.5,'#b58c65'],[1,'#8e6647']]);
-      poly('#654c36',[0,28],[147,78],[147,237],[0,289]);
-      poly(sideLeft,[0,28],[143,79],[143,233],[0,283]);
-      poly('#6b4d36',[648,25],[502,78],[502,237],[648,288]);
-      poly(sideRight,[648,25],[506,79],[506,233],[648,282]);
-      line('#e1bf8e',0,29,143,80,2);line('#e5c499',648,26,506,80,2);
-      line('#62442d',143,80,143,233,2);line('#60442e',506,80,506,233,2);
-      for(let i=0;i<12;i++){
-        const y=47+i*17,q=79+i*12;
-        line(i%3?'rgba(76,49,29,.13)':'rgba(250,220,167,.16)',0,y,141,Math.min(232,q));
-        line(i%3?'rgba(70,45,30,.14)':'rgba(251,219,166,.17)',648,y,508,Math.min(232,q));
-      }
-      // A small wooden seat marker ties the enclosure to the building.
-      fill('#7d634b',184,60,114,23);fill('#e3d5b8',186,62,110,19);
-      c.fillStyle='#62513e';c.font='600 11px system-ui';c.textAlign='center';c.fillText('B-12',241,76);
-      // Small countersunk fasteners, shown as physical fittings rather than icons.
-      for(const [x,y] of [[191,71],[291,71],[137,92],[137,211],[511,92],[511,211]]){
-        c.fillStyle='#78654b';c.beginPath();c.arc(x,y,2,0,2*Math.PI);c.fill();
-        line('#d5bd8f',x-1,y+.5,x+1,y-.5,1);
-      }
-      poly('#6f5940',[143,218],[507,218],[551,238],[91,242]);
-      poly('rgba(70,48,29,.18)',[143,225],[508,225],[529,246],[129,250]);
-    }else{
     fill(gradient(0,0,0,h,[[0,'#f8ead0'],[.55,'#ddc9ab'],[1,'#b09978']]),-32,0,w+64,h);
     poly('#e3d6bc',[-32,0],[w+32,0],[432,77],[204,77]);
     poly('#eee1c7',[0,37],[655,37],[439,83],[203,83]);
@@ -656,36 +618,12 @@
       fill('#756555',295,88,38,142);fill('#e7d2ac',301,90,25,44);
       fill('#bba98b',447,222,93,8);fill('#655345',454,230,5,34);fill('#655345',527,230,5,34);
     }
-    }
     if(desk||counter||stage==='chosen'){
       const table=gradient(0,211,0,h,[[0,'#e2bd8c'],[.45,'#cb9d71'],[1,'#a87652']]);
       poly(table,[79,247],[556,222],[652,h],[0,h]);
       for(let i=0;i<38;i++){
         const y=244+i*3, inset=Math.max(0,80-i*5);
         line(i%3?'rgba(87,54,32,.14)':'rgba(253,221,170,.25)',inset,y,643-Math.max(0,87-i*5),y-i*.31);
-      }
-      if(carrel){
-        // The lamp has a base, an articulated support, a shade and warm reflected light.
-        // Draw once with the normal static desk, not on an idle animation loop.
-        const pool=c.createRadialGradient(364,277,5,364,277,197);
-        pool.addColorStop(0,'rgba(255,244,193,.29)');pool.addColorStop(.65,'rgba(255,229,168,.11)');pool.addColorStop(1,'rgba(255,229,168,0)');
-        c.save();c.beginPath();c.moveTo(79,247);c.lineTo(556,222);c.lineTo(652,h);c.lineTo(0,h);c.closePath();c.clip();fill(pool,0,209,w,h-209);c.restore();
-        const brass=gradient(515,0,546,0,[[0,'#716145'],[.25,'#d4bc80'],[.5,'#a48c59'],[.8,'#efe1a8'],[1,'#7c6947']]);
-        c.save();c.fillStyle='rgba(53,37,23,.32)';c.beginPath();c.ellipse(549,259,37,8,-.10,0,2*Math.PI);c.fill();c.restore();
-        c.fillStyle='#514d43';c.beginPath();c.ellipse(534,250,26,8,-.12,0,2*Math.PI);c.fill();
-        c.fillStyle=brass;c.beginPath();c.ellipse(534,246,25,7,-.12,0,2*Math.PI);c.fill();
-        line('#524e44',534,244,531,178,7);line(brass,534,244,531,178,4);
-        line('#544c3a',531,179,496,137,8);line(brass,531,179,496,137,4);
-        c.fillStyle=brass;c.beginPath();c.arc(531,179,5,0,2*Math.PI);c.fill();
-        poly('#605e47',[486,120],[509,115],[523,133],[491,145],[456,137],[468,126]);
-        poly(gradient(473,123,510,143,[[0,'#a89563'],[.6,'#ddd1a4'],[1,'#74694f']]),[486,121],[508,116],[520,132],[490,141],[457,136],[468,126]);
-        poly('#fff0c7',[458,136],[490,141],[519,132],[511,138],[491,147],[461,141]);
-        line('rgba(253,241,196,.8)',468,126,509,117,1.25);
-        // Paper scrap and pencil rest belong to the seat, never to inventory.
-        poly('#8c6a48',[21,317],[92,308],[116,341],[42,349]);
-        poly('#f8e8c3',[23,315],[90,306],[113,337],[40,346]);
-        for(let i=0;i<4;i++)line('rgba(100,77,47,.28)',38+i*4,319+i*5,88+i*2,312+i*5);
-        line('#55705e',82,350,132,339,4);line('#bca375',78,350,85,349,2);
       }
       if(counter){
         c.shadowBlur=13;c.shadowColor='#6d453acc';fill('#86715a',215,253,235,62);c.shadowBlur=0;
@@ -749,7 +687,7 @@
     const paper=node('article','');paper.id='campusLibraryPaper';
     paper.style.cssText='background:linear-gradient(112deg,#fff3d5,#eee0be);color:#392d1a;padding:.55rem .7rem;border:1px solid #b59a70;border-radius:.35rem;box-shadow:0 3px 8px #1116;font-family:serif;line-height:1.57;font-size:.9rem';
     const controls=node('div','');controls.id='campusLibraryControls';controls.style.cssText='display:flex;flex-wrap:wrap;gap:.35rem;justify-content:center;align-items:center';
-    let stage='entrance',selected=null,page=0,readingSeat='window',raf=0,started=0,closed=false,pending=false,notice='';
+    let stage='entrance',selected=null,page=0,raf=0,started=0,closed=false,pending=false,notice='';
     const reduced=matchMedia('(prefers-reduced-motion: reduce)');
     const stateLabel={entrance:'大学附属図書館 ｜ 入口',hall:'図書館 ｜ 入退館ゲート',shelf:'図書館 ｜ 郷土資料の棚',chosen:'図書館 ｜ 手元の本',read:'図書館 ｜ 窓辺の閲覧席',return:'図書館 ｜ 返却台',returned:'図書館 ｜ 返却完了',
       'loan-counter':'図書館 ｜ 貸出カウンター','loan-confirm':'図書館 ｜ 館外貸出の確認','loan-slip':'図書館 ｜ 貸出票',
@@ -757,8 +695,8 @@
     const text={
       entrance:'ガラス扉の奥が図書館です。館内で読んだり、別の窓口で本を借りたりできます。',
       hall:'中に入ると木の書架と窓が見えます。郷土資料の棚まで歩いてみよう。',
-      shelf:'棚から手に取る本を選びます。窓辺や個別の閲覧席へ持っていけます。',
-      chosen:'本を手に取りました。窓辺か個別の閲覧席へ移動できます。',
+      shelf:'棚から手に取る本を選びます。窓辺の席へ持っていけます。',
+      chosen:'本を手に取りました。窓辺へ移動するか、棚に戻せます。',
       read:'窓辺で本を開きました。ページをめくるか、このまま静かに読めます。',
       return:'カウンターに館内資料の返却台があります。',
       returned:'館内資料を戻しました。別の本を選ぶこともできます。',
@@ -792,20 +730,19 @@
       raf=0;if(closed||!card.isConnected)return;
       if(!started)started=now;
       const t=Math.min(1,(now-started)/460);
-      drawLibrary(canvas,stage,selected,page,t,readingSeat);
+      drawLibrary(canvas,stage,selected,page,t);
       if(t<1)raf=requestAnimationFrame(animate);
     }
     function paint(focus=false,flip=false){
       if(closed||!card.isConnected)return;
       if(raf)cancelAnimationFrame(raf);
       raf=0;started=0;
-      const seatName=stage==='read'&&readingSeat==='carrel'?'図書館 ｜ 個別閲覧席':stateLabel[stage];
-      title.textContent=seatName;canvas.dataset.room=stage;canvas.setAttribute('aria-label',seatName);
+      title.textContent=stateLabel[stage];canvas.dataset.room=stage;canvas.setAttribute('aria-label',stateLabel[stage]);
       const save=core.getSave(),now=currentDay(save),loan=libraryLoan(save);
       const receipt=stage==='loan-confirm'&&selected ? {id:selected.id,due:now+LOAN_DAYS} :
         (stage==='loan-counter'||stage==='loan-slip'||stage==='loan-return') ? loan : null;
       const depicted=receipt?loanBook(receipt.id):selected;
-      statusLine.textContent=notice||(stage==='read'&&readingSeat==='carrel'?'木の仕切りと卓上灯のある席で本を開きました。静かにページをめくれます。':text[stage]);
+      statusLine.textContent=notice||text[stage];
       paper.hidden=stage!=='read'&&!receipt;
       if(receipt){
         paper.replaceChildren(node('strong','',loanBook(receipt.id).title),node('p','',loanDeadline(receipt,now)),
@@ -820,10 +757,8 @@
         act('campusLibraryLoanDeskBtn',loan?'貸出・返却窓口（貸出中）':'貸出・返却窓口',()=>{selected=null;move('loan-counter');})];
       if(stage==='shelf')list=SHELF_BOOKS.map((b,i)=>act('campusLibraryBook-'+i,'「'+b.title+'」を取る',()=>{selected=b;page=0;move('chosen');},'cyan'));
       if(stage==='chosen'){
-        statusLine.textContent=selected.tag+'「'+selected.title+'」を手に取りました。窓辺か個別の席を選べます。';
-        const chooseSeat=seat=>{readingSeat=seat;move('read');};
-        list=[act('campusLibraryDeskBtn','窓辺の閲覧席へ',()=>chooseSeat('window'),'cyan'),
-          act('campusLibraryCarrelBtn','仕切りのある個別席へ',()=>chooseSeat('carrel'),'cyan'),act('campusLibraryReshelveBtn','選び直す',()=>{selected=null;move('shelf');}),
+        statusLine.textContent=selected.tag+'「'+selected.title+'」を手に取りました。窓辺へ移動できます。';
+        list=[act('campusLibraryDeskBtn','窓辺の閲覧席へ',()=>move('read'),'cyan'),act('campusLibraryReshelveBtn','選び直す',()=>{selected=null;move('shelf');}),
           act('campusLibraryTakeLoanBtn','館外貸出の窓口へ',()=>move(loan?'loan-counter':'loan-confirm'))];
       }
       if(stage==='read'){
@@ -847,7 +782,7 @@
       if(stage==='loan-returned')list=[act('campusLibraryAfterLoanBtn','別の本を探す',browse,'cyan'),act('campusLibrarySlipDeskBtn','窓口に戻る',deskBack)];
       controls.replaceChildren(...list,act('campusLibraryExitBtn',stage==='entrance'?'大学に戻る':'図書館を出る',leave));
       const animating=!reduced.matches&&((focus&&stage==='shelf')||flip);
-      drawLibrary(canvas,stage,depicted,page,animating?0:1,readingSeat);
+      drawLibrary(canvas,stage,depicted,page,animating?0:1);
       if(animating)raf=requestAnimationFrame(animate);
       if(focus)title.focus();
       if(stage==='hall'&&globalThis.__JUN_CAMPUS_STUDY){
