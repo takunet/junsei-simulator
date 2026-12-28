@@ -6507,6 +6507,36 @@ function makeRaikoDisplayRouter(definition) {
     ctx.restore();
   }
 
+  // Continuous play has its own cabinet-grade glass. It reads only the
+  // already active ST/LT mode, never a ticket, cue grade or future result.
+  // Keep navy/original brass on ordinary play, the arrival, judge and bonuses.
+  const raikoCruiseGlass=Object.freeze({
+    st:{frame:['#d0eee7','#236473','#72c8cd','#25434f','#d7eeeb'],
+      panel:['#20444c','#0e242e','#123c47'],film:'#92d3d4',edge:'#619daa',shine:'#d6eee7'},
+    lt:{frame:['#ece2f6','#59466e','#bba6d7','#463655','#efe2ed'],
+      panel:['#40314c','#201a31','#3b304e'],film:'#ccb9e1',edge:'#8c78b0',shine:'#f4e6f5'}
+  });
+  function paintRaikoCruiseGlassRail(c,x,y,w,t,quiet,tone) {
+    // This is a small specular band in the unused corners of the status
+    // plate. Do not cross the text/shot guide or the film's scene rectangle.
+    c.save();
+    try{
+      c.lineCap='round';
+      for(const side of [-1,1]){
+        c.save();c.translate(x+w*.5,y+46);c.scale(side,1);
+        const edge=w*.5-14;
+        c.strokeStyle=tone.edge;c.lineWidth=1.3;c.beginPath();
+        c.moveTo(edge-49,2);c.lineTo(edge-8,2);c.quadraticCurveTo(edge,2,edge,-6);c.stroke();
+        const center=edge-31+(!quiet?Math.sin(t*1.75)*11:0);
+        const gleam=c.createLinearGradient(center-13,0,center+13,0);
+        gleam.addColorStop(0,tone.shine+'00');gleam.addColorStop(.48,tone.shine);
+        gleam.addColorStop(1,tone.shine+'00');
+        c.strokeStyle=gleam;c.lineWidth=1.9;c.beginPath();c.moveTo(edge-47,2);c.lineTo(edge-10,2);c.stroke();
+        c.restore();
+      }
+    }finally{c.restore();}
+  }
+
   function drawPanoramaLCD(t,stage) {
     const {x,y,w,h,r}=panoramaLCD, cx=x+w*.5, bottom=y+h;
     const frame=pachiShowFrame;
@@ -6532,15 +6562,30 @@ function makeRaikoDisplayRouter(definition) {
     if(!pending)syncRaikoStoryPlateCaption(frame,storyPlate);
     let freightBrakePainted=false;
     let rushCrossingPainted=false;
+    const modeGlass=raikoRushCrossingEligible(t,quiet,frame,pachiVisualTail,bonus,battle,judge) ?
+      raikoCruiseGlass[game.inLT?'lt':'st'] : null;
     const bezel=ctx.createLinearGradient(x,y,x+w,bottom);
-    for (const [at,col] of [[0,'#fff4b1'],[.22,'#ad411f'],[.47,'#ff8636'],[.68,'#63301c'],[1,'#d7edff']]) bezel.addColorStop(at,col);
+    const bezelColors=modeGlass?.frame||['#fff4b1','#ad411f','#ff8636','#63301c','#d7edff'];
+    for (const [i,at] of [0,.22,.47,.68,1].entries()) bezel.addColorStop(at,bezelColors[i]);
     ctx.save();
     drawRoundedRectPath(ctx,x,y,w,h,r);
     ctx.fillStyle='#101826'; ctx.fill(); ctx.clip();
     const dark=ctx.createLinearGradient(x,y,x,bottom);
     dark.addColorStop(0,'#111f3a'); dark.addColorStop(.78,'#071224'); dark.addColorStop(1,'#0b293f');
     ctx.fillStyle=dark; ctx.fillRect(x,y,w,h);
+    if(modeGlass){
+      // Keep the original substrate beneath the art, including translucent
+      // deck join and antialiased corners. The tone belongs to the housing.
+      const tint=ctx.createLinearGradient(x,y,x,bottom);
+      tint.addColorStop(0,modeGlass.panel[0]);tint.addColorStop(.78,modeGlass.panel[1]);tint.addColorStop(1,modeGlass.panel[2]);
+      ctx.fillStyle=tint;
+      ctx.fillRect(x,y,w,movie.y-y);
+      ctx.fillRect(x,movie.y,movie.x-x,movie.h);
+      ctx.fillRect(movie.x+movie.w,movie.y,x+w-movie.x-movie.w,movie.h);
+      ctx.fillRect(x,movie.y+movie.h,w,bottom-movie.y-movie.h);
+    }
     drawPachiSequence(panoramaLCD);
+    if(modeGlass)paintRaikoCruiseGlassRail(ctx,x,y,w,t,quiet||stopped,modeGlass);
     const wharf=!tuck&&!bonus&&!game.inRush;
     const surfaceHeight=wharf?bottom-32-movie.y:movie.h;
     if(pending) {
@@ -6642,7 +6687,7 @@ function makeRaikoDisplayRouter(definition) {
        !(battle&&frame.story==='freight'))raikoShownStrongCue=frame.id;
     if(lowFilm)raikoLowPaint(ctx,lowFilm,movie);
     ctx.restore();
-    ctx.strokeStyle=judge?'#caa0ff':'#9ccdf0';ctx.lineWidth=1.6;
+    ctx.strokeStyle=judge?'#caa0ff':modeGlass?.film||'#9ccdf0';ctx.lineWidth=1.6;
     drawRoundedRectPath(ctx,movie.x,movie.y,movie.w,surfaceHeight,12);ctx.stroke();
 
     const label=storyPlate ? storyPlate.title : lowCaption ? lowCaption.title : bonus ? 'ROUND '+game.bonusRoundNow+' / '+game.bonusRoundsTotal+' 消化中' :
