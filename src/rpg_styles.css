@@ -1584,6 +1584,21 @@
   transform: translateY(3px) scale(0.95);
   box-shadow: 0 1px 0 #082f49, inset 0 4px 9px rgba(0, 0, 0, 0.6);
 }
+/* A real switch sinks momentarily, then springs back to its spent position.
+   No animation of the hit area size, payout, symbol stop or sound timing. */
+@keyframes slot-stop-plunger {
+  0% { transform: translateY(3px); }
+  24% { transform: translateY(5px); }
+  49% { transform: translateY(5px); }
+  78% { transform: translateY(1px); }
+  100% { transform: translateY(2px); }
+}
+#slotCabEl .slot-stop-btn:disabled.plunger-return {
+  animation: slot-stop-plunger 185ms cubic-bezier(.2,.65,.3,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  #slotCabEl .slot-stop-btn:disabled.plunger-return { animation: none; }
+}
 @media (max-width: 560px) {
   .slot-bet-led-bar {
     flex-wrap: wrap;

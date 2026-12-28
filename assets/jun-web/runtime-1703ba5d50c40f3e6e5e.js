@@ -22876,6 +22876,7 @@ function makeRaikoDisplayRouter(definition) {
           const btn = document.getElementById(`sStop${i}`);
           if (btn) {
             btn.disabled = !spinning[i];
+            if (spinning[i]) btn.classList.remove('plunger-return');
             const pos = positions[i];
             if (guide) {
               const rank = guide.indexOf(pos) + 1;
@@ -23563,6 +23564,8 @@ function makeRaikoDisplayRouter(definition) {
         safeSfx(() => core.sfx.reelStop ? core.sfx.reelStop(i) : core.sfx.nailClink());
         updateSlotButtons();
         if (!spinning.some(Boolean)) finishSpin();
+        // Physical cap travel is presentation-only: the stop and sound are already settled.
+        if (!quietSlot()) document.getElementById(`sStop${i}`)?.classList.add('plunger-return');
       };
       for (let i = 0; i < 3; i++) {
         body.querySelector(`#sStop${i}`).addEventListener('click', () => stopReel(i));
@@ -23579,6 +23582,7 @@ function makeRaikoDisplayRouter(definition) {
       body.querySelector('#sFast10Btn').addEventListener('click', () => {
         safeSfx(() => core.sfx.init());
         if (spinning.some(Boolean)) return;
+        body.querySelectorAll('.slot-stop-btn.plunger-return').forEach(btn => btn.classList.remove('plunger-return'));
         if (betInserted > 0) { medals += betInserted; betInserted = 0; }
         let ran = 0, lastMsg = '';
         for (let k = 0; k < 10; k++) {
