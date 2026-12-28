@@ -2573,6 +2573,21 @@
   transform: translateY(3px) scale(0.95);
   box-shadow: 0 1px 0 #082f49, inset 0 4px 9px rgba(0, 0, 0, 0.6);
 }
+/* A real switch sinks momentarily, then springs back to its spent position.
+   No animation of the hit area size, payout, symbol stop or sound timing. */
+@keyframes slot-stop-plunger {
+  0% { transform: translateY(3px); }
+  24% { transform: translateY(5px); }
+  49% { transform: translateY(5px); }
+  78% { transform: translateY(1px); }
+  100% { transform: translateY(2px); }
+}
+#slotCabEl .slot-stop-btn:disabled.plunger-return {
+  animation: slot-stop-plunger 185ms cubic-bezier(.2,.65,.3,1);
+}
+@media (prefers-reduced-motion: reduce) {
+  #slotCabEl .slot-stop-btn:disabled.plunger-return { animation: none; }
+}
 @media (max-width: 560px) {
   .slot-bet-led-bar {
     flex-wrap: wrap;
@@ -7077,7 +7092,7 @@ input[type="range"]#powerSlider::-moz-range-thumb { width: 30px; height: 30px; }
 <script data-jun-web-asset src="./assets/jun-web/raiko-strong-d1f40b946ea19041da61.js" integrity="sha256-0fQLlG6hkEHaYWyFyhOosE+qOAybtN+fdCKtrmfXtbQ="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-low-b17418e82ad2d7493a07.js" integrity="sha256-sXQY6CrS10k6B41uI4hvo0nQs9VgNNE2Bqpgl14Idbg="></script>
 <script data-jun-web-asset src="./assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js" integrity="sha256-miGfC9OCGb2qPNbdxzKveZ6LTWl1aBZAzSNOkVAj6Y4="></script>
-<script data-jun-web-asset src="./assets/jun-web/runtime-058199b155e5d1f3e0e9.js" integrity="sha256-BYGZsVXl0fPg6UCXFDfdlgiNTOd6cSTjnbyqO3+8dQs="></script>
+<script data-jun-web-asset src="./assets/jun-web/runtime-1703ba5d50c40f3e6e5e.js" integrity="sha256-FwO6XVDEDz5uXqDOfqARrjIsL/jc6jmiI8O15xWfA+E="></script>
 <script src="./assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js" integrity="sha256-7tekuVvp3Phq3HHicJs5LCdrxWzOzS9Ih1Ku8fWnRQ4="></script>
 </body>
 </html>
