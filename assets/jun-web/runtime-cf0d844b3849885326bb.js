@@ -25544,6 +25544,9 @@ function makeRaikoDisplayRouter(definition) {
     let pkWinCoins = 0;
     let pkDeck = [];
     let pkRaf = null;
+    const stopPkLoop = () => {
+      if (pkRaf) { cancelAnimationFrame(pkRaf); pkRaf = null; }
+    };
     let pkTimers = [];
     let pkStatus = '🍄 緑スーツのディーラー『ジュイージ』「さぁ順ちゃん、3D絵合わせポーカーで勝負だ!!」';
 
@@ -25708,10 +25711,6 @@ function makeRaikoDisplayRouter(definition) {
         core.sfx.playSceneBgm(tab === 'poker' ? 'casino_poker' : 'casino');
       };
       syncCasinoBgm();
-
-      const stopPkLoop = () => {
-        if (pkRaf) { cancelAnimationFrame(pkRaf); pkRaf = null; }
-      };
 
       const startPkLoop = () => {
         stopPkLoop();
@@ -26985,7 +26984,13 @@ function makeRaikoDisplayRouter(definition) {
       stopPkLoop();
       clearPkTimers();
       if (poker3d && poker3d.destroy) { poker3d.destroy(); poker3d = null; }
-      if (sessionHands > 0) { r.hp = rpg.clampHp(r.hp - 10); rpg.advanceTimeSlot(1); }
+      if (sessionHands > 0) {
+        // Advancing to the story deadline can close the same view again.
+        // The session has already ended, so apply its existing cost only once.
+        sessionHands = 0;
+        r.hp = rpg.clampHp(r.hp - 10);
+        rpg.advanceTimeSlot(1);
+      }
     });
   }
 
