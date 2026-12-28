@@ -33947,7 +33947,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   }
   function createRenderer({surfaceFactory=nativeSurface}={}) {
     let fixed=null, floor=null;
-    function draw(ctx,s,{width=ctx.canvas?.width,height=ctx.canvas?.height,reduced=false}={}) {
+    function draw(ctx,s,{width=ctx.canvas?.width,height=ctx.canvas?.height,reduced=false,lastLandedKey=null}={}) {
       if (!s?.field || !Number.isFinite(width) || !Number.isFinite(height) || width<=0 || height<=0) return false;
       const project=camera(width,height), dynamic=scene(project),f=s.field;
       const ratio=Math.min(1.6,Math.max(1,(ctx.canvas?.width||width)/width));
@@ -33997,6 +33997,20 @@ ul{padding-inline-start:1.4em;margin:4px 0}
           dynamic.line([s.aim.x+Math.cos(a)*r,.010,s.aim.z+Math.sin(a)*r],[s.aim.x+Math.cos(b)*r,.010,s.aim.z+Math.sin(b)*r],
             s.aim.settled?'#dec18c':'#aebbc1',1.45);
         }
+      }
+      // Re-aim marker: show only a physically landed piece, directly above its current pose.
+      // It is a quiet annotation, not a predicted grip or changed physical position.
+      const landed=s.phase==='idle'&&lastLandedKey&&s.pieces.find(p=>p.key===lastLandedKey&&p.state==='deck');
+      if(landed) {
+        dynamic.setLayer(1);
+        const y=landed.y+landed.halfY+.020, x=landed.x,z=landed.z;
+        const r=Math.max(landed.halfX,landed.halfZ)+.023;
+        for(let i=0;i<24;i++) if(i%6<4) {
+          const a=i*PI2/24,b=(i+1)*PI2/24;
+          const u=[x+Math.cos(a)*r,y,z+Math.sin(a)*r],v=[x+Math.cos(b)*r,y,z+Math.sin(b)*r];
+          dynamic.line(u,v,'#3a241c',3.0);dynamic.line(u,v,'#ffc87e',1.6);
+        }
+        dynamic.line([x,y+.014,z],[x,y+.045,z],'#ffc87e',1.5);
       }
       dynamic.setLayer(0);addMotor(dynamic,s.mechanism,f);
       const rows=dynamic.faces.concat(dynamic.lines);
@@ -34081,8 +34095,14 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         <canvas id="cranePreviewCanvas" class="crane-practice-canvas" tabindex="0"
           role="group" aria-label="3Dクレーン盤面。矢印で前後左右、スペースで爪を降ろす。"></canvas>
         <div class="crane-practice-info">
-          <div id="cranePreviewStatus" role="status" aria-live="polite" aria-atomic="true">${instructions}</div>
-          <div id="cranePreviewCount" class="crane-practice-count">景品 0</div>
+          <div class="crane-practice-feedback">
+            <div id="cranePreviewStatus" role="status" aria-live="polite" aria-atomic="true">${instructions}</div>
+            <div id="craneLastResult" class="crane-practice-result">まだ結果はありません。</div>
+          </div>
+          <div class="crane-practice-score">
+            <div id="cranePreviewCount" class="crane-practice-count">景品 0</div>
+            <div id="craneRemaining">未獲得 －</div>
+          </div>
         </div>
         <div id="cranePreviewControls" class="crane-practice-controls" role="group" aria-label="クレーン操作">
           <button type="button" data-x="-1" data-z="0">← 左</button>
@@ -34110,6 +34130,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     const renderer=root.__JUN_CRANE_VIEW.createRenderer();
     const session='crane-practice-'+(++nextVisit),sim=root.__JUN_CRANE_PHYSICS.create({session});
     const status=host.querySelector('#cranePreviewStatus'),count=host.querySelector('#cranePreviewCount');
+    const resultNote=host.querySelector('#craneLastResult'),remaining=host.querySelector('#craneRemaining');
     const drop=host.querySelector('#cranePreviewDrop'),back=host.querySelector('#cranePreviewBack');
     const buttons=Array.from(host.querySelectorAll('#cranePreviewControls [data-x][data-z]'));
     const motion=win.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -34145,7 +34166,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     }
 
     let disposed=false,inProgress=false,aiming=false,dirty=true,width=0,height=0,ratio=1,last=null,seenPhase=null;
-    let serial=0,resultAtReturn='';
+    let serial=0,resultAtReturn='',lastLandedKey=null,releasedKey=null,slipped=false;
     const unlisten=[];
     const listen=(target,type,fn)=>{
       if(!target?.addEventListener) return;
@@ -34163,17 +34184,37 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if(disposed||inspect?.open) return;
       const result=sim.start({session,activation:'attempt-'+(serial+1)});
       if(result.ok){
-        serial++;resultAtReturn='';aiming=false;inProgress=true;dirty=true;
+        serial++;resultAtReturn='';lastLandedKey=releasedKey=null;slipped=false;
+        aiming=false;inProgress=true;dirty=true;
         check();
       } else if(result.reason==='aim-moving') say('照準が止まってから、もう一度押してください。');
     }
+    function note(value,kind){
+      if(resultNote.textContent!==value)resultNote.textContent=value;
+      if(resultNote.dataset.result!==kind)resultNote.setAttribute('data-result',kind);
+    }
     function check(){
       for(const e of sim.drain()){
-        if(e.type==='empty-grip') {resultAtReturn='景品をつかめませんでした。';say(resultAtReturn);}
-        if(e.type==='slipped') {resultAtReturn='景品が途中で滑り落ちました。';say(resultAtReturn);}
-        if(e.type==='released') resultAtReturn='景品は投入口に入りませんでした。';
+        const name=prizeNames[e.key]||'景品';
+        if(e.type==='empty-grip') {resultAtReturn='景品をつかめませんでした。';say(resultAtReturn);note('直近：空振り','miss');}
+        if(e.type==='gripped') note('把持：'+name,'grip');
+        if(e.type==='slipped') {
+          releasedKey=e.key;slipped=true;resultAtReturn='景品が途中で滑り落ちました。';say(resultAtReturn);
+          note('滑落：'+name,'slip');
+        }
+        if(e.type==='released') {
+          releasedKey=e.key;resultAtReturn='景品は投入口に入りませんでした。';
+          note('解放：'+name,'grip');
+        }
+        if(e.type==='landed'&&e.key===releasedKey) {
+          lastLandedKey=e.key;
+          note((slipped?'滑落':'落下')+'：'+name+'（盤面に戻る）','landed');
+        }
         if(e.type==='outlet-edge') say('景品が投入口を通過しました。');
-        if(e.type==='practice-receipt') {resultAtReturn='景品を1個受け取りました。';say(resultAtReturn);}
+        if(e.type==='practice-receipt') {
+          lastLandedKey=null;resultAtReturn='景品を1個受け取りました。';say(resultAtReturn);
+          note('獲得：'+name,'received');
+        }
       }
       const state=sim.inspect();
       inProgress=state.phase!=='idle';
@@ -34187,6 +34228,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       if(inspectContext)inspectOpen.disabled=inProgress||aiming||!state.pieces.some(p=>p.state==='deck');
       const total='景品 '+state.practiceCollected;
       if(count.textContent!==total) count.textContent=total;
+      const left='未獲得 '+(state.pieces.length-state.practiceCollected);
+      if(remaining.textContent!==left)remaining.textContent=left;
+      if(lastLandedKey&&!state.pieces.some(p=>p.key===lastLandedKey&&p.state==='deck')) lastLandedKey=null;
       return state;
     }
     function paint(state){
@@ -34199,7 +34243,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       }
       ctx.setTransform(ratio,0,0,ratio,0,0);
       const locallyQuiet=typeof quiet==='function'?quiet():quiet;
-      renderer.draw(ctx,state,{width,height,reduced:!!(motion?.matches||locallyQuiet)});
+      renderer.draw(ctx,state,{width,height,reduced:!!(motion?.matches||locallyQuiet),lastLandedKey});
     }
     function frame(now){
       if(disposed||inspect?.open||doc.hidden||!Number.isFinite(now)) {last=null;return;}
