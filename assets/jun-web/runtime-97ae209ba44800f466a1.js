@@ -48013,7 +48013,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
   const mix=(a,b,f)=>a+(b-a)*f;
   const wind=(x,t)=>Math.sin(x*4.9+t*.69)*.67+Math.sin(x*8.2-t*1.17)*.33;
   const smooth=x=>{const z=clamp(x);return z*z*(3-2*z);};
-  const defaultView={phase:'setup',distance:.44,tension:0,stamina:1,pull:0,drift:0,depth:0,baitPulse:0,baitStrength:0,biteStrength:0,fishId:null,rig:'float',elapsed:0,reel:false};
+  const defaultView={phase:'setup',distance:.44,tension:0,stamina:1,pull:0,drift:0,depth:0,baitPulse:0,baitStrength:0,biteStrength:0,fishId:null,rig:'float',elapsed:0,reel:false,lineSlips:false};
 
   function poly(c, pts, fill, outline, width=1){
     c.beginPath();
@@ -48526,15 +48526,20 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       line(c,[x-1,y-.7],[x+size*.61,y+size*.3],'#2d403d',1);
     }
   }
-  function gear(c,r,w,h,v,t,p,net){
+  function gear(c,r,w,h,crank,dragTurn,p,net){
     const scale=Math.min(w/420,h/390)*1.11;
     const rot=Math.atan2(r.b[1]-r.a[1],r.b[0]-r.a[0]);
     const [gx,gy]=rodAt(r,.141);
-    c.save();c.translate(gx,gy);c.rotate(rot);c.scale(scale,scale);
+    // The handle and rotor retrieve line; a running fish turns only the drag spool.
+    const theta=(crank-1.66)*2.2, cs=Math.cos(theta), sn=Math.sin(theta);
+    const bx=-7+Math.cos(crank)*10, by=-24+Math.sin(crank)*11.5;
+    const along=.85*Math.sin((crank-1.66)*.55), reelScale=scale*1.14;
+    c.save();c.translate(gx,gy);c.rotate(rot);c.scale(reelScale,reelScale);
     const metal=grad(c,0,-21,0,13,[[0,'#263840'],[.19,'#87918d'],[.32,'#d1cbb2'],[.45,'#5e7479'],[.57,'#40545b'],[.76,'#9aa7a1'],[1,'#354852']]);
     poly(c,[[-5,-3],[-14,-17],[-5,-29],[10,-28],[13,-18],[6,-7],[8,-3]],metal,'#18282e',1);
     ell(c,8,-24,13.5,11.2,'#263d44');
     ell(c,10,-25,13,10,metal);
+    c.save();c.translate(along,0);
     const spool=grad(c,0,-34,0,-16,[[0,'#2a444e'],[.13,'#89a3a7'],[.33,'#e8dfbf'],[.49,'#668a90'],
       [.59,'#b8c2b0'],[.69,'#6d8381'],[1,'#2c464c']]);
     poly(c,[[9,-34],[28,-33],[29,-16],[9,-15]],spool,'#263941',.91);
@@ -48545,15 +48550,35 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     line(c,[14,-33],[14,-16],'#ecd9a2cc',1.15);line(c,[24,-33],[24,-16],'#b19967',1.32);
     for(let i=0;i<13;i++)line(c,[17.5+i*.48,-31.9],[17.6+i*.48,-18.05],i%2?'#86a8a773':'#2b515ba4',.55);
     line(c,[20.6,-31.4],[20.9,-23.9],'#e5f6e9b0',.34);
-    ell(c,3.2,-22.8,2.6,2.35,'#192c35');ell(c,3.08,-23.08,1.61,1.39,'#8c9a91');
-    c.beginPath();c.ellipse(13,-25.6,14.1,9.4,-.08,3.78,6.09);
-    c.strokeStyle='#b4c1b8';c.lineWidth=1.25;c.stroke();
-    const rotCrank=v.reel?t*8.1:1.66;
-    const bx=-7+Math.cos(rotCrank)*10,by=-24+Math.sin(rotCrank)*11.5;
-    ell(c,-7,-24,4,4.1,'#849696');
-    line(c,[-7,-24],[bx,by],'#c4cbc0',2);
-    ell(c,bx,by,4.25,2.7,'#233135',rotCrank);
+    // Metallic ports on the lip serve as witnesses of a paying-out spool.
+    for(let i=0;i<3;i++){
+      const a=dragTurn+i*2*Math.PI/3;
+      ell(c,29.15+Math.cos(a)*1.65,-24.7+Math.sin(a)*6.5,.77,1.36,'#283e45',a*.10);
+    }
     c.restore();
+    ell(c,3.2,-22.8,2.6,2.35,'#192c35');ell(c,3.08,-23.08,1.61,1.39,'#8c9a91');
+    // Bent bail wire follows the rotor around the fixed spool. The line roller
+    // stays at its end, feeding the same guides drawn on the bent rod blank.
+    const tipX=21+3*cs,tipY=-24-10*sn;
+    c.beginPath();c.moveTo(7,-24+6*sn);c.bezierCurveTo(11,-24+12*sn,31,-24+13*sn,32,-24+3*sn);
+    c.quadraticCurveTo(32,-24-10*sn,tipX,tipY);
+    c.strokeStyle='#283a41';c.lineWidth=2.7;c.stroke();
+    c.strokeStyle='#d3d7c1';c.lineWidth=1.22;c.stroke();
+    ell(c,tipX,tipY,2.15,1.52,'#bc8b48');
+    ell(c,-7,-24,4,4.1,'#849696');
+    line(c,[-7,-24],[bx,by],'#31494c',3.55);
+    line(c,[-7,-24.5],[bx,by-.5],'#d9d1ae',1.52);
+    ell(c,bx,by,4.25,2.7,'#233135',crank);
+    c.restore();
+
+    const fromReel=(x,y)=>[gx+(x*Math.cos(rot)-y*Math.sin(rot))*reelScale,
+                              gy+(x*Math.sin(rot)+y*Math.cos(rot))*reelScale];
+    c.beginPath();c.moveTo(...fromReel(tipX,tipY));
+    for(const u of [.26,.49,.69,.86,.968]){
+      const [x,y]=rodAt(r,u), sz=Math.max(1,w*(.009-.006*u));
+      c.lineTo(x+sz*.33,y+sz*.8);
+    }
+    c.lineTo(...r.d);c.strokeStyle='#d9dec2a1';c.lineWidth=.78;c.stroke();
 
     // Sleeves and hands are screen-space lit meshes in the near plane.
     // They share the blank's grip orientation instead of floating in place.
@@ -48614,8 +48639,9 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     const [hx,hy]=rodAt(r,.053);
     hand(hx+scale*6,hy+scale*9,rot+.24,1.04,false);
     if(net){hand(net.gripX,net.gripY,net.angle,.85,true);return;}
-    const [lx,ly]=rodAt(r,.228);
-    hand(lx-7*scale,ly+13*scale,rot+.71,.72,true);
+    // Keep the near fingertips on the knob; the wrist follows its short orbit.
+    const [lx,ly]=fromReel(bx,by);
+    hand(lx-6.2*scale,ly+9.1*scale,rot+.53,.64,true);
   }
 
   function floatRig(c,x,y,s,bite){
@@ -48662,7 +48688,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     let w=0,h=0,last=0,needLayout=true,baseRatio=1,waterRatio=1,maxSea=960;
     let clock=0,activeAt=win.performance.now(),baitAt=-1e6,biteAt=-1e6,splashAt=-1e6,baitOrigin=null;
     let lastBite=0,lastDraw=0,slowFrames=0,fastFrames=0,waterStale=true;
-    let phaseAge=0,lastSurface=null,landFrom=null;
+    let phaseAge=0,lastSurface=null,landFrom=null,crank=1.66,dragTurn=0;
     const observer=win.ResizeObserver?new win.ResizeObserver(()=>{needLayout=true;requestDraw();}):null;
     observer?.observe(root);
     if(!observer)win.addEventListener('resize',relayout);
@@ -48713,7 +48739,11 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       if(!reduced&&water&&slowFrames>=18&&maxSea!==650){maxSea=650;makeSea();slowFrames=0;}
       else if(!reduced&&water&&fastFrames>=100&&maxSea!==960){maxSea=960;makeSea();fastFrames=0;}
       last=lastDraw=now;
-      if(!reduced)clock+=dt;
+      if(!reduced){
+        clock+=dt;
+        if(view.reel&&(view.phase==='fight'||view.phase==='wait'))crank+=dt*5.5;
+        if(view.lineSlips&&view.phase==='fight')dragTurn-=dt*(4+6*view.tension);
+      }
       // Motion used for particles is visual only; player logic supplies the
       // phase. Keep elapsed bounded across resumed tabs or a delayed frame.
       const t=reduced?0:clock;
@@ -48800,7 +48830,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           ell(c,.94*visualScale,-.32*visualScale,.54,.47,'#514c53');c.restore();
         }
       }
-      rodDraw(c,r,w,h,wet);gear(c,r,w,h,view,t,p,net);
+      rodDraw(c,r,w,h,wet);gear(c,r,w,h,crank,dragTurn,p,net);
       const vignette=c.createRadialGradient(w*.50,h*.49,h*.19,w*.50,h*.49,Math.max(w*.8,h*.74));
       vignette.addColorStop(0,'transparent');vignette.addColorStop(1,slot<3?'#16263145':'#070d2466');
       c.fillStyle=vignette;c.fillRect(0,0,w,h);
@@ -48820,6 +48850,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         depth:clamp(num(next.depth,prev.depth)),
         baitStrength:clamp(num(next.baitStrength,prev.baitStrength)),
         biteStrength:clamp(num(next.biteStrength,prev.biteStrength)),
+        lineSlips:next.lineSlips===undefined?prev.lineSlips:Boolean(next.lineSlips),
         reel:next.reel===undefined?prev.reel:Boolean(next.reel),
         baitPulse:num(next.baitPulse,prev.baitPulse),
         fishId:next.fishId===null?null:Number.isInteger(next.fishId)?clamp(next.fishId,0,5):prev.fishId,
