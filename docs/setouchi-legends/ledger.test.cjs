@@ -181,7 +181,7 @@ console.log('SETOUCHI_APPRAISAL_OK: deterministic legacy IDs, actual pieces, fix
 // Three original cards in a separate release pack. Existing 10/13-wide saves
 // retain their previous representation; only actual new receipts need width 16.
 {
-  assert.equal(lab.cards.length+lab.SINGLES.length,23);
+  assert.equal(lab.cards.slice(0,16).length+lab.SINGLES.length,23);
   const old=lab.fresh(),legacy10=lab.serialize(old);
   assert.equal(JSON.parse(legacy10).owned.length,10);
   assert.equal(JSON.stringify(lab.parse(legacy10,true)),legacy10);
@@ -208,4 +208,38 @@ console.log('SETOUCHI_APPRAISAL_OK: deterministic legacy IDs, actual pieces, fix
   assert.equal(JSON.parse(lab.serialize(sold)).owned.length,16);
   assert.equal(sold.appraisal.items.length,3);
   console.log('SETOUCHI_SHOREFOLIO_OK: 23 catalog types, legacy 10/13 exact, new receipt 16, separate pack and appraisal history');
+}
+
+// The 26-type catalog adds three exclusive new cards without changing prior
+// widths (10/13/16), existing prices, ownership or individual sale receipts.
+{
+  assert.equal(lab.cards.length+lab.SINGLES.length,26);
+  let s=lab.fresh();
+  for(const [type,width] of [['tidelight',13],['shorefolio',16]]){
+    const p=lab.buy(s,type);
+    s=lab.reveal(lab.parse(lab.serialize(p)),p.pending.id,true,0).state;
+    const raw=lab.serialize(s);
+    assert.equal(JSON.parse(raw).owned.length,width);
+    assert.equal(JSON.stringify(lab.parse(raw,true)),raw);
+  }
+  const oldPieces=JSON.parse(JSON.stringify(s.appraisal.items));
+  const p=lab.buy(s,'islandglow');
+  assert.equal(p.cash,s.cash-210);
+  assert(p.pending.ids.every(id=>id>=16&&id<19));
+  const raw19=lab.serialize(p);
+  assert.equal(JSON.parse(raw19).owned.length,19);
+  assert.equal(JSON.stringify(lab.parse(raw19,true)),raw19);
+  assert.throws(()=>lab.parse(JSON.stringify({...p,owned:p.owned.slice(0,16)}),true));
+  assert.throws(()=>lab.parse(JSON.stringify({...p,pending:{...p.pending,ids:[13,17,18]}}),true));
+  let sold=lab.reveal(lab.parse(raw19),p.pending.id,true,0).state;
+  assert.equal(sold.owned.slice(16).reduce((a,b)=>a+b,0),3);
+  assert.deepEqual(JSON.parse(JSON.stringify(sold.appraisal.items.slice(0,6))),oldPieces);
+  for(const item of sold.appraisal.items.filter(x=>x.card>=16)){
+    const q=lab.estimate(sold,item.id);assert.equal(q.amount,[30,46,54][item.card-16]);
+    sold=lab.sell(sold,item.id,q.amount);assert.equal(lab.sell(sold,item.id,q.amount),null);
+  }
+  assert.equal(sold.owned.slice(16).reduce((a,b)=>a+b,0),0);
+  assert.equal(JSON.parse(lab.serialize(sold)).owned.length,19);
+  assert.deepEqual(JSON.parse(JSON.stringify(sold.appraisal.items)),oldPieces);
+  console.log('SETOUCHI_ISLANDGLOW_OK: 26 catalog types, legacy 10/13/16 exact, new receipt 19, separate pack and appraisal history');
 }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "offlineSha256": "7b8040ebab8ec1605505ec8d9bb9105ecabdeed97c853f86658a81437fa0ef4d",
-  "offlineGitBlobSha1": "465077ed6f0bbc1656f8fa0b79fcefdc4a87d281",
-  "bytes": 39286099,
-  "roundTripSha256": "7b8040ebab8ec1605505ec8d9bb9105ecabdeed97c853f86658a81437fa0ef4d",
+  "offlineSha256": "d6a2f8f0efd861326976944ac3f172be8659c8aee2bdb0336484d152a576ac04",
+  "offlineGitBlobSha1": "2779d37754b1694b7029950fc9662c3792feb006",
+  "bytes": 39796263,
+  "roundTripSha256": "d6a2f8f0efd861326976944ac3f172be8659c8aee2bdb0336484d152a576ac04",
   "resourceCounts": {
     "bank": 29,
     "strong": 60,
@@ -11,31 +11,31 @@
     "voice": 60
   },
   "cardPack": {
-    "bytes": 1231110,
-    "sha256": "c547a5af9b8fd9719af458816f7f930f1b2067039e47232b4d57cbca1c1ea47c",
+    "bytes": 1613733,
+    "sha256": "9ab7e0575e297d591839bc73da4569a37af3fd9bd312609069e5cce380c4ff22",
     "chunks": [
       {
-        "path": "assets/jun-web/cardpack-000-1f1729d93d0fe23615c7.bin",
+        "path": "assets/jun-web/cardpack-000-dd98e34e4283d009808b.bin",
         "bytes": 1048576,
-        "sha256": "1f1729d93d0fe23615c70ba6d245dbeaffed4fc127540c37210d0351a70c7e0a"
+        "sha256": "dd98e34e4283d009808baedde23391a037d3237019bb3cedbc3c92a91ebd76e5"
       },
       {
-        "path": "assets/jun-web/cardpack-001-960692bc40a719b932ff.bin",
-        "bytes": 182534,
-        "sha256": "960692bc40a719b932ff9ad70229d0827b9aaddcb4a6eee596cabbd34ad13268"
+        "path": "assets/jun-web/cardpack-001-8818b8c0b9844350275b.bin",
+        "bytes": 565157,
+        "sha256": "8818b8c0b9844350275b755b297d6a0442053ad8bd363201a2372a6fb8903992"
       }
     ]
   },
   "generated": {
-    "assets/jun-web/cardpack-000-1f1729d93d0fe23615c7.bin": {
+    "assets/jun-web/cardpack-000-dd98e34e4283d009808b.bin": {
       "bytes": 1048576,
-      "sha256": "1f1729d93d0fe23615c70ba6d245dbeaffed4fc127540c37210d0351a70c7e0a",
-      "sri": "sha256-Hxcp2T0P4jYVxwum0kXb6v/tT8EnVAw3IQ0DUacMfgo="
+      "sha256": "dd98e34e4283d009808baedde23391a037d3237019bb3cedbc3c92a91ebd76e5",
+      "sri": "sha256-3ZjjTkKD0AmAi67d4jORoDfTI3AZuzztvDySqR69duU="
     },
-    "assets/jun-web/cardpack-001-960692bc40a719b932ff.bin": {
-      "bytes": 182534,
-      "sha256": "960692bc40a719b932ff9ad70229d0827b9aaddcb4a6eee596cabbd34ad13268",
-      "sri": "sha256-lgaSvECnGbky/5rXAinQgnuardy0pu7llsq700rRMmg="
+    "assets/jun-web/cardpack-001-8818b8c0b9844350275b.bin": {
+      "bytes": 565157,
+      "sha256": "8818b8c0b9844350275b755b297d6a0442053ad8bd363201a2372a6fb8903992",
+      "sri": "sha256-iBi4wLmEQ1AnW3VbKX1qBEIFOti9NjIBojcqb7iQOZI="
     },
     "assets/jun-web/data-init-1bf08e027547549feabd.js": {
       "bytes": 74,
@@ -202,10 +202,10 @@
       "sha256": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
       "sri": "sha256-miGfC9OCGb2qPNbdxzKveZ6LTWl1aBZAzSNOkVAj6Y4="
     },
-    "assets/jun-web/runtime-f85687ad937157250b95.js": {
+    "assets/jun-web/runtime-1a359326e54eb5403e7d.js": {
       "bytes": 7379250,
-      "sha256": "f85687ad937157250b95b721239daa8b8958ed9795f4f7d63480a7383ad0674b",
-      "sri": "sha256-+FaHrZNxVyULlbchI52qi4lY7ZeV9PfWNICnODrQZ0s="
+      "sha256": "1a359326e54eb5403e7df3cfc48af1f4792d107e7bab4c40ca8968d1095fe060",
+      "sri": "sha256-GjWTJuVOtUA+ffPPxIrx9HktEH57q0xAyolo0Qlf4GA="
     },
     "assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js": {
       "bytes": 273,
@@ -214,18 +214,18 @@
     },
     "index.html": {
       "bytes": 2801999,
-      "sha256": "f4986267138054c054c176ee48490e69fefe958ad797d9f24653168b0a539f33",
-      "sri": "sha256-9JhiZxOAVMBUwXbuSEkOaf7+lYrXl9nyRlMWiwpTnzM="
+      "sha256": "6d99b76e534dd7b5bccf664dc04b87bf083a912b065e4e1fa08f2402dc5dfbec",
+      "sri": "sha256-bZm3blNN17W8z2ZNwEuHvwg6kSsGXk4foI8kAtxd++w="
     },
     "junsei-simulator.html": {
       "bytes": 2801999,
-      "sha256": "f4986267138054c054c176ee48490e69fefe958ad797d9f24653168b0a539f33",
-      "sri": "sha256-9JhiZxOAVMBUwXbuSEkOaf7+lYrXl9nyRlMWiwpTnzM="
+      "sha256": "6d99b76e534dd7b5bccf664dc04b87bf083a912b065e4e1fa08f2402dc5dfbec",
+      "sri": "sha256-bZm3blNN17W8z2ZNwEuHvwg6kSsGXk4foI8kAtxd++w="
     },
     "service-worker.js": {
       "bytes": 5077,
-      "sha256": "cc4550b43690febfca8cbac7495086d8a30b355e5b5143a68657f15a49bb3b37",
-      "sri": "sha256-zEVQtDaQ/r/KjLrHSVCG2KMLNV5bUUOmhlfxWkm7Ozc="
+      "sha256": "a092c26ba2a4715ef35021b9d317a3981a076c02ca083c59be51701a3e9523fa",
+      "sri": "sha256-oJLCa6KkcV7zUCG50xejmBoHbALKCDxZvlFwGj6VI/o="
     }
   },
   "staticFiles": {
