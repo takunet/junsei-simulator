@@ -1436,6 +1436,39 @@
     });
   }
 
+  function openSetouchiHome(returnTo) {
+    if (!freeLife() || setouchiCardDocument.length < 1024) return;
+    const quiet = core.getSave().settings?.flashLevel === 'mild' || matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const source = new TextDecoder().decode(Uint8Array.from(atob(setouchiCardDocument), c => c.charCodeAt(0)));
+    const guard = '<style>button,summary,select{min-height:44px!important}body{overscroll-behavior:contain}body:not(.card-home){visibility:hidden!important}'
+      + (quiet ? '*{animation:none!important;transition:none!important}.front.tide-ur>.tide-foil{opacity:.24;background:radial-gradient(ellipse at 46% 40%,#e7fff154,transparent 58%);mask-image:none}' : '')
+      + '</style><scr'+'ipt>window.__SETOUCHI_HOME_MODE=true;</scr'+'ipt>';
+    const html = source.replace(/<head(?:\s[^>]*)?>/i, head => head+guard);
+    let frame=null, body=null, oldStyle='', meta=null, oldMetaLabel=null, live=true;
+    openSubView('自宅 ｜ カード展示棚', host => {
+      body=host;oldStyle=host.style.cssText;
+      host.style.cssText=oldStyle+';padding:0;overflow:hidden;display:flex;min-height:0;';
+      meta=document.getElementById('subViewMeta');oldMetaLabel=meta.getAttribute('aria-label');meta.textContent='鑑賞専用';meta.setAttribute('aria-label','所持カード鑑賞専用');
+      frame=document.createElement('iframe');frame.id='setouchiHomeFrame';frame.title='自宅の所持カード展示棚';
+      frame.style.cssText='display:block;border:0;width:100%;height:100%;flex:1 1 auto;min-height:0;background:#10242a';
+      frame.setAttribute('referrerpolicy','no-referrer');
+      frame.addEventListener('load',()=>{
+        if(!live||!frame?.isConnected)return;
+        const doc=frame.contentDocument;
+        doc?.addEventListener('keydown',e=>{
+          if(!live||e.key!=='Escape'||e.defaultPrevented||doc.querySelector('dialog[open]')||
+            e.target?.closest?.('input, textarea, select, [contenteditable="true"]'))return;
+          e.preventDefault();e.stopPropagation();closeSubView();
+        });
+      });
+      frame.srcdoc=html;host.append(frame);
+    },()=>{
+      live=false;frame?.remove();frame=null;
+      if(body)body.style.cssText=oldStyle;
+      if(meta){if(oldMetaLabel===null)meta.removeAttribute('aria-label');else meta.setAttribute('aria-label',oldMetaLabel);}
+    },{returnTo,backLabel:'← 自宅に戻る'});
+  }
+
   function syncTownBgm() {
     if (!core || !core.sfx || !core.sfx.playSceneBgm) return;
     const slot = ensureRpgState(core.getSave()).timeSlot || 0;
@@ -2188,6 +2221,7 @@
             </div>
           </section>
           <section class="apt-host" aria-label="坂の上のアパート"></section>
+          ${freeLife()&&setouchiCardDocument.length>1024?'<section class="mg-card" style="border-color:#b48b5b80"><b style="color:#efd8ae">自宅のコレクション</b><button class="mg-btn dark" id="homeCardDisplayBtn" type="button" style="min-height:44px;width:100%;margin-top:6px">所持カードの展示棚</button></section>':''}
           <details class="apt-quick" open>
           <summary>クイックメニュー（料理・休養・着替え）</summary>
           ${canPlanCampus?'<button class="mg-btn dark" id="homeCampusAgendaBtn" type="button" style="min-height:44px">スマホで明日の大学を確認</button>':''}
@@ -2264,6 +2298,11 @@
           window.__JUN_AVATAR?.openAvatarStudio(null, () => openHomeView(fromPrologue, previous));
         };
         body.querySelector('#homeWardrobeBtn').addEventListener('click', () => openRoomWardrobe('#homeWardrobeBtn'));
+        body.querySelector('#homeCardDisplayBtn')?.addEventListener('click',()=>{
+          const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
+            scroll:body.scrollTop,focus:'#homeCardDisplayBtn'};
+          openSetouchiHome(()=>openHomeView(fromPrologue,previous));
+        });
         body.querySelector('#homeCampusAgendaBtn')?.addEventListener('click',()=>{
           const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
             scroll:body.scrollTop,focus:'#homeCampusAgendaBtn'};

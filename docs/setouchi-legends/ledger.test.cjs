@@ -157,3 +157,23 @@ assert.equal(lab.sell(lab.parse(JSON.stringify(next)),v.id,quote.amount),null);
 const mismatch=JSON.parse(JSON.stringify(next));mismatch.appraisal.items.push(mismatch.appraisal.items[0]);
 assert.throws(()=>lab.parse(JSON.stringify(mismatch)));
 console.log('SETOUCHI_APPRAISAL_OK: deterministic legacy IDs, actual pieces, fixed quote, atomic sale, stale replays and unchanged BOX/oripa');
+
+// Read-only home display must never initialize, shuffle, migrate or mutate the stored card ledger.
+{
+  let randomCalls=0;
+  const readOnlyLab=vm.runInNewContext(core+'\nCardLab',{crypto:{getRandomValues(){randomCalls++;throw Error('home must not draw')}}});
+  const valid=lab.fresh();
+  const noLedger=readOnlyLab.parse(null,true);assert.equal(noLedger,null);
+  const rawLegacy=JSON.stringify({v:1,cash:3000,stock:valid.stock,used:0,owned:[1,0,0,0,0,0,0,0,1,0],pending:null,serial:0});
+  const legacy=readOnlyLab.parse(rawLegacy,true);assert.equal(JSON.stringify(legacy),rawLegacy);assert.equal(legacy.oripa,undefined);assert.equal(legacy.appraisal,undefined);
+  const rich={...valid,owned:Array(10).fill(2),appraisal:{items:[],receipts:[]}};
+  for(let id=0;id<10;id++)for(let n=1;n<=2;n++)rich.appraisal.items.push({id:'old-'+id+'-'+n,card:id});
+  for(const card of lab.SINGLES)rich[card.key]=card.id;
+  const raw=JSON.stringify(rich),state=readOnlyLab.parse(raw,true);
+  assert.equal(JSON.stringify(state),raw);
+  assert.equal(state.owned.reduce((a,b)=>a+b,0),20);
+  assert.equal(lab.SINGLES.filter(c=>state[c.key]===c.id).length,7);
+  for(const bad of ['', 'null','{',JSON.stringify({...rich,v:2}),JSON.stringify({...rich,owned:Array(10).fill(3)}),JSON.stringify({...rich,lifeSingle:'fake'}),JSON.stringify({...rich,cash:-1}),JSON.stringify({...rich,pending:{id:0,type:'pack',ids:[8,8,8],shown:3}})])assert.throws(()=>readOnlyLab.parse(bad,true));
+  assert.equal(randomCalls,0);
+  console.log('SETOUCHI_HOME_READONLY_OK: absent, legacy, 17 types, 8 invalid, no random or mutation');
+}
