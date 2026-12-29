@@ -1,0 +1,77 @@
+name: Cardpack23 second chunk cache diagnostic follow-up (DO NOT MERGE)
+on:
+  pull_request:
+    branches: [diagnostic/cardpack23-base-v233]
+    types: [opened, synchronize]
+    paths:
+      - .github/workflows/cardpack23-diagnostic.yml
+      - scripts/diagnostics/cardpack23/**
+permissions:
+  contents: read
+concurrency:
+  group: cardpack23-diagnostic-v233
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'diagnostic/cardpack23-v233' && github.base_ref == 'diagnostic/cardpack23-base-v233'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Diagnostic-only checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Exact isolated candidate as PR base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .diagnostic-inputs/product
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check exact candidate tree and freshly rebuilt standalone and Web equivalence
+        shell: bash
+        run: |
+          set -euo pipefail
+          export IN="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+          export BUILD="$RUNNER_TEMP/product-standalone"
+          export QA="$RUNNER_TEMP/cardpack23-qa"
+          mkdir -p "$BUILD" "$QA"
+          test "$(git -C "$IN" rev-parse HEAD^{tree})" = "366307230e2a689ebe310b5a0d270cf9922c1dfa"
+          test "$(git -C "$IN" ls-tree -r HEAD | wc -l)" -eq 413
+          git -C "$IN" rev-parse HEAD HEAD^{tree} > "$QA/checkout.txt"
+          git -C "$IN" archive HEAD | tar -x -C "$BUILD"
+          (cd "$BUILD"; node src/build.js; node scripts/verify.js; node docs/setouchi-legends/ledger.test.cjs; node scripts/verify-web-release.cjs --committed-dir "$IN" --out "$RUNNER_TEMP/verified-web") > "$QA/build.log" 2>&1
+          test "$(sha256sum "$BUILD/index.html" | cut -d' ' -f1)" = "a8ca26e9d26422db1146a4d545791e8304f274ea12cf068f1a04fbcf7e21b48e"
+          node -e "const m=require(process.env.IN+'/web-manifest.json');if(m.cardPack.chunks.length!==2||m.cardPack.sha256!=='c547a5af9b8fd9719af458816f7f930f1b2067039e47232b4d57cbca1c1ea47c')process.exitCode=1"
+      - name: Playwright dependency
+        run: npm install --no-save --no-package-lock playwright@1.62.1
+      - name: Chromium headless shell
+        run: npx --no-install playwright install --only-shell chromium
+      - name: Only the two unverified real SW cache fault cases
+        shell: bash
+        run: |
+          set +e
+          set -u
+          export QA_DIR="$RUNNER_TEMP/cardpack23-qa"
+          export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+          for fault in missing-second-cache-part same-length-corrupt-second-cache-part; do
+            export PACK_FAULT="$fault"
+            tag="pack-sw-$fault"
+            date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
+            timeout --signal=INT --kill-after=10s 180s node scripts/diagnostics/cardpack23/pack-sw-failure-browser.cjs > "$QA_DIR/$tag.log" 2>&1
+            rc=$?
+            printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
+            date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
+            tail -30 "$QA_DIR/$tag.log"
+          done
+          node -e "const fs=require('fs'),p=process.env.QA_DIR;const cases=['pack-sw-missing-second-cache-part','pack-sw-same-length-corrupt-second-cache-part'];const rows=cases.map(key=>({key,exit:Number(fs.readFileSync(p+'/'+key+'.exit','utf8'))}));console.log(rows);fs.writeFileSync(p+'/exit-summary.json',JSON.stringify(rows));if(rows.some(x=>x.exit!==0))process.exitCode=1"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cardpack23-234-v2-two-cache-faults
+          path: ${{ runner.temp }}/cardpack23-qa/
+          retention-days: 7
+          if-no-files-found: error
