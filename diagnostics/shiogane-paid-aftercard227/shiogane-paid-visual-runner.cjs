@@ -48,19 +48,27 @@ async function verifiedStorage(p,live){
 
 const tick=(p,n)=>p.clock.runFor(n);
 const snap=p=>p.evaluate(()=>window.__PD_SHIOGANE_AUDIT__.snapshot());
-async function hit(p,sel,mobile){
- // No synthetic click or direct input function calls. Scroll is just a test
- // gesture to make the ordinary control hittable. Virtual clock is paused.
- let found=false;
- for(let i=0;i<20;i++){
-  const ok=await p.evaluate(s=>{const e=document.querySelector(s);return !!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.disabled);},sel);
-  if(ok){found=true;break;}await tick(p,150);await new Promise(r=>setTimeout(r,20));
+// The old observer checked only visibility and then pressed after 134 virtual ms;
+// travelTo closes the old full-screen room after 240 ms. Wait on actual actionability.
+const routeMeta=new WeakMap();
+async function availablePoint(p,sel){
+ const blocked=[];
+ for(let i=0;i<40;i++){
+  const shown=await p.evaluate(s=>{const e=document.querySelector(s);return !!(e&&e.getClientRects().length&&getComputedStyle(e).visibility!=='hidden'&&!e.disabled);},sel);
+  if(shown){
+   await p.evaluate(s=>document.querySelector(s).scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}),sel);
+   await tick(p,34);
+   const evidence=await p.evaluate(s=>{const e=document.querySelector(s);if(!e||e.disabled||!e.getClientRects().length||getComputedStyle(e).visibility==='hidden')return {point:null,blocker:'control-not-available'};const b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,h=document.elementFromPoint(x,y);const point=e.contains(h)&&x>=0&&y>=0&&x<innerWidth&&y<innerHeight?[x,y]:null;return{point,blocker:point?null:{tag:h?.tagName??null,id:h?.id??null,nearestOverlay:h?.closest('#rpgSubView,#travelOverlay,#rpgEventModal,#hamburgerBackdrop,#titleScreen')?.id??null,openRoom:!!document.querySelector('#rpgSubView.open'),travel:!!document.querySelector('#travelOverlay.show')}};},sel);
+   if(evidence.point){if(blocked.length){receipt.navigationWaits??=[];receipt.navigationWaits.push({...routeMeta.get(p),selector:sel,blocked,attempts:i+1,clickedPoint:evidence.point});saveReceipt();}return evidence.point;}
+   blocked.push(evidence.blocker);
+  }else blocked.push('control-not-visible-or-disabled');
+  await tick(p,150);await new Promise(r=>setTimeout(r,20));
  }
- assert(found,'visible ordinary control '+sel);
- await p.evaluate(s=>document.querySelector(s).scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}),sel);
- await tick(p,34);
- const point=await p.evaluate(s=>{const e=document.querySelector(s),b=e.getBoundingClientRect(),x=b.left+b.width/2,y=b.top+b.height/2,h=document.elementFromPoint(x,y);return e.contains(h)&&x>=0&&y>=0&&x<innerWidth&&y<innerHeight?[x,y]:null;},sel);
- assert(point,'ordinary pointer can hit '+sel);
+ receipt.navigationWaits??=[];receipt.navigationWaits.push({...routeMeta.get(p),selector:sel,blocked,attempts:40,clickedPoint:null});saveReceipt();throw Error('ordinary pointer still cannot hit '+sel+' '+JSON.stringify(blocked.at(-1)));
+}
+async function hit(p,sel,mobile){
+ // Only a true visible hit area and trusted Playwright pointer/touch.
+ const point=await availablePoint(p,sel);
  if(mobile)await p.touchscreen.tap(...point);else await p.mouse.click(...point);
  await tick(p,100);
 }
@@ -76,7 +84,7 @@ async function make(browser,body,width,tag){
  },SEED);
  await ctx.route('**/*',r=>r.request().url()===ORIGIN&&r.request().isNavigationRequest()?r.fulfill({body,contentType:'text/html; charset=utf-8'}):
    (network.push(r.request().url()),r.abort()));
- const p=await ctx.newPage();p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(String(e)));p.on('crash',()=>errors.push('renderer crash'));
+ const p=await ctx.newPage();routeMeta.set(p,{tag,width});p.setDefaultTimeout(10000);p.on('pageerror',e=>errors.push(String(e)));p.on('crash',()=>errors.push('renderer crash'));
  await p.clock.install({time:new Date(DATE)});await p.clock.pauseAt(new Date(DATE+60000));
  return {ctx,p,mobile,network,errors,tag,width};
 }
@@ -91,6 +99,8 @@ async function enter(s){
  // This is a fresh deterministic input fixture, not a forced outcome or save.
  await p.evaluate(seed=>window.__PD_RNG_AUDIT__.reset(seed),SEED);
  await hit(p,'#locCenter',mobile);
+ // A visible menu button can precede the asynchronous destination; wait for an actually hittable cabinet control without pressing it.
+ await availablePoint(p,'#gcDrop');
  assert.equal(await p.locator('#centerCanvas').getAttribute('aria-label'),'潮鋼 メダルプッシャー');
  assert.equal(await p.locator('.gcTabBtn[data-tab="medal"]').getAttribute('aria-pressed'),'true');
  for(const id of ['#gcMedals','#gcWallet','#gcDrop','#gcAim','#gcAimLeft','#gcAimRight','#gcAimCenter','#gcBuy','#gcCash','#gcTally'])assert(await p.locator(id).isVisible(),'ordinary control '+id);
