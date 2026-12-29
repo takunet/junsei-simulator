@@ -177,3 +177,35 @@ console.log('SETOUCHI_APPRAISAL_OK: deterministic legacy IDs, actual pieces, fix
   assert.equal(randomCalls,0);
   console.log('SETOUCHI_HOME_READONLY_OK: absent, legacy, 17 types, 8 invalid, no random or mutation');
 }
+
+// Three original cards in a separate release pack. Existing 10/13-wide saves
+// retain their previous representation; only actual new receipts need width 16.
+{
+  assert.equal(lab.cards.length+lab.SINGLES.length,23);
+  const old=lab.fresh(),legacy10=lab.serialize(old);
+  assert.equal(JSON.parse(legacy10).owned.length,10);
+  assert.equal(JSON.stringify(lab.parse(legacy10,true)),legacy10);
+  const tide=lab.buy(old,'tidelight'),tideRaw=lab.serialize(tide);
+  assert.equal(JSON.parse(tideRaw).owned.length,13);
+  assert.equal(JSON.stringify(lab.parse(tideRaw,true)),tideRaw);
+  const tideOwned=lab.reveal(lab.parse(tideRaw),tide.pending.id,true,0).state;
+  const saved13=lab.serialize(tideOwned);assert.equal(JSON.parse(saved13).owned.length,13);
+  const p=lab.buy(lab.parse(saved13),'shorefolio');
+  assert.equal(p.cash,tideOwned.cash-210);assert(p.pending.ids.every(id=>id>=13&&id<16));
+  const raw16=lab.serialize(p);assert.equal(JSON.parse(raw16).owned.length,16);
+  assert.equal(JSON.stringify(lab.parse(raw16,true)),raw16);
+  assert.throws(()=>lab.parse(JSON.stringify({...p,owned:p.owned.slice(0,13)}),true));
+  assert.throws(()=>lab.parse(JSON.stringify({...p,pending:{...p.pending,ids:[10,14,15]}}),true));
+  const hand=lab.reveal(lab.parse(raw16),p.pending.id,true,0).state;
+  assert.equal(hand.owned.slice(13).reduce((a,b)=>a+b,0),3);
+  assert.equal(hand.appraisal.items.length,6);
+  let sold=hand;
+  for(const item of hand.appraisal.items.filter(x=>x.card>=13)){
+    const q=lab.estimate(sold,item.id);assert.equal(q.amount,[30,46,54][item.card-13]);
+    sold=lab.sell(sold,item.id,q.amount);assert.equal(lab.sell(sold,item.id,q.amount),null);
+  }
+  assert.equal(sold.owned.slice(13).reduce((a,b)=>a+b,0),0);
+  assert.equal(JSON.parse(lab.serialize(sold)).owned.length,16);
+  assert.equal(sold.appraisal.items.length,3);
+  console.log('SETOUCHI_SHOREFOLIO_OK: 23 catalog types, legacy 10/13 exact, new receipt 16, separate pack and appraisal history');
+}
