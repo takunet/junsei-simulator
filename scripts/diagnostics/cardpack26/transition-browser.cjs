@@ -120,7 +120,15 @@ function checkCashoutBoundary(row){
  report.financePairs=pairs;report.newFinancePairAligned=chosen;await hit(p,'#subViewBackBtn');await p.locator('#homeJunTradeBtn').waitFor();const finAfter=await funds();assert.equal(finAfter.walletYen,finBefore.walletYen);assert.equal(finAfter.lifeSavings,finBefore.lifeSavings);assert.equal(await rawBytes(),cardsBefore);report.oldLedger10=after;report.oldLedger13=tide;report.oldLedger16=shore;report.financeEntry=true;
  note('existing slot natural entry, three actual STOPs, cashout; cards/finance/Story untouched');
  const slot=()=>p.evaluate(()=>{const s=__JUN_CORE.getSave();return {wallet:s.walletYen,bank:s.lifeSavings,slotSpins:s.rpg.slotSpins,slotProfit:s.rpg.slotProfit,day:s.day,ledger:(s.cashLedger||[]).map(v=>({...v})),finance:s.junTradeV1?Object.fromEntries(Object.entries(s.junTradeV1).filter(([k])=>k!=='rev'&&k!=='tick')):null}});
- const slotBefore=await slot();await hit(p,'#navWarpBtn');await hit(p,'.town-filters button:nth-child(3)');await hit(p,'#locPachinko');await p.locator('#tabSlotFloor').waitFor({state:'visible'});await hit(p,'#tabSlotFloor');await hit(p,'#sitMachineBtn');await p.locator('#slotCabEl').waitFor({state:'visible'});
+ const slotBefore=await slot();
+ // Finance's Back returns to the home subview, not the street. The actual
+ // existing shop route also uses this Back control before opening town warp.
+ await p.locator('#rpgSubView.open').waitFor({state:'visible'});
+ report.slotEntryHomeBefore={subviewOpen:true,homeFinanceButton:await p.locator('#homeJunTradeBtn').isVisible(),rootTitle:await p.locator('#subViewTitle').textContent()};
+ assert(report.slotEntryHomeBefore.homeFinanceButton);
+ await hit(p,'#subViewBackBtn');await p.locator('#rpgSubView.open').waitFor({state:'hidden'});
+ assert.equal(await p.locator('#rpgSubView.open').count(),0);assert.deepEqual(await slot(),slotBefore);assert.equal(await rawBytes(),cardsBefore);
+ report.slotEntryHomeBack=true;await hit(p,'#navWarpBtn');await hit(p,'.town-filters button:nth-child(3)');await hit(p,'#locPachinko');await p.locator('#tabSlotFloor').waitFor({state:'visible'});await hit(p,'#tabSlotFloor');await hit(p,'#sitMachineBtn');await p.locator('#slotCabEl').waitFor({state:'visible'});
  const preBuy=await slot();assert.equal(preBuy.wallet,slotBefore.wallet);await hit(p,'#sBuy50Btn');const got=await slot();assert.equal(got.wallet,preBuy.wallet-1000);await p.waitForFunction(()=>Number(document.getElementById('slotCreditSeg').textContent)===46);
  await hit(p,'#sMaxBetBtn');await hit(p,'#sLeverBtn');for(const i of [0,1,2]){await hit(p,'#sStop'+i);assert.equal(await p.locator('#sStop'+i).isDisabled(),true)}
  const settled=await slot();assert.equal(settled.slotSpins-got.slotSpins,1);const paid=Number(await p.locator('#slotPaySeg').innerText()),total=43+paid;assert(Number.isFinite(total));await p.waitForFunction(n=>Number(document.getElementById('slotCreditSeg').textContent)+document.querySelectorAll('.slot-bet-led.on').length===n,total);
