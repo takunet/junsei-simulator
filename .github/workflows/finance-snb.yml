@@ -1,0 +1,44 @@
+name: Isolated SNB historical scenario and actual game economy
+on:
+  push:
+    branches: [qa/finance-snb-9fd3b870]
+    paths: ['.github/workflows/finance-snb.yml','qa/finance-snb/**']
+permissions: {contents: read}
+concurrency:
+  group: finance-snb-9fd3b870
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Verify isolated delta, official old source and reproducible historic market
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 9fd3b87077e99dd7afde04a05c918426aa0cbb55
+          test "$(git rev-parse HEAD^^{tree})" = 116b5e847c7ef79502844b81e8c1762a7f44e773
+          python3 -c 'import subprocess as s; assert set(s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines())==set([".github/workflows/finance-snb.yml"]+["qa/finance-snb/"+k for k in ["build.py","digests.json","finance.patch","smoke.cjs","rail.cjs","fixture.json","scenario.cjs"]])'
+          python3 qa/finance-snb/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
+      - name: Install pinned Playwright in isolated CI
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-deps"
+          npm install --prefix "$RUNNER_TEMP/finance-deps" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/finance-deps/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: Verify actual natural historical shock, save protection, losses and normal modes
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
+          node qa/finance-snb/smoke.cjs "$RUNNER_TEMP/finance-game" "$RUNNER_TEMP/finance-snb-evidence"
+      - name: Preserve synthetic play, actual confirmation and canonical snapshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: finance-snb-9fd3b870-evidence
+          path: ${{ runner.temp }}/finance-snb-evidence/
+          if-no-files-found: warn
+          retention-days: 7
