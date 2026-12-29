@@ -712,6 +712,15 @@ return Object.freeze({TAG,serve,mount})
     });
     return financeHost.start();
   }
+  // A pre-ledger Free save exposes an empty array to game screens. A local
+  // Symbol remembers its original disk shape across ordinary object spreads,
+  // never crossing JSON, manual exports or the finance port.
+  const absentLegacyLedger=Symbol('old Free wallet without a stored ledger');
+  function storedWalletView(s) {
+    if (!s?.[absentLegacyLedger] || !Array.isArray(s.cashLedger) || s.cashLedger.length ||
+        s.freeSaveHeadVersion===1 || hasIntegratedFinance(s)) return s;
+    const {cashLedger,...raw}=s; return raw;
+  }
   function normalizeSaveData(parsed) {
     if (hasIntegratedFinance(parsed)&&!freeGate?.canTrade)return null;
     if (!isPlainSaveObject(parsed) || saveMode(parsed) !== PLAY_MODE || (FREE_LIFE && freeWriter?.protectedRoot(parsed))) return null;
@@ -801,16 +810,18 @@ return Object.freeze({TAG,serve,mount})
         }))
       : [];
     normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
-    // An unused Free wallet has no ledger yet. Its first real cash movement creates one.
-    if (!FREE_LIFE || Object.prototype.hasOwnProperty.call(parsed,'cashLedger') || hasIntegratedFinance(parsed))
-      normalized.cashLedger = (Array.isArray(parsed.cashLedger) ? parsed.cashLedger : []).filter(row =>
+    // Live contracts (including housing) always receive a usable array.
+    normalized.cashLedger = (Array.isArray(parsed.cashLedger) ? parsed.cashLedger : []).filter(row =>
       row && Number.isFinite(row.day) && Number.isFinite(row.delta) && Number.isFinite(row.balance)
     ).slice(-24).map(row => ({
       day: clampSaveNumber(row.day, 1, 1, 1000000, true),
       delta: clampSaveNumber(row.delta, 0, -1e12, 1e12, true),
       balance: clampSaveNumber(row.balance, 0, 0, 1e12, true)
     }));
-    else delete normalized.cashLedger; // Preserve genuinely old, unused wallets without adding a field.
+    if (FREE_LIFE && !hasIntegratedFinance(parsed) && parsed.freeSaveHeadVersion!==1 &&
+        (!Object.prototype.hasOwnProperty.call(parsed,'cashLedger') || parsed[absentLegacyLedger]) && !normalized.cashLedger.length)
+      normalized[absentLegacyLedger]=true;
+    else delete normalized[absentLegacyLedger];
     if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
     if(hasIntegratedFinance(normalized)){try{JunTradeV5Host.validateIntegrated(JunTrade,normalized);}catch(_){return null;}}
     return normalized;
@@ -1059,7 +1070,7 @@ return Object.freeze({TAG,serve,mount})
     if (freeGate?.strict) return persistFreeReplacement(expected,next,verify,'housing');
     if (housingSaveInFlight || !canSaveAgainstShared() || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
     function snapshot(s,stamp) {
-      const raw=JSON.stringify({...s,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
+      const raw=JSON.stringify({...storedWalletView(s),version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
       if (!raw || raw.length>SAVE_MAX_BYTES) throw Error('Save data too large');
       return raw;
     }
@@ -1199,7 +1210,7 @@ return Object.freeze({TAG,serve,mount})
     saveData.lastSavedAt = Math.max(Date.now(), acceptedAt + 1);
     let jsonStr = '';
     try {
-      jsonStr = JSON.stringify(saveData);
+      jsonStr = JSON.stringify(storedWalletView(saveData));
       if (!jsonStr || jsonStr.length > SAVE_MAX_BYTES) throw new Error('Save data is too large');
     } catch (_) { return false; }
 
@@ -1280,7 +1291,7 @@ return Object.freeze({TAG,serve,mount})
   function writeSaveSlots(container) {
     if (FREE_LIFE && freeWriter && (!canSaveAgainstShared()||!freeWriter.slotsAllowed(window,SAVE_SLOTS_KEY,!!freeGate?.strict))) return false;
     try {
-      const raw = JSON.stringify(container);
+      const raw = JSON.stringify({...container,slots:container.slots.map(e=>e&&({...e,data:storedWalletView(e.data)}))});
       if (raw.length > SAVE_SLOTS_MAX_BYTES) return false;
       try {
         const previous = localStorage.getItem(SAVE_SLOTS_KEY);
@@ -1307,7 +1318,7 @@ return Object.freeze({TAG,serve,mount})
     if (!Number.isInteger(index) || index < 0 || index >= 3 || futureSaveBlocked) return false;
     if (!persistSave(false)) return false;
     let snapshot;
-    try { snapshot = JSON.parse(JSON.stringify(saveData)); } catch (_) { return false; }
+    try { snapshot = JSON.parse(JSON.stringify(storedWalletView(saveData))); } catch (_) { return false; }
     const container = readSaveSlots();
     container.slots[index] = { savedAt: Date.now(), data: snapshot };
     return writeSaveSlots(container);
@@ -1422,7 +1433,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function encodeSaveCode() {
-    return btoa(unescape(encodeURIComponent(JSON.stringify(saveData))));
+    return btoa(unescape(encodeURIComponent(JSON.stringify(storedWalletView(saveData)))));
   }
 
   function decodeSaveCode(code) {
