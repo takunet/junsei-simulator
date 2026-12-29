@@ -1,0 +1,98 @@
+name: Cardpack20 isolated product diagnostic (DO NOT MERGE)
+on:
+  pull_request:
+    branches: [diagnostic/cardpack20-base-v223]
+    types: [opened]
+    paths:
+      - .github/workflows/cardpack20-diagnostic.yml
+      - scripts/diagnostics/cardpack20/**
+permissions:
+  contents: read
+concurrency:
+  group: cardpack20-diagnostic-v223
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'diagnostic/cardpack20-v223' && github.base_ref == 'diagnostic/cardpack20-base-v223'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Diagnostic-only checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Exact isolated candidate as PR base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .diagnostic-inputs/product
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check exact candidate tree and freshly rebuilt standalone and Web equivalence
+        shell: bash
+        run: |
+          set -euo pipefail
+          export IN="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+          export BUILD="$RUNNER_TEMP/product-standalone"
+          export QA="$RUNNER_TEMP/cardpack20-qa"
+          mkdir -p "$BUILD" "$QA"
+          test "$(git -C "$IN" rev-parse HEAD^{tree})" = "3df59e3bd2b02ba769f93d8194fed0db67cf8523"
+          test "$(git -C "$IN" ls-tree -r HEAD | wc -l)" -eq 412
+          git -C "$IN" rev-parse HEAD HEAD^{tree} > "$QA/checkout.txt"
+          git -C "$IN" archive HEAD | tar -x -C "$BUILD"
+          (cd "$BUILD"; node src/build.js; node scripts/verify.js; node docs/setouchi-legends/ledger.test.cjs; node scripts/verify-web-release.cjs --committed-dir "$IN" --out "$RUNNER_TEMP/verified-web") > "$QA/build.log" 2>&1
+          test "$(sha256sum "$BUILD/index.html" | cut -d' ' -f1)" = "6178764ed531613651708a6be7f5868ec1dab4c5104bb2234dedd3d46174649c"
+      - name: Playwright dependency
+        run: npm install --no-save --no-package-lock playwright@1.62.1
+      - name: Chromium headless shell
+        run: npx --no-install playwright install --only-shell chromium
+      - name: Sequential isolated actual six Web/single cases and related failure recovery
+        shell: bash
+        run: |
+          set -u
+          export QA_DIR="$RUNNER_TEMP/cardpack20-qa"
+          for width in 390 320 1365; do
+            for format in web single; do
+              export FORMAT="$format"
+              export CARD_WIDTH="$width"
+              export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+              if [ "$FORMAT" = "single" ]; then export CARD_ROOT="$RUNNER_TEMP/product-standalone"; fi
+              tag="$format-$width"
+              date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
+              timeout --signal=INT --kill-after=10s 240s node scripts/diagnostics/cardpack20/expansion-browser.cjs > "$QA_DIR/$tag.log" 2>&1
+              rc=$?
+              printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
+              date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
+              tail -20 "$QA_DIR/$tag.log"
+            done
+          done
+          for format in web single; do
+            export FORMAT="$format"
+            export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+            if [ "$FORMAT" = "single" ]; then export CARD_ROOT="$RUNNER_TEMP/product-standalone"; fi
+            tag="related-$format"
+            date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
+            timeout --signal=INT --kill-after=10s 180s node scripts/diagnostics/cardpack20/related-browser.cjs > "$QA_DIR/$tag.log" 2>&1
+            rc=$?
+            printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
+            date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
+            tail -20 "$QA_DIR/$tag.log"
+          done
+          export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+          date -u +%FT%T.%NZ > "$QA_DIR/failure-start.utc"
+          timeout --signal=INT --kill-after=10s 240s node scripts/diagnostics/cardpack20/pack-failure-browser.cjs > "$QA_DIR/failure.log" 2>&1
+          rc=$?
+          printf '%s\n' "$rc" > "$QA_DIR/failure.exit"
+          date -u +%FT%T.%NZ > "$QA_DIR/failure-end.utc"
+          tail -30 "$QA_DIR/failure.log"
+          node -e "const fs=require('fs'),p=process.env.QA_DIR;const cases=[...['web','single'].flatMap(f=>[390,320,1365].map(w=>f+'-'+w)),'related-web','related-single','failure'];const rows=cases.map(key=>({key,exit:Number(fs.readFileSync(p+'/'+key+'.exit','utf8'))}));console.log(rows);fs.writeFileSync(p+'/exit-summary.json',JSON.stringify(rows));if(rows.some(x=>x.exit!==0))process.exitCode=1"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cardpack20-actual-six-cases-and-related
+          path: ${{ runner.temp }}/cardpack20-qa/
+          retention-days: 7
+          if-no-files-found: error
