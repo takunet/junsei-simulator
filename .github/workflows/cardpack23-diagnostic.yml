@@ -1,4 +1,4 @@
-name: Cardpack23 two-part isolated product diagnostic (DO NOT MERGE)
+name: Cardpack23 second chunk cache diagnostic follow-up (DO NOT MERGE)
 on:
   pull_request:
     branches: [diagnostic/cardpack23-base-v233]
@@ -15,7 +15,7 @@ jobs:
   verify:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'diagnostic/cardpack23-v233' && github.base_ref == 'diagnostic/cardpack23-base-v233'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 12
     steps:
       - name: Diagnostic-only checkout
         uses: actions/checkout@v7
@@ -50,39 +50,12 @@ jobs:
         run: npm install --no-save --no-package-lock playwright@1.62.1
       - name: Chromium headless shell
         run: npx --no-install playwright install --only-shell chromium
-      - name: Six isolated formats and two Story/Finance related plus two real SW cache faults
+      - name: Only the two unverified real SW cache fault cases
         shell: bash
         run: |
           set +e
           set -u
           export QA_DIR="$RUNNER_TEMP/cardpack23-qa"
-          for width in 390 320 1365; do
-            for format in web single; do
-              export FORMAT="$format"
-              export CARD_WIDTH="$width"
-              export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
-              if [ "$FORMAT" = "single" ]; then export CARD_ROOT="$RUNNER_TEMP/product-standalone"; fi
-              tag="$format-$width"
-              date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
-              timeout --signal=INT --kill-after=10s 240s node scripts/diagnostics/cardpack23/expansion-browser.cjs > "$QA_DIR/$tag.log" 2>&1
-              rc=$?
-              printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
-              date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
-              tail -20 "$QA_DIR/$tag.log"
-            done
-          done
-          for format in web single; do
-            export FORMAT="$format"
-            export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
-            if [ "$FORMAT" = "single" ]; then export CARD_ROOT="$RUNNER_TEMP/product-standalone"; fi
-            tag="transition-$format"
-            date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
-            timeout --signal=INT --kill-after=10s 180s node scripts/diagnostics/cardpack23/transition-browser.cjs > "$QA_DIR/$tag.log" 2>&1
-            rc=$?
-            printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
-            date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
-            tail -20 "$QA_DIR/$tag.log"
-          done
           export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
           for fault in missing-second-cache-part same-length-corrupt-second-cache-part; do
             export PACK_FAULT="$fault"
@@ -94,11 +67,11 @@ jobs:
             date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
             tail -30 "$QA_DIR/$tag.log"
           done
-          node -e "const fs=require('fs'),p=process.env.QA_DIR;const cases=[...['web','single'].flatMap(f=>[390,320,1365].map(w=>f+'-'+w)),'transition-web','transition-single','pack-sw-missing-second-cache-part','pack-sw-same-length-corrupt-second-cache-part'];const rows=cases.map(key=>({key,exit:Number(fs.readFileSync(p+'/'+key+'.exit','utf8'))}));console.log(rows);fs.writeFileSync(p+'/exit-summary.json',JSON.stringify(rows));if(rows.some(x=>x.exit!==0))process.exitCode=1"
+          node -e "const fs=require('fs'),p=process.env.QA_DIR;const cases=['pack-sw-missing-second-cache-part','pack-sw-same-length-corrupt-second-cache-part'];const rows=cases.map(key=>({key,exit:Number(fs.readFileSync(p+'/'+key+'.exit','utf8'))}));console.log(rows);fs.writeFileSync(p+'/exit-summary.json',JSON.stringify(rows));if(rows.some(x=>x.exit!==0))process.exitCode=1"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: cardpack23-actual-ten-cases
+          name: cardpack23-234-v2-two-cache-faults
           path: ${{ runner.temp }}/cardpack23-qa/
           retention-days: 7
           if-no-files-found: error
