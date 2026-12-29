@@ -7,6 +7,8 @@ assert(baseFile&&candidateFile&&outDir&&flags.every(x=>x==='--verify-inputs'));
 const out=path.resolve(outDir);fs.mkdirSync(out,{recursive:true});
 const read=(file,want)=>{const b=fs.readFileSync(file);assert.equal(sha(b),want,'exact standalone SHA');return b.toString('utf8');};
 const originals={base:read(baseFile,exact.base),candidate:read(candidateFile,exact.candidate)};
+// Assert the actual generated runtime key, not the obsolete v4 source-template placeholder.
+for(const html of Object.values(originals)){assert.equal(html.split("const SAVE_KEY = 'junchan_gamble_rpg_v7';").length,2);assert.equal(html.split("const ACTIVE_SAVE_KEY = FREE_LIFE ? SAVE_KEY + '::free_life_v1' : SAVE_KEY;").length,2);assert.equal(html.split('bootstrap(window,"junchan_gamble_rpg_v7::free_life_v1",boot)').length,2);}
 const marked=Object.fromEntries(Object.entries(originals).map(([k,s])=>[k,instrument(s)]));
 const receipt={scope:'fresh game only, in-game currency; two read-only instrumented paid sessions (390), exact candidate no-charge route at 3 widths, no production change',startUTC,bundles:Object.fromEntries(Object.entries(marked).map(([k,r])=>[k,{original:r.shaOriginal,instrumented:sha(r.text),anchors:r.anchorCount}])),stage:'verified-inputs',sessions:[],comparisons:{}};
 const saveReceipt=()=>fs.writeFileSync(path.join(out,'receipt.json'),JSON.stringify({...receipt,updatedUTC:new Date().toISOString()},null,2));
@@ -21,7 +23,7 @@ const financeBusiness=s=>[s.finance.savings,s.finance.link,s.finance.account,s.f
 // Read the real existing primary records (no storage writes or synthetic saves).
 async function primaryStorage(p){
  return p.evaluate(async()=>{
-  const key='dopamine_pachinko_debt_hell_v4::free_life_v1',name='JunchanAutoSaveDB';
+  const key='junchan_gamble_rpg_v7::free_life_v1',name='JunchanAutoSaveDB';
   const use=raw=>{if(typeof raw!=='string'||!raw)return null;const v=JSON.parse(raw),r=v.rpg??{};delete v.lastSavedAt;return{fields:[v.version,'free',v.gameMode,v.walletYen,r.medals??null,v.day,v.clockMin,r.timeSlot,r.hp,v.cashLedger??[],r.diary??[],{head:v.freeSaveHeadVersion??null,savings:v.lifeSavings??null,link:v.junTradeLinkV1??null,account:v.junTradeV1??null,tick:v.junTradeTickWall??null}],save:v};};
   const result={local:use(localStorage.getItem(key)),session:use(sessionStorage.getItem(key)),idb:null};
   // Opening a non-existent DB would create it, so only open an existing DB and a read-only transaction.
@@ -153,11 +155,11 @@ async function paid(browser,tag){
   // Continue the same R2 fresh physical run; first 24 insertions use exactly its
   // aim/input/clock schedule and original 1800ms settling interval. A normal
   // game begins with 100 medals. Stop new real inputs on first center receipt,
-  // otherwise allow at most 72 accepted taps and two additional pusher periods.
+  // otherwise allow at most the 52 actual taps of R3 (no new search).
   row.stage='real paid inserts';
   const aims=['#gcAimCenter','#gcAimLeft','#gcAimRight','#gcAimCenter'];
   let observed=null;
-  for(let i=0;i<72;i++){
+  for(let i=0;i<52;i++){
    await hit(p,aims[i%aims.length],mobile);
    await hit(p,'#gcDrop',mobile);await tick(p,320);
    const q=await snap(p);verifyOwners(q);
@@ -168,10 +170,12 @@ async function paid(browser,tag){
    if(naturalCenter(q).length){observed={atInput:i+1,physicalTime:q.pusherT,receipt:naturalCenter(q)[0],source:'ordinary accepted tap'};break;}
    if(i===23){await tick(p,1800);const at24=await snap(p);verifyOwners(at24);assert.equal(at24.medals,entry.medals-at24.dropTotal+at24.collected);progress.at24Settled=at24;outJSON(tag+'-paid-progress.json',progress);if(naturalCenter(at24).length){observed={atInput:24,physicalTime:at24.pusherT,receipt:naturalCenter(at24)[0],source:'ordinary twenty-four-input settling'};break;}}
   }
-  // No further paid taps once the actual central receipt is observed. If 72
+  // No further paid taps once the actual central receipt is observed. If 52
   // did not suffice, allow only two ordinary cycles with no new inputs.
   await tick(p,observed?1800:5240);const end=await snap(p);progress.afterInputs=end;progress.observed=observed;outJSON(tag+'-paid-progress.json',progress);verifyOwners(end);
   const natural=naturalCenter(end);const naturalGate=natural.length>0&&end.collected>0;
+  // Lock the known real R3 path: no additional paid inputs or alternative seed.
+  assert.equal(end.dropTotal,52,'repeat the already-observed 52-input route');assert.equal(observed?.atInput,52,'R3 first real center receipt on input 52');assert.deepEqual(natural.map(x=>[x.id,x.label]),[[76,'+1'],[74,'+1']],'R3 actual natural terminal identities');
   assert.equal(end.medals,entry.medals-end.dropTotal+end.collected);
   // Even if natural collection remains unproven, complete the exact read-only
   // frame/save equivalence first, then maintain the mandatory NG gate below.
@@ -188,11 +192,13 @@ async function paid(browser,tag){
   assert.equal(afterExit.version,5,'live save is V5');
   assert.equal(afterExit.mode,'free');
   assert(afterExit.diary.some(x=>JSON.stringify(x).includes('ゲームセンターで遊んだ')),'ordinary paid visit journal');
-  const storedBeforeReload=await verifiedStorage(p,afterExit);
+  progress.beforeExit=beforeExit;progress.afterExit=afterExit;outJSON(tag+'-paid-progress.json',progress);
+  const storedBeforeReload=await verifiedStorage(p,afterExit);progress.storedBeforeReload=storedBeforeReload;outJSON(tag+'-paid-progress.json',progress);
   await p.reload({waitUntil:'domcontentloaded',timeout:35000});await tick(p,250);
   await hit(p,'#titleContinueBtn',mobile);await tick(p,450);
   const reloaded=await state(p);compare(persisted(reloaded),persisted(afterExit),'actual continued V5 save after natural collection');
-  const storedAfterReload=await verifiedStorage(p,reloaded);
+  progress.reloaded=reloaded;outJSON(tag+'-paid-progress.json',progress);
+  const storedAfterReload=await verifiedStorage(p,reloaded);progress.storedAfterReload=storedAfterReload;outJSON(tag+'-paid-progress.json',progress);
   compare(network,[],'no external resources');compare(errors,[],'no browser errors');
   const result={entry,first,samples,at24Settled:progress.at24Settled??null,end,natural,naturalGate,observed,last,beforeExit,afterExit,reloaded,storedBeforeReload,storedAfterReload,idle,final};
   // Keep the images separately, not redundant large JSON.
@@ -219,9 +225,9 @@ async function pixelPair(browser,a,b,name){
 (async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  receipt.stage='three widths exact candidate uncharged';saveReceipt();const unchargedErrors=[];
-  for(const w of [320,390,1365])try{await uncharged(browser,w);}catch(e){unchargedErrors.push({width:w,error:String(e)});}
-  assert.deepEqual(unchargedErrors,[],'ordinary three-width entrance/exit');
+  // R3 already observed exact candidate 320/390/1365 ordinary entrance/aim/exit success.
+  // Preserve the source/run/artifact binding; this follow-up tests only the remaining paid save path.
+  receipt.reusedOrdinaryRoutes={run:52495086460,artifact:18132769136,sha256:'157bae8fd3754038d8a04c669de403e952a2d715d428c85042dbe4f7c8b94273',widths:[320,390,1365],exactCandidate:exact.candidate,actualR3Passed:true,rerun:false};saveReceipt();
   const paidErrors=[];let a,b;
   receipt.stage='paid read-only audited 390 baseline';saveReceipt();try{a=await paid(browser,'base');}catch(e){paidErrors.push({tag:'base',error:String(e)});}
   receipt.stage='paid read-only audited 390 candidate';saveReceipt();try{b=await paid(browser,'candidate');}catch(e){paidErrors.push({tag:'candidate',error:String(e)});}
