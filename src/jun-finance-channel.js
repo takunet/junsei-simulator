@@ -2,7 +2,7 @@
    Child never receives the full V5 document or a storage capability. */
 (function(g,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.__JUN_FINANCE_CHANNEL=a})(globalThis,function(){
 'use strict';
-const TAG='jun-finance-port-v1',METHODS=['hello','load','commit','exit'],COMMANDS=['deposit','withdraw','bank-in','bank-out','open','close','tick'];
+const TAG='jun-finance-port-v1',METHODS=['hello','load','commit','exit'],COMMANDS=['deposit','withdraw','bank-in','bank-out','open','close','tick','scenario'];
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.split(' ').sort().join(',');
 const positive=x=>Number.isSafeInteger(x)&&x>=1&&x<=Number.MAX_SAFE_INTEGER;
 const safeBody=x=>{try{const n=JSON.stringify(x);return typeof n==='string'&&n.length<=16384}catch{return false}};
