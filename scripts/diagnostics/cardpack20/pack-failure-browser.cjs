@@ -1,0 +1,27 @@
+'use strict';
+// Future Chromium gate. Synthetic local save only; actual browser not run here.
+// CARD_ROOT must be the final verified Web build. Simulates incomplete first-load
+// and same-length corrupt server asset before any SW installation, then retry.
+// Actual cache corruption offline is a separate acceptance case.
+const {chromium}=require('playwright'),fs=require('node:fs'),path=require('node:path'),http=require('node:http'),vm=require('node:vm'),assert=require('node:assert/strict'),crypto=require('node:crypto');
+const r=path.resolve(process.env.CARD_ROOT||''),qa=path.resolve(process.env.QA_DIR||''),key='junsei.setouchi-card-lab.v1',save='junchan_gamble_rpg_v7',base='/junsei-simulator/';
+assert(process.env.CARD_ROOT&&process.env.QA_DIR);fs.mkdirSync(qa,{recursive:true});
+const manifest=JSON.parse(fs.readFileSync(path.join(r,'web-manifest.json'),'utf8')),pack=manifest.cardPack;
+assert(pack?.chunks?.length);const part=pack.chunks[0],bytes=fs.readFileSync(path.join(r,part.path)),bad=Buffer.from(bytes);bad[15]^=1;
+assert.equal(bytes.length,part.bytes);assert.equal(crypto.createHash('sha256').update(bytes).digest('hex'),part.sha256);
+const rawDoc=Buffer.concat(pack.chunks.map(c=>fs.readFileSync(path.join(r,c.path)))).toString('utf8'),core=rawDoc.match(/<script data-setouchi-core>([\s\S]*?)<\/script>/)[1],lab=vm.runInNewContext(core+'\nCardLab',{crypto:crypto.webcrypto});
+let old=lab.fresh();const p0=lab.buy(old,'pack');old=lab.reveal(p0,p0.pending.id,true).state;const seeded=lab.serialize(old);assert.equal(JSON.parse(seeded).owned.length,10);
+const server=http.createServer((req,res)=>{const u=new URL(req.url,'http://127.0.0.1');if(!u.pathname.startsWith(base)){res.writeHead(404);res.end();return}const f=path.resolve(r,u.pathname.slice(base.length)||'index.html');if(!f.startsWith(r+'/')||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);res.end();return}const mime={'.js':'application/javascript','.html':'text/html; charset=utf-8','.json':'application/json','.png':'image/png','.webmanifest':'application/manifest+json'};res.writeHead(200,{'Content-Type':mime[path.extname(f)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(f).pipe(res)});
+(async()=>{let b;try{await new Promise(x=>server.listen(0,'127.0.0.1',x));const origin='http://127.0.0.1:'+server.address().port+base;const rows=[];b=await chromium.launch({...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{}),args:['--no-sandbox','--disable-dev-shm-usage','--mute-audio']});
+ for(const fault of ['404','same-length corrupt']){const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,serviceWorkers:'block'}),p=await c.newPage();p.setDefaultTimeout(45000);let seen=0,errors=[];p.on('pageerror',e=>errors.push(String(e)));
+  await p.addInitScript(({k,s,seeded})=>{if(top!==self)return;if(!localStorage.getItem(k))localStorage.setItem(k,seeded);const sk=s+'::free_life_v1';if(!localStorage.getItem(sk))localStorage.setItem(sk,JSON.stringify({version:5,gameMode:'free',day:365,walletYen:150000,lifeSavings:9500,rpg:{career:'student',credits:48,hp:93,timeSlot:0,prologueSeen:true},settings:{sound:false,bgm:false}}))},{k:key,s:save,seeded});
+  await c.route(origin+part.path,async route=>{seen++;await route.fulfill(fault==='404'?{status:404,body:'missing'}:{status:200,contentType:'application/octet-stream',body:bad})});
+  await p.goto(origin+'?mode=free',{waitUntil:'domcontentloaded'});await p.waitForFunction(()=>__JUN_CORE?.mode==='free');assert.equal(seen,0,'no foreground card request during boot');
+  const click=s=>p.locator(s).tap();await click('#titleContinueBtn');if(await p.locator('#wakeUpStartBtn').isVisible())await click('#wakeUpStartBtn');if(await p.locator('#rpgSubView.open').count())await click('#subViewBackBtn');if(!await p.locator('#leaveRoomToTownBtn').isVisible()){await click('#navWarpBtn');await click('#locHome');await p.locator('#leaveRoomToTownBtn').waitFor()}
+  const before=await p.evaluate(()=>[__JUN_CORE.getSave().walletYen,__JUN_CORE.getSave().lifeSavings]);const raw=()=>p.evaluate(k=>localStorage.getItem(k),key);assert.equal(await raw(),seeded);await click('#homeCardDisplayBtn');await p.getByRole('button',{name:'カード原画を再読み込み'}).waitFor({state:'visible'});assert(seen>=1);assert.equal(await p.locator('#setouchiHomeFrame').count(),0);assert.equal(await raw(),seeded);
+  // Return without card, keep non-card home usable, then fault again and explicitly retry.
+  await click('#subViewBackBtn');await p.locator('#homeCardDisplayBtn').waitFor();await click('#homeCardDisplayBtn');await p.getByRole('button',{name:'カード原画を再読み込み'}).waitFor();
+  await c.unroute(origin+part.path);await p.getByRole('button',{name:'カード原画を再読み込み'}).tap();const f=await(await p.locator('#setouchiHomeFrame').elementHandle()).contentFrame();const kinds=old.owned.filter(Boolean).length;await f.getByText('所持 3枚 · '+kinds+'種類',{exact:true}).waitFor();assert.equal(await raw(),seeded);await click('#subViewBackBtn');assert.deepEqual(await p.evaluate(()=>[__JUN_CORE.getSave().walletYen,__JUN_CORE.getSave().lifeSavings]),before);assert.deepEqual(errors,[]);rows.push({fault,failedRequests:seen,gameStarted:true,iframeAbsentOnFailure:true,exactLegacyRawUnchanged:true,retryRecovered:true});await c.close();
+ }
+ fs.writeFileSync(path.join(qa,'pack-failure-web.json'),JSON.stringify({rows,syntheticOnly:true},null,2));console.log(JSON.stringify(rows))
+}catch(e){console.error(e);process.exitCode=1}finally{if(b)await b.close();server.closeAllConnections();server.close()}})();
