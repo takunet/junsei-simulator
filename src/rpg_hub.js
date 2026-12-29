@@ -13,6 +13,7 @@
   const DEADLINE_DAY = 60;
   const freeLife = () => core?.mode === 'free';
   const setouchiCardDocument = '{{SETOUCHI_CARD_DOCUMENT_BASE64}}';
+  const junTradeConnectedDocument = '{{JUN_TRADE_CONNECTED_HTML_BASE64}}';
   const lifeCareers = ['student', 'freeter', 'regular', 'halows_mgr'];
 
   const TIME_SLOTS = [
@@ -166,13 +167,14 @@
     toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 160); }, ms);
   }
 
-  function addDiary(text) {
-    const s = core.getSave();
+  function stageDiary(s,text) {
     const rpg = ensureRpgState(s);
     const slot = TIME_SLOTS[rpg.timeSlot] || TIME_SLOTS[0];
     rpg.diary.unshift(`DAY${s.day} ${slot.icon} ${text}`);
     if (rpg.diary.length > 42) rpg.diary.pop();
   }
+
+  function addDiary(text) {stageDiary(core.getSave(),text);}
 
   function clamp100(val) { return Math.max(0, Math.min(100, Math.round(val))); }
   function clampHp(val) { return clamp100(val); }
@@ -2224,6 +2226,7 @@
           ${freeLife()&&setouchiCardDocument.length>1024?'<section class="mg-card" style="border-color:#b48b5b80"><b style="color:#efd8ae">自宅のコレクション</b><button class="mg-btn dark" id="homeCardDisplayBtn" type="button" style="min-height:44px;width:100%;margin-top:6px">所持カードの展示棚</button></section>':''}
           <details class="apt-quick" open>
           <summary>クイックメニュー（料理・休養・着替え）</summary>
+          ${canOpenJunTrade()?'<button class="mg-btn dark" id="homeJunTradeBtn" type="button" style="min-height:44px">自宅PCでJUN TRADE</button>':''}
           ${canPlanCampus?'<button class="mg-btn dark" id="homeCampusAgendaBtn" type="button" style="min-height:44px">スマホで明日の大学を確認</button>':''}
           <div class="om-view om-flat om-${rpg.timeSlot}"><small>ONOMICHI　／　駅裏の坂道</small>
           <strong>${property?.title || ['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
@@ -2302,6 +2305,11 @@
           const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
             scroll:body.scrollTop,focus:'#homeCardDisplayBtn'};
           openSetouchiHome(()=>openHomeView(fromPrologue,previous));
+        });
+        body.querySelector('#homeJunTradeBtn')?.addEventListener('click',()=>{
+          const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
+            scroll:body.scrollTop,focus:'#homeJunTradeBtn'};
+          openJunTrade(()=>openHomeView(fromPrologue,previous),'← 自宅へ戻る');
         });
         body.querySelector('#homeCampusAgendaBtn')?.addEventListener('click',()=>{
           const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
@@ -2464,7 +2472,7 @@
   // =========================================================
   function openFinanceHub() {
     openSubView('返済・金融窓口', (body, refreshMeta) => {
-      let pendingFunds = '';
+      let pendingFunds = '',pendingFundsQuote=null;
       const render = () => {
         const s = core.getSave();
         const totalDebt = core.getTotalDebt();
@@ -2501,6 +2509,12 @@
               <button type="button" class="mg-btn dark" id="lifeFundsCancelBtn">やめる</button>
             </div>
           </section>` : ''}
+          ${canOpenJunTrade()?`
+          <section class="mg-card om-bank" aria-labelledby="junTradeFinanceHeading">
+            <div class="om-bank-title" id="junTradeFinanceHeading">JUN TRADE <small>自由生活の資産で取引</small></div>
+            <p style="font-size:12px">財布・普通預金（生活積立）と同じ保存に、為替の入出金・取引を確定します。現実のお金は使いません。</p>
+            <button type="button" class="mg-btn cyan" id="openJunTradeBtn" style="min-height:44px">JUN TRADEを開く</button>
+          </section>`:''}
           ${window.__JUN_ISLAND_MARKET ? `
           <section class="mg-card om-bank" aria-labelledby="islandMarketHeading">
             <div class="om-bank-title" id="islandMarketHeading">島通貨の架空取引 <small>専用仮想口座</small></div>
@@ -2519,7 +2533,7 @@
         if (freeLife()) {
           const el = id => body.querySelector('#' + id);
           const showQuote = dir => {
-            pendingFunds = dir;
+            pendingFunds = dir;pendingFundsQuote={wallet:s.walletYen,bank:s.lifeSavings||0};
             const delta = dir === 'deposit' ? 5000 : -5000;
             el('lifeFundsConfirmation').hidden = false;
             el('lifeFundsQuote').textContent =
@@ -2542,10 +2556,18 @@
             const delta = dir === 'deposit' ? 5000 : -5000;
             const current = core.getSave();
             if (current !== s || current.walletYen - delta < 0 || current.walletYen - delta > 1e12 || (current.lifeSavings || 0) + delta < 0 || (current.lifeSavings || 0) + delta > 1e12) return;
-            current.walletYen -= delta;
-            current.lifeSavings = (current.lifeSavings || 0) + delta;
-            addDiary(dir === 'deposit' ? '財布から生活積立へ¥5,000。' : '生活積立から財布へ¥5,000。');
-            core.persist(true);
+            const msg=dir==='deposit'?'財布から生活積立へ¥5,000。':'生活積立から財布へ¥5,000。';
+            if(core.getFreeWriterCapability?.().exclusive===true){
+              if(!pendingFundsQuote||pendingFundsQuote.wallet!==current.walletYen||pendingFundsQuote.bank!==(current.lifeSavings||0)){showToast('残高が変わりました。もう一度確認してください。');render();return;}
+              const next={...current,walletYen:current.walletYen-delta,lifeSavings:(current.lifeSavings||0)+delta,rpg:current.rpg?{...current.rpg,diary:Array.isArray(current.rpg.diary)?current.rpg.diary.slice():[]}:undefined};
+              stageDiary(next,msg);
+              if(!core.persistFreeEconomicReplacement(current,next)){showToast(core.getFreeWriterCapability?.().writable===false?'保存結果を再読み込みして確認してください。':'保存できません。振替を確定していません。');render();return;}
+            }else{
+              current.walletYen -= delta;
+              current.lifeSavings = (current.lifeSavings || 0) + delta;
+              addDiary(msg);
+              core.persist(true);
+            }
             core.syncAll();
             refreshMeta();
             render();
@@ -2556,6 +2578,17 @@
         const payAmount = (want) => {
           let pay = Math.min(want, s.walletYen, core.getTotalDebt());
           if (pay <= 0) return;
+          if(core.getFreeWriterCapability?.().exclusive===true){
+            const current=core.getSave();if(current!==s)return;
+            const next={...current,walletYen:current.walletYen-pay,rpg:current.rpg?{...current.rpg,diary:Array.isArray(current.rpg.diary)?current.rpg.diary.slice():[]}:undefined};
+            let remaining=pay;
+            for(const name of ['yamikinDebt','rentArrears','consumer1Debt','consumer2Debt','junDebt','settledDebt']){if(remaining<=0)break;const d=Math.min(next[name]||0,remaining);next[name]=(next[name]||0)-d;remaining-=d;}
+            next.sanity=Math.max(0,Math.min(100,next.sanity+6));next.addiction=Math.max(0,Math.min(100,next.addiction-3));
+            const due=Math.round(['yamikinDebt','rentArrears','consumer1Debt','consumer2Debt','junDebt','settledDebt'].reduce((sum,key)=>sum+(next[key]||0),0));
+            stageDiary(next,`借金を ¥${pay.toLocaleString()} 返済！（残債 ¥${due.toLocaleString()}）`);
+            if(!core.persistFreeEconomicReplacement(current,next)){showToast(core.getFreeWriterCapability?.().writable===false?'保存結果を再読み込みして確認してください。':'保存できません。返済を確定していません。');render();return;}
+            core.sfx.init();core.sfx.cashCount();showToast(`💸 ¥${pay.toLocaleString()} 返済完了！`);refreshMeta();render();checkSpecialEndings();return;
+          }
           s.walletYen -= pay;
           let rem = pay;
           for (const key of ['yamikinDebt', 'rentArrears', 'consumer1Debt', 'consumer2Debt', 'junDebt', 'settledDebt']) {
@@ -2571,23 +2604,26 @@
 
         const armRepay = (btn, want) => {
           if (!btn || btn.disabled) return;
-          let armed = false;
+          let armed = false,review=null;
           const original = btn.innerHTML;
           btn.addEventListener('click', () => {
-            const pay = Math.min(want(), core.getSave().walletYen, core.getTotalDebt());
-            if (pay <= 0) return;
-            if (!armed) {
-              armed = true;
-              btn.innerHTML = `⚠️ ¥${pay.toLocaleString()}を本当に返済する？<br><small>返済後の財布 ¥${(core.getSave().walletYen - pay).toLocaleString()} / もう一度押すと確定</small>`;
-              setTimeout(() => { if (armed && document.body.contains(btn)) { armed = false; btn.innerHTML = original; } }, 5000);
+            const current=core.getSave(),pay=Math.min(want(),current.walletYen,core.getTotalDebt());
+            if(pay<=0)return;
+            const strict=core.getFreeWriterCapability?.().exclusive===true;
+            const signature=JSON.stringify([pay,current.walletYen,...['yamikinDebt','rentArrears','consumer1Debt','consumer2Debt','junDebt','settledDebt'].map(k=>current[k]||0)]);
+            if(!armed||(strict&&review?.signature!==signature)){
+              armed=true;const ticket={signature};review=ticket;
+              btn.innerHTML=`⚠️ ¥${pay.toLocaleString()}を本当に返済する？<br><small>返済後の財布 ¥${(current.walletYen-pay).toLocaleString()} / もう一度押すと確定</small>`;
+              setTimeout(()=>{if(armed&&review===ticket&&document.body.contains(btn)){armed=false;review=null;btn.innerHTML=original;}},5000);
               return;
             }
-            payAmount(pay);
+            if(strict){armed=false;review=null;payAmount(pay);}else payAmount(pay);
           });
         };
         armRepay(body.querySelector('#repay10kBtn'), () => 10000);
         armRepay(body.querySelector('#repay50kBtn'), () => 50000);
         armRepay(body.querySelector('#repayAllBtn'), () => core.getSave().walletYen);
+        body.querySelector('#openJunTradeBtn')?.addEventListener('click',()=>openJunTrade());
         body.querySelector('#openIslandTradeBtn')?.addEventListener('click', openIslandTrade);
         body.querySelector('#openDeepFinanceBtn').addEventListener('click', () => { closeSubView(); core.openDrawer('finance'); });
         body.querySelector('#openNumaFromHubBtn').addEventListener('click', () => {
@@ -2597,6 +2633,32 @@
       };
       render();
     });
+  }
+
+  function canOpenJunTrade(){
+    return freeLife()&&junTradeConnectedDocument.length>1024&&!!window.__JUN_FINANCE_CHANNEL&&core?.getFreeWriterCapability?.().finance===true;
+  }
+  function openJunTrade(returnTo=openFinanceHub,backLabel='← 金融窓口へ'){
+    if(!canOpenJunTrade())return false;
+    let participant=null,host=null,beforeStyle='';
+    const fail=message=>{if(!host)return;host.replaceChildren();const p=document.createElement('p');p.textContent=message;p.style.cssText='padding:16px;color:inherit';host.append(p);};
+    openSubView('JUN TRADE ｜ 金融取引',body=>{
+      host=body;beforeStyle=body.style.cssText;
+      body.style.cssText=beforeStyle+';padding:0;overflow:hidden;display:flex;min-height:0;';
+      let session=null;try{
+        const source=new TextDecoder().decode(Uint8Array.from(atob(junTradeConnectedDocument),c=>c.charCodeAt(0)));
+        const enter=opened=>{if(host!==body){opened.close();return}session=opened;
+        const meta=document.getElementById('subViewMeta');
+        participant=window.__JUN_FINANCE_CHANNEL.mount(window,body,session,source,{
+          onState:state=>{if(meta)meta.textContent='財布 ¥'+state.walletYen.toLocaleString();},
+          onExit:()=>closeSubView(),
+          onFault:fail
+        });};
+        const opened=core.openFinanceSession(()=>host===body);
+        if(opened&&typeof opened.then==='function'){opened.then(enter).catch(e=>{session?.close();fail(String(e?.message||'金融口座を開けません'))})}else enter(opened);
+      }catch(e){session?.close();fail(String(e?.message||'金融口座を開けません'));}
+    },()=>{participant?.dispose();if(host)host.style.cssText=beforeStyle;participant=null;host=null;},{returnTo,backLabel});
+    return true;
   }
 
   function openIslandTrade() {
@@ -3187,6 +3249,8 @@
     showTitleScreen,
     openSubView,
     closeSubView,
+    canOpenJunTrade,
+    openJunTrade,
     openEventModal,
     closeEventModal,
     enterPachinkoCabinet,

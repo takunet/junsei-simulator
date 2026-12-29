@@ -189,7 +189,9 @@
   function handleParlorArrest(crimeKind, sourceMode) {
     const { core, rpg } = getCtx();
     const s = core.getSave();
-    const r = rpg.ensureRpgState(s);
+    const strict=core.getFreeWriterCapability?.().exclusive===true;
+    if(strict&&core.canReplaceSave?.()===false)return false;
+    let r=strict?null:rpg.ensureRpgState(s);
 
     const crimeLabel = crimeKind === 'magnet'
       ? '磁石ゴト（窃盗罪・建造物侵入）'
@@ -198,16 +200,43 @@
         : '台パン破壊（器物損壊罪・威力業務妨害）';
 
     let confiscatedMedals = 0;
-    if (typeof activeSlotConfiscateHook === 'function') {
-      try { confiscatedMedals = activeSlotConfiscateHook() || 0; } catch (_) {}
-      activeSlotConfiscateHook = null;
-    }
+    const confiscateMedals=()=>{
+      if(typeof activeSlotConfiscateHook==='function'){
+        try {confiscatedMedals=activeSlotConfiscateHook()||0;}catch(_){}
+        activeSlotConfiscateHook=null;
+      }
+    };
+    if(!strict)confiscateMedals();
 
     const lostYen = (s.walletYen || 0) + (s.sandCreditYen || 0);
     const lostBalls = s.balls || 0;
     const p = s.heldPrizes || { gold5000: 0, silver1000: 0, bronze200: 0 };
     const lostPrizes = (p.gold5000 || 0) + (p.silver1000 || 0) + (p.bronze200 || 0);
 
+    let expelledNow=false;
+    const financedArrest=strict&&!!core.getFinanceDebtOverview?.();
+    if(strict){
+      const next={...s,rpg:s.rpg?{...s.rpg,diary:Array.isArray(s.rpg.diary)?s.rpg.diary.slice():[]}:undefined};
+      const nr=rpg.ensureRpgState(next),clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
+      Object.assign(next,{walletYen:0,sandCreditYen:0,balls:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0}});
+      next.junDebt=(next.junDebt||0)+300000;
+      if(nr.career==='student'){nr.career='freeter';nr.credits=0;nr.expelledByCrime=true;expelledNow=true;nr.commu=clamp(nr.commu-25);nr.social=clamp(nr.social-30);}
+      else {nr.commu=clamp(nr.commu-15);nr.social=clamp(nr.social-20);}
+      nr.halowsRank=1;next.day+=5;nr.parlorBanUntilDay=next.day+10;nr.timeSlot=0;nr.hp=25;nr.parlorHeat=35;nr.arrestCount=(nr.arrestCount||0)+1;
+      next.sanity=Math.max(0,Math.min(100,next.sanity-30));next.addiction=Math.max(0,Math.min(100,next.addiction-10));
+      const slot=rpg.TIME_SLOTS[0];
+      nr.diary.unshift(`DAY${next.day} ${slot.icon} 🚨 現行犯逮捕!!【${crimeLabel}】所持金/玉/メダル全没収・示談金+¥30万${expelledNow ? '・大学即時除籍' : ''}・留置5日・10日間出禁！`);
+      if(nr.diary.length>42)nr.diary.pop();
+      if(!core.persistFreeEconomicReplacement(s,next,'confiscate')){rpg.showToast('保存できません。再読み込みしてください。');return false;}
+      r=s.rpg;
+      confiscateMedals();
+      core.sfx.init();
+      if(core.sfx.stopSceneBgm)core.sfx.stopSceneBgm();
+      core.sfx.setBgm('none');
+      if(core.sfx.rightShootAlarm)core.sfx.rightShootAlarm();
+      core.sfx.puchun();
+      core.ejectAfterArrest();
+    }else {
     core.sfx.init();
     if (core.sfx.stopSceneBgm) core.sfx.stopSceneBgm();
     core.sfx.setBgm('none');
@@ -221,7 +250,7 @@
     s.junDebt = (s.junDebt || 0) + 300000;
 
     // 3. University immediate disciplinary expulsion if still student!
-    let expelledNow = false;
+    expelledNow = false;
     if (r.career === 'student') {
       r.career = 'freeter';
       r.credits = 0;
@@ -245,6 +274,8 @@
     rpg.addDiary(`🚨 現行犯逮捕!!【${crimeLabel}】所持金/玉/メダル全没収・示談金+¥30万${expelledNow ? '・大学即時除籍' : ''}・留置5日・10日間出禁！`);
     core.persist(true);
 
+    }
+
     // Return visually to town shell behind modal
     const shell = document.getElementById('rpgShell');
     if (shell) shell.classList.remove('hidden');
@@ -263,6 +294,7 @@
         <div style="font-size:11px;color:#f8fafc;display:flex;flex-direction:column;gap:3px;">
           <div>💸 <strong>全財産・出玉没収</strong>：現金¥${lostYen.toLocaleString()} / ${lostBalls.toLocaleString()}玉 / ${confiscatedMedals}枚 / 景品${lostPrizes}個 → <strong>すべて¥0没収！</strong></div>
           <div>⚖️ <strong>損害賠償・示談金</strong>：借金に <strong>+¥300,000</strong> 追加！</div>
+          ${financedArrest?'<div>金融建玉をゲーム内相場で決済、金融口座現金を没収。不足金は別債務として残ります（ゲーム内規則）。</div>':''}
           ${expelledNow ? '<div style="color:#fda4af;">🎓 <strong>大学・懲戒除籍処分!!</strong> 逮捕歴が大学に通知され即時除籍・取得単位0・フリーター転落!!</div>' : ''}
           <div>🛒 <strong>ハローズ降格</strong>：バイトランクが「見習い(Lv1)」へ降格…</div>
           <div>🚫 <strong>顔認証ブラックリスト</strong>：尾道パーラー <strong>10日間出入禁止</strong>（留置場5日経過）</div>

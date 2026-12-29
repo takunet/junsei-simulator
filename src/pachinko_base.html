@@ -1179,6 +1179,8 @@
   const SAVE_KEY = 'dopamine_pachinko_debt_hell_v4';
   const FREE_LIFE = new URLSearchParams(location.search).get('mode') === 'free';
   const PLAY_MODE = FREE_LIFE ? 'free' : 'story';
+  const freeGate = FREE_LIFE && typeof __junFreeGate !== 'undefined' ? __junFreeGate : null;
+  const freeWriter = FREE_LIFE && typeof __JUN_FREE_WRITER_V1 !== 'undefined' ? __JUN_FREE_WRITER_V1 : null;
   const ACTIVE_SAVE_KEY = FREE_LIFE ? SAVE_KEY + '::free_life_v1' : SAVE_KEY;
   const FREE_CASH = [30000, 100000, 300000];
   const FREE_CAREERS = ['student', 'freeter', 'regular', 'halows_mgr'];
@@ -1329,6 +1331,7 @@
     };
     if (FREE_LIFE) {
       fresh.gameMode = 'free';
+      fresh.cashLedger = [];
       fresh.walletYen = FREE_CASH.includes(setup?.cash) ? setup.cash : FREE_CASH[0];
       fresh.startCareer = FREE_CAREERS.includes(setup?.career) ? setup.career : 'student';
       fresh.junDebt = 0;
@@ -1460,7 +1463,9 @@
   // The shared local head is a compare-before-write guard, not a cross-process CAS.
   // Ignore heartbeat-only timestamps, but never adopt another tab's changed state as our parent.
   function canSaveAgainstShared() {
-    if (saveTabConflict) return false;
+    if (saveTabConflict || freeGate?.switching) return false;
+    if (freeGate && !freeGate.canWrite()) { noteSaveTabConflict(); return false; }
+    if (freeGate?.strict) return true;
     const current = readSharedSave();
     if (current === undefined) return true;
     if (!sameSaveBody(current, observedSharedSave) && !(current === null && observedSharedSave === undefined)) {
@@ -1510,8 +1515,48 @@
     return data.gameMode === undefined ? 'story' : data.gameMode;
   }
 
+  function hasIntegratedFinance(s) {return FREE_LIFE&&!!freeWriter?.hasFinancialRecord(s);}
+  function financialLifecycleAllowed(action,supplied) {
+    if(!FREE_LIFE)return true;
+    if(!hasIntegratedFinance(saveData)&&!hasIntegratedFinance(supplied))return true;
+    try{return JunTradeV5Host.lifecycle(JunTrade,saveData,action,supplied,!!freeGate?.canTrade);}catch(_){return false;}
+  }
+  let financeHost=null;
+  function openFinanceSession(stillHere=()=>true){
+    if(freeGate?.initializing)return freeGate.whenReady().then(ok=>{if(!ok||!stillHere())throw Error('元の自由生活を再読み込みしてください');return openFinanceSession(stillHere)});
+    if(!freeGate?.strict&&freeGate?.canOfferFinance){
+      if(futureSaveBlocked||!canSaveAgainstShared()||!stillHere())throw Error('ほかの自由生活の画面を閉じてから、この画面を再読み込みしてください。');
+      const root=saveData,raw=JSON.stringify(root);
+      return freeGate.promote(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活の状態が変わりました。再確認してください');const session=openFinanceSession();try{session.load();return session}catch(e){session.close();throw e}});
+    }
+    if(!freeGate?.canTrade||futureSaveBlocked||!canSaveAgainstShared())throw Error('共通保存の確認を待っています');
+    if(!financeHost)financeHost=JunTradeV5Host.create(JunTrade,{
+      read:()=>saveData,
+      prepare:s=>({...s,cashLedger:stagedCashLedger(s)}),
+      capability:()=>({exclusive:!!freeGate?.strict,writable:!!freeGate?.alive&&!futureSaveBlocked,finance:!!freeGate?.canTrade}),
+      seed:()=>{const x=new Uint32Array(4);crypto.getRandomValues(x);return {seed:x[0]||1,run:Array.from(x.slice(1),n=>n.toString(16).padStart(8,'0')).join('')}},
+      clock:()=>Date.now(),
+      block:why=>{futureSaveBlocked=true;freeGate.stop(why)},
+      commit:(expected,raw,next)=>{
+        if(!freeGate?.canTrade||saveData!==expected||JSON.stringify(saveData)!==raw)return false;
+        // Adapter constructed this next state with E.applyReviewed and independently verified the whole aggregate.
+        return commitFreeAggregate(next,staged=>{Object.assign(expected,staged);});
+      }
+    });
+    return financeHost.start();
+  }
+  // A pre-ledger Free save exposes an empty array to game screens. A local
+  // Symbol remembers its original disk shape across ordinary object spreads,
+  // never crossing JSON, manual exports or the finance port.
+  const absentLegacyLedger=Symbol('old Free wallet without a stored ledger');
+  function storedWalletView(s) {
+    if (!s?.[absentLegacyLedger] || !Array.isArray(s.cashLedger) || s.cashLedger.length ||
+        s.freeSaveHeadVersion===1 || hasIntegratedFinance(s)) return s;
+    const {cashLedger,...raw}=s; return raw;
+  }
   function normalizeSaveData(parsed) {
-    if (!isPlainSaveObject(parsed) || saveMode(parsed) !== PLAY_MODE) return null;
+    if (hasIntegratedFinance(parsed)&&!freeGate?.canTrade)return null;
+    if (!isPlainSaveObject(parsed) || saveMode(parsed) !== PLAY_MODE || (FREE_LIFE && freeWriter?.protectedRoot(parsed))) return null;
     const hasCoreState = Object.prototype.hasOwnProperty.call(parsed, 'day') &&
       ['walletYen', 'balls', 'totalSpins'].some(key => Object.prototype.hasOwnProperty.call(parsed, key));
     if (!hasCoreState) return null;
@@ -1598,6 +1643,7 @@
         }))
       : [];
     normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
+    // Live contracts (including housing) always receive a usable array.
     normalized.cashLedger = (Array.isArray(parsed.cashLedger) ? parsed.cashLedger : []).filter(row =>
       row && Number.isFinite(row.day) && Number.isFinite(row.delta) && Number.isFinite(row.balance)
     ).slice(-24).map(row => ({
@@ -1605,7 +1651,12 @@
       delta: clampSaveNumber(row.delta, 0, -1e12, 1e12, true),
       balance: clampSaveNumber(row.balance, 0, 0, 1e12, true)
     }));
+    if (FREE_LIFE && !hasIntegratedFinance(parsed) && parsed.freeSaveHeadVersion!==1 &&
+        (!Object.prototype.hasOwnProperty.call(parsed,'cashLedger') || parsed[absentLegacyLedger]) && !normalized.cashLedger.length)
+      normalized[absentLegacyLedger]=true;
+    else delete normalized[absentLegacyLedger];
     if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
+    if(hasIntegratedFinance(normalized)){try{JunTradeV5Host.validateIntegrated(JunTrade,normalized);}catch(_){return null;}}
     return normalized;
   }
 
@@ -1644,6 +1695,7 @@
   }
 
   function writeIDB(jsonStr, acceptedAt) {
+    if (freeGate?.strict) return;
     openAutoSaveDB().then((db) => {
       if (!db || !canSaveAgainstShared()) return;
       try {
@@ -1652,10 +1704,10 @@
         const req = store.get(ACTIVE_SAVE_KEY);
         req.onsuccess = () => {
           const previous = req.result;
-          if (!canSaveAgainstShared() || rawFutureSave(previous) || stopStaleWrite(previous, acceptedAt)) return;
+          if (!canSaveAgainstShared() || rawFutureSave(previous) || ((freeWriter?.inspect(previous,previous!==undefined).kind==='protected'||freeWriter?.inspect(previous,previous!==undefined).marked)) || stopStaleWrite(previous, acceptedAt)) return;
           const backup = store.get(ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
           backup.onsuccess = () => {
-            if (!canSaveAgainstShared() || rawFutureSave(backup.result)) return;
+            if (!canSaveAgainstShared() || rawFutureSave(backup.result) || ((freeWriter?.inspect(backup.result,backup.result!==undefined).kind==='protected'||freeWriter?.inspect(backup.result,backup.result!==undefined).marked))) return;
             if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
             store.put(jsonStr, ACTIVE_SAVE_KEY);
           };
@@ -1705,6 +1757,7 @@
   }
 
   function hydrateFromIDB() {
+    if (freeGate?.strict) return;
     openAutoSaveDB().then(async (db) => {
       if (!db) return;
       try {
@@ -1716,6 +1769,7 @@
           req.onsuccess = () => resolve({ key, raw: req.result || null });
           req.onerror = () => resolve({ key, raw: null });
         })));
+        if (FREE_LIFE && freeWriter && records.some(r=>freeWriter.inspect(r.raw).kind==='protected'||freeWriter.inspect(r.raw).marked)) { futureSaveBlocked=true;return; }
         const valid = records.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
           .filter(item => item.parsed)
           .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
@@ -1738,7 +1792,12 @@
 
   function loadLocalSave() {
     observedSharedSave = readSharedSave();
+    if (freeGate?.strict) {
+      if (freeGate.initialRaw!==null && !mergeSaveData(parseStoredSave(freeGate.initialRaw))) { futureSaveBlocked=true;freeGate.stop('共有保存を検証できません');return; }
+      return;
+    }
     const candidates = collectSaveCandidates();
+    if (FREE_LIFE && freeWriter && candidates.some(r=>freeWriter.inspect(r.raw).kind==='protected')) {futureSaveBlocked=true;return;}
     const valid = candidates.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
       .filter(item => item.parsed)
       .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
@@ -1804,10 +1863,47 @@
     catch (_) { return false; }
   };
 
+  // Shared Free writer: full aggregate first; no alternate durable success path.
+  function stagedCashLedger(s) {
+    const rows=Array.isArray(s.cashLedger)?s.cashLedger.slice():[];
+    if (Number.isFinite(ledgerBaseline)&&ledgerBaseline!==s.walletYen) rows.push({day:s.day,delta:s.walletYen-ledgerBaseline,balance:s.walletYen});
+    return rows.slice(-24);
+  }
+  function commitFreeAggregate(next,adopt) {
+    if (!freeGate?.strict||!canSaveAgainstShared()||futureSaveBlocked) return false;
+    let committed=false;
+    try {
+      const stamp=Math.max(Date.now(),latestAcceptedSaveAt+1,rawSaveStamp(freeGate.head)+1);
+      const staged={...next,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp,freeSaveHeadVersion:1};
+      const raw=JSON.stringify(staged);
+      if (!freeGate.commit(raw)) return false;
+      committed=true;adopt(staged);
+      latestAcceptedSaveAt=stamp;observeSharedWrite(raw);ledgerBaseline=staged.walletYen;storageAvailable=true;hasLoadedSave=true;
+      return true;
+    } catch (_) { if(committed){futureSaveBlocked=true;freeGate.stop('確定結果の画面反映が不明です。再読み込みしてください');}return false; }
+  }
+  function persistFreeReplacement(expected,next,verify=()=>true,mode='replace') {
+    if (!next||next.gameMode!=='free'||!housingMatch(expected,verify)) return false;
+    if (mode==='housing'||mode==='in-place') {
+      const d=next.walletYen-expected.walletYen,ledger=stagedCashLedger(expected);
+      if(d)ledger.push({day:expected.day,delta:d,balance:next.walletYen});
+      next={...next,cashLedger:ledger.slice(-24)};
+    }
+    return commitFreeAggregate(next,staged=>{if(mode==='in-place'){
+      const prior=expected.rpg,desired=staged.rpg;
+      if(prior&&desired&&prior!==desired){
+        if(Array.isArray(prior.diary)&&Array.isArray(desired.diary)&&prior.diary!==desired.diary){prior.diary.splice(0,prior.diary.length,...desired.diary);desired.diary=prior.diary;}
+        Object.assign(prior,desired);staged.rpg=prior;
+      }
+      Object.assign(expected,staged);
+    }else {saveData=staged;financeHost?.invalidate();}});
+  }
   async function persistHousingReplacement(expected,next,verify) {
+    if(freeGate?.initializing&&!(await freeGate.whenReady()))return false;
+    if (freeGate?.strict) return persistFreeReplacement(expected,next,verify,'housing');
     if (housingSaveInFlight || !canSaveAgainstShared() || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
     function snapshot(s,stamp) {
-      const raw=JSON.stringify({...s,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
+      const raw=JSON.stringify({...storedWalletView(s),version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
       if (!raw || raw.length>SAVE_MAX_BYTES) throw Error('Save data too large');
       return raw;
     }
@@ -1834,7 +1930,7 @@
     for (const [get,shared] of [[()=>localStorage,true],[()=>sessionStorage,false]]) {
       try {
         const store=get(), previous=store.getItem(ACTIVE_SAVE_KEY);
-        if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX))) return false;
+        if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)) || [previous,store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked))) return false;
         putSync.push(()=>{
           rotateStorageBackup(store,ACTIVE_SAVE_KEY);
           store.setItem(ACTIVE_SAVE_KEY,raw);
@@ -1845,7 +1941,7 @@
     }
     try {
       const profiles=readWindowProfiles(), p=profiles[PLAY_MODE];
-      if (rawFutureSave(p.latest) || rawFutureSave(p.backup)) return false;
+      if (rawFutureSave(p.latest) || rawFutureSave(p.backup) || [p.latest,p.backup].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked))) return false;
       putSync.push(()=>{
         if (isValidStoredSave(p.latest)) p.backup=p.latest;
         p.latest=raw;
@@ -1881,7 +1977,7 @@
           let read=0;
           const stage=()=>{
             if (++read<2) return;
-            if (!walletStable() || rawFutureSave(req.result) || rawFutureSave(backup.result) || stopStaleWrite(req.result, acceptedAt)) {tx.abort();return;}
+            if (!walletStable() || rawFutureSave(req.result) || rawFutureSave(backup.result) || [req.result,backup.result].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked)) || stopStaleWrite(req.result, acceptedAt)) {tx.abort();return;}
             try {
               if (isValidStoredSave(req.result)) store.put(req.result,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
               store.put(raw,ACTIVE_SAVE_KEY);
@@ -1933,13 +2029,21 @@
       }
       return false;
     }
+    if (freeGate?.strict) {
+      const ok=commitFreeAggregate({...saveData,cashLedger:stagedCashLedger(saveData)},staged=>{
+        saveData.version=staged.version;saveData.lastSavedAt=staged.lastSavedAt;saveData.freeSaveHeadVersion=1;saveData.cashLedger=staged.cashLedger;
+      });
+      storageAvailable=ok;
+      if (showIndicator) {const el=document.getElementById('saveToast');if(el){el.textContent=ok?'💾 セーブしました':'⚠ 保存先を利用できません';el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1500);}}
+      return ok;
+    }
     recordCashDelta();
     saveData.version = SAVE_SCHEMA_VERSION;
     const acceptedAt = Math.max(latestAcceptedSaveAt, rawSaveStamp(observedSharedSave));
     saveData.lastSavedAt = Math.max(Date.now(), acceptedAt + 1);
     let jsonStr = '';
     try {
-      jsonStr = JSON.stringify(saveData);
+      jsonStr = JSON.stringify(storedWalletView(saveData));
       if (!jsonStr || jsonStr.length > SAVE_MAX_BYTES) throw new Error('Save data is too large');
     } catch (_) { return false; }
 
@@ -2018,15 +2122,16 @@
   }
 
   function writeSaveSlots(container) {
+    if (FREE_LIFE && freeWriter && (!canSaveAgainstShared()||!freeWriter.slotsAllowed(window,SAVE_SLOTS_KEY,!!freeGate?.strict))) return false;
     try {
-      const raw = JSON.stringify(container);
+      const raw = JSON.stringify({...container,slots:container.slots.map(e=>e&&({...e,data:storedWalletView(e.data)}))});
       if (raw.length > SAVE_SLOTS_MAX_BYTES) return false;
       try {
         const previous = localStorage.getItem(SAVE_SLOTS_KEY);
         if (parseSaveSlots(previous)) localStorage.setItem(SAVE_SLOTS_BACKUP_KEY, previous);
       } catch (_) {}
       localStorage.setItem(SAVE_SLOTS_KEY, raw);
-      return true;
+      return !freeGate?.strict||localStorage.getItem(SAVE_SLOTS_KEY)===raw;
     } catch (_) { return false; }
   }
 
@@ -2041,20 +2146,53 @@
   }
 
   function saveToSlot(slotId) {
+    if(!financialLifecycleAllowed('save-slot'))return false;
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3 || futureSaveBlocked) return false;
     if (!persistSave(false)) return false;
     let snapshot;
-    try { snapshot = JSON.parse(JSON.stringify(saveData)); } catch (_) { return false; }
+    try { snapshot = JSON.parse(JSON.stringify(storedWalletView(saveData))); } catch (_) { return false; }
     const container = readSaveSlots();
     container.slots[index] = { savedAt: Date.now(), data: snapshot };
     return writeSaveSlots(container);
+  }
+
+  let pendingLegacySlot = false;
+  // Ordinary Free shows its saved slot immediately on reload. Keep the speculative
+  // view in memory only until the old tabs and all V5 mirrors have been checked.
+  function previewLegacySlot(entry) {
+    const raw = readSharedSave();
+    if (pendingLegacySlot || futureSaveBlocked || saveTabConflict || !entry ||
+        !freeGate.canQuoteHousing() || !sameSaveBody(raw,observedSharedSave) ||
+        !freeWriter.slotsAllowed(window,SAVE_SLOTS_KEY,false)) return false;
+    const info=freeWriter.inspect(JSON.stringify(entry.data),true);
+    if(info.kind!=='ok' || info.marked || hasIntegratedFinance(entry.data))return false;
+    const prior=saveData, priorAt=latestAcceptedSaveAt, priorBaseline=ledgerBaseline, oldLoaded=hasLoadedSave;
+    if(!mergeSaveData(entry.data))return false;
+    const preview=saveData;pendingLegacySlot=true;
+    resetRuntimeMachine();syncAllUI();
+    freeGate.whenReady().then(ready=>{
+      pendingLegacySlot=false;
+      if(saveData!==preview)return;
+      if(ready && !freeGate.strict && !futureSaveBlocked && sameSaveBody(raw,readSharedSave()) &&
+          canSaveAgainstShared() && persistSave(true))return;
+      saveData=prior;latestAcceptedSaveAt=priorAt;ledgerBaseline=priorBaseline;hasLoadedSave=oldLoaded;
+      resetRuntimeMachine();syncAllUI();noteSaveTabConflict();
+    });
+    return true;
   }
 
   function loadFromSlot(slotId) {
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const entry = readSaveSlots().slots[index];
+    if(!financialLifecycleAllowed('restore',entry?.data))return false;
+    if(freeGate?.initializing)return previewLegacySlot(entry);
+    if (freeGate?.strict) {
+      const normalized=entry&&normalizeSaveData(entry.data);
+      if (!normalized||!persistFreeReplacement(saveData,normalized)) return false;
+      resetRuntimeMachine();syncAllUI();return true;
+    }
     if (futureSaveBlocked || !canSaveAgainstShared() || !entry || !mergeSaveData(entry.data)) return false;
     resetRuntimeMachine();
     persistSave(true);
@@ -2128,7 +2266,7 @@
   }
 
   function encodeSaveCode() {
-    return btoa(unescape(encodeURIComponent(JSON.stringify(saveData))));
+    return btoa(unescape(encodeURIComponent(JSON.stringify(storedWalletView(saveData)))));
   }
 
   function decodeSaveCode(code) {
@@ -2138,8 +2276,14 @@
     const parsed = JSON.parse(jsonStr);
     if (!isPlainSaveObject(parsed)) throw new Error('形式が不正です');
     if (saveMode(parsed) !== PLAY_MODE) throw new Error('セーブの生活モードが違います。タイトルで対応するモードを選んでください。');
+    if(!financialLifecycleAllowed('import',parsed))throw Error('金融連携を含むセーブの復元検証が未完了です');
     if (futureSaveBlocked) throw new Error('新しい形式のセーブを保護中です');
     if (!canSaveAgainstShared()) throw new Error(SAVE_TAB_CONFLICT);
+    if (freeGate?.strict) {
+      const normalized=normalizeSaveData(parsed);
+      if(!normalized||!persistFreeReplacement(saveData,normalized)) throw new Error('検証または保存に失敗しました。元のセーブを保護中');
+      syncAllUI();return;
+    }
     if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
     persistSave(true);
     syncAllUI();
@@ -4055,6 +4199,13 @@
   }
 
   function doBankruptcy() {
+    if(!financialLifecycleAllowed('bankruptcy'))return false;
+    const linkedBankruptcy=hasIntegratedFinance(saveData);let lifecycleReceipt=null;
+    if(freeGate?.strict) {
+      let next={...saveData,junDebt:0,consumer1Debt:0,consumer2Debt:0,yamikinDebt:0,settledDebt:0,rentArrears:0,balls:0,sandCreditYen:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0},walletYen:10000,lifeSavings:0,bankruptcyCount:saveData.bankruptcyCount+1,blacklistDaysLeft:15};
+      if(linkedBankruptcy){try{const stage=JunTradeV5Host.stageLifecycle(JunTrade,{...saveData,cashLedger:stagedCashLedger(saveData)},next,'bankruptcy');next=stage.next;lifecycleReceipt=stage.receipt;}catch(_){return false;}}
+      if(!persistFreeReplacement(saveData,next,()=>true,'in-place'))return false;
+    } else {
     sfx.init();
     saveData.junDebt = 0;
     saveData.consumer1Debt = 0; saveData.consumer2Debt = 0; saveData.yamikinDebt = 0;
@@ -4065,13 +4216,15 @@
     if (FREE_LIFE) saveData.lifeSavings = 0;
     saveData.bankruptcyCount += 1;
     saveData.blacklistDaysLeft = 15;
+    }
+    if(freeGate?.strict)sfx.init();
     resetRuntimeMachine();
     closeDrawer();
     const recovery = FREE_LIFE
-      ? '負債を整理し、生活再建資金¥10,000で同じ日から再出発。'
+      ? '負債を整理し、生活再建資金¥10,000で同じ日から再出発。'+(lifecycleReceipt?' 金融建玉をゲーム内価格で清算、口座現金を没収し不足金を免除しました（本ゲーム内規則）。':'')
       : '全借金帳消し・資産没収…そして30日後——';
     playDramaticOverlay('地 方 裁 判 所', '自 己 破 産 ・ 免 責 決 定', recovery, 'blood', 2400, () => { sfx.puchun(); setTimeout(() => sfx.gavelSlam(), 350); });
-    persistSave(true);
+    if(!freeGate?.strict)persistSave(true);
     if (!FREE_LIFE) setTimeout(() => openRecoveryBranchModal(), 2450);
     else syncAllUI();
   }
@@ -10040,7 +10193,11 @@ function makeRaikoDisplayRouter(definition) {
       rBtn.addEventListener('click', () => {
         if (!conf) { conf = true; rBtn.textContent = '⚠️ 本当に全初期化？再タップで実行'; return; }
         if (futureSaveBlocked || !canSaveAgainstShared()) { rBtn.textContent = '⚠️ 初期化できません。再読み込みしてください'; return; }
-        saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();
+        if (freeGate?.strict) {
+          if(!financialLifecycleAllowed('reset')){rBtn.textContent='⚠ 金融セーブの初期化検証が未完了';return;}
+          if(!persistFreeReplacement(saveData,createDefaultSave())) {rBtn.textContent='⚠️ 初期化できません';return;}
+          resetRuntimeMachine();syncAllUI();
+        } else {saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();}
         rBtn.textContent = '✅ 初期化しました';
       });
       body.appendChild(resetCard);

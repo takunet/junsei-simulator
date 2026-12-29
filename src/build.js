@@ -2,6 +2,8 @@ const fs = require('fs');
 const path = require('path');
 
 const SRC = __dirname;
+// Production Free-life finance. Explicit build-time opt-out preserves the former bank/FX route.
+const financeEnabled=process.env.JUN_FREE_FINANCE!=='0';
 const ROOT = path.resolve(SRC, '..');
 
 let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
@@ -78,7 +80,8 @@ const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
 // engine. Base64 keeps its closing script tags out of the enclosing runtime.
 const setouchiCardDocument = fs.readFileSync(path.join(ROOT, 'docs', 'setouchi-legends', 'index.html')).toString('base64');
 const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8')
-  .replace('{{SETOUCHI_CARD_DOCUMENT_BASE64}}', () => setouchiCardDocument);
+  .replace('{{SETOUCHI_CARD_DOCUMENT_BASE64}}', () => setouchiCardDocument)
+  .replace('{{JUN_TRADE_CONNECTED_HTML_BASE64}}',()=>financeEnabled?fs.readFileSync(path.join(SRC,'jun-trade-connected.html')).toString('base64'):'');
 const slotHarborAtlas=path.join(SRC,'art','slot_cz_at_harbor.webp');
 const gambleJs=fs.readFileSync(path.join(SRC,'game_gambling.js'),'utf8')
   .replace('{{SLOT_CZ_AT_HARBOR_WEBP}}',()=>fs.existsSync(slotHarborAtlas)?fs.readFileSync(slotHarborAtlas).toString('base64'):'');
@@ -459,11 +462,16 @@ const bridgeSnippet = `
   window.__JUN_CORE = {
     buildPegs, isRaikoSisterNumber, raikoSwitchBlocker,
     mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
+    canReplaceSave: () => !futureSaveBlocked && (freeGate?.initializing ? freeGate.canQuoteHousing() : canSaveAgainstShared()),
     getSave: () => saveData,
-    setSave: (s) => { saveData = s; ledgerBaseline = Number(s?.walletYen); },
+    setSave: (s) => { if(hasIntegratedFinance(saveData)||hasIntegratedFinance(s))return false;if(freeGate?.strict)return persistFreeReplacement(saveData,s);saveData = s; ledgerBaseline = Number(s?.walletYen); },
+    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive,finance:!!(freeGate?.canTrade||freeGate?.canOfferFinance)} : {exclusive:false,finance:false},
     persist: (showToastFlag = false) => persistSave(showToastFlag),
     persistHousingReplacement,
+    persistFreeEconomicReplacement: (expected,next,scope)=>{if(!freeGate?.strict||(scope&&!financialLifecycleAllowed(scope)))return false;if(scope==='confiscate'&&hasIntegratedFinance(expected)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...expected,cashLedger:stagedCashLedger(expected)},next,scope).next;}catch(_){return false;}}return persistFreeReplacement(expected,next,()=>true,'in-place');},
+    openFinanceSession,
+    getFinanceDebtOverview: () => FREE_LIFE&&hasIntegratedFinance(saveData)?JunTradeV5Host.overview(saveData):null,
+    ejectAfterArrest: ()=>{ejectPachinkoCabinet();syncAllUI();},
     getSaveSlots: () => getManualSaveSlots(),
     saveToSlot: (slotId) => saveToSlot(slotId),
     loadFromSlot: (slotId) => loadFromSlot(slotId),
@@ -478,9 +486,11 @@ const bridgeSnippet = `
     openNuma: () => openNumaMiniGame(),
     doBankruptcy: () => doBankruptcy(),
     resetKeepMeta: (setup) => {
+      if(!financialLifecycleAllowed('reset'))return false;
       if (futureSaveBlocked || !canSaveAgainstShared()) return false;
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
+      if(freeGate?.strict){const next=createDefaultSave(meta,setup);if(keptAv)next.avatar=keptAv;if(!persistFreeReplacement(saveData,next))return false;resetRuntimeMachine();syncAllUI();return true;}
       saveData = createDefaultSave(meta, setup);
       ledgerBaseline = saveData.walletYen;
       if (keptAv) saveData.avatar = keptAv;
@@ -515,6 +525,8 @@ const bridgeSnippet = `
       syncAllUI();
     },
     confiscateAllAssets: () => {
+      if(!financialLifecycleAllowed('confiscate'))return false;
+      if(freeGate?.strict){let next={...saveData,walletYen:0,sandCreditYen:0,balls:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0}};if(hasIntegratedFinance(saveData)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...saveData,cashLedger:stagedCashLedger(saveData)},next,'confiscate').next;}catch(_){return false;}}if(!persistFreeReplacement(saveData,next,()=>true,'in-place'))return false;ejectPachinkoCabinet();syncAllUI();return true;}
       ejectPachinkoCabinet();
       saveData.walletYen = 0;
       saveData.sandCreditYen = 0;
@@ -551,6 +563,14 @@ for (const scene of ['channel', 'flat', 'minami', 'platform', 'sanyo']) {
   const art = fs.readFileSync(path.join(SRC, scene + '.webp')).toString('base64');
   html = html.replace('ONOMICHI_' + scene, () => 'data:image/webp;base64,' + art);
 }
+// TEST-ONLY flag. Default build NEVER accepts or creates linked finance records.
+const financeEngine=fs.readFileSync(path.join(SRC,'jun-finance-lifecycle-engine.js'),'utf8');
+const financeHostModule=fs.readFileSync(path.join(SRC,'v5-finance-host.js'),'utf8');
+const configureFinance=financeEnabled?'\n;globalThis.__JUN_FREE_WRITER_V1=globalThis.__JUN_FREE_WRITER_V1.withFinance(s=>{JunTradeV5Host.validateIntegrated(JunTrade,s);return true});\n':'';
+const financeChannel=financeEnabled?fs.readFileSync(path.join(SRC,'jun-finance-channel.js'),'utf8'):'';
+const freeWriterCode=financeEngine+'\n'+financeHostModule+'\n'+fs.readFileSync(path.join(SRC,'free-save-gate.js'),'utf8')+configureFinance+'\n'+financeChannel;
+html=html.replace('<script>',()=>'<script>'+freeWriterCode+'\n;(function(){const boot=(__junFreeGate)=>{\n');
+html=html.replace('</script>',()=> '\n};if(new URLSearchParams(location.search).get("mode")==="free"){globalThis.__JUN_FREE_WRITER_V1.bootstrap(window,"junchan_gamble_rpg_v7::free_life_v1",boot);}else boot(null);})();\n</script>');
 const outPath = path.join(ROOT, 'index.html');
 const namedOutPath = path.join(ROOT, 'junsei-simulator.html');
 fs.writeFileSync(outPath, html, 'utf8');

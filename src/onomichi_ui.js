@@ -213,6 +213,7 @@
         app('Housing','home','住まい',()=>window.__JUN_HOUSING.open());
       }
       app('Finance', 'bank', '返済・金融', () => byId('navFinanceBtn').click());
+      if(core.mode==='free'&&rpg.canOpenJunTrade?.())app('JunTrade','bank','JUN TRADE',()=>rpg.openJunTrade(()=>openPhone(options),'← スマホに戻る'));
       app('Diary', 'log', '日記', () => byId('navDiaryBtn').click());
       function panel(trigger, title, fill) {
         const detail = el('section','om-pocket-sheet');
