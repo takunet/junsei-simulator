@@ -40,7 +40,7 @@ sources={'src/game_gambling.js':('game_gambling.candidate.txt','2a6c9a94815cbf46
 for n,(candidateName,before,after) in sources.items():
  assert gh('blob',(D/candidateName).read_bytes())==after
  assert gh('blob',(B/n).read_bytes())==before
-assert sha((D/'baccarat-browser-probe.cjs').read_bytes())=='52168e8ab827e5ca1163fcd9958b1142e2754e4aa12b190f0e97d2d3591dce6f'
+assert sha((D/'baccarat-browser-probe.cjs').read_bytes())=='dae630d0b10c5f422379145fbe446d48d7f9aa0883ecfffc995a58a05f53d7de'
 assert sha((D/'observer.cjs').read_bytes())=='5749c5a1490693e1f275435e42f7768a02a2c5c95a40fb18716d56b55ab532f0'
 assert sha((D/'round-contract.cjs').read_bytes())=='56dd95970b8136803bea3946a09fb6dfbbd4740dcf08a91f82ee413892e84f1c'
 # Make a separate exact source checkout without Git metadata or credentials.

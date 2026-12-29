@@ -378,10 +378,20 @@ async function cross(browser,key,kind){
    await r.click('#navWarpBtn');await p.waitForSelector('.town-filters button:nth-child(3)',{state:'visible'});await r.click('.town-filters button:nth-child(3)');await p.waitForSelector('#locSetouchiCards',{state:'visible'});await r.click('#locSetouchiCards');
    const f=await (await p.locator('#setouchiCardFrame').elementHandle()).contentFrame();
    await f.locator('#cash').waitFor();const text=await f.locator('#collection').innerText();
-   assert.match(text,/図鑑登録 26\/150種/);assert.match(text,/パック所持 0枚/);assert(await f.locator('#buy').isVisible());
-   const observed=await save(p);assert.deepEqual(observed,before);
-   await r.click('#subViewBackBtn');assert.deepEqual(await save(p),before);
-   result={before,catalog:text,reload:await reloadCheck(p)};
+   assert.match(text,/図鑑登録 26\/150種/);assert.match(text,/パック所持 0枚/);
+   const cardKey='junsei.setouchi-card-lab.v1',cardRaw=()=>p.evaluate(k=>localStorage.getItem(k),cardKey);
+   const rawBefore=await cardRaw(),cashBefore=await f.locator('#cash').innerText(),mainBefore=await awaitHead(p);
+   assert.equal(await f.locator('#confirm').isVisible(),false);
+   await f.locator('#pack').tap();await f.locator('#confirm').waitFor({state:'visible'});await f.locator('#buy').waitFor({state:'visible'});
+   assert(await f.locator('#buy').isEnabled());const quote=await f.locator('#quote').innerText();assert.match(quote,/潮風パック.*180/);
+   await f.locator('#cancel').tap();await f.locator('#confirm').waitFor({state:'hidden'});
+   assert.equal(await f.locator('#cash').innerText(),cashBefore);assert.equal(await f.locator('#collection').innerText(),text);assert.equal(await cardRaw(),rawBefore);
+   assert.equal(await f.locator('#pack').evaluate(el=>el===document.activeElement),true);
+   const observed=await save(p),mainAfter=await awaitHead(p);assert.deepEqual(observed,before);
+   assert.equal(normalizedDigest(mainAfter.local),normalizedDigest(mainBefore.local),'card select/cancel leaves entire main V5 body unchanged');
+   await r.click('#subViewBackBtn');assert.deepEqual(await save(p),before);assert.equal(await cardRaw(),rawBefore);
+   const reload=await reloadCheck(p);assert.equal(await cardRaw(),rawBefore);assert.equal(reload.canonicalV5.before,normalizedDigest(mainBefore.local));
+   result={before,catalog:text,cashBefore,quote,confirmedVisibleAndEnabled:true,cancelClosed:true,cardRawBefore:rawBefore,cardRawAfter:await cardRaw(),canonicalBefore:normalizedDigest(mainBefore.local),canonicalAfter:normalizedDigest(mainAfter.local),reload};
   }
   assert.deepEqual(r.errors,[]);assert.deepEqual(r.foreign,[]);
   return {tag,...result};
@@ -390,16 +400,16 @@ async function cross(browser,key,kind){
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,proxy:{server:origin,bypass:'<-loopback>'},args:['--no-sandbox','--disable-webgl','--disable-dev-shm-usage','--disable-quic','--disable-background-networking','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
- const report={scope:'R2 related-only: exact same product; prior #243 natural12 and fixed6 passed separately. No rerun of 72 hands. No user records.',networkFence:null,natural:[],fixed:[],cross:[],failures:[],proxyDenied:denied,start:now()};
+ const report={scope:'R3 card-only: exact same product; prior #243 natural12/fixed6 and related slot/finance4 passed separately. No reruns. No user records.',networkFence:null,natural:[],fixed:[],cross:[],failures:[],proxyDenied:denied,start:now()};
  const write=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
  const run=async(tag,fn)=>{const start=now();try{return {...await fn(),start,end:now()}}catch(e){report.failures.push({tag,error:String(e),stack:e.stack,start,end:now()});return null}finally{write()}};
  try{
   report.networkFence=await run('local-network-fence',()=>proveFence(browser));
-  crossLoop:for(const kind of ['slot','finance','card'])for(const key of ['old','next']){
+  crossLoop:for(const kind of ['card'])for(const key of ['old','next']){
    if(!report.networkFence)break crossLoop;
    const x=await run([key,'related',kind].join('-'),()=>cross(browser,key,kind));if(x){report.cross.push(x);write();}
   }
  }finally{report.end=now();write();await browser.close();server.close();}
  console.log(JSON.stringify({natural:report.natural.length,naturalHands:report.natural.reduce((a,b)=>a+b.rows.length,0),fixed:report.fixed.length,fixedHands:report.fixed.reduce((a,b)=>a+b.rows.length,0),cross:report.cross.length,failures:report.failures}));
- if(report.failures.length||report.natural.length!==0||report.fixed.length!==0||report.cross.length!==6)process.exitCode=1;
+ if(report.failures.length||report.natural.length!==0||report.fixed.length!==0||report.cross.length!==2)process.exitCode=1;
 })().catch(e=>{console.error(e);server.close();process.exitCode=1});
