@@ -5,7 +5,7 @@ const core=html.match(/<script data-setouchi-core>([\s\S]*?)<\/script>/)[1];
 const lab=vm.runInNewContext(core+'\nCardLab',{crypto:require('crypto').webcrypto});
 const initial=lab.fresh();
 let s={...initial,cash:20000}; // cover all 20 finite draws independently of the play budget
-const count=Array(10).fill(0);
+const count=Array(lab.cards.length).fill(0);
 for(let i=0;i<20;i++){
   const next=lab.buy(s,'limited');
   assert.equal(next.pending.ids[0],initial.stock[i]);
