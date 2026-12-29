@@ -1176,6 +1176,7 @@
     const safeSfx = (fn) => { try { if (typeof fn === 'function') fn(); } catch (_) {} };
 
     activeSlotConfiscateHook = () => {
+      safeSfx(() => core.sfx.stopSlotStopFoley?.());
       const m = medals + betInserted;
       medals = 0; betInserted = 0; displayMedals = 0;
       confiscatedFlag = true;
@@ -2291,8 +2292,9 @@
           blackoutStep = stoppedCount;
         }
         spawnSparks(61 + i * 104, blackoutStep > 0 ? '#facc15' : '#7dd3fc', 10);
-        // Pass reel index `i` AND guard audio so reel stop can NEVER abort spin completion!
-        safeSfx(() => core.sfx.reelStop ? core.sfx.reelStop(i) : core.sfx.nailClink());
+        // Stop sound follows the real drum stop; it never delays settlement.
+        safeSfx(() => core.sfx.slotStopFoley ? core.sfx.slotStopFoley(i) :
+          core.sfx.reelStop ? core.sfx.reelStop(i) : core.sfx.nailClink());
         updateSlotButtons();
         if (!spinning.some(Boolean)) finishSpin();
         // Physical cap travel is presentation-only: the stop and sound are already settled.
@@ -2456,6 +2458,7 @@
       updateSlotButtons();
     }, () => {
       activeSlotConfiscateHook = null;
+      safeSfx(() => core.sfx.stopSlotStopFoley?.());
       clearTimeout(sandAnimTimer);
       clearTimeout(leverPullTimer);
       if (spinRaf) cancelAnimationFrame(spinRaf);
