@@ -13,6 +13,8 @@
   const DEADLINE_DAY = 60;
   const freeLife = () => core?.mode === 'free';
   const setouchiCardDocument = '{{SETOUCHI_CARD_DOCUMENT_BASE64}}';
+  const setouchiCardPack = null; // @SETOUCHI_CARD_PACK
+  const setouchiCardAvailable = () => setouchiCardDocument.length > 1024 || !!setouchiCardPack;
   const junTradeConnectedDocument = '{{JUN_TRADE_CONNECTED_HTML_BASE64}}';
   const lifeCareers = ['student', 'freeter', 'regular', 'halows_mgr'];
 
@@ -1203,7 +1205,7 @@
     setLocCard('locCasino', true, casinoOpen ? '🔥裏営業中' : '🍄3Dポーカー営業', casinoOpen ? 'hot' : 'open');
     const cardStore = document.getElementById('locSetouchiCards');
     if (cardStore) {
-      const showStore = freeLife() && setouchiCardDocument.length > 1024;
+      const showStore = freeLife() && setouchiCardAvailable();
       cardStore.hidden = !showStore;
       cardStore.style.display = showStore ? '' : 'none';
     }
@@ -1370,44 +1372,76 @@
     });
   }
 
+  function mountSetouchiDocument(host,signal,ready) {
+    if (!setouchiCardPack) {
+      ready(new TextDecoder().decode(Uint8Array.from(atob(setouchiCardDocument), c => c.charCodeAt(0))));
+      return;
+    }
+    const pane=document.createElement('div'),status=document.createElement('p'),retry=document.createElement('button');
+    pane.style.cssText='margin:auto;padding:20px;text-align:center;color:#efd8ae;';
+    status.setAttribute('role','status');status.setAttribute('aria-live','polite');
+    retry.type='button';retry.className='mg-btn dark';retry.style.minHeight='44px';retry.textContent='カード原画を再読み込み';
+    pane.append(status,retry);host.append(pane);
+    async function start(refresh) {
+      if (signal.aborted) return;
+      retry.hidden=true;retry.disabled=true;status.textContent='カード原画を準備中…';
+      try {
+        const raw=await window.__JUN_CARD_PACK_LOADER.load(setouchiCardPack,{
+          baseURL:document.baseURI,signal,refresh,
+          onProgress:(done,total)=>{if(!signal.aborted)status.textContent='カード原画を準備中… '+Math.floor(done*100/total)+'%';}
+        });
+        if(signal.aborted||!pane.isConnected)return;
+        ready(raw);pane.remove();
+      } catch (_) {
+        if(signal.aborted||!pane.isConnected)return;
+        status.textContent='カード原画を読み込めませんでした。再読み込みしてください。';
+        retry.hidden=false;retry.disabled=false;
+      }
+    }
+    retry.onclick=()=>start(true);
+    start(false);
+  }
+
   function openSetouchiCards() {
-    if (!freeLife() || setouchiCardDocument.length < 1024) return;
+    if (!freeLife() || !setouchiCardAvailable()) return;
     const settings = core.getSave().settings || {};
     const quiet = settings.flashLevel === 'mild' || matchMedia('(prefers-reduced-motion: reduce)').matches;
     const muted = settings.sound === false;
     // Only the embedded shop's player-facing wording changes. Its standalone
     // document and its original card ledger remain exactly as before.
-    const source = new TextDecoder().decode(Uint8Array.from(atob(setouchiCardDocument), c => c.charCodeAt(0)))
-      .replace('<h1>Setouchi Legends</h1>', '<h1>潮風カード店</h1>')
-      .replace('BOX開封<br>独立試遊', '店内専用コイン<br>（本編財布とは別）')
-      .replace('開封結果と残高は従来どおり試遊専用です。','開封結果と残高は店内専用コインで管理します。')
-      .replace('試遊専用。実際のお金・換金・本編セーブとの連動はありません。','店内専用コイン（本編財布とは別）。実際のお金・換金・本編セーブとの連動はありません。')
-      .replaceAll('試遊コイン','店内専用コイン')
-      .replace('単品試遊','単品購入')
-      .replace('試遊受付','店内受付')
-      .replace('試遊内でのみ','店内でのみ')
-      .replaceAll('試遊購入','購入')
-      .replaceAll('試遊の受取棚','店内の受取棚')
-      .replace('試遊状態','店内状態')
-      .replace("'試遊 '","'店内専用 '")
-      .replace('試遊の固定見積','店内の固定見積')
-      .replaceAll('仮価格','店内価格');
     const guard = '<style>button,summary,select{min-height:44px!important}body{overscroll-behavior:contain}'
       + (quiet ? '*{animation:none!important;transition:none!important}.front.tide-ur>.tide-foil{opacity:.24;background:radial-gradient(ellipse at 46% 40%,#e7fff154,transparent 58%);mask-image:none}' : '')
       + '</style><scr'+'ipt>(()=>{'
       + (quiet ? "const media=window.matchMedia.bind(window);window.matchMedia=q=>media(q==='(prefers-reduced-motion: reduce)'?'(min-width:0px)':q);" : '')
       + (muted ? "window.AudioContext=undefined;window.webkitAudioContext=undefined;" : '')
       + '})();</scr'+'ipt>';
-    const html = source.replace(/<head(?:\s[^>]*)?>/i, head => head+guard);
     const opener = document.getElementById('navWarpBtn');
     opener?.focus({preventScroll:true});
     let frame=null, body=null, oldBodyStyle='', meta=null, oldMetaLabel=null, live=true;
+    const lifetime=new AbortController();
     openSubView('潮風カード店', host => {
       body=host;
       oldBodyStyle=body.style.cssText;
       body.style.cssText=oldBodyStyle+';padding:0;overflow:hidden;display:flex;min-height:0;';
       meta=document.getElementById('subViewMeta');oldMetaLabel=meta.getAttribute('aria-label');
       meta.textContent='店内コイン';meta.setAttribute('aria-label','店内専用コイン、本編財布とは別');
+      mountSetouchiDocument(body,lifetime.signal,raw=>{
+        const source = raw
+          .replace('<h1>Setouchi Legends</h1>', '<h1>潮風カード店</h1>')
+          .replace('BOX開封<br>独立試遊', '店内専用コイン<br>（本編財布とは別）')
+          .replace('開封結果と残高は従来どおり試遊専用です。','開封結果と残高は店内専用コインで管理します。')
+          .replace('試遊専用。実際のお金・換金・本編セーブとの連動はありません。','店内専用コイン（本編財布とは別）。実際のお金・換金・本編セーブとの連動はありません。')
+          .replaceAll('試遊コイン','店内専用コイン')
+          .replace('単品試遊','単品購入')
+          .replace('試遊受付','店内受付')
+          .replace('試遊内でのみ','店内でのみ')
+          .replaceAll('試遊購入','購入')
+          .replaceAll('試遊の受取棚','店内の受取棚')
+          .replace('試遊状態','店内状態')
+          .replace("'試遊 '","'店内専用 '")
+          .replace('試遊の固定見積','店内の固定見積')
+          .replaceAll('仮価格','店内価格');
+        const html = source.replace(/<head(?:\s[^>]*)?>/i, head => head+guard);
       frame=document.createElement('iframe');frame.id='setouchiCardFrame';
       frame.title='潮風カード店 ｜ 店内専用コイン';
       frame.style.cssText='display:block;border:0;width:100%;height:100%;flex:1 1 auto;min-height:0;background:#10242a';
@@ -1427,8 +1461,9 @@
         });
       });
       frame.srcdoc=html;body.append(frame);
+      });
     }, () => {
-      live=false;
+      live=false;lifetime.abort();
       const sound=frame?.contentDocument?.getElementById('mute');
       if (sound&&sound.getAttribute('aria-pressed')!=='true')sound.click();
       if(frame)frame.remove();
@@ -1439,18 +1474,19 @@
   }
 
   function openSetouchiHome(returnTo) {
-    if (!freeLife() || setouchiCardDocument.length < 1024) return;
+    if (!freeLife() || !setouchiCardAvailable()) return;
     const quiet = core.getSave().settings?.flashLevel === 'mild' || matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const source = new TextDecoder().decode(Uint8Array.from(atob(setouchiCardDocument), c => c.charCodeAt(0)));
     const guard = '<style>button,summary,select{min-height:44px!important}body{overscroll-behavior:contain}body:not(.card-home){visibility:hidden!important}'
       + (quiet ? '*{animation:none!important;transition:none!important}.front.tide-ur>.tide-foil{opacity:.24;background:radial-gradient(ellipse at 46% 40%,#e7fff154,transparent 58%);mask-image:none}' : '')
       + '</style><scr'+'ipt>window.__SETOUCHI_HOME_MODE=true;</scr'+'ipt>';
-    const html = source.replace(/<head(?:\s[^>]*)?>/i, head => head+guard);
     let frame=null, body=null, oldStyle='', meta=null, oldMetaLabel=null, live=true;
+    const lifetime=new AbortController();
     openSubView('自宅 ｜ カード展示棚', host => {
       body=host;oldStyle=host.style.cssText;
       host.style.cssText=oldStyle+';padding:0;overflow:hidden;display:flex;min-height:0;';
       meta=document.getElementById('subViewMeta');oldMetaLabel=meta.getAttribute('aria-label');meta.textContent='鑑賞専用';meta.setAttribute('aria-label','所持カード鑑賞専用');
+      mountSetouchiDocument(host,lifetime.signal,raw=>{
+        const html = raw.replace(/<head(?:\s[^>]*)?>/i, head => head+guard);
       frame=document.createElement('iframe');frame.id='setouchiHomeFrame';frame.title='自宅の所持カード展示棚';
       frame.style.cssText='display:block;border:0;width:100%;height:100%;flex:1 1 auto;min-height:0;background:#10242a';
       frame.setAttribute('referrerpolicy','no-referrer');
@@ -1464,8 +1500,9 @@
         });
       });
       frame.srcdoc=html;host.append(frame);
+      });
     },()=>{
-      live=false;frame?.remove();frame=null;
+      live=false;lifetime.abort();frame?.remove();frame=null;
       if(body)body.style.cssText=oldStyle;
       if(meta){if(oldMetaLabel===null)meta.removeAttribute('aria-label');else meta.setAttribute('aria-label',oldMetaLabel);}
     },{returnTo,backLabel:'← 自宅に戻る'});
@@ -2223,7 +2260,7 @@
             </div>
           </section>
           <section class="apt-host" aria-label="坂の上のアパート"></section>
-          ${freeLife()&&setouchiCardDocument.length>1024?'<section class="mg-card" style="border-color:#b48b5b80"><b style="color:#efd8ae">自宅のコレクション</b><button class="mg-btn dark" id="homeCardDisplayBtn" type="button" style="min-height:44px;width:100%;margin-top:6px">所持カードの展示棚</button></section>':''}
+          ${freeLife()&&setouchiCardAvailable()?'<section class="mg-card" style="border-color:#b48b5b80"><b style="color:#efd8ae">自宅のコレクション</b><button class="mg-btn dark" id="homeCardDisplayBtn" type="button" style="min-height:44px;width:100%;margin-top:6px">所持カードの展示棚</button></section>':''}
           <details class="apt-quick" open>
           <summary>クイックメニュー（料理・休養・着替え）</summary>
           ${canOpenJunTrade()?'<button class="mg-btn dark" id="homeJunTradeBtn" type="button" style="min-height:44px">自宅PCでJUN TRADE</button>':''}
@@ -2879,7 +2916,7 @@
       travelTo('🕹️', 'ドパミンゲームセンター', () => { if (window.__JUN_CENTER) window.__JUN_CENTER.openCenter(); }, 'locCenter');
     });
     document.getElementById('locSetouchiCards')?.addEventListener('click', () => {
-      if (!freeLife() || setouchiCardDocument.length < 1024) return;
+      if (!freeLife() || !setouchiCardAvailable()) return;
       closeHam();
       openSetouchiCards();
     });

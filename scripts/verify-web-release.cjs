@@ -28,7 +28,10 @@ const rebuilt=fs.readFileSync(path.join(out,'web-manifest.json'));
 assert(raw.equals(rebuilt),'generated release manifest differs from committed manifest; rebuild and stage Web outputs');
 const all={...manifest.generated,...manifest.staticFiles};assert.deepEqual(Object.keys(manifest.staticFiles).sort(),['icon-192.png','icon-512.png','manifest.webmanifest','og-card.png','sound-check.html']);
 const generatedNames=Object.keys(manifest.generated);
-assert(generatedNames.every(n=>/^(?:index\.html|junsei-simulator\.html|service-worker\.js|assets\/jun-web\/[A-Za-z0-9-]+-[0-9a-f]{20}\.js)$/.test(n)),'invalid generated paths');
+assert(generatedNames.every(n=>/^(?:index\.html|junsei-simulator\.html|service-worker\.js|assets\/jun-web\/(?:[A-Za-z0-9-]+-[0-9a-f]{20}\.js|cardpack-[0-9]{3}-[0-9a-f]{20}\.bin))$/.test(n)),'invalid generated paths');
+const spec=require('../src/setouchi_card_pack').validate(manifest.cardPack);
+assert.deepEqual(generatedNames.filter(n=>n.endsWith('.bin')).sort(),spec.chunks.map(x=>x.path).sort());
+for(const x of spec.chunks){const m=manifest.generated[x.path];assert.equal(m?.bytes,x.bytes);assert.equal(m?.sha256,x.sha256);assert.equal(m?.sri,'sha256-'+Buffer.from(x.sha256,'hex').toString('base64'));}
 for(const n of ['index.html','junsei-simulator.html','service-worker.js'])assert(Object.hasOwn(manifest.generated,n),n);
 for(const [n,meta] of Object.entries(all)){
  const b=fs.readFileSync(path.join(out,n));const checked=fromHead(n);

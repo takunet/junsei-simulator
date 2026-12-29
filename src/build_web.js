@@ -39,6 +39,26 @@ for(const [key,anchor] of marks){
  assert.equal(JSON.stringify(value),raw,key+' exact JSON');
  parsed[key]=value; runtime=runtime.slice(0,start)+'window.__JUN_WEB_ASSETS.'+key+runtime.slice(end);
 }
+// The Web runtime contains only the exact card-document pack index.
+// The document, including every existing original and the same ledger, is
+// split as raw UTF-8 bytes; the standalone script retains its embedded source.
+const declarations=[...runtime.matchAll(/const setouchiCardDocument = '([A-Za-z0-9+/=]+)';/g)];
+assert.equal(declarations.length,1,'card document marker');
+const originalCardDecl=declarations[0][0],cardBytes=Buffer.from(declarations[0][1],'base64');
+assert.equal(cardBytes.toString('base64'),declarations[0][1],'card document exact base64');
+assert(cardBytes.equals(Buffer.from(new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(cardBytes),'utf8')),'card document canonical UTF-8');
+const cardPackMarker='const setouchiCardPack = null; // @SETOUCHI_CARD_PACK';
+assert.equal(runtime.split(cardPackMarker).length,2,'card pack marker');
+const cardPack={bytes:cardBytes.length,sha256:hash(cardBytes),chunks:[]};
+for(let at=0,i=0;at<cardBytes.length;at+=1024*1024,i++){
+ const b=cardBytes.subarray(at,at+1024*1024),sha=hash(b);
+ const name=assets+'/cardpack-'+String(i).padStart(3,'0')+'-'+sha.slice(0,20)+'.bin';
+ save(name,b);cardPack.chunks.push({path:name,bytes:b.length,sha256:sha});
+}
+require('./setouchi_card_pack').validate(cardPack);
+const webCardDecl="const setouchiCardDocument = '';",
+ webCardMarker='const setouchiCardPack = '+JSON.stringify(cardPack)+'; // @SETOUCHI_CARD_PACK';
+runtime=runtime.replace(originalCardDecl,()=>webCardDecl).replace(cardPackMarker,()=>webCardMarker);
 asset('data-init','"use strict";window.__JUN_WEB_ASSETS={bank:{},strong:{},low:{},voice:{}};\n',true);
 for(const [track,value] of Object.entries(parsed.bank)){
  assert(/^(?:[MS]\d+|clink2|smart-pocket-bell)$/.test(track),track);
@@ -76,17 +96,38 @@ const ctx=vm.createContext({window:{}});
 for(const name of dataScripts)vm.runInContext(fs.readFileSync(path.join(out,name),'utf8'),ctx);
 let restored=fs.readFileSync(path.join(out,runtimeName),'utf8'); assert(restored.startsWith(guard)); restored=restored.slice(guard.length);
 for(const [key] of marks){const reference='window.__JUN_WEB_ASSETS.'+key;assert.equal(restored.split(reference).length,2);const diskJson=JSON.stringify(ctx.window.__JUN_WEB_ASSETS[key]);restored=restored.replace(reference,()=>diskJson);}
+const fromDisk=Buffer.concat(cardPack.chunks.map(x=>{
+ const b=fs.readFileSync(path.join(out,x.path));assert.equal(b.length,x.bytes);assert.equal(hash(b),x.sha256);return b;
+}));
+assert.equal(fromDisk.length,cardPack.bytes);assert.equal(hash(fromDisk),cardPack.sha256);
+assert.equal(restored.split(webCardDecl).length,2);assert.equal(restored.split(webCardMarker).length,2);
+restored=restored.replace(webCardDecl,()=>"const setouchiCardDocument = '"+fromDisk.toString('base64')+"';").replace(webCardMarker,()=>cardPackMarker);
 assert.equal(restored,input,'runtime round-trip'); const rebuilt=fs.readFileSync(path.join(out,'index.html'),'utf8').replace(tags,()=>'<script>'+restored+'</script>');assert.equal(rebuilt,original,'whole offline round-trip');
 // The web distribution's files have ordinary semantic boundaries (one audio track, band art, runtime).
-const cacheEntries=['index.html','junsei-simulator.html','manifest.webmanifest','icon-192.png','icon-512.png',...ordered];
+const cacheEntries=['index.html','junsei-simulator.html','manifest.webmanifest','icon-192.png','icon-512.png',...ordered,...cardPack.chunks.map(x=>x.path)];
+const cardFiles=Object.fromEntries(cardPack.chunks.map(x=>[x.path,{...x,sri:generated[x.path].sri}]));
 const revision=hash(JSON.stringify(generated));
 const sw=`'use strict';
 const FILES=${JSON.stringify(cacheEntries)};
+const CARD_FILES=${JSON.stringify(cardFiles)};
 const base=new URL('./',self.registration.scope);
 const PREFIX='junsei-web:'+base.pathname+':';
 const CACHE=PREFIX+'${revision.slice(0,24)}';
 const urls=new Set(FILES.map(n=>new URL(n,base).href));
-self.addEventListener('install',event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);try{await c.addAll(FILES.map(n=>new Request(new URL(n,base),{cache:'reload'})));}catch(error){await caches.delete(CACHE);throw error;}})()));
+async function verifiedCardPart(response,meta){
+ if(!response?.ok)throw Error('card pack unavailable');
+ const b=await response.clone().arrayBuffer();
+ if(b.byteLength!==meta.bytes)throw Error('card pack size mismatch');
+ const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
+ if(digest!==meta.sha256)throw Error('card pack integrity mismatch');
+ return response;
+}
+self.addEventListener('install',event=>event.waitUntil((async()=>{
+ const c=await caches.open(CACHE);try{
+  await c.addAll(FILES.map(n=>new Request(new URL(n,base),{cache:'reload',...(CARD_FILES[n]?{integrity:CARD_FILES[n].sri}:{})})));
+  for(const n of Object.keys(CARD_FILES))await verifiedCardPart(await c.match(new URL(n,base)),CARD_FILES[n]);
+ }catch(error){await caches.delete(CACHE);throw error;}
+})()));
 self.addEventListener('activate',event=>event.waitUntil((async()=>{await self.clients.claim();for(const k of await caches.keys())if(k.startsWith(PREFIX)&&k!==CACHE)await caches.delete(k);})()));
 self.addEventListener('fetch',event=>{
  const q=event.request;if(q.method!=='GET')return;
@@ -96,10 +137,21 @@ self.addEventListener('fetch',event=>{
    const fallback=()=>caches.match(new URL(relative||'index.html',base),{cacheName:CACHE});
    event.respondWith((async()=>{try{const response=await fetch(q);return response.status>=500?(await fallback())||response:response;}catch(error){return (await fallback())||Response.error();}})());return;
  }
+ if(CARD_FILES[relative]&&urls.has(u.href)){
+   event.respondWith((async()=>{
+    const c=await caches.open(CACHE),meta=CARD_FILES[relative];
+    if(q.cache!=='reload'){const held=await c.match(q);if(held)return held;}
+    try{
+      const response=await verifiedCardPart(await fetch(new Request(q,{cache:'reload',integrity:meta.sri})),meta);
+      await c.put(q,response.clone());return response;
+    }catch(error){return Response.error();}
+   })());return;
+ }
  if(urls.has(u.href))event.respondWith((async()=>{return (await caches.match(q,{cacheName:CACHE}))||fetch(q);})());
 });
 `;
+new Function(sw);
 save('service-worker.js',sw);
-const manifest={schemaVersion:1,offlineSha256:offlineSha,offlineGitBlobSha1:hash(Buffer.concat([Buffer.from('blob '+Buffer.byteLength(original)+'\0'),Buffer.from(original)]),'sha1'),bytes:Buffer.byteLength(original),roundTripSha256:hash(rebuilt),resourceCounts:Object.fromEntries(Object.entries(parsed).map(([k,v])=>[k,Object.keys(v).length])),generated,staticFiles};
+const manifest={schemaVersion:1,offlineSha256:offlineSha,offlineGitBlobSha1:hash(Buffer.concat([Buffer.from('blob '+Buffer.byteLength(original)+'\0'),Buffer.from(original)]),'sha1'),bytes:Buffer.byteLength(original),roundTripSha256:hash(rebuilt),resourceCounts:Object.fromEntries(Object.entries(parsed).map(([k,v])=>[k,Object.keys(v).length])),cardPack,generated,staticFiles};
 fs.writeFileSync(path.join(out,'web-manifest.json'),JSON.stringify(manifest,null,2)+'\n');
 console.log(JSON.stringify({offlineSha256:offlineSha,roundTripSha256:manifest.roundTripSha256,offlineGitBlobSha1:manifest.offlineGitBlobSha1,resourceCounts:manifest.resourceCounts,webMainBytes:generated['index.html'].bytes,webRuntimeBytes:generated[runtimeName].bytes,maximumGeneratedBytes:Math.max(...Object.values(generated).map(x=>x.bytes)),generatedFiles:Object.keys(generated).length,webTotal: Object.values(generated).reduce((s,x)=>s+x.bytes,0),out},null,2));
