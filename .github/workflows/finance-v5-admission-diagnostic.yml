@@ -1,0 +1,48 @@
+name: Isolated Finance admission - peer guidance and eligible housing recovery
+on:
+  push:
+    branches: [qa/finance-v5-admission-dd26a0d7-r7]
+    paths: ['.github/workflows/finance-v5-admission-diagnostic.yml','qa/finance-v5-admission/**']
+permissions: {contents: read}
+concurrency:
+  group: finance-v5-admission-dd26a0d7-r7
+  cancel-in-progress: false
+jobs:
+  fixture:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Verify diagnostic-only commit and reconstruct both exact modes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=dd26a0d70062bcde256a2a6cd9fe49f7cef09034
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = 5388165613b19e1c3fa8674223e30d49d51e3486
+          python3 -c 'import subprocess as s; delta=s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines(); assert set(delta)==set([".github/workflows/finance-v5-admission-diagnostic.yml"]+["qa/finance-v5-admission/"+n for n in ["finance.patch","build.py","smoke.cjs","digests.json","fixture.json","boundaries.cjs","admission.cjs","unit.cjs"]]),delta'
+          python3 qa/finance-v5-admission/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
+      - name: Install repository-pinned Playwright and disposable headless Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-deps"
+          npm install --prefix "$RUNNER_TEMP/finance-deps" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/finance-deps/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: Two retests - peer guidance and eligible housing while ordinary read admission is pending
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
+          node qa/finance-v5-admission/unit.cjs "$RUNNER_TEMP/finance-game"
+          node qa/finance-v5-admission/smoke.cjs "$RUNNER_TEMP/finance-game" "$RUNNER_TEMP/finance-evidence"
+      - name: Retain only synthetic operation and failure records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: finance-v5-r7-two-retargeted-evidence
+          path: ${{ runner.temp }}/finance-evidence/
+          if-no-files-found: warn
+          retention-days: 7
