@@ -1,0 +1,1253 @@
+diff --git a/src/build.js b/src/build.js
+--- a/src/build.js
++++ b/src/build.js
+@@ -2,6 +2,8 @@
+ const path = require('path');
+ 
+ const SRC = __dirname;
++// Production Free-life finance. Explicit build-time opt-out preserves the former bank/FX route.
++const financeEnabled=process.env.JUN_FREE_FINANCE!=='0';
+ const ROOT = path.resolve(SRC, '..');
+ 
+ let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
+@@ -78,7 +80,8 @@
+ // engine. Base64 keeps its closing script tags out of the enclosing runtime.
+ const setouchiCardDocument = fs.readFileSync(path.join(ROOT, 'docs', 'setouchi-legends', 'index.html')).toString('base64');
+ const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8')
+-  .replace('{{SETOUCHI_CARD_DOCUMENT_BASE64}}', () => setouchiCardDocument);
++  .replace('{{SETOUCHI_CARD_DOCUMENT_BASE64}}', () => setouchiCardDocument)
++  .replace('{{JUN_TRADE_CONNECTED_HTML_BASE64}}',()=>financeEnabled?fs.readFileSync(path.join(SRC,'jun-trade-connected.html')).toString('base64'):'');
+ const slotHarborAtlas=path.join(SRC,'art','slot_cz_at_harbor.webp');
+ const gambleJs=fs.readFileSync(path.join(SRC,'game_gambling.js'),'utf8')
+   .replace('{{SLOT_CZ_AT_HARBOR_WEBP}}',()=>fs.existsSync(slotHarborAtlas)?fs.readFileSync(slotHarborAtlas).toString('base64'):'');
+@@ -461,9 +464,14 @@
+     mode: PLAY_MODE,
+     canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
+     getSave: () => saveData,
+-    setSave: (s) => { saveData = s; ledgerBaseline = Number(s?.walletYen); },
++    setSave: (s) => { if(hasIntegratedFinance(saveData)||hasIntegratedFinance(s))return false;if(freeGate?.strict)return persistFreeReplacement(saveData,s);saveData = s; ledgerBaseline = Number(s?.walletYen); },
++    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive,finance:!!(freeGate?.canTrade||freeGate?.canOfferFinance)} : {exclusive:false,finance:false},
+     persist: (showToastFlag = false) => persistSave(showToastFlag),
+     persistHousingReplacement,
++    persistFreeEconomicReplacement: (expected,next,scope)=>{if(!freeGate?.strict||(scope&&!financialLifecycleAllowed(scope)))return false;if(scope==='confiscate'&&hasIntegratedFinance(expected)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...expected,cashLedger:stagedCashLedger(expected)},next,scope).next;}catch(_){return false;}}return persistFreeReplacement(expected,next,()=>true,'in-place');},
++    openFinanceSession,
++    getFinanceDebtOverview: () => FREE_LIFE&&hasIntegratedFinance(saveData)?JunTradeV5Host.overview(saveData):null,
++    ejectAfterArrest: ()=>{ejectPachinkoCabinet();syncAllUI();},
+     getSaveSlots: () => getManualSaveSlots(),
+     saveToSlot: (slotId) => saveToSlot(slotId),
+     loadFromSlot: (slotId) => loadFromSlot(slotId),
+@@ -478,9 +486,11 @@
+     openNuma: () => openNumaMiniGame(),
+     doBankruptcy: () => doBankruptcy(),
+     resetKeepMeta: (setup) => {
++      if(!financialLifecycleAllowed('reset'))return false;
+       if (futureSaveBlocked || !canSaveAgainstShared()) return false;
+       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
+       const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
++      if(freeGate?.strict){const next=createDefaultSave(meta,setup);if(keptAv)next.avatar=keptAv;if(!persistFreeReplacement(saveData,next))return false;resetRuntimeMachine();syncAllUI();return true;}
+       saveData = createDefaultSave(meta, setup);
+       ledgerBaseline = saveData.walletYen;
+       if (keptAv) saveData.avatar = keptAv;
+@@ -515,6 +525,8 @@
+       syncAllUI();
+     },
+     confiscateAllAssets: () => {
++      if(!financialLifecycleAllowed('confiscate'))return false;
++      if(freeGate?.strict){let next={...saveData,walletYen:0,sandCreditYen:0,balls:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0}};if(hasIntegratedFinance(saveData)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...saveData,cashLedger:stagedCashLedger(saveData)},next,'confiscate').next;}catch(_){return false;}}if(!persistFreeReplacement(saveData,next,()=>true,'in-place'))return false;ejectPachinkoCabinet();syncAllUI();return true;}
+       ejectPachinkoCabinet();
+       saveData.walletYen = 0;
+       saveData.sandCreditYen = 0;
+@@ -551,6 +563,14 @@
+   const art = fs.readFileSync(path.join(SRC, scene + '.webp')).toString('base64');
+   html = html.replace('ONOMICHI_' + scene, () => 'data:image/webp;base64,' + art);
+ }
++// TEST-ONLY flag. Default build NEVER accepts or creates linked finance records.
++const financeEngine=fs.readFileSync(path.join(SRC,'jun-finance-lifecycle-engine.js'),'utf8');
++const financeHostModule=fs.readFileSync(path.join(SRC,'v5-finance-host.js'),'utf8');
++const configureFinance=financeEnabled?'\n;globalThis.__JUN_FREE_WRITER_V1=globalThis.__JUN_FREE_WRITER_V1.withFinance(s=>{JunTradeV5Host.validateIntegrated(JunTrade,s);return true});\n':'';
++const financeChannel=financeEnabled?fs.readFileSync(path.join(SRC,'jun-finance-channel.js'),'utf8'):'';
++const freeWriterCode=financeEngine+'\n'+financeHostModule+'\n'+fs.readFileSync(path.join(SRC,'free-save-gate.js'),'utf8')+configureFinance+'\n'+financeChannel;
++html=html.replace('<script>',()=>'<script>'+freeWriterCode+'\n;(function(){const boot=(__junFreeGate)=>{\n');
++html=html.replace('</script>',()=> '\n};if(new URLSearchParams(location.search).get("mode")==="free"){globalThis.__JUN_FREE_WRITER_V1.bootstrap(window,"junchan_gamble_rpg_v7::free_life_v1",boot);}else boot(null);})();\n</script>');
+ const outPath = path.join(ROOT, 'index.html');
+ const namedOutPath = path.join(ROOT, 'junsei-simulator.html');
+ fs.writeFileSync(outPath, html, 'utf8');
+diff --git a/src/free-save-gate.js b/src/free-save-gate.js
+new file mode 100644
+--- /dev/null
++++ b/src/free-save-gate.js
+@@ -0,0 +1,124 @@
++/* Stage-1 FREE writer. Finance is deliberately NOT enabled. */
++(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.__JUN_FREE_WRITER_V1=api})(globalThis,function make(financeValidator){
++'use strict';
++const MAX=2*1024*1024,VER=5,MARK='freeSaveHeadVersion',EXT='junTradeV1',back='::backup',prefix='__JUN_PROFILES_V1__:';
++const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
++const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
++const stable=v=>JSON.stringify(v,(_k,x)=>plain(x)?Object.fromEntries(Object.keys(x).sort().map(k=>[k,x[k]])):x);
++function sameBody(a,b){if(a.kind!=='ok'||b.kind!=='ok')return false;if(a.marked||b.marked)return stable(a.body)===stable(b.body);
++ const legacy=x=>{x=JSON.parse(JSON.stringify(x));if(Array.isArray(x.cashLedger)&&!x.cashLedger.length)delete x.cashLedger;const c=x.rpg?.onomichi;if(plain(c)&&Object.keys(c).every(k=>['basket','album','visits'].includes(k))&&Array.isArray(c.basket)&&!c.basket.length&&Array.isArray(c.album)&&!c.album.length&&c.visits===0)delete x.rpg.onomichi;return stable(x)};return legacy(a.body)===legacy(b.body)}
++const finite=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
++const linked=s=>plain(s)&&[EXT,'junTradeLinkV1','junTradeTickWall'].some(k=>own(s,k));
++const validLink=s=>{try{return !!financeValidator&&s[MARK]===1&&financeValidator(s)===true}catch{return false}};
++const protectedRoot=s=>plain(s)&&(Number(s.version)>VER||(linked(s)&&!validLink(s))||(own(s,MARK)&&s[MARK]!==1));
++function inspect(raw,present=raw!==null&&raw!==undefined){
++ if(!present)return {kind:'missing'};
++ if(typeof raw!=='string'||!raw||raw.length>MAX)return {kind:'broken'};
++ try{const s=JSON.parse(raw);if(protectedRoot(s))return {kind:'protected'};if(!plain(s)||s.gameMode!=='free'||!own(s,'day')||(!own(s,'walletYen')&&!own(s,'balls')&&!own(s,'totalSpins')))return {kind:'broken'};
++ if(own(s,MARK)&&(!finite(s.version,VER,VER)||!finite(s.lastSavedAt,1,Number.MAX_SAFE_INTEGER)||!finite(s.day,1,1000000)||!finite(s.walletYen,0,1e12)||!finite(s.lifeSavings,0,1e12)))return {kind:'broken'};
++ const stamp=Number(s.lastSavedAt??0);if(!finite(stamp,0,Number.MAX_SAFE_INTEGER))return {kind:'broken'};return {kind:'ok',stamp,body:s,raw,marked:s[MARK]===1}}
++ catch{return {kind:'broken'}}}
++// Keep the authoritative game+finance head V5. An older game already refuses writes
++// if its backup has a future version; the envelope retains the exact previous V5 text.
++const GUARD='junsei:linked-free:previous-v5:1';
++function packPrevious(raw){return JSON.stringify({version:6,format:GUARD,previousFreeV5:raw})}
++function unpackBackup(raw){if(typeof raw!=='string'||raw.length>MAX)return null;try{const x=JSON.parse(raw);if(!plain(x)||x.format!==GUARD||x.version!==6||Object.keys(x).length!==3||!own(x,'previousFreeV5'))return null;const prior=x.previousFreeV5;if(prior!==null&&(typeof prior!=='string'||inspect(prior,true).kind!=='ok'))return null;return {prior}}catch{return null}}
++const backupInfo=(raw,present)=>{const u=unpackBackup(raw);return u?inspect(u.prior,u.prior!==null):inspect(raw,present)};
++function get(storage,key){try{const raw=storage.getItem(key);return {available:true,present:raw!==null,raw}}catch{return {available:false,present:false,raw:undefined}}}
++function fromProfiles(win){try{if(!win.name.startsWith(prefix))return [];const p=JSON.parse(win.name.slice(prefix.length)),f=p.free;if(!f)return [];return ['latest','backup'].filter(k=>own(f,k)).map(k=>({source:'window.'+k,present:true,raw:f[k]}))}catch{return []}}
++function storageRecords(win,key){const rows=[];for(const [prop,tag] of [['localStorage','local'],['sessionStorage','session']])try{for(const suffix of ['',back]){const x=get(win[prop],key+suffix);rows.push({...x,source:tag+suffix})}}catch{}return rows.concat(fromProfiles(win))}
++function readIDB(win,key){return new Promise(resolve=>{try{if(!win.indexedDB)return resolve({available:false,rows:[]});const q=win.indexedDB.open('JunchanAutoSaveDB',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves')};q.onerror=q.onblocked=()=>resolve({available:false,rows:[]});q.onsuccess=()=>{const db=q.result;let tx;try{tx=db.transaction('saves','readonly');const store=tx.objectStore('saves'),rows=[];for(const suffix of ['',back]){const req=store.openCursor(win.IDBKeyRange.only(key+suffix));req.onsuccess=()=>rows.push({source:'IDB'+suffix,present:!!req.result,raw:req.result?.value})}tx.oncomplete=()=>{db.close();resolve({available:true,rows})};tx.onerror=tx.onabort=()=>{db.close();resolve({available:false,rows:[]})}}catch{db.close();resolve({available:false,rows:[]})}}}catch{resolve({available:false,rows:[]})}})}
++function plan(rows,strict,dbUnconfirmed=false){const data=rows.map(row=>{const u=/backup$/.test(row.source)?unpackBackup(row.raw):null;return u?{...row,raw:u.prior,guard:true,info:inspect(u.prior,u.prior!==null)}:{...row,info:inspect(row.raw,row.present)}}),head=data.find(x=>x.source==='local'),good=data.filter(x=>x.info.kind==='ok').sort((a,b)=>b.info.stamp-a.info.stamp),bad=data.filter(x=>x.info.kind==='broken'),marked=good.some(x=>x.info.marked);
++ const mentionsProtected=x=>typeof x.raw==='string'&&(/"junTradeV1"|"junTradeLinkV1"|"junTradeTickWall"|"freeSaveHeadVersion"/.test(x.raw));
++ if(data.some(x=>x.info.kind==='protected')||bad.some(mentionsProtected))return {ok:false,why:'金融または新形式の保存を保護中'};
++ if(data.some(r=>r.guard)&&!(strict&&head?.info.marked))return {ok:false,why:'金融保護中の直前V5があります。再読み込みまたは書き出しで復旧してください'};
++ if(!strict&&marked)return {ok:false,why:'確定済み共有保存を旧書込方式で変更できません'};
++ if(dbUnconfirmed&&(!head?.present||marked))return {ok:false,why:'保存先の状態を確認できません。再読み込みしてください'};
++ if(strict&&!head?.available)return {ok:false,why:'共有保存が利用できません'};
++ if(bad.length){if(marked||!good.length||bad.some(x=>x.raw!==undefined&&x.raw!==null&&typeof x.raw!=='string'))return {ok:false,why:'破損した保存を保護中。復旧操作が必要です'};
++  const recover=bad.map(x=>({source:x.source,valuePresent:x.raw!==undefined,raw:x.raw===undefined?null:x.raw}));return {ok:true,legacy:true,preserve:recover}}
++ if(!strict||dbUnconfirmed)return {ok:true,legacy:true};
++ if(marked&&!head.info.marked&&head.present)return {ok:false,why:'共有保存の旧形式への差し戻しを保護中'};
++ if(marked&&!head.present&&good[0]?.info.marked!==true)return {ok:false,why:'正規保存より新しい旧形式候補を保護中'};
++ if(head.info.kind==='ok'&&head.info.marked){if(good.some(x=>x.info.stamp>head.info.stamp||x.info.stamp===head.info.stamp&&!sameBody(x.info,head.info)))return {ok:false,why:'共有保存より新しい復旧候補を保護中'};return {ok:true,raw:head.raw,head:head.raw}}
++ if(good.length&&good.some(x=>x.info.stamp===good[0].info.stamp&&!sameBody(x.info,good[0].info)))return {ok:false,why:'同時保存の異なる候補を保護中'};
++ return {ok:true,raw:good[0]?.raw??null,head:head.present?head.raw:null}}
++function preserveLegacy(win,key,rows){if(!rows?.length)return true;try{const s=win.localStorage,k=key+'::legacy-recovery-v1',raw=JSON.stringify({version:1,records:rows}),old=s.getItem(k);if(old!==null)return old===raw;s.setItem(k,raw);return s.getItem(k)===raw}catch{return false}}
++function createGate(win,key,head,initialRaw,options={}){
++ let alive=true,reason='',seq=0,release=options.release||(()=>{}),pending=new Set(),last=head;
++ const read=()=>{try{return win.localStorage.getItem(key)}catch{return undefined}};
++ const stop=why=>{if(!alive)return;alive=false;reason=why;for(const t of pending)try{t.abort()}catch{}pending.clear();if(options.onStop)options.onStop(why)};
++ const same=()=>{if(!alive)return false;if(read()!==last){stop('別の保存を検出したため停止');return false}return true};
++ const gate={strict:true,initialRaw,
++  get reason(){return reason},get alive(){return alive},get head(){return last},get revision(){return seq},get canTrade(){return alive&&!!financeValidator&&options.finance===true},
++  canWrite:()=>same(),
++  commit:raw=>{if(!same())return false;const n=inspect(raw,true),o=inspect(last),old=get(win.localStorage,key+back);
++   if(n.kind!=='ok'||!n.marked||(linked(n.body)&&!gate.canTrade)||!finite(n.stamp,1,Number.MAX_SAFE_INTEGER)||o.kind==='ok'&&n.stamp<=o.stamp||!old.available||!['ok','missing'].includes(backupInfo(old.raw,old.present).kind))return false;
++   const prev=last,guarded=linked(n.body)||o.marked===true||!!unpackBackup(old.raw),previous=guarded?packPrevious(prev):prev;if(guarded&&(previous.length>MAX||packPrevious(raw).length>MAX))return false;let backed=false;try{if(previous!==null){win.localStorage.setItem(key+back,previous);backed=true;if(win.localStorage.getItem(key+back)!==previous)throw Error('backup-readback')}if(!same())return false;win.localStorage.setItem(key,raw)}catch{if(read()!==last)stop('保存結果を再確認してください');else if(backed){try{const store=win.localStorage;if(store.getItem(key+back)!==previous)throw Error();if(old.present)store.setItem(key+back,old.raw);else store.removeItem(key+back);if(store.getItem(key+back)!==(old.present?old.raw:null))throw Error()}catch{stop('元のバックアップを再確認してください')}}return false}
++   if(read()!==raw){stop('確定結果が不明です。再読み込みしてください');return false}last=raw;seq++;
++   if(options.mirror)try{options.mirror({gate,raw,previous,track:t=>{pending.add(t);const done=()=>pending.delete(t);t.addEventListener('complete',done,{once:true});t.addEventListener('abort',done,{once:true});t.addEventListener('error',done,{once:true})}})}catch{}
++   return true},
++  current:raw=>same()&&last===raw,
++  stop,suspend:()=>{stop('画面を再読み込みして再開してください');release()}
++ };return Object.freeze(gate)}
++function readLegacyProtection(win,key){return storageRecords(win,key).some(x=>(inspect(x.raw,x.present).kind==='protected'||inspect(x.raw,x.present).marked))}
++function mirrors(win,key,{gate,raw,previous,track}){
++ const safe=(s,k)=>{const t=get(s,k);return t.available&&['ok','missing'].includes((k===key+back?backupInfo:inspect)(t.raw,t.present).kind)};
++ try{const s=win.sessionStorage;if(gate.current(raw)&&safe(s,key)&&safe(s,key+back)){if(previous!==null)s.setItem(key+back,previous);s.setItem(key,raw)}}catch{}
++ try{let p={story:{},free:{}};if(win.name.startsWith(prefix)){const obj=JSON.parse(win.name.slice(prefix.length));if(!plain(obj)||!plain(obj.free)||!plain(obj.story))throw Error('profile');p=obj}else if(win.name.startsWith('__JUN_SAVE__:'))p.story.latest=win.name.slice('__JUN_SAVE__:'.length);else if(win.name.startsWith('__JUN_SAVE_BACKUP__:'))p.story.backup=win.name.slice('__JUN_SAVE_BACKUP__:'.length);else if(win.name)throw Error('profile');
++ if(gate.current(raw)&&['latest','backup'].every(k=>!own(p.free,k)||['ok','missing'].includes((k==='backup'?backupInfo:inspect)(p.free[k],true).kind))){if(previous!==null)p.free.backup=previous;p.free.latest=raw;win.name=prefix+JSON.stringify(p)}}catch{}
++ try{if(!win.indexedDB||!gate.current(raw))return;const q=win.indexedDB.open('JunchanAutoSaveDB',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves')};q.onsuccess=()=>{const db=q.result;if(!gate.current(raw)){db.close();return}const tx=db.transaction('saves','readwrite');track(tx);const store=tx.objectStore('saves'),rs=[store.openCursor(win.IDBKeyRange.only(key)),store.openCursor(win.IDBKeyRange.only(key+back))];let read=0;function stage(){if(++read!==2)return;if(!gate.current(raw)||rs.some((r,i)=>!['ok','missing'].includes((i?backupInfo:inspect)(r.result?.value,!!r.result).kind))){tx.abort();return}const h=inspect(rs[0].result?.value,!!rs[0].result);if(h.kind==='ok'&&(h.stamp>inspect(raw,true).stamp||h.stamp===inspect(raw,true).stamp&&!sameBody(h,inspect(raw,true)))){tx.abort();return}if(previous!==null)store.put(previous,key+back);store.put(raw,key)}rs.forEach(r=>r.onsuccess=stage);tx.addEventListener('complete',()=>db.close());tx.addEventListener('abort',()=>db.close());tx.addEventListener('error',()=>db.close())}}catch{}
++}
++function slotsProtected(raw,strict=false){if(raw===null)return false;try{const x=JSON.parse(raw);if(!plain(x)||x.version!==1||!Array.isArray(x.slots)||x.slots.length!==3)return strict||Number(x?.version)>1;return x.slots.some(e=>e!==null&&(!plain(e)||protectedRoot(e.data)||strict&&inspect(JSON.stringify(e.data),true).kind!=='ok'))}catch{return strict}}
++function slotsAllowed(win,key,strict){try{const s=win.localStorage;return !slotsProtected(s.getItem(key),strict)&&!slotsProtected(s.getItem(key+back),strict)}catch{return false}}
++function blockedPage(win,why,hasFinance=false,records=[]){const d=win.document,wrap=d.createElement('div');wrap.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#101d28;color:#e5eded;display:grid;place-content:center;padding:24px;font:16px/1.65 system-ui';const h=d.createElement('h2');h.textContent=why;const p=d.createElement('p');p.textContent=why.includes('確定結果')||why.includes('保存結果')?'共有保存の実際の確定状態を再読み込みして確認するまでは操作できません。':'この画面から追加保存は行いません。他のタブを閉じてから再読み込みできます。';const b=d.createElement('button');b.textContent='再読み込み';b.style.cssText='padding:12px;font:inherit';b.onclick=()=>win.location.reload();wrap.append(h,p,b);if(hasFinance){const exportBtn=d.createElement('button');exportBtn.textContent='共有保存の原文をエクスポート';exportBtn.onclick=()=>{const x=records.length?records.filter(r=>r.present):storageRecords(win,'junchan_gamble_rpg_v7::free_life_v1').filter(r=>r.present);if(!x.length)return;const body=JSON.stringify({format:'junsei-protected-raw-v1',records:x.map(r=>({source:r.source,present:r.present,valuePresent:r.raw!==undefined,raw:r.raw===undefined?null:r.raw}))});const href=win.URL.createObjectURL(new Blob([body],{type:'application/json'}));const a=d.createElement('a');a.href=href;a.download='junsei-free-protected.json';a.click();win.setTimeout(()=>win.URL.revokeObjectURL(href),1000)};wrap.append(exportBtn);const prev=records.filter(r=>r.present&&/backup$/.test(r.source)).map(r=>unpackBackup(r.raw)?.prior).find(r=>typeof r==='string');if(prev){const b=d.createElement('button');b.textContent='直前の自由生活V5を書き出す';b.onclick=()=>{const href=win.URL.createObjectURL(new Blob([prev],{type:'application/json'}));const a=d.createElement('a');a.href=href;a.download='junsei-previous-free-v5.json';a.click();win.setTimeout(()=>win.URL.revokeObjectURL(href),1000)};wrap.append(b)}}for(const node of Array.from(d.body.children))node.inert=true;d.body.append(wrap);b.focus();return wrap}
++async function bootstrap(win,key,boot){
++ const local=()=>storageRecords(win,key),dbExists=()=>{try{return !!win.indexedDB}catch{return true}},state=async strict=>{const db=await readIDB(win,key),records=local().concat(db.rows);return {db,records,d:plan(records,strict,dbExists()&&!db.available)}};
++ const marker=(p)=>inspect(p.raw,p.raw!==null).marked===true;
++ function futureOnly(v){let found=false;for(const row of v.records){if(!row.present)continue;try{const s=JSON.parse(row.raw);if(!plain(s)||linked(s)||own(s,MARK)||s.format===GUARD||own(s,'previousFreeV5'))return false;if(Number(s.version)>VER)found=true;else if(inspect(row.raw,true).kind!=='ok')return false}catch{return false}}return found}
++ function lockedLegacy(){boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>false,slotsAllowed:()=>false}))}
++ function legacy(v){
++  if(!v.d.ok&&futureOnly(v)){lockedLegacy();return}
++  if(!v.d.ok){blockedPage(win,v.d.why,true,v.records);return}
++  let kept=!v.d.preserve?.length;boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>{if(readLegacyProtection(win,key))return false;if(!kept)kept=preserveLegacy(win,key,v.d.preserve);return kept},slotsAllowed:k=>slotsAllowed(win,k,false)}))
++ }
++ let locks,canLock=false;try{locks=win.navigator.locks;canLock=!!locks?.request&&get(win.localStorage,key).available}catch{}if(!canLock){legacy(await state(false));return}
++ const name='junsei.free.save.v1:'+key,other='ほかの自由生活の画面を閉じてから、もう一度金融取引を開いてください。';
++ function claim(mode){return new Promise((yes,no)=>{let done;try{done=locks.request(name,{mode,ifAvailable:true},lock=>{if(!lock){yes(null);return}let release;const hold=new Promise(r=>release=r);yes({end:()=>{release();return done}});return hold});done.catch(no)}catch(e){no(e)}})}
++ let alive=true,moving=false,lease=null,gate=null,faulted=false;
++ const blocked=(why,records)=>{if(!faulted&&alive){faulted=true;blockedPage(win,why,!!records,records||[])}};
++ const leave=async()=>{const l=lease;lease=null;if(l)await l.end()};
++ const take=async mode=>{const l=await claim(mode);if(!alive){if(l)await l.end();return false}lease=l;return !!l};
++ win.addEventListener('pagehide',()=>{alive=false;if(gate)gate.suspend();void leave()},{once:true});
++ win.addEventListener('pageshow',e=>{if(e.persisted)win.location.reload()});
++ win.addEventListener('storage',e=>{if(gate&&(e.key===null||e.key===key))gate.canWrite()});
++ const newGate=v=>createGate(win,key,v.d.head,v.d.raw,{finance:!!financeValidator&&(!dbExists()||v.db.available),release:()=>{},mirror:x=>mirrors(win,key,x),onStop:why=>blocked(why,why.includes('バックアップ')?local():undefined)});
++ let v;try{if(!await take('shared')){blocked('別のタブで自由生活をプレイ中');return}v=await state(true)}catch{await leave();if(alive)legacy(await state(false));return}
++ if(!alive)return;if(!v.d.ok&&futureOnly(v)){lockedLegacy();return}if(!v.d.ok){blocked(v.d.why,v.records);await leave();return}
++ if(marker(v.d)){
++  // A finance-linked or already marked V5 must not fall back to a legacy writer.
++  await leave();if(!await take('exclusive')){blocked('別のタブで自由生活をプレイ中');return}
++  v=await state(true);if(!alive)return;if(!v.d.ok||!marker(v.d)){blocked(v.d.why||'共有保存の変更を確認してください',v.records);await leave();return}
++  gate=newGate(v);boot(gate);return
++ }
++ if(v.d.legacy){legacy(v);return}
++ // Concurrent ordinary Free-life windows retain the original optimistic writer and its storage fallbacks.
++ // An exclusive lease is only acquired when someone actually asks for an account. No save is written while waiting.
++ const offer=!!financeValidator&&v.db.available;
++ async function backToShared(){gate=null;await leave();if(!alive)return;if(!await take('shared')){blocked('別のタブで自由生活をプレイ中');return}if(readLegacyProtection(win,key))blocked('他の画面で金融連携が確定しました。再読み込みしてください。')}
++ async function promote(start){if(!alive||faulted||moving||gate||!offer)throw Error(other);const prior=get(win.localStorage,key);if(!prior.available||readLegacyProtection(win,key))throw Error('元の自由生活を再読み込みしてください');
++  moving=true;try{
++   await leave();if(!await take('exclusive'))throw Error(other);
++   const cur=await state(true);if(!alive||!cur.db.available||!cur.d.ok||cur.d.legacy||marker(cur.d)||cur.d.head!==prior.raw||cur.d.raw!==prior.raw)throw Error('保存状態が変わりました。元の自由生活を再読み込みしてください');
++   gate=newGate(cur);const session=start();if(!gate.current(get(win.localStorage,key).raw)||!linked(inspect(gate.head,true).body))throw Error('金融の確定状態を再確認してください');return session
++  }catch(e){
++   const head=get(win.localStorage,key);if(gate&&(!gate.alive||!head.available||head.raw!==prior.raw)){blocked('金融口座の確定結果を再読み込みしてください');}
++   else await backToShared();throw e
++  }finally{moving=false}
++ }
++ const facade={get strict(){return !!gate},get canTrade(){return !!gate?.canTrade},get canOfferFinance(){return offer&&alive&&!faulted&&!moving&&!gate},get switching(){return moving&&!gate},get alive(){return gate?gate.alive:alive&&!faulted},get head(){return gate?.head??null},get initialRaw(){return gate?.initialRaw??null},get reason(){return gate?.reason||''},get revision(){return gate?.revision||0},canWrite:()=>gate?gate.canWrite():alive&&!faulted&&!moving&&!readLegacyProtection(win,key),commit:raw=>!!gate?.commit(raw),stop:why=>gate?gate.stop(why):blocked(why),slotsAllowed:k=>slotsAllowed(win,k,!!gate),promote};
++ boot(Object.freeze(facade))
++}
++return Object.freeze({inspect,plan,createGate,bootstrap,slotsAllowed,slotsProtected,protectedRoot,hasFinancialRecord:linked,withFinance:validator=>{if(typeof validator!=='function')throw Error('validator');return make(validator)},mirrors,readIDB,preserveLegacy})
++});
++
+diff --git a/src/game_gambling.js b/src/game_gambling.js
+--- a/src/game_gambling.js
++++ b/src/game_gambling.js
+@@ -189,7 +189,9 @@
+   function handleParlorArrest(crimeKind, sourceMode) {
+     const { core, rpg } = getCtx();
+     const s = core.getSave();
+-    const r = rpg.ensureRpgState(s);
++    const strict=core.getFreeWriterCapability?.().exclusive===true;
++    if(strict&&core.canReplaceSave?.()===false)return false;
++    let r=strict?null:rpg.ensureRpgState(s);
+ 
+     const crimeLabel = crimeKind === 'magnet'
+       ? '磁石ゴト（窃盗罪・建造物侵入）'
+@@ -198,16 +200,43 @@
+         : '台パン破壊（器物損壊罪・威力業務妨害）';
+ 
+     let confiscatedMedals = 0;
+-    if (typeof activeSlotConfiscateHook === 'function') {
+-      try { confiscatedMedals = activeSlotConfiscateHook() || 0; } catch (_) {}
+-      activeSlotConfiscateHook = null;
+-    }
++    const confiscateMedals=()=>{
++      if(typeof activeSlotConfiscateHook==='function'){
++        try {confiscatedMedals=activeSlotConfiscateHook()||0;}catch(_){}
++        activeSlotConfiscateHook=null;
++      }
++    };
++    if(!strict)confiscateMedals();
+ 
+     const lostYen = (s.walletYen || 0) + (s.sandCreditYen || 0);
+     const lostBalls = s.balls || 0;
+     const p = s.heldPrizes || { gold5000: 0, silver1000: 0, bronze200: 0 };
+     const lostPrizes = (p.gold5000 || 0) + (p.silver1000 || 0) + (p.bronze200 || 0);
+ 
++    let expelledNow=false;
++    const financedArrest=strict&&!!core.getFinanceDebtOverview?.();
++    if(strict){
++      const next={...s,rpg:s.rpg?{...s.rpg,diary:Array.isArray(s.rpg.diary)?s.rpg.diary.slice():[]}:undefined};
++      const nr=rpg.ensureRpgState(next),clamp=v=>Math.max(0,Math.min(100,Math.round(v)));
++      Object.assign(next,{walletYen:0,sandCreditYen:0,balls:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0}});
++      next.junDebt=(next.junDebt||0)+300000;
++      if(nr.career==='student'){nr.career='freeter';nr.credits=0;nr.expelledByCrime=true;expelledNow=true;nr.commu=clamp(nr.commu-25);nr.social=clamp(nr.social-30);}
++      else {nr.commu=clamp(nr.commu-15);nr.social=clamp(nr.social-20);}
++      nr.halowsRank=1;next.day+=5;nr.parlorBanUntilDay=next.day+10;nr.timeSlot=0;nr.hp=25;nr.parlorHeat=35;nr.arrestCount=(nr.arrestCount||0)+1;
++      next.sanity=Math.max(0,Math.min(100,next.sanity-30));next.addiction=Math.max(0,Math.min(100,next.addiction-10));
++      const slot=rpg.TIME_SLOTS[0];
++      nr.diary.unshift(`DAY${next.day} ${slot.icon} 🚨 現行犯逮捕!!【${crimeLabel}】所持金/玉/メダル全没収・示談金+¥30万${expelledNow ? '・大学即時除籍' : ''}・留置5日・10日間出禁！`);
++      if(nr.diary.length>42)nr.diary.pop();
++      if(!core.persistFreeEconomicReplacement(s,next,'confiscate')){rpg.showToast('保存できません。再読み込みしてください。');return false;}
++      r=s.rpg;
++      confiscateMedals();
++      core.sfx.init();
++      if(core.sfx.stopSceneBgm)core.sfx.stopSceneBgm();
++      core.sfx.setBgm('none');
++      if(core.sfx.rightShootAlarm)core.sfx.rightShootAlarm();
++      core.sfx.puchun();
++      core.ejectAfterArrest();
++    }else {
+     core.sfx.init();
+     if (core.sfx.stopSceneBgm) core.sfx.stopSceneBgm();
+     core.sfx.setBgm('none');
+@@ -221,7 +250,7 @@
+     s.junDebt = (s.junDebt || 0) + 300000;
+ 
+     // 3. University immediate disciplinary expulsion if still student!
+-    let expelledNow = false;
++    expelledNow = false;
+     if (r.career === 'student') {
+       r.career = 'freeter';
+       r.credits = 0;
+@@ -244,6 +273,8 @@
+ 
+     rpg.addDiary(`🚨 現行犯逮捕!!【${crimeLabel}】所持金/玉/メダル全没収・示談金+¥30万${expelledNow ? '・大学即時除籍' : ''}・留置5日・10日間出禁！`);
+     core.persist(true);
++
++    }
+ 
+     // Return visually to town shell behind modal
+     const shell = document.getElementById('rpgShell');
+@@ -263,6 +294,7 @@
+         <div style="font-size:11px;color:#f8fafc;display:flex;flex-direction:column;gap:3px;">
+           <div>💸 <strong>全財産・出玉没収</strong>：現金¥${lostYen.toLocaleString()} / ${lostBalls.toLocaleString()}玉 / ${confiscatedMedals}枚 / 景品${lostPrizes}個 → <strong>すべて¥0没収！</strong></div>
+           <div>⚖️ <strong>損害賠償・示談金</strong>：借金に <strong>+¥300,000</strong> 追加！</div>
++          ${financedArrest?'<div>金融建玉をゲーム内相場で決済、金融口座現金を没収。不足金は別債務として残ります（ゲーム内規則）。</div>':''}
+           ${expelledNow ? '<div style="color:#fda4af;">🎓 <strong>大学・懲戒除籍処分!!</strong> 逮捕歴が大学に通知され即時除籍・取得単位0・フリーター転落!!</div>' : ''}
+           <div>🛒 <strong>ハローズ降格</strong>：バイトランクが「見習い(Lv1)」へ降格…</div>
+           <div>🚫 <strong>顔認証ブラックリスト</strong>：尾道パーラー <strong>10日間出入禁止</strong>（留置場5日経過）</div>
+diff --git a/src/jun-finance-channel.js b/src/jun-finance-channel.js
+new file mode 100644
+--- /dev/null
++++ b/src/jun-finance-channel.js
+@@ -0,0 +1,56 @@
++/* Main-game owner of a single finance screen. No storage, no network.
++   Child never receives the full V5 document or a storage capability. */
++(function(g,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.__JUN_FINANCE_CHANNEL=a})(globalThis,function(){
++'use strict';
++const TAG='jun-finance-port-v1',METHODS=['hello','load','commit','exit'],COMMANDS=['deposit','withdraw','bank-in','bank-out','open','close','tick'];
++const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.split(' ').sort().join(',');
++const positive=x=>Number.isSafeInteger(x)&&x>=1&&x<=Number.MAX_SAFE_INTEGER;
++const safeBody=x=>{try{const n=JSON.stringify(x);return typeof n==='string'&&n.length<=16384}catch{return false}};
++function serve(session,port,options={}){
++ if(!session||typeof session.load!=='function'||typeof session.commit!=='function'||typeof session.close!=='function'||typeof session.balances!=='function')throw Error('金融セッションがありません');
++ let live=true,last=0,authenticated=!options.nonce;const stop=()=>{if(!live)return;live=false;port.onmessage=null;try{port.close()}catch{}try{session.close()}catch{}};
++ const reply=(id,ok,value)=>{if(!live)return;try{port.postMessage(ok?{id,ok,value}:{id,ok,error:String(value?.message||value).slice(0,300)})}catch{stop()}};
++ const result=s=>{const d=session.balances();return {version:s.version,gameMode:s.gameMode,day:s.day,walletYen:s.walletYen,lifeSavings:s.lifeSavings,cashLedger:s.cashLedger,junTradeV1:s.junTradeV1,debtOverview:{existingDebt:d.existingDebt,financialShortfall:d.financialShortfall,totalDebt:d.totalDebt}}};
++ port.onmessage=ev=>{if(!live)return;const m=ev.data,id=m?.id;if(!positive(id))return;
++  if(id<=last){reply(id,false,'古い要求です。残高を再確認してください');return}
++  last=id;if(!exact(m,'tag id method args')||m.tag!==TAG||!METHODS.includes(m.method)||!safeBody(m.args)){reply(id,false,'未対応の金融操作です');return}
++  try{
++   if(m.method==='hello'){if(authenticated||!exact(m.args,'nonce')||m.args.nonce!==options.nonce)throw Error('金融画面の出所を確認できません');authenticated=true;reply(id,true,null);return}
++   if(!authenticated)throw Error('金融画面の接続が未確認です');
++   if(m.method==='exit'){if(!exact(m.args,''))throw Error('終了操作が不正です');reply(id,true,null);stop();try{options.onExit?.()}catch{}return}
++   let next;
++   if(m.method==='load'){if(!exact(m.args,''))throw Error('読み込み操作が不正です');next=session.load()}
++   else{if(!exact(m.args,'expected cmd approval')||typeof m.args.expected!=='string'||!m.args.cmd||!COMMANDS.includes(m.args.cmd.type))throw Error('未対応の注文です');next=session.commit(m.args.expected,m.args.cmd,m.args.approval)}
++   // Host adapter alone supplies this projected account and the separately calculated debt totals.
++   const visible=result(next);reply(id,true,visible);
++   try{options.onState?.(visible,m.method)}catch{/* UI notification never determines a transaction outcome */}
++  }catch(e){reply(id,false,e)}
++ };port.onmessageerror=()=>stop();port.start?.();
++ return Object.freeze({dispose:stop,alive:()=>live})
++}
++function mount(win,body,session,html,options={}){
++ let active=true,frame=null,server=null,loads=0,timer=null;
++ const nonce=Array.from(win.crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
++ const fail=message=>{dispose();options.onFault?.(message)};
++ const dispose=()=>{if(!active)return;active=false;win.clearTimeout(timer);win.removeEventListener('pagehide',dispose);win.removeEventListener('message',ready);if(server)server.dispose();else try{session.close()}catch{};frame?.remove();frame=null};
++ const ready=event=>{if(!active||server||!frame||event.source!==frame.contentWindow||event.origin!=='null'||!exact(event.data,'tag ready nonce')||event.data.tag!==TAG||event.data.ready!==true||event.data.nonce!==nonce)return;
++  try{
++   win.removeEventListener('message',ready);win.clearTimeout(timer);
++   const c=new win.MessageChannel();server=serve(session,c.port1,{nonce,onState:options.onState,onExit:()=>{dispose();options.onExit?.()}});
++   // Do not give the ready nonce to a possibly navigated new document. The
++   // intended child proves it again over the transferred port before data.
++   frame.contentWindow.postMessage({tag:TAG,connect:true},'*',[c.port2]);
++  }catch{fail('金融画面に接続できませんでした。再度開いてください。')}
++ };
++ try{frame=win.document.createElement('iframe');frame.title='JUN TRADE｜自由生活 金融取引';frame.id='junTradeFrame';frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');frame.setAttribute('referrerpolicy','no-referrer');frame.style.cssText='display:block;border:0;width:100%;height:100%;flex:1 1 auto;min-height:0;background:#101a22';
++  frame.addEventListener('load',()=>{if(!active)return;if(++loads!==1)fail('金融画面を開き直してください。保存内容は再読込して確認できます。')});
++  if(!html.includes('</head>'))throw Error('金融画面のヘッダがありません');
++  win.addEventListener('message',ready);win.addEventListener('pagehide',dispose,{once:true});
++  timer=win.setTimeout(()=>fail('金融画面から接続確認が届きません。開き直してください。'),12000);
++  frame.srcdoc=html.replace('</head>','<meta name="jun-finance-boot" content="'+nonce+'"></head>');body.append(frame);
++  return Object.freeze({dispose,alive:()=>active})
++ }catch(e){dispose();throw e}
++}
++return Object.freeze({TAG,serve,mount})
++});
++
+diff --git a/src/jun-finance-lifecycle-engine.js b/src/jun-finance-lifecycle-engine.js
+new file mode 100644
+--- /dev/null
++++ b/src/jun-finance-lifecycle-engine.js
+@@ -0,0 +1,77 @@
++/* JUN TRADE / first playable; original code, integer JPY settlement.
++   No feed, no real-money exchange, no keys or orders outside the game. */
++(function(g,f){'use strict';const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.JunTrade=a})(globalThis,function(){
++'use strict';
++const PAIRS=Object.freeze(['USD/JPY','EUR/USD','GBP/JPY']), LEVERAGE=Object.freeze([1,2,3,5,10,15,20,25]), SIZES=Object.freeze([100,1000,10000]);
++const LIMIT=1e12,START=17280,MAXT=10_000_000,STEP=15,EPOCH=Date.UTC(2026,0,5,0,0)/1000;
++const int=(n,lo=0,hi=LIMIT)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
++const sameKeys=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===ks.split(' ').sort().join(',');
++const roundDiv=(a,b)=>{let n=BigInt(a),d=BigInt(b);return Number((n<0n?-1n:1n)*(((n<0n?-n:n)*2n+d)/(2n*d)))};
++const ceilDiv=(a,b)=>Number((BigInt(a)+BigInt(b)-1n)/BigInt(b));
++function hash(seed,i,axis){let n=(seed^Math.imul(i+991,1597334677)^Math.imul(axis+5,3812015801))>>>0;n^=n>>>16;n=Math.imul(n,2246822507);n^=n>>>13;n=Math.imul(n,3266489909);return (n^n>>>16)>>>0}
++function noise(s,t,axis,period,amp){const k=Math.floor(t/period),f=t%period,a=hash(s,k,axis)%2001-1000,b=hash(s,k+1,axis)%2001-1000;return Math.round((a*(period-f)+b*f)*amp/(period*1000))}
++const STORIES=[
++ ['米国','米雇用統計','米雇用者数、予想を上回る','米雇用者数、予想に届かず',0],
++ ['欧州','ユーロ圏物価','消費者物価の伸びが加速','消費者物価の伸びが鈍化',1],
++ ['英国','英中銀会合','英中銀が追加引き締めを示唆','英中銀が利下げ余地に言及',2],
++ ['日本','日銀会合','日銀が追加利上げを示唆','日銀が緩和継続を示唆',3]
++];
++const span=160,first=START+12;
++function event(seed,k){const h=hash(seed,k,87),s=STORIES[h%4],dir=(h&8)?1:-1,shock=(h>>>12)%131===0;return {tick:first+k*span,area:s[0],name:s[1],title:(dir>0?s[2]:s[3])+(shock?'：流動性が急低下':''),axis:s[4],direction:dir,amplitude:shock?600+(h>>>8)%121:13+((h>>>8)%31)}}
++function news(seed,t){const k=Math.floor((t-first)/span);return {published:event(seed,k),nextName:event(seed,k+1).name,nextTick:first+(k+1)*span}}
++function fxImpulse(e,t,axis){const age=t-e.tick;if(age<0||age>=span)return 0;const exposure=e.axis===axis?1:e.axis===3?-1:0;return exposure*e.direction*e.amplitude*(span-age)/span}
++function bases(seed,t){
++ const k=Math.floor((t-first)/span),e=event(seed,k);
++ return [153428,159821,194572].map((p,j)=>Math.round(p*(1+fxImpulse(e,t,j)/10000)+noise(seed,t,j*6,2048,950)+noise(seed,t,1+j*6,135,350)+noise(seed,t,2+j*6,19,95)+noise(seed,t,3+j*6,3,19)+noise(seed,t,4+j*6,1,5)));
++}
++const digits=p=>p==='EUR/USD'?5:3;
++function mid(base,p){return p==='EUR/USD'?Math.round(base[1]*1e5/base[0]):p==='GBP/JPY'?base[2]:base[0]}
++function quote(seed,t,p){if(!PAIRS.includes(p))throw Error('pair');const b=bases(seed,t),m=mid(b,p),recent=(t-first+span*1e6)%span<6,spread=(p==='EUR/USD'?9:p==='GBP/JPY'?19:9)+(recent?8:0);return {mid:m,bid:m-Math.floor(spread/2),ask:m+Math.ceil(spread/2),tick:t}}
++function candles(seed,p,end,minutes,count){if(!PAIRS.includes(p)||![1,5,15,30,60].includes(minutes)||!int(count,1,250)||!int(end,0,MAXT))throw Error('chart');const size=minutes*60/STEP,n=Math.floor(end/size),out=[];for(let k=Math.max(0,n-count+1);k<=n;k++){const first=k*size,last=Math.min(end,first+size-1);let o=0,h=-Infinity,l=Infinity,c=0;for(let i=first;i<=last;i++){c=mid(bases(seed,i),p);if(i===first)o=c;if(c>h)h=c;if(c<l)l=c}out.push({tick:first,last,open:o,high:h,low:l,close:c})}return out}
++function requireFree(save){if(!save||save.version!==5||save.gameMode!=='free'||!int(save.walletYen)||!int(save.day,1,1000000)||(Object.hasOwn(save,'lifeSavings')&&!int(save.lifeSavings))||(Object.hasOwn(save,'cashLedger')&&!Array.isArray(save.cashLedger)))throw Error('自由生活V5の財布だけを使用できます')}
++function create(save,seed,run){requireFree(save);if(Object.hasOwn(save,'junTradeV1')||!int(seed,1,0xffffffff)||typeof run!=='string'||!/^([0-9a-f]{24})$/.test(run))throw Error('既存または不正な口座');return {...save,junTradeV1:{v:2,anchor:{seq:0,rev:0,cuts:0,tick:START,funding:0,realized:0,cash:0,debt:0,position:null},run,seed,rev:0,tick:START,cash:0,debt:0,funding:0,realized:0,position:null,seq:0,journal:[]}}}
++const rates=(seed,t)=>{const q=quote(seed,t,'USD/JPY');return [q.bid,q.ask]};
++function pnl(seed,t,p){if(!p)return 0;const q=quote(seed,t,p.pair),exit=p.side===1?q.bid:q.ask;const raw=BigInt(exit-p.entry)*BigInt(p.size)*BigInt(p.side);if(p.pair==='EUR/USD'){const [sell,buy]=rates(seed,t);return roundDiv(raw*BigInt(raw<0?buy:sell),100000000n)}return roundDiv(raw,1000n)}
++function estimate(seed,t,pair,side,size,lev){if(!PAIRS.includes(pair)||![1,-1].includes(side)||!SIZES.includes(size)||!LEVERAGE.includes(lev))throw Error('注文条件が不正');const q=quote(seed,t,pair),entry=side===1?q.ask:q.bid;const gross=BigInt(entry)*BigInt(size);const margin=pair==='EUR/USD'?ceilDiv(gross*BigInt(rates(seed,t)[1]),100000000n*BigInt(lev)):ceilDiv(gross,1000n*BigInt(lev));return {pair,side,size,lev,entry,margin,at:t}}
++function metrics(a){let unrealized=pnl(a.seed,a.tick,a.position),equity=a.cash-a.debt+unrealized,margin=a.position?.margin||0;return {unrealized,equity,margin,free:equity-margin,bp:margin?Number((BigInt(equity)*10000n-(equity<0?BigInt(margin)-1n:0n))/BigInt(margin)):null}}
++// Game broker rule. Amounts are integer JPY; round the 1% reserve upward.
++function withdrawal(a){const m=metrics(a),reserve=m.margin?ceilDiv(m.margin,100):0;return {reserve,available:a.debt?0:Math.max(0,Math.min(a.cash,m.equity-m.margin-reserve))}}
++function equalP(x,y){if(x===null||y===null)return x===y;return !!x&&!!y&&['pair','side','size','lev','entry','margin','at','order'].every(k=>x[k]===y[k])}
++function validP(p,seed,now,seq){if(p===null)return true;if(!sameKeys(p,'pair side size lev entry margin at order')||!int(p.at,START,now)||!int(p.order,1,seq))return false;try{const x=estimate(seed,p.at,p.pair,p.side,p.size,p.lev);return Object.keys(x).every(k=>x[k]===p[k])}catch{return false}}
++function replayEntry(prev,j,seed,now){const fail=()=>{throw Error('取引記録・建玉・残高が一致しません')};if(!sameKeys(j,'id rev tick kind amount wallet bank cash debt pair opened order')||j.id!==prev.seq+1||!int(j.tick,prev.tick,now)||!int(j.amount,-LIMIT,LIMIT)||!int(j.wallet)||!int(j.bank)||!int(j.cash)||!int(j.debt))return fail();let f=prev.funding,r=prev.realized,p=prev.position;const trade=PAIRS.includes(j.pair);
++ if(['deposit','withdraw','bank-in','bank-out'].includes(j.kind)){if(j.opened!==null||j.amount<=0)return fail();const sign=j.kind==='deposit'||j.kind==='bank-in'?1:-1;
++  const held=sign<0&&p;if(held?(j.order!==p.order||j.pair!==p.pair):(j.order!==null||j.pair!==''))return fail();
++  if(sign<0&&j.amount>withdrawal({...prev,seed,tick:j.tick}).available)return fail();f+=sign*j.amount}
++ else if(j.kind==='seizure'||j.kind==='debt-relief'){const adjustment=-prev.cash+(j.kind==='debt-relief'?prev.debt:0);if(p||j.order!==null||j.opened!==null||j.pair!==''||j.amount!==adjustment)return fail();f+=adjustment}
++ else if(j.kind==='open'){if(p||prev.debt||!trade||!j.opened||j.amount!==0||!validP(j.opened,seed,j.tick,j.id)||j.opened.at!==j.tick||j.opened.order!==j.id||j.order!==j.id||j.opened.pair!==j.pair||prev.cash+pnl(seed,j.tick,j.opened)<j.opened.margin)return fail();p=j.opened}
++ else if(j.kind==='close'||j.kind==='cut'){if(!p||j.opened!==null||p.order!==j.order||p.pair!==j.pair||pnl(seed,j.tick,p)!==j.amount||(j.kind==='cut'&&prev.cash-prev.debt+j.amount>=p.margin))return fail();r+=j.amount;p=null}
++ else return fail();
++ const net=f+r,cuts=prev.cuts+(j.kind==='cut'?1:0);if(!int(j.rev,prev.rev+1,Number.MAX_SAFE_INTEGER)||j.rev!==j.tick-START+j.id-cuts||!int(f,-LIMIT,LIMIT)||!int(r,-LIMIT,LIMIT)||j.cash!==Math.max(0,net)||j.debt!==Math.max(0,-net))return fail();return {seq:j.id,rev:j.rev,cuts,tick:j.tick,funding:f,realized:r,cash:j.cash,debt:j.debt,position:p}}
++function validate(save){requireFree(save);const a=save.junTradeV1,fail=()=>{throw Error('口座の形式または残高が一致しません。上書きしません')};if(!sameKeys(a,'v run seed rev tick cash debt funding realized position seq journal anchor')||a.v!==2||typeof a.run!=='string'||!/^[0-9a-f]{24}$/.test(a.run)||!int(a.seed,1,0xffffffff)||!int(a.rev,0,Number.MAX_SAFE_INTEGER)||!int(a.tick,START,MAXT)||!int(a.cash)||!int(a.debt)||!int(a.funding,-LIMIT,LIMIT)||!int(a.realized,-LIMIT,LIMIT)||a.cash-a.debt!==a.funding+a.realized||a.cash&&a.debt||!int(a.seq,0,a.rev)||!validP(a.position,a.seed,a.tick,a.seq)||!Array.isArray(a.journal)||a.journal.length!==Math.min(a.seq,24))return fail();
++ let b=a.anchor;if(!sameKeys(b,'seq rev cuts tick funding realized cash debt position')||b.seq!==a.seq-a.journal.length||!int(b.cuts,0,b.seq)||!int(b.rev,0,a.rev)||b.rev!==b.tick-START+b.seq-b.cuts||!int(b.tick,START,a.tick)||!int(b.funding,-LIMIT,LIMIT)||!int(b.realized,-LIMIT,LIMIT)||!int(b.cash)||!int(b.debt)||b.cash&&b.debt||b.cash-b.debt!==b.funding+b.realized||!validP(b.position,a.seed,b.tick,b.seq)||(b.seq===0&&(b.tick!==START||b.funding!==0||b.realized!==0||b.cash!==0||b.debt!==0||b.position!==null)))return fail();
++ if(b.position&&b.cash-b.debt+pnl(a.seed,b.tick,b.position)<b.position.margin)return fail();for(const j of a.journal)b=replayEntry(b,j,a.seed,a.tick);if(b.seq!==a.seq||a.rev!==a.tick-START+a.seq-b.cuts||a.cash!==b.cash||a.debt!==b.debt||a.funding!==b.funding||a.realized!==b.realized||!equalP(a.position,b.position)||(a.position&&metrics(a).equity<a.position.margin))return fail();return a}
++function token(a){return a.run+':'+a.rev}
++function apply(save,expected,cmd){const old=validate(save);if(expected!==token(old))throw Error('別の操作が先に確定しました');const a={...old,rev:old.rev+1,journal:old.journal.slice()},s={...save,junTradeV1:a};
++ function append(kind,amount,pair='',order=null){a.seq++;if(a.journal.length===24){a.anchor=replayEntry(a.anchor,a.journal[0],a.seed,a.tick);a.journal=a.journal.slice(1)}a.journal.push({id:a.seq,rev:a.rev,order,tick:a.tick,kind,amount,wallet:s.walletYen,bank:s.lifeSavings??0,cash:a.cash,debt:a.debt,pair,opened:kind==='open'?{...a.position}:null})}
++ function balance(value){a.cash=Math.max(0,value);a.debt=Math.max(0,-value)}
++ function settle(kind){if(!a.position)throw Error('建玉がありません');const n=pnl(a.seed,a.tick,a.position),pair=a.position.pair,order=a.position.order;balance(a.cash-a.debt+n);a.realized+=n;a.position=null;append(kind,n,pair,order)}
++ if((sameKeys(cmd,'type amount')||sameKeys(cmd,'type amount order')&&['withdraw','bank-out'].includes(cmd.type))&&['deposit','withdraw','bank-in','bank-out'].includes(cmd.type)){const x=cmd.amount,bank=cmd.type.startsWith('bank-'),field=bank?'lifeSavings':'walletYen',inside=cmd.type==='deposit'||cmd.type==='bank-in';if(!int(x,1,LIMIT))throw Error('金額は正の整数円です');const prev=s[field]??0;if(inside){if(prev<x)throw Error('振替元の残高が不足');s[field]=prev-x;a.funding+=x;balance(a.cash-a.debt+x)}else{if(a.position?cmd.order!==a.position.order:Object.hasOwn(cmd,'order'))throw Error('建玉が変わりました。出金条件を再確認してください');if(x>withdrawal(a).available)throw Error('出金可能額を超えています');s[field]=prev+x;a.funding-=x;a.cash-=x}if(!bank)s.cashLedger=[...(s.cashLedger??[]),{day:s.day,delta:s.walletYen-prev,balance:s.walletYen}].slice(-24);append(cmd.type,x,!inside&&a.position?a.position.pair:'',!inside&&a.position?a.position.order:null)}
++ else if(sameKeys(cmd,'type pair side size lev')&&cmd.type==='open'){if(a.position||a.debt)throw Error('先に建玉を決済するか不足金を返済してください');const p=estimate(a.seed,a.tick,cmd.pair,cmd.side,cmd.size,cmd.lev);if(a.cash+pnl(a.seed,a.tick,p)<p.margin)throw Error('スプレッド込みの証拠金が不足しています');a.position={...p,order:a.seq+1};append('open',0,p.pair,a.position.order)}
++ else if(sameKeys(cmd,'type')&&cmd.type==='close')settle('close');
++ else if(sameKeys(cmd,'type')&&['seizure','debt-relief'].includes(cmd.type)){if(a.position)throw Error('先に建玉を決済する必要があります');const adjustment=-a.cash+(cmd.type==='debt-relief'?a.debt:0);a.funding+=adjustment;balance(a.cash-a.debt+adjustment);append(cmd.type,adjustment)}
++ else if(sameKeys(cmd,'type')&&cmd.type==='tick'){if(a.tick>=MAXT)throw Error('市場時計の上限です');a.tick++;if(a.position&&metrics(a).equity<a.position.margin)settle('cut')}
++ else throw Error('不明な操作');validate(s);return s}
++/* Internal game events only. applyReviewed does not accept these actions. */
++function applyLife(save,kind){if(!['confiscate','bankruptcy'].includes(kind))throw Error('未確認の生活イベント');let s=save,a=validate(s);const hadPosition=!!a.position,realizedBefore=a.realized;if(hadPosition)s=apply(s,token(a),{type:'close'});a=validate(s);const receipt={kind,tick:a.tick,closed:hadPosition,settledPnl:a.realized-realizedBefore,seized:a.cash,relieved:kind==='bankruptcy'?a.debt:0};s=apply(s,token(a),{type:kind==='bankruptcy'?'debt-relief':'seizure'});receipt.remainingDebt=s.junTradeV1.debt;return {save:s,receipt}}
++function review(save,c){const a=validate(save),common={run:a.run,seq:a.seq,kind:c.type,cash:a.cash,debt:a.debt};if(c.type==='open'){const p=estimate(a.seed,a.tick,c.pair,c.side,c.size,c.lev);return {...common,tick:a.tick,pair:c.pair,side:c.side,size:c.size,lev:c.lev,entry:p.entry,required:p.margin,entryMark:pnl(a.seed,a.tick,p),order:a.position?.order??null}}
++ if(c.type==='close'){const p=a.position;if(!p)throw Error('建玉がありません');const q=quote(a.seed,a.tick,p.pair);return {...common,tick:a.tick,order:p.order,pair:p.pair,side:p.side,size:p.size,lev:p.lev,entry:p.entry,required:p.margin,exit:p.side===1?q.bid:q.ask,pnl:pnl(a.seed,a.tick,p)}}
++ if((c.type==='withdraw'||c.type==='bank-out')&&(a.position||Object.hasOwn(c,'order'))){
++  if(!a.position||c.order!==a.position.order)throw Error('建玉が変わりました。出金条件を再確認してください');
++  const p=a.position,q=quote(a.seed,a.tick,p.pair),w=withdrawal(a);return {...common,amount:c.amount,walletYen:save.walletYen,lifeSavings:save.lifeSavings??0,order:p.order,pair:p.pair,tick:a.tick,bid:q.bid,ask:q.ask,required:p.margin,reserve:w.reserve,available:w.available}
++ }
++ if(['deposit','withdraw','bank-in','bank-out'].includes(c.type))return {...common,amount:c.amount,walletYen:save.walletYen,lifeSavings:save.lifeSavings??0,order:a.position?.order??null};throw Error('確認対象外の操作')}
++function sameReview(a,b){if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const left=Object.keys(a),right=Object.keys(b);return left.length===right.length&&left.every(k=>Object.hasOwn(b,k)&&a[k]===b[k])}
++function applyReviewed(save,expected,c,ticket){if(c.type!=='tick'&&!sameReview(review(save,c),ticket))throw Error('表示した見積または建玉が変わりました。再確認してください');return apply(save,expected,c)}
++return Object.freeze({PAIRS,LEVERAGE,SIZES,START,MAXT,STEP,EPOCH,review,sameReview,applyReviewed,applyLife,create,validate,apply,metrics,withdrawal,estimate,quote,mid,bases,candles,news,digits,token,pnl})
++});
++
+diff --git a/src/jun-finance-r3-engine.js b/src/jun-finance-r3-engine.js
+new file mode 100644
+--- /dev/null
++++ b/src/jun-finance-r3-engine.js
+@@ -0,0 +1,65 @@
++/* JUN TRADE / first playable; original code, integer JPY settlement.
++   No feed, no real-money exchange, no keys or orders outside the game. */
++(function(g,f){'use strict';const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.JunTrade=a})(globalThis,function(){
++'use strict';
++const PAIRS=Object.freeze(['USD/JPY','EUR/USD','GBP/JPY']), LEVERAGE=Object.freeze([1,2,3,5,10,15,20,25]), SIZES=Object.freeze([100,1000,10000]);
++const LIMIT=1e12,START=17280,MAXT=10_000_000,STEP=15,EPOCH=Date.UTC(2026,0,5,0,0)/1000;
++const int=(n,lo=0,hi=LIMIT)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
++const sameKeys=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===ks.split(' ').sort().join(',');
++const roundDiv=(a,b)=>{let n=BigInt(a),d=BigInt(b);return Number((n<0n?-1n:1n)*(((n<0n?-n:n)*2n+d)/(2n*d)))};
++const ceilDiv=(a,b)=>Number((BigInt(a)+BigInt(b)-1n)/BigInt(b));
++function hash(seed,i,axis){let n=(seed^Math.imul(i+991,1597334677)^Math.imul(axis+5,3812015801))>>>0;n^=n>>>16;n=Math.imul(n,2246822507);n^=n>>>13;n=Math.imul(n,3266489909);return (n^n>>>16)>>>0}
++function noise(s,t,axis,period,amp){const k=Math.floor(t/period),f=t%period,a=hash(s,k,axis)%2001-1000,b=hash(s,k+1,axis)%2001-1000;return Math.round((a*(period-f)+b*f)*amp/(period*1000))}
++const STORIES=[
++ ['米国','米雇用統計','米雇用者数、予想を上回る','米雇用者数、予想に届かず',0],
++ ['欧州','ユーロ圏物価','消費者物価の伸びが加速','消費者物価の伸びが鈍化',1],
++ ['英国','英中銀会合','英中銀が追加引き締めを示唆','英中銀が利下げ余地に言及',2],
++ ['日本','日銀会合','日銀が追加利上げを示唆','日銀が緩和継続を示唆',3]
++];
++const span=160,first=START+12;
++function event(seed,k){const h=hash(seed,k,87),s=STORIES[h%4],dir=(h&8)?1:-1,shock=(h>>>12)%131===0;return {tick:first+k*span,area:s[0],name:s[1],title:(dir>0?s[2]:s[3])+(shock?'：流動性が急低下':''),axis:s[4],direction:dir,amplitude:shock?600+(h>>>8)%121:13+((h>>>8)%31)}}
++function news(seed,t){const k=Math.floor((t-first)/span);return {published:event(seed,k),nextName:event(seed,k+1).name,nextTick:first+(k+1)*span}}
++function fxImpulse(e,t,axis){const age=t-e.tick;if(age<0||age>=span)return 0;const exposure=e.axis===axis?1:e.axis===3?-1:0;return exposure*e.direction*e.amplitude*(span-age)/span}
++function bases(seed,t){
++ const k=Math.floor((t-first)/span),e=event(seed,k);
++ return [153428,159821,194572].map((p,j)=>Math.round(p*(1+fxImpulse(e,t,j)/10000)+noise(seed,t,j*6,2048,950)+noise(seed,t,1+j*6,135,350)+noise(seed,t,2+j*6,19,95)+noise(seed,t,3+j*6,3,19)+noise(seed,t,4+j*6,1,5)));
++}
++const digits=p=>p==='EUR/USD'?5:3;
++function mid(base,p){return p==='EUR/USD'?Math.round(base[1]*1e5/base[0]):p==='GBP/JPY'?base[2]:base[0]}
++function quote(seed,t,p){if(!PAIRS.includes(p))throw Error('pair');const b=bases(seed,t),m=mid(b,p),recent=(t-first+span*1e6)%span<6,spread=(p==='EUR/USD'?9:p==='GBP/JPY'?19:9)+(recent?8:0);return {mid:m,bid:m-Math.floor(spread/2),ask:m+Math.ceil(spread/2),tick:t}}
++function candles(seed,p,end,minutes,count){if(!PAIRS.includes(p)||![1,5,15,30,60].includes(minutes)||!int(count,1,250)||!int(end,0,MAXT))throw Error('chart');const size=minutes*60/STEP,n=Math.floor(end/size),out=[];for(let k=Math.max(0,n-count+1);k<=n;k++){const first=k*size,last=Math.min(end,first+size-1);let o=0,h=-Infinity,l=Infinity,c=0;for(let i=first;i<=last;i++){c=mid(bases(seed,i),p);if(i===first)o=c;if(c>h)h=c;if(c<l)l=c}out.push({tick:first,last,open:o,high:h,low:l,close:c})}return out}
++function requireFree(save){if(!save||save.version!==5||save.gameMode!=='free'||!int(save.walletYen)||!int(save.day,1,1000000)||(Object.hasOwn(save,'lifeSavings')&&!int(save.lifeSavings))||(Object.hasOwn(save,'cashLedger')&&!Array.isArray(save.cashLedger)))throw Error('自由生活V5の財布だけを使用できます')}
++function create(save,seed,run){requireFree(save);if(Object.hasOwn(save,'junTradeV1')||!int(seed,1,0xffffffff)||typeof run!=='string'||!/^([0-9a-f]{24})$/.test(run))throw Error('既存または不正な口座');return {...save,junTradeV1:{v:2,anchor:{seq:0,rev:0,cuts:0,tick:START,funding:0,realized:0,cash:0,debt:0,position:null},run,seed,rev:0,tick:START,cash:0,debt:0,funding:0,realized:0,position:null,seq:0,journal:[]}}}
++const rates=(seed,t)=>{const q=quote(seed,t,'USD/JPY');return [q.bid,q.ask]};
++function pnl(seed,t,p){if(!p)return 0;const q=quote(seed,t,p.pair),exit=p.side===1?q.bid:q.ask;const raw=BigInt(exit-p.entry)*BigInt(p.size)*BigInt(p.side);if(p.pair==='EUR/USD'){const [sell,buy]=rates(seed,t);return roundDiv(raw*BigInt(raw<0?buy:sell),100000000n)}return roundDiv(raw,1000n)}
++function estimate(seed,t,pair,side,size,lev){if(!PAIRS.includes(pair)||![1,-1].includes(side)||!SIZES.includes(size)||!LEVERAGE.includes(lev))throw Error('注文条件が不正');const q=quote(seed,t,pair),entry=side===1?q.ask:q.bid;const gross=BigInt(entry)*BigInt(size);const margin=pair==='EUR/USD'?ceilDiv(gross*BigInt(rates(seed,t)[1]),100000000n*BigInt(lev)):ceilDiv(gross,1000n*BigInt(lev));return {pair,side,size,lev,entry,margin,at:t}}
++function metrics(a){let unrealized=pnl(a.seed,a.tick,a.position),equity=a.cash-a.debt+unrealized,margin=a.position?.margin||0;return {unrealized,equity,margin,free:equity-margin,bp:margin?Number((BigInt(equity)*10000n-(equity<0?BigInt(margin)-1n:0n))/BigInt(margin)):null}}
++function equalP(x,y){if(x===null||y===null)return x===y;return !!x&&!!y&&['pair','side','size','lev','entry','margin','at','order'].every(k=>x[k]===y[k])}
++function validP(p,seed,now,seq){if(p===null)return true;if(!sameKeys(p,'pair side size lev entry margin at order')||!int(p.at,START,now)||!int(p.order,1,seq))return false;try{const x=estimate(seed,p.at,p.pair,p.side,p.size,p.lev);return Object.keys(x).every(k=>x[k]===p[k])}catch{return false}}
++function replayEntry(prev,j,seed,now){const fail=()=>{throw Error('取引記録・建玉・残高が一致しません')};if(!sameKeys(j,'id rev tick kind amount wallet bank cash debt pair opened order')||j.id!==prev.seq+1||!int(j.tick,prev.tick,now)||!int(j.amount,-LIMIT,LIMIT)||!int(j.wallet)||!int(j.bank)||!int(j.cash)||!int(j.debt))return fail();let f=prev.funding,r=prev.realized,p=prev.position;const trade=PAIRS.includes(j.pair);
++ if(['deposit','withdraw','bank-in','bank-out'].includes(j.kind)){if(j.order!==null||j.pair!==''||j.opened!==null||j.amount<=0)return fail();const sign=j.kind==='deposit'||j.kind==='bank-in'?1:-1;if(sign<0&&(p||prev.debt||prev.cash<j.amount))return fail();f+=sign*j.amount}
++ else if(j.kind==='open'){if(p||prev.debt||!trade||!j.opened||j.amount!==0||!validP(j.opened,seed,j.tick,j.id)||j.opened.at!==j.tick||j.opened.order!==j.id||j.order!==j.id||j.opened.pair!==j.pair||prev.cash+pnl(seed,j.tick,j.opened)<j.opened.margin)return fail();p=j.opened}
++ else if(j.kind==='close'||j.kind==='cut'){if(!p||j.opened!==null||p.order!==j.order||p.pair!==j.pair||pnl(seed,j.tick,p)!==j.amount||(j.kind==='cut'&&prev.cash-prev.debt+j.amount>=p.margin))return fail();r+=j.amount;p=null}
++ else return fail();
++ const net=f+r,cuts=prev.cuts+(j.kind==='cut'?1:0);if(!int(j.rev,prev.rev+1,Number.MAX_SAFE_INTEGER)||j.rev!==j.tick-START+j.id-cuts||!int(f,-LIMIT,LIMIT)||!int(r,-LIMIT,LIMIT)||j.cash!==Math.max(0,net)||j.debt!==Math.max(0,-net))return fail();return {seq:j.id,rev:j.rev,cuts,tick:j.tick,funding:f,realized:r,cash:j.cash,debt:j.debt,position:p}}
++function validate(save){requireFree(save);const a=save.junTradeV1,fail=()=>{throw Error('口座の形式または残高が一致しません。上書きしません')};if(!sameKeys(a,'v run seed rev tick cash debt funding realized position seq journal anchor')||a.v!==2||typeof a.run!=='string'||!/^[0-9a-f]{24}$/.test(a.run)||!int(a.seed,1,0xffffffff)||!int(a.rev,0,Number.MAX_SAFE_INTEGER)||!int(a.tick,START,MAXT)||!int(a.cash)||!int(a.debt)||!int(a.funding,-LIMIT,LIMIT)||!int(a.realized,-LIMIT,LIMIT)||a.cash-a.debt!==a.funding+a.realized||a.cash&&a.debt||!int(a.seq,0,a.rev)||!validP(a.position,a.seed,a.tick,a.seq)||!Array.isArray(a.journal)||a.journal.length!==Math.min(a.seq,24))return fail();
++ let b=a.anchor;if(!sameKeys(b,'seq rev cuts tick funding realized cash debt position')||b.seq!==a.seq-a.journal.length||!int(b.cuts,0,b.seq)||!int(b.rev,0,a.rev)||b.rev!==b.tick-START+b.seq-b.cuts||!int(b.tick,START,a.tick)||!int(b.funding,-LIMIT,LIMIT)||!int(b.realized,-LIMIT,LIMIT)||!int(b.cash)||!int(b.debt)||b.cash&&b.debt||b.cash-b.debt!==b.funding+b.realized||!validP(b.position,a.seed,b.tick,b.seq)||(b.seq===0&&(b.tick!==START||b.funding!==0||b.realized!==0||b.cash!==0||b.debt!==0||b.position!==null)))return fail();
++ if(b.position&&b.cash-b.debt+pnl(a.seed,b.tick,b.position)<b.position.margin)return fail();for(const j of a.journal)b=replayEntry(b,j,a.seed,a.tick);if(b.seq!==a.seq||a.rev!==a.tick-START+a.seq-b.cuts||a.cash!==b.cash||a.debt!==b.debt||a.funding!==b.funding||a.realized!==b.realized||!equalP(a.position,b.position)||(a.position&&metrics(a).equity<a.position.margin))return fail();return a}
++function token(a){return a.run+':'+a.rev}
++function apply(save,expected,cmd){const old=validate(save);if(expected!==token(old))throw Error('別の操作が先に確定しました');const a={...old,rev:old.rev+1,journal:old.journal.slice()},s={...save,junTradeV1:a};
++ function append(kind,amount,pair='',order=null){a.seq++;if(a.journal.length===24){a.anchor=replayEntry(a.anchor,a.journal[0],a.seed,a.tick);a.journal=a.journal.slice(1)}a.journal.push({id:a.seq,rev:a.rev,order,tick:a.tick,kind,amount,wallet:s.walletYen,bank:s.lifeSavings??0,cash:a.cash,debt:a.debt,pair,opened:kind==='open'?{...a.position}:null})}
++ function balance(value){a.cash=Math.max(0,value);a.debt=Math.max(0,-value)}
++ function settle(kind){if(!a.position)throw Error('建玉がありません');const n=pnl(a.seed,a.tick,a.position),pair=a.position.pair,order=a.position.order;balance(a.cash-a.debt+n);a.realized+=n;a.position=null;append(kind,n,pair,order)}
++ if(sameKeys(cmd,'type amount')&&['deposit','withdraw','bank-in','bank-out'].includes(cmd.type)){const x=cmd.amount,bank=cmd.type.startsWith('bank-'),field=bank?'lifeSavings':'walletYen',inside=cmd.type==='deposit'||cmd.type==='bank-in';if(!int(x,1,LIMIT))throw Error('金額は正の整数円です');const prev=s[field]??0;if(inside){if(prev<x)throw Error('振替元の残高が不足');s[field]=prev-x;a.funding+=x;balance(a.cash-a.debt+x)}else{if(a.debt||a.position||a.cash<x)throw Error('出金できる確定残高が不足、または建玉を保有中');s[field]=prev+x;a.funding-=x;a.cash-=x}if(!bank)s.cashLedger=[...(s.cashLedger??[]),{day:s.day,delta:s.walletYen-prev,balance:s.walletYen}].slice(-24);append(cmd.type,x)}
++ else if(sameKeys(cmd,'type pair side size lev')&&cmd.type==='open'){if(a.position||a.debt)throw Error('先に建玉を決済するか不足金を返済してください');const p=estimate(a.seed,a.tick,cmd.pair,cmd.side,cmd.size,cmd.lev);if(a.cash+pnl(a.seed,a.tick,p)<p.margin)throw Error('スプレッド込みの証拠金が不足しています');a.position={...p,order:a.seq+1};append('open',0,p.pair,a.position.order)}
++ else if(sameKeys(cmd,'type')&&cmd.type==='close')settle('close');
++ else if(sameKeys(cmd,'type')&&cmd.type==='tick'){if(a.tick>=MAXT)throw Error('市場時計の上限です');a.tick++;if(a.position&&metrics(a).equity<a.position.margin)settle('cut')}
++ else throw Error('不明な操作');validate(s);return s}
++function review(save,c){const a=validate(save),common={run:a.run,seq:a.seq,kind:c.type,cash:a.cash,debt:a.debt};if(c.type==='open'){const p=estimate(a.seed,a.tick,c.pair,c.side,c.size,c.lev);return {...common,tick:a.tick,pair:c.pair,side:c.side,size:c.size,lev:c.lev,entry:p.entry,required:p.margin,entryMark:pnl(a.seed,a.tick,p),order:a.position?.order??null}}
++ if(c.type==='close'){const p=a.position;if(!p)throw Error('建玉がありません');const q=quote(a.seed,a.tick,p.pair);return {...common,tick:a.tick,order:p.order,pair:p.pair,side:p.side,size:p.size,lev:p.lev,entry:p.entry,required:p.margin,exit:p.side===1?q.bid:q.ask,pnl:pnl(a.seed,a.tick,p)}}
++ if(['deposit','withdraw','bank-in','bank-out'].includes(c.type))return {...common,amount:c.amount,walletYen:save.walletYen,lifeSavings:save.lifeSavings??0,order:a.position?.order??null};throw Error('確認対象外の操作')}
++function sameReview(a,b){if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const left=Object.keys(a),right=Object.keys(b);return left.length===right.length&&left.every(k=>Object.hasOwn(b,k)&&a[k]===b[k])}
++function applyReviewed(save,expected,c,ticket){if(c.type!=='tick'&&!sameReview(review(save,c),ticket))throw Error('表示した見積または建玉が変わりました。再確認してください');return apply(save,expected,c)}
++return Object.freeze({PAIRS,LEVERAGE,SIZES,START,MAXT,STEP,EPOCH,review,sameReview,applyReviewed,create,validate,apply,metrics,estimate,quote,mid,bases,candles,news,digits,token,pnl})
++});
++
+diff --git a/src/jun-trade-connected.html b/src/jun-trade-connected.html
+new file mode 100644
+--- /dev/null
++++ b/src/jun-trade-connected.html
+@@ -0,0 +1,177 @@
++<!doctype html><html lang="ja" data-bundled="1" data-linked-finance="1"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; frame-src 'self' about: data:; connect-src 'none'; form-action 'none'; base-uri 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101a22"><title>JUN TRADE｜尾道市場</title><style>:root{color-scheme:dark;--bg:#0c141b;--panel:#14212b;--edge:#2d414d;--ink:#e2eae9;--muted:#97aeb4;--accent:#63ddd1;--up:#60d0b3;--down:#fa927b;--field:#0c1a23;--grid:#263742}body.light{color-scheme:light;--bg:#eef4f4;--panel:#fff;--edge:#c4d4d5;--ink:#192d37;--muted:#49666b;--accent:#006861;--up:#08705c;--down:#a43525;--field:#f5f8f6;--grid:#dde7e7}*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--bg);font:15px/1.55 system-ui,"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}.frame{width:min(1180px,100%);padding:0 clamp(12px,3vw,38px);margin:auto}header{border-bottom:1px solid var(--edge)}.mast,.brand,.headtools,.sectionhead,.pairbar,.chartbar,.controls,.actions,.nav{display:flex;justify-content:space-between;align-items:center;gap:10px}.mast{min-height:76px}.brand{gap:12px}.mark{color:var(--accent);font-size:34px;line-height:1}.eyebrow,.sectionhead small,.on{font-size:10px;font-weight:650;letter-spacing:.12em;color:var(--muted)}h1,h2,h3,p{margin:0}h1{font-size:22px;letter-spacing:.035em;line-height:1}h2{font-size:17px}h3{font-size:17px;margin:8px 0}.mode{padding:12px 0;font-size:12px;color:var(--muted)}.mode b{color:var(--accent);margin-right:5px}.layout,.lower{display:grid;gap:15px}.layout{grid-template-columns:minmax(0,1.7fr) minmax(268px,1fr)}.lower{grid-template-columns:repeat(2,minmax(0,1fr));margin:15px 0 60px}.panel{border:1px solid var(--edge);border-radius:12px;background:var(--panel);padding:18px;min-width:0}.panel+.panel{margin-top:13px}.lower .panel{margin-top:0}.sectionhead{border-bottom:1px solid var(--edge);padding-bottom:10px;margin-bottom:12px}.pairbar{margin-bottom:10px}.bigquote{text-align:right}.bigquote strong{display:block;font-size:clamp(24px,5vw,36px);letter-spacing:-.03em}.bigquote small,small,.help,.panel p,#orderhint{color:var(--muted);font-size:12px}.chartbar{border-top:1px solid var(--edge);padding-top:8px}.controls{justify-content:flex-start;gap:12px}.controls label,.quotes>div{flex:1;min-width:0}label{display:grid;color:var(--muted);font-size:11px;gap:4px}select,input,button{font:inherit;color:var(--ink);border:1px solid var(--edge);background:var(--field);border-radius:7px;min-height:42px;padding:6px 11px}select,input{font-size:15px;width:100%;min-width:0}button{cursor:pointer;font-size:13px;font-weight:650}button:hover:not(:disabled),button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--accent);outline-offset:1px}button:disabled{cursor:default;opacity:.46}.graph{height:clamp(245px,34vh,390px);position:relative;margin-top:10px}canvas{width:100%;height:100%;display:block;touch-action:pan-y;cursor:crosshair}output{display:block;color:var(--muted);min-height:22px;font-size:11px}#chart{background:var(--field);border-radius:5px}.nav{gap:4px;justify-content:flex-end;flex-wrap:wrap}.nav button{padding:5px 9px;min-width:40px}.quotes{display:flex;gap:10px;margin:10px 0}.quotes>div{background:var(--field);padding:10px;border-radius:8px}.quotes small,.quotes b{display:block}.quotes b{font-size:20px}.actions{margin-top:10px}.actions>*{flex:1}.help{padding:8px 0}.actions #long,#approve{color:#06271f;border-color:#5ad1b0;background:#79dbc3}.actions #short{color:#310f0a;background:#ffb1a0}.wide{width:100%}dl{display:grid;grid-template-columns:1fr auto;gap:4px 8px;font-size:13px}dt{color:var(--muted)}dd{margin:0;text-align:right}ul{padding-left:0;list-style:none;max-height:165px;overflow:auto;margin:6px 0}li{padding:5px 0;border-bottom:1px solid var(--edge);font-size:12px}.news p{margin-top:7px}.lower p{margin-bottom:6px}#status:not(:empty){position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:90%;border:1px solid var(--accent);background:var(--panel);padding:10px 16px;border-radius:8px;font-size:13px;z-index:3}dialog{color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:12px;padding:22px;width:min(380px,92%)}dialog p{margin:12px 0;font-size:14px}dialog::backdrop{background:#061016aa}@media(max-width:790px){.layout,.lower{grid-template-columns:minmax(0,1fr)}.mast{min-height:64px}.panel{padding:12px}.controls{gap:8px}.headtools{gap:4px}.headtools .on{display:none}.chartpanel{padding:10px}.graph{height:240px}.chartbar .eyebrow{display:none}.nav{justify-content:space-between}.nav button{flex:1;padding:5px}.news{margin-bottom:0}label select{min-height:44px}.layout>div:first-child{display:contents}.chartpanel{order:0}.right{order:1}.news{order:2}.lower{margin-top:12px}.brand .eyebrow{font-size:8px}}
++.source{font-size:12px;color:var(--muted);padding:0 0 10px}.source summary{cursor:pointer}.source p{padding:4px 0}.nav button,button{min-height:44px}.nav button{min-width:44px}
++#referenceDialog{width:min(780px,96vw);height:90vh;padding:8px}#referenceDialog iframe{display:block;width:100%;height:calc(100% - 50px);border:0;margin-top:4px}
++
++.linked-funds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;border:1px solid var(--edge);border-radius:8px;background:var(--edge);overflow:hidden;margin:2px 0 12px}.linked-funds div{background:var(--panel);padding:8px}.linked-funds small,.linked-funds b{display:block;overflow-wrap:anywhere}.linked-funds small{font-size:10px}.linked-funds b{font-size:clamp(12px,2.8vw,16px)}
++</style></head>
++<body><header><div class="frame mast"><div class="brand"><span class="mark" aria-hidden="true">▥</span><div><span class="eyebrow">ONOMICHI · EXCHANGE DESK</span><h1>JUN TRADE</h1></div></div><div class="headtools"><span class="on">ゲーム内市場</span><button id="theme" aria-label="明暗テーマ切替">明暗</button></div></div></header>
++<main class="frame"><div class="mode"><b>自由生活・本編口座</b> ゲーム内の財布・生活積立と同じセーブに確定します。実際の現金・金融口座には接続しません。</div><section class="linked-funds" aria-label="本編の資産"><div><small>財布</small><b id="headWallet">—</b></div><div><small>普通預金（生活積立）</small><b id="headBank">—</b></div><div><small>金融口座・確定残高</small><b id="headTrade">—</b></div></section>
++<details class="source"><summary>相場モードとデータの出所</summary><p><b>ゲーム内世界経済</b>：この端末の共通価格履歴を使用。外部データなしでプレイできます。</p><button id="showReference">2024年1月のECB参考値を見る</button><p><b>リアルタイム取引値</b>：未接続。観測日時・公表遅延・提供元を確認できるデータに限り別表示します。日次参考値をリアルタイムの買値・売値には使いません。保有中の建玉を別の市場に切り替えることはありません。</p></details><div class="layout"><div><section class="panel chartpanel"><div class="pairbar"><label>通貨ペア<select id="pair"><option>USD/JPY</option><option>EUR/USD</option><option>GBP/JPY</option></select></label><div class="bigquote"><strong id="last">—</strong><small id="clock">市場を準備中</small></div></div>
++<div class="chartbar"><div class="controls"><label>時間足<select id="frame"><option value="1">1分</option><option value="5" selected>5分</option><option value="15">15分</option><option value="30">30分</option><option value="60">1時間</option></select></label><label>配色<select id="color"><option value="0">緑／朱</option><option value="1">青／橙</option></select></label></div><span class="eyebrow">MID · OHLC</span></div>
++<div class="graph"><canvas id="chart" aria-label="ローソク足。左右矢印で過去と現在、上下で拡大縮小" tabindex="0"></canvas></div><output id="ohlc">—</output><div class="nav"><button id="past" aria-label="過去のローソク足">← 過去</button><button id="latest">直近へ</button><button id="newer" aria-label="新しいローソク足">新しい →</button><button id="zoomout" aria-label="縮小">−</button><button id="zoomin" aria-label="拡大">＋</button></div></section>
++<section class="panel news"><div class="sectionhead"><h2>市場ニュース</h2><small>SIM ECONOMY</small></div><h3 id="headline">—</h3><small id="schedule"></small><p>発表は各通貨の基準値に作用します。現在は遊んでいる間、実時間1秒で市場の15秒が進みます。</p></section></div>
++<div class="right"><section class="panel"><div class="sectionhead"><h2>注文</h2><small>成行・両建て不可</small></div><div class="quotes"><div><small>BID ／ 売値</small><b id="bid">—</b></div><div><small>ASK ／ 買値</small><b id="ask">—</b></div></div><div class="controls"><label>数量<select id="size"><option value="100">100 通貨</option><option value="1000">1,000 通貨</option><option value="10000">10,000 通貨</option></select></label><label>レバレッジ<select id="lev"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option></select></label></div><p class="help" id="example"></p><div class="actions"><button id="short">売り注文</button><button id="long">買い注文</button></div><p id="orderhint"></p></section>
++<section class="panel"><div class="sectionhead"><h2>証拠金口座</h2><small id="position">建玉なし</small></div><dl id="stats"></dl><p class="help">含み損益は未決済の建玉の損益、累計確定損益は決済した取引の損益だけです。入出金・没収・不足金の免除は取引記録で別に確認できます。出金可能額には未確定の利益を含みません。</p><p class="help">ゲーム内の没収・破産では建玉を当時のゲーム価格で決済します。没収時の不足金は残り、破産時はゲーム内規則で免除します。</p><button id="close" class="wide">建玉を決済</button></section></div></div>
++<div class="lower"><section class="panel"><div class="sectionhead"><h2>財布と入出金</h2><small>ゲーム内円</small></div><p>ゲーム内財布 <b id="wallet">—</b> ／ 普通預金（生活積立） <b id="bank">—</b>。振替後に注文できます。</p><label>振替先・振替元<select id="pocket"><option value="wallet">財布</option><option value="bank">生活積立</option></select></label><label>金額（円）<input type="number" inputmode="numeric" min="1" max="1000000000000" step="1" id="amount" value="10000"></label><div class="actions"><button id="deposit">財布から入金</button><button id="withdraw" aria-describedby="withdrawHint">財布へ出金</button></div><p id="withdrawHint" class="help"></p></section>
++<section class="panel"><div class="sectionhead"><h2>取引記録</h2><small>直近の確定操作</small></div><ul id="journal"></ul></section></div>
++<div id="status" role="status" aria-live="polite"></div></main><dialog id="referenceDialog"><button id="hideReference">取引画面に戻る</button><iframe loading="lazy" title="2024年1月のECB参考値・閲覧専用" id="referenceFrame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;;script-src &#x27;unsafe-inline&#x27;;style-src &#x27;unsafe-inline&#x27;;base-uri &#x27;none&#x27;;form-action &#x27;none&#x27;&quot;&gt;&lt;title&gt;JUN TRADE | ECB日次参照&lt;/title&gt;&lt;style&gt;*{box-sizing:border-box}body{max-width:760px;margin:auto;padding:14px;background:#101b25;color:#e7efed;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}header,p,h1,h2{margin:0 0 8px}header,small{color:#a2bbc0;font-size:12px}h1{font-size:22px}.tag{display:inline-block;background:#284545;color:#9de2d2;border-radius:4px;padding:2px 6px;font-size:11px}section{padding:12px 0;border-top:1px solid #314452}label{display:inline-grid;font-size:12px;gap:3px;margin:0 8px 7px 0}input,select,button{background:#192d37;color:#eff5f4;border:1px solid #48636e;border-radius:5px;font:inherit;min-height:44px;padding:6px 8px}#number{display:block;font-size:30px}svg{display:block;max-width:100%;height:auto;background:#14232c;border:1px solid #304553;border-radius:5px}#raw{color:#a7c7ce}a{color:#8ee2d6}p{font-size:13px}dt{font-weight:bold}dd{margin:0 0 5px}details{margin-top:8px}svg text{fill:#9eb7ba;font:11px system-ui}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #7ad9bf}&lt;/style&gt;
++&lt;header&gt;JUN TRADE　/　RESEARCH DESK&lt;/header&gt;&lt;h1&gt;2024年1月の為替参考値&lt;/h1&gt;&lt;p&gt;&lt;span class=&quot;tag&quot;&gt;ECB公表・閲覧専用&lt;/span&gt; 1日1観測。売買注文には使えません。&lt;/p&gt;
++&lt;section&gt;&lt;label&gt;通貨ペア&lt;select id=&quot;pair&quot;&gt;&lt;option&gt;USD/JPY&lt;/option&gt;&lt;option&gt;EUR/USD&lt;/option&gt;&lt;option&gt;GBP/JPY&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;label&gt;観測日&lt;input type=&quot;date&quot; min=&quot;2024-01-01&quot; max=&quot;2024-01-31&quot; value=&quot;2024-01-31&quot; id=&quot;date&quot;&gt;&lt;/label&gt;&lt;strong id=&quot;number&quot;&gt;&lt;/strong&gt;&lt;span id=&quot;calc&quot;&gt;&lt;/span&gt;&lt;svg id=&quot;plot&quot; viewBox=&quot;0 0 540 182&quot; role=&quot;img&quot; aria-label=&quot;1月の日次参考値。公表日の点だけを表示&quot;&gt;&lt;/svg&gt;&lt;p&gt;点は公表日の値です。休場日・休日などで値がない日は空白のままです。&lt;/p&gt;&lt;/section&gt;
++&lt;section&gt;&lt;h2&gt;原票の値&lt;/h2&gt;&lt;p id=&quot;raw&quot;&gt;&lt;/p&gt;&lt;p&gt;Source: ECB statistics. ユーロを基準に公表されたUSD・JPY・GBPを掲載。USD/JPY・GBP/JPYは当アプリの換算結果で、ECBがその通貨ペアで公表した約定価格ではありません。&lt;/p&gt;
++&lt;details&gt;&lt;summary&gt;出所と時刻&lt;/summary&gt;&lt;dl&gt;&lt;dt&gt;取得&lt;/dt&gt;&lt;dd&gt;2026-12-28 16:08:03 UTC&lt;/dd&gt;&lt;dt&gt;公表頻度と時差&lt;/dt&gt;&lt;dd&gt;通常はTARGET休業日を除く平日16時ごろ（CET）。掲載期間の1月では日本時間の翌0時ごろです。各観測の正確な公表分・秒は原票にありません。&lt;/dd&gt;&lt;dt&gt;原資料&lt;/dt&gt;&lt;dd&gt;&lt;a href=&quot;https://www.ecb.europa.eu/stats/policy_and_exchange_rates/euro_reference_exchange_rates/html/index.en.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;ECB：Euro foreign exchange reference rates&lt;/a&gt; ／ &lt;a href=&quot;https://www.ecb.europa.eu/stats/ecb_statistics/governance_and_quality_framework/html/usage_policy.en.html&quot; target=&quot;_blank&quot; rel=&quot;noopener&quot;&gt;統計再利用条件&lt;/a&gt;&lt;/dd&gt;&lt;/dl&gt;&lt;/details&gt;&lt;/section&gt;
++&lt;script&gt;(()=&gt;{&#x27;use strict&#x27;;const rows=[[&quot;2024-01-02&quot;,&quot;1.0956&quot;,&quot;155.68&quot;,&quot;0.86645&quot;],[&quot;2024-01-03&quot;,&quot;1.0919&quot;,&quot;156.16&quot;,&quot;0.8647&quot;],[&quot;2024-01-04&quot;,&quot;1.0953&quot;,&quot;157.91&quot;,&quot;0.86278&quot;],[&quot;2024-01-05&quot;,&quot;1.0921&quot;,&quot;158.57&quot;,&quot;0.8621&quot;],[&quot;2024-01-08&quot;,&quot;1.0946&quot;,&quot;158.19&quot;,&quot;0.8615&quot;],[&quot;2024-01-09&quot;,&quot;1.094&quot;,&quot;157.63&quot;,&quot;0.85938&quot;],[&quot;2024-01-10&quot;,&quot;1.0946&quot;,&quot;159.03&quot;,&quot;0.86023&quot;],[&quot;2024-01-11&quot;,&quot;1.0987&quot;,&quot;159.71&quot;,&quot;0.86145&quot;],[&quot;2024-01-12&quot;,&quot;1.0942&quot;,&quot;159.17&quot;,&quot;0.8595&quot;],[&quot;2024-01-15&quot;,&quot;1.0945&quot;,&quot;159.67&quot;,&quot;0.86075&quot;],[&quot;2024-01-16&quot;,&quot;1.0882&quot;,&quot;159.64&quot;,&quot;0.86078&quot;],[&quot;2024-01-17&quot;,&quot;1.0877&quot;,&quot;160.65&quot;,&quot;0.85818&quot;],[&quot;2024-01-18&quot;,&quot;1.0875&quot;,&quot;160.89&quot;,&quot;0.85773&quot;],[&quot;2024-01-19&quot;,&quot;1.0887&quot;,&quot;161.17&quot;,&quot;0.85825&quot;],[&quot;2024-01-22&quot;,&quot;1.089&quot;,&quot;160.95&quot;,&quot;0.85575&quot;],[&quot;2024-01-23&quot;,&quot;1.0872&quot;,&quot;160.88&quot;,&quot;0.85493&quot;],[&quot;2024-01-24&quot;,&quot;1.0905&quot;,&quot;160.46&quot;,&quot;0.85543&quot;],[&quot;2024-01-25&quot;,&quot;1.0893&quot;,&quot;160.81&quot;,&quot;0.85538&quot;],[&quot;2024-01-26&quot;,&quot;1.0871&quot;,&quot;160.62&quot;,&quot;0.85368&quot;],[&quot;2024-01-29&quot;,&quot;1.0823&quot;,&quot;160.13&quot;,&quot;0.8525&quot;],[&quot;2024-01-30&quot;,&quot;1.0846&quot;,&quot;159.97&quot;,&quot;0.85628&quot;],[&quot;2024-01-31&quot;,&quot;1.0837&quot;,&quot;160.19&quot;,&quot;0.85435&quot;]],$=id=&gt;document.getElementById(id),NS=&#x27;http://www.w3.org/2000/svg&#x27;,v=(r,p)=&gt;p===&#x27;EUR/USD&#x27;?+r[1]:p===&#x27;USD/JPY&#x27;?+r[2]/+r[1]:+r[2]/+r[3],fmt=(n,p)=&gt;n.toFixed(p===&#x27;EUR/USD&#x27;?4:3);
++function el(n,a,t){const e=document.createElementNS(NS,n);for(const [k,v] of Object.entries(a))e.setAttribute(k,v);if(t)e.textContent=t;return e}
++function render(){const p=$(&#x27;pair&#x27;).value,d=$(&#x27;date&#x27;).value,r=rows.find(r=&gt;r[0]===d),idx=p===&#x27;USD/JPY&#x27;?1:3;$(&#x27;number&#x27;).textContent=r?(p===&#x27;EUR/USD&#x27;?r[1]:fmt(v(r,p),p)):&#x27;公表値なし&#x27;;$(&#x27;calc&#x27;).textContent=r?(p===&#x27;EUR/USD&#x27;?&#x27;1 EUR あたりの USD。ECB原票の値。&#x27;:&#x27;1 &#x27;+p.slice(0,3)+&#x27; あたりの円（当アプリ換算） &#x27;+r[2]+&#x27; ÷ &#x27;+r[idx]):&#x27;別の日を選ぶと、その日の観測を確認できます。&#x27;;$(&#x27;raw&#x27;).textContent=r?d+&#x27;：1 EUR = &#x27;+r[1]+&#x27; USD ／ &#x27;+r[2]+&#x27; JPY ／ &#x27;+r[3]+&#x27; GBP&#x27;:&#x27;原票に同日観測なし。直前の値では補いません。&#x27;;const vals=rows.map(r=&gt;v(r,p)),mn=Math.min(...vals),mx=Math.max(...vals),svg=$(&#x27;plot&#x27;),dots=[];for(let i=0;i&lt;3;i++){const y=15+i*64;dots.push(el(&#x27;line&#x27;,{x1:8,x2:461,y1:y,y2:y,stroke:&#x27;#344853&#x27;}),el(&#x27;text&#x27;,{x:467,y:y+5},fmt(mx-(mx-mn)*i/2,p)))}for(const z of rows){const day=Number(z[0].slice(-2)),x=8+(day-1)*15,y=15+(mx-v(z,p))/(mx-mn||1)*128;dots.push(el(&#x27;circle&#x27;,{cx:x,cy:y,r:z===r?5:3,fill:z===r?&#x27;#ffc672&#x27;:&#x27;#75dcc9&#x27;,stroke:z===r?&#x27;#fff&#x27;:&#x27;none&#x27;}))}for(const day of [1,10,20,31])dots.push(el(&#x27;text&#x27;,{x:8+(day-1)*15,y:170,&#x27;text-anchor&#x27;:day===1?&#x27;start&#x27;:&#x27;middle&#x27;},&#x27;1/&#x27;+day));svg.replaceChildren(...dots)}
++$(&#x27;pair&#x27;).onchange=$(&#x27;date&#x27;).onchange=render;render()})();&lt;/script&gt;&lt;/html&gt;
++"></iframe></dialog><dialog id="confirm"><form method="dialog"><small class="eyebrow">ORDER TICKET</small><h2 id="dialogtitle"></h2><p id="detail"></p><p>維持率100%未満で自動決済します。急変で残高を超えた損は不足金となり、次の入金から返済します。</p><div class="actions"><button value="cancel">戻る</button><button type="button" id="approve">この条件で確定</button></div></form></dialog>
++<script>/* JUN TRADE / first playable; original code, integer JPY settlement.
++   No feed, no real-money exchange, no keys or orders outside the game. */
++(function(g,f){'use strict';const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.JunTrade=a})(globalThis,function(){
++'use strict';
++const PAIRS=Object.freeze(['USD/JPY','EUR/USD','GBP/JPY']), LEVERAGE=Object.freeze([1,2,3,5,10,15,20,25]), SIZES=Object.freeze([100,1000,10000]);
++const LIMIT=1e12,START=17280,MAXT=10_000_000,STEP=15,EPOCH=Date.UTC(2026,0,5,0,0)/1000;
++const int=(n,lo=0,hi=LIMIT)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
++const sameKeys=(o,ks)=>o&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).sort().join(',')===ks.split(' ').sort().join(',');
++const roundDiv=(a,b)=>{let n=BigInt(a),d=BigInt(b);return Number((n<0n?-1n:1n)*(((n<0n?-n:n)*2n+d)/(2n*d)))};
++const ceilDiv=(a,b)=>Number((BigInt(a)+BigInt(b)-1n)/BigInt(b));
++function hash(seed,i,axis){let n=(seed^Math.imul(i+991,1597334677)^Math.imul(axis+5,3812015801))>>>0;n^=n>>>16;n=Math.imul(n,2246822507);n^=n>>>13;n=Math.imul(n,3266489909);return (n^n>>>16)>>>0}
++function noise(s,t,axis,period,amp){const k=Math.floor(t/period),f=t%period,a=hash(s,k,axis)%2001-1000,b=hash(s,k+1,axis)%2001-1000;return Math.round((a*(period-f)+b*f)*amp/(period*1000))}
++const STORIES=[
++ ['米国','米雇用統計','米雇用者数、予想を上回る','米雇用者数、予想に届かず',0],
++ ['欧州','ユーロ圏物価','消費者物価の伸びが加速','消費者物価の伸びが鈍化',1],
++ ['英国','英中銀会合','英中銀が追加引き締めを示唆','英中銀が利下げ余地に言及',2],
++ ['日本','日銀会合','日銀が追加利上げを示唆','日銀が緩和継続を示唆',3]
++];
++const span=160,first=START+12;
++function event(seed,k){const h=hash(seed,k,87),s=STORIES[h%4],dir=(h&8)?1:-1,shock=(h>>>12)%131===0;return {tick:first+k*span,area:s[0],name:s[1],title:(dir>0?s[2]:s[3])+(shock?'：流動性が急低下':''),axis:s[4],direction:dir,amplitude:shock?600+(h>>>8)%121:13+((h>>>8)%31)}}
++function news(seed,t){const k=Math.floor((t-first)/span);return {published:event(seed,k),nextName:event(seed,k+1).name,nextTick:first+(k+1)*span}}
++function fxImpulse(e,t,axis){const age=t-e.tick;if(age<0||age>=span)return 0;const exposure=e.axis===axis?1:e.axis===3?-1:0;return exposure*e.direction*e.amplitude*(span-age)/span}
++function bases(seed,t){
++ const k=Math.floor((t-first)/span),e=event(seed,k);
++ return [153428,159821,194572].map((p,j)=>Math.round(p*(1+fxImpulse(e,t,j)/10000)+noise(seed,t,j*6,2048,950)+noise(seed,t,1+j*6,135,350)+noise(seed,t,2+j*6,19,95)+noise(seed,t,3+j*6,3,19)+noise(seed,t,4+j*6,1,5)));
++}
++const digits=p=>p==='EUR/USD'?5:3;
++function mid(base,p){return p==='EUR/USD'?Math.round(base[1]*1e5/base[0]):p==='GBP/JPY'?base[2]:base[0]}
++function quote(seed,t,p){if(!PAIRS.includes(p))throw Error('pair');const b=bases(seed,t),m=mid(b,p),recent=(t-first+span*1e6)%span<6,spread=(p==='EUR/USD'?9:p==='GBP/JPY'?19:9)+(recent?8:0);return {mid:m,bid:m-Math.floor(spread/2),ask:m+Math.ceil(spread/2),tick:t}}
++function candles(seed,p,end,minutes,count){if(!PAIRS.includes(p)||![1,5,15,30,60].includes(minutes)||!int(count,1,250)||!int(end,0,MAXT))throw Error('chart');const size=minutes*60/STEP,n=Math.floor(end/size),out=[];for(let k=Math.max(0,n-count+1);k<=n;k++){const first=k*size,last=Math.min(end,first+size-1);let o=0,h=-Infinity,l=Infinity,c=0;for(let i=first;i<=last;i++){c=mid(bases(seed,i),p);if(i===first)o=c;if(c>h)h=c;if(c<l)l=c}out.push({tick:first,last,open:o,high:h,low:l,close:c})}return out}
++function requireFree(save){if(!save||save.version!==5||save.gameMode!=='free'||!int(save.walletYen)||!int(save.day,1,1000000)||(Object.hasOwn(save,'lifeSavings')&&!int(save.lifeSavings))||(Object.hasOwn(save,'cashLedger')&&!Array.isArray(save.cashLedger)))throw Error('自由生活V5の財布だけを使用できます')}
++function create(save,seed,run){requireFree(save);if(Object.hasOwn(save,'junTradeV1')||!int(seed,1,0xffffffff)||typeof run!=='string'||!/^([0-9a-f]{24})$/.test(run))throw Error('既存または不正な口座');return {...save,junTradeV1:{v:2,anchor:{seq:0,rev:0,cuts:0,tick:START,funding:0,realized:0,cash:0,debt:0,position:null},run,seed,rev:0,tick:START,cash:0,debt:0,funding:0,realized:0,position:null,seq:0,journal:[]}}}
++const rates=(seed,t)=>{const q=quote(seed,t,'USD/JPY');return [q.bid,q.ask]};
++function pnl(seed,t,p){if(!p)return 0;const q=quote(seed,t,p.pair),exit=p.side===1?q.bid:q.ask;const raw=BigInt(exit-p.entry)*BigInt(p.size)*BigInt(p.side);if(p.pair==='EUR/USD'){const [sell,buy]=rates(seed,t);return roundDiv(raw*BigInt(raw<0?buy:sell),100000000n)}return roundDiv(raw,1000n)}
++function estimate(seed,t,pair,side,size,lev){if(!PAIRS.includes(pair)||![1,-1].includes(side)||!SIZES.includes(size)||!LEVERAGE.includes(lev))throw Error('注文条件が不正');const q=quote(seed,t,pair),entry=side===1?q.ask:q.bid;const gross=BigInt(entry)*BigInt(size);const margin=pair==='EUR/USD'?ceilDiv(gross*BigInt(rates(seed,t)[1]),100000000n*BigInt(lev)):ceilDiv(gross,1000n*BigInt(lev));return {pair,side,size,lev,entry,margin,at:t}}
++function metrics(a){let unrealized=pnl(a.seed,a.tick,a.position),equity=a.cash-a.debt+unrealized,margin=a.position?.margin||0;return {unrealized,equity,margin,free:equity-margin,bp:margin?Number((BigInt(equity)*10000n-(equity<0?BigInt(margin)-1n:0n))/BigInt(margin)):null}}
++// Game broker rule. Amounts are integer JPY; round the 1% reserve upward.
++function withdrawal(a){const m=metrics(a),reserve=m.margin?ceilDiv(m.margin,100):0;return {reserve,available:a.debt?0:Math.max(0,Math.min(a.cash,m.equity-m.margin-reserve))}}
++function equalP(x,y){if(x===null||y===null)return x===y;return !!x&&!!y&&['pair','side','size','lev','entry','margin','at','order'].every(k=>x[k]===y[k])}
++function validP(p,seed,now,seq){if(p===null)return true;if(!sameKeys(p,'pair side size lev entry margin at order')||!int(p.at,START,now)||!int(p.order,1,seq))return false;try{const x=estimate(seed,p.at,p.pair,p.side,p.size,p.lev);return Object.keys(x).every(k=>x[k]===p[k])}catch{return false}}
++function replayEntry(prev,j,seed,now){const fail=()=>{throw Error('取引記録・建玉・残高が一致しません')};if(!sameKeys(j,'id rev tick kind amount wallet bank cash debt pair opened order')||j.id!==prev.seq+1||!int(j.tick,prev.tick,now)||!int(j.amount,-LIMIT,LIMIT)||!int(j.wallet)||!int(j.bank)||!int(j.cash)||!int(j.debt))return fail();let f=prev.funding,r=prev.realized,p=prev.position;const trade=PAIRS.includes(j.pair);
++ if(['deposit','withdraw','bank-in','bank-out'].includes(j.kind)){if(j.opened!==null||j.amount<=0)return fail();const sign=j.kind==='deposit'||j.kind==='bank-in'?1:-1;
++  const held=sign<0&&p;if(held?(j.order!==p.order||j.pair!==p.pair):(j.order!==null||j.pair!==''))return fail();
++  if(sign<0&&j.amount>withdrawal({...prev,seed,tick:j.tick}).available)return fail();f+=sign*j.amount}
++ else if(j.kind==='seizure'||j.kind==='debt-relief'){const adjustment=-prev.cash+(j.kind==='debt-relief'?prev.debt:0);if(p||j.order!==null||j.opened!==null||j.pair!==''||j.amount!==adjustment)return fail();f+=adjustment}
++ else if(j.kind==='open'){if(p||prev.debt||!trade||!j.opened||j.amount!==0||!validP(j.opened,seed,j.tick,j.id)||j.opened.at!==j.tick||j.opened.order!==j.id||j.order!==j.id||j.opened.pair!==j.pair||prev.cash+pnl(seed,j.tick,j.opened)<j.opened.margin)return fail();p=j.opened}
++ else if(j.kind==='close'||j.kind==='cut'){if(!p||j.opened!==null||p.order!==j.order||p.pair!==j.pair||pnl(seed,j.tick,p)!==j.amount||(j.kind==='cut'&&prev.cash-prev.debt+j.amount>=p.margin))return fail();r+=j.amount;p=null}
++ else return fail();
++ const net=f+r,cuts=prev.cuts+(j.kind==='cut'?1:0);if(!int(j.rev,prev.rev+1,Number.MAX_SAFE_INTEGER)||j.rev!==j.tick-START+j.id-cuts||!int(f,-LIMIT,LIMIT)||!int(r,-LIMIT,LIMIT)||j.cash!==Math.max(0,net)||j.debt!==Math.max(0,-net))return fail();return {seq:j.id,rev:j.rev,cuts,tick:j.tick,funding:f,realized:r,cash:j.cash,debt:j.debt,position:p}}
++function validate(save){requireFree(save);const a=save.junTradeV1,fail=()=>{throw Error('口座の形式または残高が一致しません。上書きしません')};if(!sameKeys(a,'v run seed rev tick cash debt funding realized position seq journal anchor')||a.v!==2||typeof a.run!=='string'||!/^[0-9a-f]{24}$/.test(a.run)||!int(a.seed,1,0xffffffff)||!int(a.rev,0,Number.MAX_SAFE_INTEGER)||!int(a.tick,START,MAXT)||!int(a.cash)||!int(a.debt)||!int(a.funding,-LIMIT,LIMIT)||!int(a.realized,-LIMIT,LIMIT)||a.cash-a.debt!==a.funding+a.realized||a.cash&&a.debt||!int(a.seq,0,a.rev)||!validP(a.position,a.seed,a.tick,a.seq)||!Array.isArray(a.journal)||a.journal.length!==Math.min(a.seq,24))return fail();
++ let b=a.anchor;if(!sameKeys(b,'seq rev cuts tick funding realized cash debt position')||b.seq!==a.seq-a.journal.length||!int(b.cuts,0,b.seq)||!int(b.rev,0,a.rev)||b.rev!==b.tick-START+b.seq-b.cuts||!int(b.tick,START,a.tick)||!int(b.funding,-LIMIT,LIMIT)||!int(b.realized,-LIMIT,LIMIT)||!int(b.cash)||!int(b.debt)||b.cash&&b.debt||b.cash-b.debt!==b.funding+b.realized||!validP(b.position,a.seed,b.tick,b.seq)||(b.seq===0&&(b.tick!==START||b.funding!==0||b.realized!==0||b.cash!==0||b.debt!==0||b.position!==null)))return fail();
++ if(b.position&&b.cash-b.debt+pnl(a.seed,b.tick,b.position)<b.position.margin)return fail();for(const j of a.journal)b=replayEntry(b,j,a.seed,a.tick);if(b.seq!==a.seq||a.rev!==a.tick-START+a.seq-b.cuts||a.cash!==b.cash||a.debt!==b.debt||a.funding!==b.funding||a.realized!==b.realized||!equalP(a.position,b.position)||(a.position&&metrics(a).equity<a.position.margin))return fail();return a}
++function token(a){return a.run+':'+a.rev}
++function apply(save,expected,cmd){const old=validate(save);if(expected!==token(old))throw Error('別の操作が先に確定しました');const a={...old,rev:old.rev+1,journal:old.journal.slice()},s={...save,junTradeV1:a};
++ function append(kind,amount,pair='',order=null){a.seq++;if(a.journal.length===24){a.anchor=replayEntry(a.anchor,a.journal[0],a.seed,a.tick);a.journal=a.journal.slice(1)}a.journal.push({id:a.seq,rev:a.rev,order,tick:a.tick,kind,amount,wallet:s.walletYen,bank:s.lifeSavings??0,cash:a.cash,debt:a.debt,pair,opened:kind==='open'?{...a.position}:null})}
++ function balance(value){a.cash=Math.max(0,value);a.debt=Math.max(0,-value)}
++ function settle(kind){if(!a.position)throw Error('建玉がありません');const n=pnl(a.seed,a.tick,a.position),pair=a.position.pair,order=a.position.order;balance(a.cash-a.debt+n);a.realized+=n;a.position=null;append(kind,n,pair,order)}
++ if((sameKeys(cmd,'type amount')||sameKeys(cmd,'type amount order')&&['withdraw','bank-out'].includes(cmd.type))&&['deposit','withdraw','bank-in','bank-out'].includes(cmd.type)){const x=cmd.amount,bank=cmd.type.startsWith('bank-'),field=bank?'lifeSavings':'walletYen',inside=cmd.type==='deposit'||cmd.type==='bank-in';if(!int(x,1,LIMIT))throw Error('金額は正の整数円です');const prev=s[field]??0;if(inside){if(prev<x)throw Error('振替元の残高が不足');s[field]=prev-x;a.funding+=x;balance(a.cash-a.debt+x)}else{if(a.position?cmd.order!==a.position.order:Object.hasOwn(cmd,'order'))throw Error('建玉が変わりました。出金条件を再確認してください');if(x>withdrawal(a).available)throw Error('出金可能額を超えています');s[field]=prev+x;a.funding-=x;a.cash-=x}if(!bank)s.cashLedger=[...(s.cashLedger??[]),{day:s.day,delta:s.walletYen-prev,balance:s.walletYen}].slice(-24);append(cmd.type,x,!inside&&a.position?a.position.pair:'',!inside&&a.position?a.position.order:null)}
++ else if(sameKeys(cmd,'type pair side size lev')&&cmd.type==='open'){if(a.position||a.debt)throw Error('先に建玉を決済するか不足金を返済してください');const p=estimate(a.seed,a.tick,cmd.pair,cmd.side,cmd.size,cmd.lev);if(a.cash+pnl(a.seed,a.tick,p)<p.margin)throw Error('スプレッド込みの証拠金が不足しています');a.position={...p,order:a.seq+1};append('open',0,p.pair,a.position.order)}
++ else if(sameKeys(cmd,'type')&&cmd.type==='close')settle('close');
++ else if(sameKeys(cmd,'type')&&['seizure','debt-relief'].includes(cmd.type)){if(a.position)throw Error('先に建玉を決済する必要があります');const adjustment=-a.cash+(cmd.type==='debt-relief'?a.debt:0);a.funding+=adjustment;balance(a.cash-a.debt+adjustment);append(cmd.type,adjustment)}
++ else if(sameKeys(cmd,'type')&&cmd.type==='tick'){if(a.tick>=MAXT)throw Error('市場時計の上限です');a.tick++;if(a.position&&metrics(a).equity<a.position.margin)settle('cut')}
++ else throw Error('不明な操作');validate(s);return s}
++/* Internal game events only. applyReviewed does not accept these actions. */
++function applyLife(save,kind){if(!['confiscate','bankruptcy'].includes(kind))throw Error('未確認の生活イベント');let s=save,a=validate(s);const hadPosition=!!a.position,realizedBefore=a.realized;if(hadPosition)s=apply(s,token(a),{type:'close'});a=validate(s);const receipt={kind,tick:a.tick,closed:hadPosition,settledPnl:a.realized-realizedBefore,seized:a.cash,relieved:kind==='bankruptcy'?a.debt:0};s=apply(s,token(a),{type:kind==='bankruptcy'?'debt-relief':'seizure'});receipt.remainingDebt=s.junTradeV1.debt;return {save:s,receipt}}
++function review(save,c){const a=validate(save),common={run:a.run,seq:a.seq,kind:c.type,cash:a.cash,debt:a.debt};if(c.type==='open'){const p=estimate(a.seed,a.tick,c.pair,c.side,c.size,c.lev);return {...common,tick:a.tick,pair:c.pair,side:c.side,size:c.size,lev:c.lev,entry:p.entry,required:p.margin,entryMark:pnl(a.seed,a.tick,p),order:a.position?.order??null}}
++ if(c.type==='close'){const p=a.position;if(!p)throw Error('建玉がありません');const q=quote(a.seed,a.tick,p.pair);return {...common,tick:a.tick,order:p.order,pair:p.pair,side:p.side,size:p.size,lev:p.lev,entry:p.entry,required:p.margin,exit:p.side===1?q.bid:q.ask,pnl:pnl(a.seed,a.tick,p)}}
++ if((c.type==='withdraw'||c.type==='bank-out')&&(a.position||Object.hasOwn(c,'order'))){
++  if(!a.position||c.order!==a.position.order)throw Error('建玉が変わりました。出金条件を再確認してください');
++  const p=a.position,q=quote(a.seed,a.tick,p.pair),w=withdrawal(a);return {...common,amount:c.amount,walletYen:save.walletYen,lifeSavings:save.lifeSavings??0,order:p.order,pair:p.pair,tick:a.tick,bid:q.bid,ask:q.ask,required:p.margin,reserve:w.reserve,available:w.available}
++ }
++ if(['deposit','withdraw','bank-in','bank-out'].includes(c.type))return {...common,amount:c.amount,walletYen:save.walletYen,lifeSavings:save.lifeSavings??0,order:a.position?.order??null};throw Error('確認対象外の操作')}
++function sameReview(a,b){if(!a||!b||typeof a!=='object'||typeof b!=='object')return false;const left=Object.keys(a),right=Object.keys(b);return left.length===right.length&&left.every(k=>Object.hasOwn(b,k)&&a[k]===b[k])}
++function applyReviewed(save,expected,c,ticket){if(c.type!=='tick'&&!sameReview(review(save,c),ticket))throw Error('表示した見積または建玉が変わりました。再確認してください');return apply(save,expected,c)}
++return Object.freeze({PAIRS,LEVERAGE,SIZES,START,MAXT,STEP,EPOCH,review,sameReview,applyReviewed,applyLife,create,validate,apply,metrics,withdrawal,estimate,quote,mid,bases,candles,news,digits,token,pnl})
++});
++
++</script><script>/* Child UI transport. No IndexedDB, localStorage, wallet API, fetch or fallback. */
++(function(g,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else{g.JunStore=a.bind(g)}})(globalThis,function(){
++'use strict';
++const TAG='jun-finance-port-v1';
++function connect(port,{timeout=12000,nonce}={}){
++ let live=true,id=0;const pending=new Map();
++ function close(reason='保存結果を再読み込みして確認してください'){if(!live)return;live=false;for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error(reason))}pending.clear();port.onmessage=null;try{port.close()}catch{}}
++ port.onmessage=ev=>{if(!live)return;const m=ev.data;if(!m||!Number.isSafeInteger(m.id)||typeof m.ok!=='boolean')return;const p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);if(m.ok)p.resolve(m.value);else p.reject(Error(String(m.error||'金融操作を確認できません')))};
++ port.onmessageerror=()=>close();port.start?.();
++ function request(method,args){if(!live)return Promise.reject(Error('接続を終了しました。取引を再読み込みしてください'));const n=++id;if(!Number.isSafeInteger(n)){close();return Promise.reject(Error('接続を開き直してください'))}
++  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>close('保存結果を確認できません。画面を開き直してください'),timeout);pending.set(n,{resolve,reject,timer});try{port.postMessage({tag:TAG,id:n,method,args})}catch{close()}})}
++ const authenticated=nonce?request('hello',{nonce}):Promise.resolve();authenticated.catch(()=>close());
++ const use=(method,args)=>authenticated.then(()=>request(method,args));
++ return Object.freeze({load:()=>use('load',{}),commit:(expected,cmd,approval)=>use('commit',{expected,cmd,approval}),exit:()=>use('exit',{}),alive:()=>live,close})
++}
++function bind(win,{connectTimeout=10000,requestTimeout=12000}={}){
++ let inner=null,closed=false,finished=false,resolve,reject;
++ const ready=new Promise((res,rej)=>{resolve=res;reject=rej});ready.catch(()=>{});
++ const nonce=win.document.querySelector('meta[name="jun-finance-boot"]')?.content;
++ const candidate=ev=>{if(closed||finished||!/^([0-9a-f]{32})$/.test(nonce||'')||ev.source!==win.parent||ev.data?.tag!==TAG||ev.data?.connect!==true||ev.ports?.length!==1)return;
++  finished=true;win.clearTimeout(timer);win.removeEventListener('message',candidate);try{inner=connect(ev.ports[0],{timeout:requestTimeout,nonce});resolve(inner)}catch(e){closed=true;reject(e)}};
++ const timer=win.setTimeout(()=>{if(finished)return;closed=finished=true;win.removeEventListener('message',candidate);reject(Error('本編金融ホストに接続できません'))},connectTimeout);
++ win.addEventListener('message',candidate);
++ if(/^([0-9a-f]{32})$/.test(nonce||'')&&win.parent!==win)win.parent.postMessage({tag:TAG,ready:true,nonce},'*');
++ const use=(method,args)=>ready.then(transport=>{if(closed)throw Error('金融画面を開き直してください');return transport[method](...args)});
++ const close=()=>{if(closed)return;closed=true;win.clearTimeout(timer);win.removeEventListener('message',candidate);if(inner)inner.close();else reject(Error('金融画面を終了しました'))};
++ win.addEventListener('pagehide',close,{once:true});
++ const api=Object.freeze({load:()=>use('load',[]),commit:(expected,cmd,approval)=>use('commit',[expected,cmd,approval]),exit:()=>use('exit',[]),alive:()=>!closed&&(!inner||inner.alive()),close});
++ // Child has an opaque origin, therefore it cannot bubble Escape to game DOM.
++ win.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||win.document.querySelector('dialog[open]')||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;e.preventDefault();api.exit().catch(()=>{});});
++ return api
++}
++return Object.freeze({TAG,connect,bind})
++});
++
++</script><script>(()=>{'use strict';const E=JunTrade,D=JunStore,$=id=>document.getElementById(id),C=$('chart'),ctx=C.getContext('2d'),yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP'),signed=n=>(n>0?'+':'')+yen(n),when=t=>new Date((E.EPOCH+t*E.STEP)*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
++let save=null,busy=false,dead=false,off=0,count=44,hit=-1,cached=null,pt=null,chartBars=[],timer=0,noticeTimer=0,dialogCmd=null,reviewed=null;
++const pair=()=>$('pair').value,tf=()=>Number($('frame').value),fmt=(n,p=pair())=>(n/10**E.digits(p)).toFixed(E.digits(p)),name={deposit:'財布から入金',withdraw:'財布へ出金','bank-in':'積立から入金','bank-out':'積立へ出金',open:'新規',close:'決済',cut:'ロスカット',seizure:'金融口座の没収','debt-relief':'ゲーム内破産整理'};
++function note(s){$('status').textContent=s;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>{if(!dead)$('status').textContent=''},6000)}
++function set(id,str){const o=$(id);if(o.textContent!==str)o.textContent=str}
++function path(){cached=null;hit=-1;renderChart()}
++function calcBars(a){const p=pair(),f=tf(),size=f*60/E.STEP;off=Math.min(off,Math.max(0,Math.floor(a.tick/size)-count+1));const end=Math.max(0,a.tick-off*size),key=[a.seed,p,f,count,off,Math.floor(end/size)].join('|');if(!cached||cached.key!==key){cached={key,rows:E.candles(a.seed,p,end,f,count),end}}else if(cached.end!==end){const rows=cached.rows,last=rows.at(-1);for(let i=cached.end+1;i<=end;i++){const v=E.mid(E.bases(a.seed,i),p);last.high=Math.max(v,last.high);last.low=Math.min(v,last.low);last.close=v;last.last=i}cached.end=end}return cached.rows}
++function renderChart(){if(!save)return;const a=save.junTradeV1,rows=chartBars=calcBars(a),w=C.clientWidth,h=C.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);if(!w||!h)return;if(C.width!==Math.round(w*dpr)||C.height!==Math.round(h*dpr)){C.width=Math.round(w*dpr);C.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
++ const s=getComputedStyle(document.body),css=k=>s.getPropertyValue(k).trim(),grid=css('--grid'),muted=css('--muted'),alt=$('color').value==='1',up=alt?(document.body.classList.contains('light')?'#12669b':'#61b9ff'):css('--up'),down=alt?(document.body.classList.contains('light')?'#9e5900':'#ffc86a'):css('--down');
++ const left=6,right=w-(w<340?52:62),top=12,bot=h-24,step=(right-left)/rows.length;let min=Math.min(...rows.map(r=>r.low)),max=Math.max(...rows.map(r=>r.high));const spread=Math.max(max-min,20);min-=Math.ceil(spread*.09);max+=Math.ceil(spread*.09);const y=v=>top+(max-v)*(bot-top)/(max-min),x=i=>left+(i+.5)*step;ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.lineWidth=1;
++ for(let i=0;i<=4;i++){const v=Math.round(min+(max-min)*i/4),yy=y(v);ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.fillStyle=muted;ctx.fillText(fmt(v),right+4,yy)}
++ for(let i=0;i<rows.length;i++){const r=rows[i],xx=x(i),yo=y(r.open),yc=y(r.close),inc=r.close>=r.open;ctx.strokeStyle=ctx.fillStyle=inc?up:down;ctx.beginPath();ctx.moveTo(xx,y(r.high));ctx.lineTo(xx,y(r.low));ctx.stroke();const bw=Math.max(1,step*.63),bh=Math.max(1,Math.abs(yo-yc));if(inc){ctx.strokeRect(xx-bw/2,Math.min(yo,yc),bw,bh)}else ctx.fillRect(xx-bw/2,Math.min(yo,yc),bw,bh)}
++ function level(v,color,label){const yy=y(v);if(yy<top||yy>bot)return;ctx.strokeStyle=ctx.fillStyle=color;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);if(label)ctx.fillText(label,left+2,Math.max(top,yy-6))}
++ const q=E.quote(a.seed,a.tick,pair());if(!off){level(q.bid,down,'');level(q.ask,up,'')}if(a.position?.pair===pair())level(a.position.entry,css('--accent'),'建値');
++ for(const i of [0,Math.floor(rows.length/2),rows.length-1]){ctx.fillStyle=muted;ctx.textAlign=i===0?'left':i===rows.length-1?'right':'center';ctx.fillText(when(rows[i].tick).slice(-5),x(i),h-9)}ctx.textAlign='left';
++ const i=hit<0?rows.length-1:Math.min(rows.length-1,hit),r=rows[i];if(hit>=0){ctx.setLineDash([3,3]);ctx.strokeStyle=muted;ctx.beginPath();ctx.moveTo(x(i),top);ctx.lineTo(x(i),bot);ctx.stroke();ctx.setLineDash([])}set('ohlc',when(r.tick)+'　始 '+fmt(r.open)+'　高 '+fmt(r.high)+'　安 '+fmt(r.low)+'　終 '+fmt(r.close));$('latest').disabled=!off;$('newer').disabled=!off}
++function render(){if(!save)return;const a=save.junTradeV1,p=pair(),q=E.quote(a.seed,a.tick,p),m=E.metrics(a),size=Number($('size').value),lev=Number($('lev').value),e=E.estimate(a.seed,a.tick,p,1,size,lev),n=E.news(a.seed,a.tick);set('last',fmt(q.mid));set('clock',when(a.tick)+' JST · ゲーム時計');set('bid',fmt(q.bid));set('ask',fmt(q.ask));set('wallet',yen(save.walletYen));set('bank',yen(save.lifeSavings??0));set('headWallet',yen(save.walletYen));set('headBank',yen(save.lifeSavings??0));set('headTrade',yen(a.cash));set('headline',n.published.title);set('schedule',when(n.published.tick)+' 公表　次回 '+when(n.nextTick)+' '+n.nextName);set('example',p==='EUR/USD'?'0.01ドル動くと約 '+yen(size*.01*E.quote(a.seed,a.tick,'USD/JPY').mid/1000)+' 変動（円換算時の目安）。':'1円動くと '+yen(size)+' 変動。売りの損益方向は反対です。');set('orderhint',a.position?'決済すると次の注文ができます。':a.cash?'必要証拠金（買い） '+yen(e.margin):'下の「財布から入金」で取引を始められます。');
++ set('position',a.position?a.position.pair+' '+(a.position.side===1?'買い':'売り')+' '+a.position.size:'建玉なし');$('close').disabled=!a.position||dead;
++ for(const [id,side] of [['long',1],['short',-1]]){const t=E.estimate(a.seed,a.tick,p,side,size,lev);$(id).disabled=dead||!!a.position||!!a.debt||a.cash+E.pnl(a.seed,a.tick,t)<t.margin}
++ const stats=[['確定残高',yen(a.cash)],['有効証拠金',yen(m.equity)],['含み損益',signed(m.unrealized)],['累計確定損益',signed(a.realized)],['出金可能額',yen(E.withdrawal(a).available)],['必要証拠金',yen(m.margin)],['維持率',m.bp===null?'—':(m.bp/100).toFixed(2)+'%'],['金融不足金',yen(a.debt)],['既存ゲーム債務',save.debtOverview?yen(save.debtOverview.existingDebt):'—'],['全負債',save.debtOverview?yen(save.debtOverview.totalDebt):'—']];$('stats').replaceChildren(...stats.flatMap(([k,v])=>{const d=document.createElement('dt'),e=document.createElement('dd');d.textContent=k;e.textContent=v;return [d,e]}));const list=a.journal.slice(-8).reverse().map(j=>{const el=document.createElement('li');el.textContent=when(j.tick)+'　'+name[j.kind]+' '+j.pair+(j.kind!=='open'?' '+(['close','cut','seizure','debt-relief'].includes(j.kind)?signed(j.amount):yen(j.amount)):'');return el});if(!list.length){const el=document.createElement('li');el.textContent='まだ取引はありません。';list.push(el)}$('journal').replaceChildren(...list);
++ const bank=$('pocket').value==='bank';set('deposit',bank?'積立から入金':'財布から入金');set('withdraw',bank?'積立へ出金':'財布へ出金');const w=E.withdrawal(a);set('withdrawHint',a.debt?'金融不足金 '+yen(a.debt)+'。入金分は不足金の返済から充当します。':a.position?'出金可能 '+yen(w.available)+'。このゲームの口座では必要証拠金 '+yen(m.margin)+' と安全余裕 '+yen(w.reserve)+'（必要証拠金の1%、1円単位で切り上げ）を残します。':'出金可能 '+yen(w.available)+'。決済後の残高を財布か生活積立に戻せます。');$('deposit').disabled=dead;$('withdraw').disabled=dead||!w.available;renderChart();if(dialogCmd&&(dialogCmd.type==='close'&&!a.position||Object.hasOwn(dialogCmd,'order')&&a.position?.order!==dialogCmd.order)){dialogCmd=null;$('confirm').close();note('建玉が変わったため取り消しました。出金・決済の条件を再確認してください。')}}
++function ticket(){const c=dialogCmd;if(!c)return;const a=save.junTradeV1;if(c.type==='close'&&!a.position){dialogCmd=null;$('confirm').close();return}reviewed=E.review(save,c);if(c.type==='open'){const est=E.estimate(a.seed,a.tick,c.pair,c.side,c.size,c.lev);set('dialogtitle',c.pair+' '+(c.side===1?'買い':'売り')+'注文');set('detail',c.size.toLocaleString()+' 通貨 ／ '+c.lev+' 倍。現在の約定価格 '+fmt(est.entry,c.pair)+'、必要証拠金 '+yen(est.margin)+'。提示価格が変わると、更新価格でもう一度確認します。')}
++ else if(c.type==='close'){if(!a.position){dialogCmd=null;$('confirm').close();return}set('dialogtitle','建玉を決済');set('detail',a.position.pair+' '+(a.position.side===1?'買い':'売り')+' '+a.position.size.toLocaleString()+'通貨を '+fmt(reviewed.exit,a.position.pair)+' で決済。現在の評価損益 '+signed(reviewed.pnl)+'。')}
++ else{set('dialogtitle',name[c.type]);const out=c.type==='withdraw'||c.type==='bank-out',place=c.type.startsWith('bank-')?'生活積立':'財布',before=place==='財布'?save.walletYen:save.lifeSavings,amount=c.amount;set('detail',yen(amount)+' を'+(out?'取引口座から'+place+'へ':place+'から取引口座へ')+'移します。'+place+'：'+yen(before)+' → '+yen(before+(out?amount:-amount))+'。'+(reviewed.order!==null&&out?' 出金可能 '+yen(reviewed.available)+'。必要証拠金 '+yen(reviewed.required)+' と安全余裕 '+yen(reviewed.reserve)+' を残します。相場が変わったら再確認します。':out?' 取引残高：'+yen(a.cash)+' → '+yen(a.cash-amount)+'。':a.debt?' 金融不足金に '+yen(Math.min(amount,a.debt))+' を充当します。':' この振替だけでは資産の合計は変わりません。'))}}
++function confirmCmd(c){if(!save||dead||busy)return;dialogCmd=c;ticket();$('confirm').showModal()}
++async function commit(c,approval){if(busy||dead||!save)return;busy=true;const expected=E.token(save.junTradeV1);try{const n=await D.commit(expected,c,approval),j=n.junTradeV1.journal.at(-1);if(c.type!=='tick')note('確定しました：'+name[c.type]);else if(j?.kind==='cut'&&j.tick===n.junTradeV1.tick)note('ロスカット確定 '+signed(j.amount));save=n}catch(e){if(!D.alive()){dead=true;note('接続を終了しました。次回開いたときに確定結果を読み込みます。')}else if(String(e.message).includes('別の操作')||String(e.message).includes('元の自由生活')||String(e.message).includes('見積')||String(e.message).includes('再確認')){try{save=await D.load();if(c.type!=='tick')note(String(e.message).includes('保存')?'保存結果を再読込しました。残高と取引記録を確認してください。':'相場か残高が変わりました。最新の条件を再確認してください。')}catch{dead=true;note('保存内容を再確認できません。上書きせず停止しました。')}}else if(c.type==='tick'){dead=true;note('市場時計を停止：'+e.message)}else note(e.message)}finally{busy=false;render()}}
++$('long').onclick=()=>confirmCmd({type:'open',pair:pair(),side:1,size:+$('size').value,lev:+$('lev').value});$('short').onclick=()=>confirmCmd({type:'open',pair:pair(),side:-1,size:+$('size').value,lev:+$('lev').value});$('close').onclick=()=>confirmCmd({type:'close'});
++for(const id of ['deposit','withdraw'])$(id).onclick=()=>{const x=Number($('amount').value);if(!Number.isSafeInteger(x)||x<1)return note('正の整数円を入力してください');if(!save||dead||busy)return;const a=save.junTradeV1,bank=$('pocket').value==='bank',out=id==='withdraw',limit=out?E.withdrawal(a).available:(bank?save.lifeSavings:save.walletYen);if(x>limit)return note((out?'出金可能額は ':'振替元の残高は ')+yen(limit)+' です。');const c={type:bank?(out?'bank-out':'bank-in'):id,amount:x};if(out&&a.position)c.order=a.position.order;confirmCmd(c)};
++$('approve').onclick=async()=>{if(!dialogCmd||busy)return;const c=dialogCmd,a=save.junTradeV1;if(c.type==='close'&&(!a.position||a.position.order!==reviewed.order)){dialogCmd=null;$('confirm').close();note('建玉が変更されたため、元の決済依頼を取り消しました。');return}if(c.type==='withdraw'||c.type==='bank-out'){if((a.position?.order??null)!==(c.order??null)||c.amount>E.withdrawal(a).available){dialogCmd=null;$('confirm').close();note('建玉または出金可能額が変わりました。金額を再確認してください。');return}}const fresh=E.review(save,c);if(!E.sameReview(reviewed,fresh)){ticket();set('dialogtitle','更新：'+$('dialogtitle').textContent+'を再確認');return}const accepted=reviewed;dialogCmd=null;$('confirm').close();await commit(c,accepted)};$('confirm').onclose=()=>dialogCmd=null;
++for(const id of ['pair','frame','size','lev','pocket','color'])$(id).onchange=()=>{off=0;hit=-1;cached=null;render()};$('theme').onclick=()=>{document.body.classList.toggle('light');renderChart()};
++function move(n){off=Math.max(0,off+n);path()}function zoom(n){count=Math.max(12,Math.min(110,count+n));path()}
++$('past').onclick=()=>move(12);$('newer').onclick=()=>move(-12);$('latest').onclick=()=>{off=0;path()};$('zoomin').onclick=()=>zoom(-8);$('zoomout').onclick=()=>zoom(8);
++C.onkeydown=e=>{const fn={ArrowLeft:()=>move(4),ArrowRight:()=>move(-4),ArrowUp:()=>zoom(-8),ArrowDown:()=>zoom(8)}[e.key];if(fn){e.preventDefault();fn()}};C.onwheel=e=>{e.preventDefault();zoom(Math.sign(e.deltaY)*4)};
++C.onpointerdown=e=>{pt={x:e.clientX,y:e.clientY,off};C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{const b=C.getBoundingClientRect();if(pt&&Math.abs(e.clientX-pt.x)>8){off=Math.max(0,pt.off+Math.round((e.clientX-pt.x)*count/(b.width-62)));path()}else{hit=Math.max(0,Math.min(chartBars.length-1,Math.floor((e.clientX-b.left-6)*chartBars.length/(b.width-68))));renderChart()}};C.onpointerup=C.onpointercancel=()=>{pt=null};C.onpointerleave=()=>{if(!pt){hit=-1;renderChart()}};let pinch=null;C.addEventListener('touchstart',e=>{if(e.touches.length===2){const [a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),count};pt=null}},{passive:true});C.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();const [a,b]=e.touches,d=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));count=Math.max(12,Math.min(110,Math.round(pinch.count*pinch.d/d)));pt=null;path()},{passive:false});C.addEventListener('touchend',()=>pinch=null);new ResizeObserver(renderChart).observe(C);
++// Embedded variant: all writes use the parent channel. No standalone cache/IDB.
++
++$('showReference').onclick=()=>$('referenceDialog').showModal();$('hideReference').onclick=()=>$('referenceDialog').close();
++D.load().then(s=>{save=s;render();timer=setInterval(()=>{if(!document.hidden)commit({type:'tick'})},1000)}).catch(err=>{dead=true;note('口座を開けません：'+err.message)});})();
++</script></body></html>
+diff --git a/src/onomichi_ui.js b/src/onomichi_ui.js
+--- a/src/onomichi_ui.js
++++ b/src/onomichi_ui.js
+@@ -213,6 +213,7 @@
+         app('Housing','home','住まい',()=>window.__JUN_HOUSING.open());
+       }
+       app('Finance', 'bank', '返済・金融', () => byId('navFinanceBtn').click());
++      if(core.mode==='free'&&rpg.canOpenJunTrade?.())app('JunTrade','bank','JUN TRADE',()=>rpg.openJunTrade(()=>openPhone(options),'← スマホに戻る'));
+       app('Diary', 'log', '日記', () => byId('navDiaryBtn').click());
+       function panel(trigger, title, fill) {
+         const detail = el('section','om-pocket-sheet');
+diff --git a/src/pachinko_base.html b/src/pachinko_base.html
+--- a/src/pachinko_base.html
++++ b/src/pachinko_base.html
+@@ -1179,6 +1179,8 @@
+   const SAVE_KEY = 'dopamine_pachinko_debt_hell_v4';
+   const FREE_LIFE = new URLSearchParams(location.search).get('mode') === 'free';
+   const PLAY_MODE = FREE_LIFE ? 'free' : 'story';
++  const freeGate = FREE_LIFE && typeof __junFreeGate !== 'undefined' ? __junFreeGate : null;
++  const freeWriter = FREE_LIFE && typeof __JUN_FREE_WRITER_V1 !== 'undefined' ? __JUN_FREE_WRITER_V1 : null;
+   const ACTIVE_SAVE_KEY = FREE_LIFE ? SAVE_KEY + '::free_life_v1' : SAVE_KEY;
+   const FREE_CASH = [30000, 100000, 300000];
+   const FREE_CAREERS = ['student', 'freeter', 'regular', 'halows_mgr'];
+@@ -1460,7 +1462,9 @@
+   // The shared local head is a compare-before-write guard, not a cross-process CAS.
+   // Ignore heartbeat-only timestamps, but never adopt another tab's changed state as our parent.
+   function canSaveAgainstShared() {
+-    if (saveTabConflict) return false;
++    if (saveTabConflict || freeGate?.switching) return false;
++    if (freeGate && !freeGate.canWrite()) { noteSaveTabConflict(); return false; }
++    if (freeGate?.strict) return true;
+     const current = readSharedSave();
+     if (current === undefined) return true;
+     if (!sameSaveBody(current, observedSharedSave) && !(current === null && observedSharedSave === undefined)) {
+@@ -1510,8 +1514,38 @@
+     return data.gameMode === undefined ? 'story' : data.gameMode;
+   }
+ 
++  function hasIntegratedFinance(s) {return FREE_LIFE&&!!freeWriter?.hasFinancialRecord(s);}
++  function financialLifecycleAllowed(action,supplied) {
++    if(!FREE_LIFE)return true;
++    if(!hasIntegratedFinance(saveData)&&!hasIntegratedFinance(supplied))return true;
++    try{return JunTradeV5Host.lifecycle(JunTrade,saveData,action,supplied,!!freeGate?.canTrade);}catch(_){return false;}
++  }
++  let financeHost=null;
++  function openFinanceSession(stillHere=()=>true){
++    if(!freeGate?.strict&&freeGate?.canOfferFinance){
++      if(futureSaveBlocked||!canSaveAgainstShared()||!stillHere())throw Error('元の自由生活を再読み込みしてください');
++      const root=saveData,raw=JSON.stringify(root);
++      return freeGate.promote(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活の状態が変わりました。再確認してください');const session=openFinanceSession();try{session.load();return session}catch(e){session.close();throw e}});
++    }
++    if(!freeGate?.canTrade||futureSaveBlocked||!canSaveAgainstShared())throw Error('共通保存の確認を待っています');
++    if(!financeHost)financeHost=JunTradeV5Host.create(JunTrade,{
++      read:()=>saveData,
++      prepare:s=>({...s,cashLedger:stagedCashLedger(s)}),
++      capability:()=>({exclusive:!!freeGate?.strict,writable:!!freeGate?.alive&&!futureSaveBlocked,finance:!!freeGate?.canTrade}),
++      seed:()=>{const x=new Uint32Array(4);crypto.getRandomValues(x);return {seed:x[0]||1,run:Array.from(x.slice(1),n=>n.toString(16).padStart(8,'0')).join('')}},
++      clock:()=>Date.now(),
++      block:why=>{futureSaveBlocked=true;freeGate.stop(why)},
++      commit:(expected,raw,next)=>{
++        if(!freeGate?.canTrade||saveData!==expected||JSON.stringify(saveData)!==raw)return false;
++        // Adapter constructed this next state with E.applyReviewed and independently verified the whole aggregate.
++        return commitFreeAggregate(next,staged=>{Object.assign(expected,staged);});
++      }
++    });
++    return financeHost.start();
++  }
+   function normalizeSaveData(parsed) {
+-    if (!isPlainSaveObject(parsed) || saveMode(parsed) !== PLAY_MODE) return null;
++    if (hasIntegratedFinance(parsed)&&!freeGate?.canTrade)return null;
++    if (!isPlainSaveObject(parsed) || saveMode(parsed) !== PLAY_MODE || (FREE_LIFE && freeWriter?.protectedRoot(parsed))) return null;
+     const hasCoreState = Object.prototype.hasOwnProperty.call(parsed, 'day') &&
+       ['walletYen', 'balls', 'totalSpins'].some(key => Object.prototype.hasOwnProperty.call(parsed, key));
+     if (!hasCoreState) return null;
+@@ -1606,6 +1640,7 @@
+       balance: clampSaveNumber(row.balance, 0, 0, 1e12, true)
+     }));
+     if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
++    if(hasIntegratedFinance(normalized)){try{JunTradeV5Host.validateIntegrated(JunTrade,normalized);}catch(_){return null;}}
+     return normalized;
+   }
+ 
+@@ -1644,6 +1679,7 @@
+   }
+ 
+   function writeIDB(jsonStr, acceptedAt) {
++    if (freeGate?.strict) return;
+     openAutoSaveDB().then((db) => {
+       if (!db || !canSaveAgainstShared()) return;
+       try {
+@@ -1652,10 +1688,10 @@
+         const req = store.get(ACTIVE_SAVE_KEY);
+         req.onsuccess = () => {
+           const previous = req.result;
+-          if (!canSaveAgainstShared() || rawFutureSave(previous) || stopStaleWrite(previous, acceptedAt)) return;
++          if (!canSaveAgainstShared() || rawFutureSave(previous) || ((freeWriter?.inspect(previous,previous!==undefined).kind==='protected'||freeWriter?.inspect(previous,previous!==undefined).marked)) || stopStaleWrite(previous, acceptedAt)) return;
+           const backup = store.get(ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+           backup.onsuccess = () => {
+-            if (!canSaveAgainstShared() || rawFutureSave(backup.result)) return;
++            if (!canSaveAgainstShared() || rawFutureSave(backup.result) || ((freeWriter?.inspect(backup.result,backup.result!==undefined).kind==='protected'||freeWriter?.inspect(backup.result,backup.result!==undefined).marked))) return;
+             if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+             store.put(jsonStr, ACTIVE_SAVE_KEY);
+           };
+@@ -1705,6 +1741,7 @@
+   }
+ 
+   function hydrateFromIDB() {
++    if (freeGate?.strict) return;
+     openAutoSaveDB().then(async (db) => {
+       if (!db) return;
+       try {
+@@ -1716,6 +1753,7 @@
+           req.onsuccess = () => resolve({ key, raw: req.result || null });
+           req.onerror = () => resolve({ key, raw: null });
+         })));
++        if (FREE_LIFE && freeWriter && records.some(r=>freeWriter.inspect(r.raw).kind==='protected'||freeWriter.inspect(r.raw).marked)) { futureSaveBlocked=true;return; }
+         const valid = records.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
+           .filter(item => item.parsed)
+           .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
+@@ -1738,7 +1776,12 @@
+ 
+   function loadLocalSave() {
+     observedSharedSave = readSharedSave();
++    if (freeGate?.strict) {
++      if (freeGate.initialRaw!==null && !mergeSaveData(parseStoredSave(freeGate.initialRaw))) { futureSaveBlocked=true;freeGate.stop('共有保存を検証できません');return; }
++      return;
++    }
+     const candidates = collectSaveCandidates();
++    if (FREE_LIFE && freeWriter && candidates.some(r=>freeWriter.inspect(r.raw).kind==='protected')) {futureSaveBlocked=true;return;}
+     const valid = candidates.map(item => ({ ...item, parsed: parseStoredSave(item.raw) }))
+       .filter(item => item.parsed)
+       .sort((a, b) => (Number(b.parsed.lastSavedAt) || 0) - (Number(a.parsed.lastSavedAt) || 0));
+@@ -1804,7 +1847,43 @@
+     catch (_) { return false; }
+   };
+ 
++  // Shared Free writer: full aggregate first; no alternate durable success path.
++  function stagedCashLedger(s) {
++    const rows=Array.isArray(s.cashLedger)?s.cashLedger.slice():[];
++    if (Number.isFinite(ledgerBaseline)&&ledgerBaseline!==s.walletYen) rows.push({day:s.day,delta:s.walletYen-ledgerBaseline,balance:s.walletYen});
++    return rows.slice(-24);
++  }
++  function commitFreeAggregate(next,adopt) {
++    if (!freeGate?.strict||!canSaveAgainstShared()||futureSaveBlocked) return false;
++    let committed=false;
++    try {
++      const stamp=Math.max(Date.now(),latestAcceptedSaveAt+1,rawSaveStamp(freeGate.head)+1);
++      const staged={...next,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp,freeSaveHeadVersion:1};
++      const raw=JSON.stringify(staged);
++      if (!freeGate.commit(raw)) return false;
++      committed=true;adopt(staged);
++      latestAcceptedSaveAt=stamp;observeSharedWrite(raw);ledgerBaseline=staged.walletYen;storageAvailable=true;hasLoadedSave=true;
++      return true;
++    } catch (_) { if(committed){futureSaveBlocked=true;freeGate.stop('確定結果の画面反映が不明です。再読み込みしてください');}return false; }
++  }
++  function persistFreeReplacement(expected,next,verify=()=>true,mode='replace') {
++    if (!next||next.gameMode!=='free'||!housingMatch(expected,verify)) return false;
++    if (mode==='housing'||mode==='in-place') {
++      const d=next.walletYen-expected.walletYen,ledger=stagedCashLedger(expected);
++      if(d)ledger.push({day:expected.day,delta:d,balance:next.walletYen});
++      next={...next,cashLedger:ledger.slice(-24)};
++    }
++    return commitFreeAggregate(next,staged=>{if(mode==='in-place'){
++      const prior=expected.rpg,desired=staged.rpg;
++      if(prior&&desired&&prior!==desired){
++        if(Array.isArray(prior.diary)&&Array.isArray(desired.diary)&&prior.diary!==desired.diary){prior.diary.splice(0,prior.diary.length,...desired.diary);desired.diary=prior.diary;}
++        Object.assign(prior,desired);staged.rpg=prior;
++      }
++      Object.assign(expected,staged);
++    }else {saveData=staged;financeHost?.invalidate();}});
++  }
+   async function persistHousingReplacement(expected,next,verify) {
++    if (freeGate?.strict) return persistFreeReplacement(expected,next,verify,'housing');
+     if (housingSaveInFlight || !canSaveAgainstShared() || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
+     function snapshot(s,stamp) {
+       const raw=JSON.stringify({...s,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
+@@ -1834,7 +1913,7 @@
+     for (const [get,shared] of [[()=>localStorage,true],[()=>sessionStorage,false]]) {
+       try {
+         const store=get(), previous=store.getItem(ACTIVE_SAVE_KEY);
+-        if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX))) return false;
++        if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)) || [previous,store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked))) return false;
+         putSync.push(()=>{
+           rotateStorageBackup(store,ACTIVE_SAVE_KEY);
+           store.setItem(ACTIVE_SAVE_KEY,raw);
+@@ -1845,7 +1924,7 @@
+     }
+     try {
+       const profiles=readWindowProfiles(), p=profiles[PLAY_MODE];
+-      if (rawFutureSave(p.latest) || rawFutureSave(p.backup)) return false;
++      if (rawFutureSave(p.latest) || rawFutureSave(p.backup) || [p.latest,p.backup].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked))) return false;
+       putSync.push(()=>{
+         if (isValidStoredSave(p.latest)) p.backup=p.latest;
+         p.latest=raw;
+@@ -1881,7 +1960,7 @@
+           let read=0;
+           const stage=()=>{
+             if (++read<2) return;
+-            if (!walletStable() || rawFutureSave(req.result) || rawFutureSave(backup.result) || stopStaleWrite(req.result, acceptedAt)) {tx.abort();return;}
++            if (!walletStable() || rawFutureSave(req.result) || rawFutureSave(backup.result) || [req.result,backup.result].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked)) || stopStaleWrite(req.result, acceptedAt)) {tx.abort();return;}
+             try {
+               if (isValidStoredSave(req.result)) store.put(req.result,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+               store.put(raw,ACTIVE_SAVE_KEY);
+@@ -1932,6 +2011,14 @@
+         }
+       }
+       return false;
++    }
++    if (freeGate?.strict) {
++      const ok=commitFreeAggregate({...saveData,cashLedger:stagedCashLedger(saveData)},staged=>{
++        saveData.version=staged.version;saveData.lastSavedAt=staged.lastSavedAt;saveData.freeSaveHeadVersion=1;saveData.cashLedger=staged.cashLedger;
++      });
++      storageAvailable=ok;
++      if (showIndicator) {const el=document.getElementById('saveToast');if(el){el.textContent=ok?'💾 セーブしました':'⚠ 保存先を利用できません';el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1500);}}
++      return ok;
+     }
+     recordCashDelta();
+     saveData.version = SAVE_SCHEMA_VERSION;
+@@ -2018,6 +2105,7 @@
+   }
+ 
+   function writeSaveSlots(container) {
++    if (FREE_LIFE && freeWriter && (!canSaveAgainstShared()||!freeWriter.slotsAllowed(window,SAVE_SLOTS_KEY,!!freeGate?.strict))) return false;
+     try {
+       const raw = JSON.stringify(container);
+       if (raw.length > SAVE_SLOTS_MAX_BYTES) return false;
+@@ -2026,7 +2114,7 @@
+         if (parseSaveSlots(previous)) localStorage.setItem(SAVE_SLOTS_BACKUP_KEY, previous);
+       } catch (_) {}
+       localStorage.setItem(SAVE_SLOTS_KEY, raw);
+-      return true;
++      return !freeGate?.strict||localStorage.getItem(SAVE_SLOTS_KEY)===raw;
+     } catch (_) { return false; }
+   }
+ 
+@@ -2041,6 +2129,7 @@
+   }
+ 
+   function saveToSlot(slotId) {
++    if(!financialLifecycleAllowed('save-slot'))return false;
+     const index = Number(slotId) - 1;
+     if (!Number.isInteger(index) || index < 0 || index >= 3 || futureSaveBlocked) return false;
+     if (!persistSave(false)) return false;
+@@ -2055,6 +2144,12 @@
+     const index = Number(slotId) - 1;
+     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
+     const entry = readSaveSlots().slots[index];
++    if(!financialLifecycleAllowed('restore',entry?.data))return false;
++    if (freeGate?.strict) {
++      const normalized=entry&&normalizeSaveData(entry.data);
++      if (!normalized||!persistFreeReplacement(saveData,normalized)) return false;
++      resetRuntimeMachine();syncAllUI();return true;
++    }
+     if (futureSaveBlocked || !canSaveAgainstShared() || !entry || !mergeSaveData(entry.data)) return false;
+     resetRuntimeMachine();
+     persistSave(true);
+@@ -2138,8 +2233,14 @@
+     const parsed = JSON.parse(jsonStr);
+     if (!isPlainSaveObject(parsed)) throw new Error('形式が不正です');
+     if (saveMode(parsed) !== PLAY_MODE) throw new Error('セーブの生活モードが違います。タイトルで対応するモードを選んでください。');
++    if(!financialLifecycleAllowed('import',parsed))throw Error('金融連携を含むセーブの復元検証が未完了です');
+     if (futureSaveBlocked) throw new Error('新しい形式のセーブを保護中です');
+     if (!canSaveAgainstShared()) throw new Error(SAVE_TAB_CONFLICT);
++    if (freeGate?.strict) {
++      const normalized=normalizeSaveData(parsed);
++      if(!normalized||!persistFreeReplacement(saveData,normalized)) throw new Error('検証または保存に失敗しました。元のセーブを保護中');
++      syncAllUI();return;
++    }
+     if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
+     persistSave(true);
+     syncAllUI();
+@@ -4055,6 +4156,13 @@
+   }
+ 
+   function doBankruptcy() {
++    if(!financialLifecycleAllowed('bankruptcy'))return false;
++    const linkedBankruptcy=hasIntegratedFinance(saveData);let lifecycleReceipt=null;
++    if(freeGate?.strict) {
++      let next={...saveData,junDebt:0,consumer1Debt:0,consumer2Debt:0,yamikinDebt:0,settledDebt:0,rentArrears:0,balls:0,sandCreditYen:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0},walletYen:10000,lifeSavings:0,bankruptcyCount:saveData.bankruptcyCount+1,blacklistDaysLeft:15};
++      if(linkedBankruptcy){try{const stage=JunTradeV5Host.stageLifecycle(JunTrade,{...saveData,cashLedger:stagedCashLedger(saveData)},next,'bankruptcy');next=stage.next;lifecycleReceipt=stage.receipt;}catch(_){return false;}}
++      if(!persistFreeReplacement(saveData,next,()=>true,'in-place'))return false;
++    } else {
+     sfx.init();
+     saveData.junDebt = 0;
+     saveData.consumer1Debt = 0; saveData.consumer2Debt = 0; saveData.yamikinDebt = 0;
+@@ -4065,13 +4173,15 @@
+     if (FREE_LIFE) saveData.lifeSavings = 0;
+     saveData.bankruptcyCount += 1;
+     saveData.blacklistDaysLeft = 15;
++    }
++    if(freeGate?.strict)sfx.init();
+     resetRuntimeMachine();
+     closeDrawer();
+     const recovery = FREE_LIFE
+-      ? '負債を整理し、生活再建資金¥10,000で同じ日から再出発。'
++      ? '負債を整理し、生活再建資金¥10,000で同じ日から再出発。'+(lifecycleReceipt?' 金融建玉をゲーム内価格で清算、口座現金を没収し不足金を免除しました（本ゲーム内規則）。':'')
+       : '全借金帳消し・資産没収…そして30日後——';
+     playDramaticOverlay('地 方 裁 判 所', '自 己 破 産 ・ 免 責 決 定', recovery, 'blood', 2400, () => { sfx.puchun(); setTimeout(() => sfx.gavelSlam(), 350); });
+-    persistSave(true);
++    if(!freeGate?.strict)persistSave(true);
+     if (!FREE_LIFE) setTimeout(() => openRecoveryBranchModal(), 2450);
+     else syncAllUI();
+   }
+@@ -10040,7 +10150,11 @@
+       rBtn.addEventListener('click', () => {
+         if (!conf) { conf = true; rBtn.textContent = '⚠️ 本当に全初期化？再タップで実行'; return; }
+         if (futureSaveBlocked || !canSaveAgainstShared()) { rBtn.textContent = '⚠️ 初期化できません。再読み込みしてください'; return; }
+-        saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();
++        if (freeGate?.strict) {
++          if(!financialLifecycleAllowed('reset')){rBtn.textContent='⚠ 金融セーブの初期化検証が未完了';return;}
++          if(!persistFreeReplacement(saveData,createDefaultSave())) {rBtn.textContent='⚠️ 初期化できません';return;}
++          resetRuntimeMachine();syncAllUI();
++        } else {saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();}
+         rBtn.textContent = '✅ 初期化しました';
+       });
+       body.appendChild(resetCard);
+diff --git a/src/rpg_hub.js b/src/rpg_hub.js
+--- a/src/rpg_hub.js
++++ b/src/rpg_hub.js
+@@ -13,6 +13,7 @@
+   const DEADLINE_DAY = 60;
+   const freeLife = () => core?.mode === 'free';
+   const setouchiCardDocument = '{{SETOUCHI_CARD_DOCUMENT_BASE64}}';
++  const junTradeConnectedDocument = '{{JUN_TRADE_CONNECTED_HTML_BASE64}}';
+   const lifeCareers = ['student', 'freeter', 'regular', 'halows_mgr'];
+ 
+   const TIME_SLOTS = [
+@@ -166,13 +167,14 @@
+     toastTimer = setTimeout(() => { el.classList.remove('show'); setTimeout(nextToast, 160); }, ms);
+   }
+ 
+-  function addDiary(text) {
+-    const s = core.getSave();
++  function stageDiary(s,text) {
+     const rpg = ensureRpgState(s);
+     const slot = TIME_SLOTS[rpg.timeSlot] || TIME_SLOTS[0];
+     rpg.diary.unshift(`DAY${s.day} ${slot.icon} ${text}`);
+     if (rpg.diary.length > 42) rpg.diary.pop();
+   }
++
++  function addDiary(text) {stageDiary(core.getSave(),text);}
+ 
+   function clamp100(val) { return Math.max(0, Math.min(100, Math.round(val))); }
+   function clampHp(val) { return clamp100(val); }
+@@ -2224,6 +2226,7 @@
+           ${freeLife()&&setouchiCardDocument.length>1024?'<section class="mg-card" style="border-color:#b48b5b80"><b style="color:#efd8ae">自宅のコレクション</b><button class="mg-btn dark" id="homeCardDisplayBtn" type="button" style="min-height:44px;width:100%;margin-top:6px">所持カードの展示棚</button></section>':''}
+           <details class="apt-quick" open>
+           <summary>クイックメニュー（料理・休養・着替え）</summary>
++          ${canOpenJunTrade()?'<button class="mg-btn dark" id="homeJunTradeBtn" type="button" style="min-height:44px">自宅PCでJUN TRADE</button>':''}
+           ${canPlanCampus?'<button class="mg-btn dark" id="homeCampusAgendaBtn" type="button" style="min-height:44px">スマホで明日の大学を確認</button>':''}
+           <div class="om-view om-flat om-${rpg.timeSlot}"><small>ONOMICHI　／　駅裏の坂道</small>
+           <strong>${property?.title || ['汽笛の聞こえる朝','窓辺の昼休み','西日の差す六畳','夜勤前のひと息','静かな坂の上'][rpg.timeSlot]}</strong>
+@@ -2302,6 +2305,11 @@
+           const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
+             scroll:body.scrollTop,focus:'#homeCardDisplayBtn'};
+           openSetouchiHome(()=>openHomeView(fromPrologue,previous));
++        });
++        body.querySelector('#homeJunTradeBtn')?.addEventListener('click',()=>{
++          const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
++            scroll:body.scrollTop,focus:'#homeJunTradeBtn'};
++          openJunTrade(()=>openHomeView(fromPrologue,previous),'← 自宅へ戻る');
+         });
+         body.querySelector('#homeCampusAgendaBtn')?.addEventListener('click',()=>{
+           const previous={roomView:apartment?.snapshot()??roomView,quickOpen:body.querySelector('.apt-quick')?.open,
+@@ -2464,7 +2472,7 @@
+   // =========================================================
+   function openFinanceHub() {
+     openSubView('返済・金融窓口', (body, refreshMeta) => {
+-      let pendingFunds = '';
++      let pendingFunds = '',pendingFundsQuote=null;
+       const render = () => {
+         const s = core.getSave();
+         const totalDebt = core.getTotalDebt();
+@@ -2501,6 +2509,12 @@
+               <button type="button" class="mg-btn dark" id="lifeFundsCancelBtn">やめる</button>
+             </div>
+           </section>` : ''}
++          ${canOpenJunTrade()?`
++          <section class="mg-card om-bank" aria-labelledby="junTradeFinanceHeading">
++            <div class="om-bank-title" id="junTradeFinanceHeading">JUN TRADE <small>自由生活の資産で取引</small></div>
++            <p style="font-size:12px">財布・普通預金（生活積立）と同じ保存に、為替の入出金・取引を確定します。現実のお金は使いません。</p>
++            <button type="button" class="mg-btn cyan" id="openJunTradeBtn" style="min-height:44px">JUN TRADEを開く</button>
++          </section>`:''}
+           ${window.__JUN_ISLAND_MARKET ? `
+           <section class="mg-card om-bank" aria-labelledby="islandMarketHeading">
+             <div class="om-bank-title" id="islandMarketHeading">島通貨の架空取引 <small>専用仮想口座</small></div>
+@@ -2519,7 +2533,7 @@
+         if (freeLife()) {
+           const el = id => body.querySelector('#' + id);
+           const showQuote = dir => {
+-            pendingFunds = dir;
++            pendingFunds = dir;pendingFundsQuote={wallet:s.walletYen,bank:s.lifeSavings||0};
+             const delta = dir === 'deposit' ? 5000 : -5000;
+             el('lifeFundsConfirmation').hidden = false;
+             el('lifeFundsQuote').textContent =
+@@ -2542,10 +2556,18 @@
+             const delta = dir === 'deposit' ? 5000 : -5000;
+             const current = core.getSave();
+             if (current !== s || current.walletYen - delta < 0 || current.walletYen - delta > 1e12 || (current.lifeSavings || 0) + delta < 0 || (current.lifeSavings || 0) + delta > 1e12) return;
+-            current.walletYen -= delta;
+-            current.lifeSavings = (current.lifeSavings || 0) + delta;
+-            addDiary(dir === 'deposit' ? '財布から生活積立へ¥5,000。' : '生活積立から財布へ¥5,000。');
+-            core.persist(true);
++            const msg=dir==='deposit'?'財布から生活積立へ¥5,000。':'生活積立から財布へ¥5,000。';
++            if(core.getFreeWriterCapability?.().exclusive===true){
++              if(!pendingFundsQuote||pendingFundsQuote.wallet!==current.walletYen||pendingFundsQuote.bank!==(current.lifeSavings||0)){showToast('残高が変わりました。もう一度確認してください。');render();return;}
++              const next={...current,walletYen:current.walletYen-delta,lifeSavings:(current.lifeSavings||0)+delta,rpg:current.rpg?{...current.rpg,diary:Array.isArray(current.rpg.diary)?current.rpg.diary.slice():[]}:undefined};
++              stageDiary(next,msg);
++              if(!core.persistFreeEconomicReplacement(current,next)){showToast(core.getFreeWriterCapability?.().writable===false?'保存結果を再読み込みして確認してください。':'保存できません。振替を確定していません。');render();return;}
++            }else{
++              current.walletYen -= delta;
++              current.lifeSavings = (current.lifeSavings || 0) + delta;
++              addDiary(msg);
++              core.persist(true);
++            }
+             core.syncAll();
+             refreshMeta();
+             render();
+@@ -2556,6 +2578,17 @@
+         const payAmount = (want) => {
+           let pay = Math.min(want, s.walletYen, core.getTotalDebt());
+           if (pay <= 0) return;
++          if(core.getFreeWriterCapability?.().exclusive===true){
++            const current=core.getSave();if(current!==s)return;
++            const next={...current,walletYen:current.walletYen-pay,rpg:current.rpg?{...current.rpg,diary:Array.isArray(current.rpg.diary)?current.rpg.diary.slice():[]}:undefined};
++            let remaining=pay;
++            for(const name of ['yamikinDebt','rentArrears','consumer1Debt','consumer2Debt','junDebt','settledDebt']){if(remaining<=0)break;const d=Math.min(next[name]||0,remaining);next[name]=(next[name]||0)-d;remaining-=d;}
++            next.sanity=Math.max(0,Math.min(100,next.sanity+6));next.addiction=Math.max(0,Math.min(100,next.addiction-3));
++            const due=Math.round(['yamikinDebt','rentArrears','consumer1Debt','consumer2Debt','junDebt','settledDebt'].reduce((sum,key)=>sum+(next[key]||0),0));
++            stageDiary(next,`借金を ¥${pay.toLocaleString()} 返済！（残債 ¥${due.toLocaleString()}）`);
++            if(!core.persistFreeEconomicReplacement(current,next)){showToast(core.getFreeWriterCapability?.().writable===false?'保存結果を再読み込みして確認してください。':'保存できません。返済を確定していません。');render();return;}
++            core.sfx.init();core.sfx.cashCount();showToast(`💸 ¥${pay.toLocaleString()} 返済完了！`);refreshMeta();render();checkSpecialEndings();return;
++          }
+           s.walletYen -= pay;
+           let rem = pay;
+           for (const key of ['yamikinDebt', 'rentArrears', 'consumer1Debt', 'consumer2Debt', 'junDebt', 'settledDebt']) {
+@@ -2571,23 +2604,26 @@
+ 
+         const armRepay = (btn, want) => {
+           if (!btn || btn.disabled) return;
+-          let armed = false;
++          let armed = false,review=null;
+           const original = btn.innerHTML;
+           btn.addEventListener('click', () => {
+-            const pay = Math.min(want(), core.getSave().walletYen, core.getTotalDebt());
+-            if (pay <= 0) return;
+-            if (!armed) {
+-              armed = true;
+-              btn.innerHTML = `⚠️ ¥${pay.toLocaleString()}を本当に返済する？<br><small>返済後の財布 ¥${(core.getSave().walletYen - pay).toLocaleString()} / もう一度押すと確定</small>`;
+-              setTimeout(() => { if (armed && document.body.contains(btn)) { armed = false; btn.innerHTML = original; } }, 5000);
++            const current=core.getSave(),pay=Math.min(want(),current.walletYen,core.getTotalDebt());
++            if(pay<=0)return;
++            const strict=core.getFreeWriterCapability?.().exclusive===true;
++            const signature=JSON.stringify([pay,current.walletYen,...['yamikinDebt','rentArrears','consumer1Debt','consumer2Debt','junDebt','settledDebt'].map(k=>current[k]||0)]);
++            if(!armed||(strict&&review?.signature!==signature)){
++              armed=true;const ticket={signature};review=ticket;
++              btn.innerHTML=`⚠️ ¥${pay.toLocaleString()}を本当に返済する？<br><small>返済後の財布 ¥${(current.walletYen-pay).toLocaleString()} / もう一度押すと確定</small>`;
++              setTimeout(()=>{if(armed&&review===ticket&&document.body.contains(btn)){armed=false;review=null;btn.innerHTML=original;}},5000);
+               return;
+             }
+-            payAmount(pay);
++            if(strict){armed=false;review=null;payAmount(pay);}else payAmount(pay);
+           });
+         };
+         armRepay(body.querySelector('#repay10kBtn'), () => 10000);
+         armRepay(body.querySelector('#repay50kBtn'), () => 50000);
+         armRepay(body.querySelector('#repayAllBtn'), () => core.getSave().walletYen);
++        body.querySelector('#openJunTradeBtn')?.addEventListener('click',()=>openJunTrade());
+         body.querySelector('#openIslandTradeBtn')?.addEventListener('click', openIslandTrade);
+         body.querySelector('#openDeepFinanceBtn').addEventListener('click', () => { closeSubView(); core.openDrawer('finance'); });
+         body.querySelector('#openNumaFromHubBtn').addEventListener('click', () => {
+@@ -2597,6 +2633,32 @@
+       };
+       render();
+     });
++  }
++
++  function canOpenJunTrade(){
++    return freeLife()&&junTradeConnectedDocument.length>1024&&!!window.__JUN_FINANCE_CHANNEL&&core?.getFreeWriterCapability?.().finance===true;
++  }
++  function openJunTrade(returnTo=openFinanceHub,backLabel='← 金融窓口へ'){
++    if(!canOpenJunTrade())return false;
++    let participant=null,host=null,beforeStyle='';
++    const fail=message=>{if(!host)return;host.replaceChildren();const p=document.createElement('p');p.textContent=message;p.style.cssText='padding:16px;color:inherit';host.append(p);};
++    openSubView('JUN TRADE ｜ 金融取引',body=>{
++      host=body;beforeStyle=body.style.cssText;
++      body.style.cssText=beforeStyle+';padding:0;overflow:hidden;display:flex;min-height:0;';
++      let session=null;try{
++        const source=new TextDecoder().decode(Uint8Array.from(atob(junTradeConnectedDocument),c=>c.charCodeAt(0)));
++        const enter=opened=>{if(host!==body){opened.close();return}session=opened;
++        const meta=document.getElementById('subViewMeta');
++        participant=window.__JUN_FINANCE_CHANNEL.mount(window,body,session,source,{
++          onState:state=>{if(meta)meta.textContent='財布 ¥'+state.walletYen.toLocaleString();},
++          onExit:()=>closeSubView(),
++          onFault:fail
++        });};
++        const opened=core.openFinanceSession(()=>host===body);
++        if(opened&&typeof opened.then==='function'){opened.then(enter).catch(e=>{session?.close();fail(String(e?.message||'金融口座を開けません'))})}else enter(opened);
++      }catch(e){session?.close();fail(String(e?.message||'金融口座を開けません'));}
++    },()=>{participant?.dispose();if(host)host.style.cssText=beforeStyle;participant=null;host=null;},{returnTo,backLabel});
++    return true;
+   }
+ 
+   function openIslandTrade() {
+@@ -3187,6 +3249,8 @@
+     showTitleScreen,
+     openSubView,
+     closeSubView,
++    canOpenJunTrade,
++    openJunTrade,
+     openEventModal,
+     closeEventModal,
+     enterPachinkoCabinet,
+diff --git a/src/v5-finance-host.js b/src/v5-finance-host.js
+new file mode 100644
+--- /dev/null
++++ b/src/v5-finance-host.js
+@@ -0,0 +1,49 @@
++/* Stage-2 candidate contract: no storage APIs, no production writes.
++   Only the already-exclusive full V5 writer may create/commit account state. */
++(function(g,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.JunTradeV5Host=a})(globalThis,function(){
++'use strict';
++const own=(s,k)=>Object.prototype.hasOwnProperty.call(s,k),fields=['walletYen','lifeSavings','cashLedger','junTradeV1','junTradeLinkV1','junTradeTickWall'],transfers=['deposit','withdraw','bank-in','bank-out'],n=(x,min=0,max=1e12)=>Number.isSafeInteger(x)&&x>=min&&x<=max,clone=x=>JSON.parse(JSON.stringify(x)),json=x=>JSON.stringify(x);
++function eligible(s){if(!s||s.version!==5||s.gameMode!=='free'||!n(s.walletYen)||!n(s.lifeSavings)||!n(s.day,1,1e6)||(own(s,'cashLedger')&&!Array.isArray(s.cashLedger)))throw Error('本編の自由生活V5資産を確認できません')}
++function validateIntegrated(E,s){eligible(s);if(!own(s,'junTradeV1')||s.junTradeLinkV1!==2||!n(s.junTradeTickWall,0,Number.MAX_SAFE_INTEGER)||!Array.isArray(s.cashLedger)||s.cashLedger.length>24||s.cashLedger.some(r=>!r||Object.keys(r).sort().join(',')!=='balance,day,delta'||!n(r.day,1,1e6)||!n(r.delta,-1e12,1e12)||!n(r.balance)))throw Error('未確認の金融連携保存です');return E.validate(s)}
++function hasLink(s){return ['junTradeV1','junTradeLinkV1','junTradeTickWall'].some(k=>own(s,k))}
++function visible(s){return clone({version:5,gameMode:'free',day:s.day,walletYen:s.walletYen,lifeSavings:s.lifeSavings,cashLedger:s.cashLedger,junTradeV1:s.junTradeV1})}
++function equity(s){const a=s.junTradeV1;return BigInt(s.walletYen)+BigInt(s.lifeSavings)+BigInt(a.cash)-BigInt(a.debt)}
++function unchangedOther(a,b){const l=Object.keys(a).filter(k=>!fields.includes(k)).sort(),r=Object.keys(b).filter(k=>!fields.includes(k)).sort();return json(l)===json(r)&&l.every(k=>json(a[k])===json(b[k]))}
++function verify(E,a,b,c){eligible(a);eligible(b);const after=validateIntegrated(E,b);if(!unchangedOther(a,b))throw Error('金融以外のセーブ項目を変更できません');
++ if(c.type==='initialize'){if(hasLink(a)||a.walletYen!==b.walletYen||a.lifeSavings!==b.lifeSavings||json(a.cashLedger)!==json(b.cashLedger)||after.cash!==0||after.debt!==0||after.realized!==0||after.funding!==0||after.position!==null||after.rev!==0)throw Error('初期化で資金を付与できません');return}
++ const prev=validateIntegrated(E,a),deltaWallet=c.type==='deposit'?-c.amount:c.type==='withdraw'?c.amount:0,deltaBank=c.type==='bank-in'?-c.amount:c.type==='bank-out'?c.amount:0;
++ if((c.type==='tick'?b.junTradeTickWall<=a.junTradeTickWall:b.junTradeTickWall!==a.junTradeTickWall)||after.run!==prev.run||after.seed!==prev.seed||after.rev!==prev.rev+1||b.walletYen!==a.walletYen+deltaWallet||b.lifeSavings!==a.lifeSavings+deltaBank)throw Error('金融の元帳または共通資産が一致しません');
++ const want=deltaWallet?[...a.cashLedger,{day:a.day,delta:deltaWallet,balance:b.walletYen}].slice(-24):a.cashLedger;
++ if(json(want)!==json(b.cashLedger)||equity(b)-equity(a)!==BigInt(after.realized)-BigInt(prev.realized)||transfers.includes(c.type)&&after.realized!==prev.realized)throw Error('金融資産・財布台帳の整合性を確認できません');
++}
++function overview(s){eligible(s);const legacy=['junDebt','consumer1Debt','consumer2Debt','yamikinDebt','settledDebt','rentArrears'].reduce((sum,k)=>{const v=own(s,k)?s[k]:0;if(!n(v))throw Error('既存債務を確認できません');return sum+v},0);const shortage=s.junTradeV1?.debt??0;if(!n(Math.round(legacy),0,6e12)||!n(shortage))throw Error('債務を確認できません');return {existingDebt:Math.round(legacy),financialShortfall:shortage,totalDebt:Math.round(legacy)+shortage}}
++function lifecycle(E,s,action,supplied,capable=false){eligible(s);const active=hasLink(s),incoming=hasLink(supplied||{});if(!active&&!incoming)return true;if(!capable)return false;try{if(active)validateIntegrated(E,s);if(incoming)validateIntegrated(E,supplied)}catch{return false}
++ return ['restore','import','reset','save-slot','bankruptcy','confiscate'].includes(action)}
++function stageLifecycle(E,before,gameNext,action){eligible(before);eligible(gameNext);if(!hasLink(before))return {next:gameNext,receipt:null};validateIntegrated(E,before);
++ if(!['bankruptcy','confiscate'].includes(action)||json(gameNext.junTradeV1)!==json(before.junTradeV1)||gameNext.junTradeLinkV1!==before.junTradeLinkV1||gameNext.junTradeTickWall!==before.junTradeTickWall)throw Error('金融生活イベントの元状態が一致しません');
++ const result=E.applyLife(before,action),after=validateIntegrated(E,result.save),start=before.junTradeV1;
++ if(result.save.walletYen!==before.walletYen||result.save.lifeSavings!==before.lifeSavings||json(result.save.cashLedger)!==json(before.cashLedger)||after.position!==null||after.cash!==0||after.debt!==result.receipt.remainingDebt||after.realized-start.realized!==result.receipt.settledPnl||(action==='bankruptcy'&&after.debt!==0)||after.tick!==start.tick||after.run!==start.run)throw Error('金融生活イベントの精算が一致しません');
++ const next={...gameNext,junTradeV1:after};return {next,receipt:result.receipt}}
++function create(E,host){
++ for(const k of ['read','prepare','commit','capability','seed','clock','block'])if(typeof host[k]!=='function')throw Error('単一V5共有writerが必要です');
++ const capability=()=>{const c=host.capability();return c?.exclusive===true&&c.writable===true&&c.finance===true};
++ let currentSession=null;
++ function start(){
++  if(currentSession)throw Error('金融画面は一つだけ開けます');
++  if(!capability())throw Error('同一保存先の排他を確認できません');const root=host.read();eligible(root);let open=true;const lease={};currentSession=lease;const now=()=>{const t=Math.floor(host.clock()/1000);if(!n(t,0,Number.MAX_SAFE_INTEGER))throw Error('市場時計を確認できません');return t};
++  function current(){if(!open||currentSession!==lease||!capability()||host.read()!==root)throw Error('元の自由生活を再読込してください');const raw=json(root),prepared=host.prepare(root);eligible(prepared);if(json(root)!==raw||!unchangedOther(root,prepared)||prepared.walletYen!==root.walletYen||prepared.lifeSavings!==root.lifeSavings||['junTradeV1','junTradeLinkV1','junTradeTickWall'].some(k=>json(prepared[k])!==json(root[k]))||!Array.isArray(prepared.cashLedger))throw Error('取引準備で本編が変わりました');return {raw,prepared}}
++  function write(c,a,b,raw){verify(E,a,b,c);if(!open||currentSession!==lease||!capability()||host.read()!==root||json(root)!==raw)throw Error('別操作が先に確定しました');
++   if(host.commit(root,raw,b)!==true)throw Error('保存を確定できません。再確認してください');
++   try{const saved=host.read();if(saved!==root||!capability()||fields.some(k=>json(saved[k])!==json(b[k])))throw Error('確定結果照合に失敗');validateIntegrated(E,saved);return visible(saved)}catch(e){open=false;currentSession=null;host.block('確定結果を再読み込みしてください');throw e}}
++  return Object.freeze({
++   load:()=>{const {raw,prepared}=current();if(hasLink(prepared)){validateIntegrated(E,prepared);return visible(prepared)}
++    const {seed,run}=host.seed(),newSave={...E.create(prepared,seed,run),junTradeLinkV1:2,junTradeTickWall:now()};return write({type:'initialize'},prepared,newSave,raw)},
++   review:c=>{const {prepared}=current();validateIntegrated(E,prepared);return E.review(prepared,c)},
++   commit:(expected,c,ticket)=>{const {raw,prepared}=current();validateIntegrated(E,prepared);let next=E.applyReviewed(prepared,expected,c,ticket);if(c.type==='tick'){const wall=now();if(wall<=prepared.junTradeTickWall)return visible(prepared);next={...next,junTradeTickWall:wall}}return write(c,prepared,next,raw)},
++   balances:()=>overview(current().prepared),close:()=>{open=false;if(currentSession===lease)currentSession=null}
++  })
++ }return Object.freeze({start,capability,invalidate:()=>{currentSession=null}})
++}
++return Object.freeze({create,verify,overview,lifecycle,stageLifecycle,validateIntegrated,hasLink})
++});
++
