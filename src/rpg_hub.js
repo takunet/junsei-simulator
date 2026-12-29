@@ -2647,13 +2647,15 @@
       body.style.cssText=beforeStyle+';padding:0;overflow:hidden;display:flex;min-height:0;';
       let session=null;try{
         const source=new TextDecoder().decode(Uint8Array.from(atob(junTradeConnectedDocument),c=>c.charCodeAt(0)));
-        session=core.openFinanceSession();
+        const enter=opened=>{if(host!==body){opened.close();return}session=opened;
         const meta=document.getElementById('subViewMeta');
         participant=window.__JUN_FINANCE_CHANNEL.mount(window,body,session,source,{
           onState:state=>{if(meta)meta.textContent='財布 ¥'+state.walletYen.toLocaleString();},
           onExit:()=>closeSubView(),
           onFault:fail
-        });
+        });};
+        const opened=core.openFinanceSession(()=>host===body);
+        if(opened&&typeof opened.then==='function'){opened.then(enter).catch(e=>{session?.close();fail(String(e?.message||'金融口座を開けません'))})}else enter(opened);
       }catch(e){session?.close();fail(String(e?.message||'金融口座を開けません'));}
     },()=>{participant?.dispose();if(host)host.style.cssText=beforeStyle;participant=null;host=null;},{returnTo,backLabel});
     return true;

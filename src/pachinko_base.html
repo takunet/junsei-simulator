@@ -1462,7 +1462,7 @@
   // The shared local head is a compare-before-write guard, not a cross-process CAS.
   // Ignore heartbeat-only timestamps, but never adopt another tab's changed state as our parent.
   function canSaveAgainstShared() {
-    if (saveTabConflict) return false;
+    if (saveTabConflict || freeGate?.switching) return false;
     if (freeGate && !freeGate.canWrite()) { noteSaveTabConflict(); return false; }
     if (freeGate?.strict) return true;
     const current = readSharedSave();
@@ -1521,7 +1521,13 @@
     try{return JunTradeV5Host.lifecycle(JunTrade,saveData,action,supplied,!!freeGate?.canTrade);}catch(_){return false;}
   }
   let financeHost=null;
-  function openFinanceSession(){
+  function openFinanceSession(stillHere=()=>true){
+    if(freeGate?.initializing)return freeGate.whenReady().then(ok=>{if(!ok||!stillHere())throw Error('元の自由生活を再読み込みしてください');return openFinanceSession(stillHere)});
+    if(!freeGate?.strict&&freeGate?.canOfferFinance){
+      if(futureSaveBlocked||!canSaveAgainstShared()||!stillHere())throw Error('ほかの自由生活の画面を閉じてから、この画面を再読み込みしてください。');
+      const root=saveData,raw=JSON.stringify(root);
+      return freeGate.promote(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活の状態が変わりました。再確認してください');const session=openFinanceSession();try{session.load();return session}catch(e){session.close();throw e}});
+    }
     if(!freeGate?.canTrade||futureSaveBlocked||!canSaveAgainstShared())throw Error('共通保存の確認を待っています');
     if(!financeHost)financeHost=JunTradeV5Host.create(JunTrade,{
       read:()=>saveData,
@@ -1878,6 +1884,7 @@
     }else {saveData=staged;financeHost?.invalidate();}});
   }
   async function persistHousingReplacement(expected,next,verify) {
+    if(freeGate?.initializing&&!(await freeGate.whenReady()))return false;
     if (freeGate?.strict) return persistFreeReplacement(expected,next,verify,'housing');
     if (housingSaveInFlight || !canSaveAgainstShared() || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
     function snapshot(s,stamp) {

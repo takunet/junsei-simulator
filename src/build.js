@@ -462,10 +462,10 @@ const bridgeSnippet = `
   window.__JUN_CORE = {
     buildPegs, isRaikoSisterNumber, raikoSwitchBlocker,
     mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
+    canReplaceSave: () => !futureSaveBlocked && (freeGate?.initializing ? freeGate.canQuoteHousing() : canSaveAgainstShared()),
     getSave: () => saveData,
     setSave: (s) => { if(hasIntegratedFinance(saveData)||hasIntegratedFinance(s))return false;if(freeGate?.strict)return persistFreeReplacement(saveData,s);saveData = s; ledgerBaseline = Number(s?.walletYen); },
-    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive,finance:!!freeGate?.canTrade} : {exclusive:false,finance:false},
+    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive,finance:!!(freeGate?.canTrade||freeGate?.canOfferFinance)} : {exclusive:false,finance:false},
     persist: (showToastFlag = false) => persistSave(showToastFlag),
     persistHousingReplacement,
     persistFreeEconomicReplacement: (expected,next,scope)=>{if(!freeGate?.strict||(scope&&!financialLifecycleAllowed(scope)))return false;if(scope==='confiscate'&&hasIntegratedFinance(expected)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...expected,cashLedger:stagedCashLedger(expected)},next,scope).next;}catch(_){return false;}}return persistFreeReplacement(expected,next,()=>true,'in-place');},
