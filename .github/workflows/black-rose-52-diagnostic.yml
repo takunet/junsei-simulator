@@ -1,7 +1,7 @@
 name: Isolated Black Rose original baccarat deck diagnostic
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: ['diagnostic/black-rose-52-base']
 permissions:
   contents: read
@@ -40,7 +40,7 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.62.1
           npx --no-install playwright install --with-deps --only-shell chromium
-      - name: One bounded actual dealt hand and fixed comparison
+      - name: One bounded related route retry only
         working-directory: diagnostic
         shell: bash
         run: |
