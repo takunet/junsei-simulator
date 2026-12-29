@@ -1792,6 +1792,15 @@
 
   function loadLocalSave() {
     observedSharedSave = readSharedSave();
+    if(freeGate?.bindEmptyView){
+      // Nothing in synchronous storage. Show the real new-game screen now,
+      // but accept an IDB-only recovery before the gate admits any write.
+      freeGate.bindEmptyView(raw=>{
+        if(!mergeSaveData(parseStoredSave(raw)))return false;
+        syncAllUI();window.__JUN_RPG?.renderTitleScreen?.();window.__JUN_RPG?.renderHub?.();return true;
+      });
+      return;
+    }
     if (freeGate?.strict) {
       if (freeGate.initialRaw!==null && !mergeSaveData(parseStoredSave(freeGate.initialRaw))) { futureSaveBlocked=true;freeGate.stop('共有保存を検証できません');return; }
       return;
