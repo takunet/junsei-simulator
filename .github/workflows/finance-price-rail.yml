@@ -14,15 +14,16 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
-        with: {fetch-depth: 2, persist-credentials: false}
+        with: {fetch-depth: 3, persist-credentials: false}
       - uses: actions/setup-node@v7
         with: {node-version: 24, package-manager-cache: false}
       - name: Check isolated paths and reconstruct exact tested product
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = 0d160492d940e638c9bdbcae869ba145a999d483
-          test "$(git rev-parse HEAD^^{tree})" = 1156de41d3dd8e9e8c11b271dcc7af46f0d167f7
-          python3 -c 'import subprocess as s; assert set(s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines())==set([".github/workflows/finance-price-rail.yml"]+["qa/finance-price-rail/"+k for k in ["build.py","digests.json","finance.patch","smoke.cjs","rail.cjs","fixture.json"]])'
+          test "$(git rev-parse HEAD^)" = 8a56617a96917d7714d414d6b184e2ec0ec10b73
+          test "$(git rev-parse HEAD^^)" = 0d160492d940e638c9bdbcae869ba145a999d483
+          test "$(git rev-parse HEAD^^^{tree})" = 1156de41d3dd8e9e8c11b271dcc7af46f0d167f7
+          python3 -c 'import subprocess as s; assert set(s.check_output(["git","diff","--name-only","HEAD^^","HEAD"]).decode().splitlines())==set([".github/workflows/finance-price-rail.yml"]+["qa/finance-price-rail/"+k for k in ["build.py","digests.json","finance.patch","smoke.cjs","rail.cjs","fixture.json"]])'
           python3 qa/finance-price-rail/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
       - name: Install pinned Playwright in this runner only
         run: |
@@ -33,7 +34,6 @@ jobs:
         run: |
           set -euo pipefail
           export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
-          mkdir -p "$RUNNER_TEMP/rail-evidence"
           node qa/finance-price-rail/smoke.cjs "$RUNNER_TEMP/finance-game" "$RUNNER_TEMP/rail-evidence"
       - name: Preserve synthetic browser logs and image receipts
         if: always()
