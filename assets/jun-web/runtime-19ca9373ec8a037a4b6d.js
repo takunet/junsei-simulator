@@ -52720,6 +52720,106 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       }
     }finally{c.restore();}
   }
+  // The four authored ordinary-stage cels are one small film, not a reel cue.
+  // Keep the character art intact: move the camera and paint only the set's
+  // own surfaces. All geometry is in the atlas's 312x291 coordinate system.
+  const stageMaterials=[];
+  const materialBands=[[193,225],[208,291],[182,210],[202,221]];
+  function materialFor(col){
+    if(stageMaterials[col])return stageMaterials[col];
+    const [top,bottom]=materialBands[col],height=bottom-top;
+    const layer=document.createElement('canvas');layer.width=624;layer.height=height*2;
+    const m=layer.getContext('2d');if(!m)return null;
+    m.scale(2,2);m.translate(0,-top);m.lineCap='round';m.lineJoin='round';
+    function grain(x,y,width,depth,ink,light){
+      m.save();m.beginPath();m.rect(x,y,width,depth);m.clip();
+      for(let n=0;n<44;n++){
+        const yy=y+depth*((n*53%101)/101),xx=x+(n*137%311)/311*width;
+        const span=12+(n*19%53),end=Math.min(x+width,xx+span);
+        const bend=Math.sin(n*2.9)*1.45;
+        stroke(m,n%4===0?light:ink,.42+(n%4)*.1,[xx,yy],[end,yy+bend*.45],[xx+(end-xx)*.55,yy+bend]);
+      }
+      m.restore();
+    }
+    if(col===0){
+      // Festival stand: the front of the timber rail, below the character.
+      grain(0,196,312,25,'#3e30292a','#f0c6a234');
+      stroke(m,'#bfa08a50',.8,[0,222],[312,222]);
+      for(const x of [22,286]){
+        m.fillStyle='#382f2b70';m.beginPath();m.arc(x,207,1.2,0,pi);m.fill();
+        stroke(m,'#e4c7aa75',.65,[x-.7,206.4],[x+.7,206.4]);
+      }
+    }else if(col===1){
+      // Market counter: soft reflected light, seams in the painted wood.
+      const light=m.createLinearGradient(0,213,0,291);
+      light.addColorStop(0,'#d8d8b92e');light.addColorStop(1,'#243c4318');
+      fill(m,light,0,213,312,78);
+      for(const x of [24,87,167,245]){stroke(m,'#395e5c23',1,[x,216],[x,291]);stroke(m,'#d9dac62b',.8,[x+1.4,219],[x+1.4,291]);}
+      stroke(m,'#eee0b977',1,[1,211],[310,211]);
+      stroke(m,'#354e5330',1.3,[1,214],[310,214]);
+    }else if(col===2){
+      // Joinery bench: longer, fine grain lines and the working edge.
+      grain(3,185,306,17,'#5d443b39','#f1d5ad48');
+      stroke(m,'#efd1a65a',1.25,[1,204],[311,204]);
+      stroke(m,'#483b2f43',1.3,[1,207],[311,207]);
+    }else{
+      // The warehouse table is brushed steel, not the same grain as wood.
+      const tint=m.createLinearGradient(0,204,0,221);
+      tint.addColorStop(0,'#d2dddf22');tint.addColorStop(.42,'#75949b1e');tint.addColorStop(1,'#1726311e');
+      fill(m,tint,0,205,312,15);
+      for(let i=0;i<16;i++){const x=5+i*19,y=208+(i*11%8);stroke(m,i%3?'#bbc9cc36':'#39454d33',.55,[x,y],[Math.min(311,x+6+i%7),y-.48]);}
+      stroke(m,'#c6d2d641',1,[0,218],[312,218]);
+    }
+    return stageMaterials[col]={layer,top,height};
+  }
+  function stageCamera(action,col){
+    const progress=signalEase(0,1.44,Math.max(0,action));
+    // The small dolly never crops a face or enters the neighbouring atlas cel.
+    return {zoom:1.012+progress*.073, x:156+(col%2?1:-1)*progress*3.6,
+      y:145.5-progress*4.8};
+  }
+  function stageWorkMotion(c,action,t,col){
+    // Concrete environmental detail; no flare, caption, pseudo-reel or sound.
+    const wind=Math.sin(t*3.1);
+    if(col===0){
+      // A narrow paper streamer below the fixed lantern. Its hinge stays put.
+      c.save();c.lineJoin='round';
+      stroke(c,'#ad9b7c9c',.80,[262,62],[262+wind*1.6,70],[260,66]);
+      poly(c,'#c8bb9bd9',[261+wind*1.6,70,265+wind*1.6,70,266+wind*4.1,82,263+wind*5.3,80,260+wind*4,83]);
+      stroke(c,'#8d806570',.66,[263+wind*1.6,71],[263+wind*4.7,79]);
+      c.restore();
+    }else if(col===1){
+      // The awning's lower cloth hems bend softly, not the character or shop.
+      for(let i=0;i<5;i++){
+        const x=15+i*62, y=51+Math.sin(t*3+i*.71)*1.7;
+        stroke(c,'#b9a4898c',1.25,[x,y],[x+18,y+.1],[x+9,y+1.6]);
+      }
+    }else if(col===2){
+      // The chisel's second cel is the contact. Fine timber shavings lift,
+      // arc down and disappear into the workbench rather than spark brightly.
+      const elapsed=action-.37;
+      if(elapsed>=0&&elapsed<.60){
+        c.save();c.lineCap='round';
+        for(let i=0;i<9;i++){
+          const age=Math.max(0,elapsed-i*.016),f=age/.50;
+          if(age<=0||f>=1)continue;
+          const x=113+(i-4)*1.2+(i%2?1:-1)*(i+7)*age*3.7;
+          const y=172-(19+i*2)*age*2.1+53*age*age;
+          c.globalAlpha=Math.max(0,Math.sin(f*Math.PI)*.82);
+          stroke(c,i%2?'#e6c6a0':'#a67f5d',.95,[x,y],[x+2.0+i%3*.65,y-1.2+(i%3)*.75]);
+        }
+        c.restore();
+      }
+    }else{
+      // A faint reflected beam slides across the work surface with the camera.
+      const drift=signalEase(0,1.44,action)*8;
+      c.save();c.beginPath();c.rect(4,205,305,12);c.clip();
+      const reflection=c.createLinearGradient(14+drift,203,130+drift,221);
+      reflection.addColorStop(0,'#c7dee100');reflection.addColorStop(.48,'#c7dee126');reflection.addColorStop(1,'#c7dee100');
+      fill(c,reflection,4,205,305,12);c.restore();
+    }
+  }
+
   function paintStage(c,w,h,t,stage,room,stamp,group){
     const col=stageColumns.indexOf(stage);
     if(col<0||!stageAtlas?.complete||stageAtlas.naturalWidth!==1248||stageAtlas.naturalHeight!==582||
@@ -52732,10 +52832,19 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     if(!continuing)stageScene={col,group,from:t,last:t};
     const action=t-stageScene.from;
     const row=action>=.37?1:0;
+    c.save();
     try{
-      c.drawImage(stageAtlas,col*312,row*291,312,291,0,0,w,h);
+      // Viewport clipping, bounded pan and a steady, scene-local camera.
+      const camera=stageCamera(action,col);
+      c.beginPath();c.rect(0,0,w,h);c.clip();c.scale(w/312,h/291);
+      c.translate(156,145.5);c.scale(camera.zoom,camera.zoom);c.translate(-camera.x,-camera.y);
+      c.drawImage(stageAtlas,col*312,row*291,312,291,0,0,312,291);
+      const material=materialFor(col);
+      if(material)c.drawImage(material.layer,0,material.top,312,material.height);
+      stageAir(c,312,291,t,col);
+      stageWorkMotion(c,action,t,col);
     }catch(_){stageScene=null;return false;}
-    stageAir(c,w,h,t,col);
+    finally{c.restore();}
     stageScene.last=t;
     return true;
   }
