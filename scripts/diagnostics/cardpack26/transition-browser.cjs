@@ -54,7 +54,7 @@ function checkCashoutBoundary(row){
   const rows={};for(const mode of ['story','free']) {
    const k=mode==='free'?save+'::free_life_v1':save;
    const state={version:5,gameMode:mode,day:mode==='free'?365:29,walletYen:mode==='free'?150000:123456,lifeSavings:9500,lastSavedAt:1,rpg:{career:'student',credits:48,hp:93,timeSlot:0,prologueSeen:true},settings:{sound:false,bgm:false}};
-   if(mode==='story')state.junDebt=650000;
+   if(mode==='story')state.junDebt=650000; else Object.assign(state.rpg,{slotSpins:0,slotProfit:0}); // exact cold-start fields for the added slot route
    rows[k]=rows[k+'::backup']=JSON.stringify(state);
   }
   for(const [k,v] of Object.entries(rows))localStorage.setItem(k,v);
@@ -129,9 +129,13 @@ function checkCashoutBoundary(row){
  await hit(p,'#subViewBackBtn');await p.locator('#rpgSubView.open').waitFor({state:'hidden'});
  assert.equal(await p.locator('#rpgSubView.open').count(),0);assert.deepEqual(await slot(),slotBefore);assert.equal(await rawBytes(),cardsBefore);
  report.slotEntryHomeBack=true;await hit(p,'#navWarpBtn');await hit(p,'.town-filters button:nth-child(3)');await hit(p,'#locPachinko');await p.locator('#tabSlotFloor').waitFor({state:'visible'});await hit(p,'#tabSlotFloor');await hit(p,'#sitMachineBtn');await p.locator('#slotCabEl').waitFor({state:'visible'});
- const preBuy=await slot();assert.equal(preBuy.wallet,slotBefore.wallet);await hit(p,'#sBuy50Btn');const got=await slot();assert.equal(got.wallet,preBuy.wallet-1000);await p.waitForFunction(()=>Number(document.getElementById('slotCreditSeg').textContent)===46);
+ const preBuy=await slot();
+ const slotInputs=await p.evaluate(()=>{const s=__JUN_CORE.getSave(),r=s.rpg;return {wallet:s.walletYen,bank:s.lifeSavings,day:s.day,clockMin:s.clockMin,timeSlot:r.timeSlot,hp:r.hp,commu:r.commu,social:r.social,slotSpins:r.slotSpins,slotProfit:r.slotProfit,parlorHeat:r.parlorHeat,parlorBanUntilDay:r.parlorBanUntilDay,arrestCount:r.arrestCount,diary:Array.isArray(r.diary),heldPrizes:!!s.heldPrizes&&typeof s.heldPrizes==='object',cashLedger:Array.isArray(s.cashLedger),parlorFloor:!!r.parlorFloor&&Array.isArray(r.parlorFloor.slot)}});
+ report.slotInputs=slotInputs;assert(Object.entries(slotInputs).filter(([k])=>!['diary','heldPrizes','cashLedger','parlorFloor'].includes(k)).every(([,v])=>Number.isFinite(v)),'canonical slot preconditions must be numeric');
+ assert(slotInputs.diary&&slotInputs.heldPrizes&&slotInputs.cashLedger&&slotInputs.parlorFloor);assert.equal(slotInputs.slotSpins,0);assert.equal(slotInputs.slotProfit,0);
+ assert.equal(preBuy.wallet,slotBefore.wallet);await hit(p,'#sBuy50Btn');const got=await slot();report.slotPurchased=got;assert(Number.isFinite(got.slotSpins)&&Number.isFinite(got.slotProfit));assert.equal(got.wallet,preBuy.wallet-1000);await p.waitForFunction(()=>Number(document.getElementById('slotCreditSeg').textContent)===46);
  await hit(p,'#sMaxBetBtn');await hit(p,'#sLeverBtn');for(const i of [0,1,2]){await hit(p,'#sStop'+i);assert.equal(await p.locator('#sStop'+i).isDisabled(),true)}
- const settled=await slot();assert.equal(settled.slotSpins-got.slotSpins,1);const paid=Number(await p.locator('#slotPaySeg').innerText()),total=43+paid;assert(Number.isFinite(total));await p.waitForFunction(n=>Number(document.getElementById('slotCreditSeg').textContent)+document.querySelectorAll('.slot-bet-led.on').length===n,total);
+ const settled=await slot();report.slotThreeStops=settled;assert(Number.isFinite(settled.slotSpins)&&Number.isFinite(settled.slotProfit));assert.equal(settled.slotSpins-got.slotSpins,1);const paid=Number(await p.locator('#slotPaySeg').innerText()),total=43+paid;assert(Number.isFinite(total));await p.waitForFunction(n=>Number(document.getElementById('slotCreditSeg').textContent)+document.querySelectorAll('.slot-bet-led.on').length===n,total);
  const gain=Math.round(total*17.85);assert.equal(await p.evaluate(installCashoutBoundaryObserver),true);await hit(p,'#sCashoutBtn');
  const cashout=await p.evaluate(()=>__slotCashoutBoundary());await p.locator('#slotCabEl').waitFor({state:'hidden'});const end=await slot();
  report.slotNatural={before:slotBefore,purchased:got,result:settled,paid,total,gain,cashout,reload:{before:end}};
