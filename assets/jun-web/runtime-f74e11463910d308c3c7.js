@@ -11810,6 +11810,79 @@ function makeRaikoDisplayRouter(definition) {
       src.start();
     }
 
+    // Slot STOP is a separate, dry, short mechanical recording. The two CC0
+    // samples are already bundled and decoded by the original audio engine.
+    // Mix once per reel/context, never allocate a new timer or music layer.
+    const slotStopVoices=new Set();
+    let slotStopBank=null;
+    function discardSlotStop(src){
+      slotStopVoices.delete(src);src.onended=null;
+      try{src.stop();}catch(_){}
+      try{src.disconnect();}catch(_){}
+    }
+    function silenceSlotStops(){
+      for(const src of slotStopVoices)discardSlotStop(src);
+    }
+    function slotSamplePart(buffer){
+      if(!buffer||!buffer.length||!buffer.numberOfChannels||!(buffer.sampleRate>0))return null;
+      const channels=Array.from({length:Math.min(2,buffer.numberOfChannels)},(_,i)=>buffer.getChannelData(i));
+      const limit=Math.min(buffer.length,Math.ceil(buffer.sampleRate*.20));
+      let peak=0;
+      for(let i=0;i<limit;i++)for(const data of channels)peak=Math.max(peak,Math.abs(data[i]));
+      if(peak<.001)return null;
+      let onset=0;
+      for(;onset<limit;onset++)if(channels.some(data=>Math.abs(data[onset])>=peak*.10))break;
+      const start=Math.max(0,onset-Math.round(buffer.sampleRate*.002));
+      return {channels,start,rate:buffer.sampleRate,length:buffer.length};
+    }
+    function slotStopBuffer(i){
+      const ctx=sfx.ctx,click=sfx.samples?.S100,metal=sfx.samples?.clink2;
+      if(!slotStopBank||slotStopBank.ctx!==ctx||slotStopBank.click!==click||slotStopBank.metal!==metal){
+        slotStopBank={ctx,click,metal,parts:[slotSamplePart(click),slotSamplePart(metal)],buffers:new Map()};
+      }
+      const bank=slotStopBank;
+      if(bank.buffers.has(i))return bank.buffers.get(i);
+      // A decode can still be pending on the first play. Reuse our existing
+      // original drop foley until a bundled recording has become available.
+      if(!bank.parts.some(Boolean)){
+        if(!cueBuffers.has('drop'))cueBuffers.set('drop',makeCabinetBuffer(cabinetCues.get('drop').slice(1)));
+        return cueBuffers.get('drop');
+      }
+      const rate=24000,len=Math.round(rate*.155);
+      const buffer=ctx.createBuffer(1,len,rate),out=buffer.getChannelData(0);
+      const mix=(part,delay,ratio,gain)=>{
+        if(!part)return;
+        const first=Math.round(delay*rate);
+        for(let k=first;k<len;k++){
+          const pos=part.start+(k-first)*part.rate/rate*ratio,at=Math.floor(pos);
+          if(at+1>=part.length)break;
+          const f=pos-at;
+          let v=0;
+          for(const data of part.channels)v+=data[at]*(1-f)+data[at+1]*f;
+          const tail=Math.min(1,(len-k)/Math.round(rate*.020));
+          out[k]+=gain*v/part.channels.length*tail;
+        }
+      };
+      mix(bank.parts[0],0,[.985,1,1.015][i],.28);
+      mix(bank.parts[1],.006,[.94,1,1.06][i],.20);
+      for(let k=0;k<len;k++)out[k]=Math.max(-.48,Math.min(.48,out[k]));
+      bank.buffers.set(i,buffer);return buffer;
+    }
+    sfx.stopSlotStopFoley=silenceSlotStops;
+    sfx.slotStopFoley=function(i){
+      const index=Number.isFinite(i)?((Math.floor(i)%3)+3)%3:0;
+      // The original silent branch consumes exactly the same 22 ms noise
+      // buffer RNG as a normal stop. Never add another draw or play its tone.
+      sfx.reelStop(index,false);
+      if(document.hidden||!sfx.canPlay())return;
+      const buffer=slotStopBuffer(index),ctx=sfx.ctx;
+      while(slotStopVoices.size>=3)discardSlotStop(slotStopVoices.values().next().value);
+      const src=ctx.createBufferSource();src.buffer=buffer;src.connect(sfx.compressor);
+      slotStopVoices.add(src);
+      src.onended=()=>{slotStopVoices.delete(src);try{src.disconnect();}catch(_){}};
+      try{src.start(ctx.currentTime);}catch(_){discardSlotStop(src);}
+    };
+
     const pachiCascadeTimers = new Set();
     sfx.stopPachinkoFoley = function () {
       silenceCabinet();
@@ -11835,7 +11908,7 @@ function makeRaikoDisplayRouter(definition) {
       if (sfx.soundscape) sfx.soundscape.sync();
       else syncAmbienceGain();
       const settings = core.getSave()?.settings;
-      if (!settings?.sound || sfx.mutedForBlackout) silenceCabinet();
+      if (!settings?.sound || sfx.mutedForBlackout) { silenceCabinet(); silenceSlotStops(); }
       const wasEnabled = musicEnabled;
       musicEnabled = !!(settings?.sound && settings.bgm && !sfx.mutedForBlackout);
       if (!musicEnabled) pauseScore();
@@ -12904,7 +12977,7 @@ function makeRaikoDisplayRouter(definition) {
     }
 
     sfx.stopSceneBgm = function () {
-      if (!core.getSave()?.settings?.sound) silenceCabinet();
+      if (!core.getSave()?.settings?.sound) { silenceCabinet(); silenceSlotStops(); }
       pendingScene = 'none';
       pauseScore();
     };
@@ -13186,7 +13259,7 @@ function makeRaikoDisplayRouter(definition) {
     const origSetBgm = sfx.setBgm.bind(sfx);
     sfx.setBgm = function (mode, preview = false) {
       if (mode !== 'none' && !sfx.seated && !preview) return;
-      if (!core.getSave()?.settings?.sound) silenceCabinet();
+      if (!core.getSave()?.settings?.sound) { silenceCabinet(); silenceSlotStops(); }
       if (mode && mode !== 'none') {
         if (preview && !sfx.seated) pauseScore();
         else sfx.stopSceneBgm();
@@ -13212,11 +13285,11 @@ function makeRaikoDisplayRouter(definition) {
       }
     };
     const syncVisibility = () => {
-      if (document.hidden) pauseScore();
+      if (document.hidden) { silenceSlotStops(); pauseScore(); }
       else if (!sfx.seated && pendingScene !== 'none') sfx.playSceneBgm(pendingScene);
     };
     document.addEventListener('visibilitychange', syncVisibility);
-    window.addEventListener('pagehide', pauseScore);
+    window.addEventListener('pagehide', () => { silenceSlotStops(); pauseScore(); });
     window.addEventListener('pageshow', syncVisibility);
     window.addEventListener('pointerdown', unlockOnce, { passive: true });
     window.addEventListener('keydown', e => {
@@ -23377,6 +23450,7 @@ function makeRaikoDisplayRouter(definition) {
     const safeSfx = (fn) => { try { if (typeof fn === 'function') fn(); } catch (_) {} };
 
     activeSlotConfiscateHook = () => {
+      safeSfx(() => core.sfx.stopSlotStopFoley?.());
       const m = medals + betInserted;
       medals = 0; betInserted = 0; displayMedals = 0;
       confiscatedFlag = true;
@@ -24492,8 +24566,9 @@ function makeRaikoDisplayRouter(definition) {
           blackoutStep = stoppedCount;
         }
         spawnSparks(61 + i * 104, blackoutStep > 0 ? '#facc15' : '#7dd3fc', 10);
-        // Pass reel index `i` AND guard audio so reel stop can NEVER abort spin completion!
-        safeSfx(() => core.sfx.reelStop ? core.sfx.reelStop(i) : core.sfx.nailClink());
+        // Stop sound follows the real drum stop; it never delays settlement.
+        safeSfx(() => core.sfx.slotStopFoley ? core.sfx.slotStopFoley(i) :
+          core.sfx.reelStop ? core.sfx.reelStop(i) : core.sfx.nailClink());
         updateSlotButtons();
         if (!spinning.some(Boolean)) finishSpin();
         // Physical cap travel is presentation-only: the stop and sound are already settled.
@@ -24657,6 +24732,7 @@ function makeRaikoDisplayRouter(definition) {
       updateSlotButtons();
     }, () => {
       activeSlotConfiscateHook = null;
+      safeSfx(() => core.sfx.stopSlotStopFoley?.());
       clearTimeout(sandAnimTimer);
       clearTimeout(leverPullTimer);
       if (spinRaf) cancelAnimationFrame(spinRaf);
