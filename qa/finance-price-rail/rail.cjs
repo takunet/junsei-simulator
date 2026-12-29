@@ -11,6 +11,10 @@ module.exports=async function({p,ctx,url,funs,width,release,gameRoot,report,arti
   wrap('fillText',(ctx,[text,x,y,maxWidth])=>state(ctx).labels.push({text:String(text),x,y,maxWidth:maxWidth??null}));
   wrap('beginPath',ctx=>{state(ctx).path=[]});wrap('moveTo',(ctx,[x,y])=>{state(ctx).path.push([x,y])});wrap('lineTo',(ctx,[x,y])=>{state(ctx).path.push([x,y])});
   wrap('stroke',ctx=>{const s=state(ctx);s.strokes.push({dash:ctx.getLineDash(),points:s.path.slice()})});
+  const trace=[];window.__railEvents=()=>trace.slice();window.__railClear=()=>{trace.length=0};
+  for(const name of ['pointerdown','pointerup','pointercancel','gotpointercapture','lostpointercapture','touchstart','touchend','touchcancel','click'])document.addEventListener(name,e=>{
+   const id=e.target?.closest?.('#chart,#latest')?.id||e.target?.id||e.target?.tagName||null;trace.push({name,id,trusted:e.isTrusted,pointerType:e.pointerType??null,pointerId:e.pointerId??null,x:e.clientX??e.changedTouches?.[0]?.clientX??null,y:e.clientY??e.changedTouches?.[0]?.clientY??null,disabled:document.getElementById('latest')?.disabled??null,held:typeof e.pointerId==='number'?document.getElementById('chart')?.hasPointerCapture(e.pointerId):null});if(trace.length>256)trace.shift();
+  },{capture:true,passive:true});
   window.__railRead=()=>{const C=document.getElementById('chart'),ctx=C?.getContext('2d');if(!ctx)return null;const labels=states.get(ctx)?.labels||[],strokes=states.get(ctx)?.strokes||[];return {labels,strokes,w:C.clientWidth,h:C.clientHeight,ohlc:document.getElementById('ohlc').textContent,last:document.getElementById('last').textContent,bid:document.getElementById('bid').textContent,ask:document.getElementById('ask').textContent,selected:document.getElementById('pair').value,tf:+document.getElementById('frame').value,history:!document.getElementById('latest').disabled}}
  });
  const rows=s=>s.labels.filter(x=>/(?:BID|ASK|ENTRY) /.test(x.text));
@@ -25,24 +29,30 @@ module.exports=async function({p,ctx,url,funs,width,release,gameRoot,report,arti
   for(const [p,v]of marks){const yy=y(v),edge=yy<12?'↑ ':yy>h-24?'↓ ':'';const label=labels.find(l=>l.text===edge+p+' '+fmt(v));assert(label,JSON.stringify({p,v,labels}));assert(label.x>=right&&label.x+label.maxWidth<=w);if(!edge){assert(dashes.some(x=>x.points.length===2&&Math.abs(x.points[0][1]-yy)<1e-6&&Math.abs(x.points[1][1]-yy)<1e-6));lines++}}
   const ys=labels.map(l=>l.y).sort((a,b)=>a-b);for(let i=1;i<ys.length;i++)assert(ys[i]-ys[i-1]>=19-1e-6);assert.equal(dashes.length,lines);return {tf,n,labels:labels.map(l=>[l.text,l.y]),actualLines:lines,ohlc:s.ohlc,authoritativeTick:a.tick}
  }
- const checks=[];for(const tf of [1,5,15,30,60])checks.push(await chartCheck(tf));
+ const checks=[];for(const tf of [1,5,15,30,60])checks.push(await chartCheck(tf));report.fiveTimeframes=checks;
  await select(f,'frame',5);const zoomBefore=wicks((await liveSample()).s).length;
  await f.locator('#chart').scrollIntoViewIfNeeded();const bb=await f.locator('#chart').boundingBox();assert(bb&&bb.width>80&&bb.height>100);
+ let cdp=null;await f.evaluate(()=>window.__railClear());
  if(width<600){
-  const cdp=await ctx.newCDPSession(p),x=bb.x+bb.width*.40,y=bb.y+bb.height*.53;
+  cdp=await ctx.newCDPSession(p);const x=bb.x+bb.width*.40,y=bb.y+bb.height*.53;
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x-19,y,id:1},{x:x+19,y,id:2}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-36,y,id:1},{x:x+36,y,id:2}]});
   await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await cdp.detach();
  }else{await p.mouse.move(bb.x+bb.width*.40,bb.y+bb.height*.53);await p.mouse.wheel(0,-120)}
- const zoomAfter=wicks((await liveSample()).s).length;assert(zoomAfter<zoomBefore,'native pinch/wheel must show fewer candles');
+ const zoomAfter=wicks((await liveSample()).s).length;assert(zoomAfter<zoomBefore,'native pinch/wheel must show fewer candles');report.zoom={before:zoomBefore,after:zoomAfter};
  if(width<600){
-  const cdp=await ctx.newCDPSession(p),x=bb.x+bb.width*.22,y=bb.y+bb.height*.55;
+  const x=bb.x+bb.width*.22,y=bb.y+bb.height*.55;
   await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:1}]});
   for(let i=1;i<=4;i++)await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x+bb.width*.42*i/4,y,id:1}]});
-  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await cdp.detach()
+  await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  }else{await p.mouse.move(bb.x+bb.width*.22,bb.y+bb.height*.55);await p.mouse.down();await p.mouse.move(bb.x+bb.width*.64,bb.y+bb.height*.55,{steps:5});await p.mouse.up()}
- await f.waitForFunction(()=>!document.getElementById('latest').disabled);const historical=await read(f);assert.deepEqual(rows(historical).map(l=>l.text.match(/ENTRY|ASK|BID/)[0]),['ENTRY']);await tap(f,'latest',width);await f.waitForFunction(()=>document.getElementById('latest').disabled);
+ await f.waitForFunction(()=>!document.getElementById('latest').disabled);const historical=await read(f);assert.deepEqual(rows(historical).map(l=>l.text.match(/ENTRY|ASK|BID/)[0]),['ENTRY']);report.historical=rows(historical).map(l=>l.text);report.gestureEvents=await f.evaluate(()=>window.__railEvents());const latest=f.locator('#latest');await latest.scrollIntoViewIfNeeded();const hit=await latest.evaluate(el=>{const b=el.getBoundingClientRect();return {id:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)?.closest('button')?.id,disabled:el.disabled,rect:[b.x,b.y,b.width,b.height]}});report.latestHit=hit;assert.equal(hit.id,'latest');assert.equal(hit.disabled,false);await f.evaluate(()=>window.__railClear());try{
+  if(cdp){const b=await latest.boundingBox();assert(b);const x=b.x+b.width/2,y=b.y+b.height/2;await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y,id:7}]});await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})}
+  else await tap(f,'latest',width);
+  await f.waitForFunction(()=>document.getElementById('latest').disabled,undefined,{timeout:3000});
+  const delivered=await f.evaluate(()=>window.__railEvents());assert(delivered.some(e=>e.id==='latest'&&e.name==='click'&&e.trusted),'native trusted latest click required');
+ }finally{report.latestEvents=await f.evaluate(()=>window.__railEvents());report.latestDisabled=await latest.isDisabled();if(cdp)await cdp.detach()}
+ 
  const another=E.PAIRS.find(p=>p!==pair);await select(f,'pair',another);assert(!rows(await read(f)).some(l=>l.text.includes('ENTRY')));await select(f,'pair',pair);await liveSample();
  if(artifactDir)await f.locator('#chart').screenshot({path:require('node:path').join(artifactDir,'rail-'+width+'-'+release+'.png'),animations:'disabled'});
  // The pre-existing confirmation is the execution-side price, not chart MID.
