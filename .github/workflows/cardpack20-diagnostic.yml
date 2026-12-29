@@ -2,7 +2,7 @@ name: Cardpack20 isolated product diagnostic (DO NOT MERGE)
 on:
   pull_request:
     branches: [diagnostic/cardpack20-base-v223]
-    types: [opened]
+    types: [opened, synchronize]
     paths:
       - .github/workflows/cardpack20-diagnostic.yml
       - scripts/diagnostics/cardpack20/**
@@ -52,6 +52,7 @@ jobs:
       - name: Sequential isolated actual six Web/single cases and related failure recovery
         shell: bash
         run: |
+          set +e
           set -u
           export QA_DIR="$RUNNER_TEMP/cardpack20-qa"
           for width in 390 320 1365; do
