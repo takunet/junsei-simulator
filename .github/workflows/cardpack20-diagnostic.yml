@@ -1,0 +1,74 @@
+name: Cardpack20 loader order correction Web390 (DO NOT MERGE)
+on:
+  pull_request:
+    branches: [diagnostic/cardpack20-base-v225-r2]
+    types: [opened, synchronize]
+    paths:
+      - .github/workflows/cardpack20-diagnostic.yml
+      - scripts/diagnostics/cardpack20/**
+permissions:
+  contents: read
+concurrency:
+  group: cardpack20-diagnostic-v225-r2
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'diagnostic/cardpack20-v225-r2' && github.base_ref == 'diagnostic/cardpack20-base-v225-r2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Diagnostic-only checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Exact isolated candidate as PR base
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: .diagnostic-inputs/product
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check exact candidate tree and freshly rebuilt standalone and Web equivalence
+        shell: bash
+        run: |
+          set -euo pipefail
+          export IN="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+          export BUILD="$RUNNER_TEMP/product-standalone"
+          export QA="$RUNNER_TEMP/cardpack20-qa"
+          mkdir -p "$BUILD" "$QA"
+          test "$(git -C "$IN" rev-parse HEAD^{tree})" = "d34f6930d0e04e8148b226348b937fec07435c8f"
+          test "$(git -C "$IN" ls-tree -r HEAD | wc -l)" -eq 412
+          git -C "$IN" rev-parse HEAD HEAD^{tree} > "$QA/checkout.txt"
+          git -C "$IN" archive HEAD | tar -x -C "$BUILD"
+          (cd "$BUILD"; node src/build.js; node scripts/verify.js; node docs/setouchi-legends/ledger.test.cjs; node scripts/verify-web-release.cjs --committed-dir "$IN" --out "$RUNNER_TEMP/verified-web") > "$QA/build.log" 2>&1
+          test "$(sha256sum "$BUILD/index.html" | cut -d' ' -f1)" = "4e07bb515515d174adc45a2f1dc632d249560b8237dfb77c0d8d0d7fcbe5cf90"
+      - name: Playwright dependency
+        run: npm install --no-save --no-package-lock playwright@1.62.1
+      - name: Chromium headless shell
+        run: npx --no-install playwright install --only-shell chromium
+      - name: One actual Web390 card load, purchase, display, sale and physical offline regression
+        shell: bash
+        run: |
+          set +e
+          set -u
+          export QA_DIR="$RUNNER_TEMP/cardpack20-qa"
+          export FORMAT=web CARD_WIDTH=390
+          export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
+          tag=web-390
+          date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
+          timeout --signal=INT --kill-after=10s 240s node scripts/diagnostics/cardpack20/expansion-browser.cjs > "$QA_DIR/$tag.log" 2>&1
+          rc=$?
+          printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
+          date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
+          tail -20 "$QA_DIR/$tag.log"
+          node -e "const fs=require('fs'),p=process.env.QA_DIR;const rows=[{key:'web-390',exit:Number(fs.readFileSync(p+'/web-390.exit','utf8'))}];console.log(rows);fs.writeFileSync(p+'/exit-summary.json',JSON.stringify(rows));if(rows.some(x=>x.exit!==0))process.exitCode=1"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: cardpack20-loader-order-web390
+          path: ${{ runner.temp }}/cardpack20-qa/
+          retention-days: 7
+          if-no-files-found: error
