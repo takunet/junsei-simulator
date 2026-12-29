@@ -1,0 +1,35 @@
+{
+  "commit": "dd26a0d70062bcde256a2a6cd9fe49f7cef09034",
+  "tree": "5388165613b19e1c3fa8674223e30d49d51e3486",
+  "officialFiles": 404,
+  "patchSha256": "a466fe8b74ff199e12109a0ed53a9ee71a958608db7d0db91ac59b860ed996fd",
+  "overlay": {
+    "src/free-save-gate.js": "4a27eb8da450f032a42139ed841f9ee17780f000101cd0103d0cdb01a0b5b03a",
+    "src/jun-finance-r3-engine.js": "b39b40578bc7c254935a240d0564865e6c6616483bdd068efb755da083deb524",
+    "src/jun-finance-lifecycle-engine.js": "cb16cec0e3690ee9eb7d74bda27f9e29160e14e70675d0f6a71a4d4fb4db446c",
+    "src/jun-trade-connected.html": "a14f243faaacc136ef844fe477ab9625617ae4a2c8b0106b0e419847c62f48f1",
+    "src/v5-finance-host.js": "f49c988b1f842cd5ae479e8f73417d87c6a4ded5d5ee86c8ed773a815c85eada",
+    "src/jun-finance-channel.js": "48f6163658980625e518a49df4196e3be971ca70f5c7b0878c6d630ae059ec83",
+    "src/game_gambling.js": "05c6d14a24b46842065adbbd4c75f0d4826f5299d73523fe45d5368f4015856c",
+    "src/build.js": "f353970494a387573cb2b2f75f6e26b4cba7cb6958221b42acc528bf09726269",
+    "src/onomichi_ui.js": "18e5f4be56318c822ffc927a0c408009376337922adeb5012e14c78117d12cb9",
+    "src/rpg_hub.js": "96630ab22cad0b6d1f345f52a97890d9717a9ed77981f5055e6bd66d3a628719",
+    "src/pachinko_base.html": "de9e138e847d919b9ee4ac18e9ff15ba8c9ab4cf9ed29149f9b9e47c273848ff"
+  },
+  "modes": {
+    "on": {
+      "runtimePath": "assets/jun-web/runtime-354909be8778b229cadc.js",
+      "runtimeBytes": 8033616,
+      "runtimeSHA256": "354909be8778b229cadcb7ee6a8cd3597be7af423444c5c0c96ed93ec84bda04",
+      "singleSHA256": "346c0f5c6526972d195e8098cccf7cdca39582183c962d590ed8b8b2936881cc",
+      "singleBytes": 38299396
+    },
+    "off": {
+      "runtimePath": "assets/jun-web/runtime-684cf59109e09b54d237.js",
+      "runtimeBytes": 7956155,
+      "runtimeSHA256": "684cf59109e09b54d237afcdfc551bcc8b5ca3f76c372bf15e712122814c980a",
+      "singleSHA256": "aaef22806ff67ea8005ee0dc8428412e7ac22b648cd3875bd89f35123bb57158",
+      "singleBytes": 38221935
+    }
+  }
+}

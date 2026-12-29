@@ -1,0 +1,53 @@
+name: Isolated R8 - existing campus slot and scratch wallet isolation
+on:
+  push:
+    branches: [qa/finance-v5-recovery-dd26a0d7-r8]
+    paths: ['.github/workflows/finance-v5-recovery.yml','qa/finance-v5-recovery/**']
+permissions: {contents: read}
+concurrency:
+  group: finance-v5-recovery-dd26a0d7-r8
+  cancel-in-progress: false
+jobs:
+  existing:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Verify isolated delta and reconstruct tested production candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = dd26a0d70062bcde256a2a6cd9fe49f7cef09034
+          test "$(git rev-parse HEAD^^{tree})" = 5388165613b19e1c3fa8674223e30d49d51e3486
+          python3 -c 'import subprocess as s; assert set(s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines())==set([".github/workflows/finance-v5-recovery.yml"]+["qa/finance-v5-recovery/"+k for k in ["build.py","digests.json","finance.patch"]])'
+          python3 qa/finance-v5-recovery/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
+      - name: Install pinned playwright on isolated runner
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-deps"
+          npm install --prefix "$RUNNER_TEMP/finance-deps" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/finance-deps/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: Run two unchanged former failing tests; run both independently
+        run: |
+          set -uo pipefail
+          export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
+          cd "$RUNNER_TEMP/finance-game/on"
+          mkdir -p "$RUNNER_TEMP/finance-evidence"
+          date -u --iso-8601=ns > "$RUNNER_TEMP/finance-evidence/start-utc.txt"
+          rc=0
+          node scripts/onomichi-campus-entry.cjs > "$RUNNER_TEMP/finance-evidence/campus.log" 2>&1 || rc=1
+          cat "$RUNNER_TEMP/finance-evidence/campus.log"
+          node scripts/scratch-lab.cjs --integrated --html index.html --sizes 320 > "$RUNNER_TEMP/finance-evidence/scratch.log" 2>&1 || rc=1
+          cat "$RUNNER_TEMP/finance-evidence/scratch.log"
+          date -u --iso-8601=ns > "$RUNNER_TEMP/finance-evidence/end-utc.txt"
+          exit "$rc"
+      - name: Retain only synthetic test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: finance-v5-r8-unchanged-campus-scratch
+          path: ${{ runner.temp }}/finance-evidence/
+          if-no-files-found: warn
+          retention-days: 7
