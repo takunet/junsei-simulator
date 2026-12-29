@@ -13,6 +13,8 @@ function verify(E,a,b,c){eligible(a);eligible(b);const after=validateIntegrated(
  if(c.type==='initialize'){if(hasLink(a)||a.walletYen!==b.walletYen||a.lifeSavings!==b.lifeSavings||json(a.cashLedger)!==json(b.cashLedger)||after.cash!==0||after.debt!==0||after.realized!==0||after.funding!==0||after.position!==null||after.rev!==0)throw Error('初期化で資金を付与できません');return}
  const prev=validateIntegrated(E,a),deltaWallet=c.type==='deposit'?-c.amount:c.type==='withdraw'?c.amount:0,deltaBank=c.type==='bank-in'?-c.amount:c.type==='bank-out'?c.amount:0;
  if((c.type==='tick'?b.junTradeTickWall<=a.junTradeTickWall:b.junTradeTickWall!==a.junTradeTickWall)||after.run!==prev.run||after.seed!==prev.seed||after.rev!==prev.rev+1||b.walletYen!==a.walletYen+deltaWallet||b.lifeSavings!==a.lifeSavings+deltaBank)throw Error('金融の元帳または共通資産が一致しません');
+ const expectedVersion=prev.v===2&&c.type==='open'&&!E.LEGACY_PAIRS.includes(c.pair)?3:prev.v;
+ if(after.v!==expectedVersion)throw Error('金融市場の互換形式が一致しません');
  const want=deltaWallet?[...a.cashLedger,{day:a.day,delta:deltaWallet,balance:b.walletYen}].slice(-24):a.cashLedger;
  if(json(want)!==json(b.cashLedger)||equity(b)-equity(a)!==BigInt(after.realized)-BigInt(prev.realized)||transfers.includes(c.type)&&after.realized!==prev.realized)throw Error('金融資産・財布台帳の整合性を確認できません');
 }
