@@ -1,0 +1,47 @@
+name: Isolated Finance V5 390 diagnostic
+on:
+  push:
+    branches: [qa/finance-v5-390-c1f028d8-r3]
+    paths: ['.github/workflows/finance-v5-390-diagnostic.yml','qa/finance-v5-390/**']
+permissions: {contents: read}
+concurrency:
+  group: finance-v5-390-c1f028d8-r3
+  cancel-in-progress: false
+jobs:
+  fixture:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Verify diagnostic-only commit and reconstruct both exact modes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base=c1f028d8d2099206d89af07493af881387217af0
+          test "$(git rev-parse HEAD^)" = "$base"
+          test "$(git rev-parse "$base^{tree}")" = db9d041dda61882274ca388dbf837a958aa41bf7
+          python3 -c 'import subprocess as s; delta=s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines(); assert set(delta)==set([".github/workflows/finance-v5-390-diagnostic.yml"]+["qa/finance-v5-390/"+n for n in ["finance.patch","build.py","smoke.cjs","digests.json","fixture.json"]]),delta'
+          python3 qa/finance-v5-390/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
+      - name: Install repository-pinned Playwright and disposable headless Chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-deps"
+          npm install --prefix "$RUNNER_TEMP/finance-deps" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/finance-deps/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: 390px synthetic Free ON, Free OFF and Story control
+        shell: bash
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
+          node qa/finance-v5-390/smoke.cjs "$RUNNER_TEMP/finance-game" "$RUNNER_TEMP/finance-evidence"
+      - name: Retain only synthetic operation and failure records
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: finance-v5-fixture-390
+          path: ${{ runner.temp }}/finance-evidence/
+          if-no-files-found: warn
+          retention-days: 7
