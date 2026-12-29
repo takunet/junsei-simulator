@@ -79,30 +79,46 @@ function bootstrap(win,key,boot){
  const clean=local?.present&&inspect(local.raw,true).kind==='ok'&&seen.ok&&!seen.legacy&&inspect(seen.raw,seen.raw!==null).marked!==true&&!readLegacyProtection(win,key);
  let future=false;try{future=rows.some(r=>r.present&&Number(JSON.parse(r.raw).version)>VER)&&rows.every(r=>{if(!r.present)return true;const s=JSON.parse(r.raw);return plain(s)&&!linked(s)&&!own(s,MARK)&&!own(s,'previousFreeV5')&&s.format!==GUARD})}catch{}
  if(future){boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>false,slotsAllowed:()=>false}));return Promise.resolve()}
- if(!clean)return afterAdmission(win,key,boot);
+ let readableProfile=false;try{const name=win.name;if(typeof name==='string'){
+  if(!name.startsWith(prefix))readableProfile=true;
+  else {const profile=JSON.parse(name.slice(prefix.length));readableProfile=plain(profile)&&plain(profile.free)&&!own(profile.free,'latest')&&!own(profile.free,'backup');}
+ }}catch{}
+ const blank=readableProfile&&['local','local'+back,'session','session'+back].every(k=>rows.some(r=>r.source===k&&r.available===true&&!r.present))&&rows.every(r=>!r.present);
+ if(!clean&&!blank)return afterAdmission(win,key,boot);
+ let adoptInitial=null;
  let owner=null,checking=true,finish,soon=false;const ready=new Promise(resolve=>finish=resolve);try{soon=!!financeValidator&&!!win.navigator.locks?.request&&!!win.indexedDB}catch{}
  const view=Object.freeze({
   get initializing(){return checking},whenReady:()=>ready,
+  bindEmptyView:blank?fn=>{adoptInitial=fn}:null,
   get strict(){return !!owner?.strict},get canTrade(){return !!owner?.canTrade},
   get canOfferFinance(){return checking?soon:!!owner?.canOfferFinance},
   get switching(){return checking||!!owner?.switching},get alive(){return !!owner?.alive},
   get head(){return owner?.head??null},get initialRaw(){return owner?.initialRaw??null},get revision(){return owner?.revision||0},get reason(){return owner?.reason||''},
-  canWrite:()=>!!owner?.canWrite(),commit:x=>!!owner?.commit(x),slotsAllowed:k=>!!owner?.slotsAllowed(k),
+  canWrite:()=>!checking&&!!owner?.canWrite(),commit:x=>!checking&&!!owner?.commit(x),slotsAllowed:k=>!!owner?.slotsAllowed(k),
   canQuoteHousing:()=>checking&&!readLegacyProtection(win,key),
   stop:x=>owner?.stop(x),promote:start=>owner?.promote?owner.promote(start):Promise.reject(Error('保存状態を再確認してください'))
  });
  boot(view);
- return afterAdmission(win,key,actual=>{if(actual.strict){blockedPage(win,'金融連携済み保存を再読み込みしてください。',true,storageRecords(win,key));return}owner=actual;}).finally(()=>{checking=false;finish(!!owner)});
+ return afterAdmission(win,key,(actual,recovered,unreadable)=>{
+  if(blank&&unreadable){blockedPage(win,unreadable,true,storageRecords(win,key));return}
+  if(!blank&&actual.strict){blockedPage(win,'金融連携済み保存を再読み込みしてください。',true,storageRecords(win,key));return}
+  owner=actual;
+  const raw=actual.strict?actual.initialRaw:recovered;
+  if(blank&&typeof raw==='string'&&(!adoptInitial||!adoptInitial(raw))){
+   owner=null;const why='端末に残った自由生活を読み込めません。元の保存は変更していません。';
+   if(actual.strict)actual.stop(why);else blockedPage(win,why,true,storageRecords(win,key));
+  }
+ }).finally(()=>{checking=false;finish(!!owner)});
 }
 async function afterAdmission(win,key,boot){
  const local=()=>storageRecords(win,key),dbExists=()=>{try{return !!win.indexedDB}catch{return true}},state=async strict=>{const db=await readIDB(win,key),records=local().concat(db.rows);return {db,records,d:plan(records,strict,dbExists()&&!db.available)}};
  const marker=(p)=>inspect(p.raw,p.raw!==null).marked===true;
  function futureOnly(v){let found=false;for(const row of v.records){if(!row.present)continue;try{const s=JSON.parse(row.raw);if(!plain(s)||linked(s)||own(s,MARK)||s.format===GUARD||own(s,'previousFreeV5'))return false;if(Number(s.version)>VER)found=true;else if(inspect(row.raw,true).kind!=='ok')return false}catch{return false}}return found}
- function lockedLegacy(){boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>false,slotsAllowed:()=>false}))}
+ function lockedLegacy(){boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>false,slotsAllowed:()=>false}),null,'端末の新しい形式の保存を保護中です。')}
  function legacy(v){
   if(!v.d.ok&&futureOnly(v)){lockedLegacy();return}
   if(!v.d.ok){blockedPage(win,v.d.why,true,v.records);return}
-  let kept=!v.d.preserve?.length;boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>{if(readLegacyProtection(win,key))return false;if(!kept)kept=preserveLegacy(win,key,v.d.preserve);return kept},slotsAllowed:k=>slotsAllowed(win,k,false)}))
+  let kept=!v.d.preserve?.length;boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>{if(readLegacyProtection(win,key))return false;if(!kept)kept=preserveLegacy(win,key,v.d.preserve);return kept},slotsAllowed:k=>slotsAllowed(win,k,false)}),v.records.map(r=>/backup$/.test(r.source)?backupInfo(r.raw,r.present):inspect(r.raw,r.present)).filter(x=>x.kind==='ok'&&!x.marked).sort((a,b)=>b.stamp-a.stamp)[0]?.raw)
  }
  let locks,canLock=false;try{locks=win.navigator.locks;canLock=!!locks?.request&&get(win.localStorage,key).available}catch{}if(!canLock){legacy(await state(false));return}
  const name='junsei.free.save.v1:'+key,other='ほかの自由生活の画面を閉じてから、この画面を再読み込みし、金融取引を開いてください。';
@@ -139,7 +155,7 @@ async function afterAdmission(win,key,boot){
   }finally{moving=false}
  }
  const facade={get strict(){return !!gate},get canTrade(){return !!gate?.canTrade},get canOfferFinance(){return offer&&alive&&!faulted&&!moving&&!gate},get switching(){return moving&&!gate},get alive(){return gate?gate.alive:alive&&!faulted},get head(){return gate?.head??null},get initialRaw(){return gate?.initialRaw??null},get reason(){return gate?.reason||''},get revision(){return gate?.revision||0},canWrite:()=>gate?gate.canWrite():alive&&!faulted&&!moving&&!readLegacyProtection(win,key),commit:raw=>!!gate?.commit(raw),stop:why=>gate?gate.stop(why):blocked(why),slotsAllowed:k=>slotsAllowed(win,k,!!gate),promote};
- boot(Object.freeze(facade))
+ boot(Object.freeze(facade),v.d.raw)
 }
 return Object.freeze({inspect,plan,createGate,bootstrap,slotsAllowed,slotsProtected,protectedRoot,hasFinancialRecord:linked,withFinance:validator=>{if(typeof validator!=='function')throw Error('validator');return make(validator)},mirrors,readIDB,preserveLegacy})
 });
