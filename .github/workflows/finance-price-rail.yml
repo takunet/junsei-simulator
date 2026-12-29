@@ -1,0 +1,45 @@
+name: Isolated price rail / actual game input and wallet
+on:
+  push:
+    branches: [qa/finance-price-rail-0d160492]
+    paths: ['.github/workflows/finance-price-rail.yml','qa/finance-price-rail/**']
+permissions: {contents: read}
+concurrency:
+  group: finance-price-rail-0d160492
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Check isolated paths and reconstruct exact tested product
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 0d160492d940e638c9bdbcae869ba145a999d483
+          test "$(git rev-parse HEAD^^{tree})" = 1156de41d3dd8e9e8c11b271dcc7af46f0d167f7
+          python3 -c 'import subprocess as s; assert set(s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines())==set([".github/workflows/finance-price-rail.yml"]+["qa/finance-price-rail/"+k for k in ["build.py","digests.json","finance.patch","smoke.cjs","rail.cjs","fixture.json"]])'
+          python3 qa/finance-price-rail/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
+      - name: Install pinned Playwright in this runner only
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-deps"
+          npm install --prefix "$RUNNER_TEMP/finance-deps" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/finance-deps/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: Run four price chart views and existing wallet, OFF and Story
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
+          mkdir -p "$RUNNER_TEMP/rail-evidence"
+          node qa/finance-price-rail/smoke.cjs "$RUNNER_TEMP/finance-game" "$RUNNER_TEMP/rail-evidence"
+      - name: Preserve synthetic browser logs and image receipts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: finance-price-rail-0d160492-evidence
+          path: ${{ runner.temp }}/rail-evidence/
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,25 @@
+{
+  "commit": "0d160492d940e638c9bdbcae869ba145a999d483",
+  "tree": "1156de41d3dd8e9e8c11b271dcc7af46f0d167f7",
+  "officialFiles": 412,
+  "patchSha256": "75ca073d55e2031ecfd178fa3131f9b2a974c5b5a1a2934074464741df49dfc5",
+  "overlay": {
+    "src/jun-trade-connected.html": "549a2fdcf0eedb498e2d33e0d4786c6b3d250eb32a7afee72afdd1a6f04ea66c"
+  },
+  "modes": {
+    "on": {
+      "runtimePath": "assets/jun-web/runtime-2805378aa0775f5c8687.js",
+      "runtimeBytes": 7347397,
+      "runtimeSHA256": "2805378aa0775f5c868769ebf09eaf2f08d85ac94754137357ebaa7ab5da6e1b",
+      "singleSHA256": "1e79e2de338b5953999589211086c948dc8b66d6d47d9aa24c0932f55c497efe",
+      "singleBytes": 38736655
+    },
+    "off": {
+      "runtimePath": "assets/jun-web/runtime-1433d2b635fb5903c4c1.js",
+      "runtimeBytes": 7267456,
+      "runtimeSHA256": "1433d2b635fb5903c4c14676126a116362479c527a8d1c8a96a9515fae93e243",
+      "singleSHA256": "5566306aceedd889430d057dadae2c375b599c0de76b4e59b1c9060c22ac1b55",
+      "singleBytes": 38656714
+    }
+  }
+}
