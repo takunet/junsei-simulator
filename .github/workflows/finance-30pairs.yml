@@ -1,0 +1,44 @@
+name: Isolated 30 currency pairs, save protection and actual market
+on:
+  push:
+    branches: [qa/finance-30pairs-519cf790]
+    paths: ['.github/workflows/finance-30pairs.yml','qa/finance-30pairs/**']
+permissions: {contents: read}
+concurrency:
+  group: finance-30pairs-519cf790
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Verify isolated delta, official old source and reproducible new market
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = 519cf790621973aec88260b72f5f6cfed8da61a7
+          test "$(git rev-parse HEAD^^{tree})" = e5ed6e1c48c08349e68c7d12f52178982511230b
+          python3 -c 'import subprocess as s; assert set(s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines())==set([".github/workflows/finance-30pairs.yml"]+["qa/finance-30pairs/"+k for k in ["build.py","digests.json","finance.patch","smoke.cjs","rail.cjs","fixture.json","expanded.cjs"]])'
+          python3 qa/finance-30pairs/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
+      - name: Install pinned Playwright in isolated CI
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-deps"
+          npm install --prefix "$RUNNER_TEMP/finance-deps" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/finance-deps/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: Verify actual 30 pairs, V2 and V3, three widths and two modes
+        run: |
+          set -euo pipefail
+          export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
+          node qa/finance-30pairs/smoke.cjs "$RUNNER_TEMP/finance-game" "$RUNNER_TEMP/finance30-evidence"
+      - name: Preserve synthetic play, migration and screenshots
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: finance-30pairs-519cf790-evidence
+          path: ${{ runner.temp }}/finance30-evidence/
+          if-no-files-found: warn
+          retention-days: 7

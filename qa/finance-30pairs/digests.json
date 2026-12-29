@@ -1,0 +1,27 @@
+{
+  "commit": "519cf790621973aec88260b72f5f6cfed8da61a7",
+  "tree": "e5ed6e1c48c08349e68c7d12f52178982511230b",
+  "officialFiles": 412,
+  "patchSha256": "5fc37a53c70b3580afc89428cc688e0eba1c1206e9845051a80cc0aa1f2b3fdb",
+  "overlay": {
+    "src/jun-trade-connected.html": "b13f6505525da6c96c13eb02d95c05c4e2f08e275a0474d93bb6c53d5e7c605b",
+    "src/jun-finance-lifecycle-engine.js": "6b84b39f17e52bfd8b758aee741b531ce32b431473c0d3a1fba4e5561812381c",
+    "src/v5-finance-host.js": "0c4415ccd53900091b2d09cda0607de3ee4400fd5d32543ae142ede20eb3f5c8"
+  },
+  "modes": {
+    "on": {
+      "runtimePath": "assets/jun-web/runtime-8c7816ea0c6b8915ba4b.js",
+      "runtimeBytes": 7357415,
+      "runtimeSHA256": "8c7816ea0c6b8915ba4bba6be8ebcac2dea19ee406e897a86a1b877756dd8061",
+      "singleSHA256": "9792c6593dd94d59cbdb3ab9d4425b2c60124c189d6443c55b4b3ceaa8dc4b8e",
+      "singleBytes": 38746673
+    },
+    "off": {
+      "runtimePath": "assets/jun-web/runtime-25e3ff7400d97090de8e.js",
+      "runtimeBytes": 7270002,
+      "runtimeSHA256": "25e3ff7400d97090de8ec765ca34efb2b3de2a7935856da7f2e0e16826db7c33",
+      "singleSHA256": "0783acec0d9ae4a9c9d9c27958d37e154e98610f587a43644a8ae0ffddf56d49",
+      "singleBytes": 38659260
+    }
+  }
+}
