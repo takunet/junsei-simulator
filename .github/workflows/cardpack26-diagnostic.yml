@@ -1,4 +1,4 @@
-name: Cardpack26 two-part isolated product diagnostic (DO NOT MERGE)
+name: Cardpack26 SNB cancel boundary diagnosis (DO NOT MERGE)
 on:
   pull_request:
     branches: [diagnostic/cardpack26-base-v238]
@@ -15,90 +15,64 @@ jobs:
   verify:
     if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'diagnostic/cardpack26-v238' && github.base_ref == 'diagnostic/cardpack26-base-v238'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 8
     steps:
-      - name: Diagnostic-only checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Exact isolated candidate as PR base
+      - name: Exact card product candidate
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
-          path: .diagnostic-inputs/product
+          ref: 7abe57be66828867cac5781b4d6f00ee9f0a8254
+          path: .diagnostic-inputs/card26
+          persist-credentials: false
+      - name: Exact already released SNB product
+        uses: actions/checkout@v7
+        with:
+          ref: a5cddd4b800b4691919460bb271d2f23f47b4b2f
+          path: .diagnostic-inputs/official238
           persist-credentials: false
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check exact candidate tree and freshly rebuilt standalone and Web equivalence
+      - name: Verify both immutable source and Web trees
         shell: bash
         run: |
           set -euo pipefail
-          export IN="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
-          export BUILD="$RUNNER_TEMP/product-standalone"
-          export QA="$RUNNER_TEMP/cardpack26-qa"
-          mkdir -p "$BUILD" "$QA"
-          test "$(git -C "$IN" rev-parse HEAD^{tree})" = "deed1c0959b6f6d54d52995e5f129ed41d41f232"
-          test "$(git -C "$IN" ls-tree -r HEAD | wc -l)" -eq 413
-          git -C "$IN" rev-parse HEAD HEAD^{tree} > "$QA/checkout.txt"
-          git -C "$IN" archive HEAD | tar -x -C "$BUILD"
-          (cd "$BUILD"; node src/build.js; node scripts/verify.js; node docs/setouchi-legends/ledger.test.cjs; node scripts/verify-web-release.cjs --committed-dir "$IN" --out "$RUNNER_TEMP/verified-web") > "$QA/build.log" 2>&1
-          test "$(sha256sum "$BUILD/index.html" | cut -d' ' -f1)" = "d6a2f8f0efd861326976944ac3f172be8659c8aee2bdb0336484d152a576ac04"
-          node -e "const m=require(process.env.IN+'/web-manifest.json');if(m.cardPack.chunks.length!==2||m.cardPack.sha256!=='9ab7e0575e297d591839bc73da4569a37af3fd9bd312609069e5cce380c4ff22')process.exitCode=1"
-      - name: Playwright dependency
-        run: npm install --no-save --no-package-lock playwright@1.62.1
-      - name: Chromium headless shell
-        run: npx --no-install playwright install --only-shell chromium
-      - name: Six isolated formats and two Story/Finance/SNB/slot related plus two real SW cache faults
+          export QA_DIR="$RUNNER_TEMP/snb-cancel-qa"
+          mkdir -p "$QA_DIR"
+          cd .diagnostic-inputs
+          test "$(git -C card26 rev-parse HEAD^{tree})" = "deed1c0959b6f6d54d52995e5f129ed41d41f232"
+          test "$(git -C official238 rev-parse HEAD^{tree})" = "190b457d5be6b2da8a75def83ad1d84e09fb687f"
+          for tag in card26 official238; do
+            git -C "$tag" rev-parse HEAD HEAD^{tree} > "$QA_DIR/$tag-tree.txt"
+            test "$(sha256sum "$tag/src/jun-trade-connected.html" | cut -d' ' -f1)" = "61e30eb835ac2cde8bb9a5b8ed63f1db7f76d1c6fc22830f65bfead78ec94d6a"
+            test "$(sha256sum "$tag/src/jun-finance-channel.js" | cut -d' ' -f1)" = "3bc4c4cc1f1fa1b94765968c231c9b86dac9cd90b9ec846f2717c53b734f58c4"
+          done
+      - run: npm install --no-save --no-package-lock playwright@1.62.1
+      - run: npx --no-install playwright install --only-shell chromium
+      - name: Compare same trusted tap and mouse click on both real products
         shell: bash
         run: |
           set +e
           set -u
-          export QA_DIR="$RUNNER_TEMP/cardpack26-qa"
-          for width in 390 320 1365; do
-            for format in web single; do
-              export FORMAT="$format"
-              export CARD_WIDTH="$width"
-              export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
-              if [ "$FORMAT" = "single" ]; then export CARD_ROOT="$RUNNER_TEMP/product-standalone"; fi
-              tag="$format-$width"
-              date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
-              timeout --signal=INT --kill-after=10s 240s node scripts/diagnostics/cardpack26/expansion-browser.cjs > "$QA_DIR/$tag.log" 2>&1
-              rc=$?
-              printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
-              date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
-              tail -20 "$QA_DIR/$tag.log"
-            done
-          done
-          for format in web single; do
-            export FORMAT="$format"
-            export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
-            if [ "$FORMAT" = "single" ]; then export CARD_ROOT="$RUNNER_TEMP/product-standalone"; fi
-            tag="transition-$format"
+          export QA_DIR="$RUNNER_TEMP/snb-cancel-qa"
+          for tag in official238 card26; do
+            export PROBE_LABEL="$tag"
+            export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/$tag"
             date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
-            timeout --signal=INT --kill-after=10s 240s node scripts/diagnostics/cardpack26/transition-browser.cjs > "$QA_DIR/$tag.log" 2>&1
+            timeout --signal=INT --kill-after=10s 90s node scripts/diagnostics/cardpack26/snb-cancel-probe.cjs > "$QA_DIR/$tag.log" 2>&1
             rc=$?
             printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
             date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
-            tail -20 "$QA_DIR/$tag.log"
+            cat "$QA_DIR/$tag.log"
           done
-          export CARD_ROOT="$GITHUB_WORKSPACE/.diagnostic-inputs/product"
-          for fault in missing-second-cache-part same-length-corrupt-second-cache-part; do
-            export PACK_FAULT="$fault"
-            tag="pack-sw-$fault"
-            date -u +%FT%T.%NZ > "$QA_DIR/$tag-start.utc"
-            timeout --signal=INT --kill-after=10s 180s node scripts/diagnostics/cardpack26/pack-sw-failure-browser.cjs > "$QA_DIR/$tag.log" 2>&1
-            rc=$?
-            printf '%s\n' "$rc" > "$QA_DIR/$tag.exit"
-            date -u +%FT%T.%NZ > "$QA_DIR/$tag-end.utc"
-            tail -30 "$QA_DIR/$tag.log"
-          done
-          node -e "const fs=require('fs'),p=process.env.QA_DIR;const cases=[...['web','single'].flatMap(f=>[390,320,1365].map(w=>f+'-'+w)),'transition-web','transition-single','pack-sw-missing-second-cache-part','pack-sw-same-length-corrupt-second-cache-part'];const rows=cases.map(key=>({key,exit:Number(fs.readFileSync(p+'/'+key+'.exit','utf8'))}));console.log(rows);fs.writeFileSync(p+'/exit-summary.json',JSON.stringify(rows));if(rows.some(x=>x.exit!==0))process.exitCode=1"
+          node -e "const fs=require('fs'),p=process.env.QA_DIR;const a=['official238','card26'].map(x=>({label:x,exit:Number(fs.readFileSync(p+'/'+x+'.exit','utf8'))}));console.log(a);fs.writeFileSync(p+'/exit-summary.json',JSON.stringify(a));if(a.some(x=>x.exit!==0))process.exitCode=1"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: cardpack26-actual-ten-cases
-          path: ${{ runner.temp }}/cardpack26-qa/
+          name: cardpack26-snb-cancel-cause
+          path: ${{ runner.temp }}/snb-cancel-qa/
           retention-days: 7
           if-no-files-found: error
