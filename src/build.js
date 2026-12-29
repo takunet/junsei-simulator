@@ -79,6 +79,7 @@ const engine3dJs = fs.readFileSync(path.join(SRC, 'engine_3d.js'), 'utf8');
 // The card shop is the existing complete offline document, not a second card
 // engine. Base64 keeps its closing script tags out of the enclosing runtime.
 const setouchiCardDocument = fs.readFileSync(path.join(ROOT, 'docs', 'setouchi-legends', 'index.html')).toString('base64');
+const setouchiCardLoader = fs.readFileSync(path.join(SRC, 'setouchi_card_pack.js'), 'utf8');
 const rpgHubJs = fs.readFileSync(path.join(SRC, 'rpg_hub.js'), 'utf8')
   .replace('{{SETOUCHI_CARD_DOCUMENT_BASE64}}', () => setouchiCardDocument)
   .replace('{{JUN_TRADE_CONNECTED_HTML_BASE64}}',()=>financeEnabled?fs.readFileSync(path.join(SRC,'jun-trade-connected.html')).toString('base64'):'');
@@ -541,7 +542,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${craneTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${campusStudyJs}\n\n${campusPhotoClubJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${townClockJs}\n\n${setouchiCardLoader}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${craneTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${campusStudyJs}\n\n${campusPhotoClubJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));
