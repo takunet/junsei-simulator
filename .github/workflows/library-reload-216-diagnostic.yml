@@ -1,0 +1,89 @@
+name: Library reload #216 physical origin shutdown diagnostic v3 (DO NOT MERGE)
+
+on:
+  pull_request:
+    branches: [diagnostic/library-reload-216-origin-off-base-v3]
+    types: [opened]
+    paths:
+      - .github/workflows/library-reload-216-diagnostic.yml
+      - scripts/diagnostics/library-reload-216/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: library-reload-216-origin-off-v3
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'diagnostic/library-reload-216-origin-off-v3' && github.base_ref == 'diagnostic/library-reload-216-origin-off-base-v3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - name: Check out diagnostic-only source
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Check out verified old tree #215 (read only)
+        uses: actions/checkout@v7
+        with:
+          ref: 637bcbb83cb3bfae1f6f9491e991ff9f897f5c20
+          path: .diagnostic-inputs/base
+          persist-credentials: false
+      - name: Check out new carrel tree #216 (read only)
+        uses: actions/checkout@v7
+        with:
+          ref: 69feb17ff0a121a26c3bdb25eb5a9ab2caf1f38d
+          path: .diagnostic-inputs/next
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify both pinned commits and exact committed 44 Web files
+        run: |
+          export DIAGNOSTIC_INPUT_DIR="$GITHUB_WORKSPACE/.diagnostic-inputs"
+          export DIAGNOSTIC_QA_DIR="$RUNNER_TEMP/library-reload-216-origin-off-v3"
+          node scripts/diagnostics/library-reload-216/compare.cjs preflight
+      - name: Install the same Playwright dependency as Quality Gate
+        run: npm install --no-save --no-package-lock playwright@1.62.1
+      - name: Install Chromium headless shell
+        run: npx --no-install playwright install --only-shell chromium
+      - name: Four single-attempt ordinary direct-route browser cases
+        shell: bash
+        run: |
+          set -u
+          export DIAGNOSTIC_INPUT_DIR="$GITHUB_WORKSPACE/.diagnostic-inputs"
+          export DIAGNOSTIC_QA_DIR="$RUNNER_TEMP/library-reload-216-origin-off-v3"
+          mkdir -p "$DIAGNOSTIC_QA_DIR"
+          for width in 390 1365; do
+            for side in base next; do
+              tag="$side-web-$width"
+              export DIAGNOSTIC_WEB_DIR="$DIAGNOSTIC_INPUT_DIR/$side"
+              date -u +%FT%T.%NZ > "$DIAGNOSTIC_QA_DIR/$tag.start"
+              set +e
+              timeout --signal=INT --kill-after=10s 240s node scripts/diagnostics/library-reload-216/browser.cjs "$side" web "$width" > "$DIAGNOSTIC_QA_DIR/$tag.log" 2>&1
+              rc=$?
+              set -e
+              printf '%s\n' "$rc" > "$DIAGNOSTIC_QA_DIR/$tag.exit"
+              date -u +%FT%T.%NZ > "$DIAGNOSTIC_QA_DIR/$tag.end"
+              echo "$tag exit=$rc"
+              tail -20 "$DIAGNOSTIC_QA_DIR/$tag.log"
+            done
+          done
+      - name: Compare every available state and exact IDB value, keep failures visible
+        if: always()
+        run: |
+          export DIAGNOSTIC_INPUT_DIR="$GITHUB_WORKSPACE/.diagnostic-inputs"
+          export DIAGNOSTIC_QA_DIR="$RUNNER_TEMP/library-reload-216-origin-off-v3"
+          node scripts/diagnostics/library-reload-216/compare.cjs compare
+      - name: Preserve only synthetic QA output and exact-tree receipts
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: library-reload-216-origin-off-v3
+          path: ${{ runner.temp }}/library-reload-216-origin-off-v3/
+          retention-days: 7
+          if-no-files-found: error
