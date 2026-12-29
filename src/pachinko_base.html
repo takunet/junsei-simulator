@@ -1331,6 +1331,7 @@
     };
     if (FREE_LIFE) {
       fresh.gameMode = 'free';
+      fresh.cashLedger = [];
       fresh.walletYen = FREE_CASH.includes(setup?.cash) ? setup.cash : FREE_CASH[0];
       fresh.startCareer = FREE_CAREERS.includes(setup?.career) ? setup.career : 'student';
       fresh.junDebt = 0;
@@ -1633,13 +1634,16 @@
         }))
       : [];
     normalized.rpg = isPlainSaveObject(parsed.rpg) ? parsed.rpg : (def.rpg || {});
-    normalized.cashLedger = (Array.isArray(parsed.cashLedger) ? parsed.cashLedger : []).filter(row =>
+    // An unused Free wallet has no ledger yet. Its first real cash movement creates one.
+    if (!FREE_LIFE || Object.prototype.hasOwnProperty.call(parsed,'cashLedger') || hasIntegratedFinance(parsed))
+      normalized.cashLedger = (Array.isArray(parsed.cashLedger) ? parsed.cashLedger : []).filter(row =>
       row && Number.isFinite(row.day) && Number.isFinite(row.delta) && Number.isFinite(row.balance)
     ).slice(-24).map(row => ({
       day: clampSaveNumber(row.day, 1, 1, 1000000, true),
       delta: clampSaveNumber(row.delta, 0, -1e12, 1e12, true),
       balance: clampSaveNumber(row.balance, 0, 0, 1e12, true)
     }));
+    else delete normalized.cashLedger; // Preserve genuinely old, unused wallets without adding a field.
     if (parsed.avatar !== undefined && !isPlainSaveObject(parsed.avatar)) delete normalized.avatar;
     if(hasIntegratedFinance(normalized)){try{JunTradeV5Host.validateIntegrated(JunTrade,normalized);}catch(_){return null;}}
     return normalized;
@@ -2142,11 +2146,37 @@
     return writeSaveSlots(container);
   }
 
+  let pendingLegacySlot = false;
+  // Ordinary Free shows its saved slot immediately on reload. Keep the speculative
+  // view in memory only until the old tabs and all V5 mirrors have been checked.
+  function previewLegacySlot(entry) {
+    const raw = readSharedSave();
+    if (pendingLegacySlot || futureSaveBlocked || saveTabConflict || !entry ||
+        !freeGate.canQuoteHousing() || !sameSaveBody(raw,observedSharedSave) ||
+        !freeWriter.slotsAllowed(window,SAVE_SLOTS_KEY,false)) return false;
+    const info=freeWriter.inspect(JSON.stringify(entry.data),true);
+    if(info.kind!=='ok' || info.marked || hasIntegratedFinance(entry.data))return false;
+    const prior=saveData, priorAt=latestAcceptedSaveAt, priorBaseline=ledgerBaseline, oldLoaded=hasLoadedSave;
+    if(!mergeSaveData(entry.data))return false;
+    const preview=saveData;pendingLegacySlot=true;
+    resetRuntimeMachine();syncAllUI();
+    freeGate.whenReady().then(ready=>{
+      pendingLegacySlot=false;
+      if(saveData!==preview)return;
+      if(ready && !freeGate.strict && !futureSaveBlocked && sameSaveBody(raw,readSharedSave()) &&
+          canSaveAgainstShared() && persistSave(true))return;
+      saveData=prior;latestAcceptedSaveAt=priorAt;ledgerBaseline=priorBaseline;hasLoadedSave=oldLoaded;
+      resetRuntimeMachine();syncAllUI();noteSaveTabConflict();
+    });
+    return true;
+  }
+
   function loadFromSlot(slotId) {
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const entry = readSaveSlots().slots[index];
     if(!financialLifecycleAllowed('restore',entry?.data))return false;
+    if(freeGate?.initializing)return previewLegacySlot(entry);
     if (freeGate?.strict) {
       const normalized=entry&&normalizeSaveData(entry.data);
       if (!normalized||!persistFreeReplacement(saveData,normalized)) return false;
