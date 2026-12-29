@@ -1,7 +1,7 @@
-name: Isolated slot STOP audio diagnostic
+name: Isolated slot STOP audio diagnostic R2 natural only
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: ['diagnostic/slot-stop-audio-base']
 permissions:
   contents: read
@@ -12,7 +12,7 @@ jobs:
   exact-browser-comparison:
     if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/slot-stop-audio'
     runs-on: ubuntu-24.04
-    timeout-minutes: 24
+    timeout-minutes: 12
     env:
       JUN_FREE_FINANCE: '1'
     steps:
@@ -40,16 +40,16 @@ jobs:
         run: |
           npm install --no-save --no-package-lock playwright@1.62.1
           npx --no-install playwright install --with-deps --only-shell chromium
-      - name: One bounded fixed and natural browser comparison
+      - name: One bounded natural browser comparison (prior fixed gates retained)
         working-directory: diagnostic
         shell: bash
         run: |
           set -euo pipefail
-          timeout --signal=TERM --kill-after=5s 18m node diagnostics/slot-stop-audio/slot-stop-browser-probe.cjs "$RUNNER_TEMP/slot-stop-audio/qa-config.json"
+          timeout --signal=TERM --kill-after=5s 8m node diagnostics/slot-stop-audio/slot-stop-browser-probe.cjs "$RUNNER_TEMP/slot-stop-audio/qa-config.json"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: slot-stop-audio-readonly-diagnostics
+          name: slot-stop-audio-r2-readonly-diagnostics
           path: ${{ runner.temp }}/slot-stop-audio/
           retention-days: 7
           if-no-files-found: warn

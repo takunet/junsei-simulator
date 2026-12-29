@@ -185,6 +185,42 @@ function checkNewAudio(events,count) {
  const legacy=events.filter(e=>e.kind==='legacyReelStop'&&e.type==='new');assert.equal(legacy.length,count);assert(legacy.every(e=>e.audible===false));assert(!events.some(e=>e.kind==='oscillatorStart'&&e.type==='new'),'old tone duplicated');assert(x.every(e=>e.voicesActive<=3));
 }
 function checkOldAudio(events,count){const old=events.filter(e=>e.kind==='legacyReelStop'&&e.type==='old');assert.equal(old.length,count);assert(old.every(e=>e.audible));assert(events.some(e=>e.kind==='oscillatorStart'&&e.type==='old'));}
+// Observe the existing real cashout -> town-time boundary, without changing
+// RNG, suppressing street events, or adjusting any game amount.
+function installCashoutBoundaryObserver(){
+ const core=window.__JUN_CORE,rpg=window.__JUN_RPG,old=rpg?.advanceTimeSlot;
+ if(typeof old!=='function')throw Error('existing town time boundary unavailable');
+ let entries=[];
+ const read=()=>{const s=core.getSave(),r=s.rpg||{};return {wallet:s.walletYen,slotProfit:r.slotProfit,slotSpins:r.slotSpins,day:s.day,timeSlot:r.timeSlot,diary:(r.diary||[]).slice(0,6),ledger:(s.cashLedger||[]).map(v=>({...v}))};};
+ rpg.advanceTimeSlot=function(...args){
+  const before=read();let result;
+  try{result=old.apply(this,args);return result;}
+  finally{entries.push({steps:args[0]??1,before,after:read(),returned:typeof result==='boolean'?result:null});}
+ };
+ window.__slotCashoutBoundary=()=>{rpg.advanceTimeSlot=old;return entries.slice();};
+ return true;
+}
+function checkCashoutBoundary(row){
+ const {before,purchased,gain,result,reload,cashout}=row;
+ assert.equal(cashout.length,1,'one actual town-time advance after cashout');const x=cashout[0];
+ assert.equal(x.steps,1);
+ assert.equal(result.wallet,purchased.wallet,'play did not directly change wallet');
+ assert.equal(x.before.wallet-purchased.wallet,gain,'actual cashout amount before town event');
+ assert.equal(x.before.slotProfit-before.slotProfit,gain-1000,'actual slot session P/L before town event');
+ assert.equal(x.before.slotSpins,purchased.slotSpins+1,'one actual completed spin');
+ assert.equal(x.after.slotProfit,x.before.slotProfit,'town event must not change slot P/L');
+ assert.equal(x.after.slotSpins,x.before.slotSpins,'town event must not change slot count');
+ assert.equal(reload.before.wallet,x.after.wallet,'post-event wallet persisted');
+ assert.equal(reload.before.slotProfit,x.after.slotProfit,'post-event slot P/L persisted');
+ assert.equal(reload.before.slotSpins,x.after.slotSpins,'post-event completed spin persisted');
+ assert.equal(reload.before.day,x.after.day,'post-event day persisted');
+ const oldLedger=purchased.ledger,newLedger=reload.before.ledger;
+ assert.deepEqual(newLedger.slice(0,oldLedger.length),oldLedger,'fresh-game ledger prefix must be retained');
+ const add=newLedger.slice(oldLedger.length);let balance=purchased.wallet;
+ for(const e of add){balance+=e.delta;assert.equal(e.balance,balance,'ledger running balance after cashout/town event');}
+ assert.equal(balance,reload.before.wallet,'ledger all cashout/town-event changes');
+ return {...row,townEventDelta:x.after.wallet-x.before.wallet};
+}
 async function natural(browser,key,form,width){
  const tag=[key,form,width].join('-'),r=await open(browser,key,form,width),p=r.page;
  try{
@@ -197,11 +233,18 @@ async function natural(browser,key,form,width){
   await p.waitForFunction(total=>Number(document.getElementById('slotCreditSeg').textContent)+document.querySelectorAll('.slot-bet-led.on').length===total,total,{timeout:10000});
   const sounds=await p.evaluate(()=>__slotAudioQA.read());
   if(key==='next')checkNewAudio(sounds.events,3);else checkOldAudio(sounds.events,3);
-  await r.click('#sCashoutBtn');const reload=await reloadCheck(p);
-  const gain=Math.round(total*17.85);assert.equal(reload.before.wallet-r.purchased.wallet,gain);
-  assert.equal(reload.before.slotProfit-r.before.slotProfit,gain-1000);
+  const gain=Math.round(total*17.85);
+  assert.equal(await p.evaluate(installCashoutBoundaryObserver),true);
+  await r.click('#sCashoutBtn');
+  const cashout=await p.evaluate(()=>__slotCashoutBoundary());
+  // Store this completed operation before assertions/reload, including any
+  // random existing street event and raw ledger at the actual boundary.
+  const partial={tag,before:r.before,purchased:r.purchased,paid,total,gain,result,sounds,cashout};
+  fs.writeFileSync(path.join(out,tag+'-cashout-boundary.json'),JSON.stringify(partial,null,2)+'\n');
+  const reload=await reloadCheck(p),row={...partial,reload};
+  fs.writeFileSync(path.join(out,tag+'-natural-receipt.json'),JSON.stringify(row,null,2)+'\n');
   assert.deepEqual(r.errors,[]);assert.deepEqual(r.foreign,[]);
-  return {tag,before:r.before,purchased:r.purchased,paid,total,gain,result,sounds,reload};
+  return checkCashoutBoundary(row);
  }catch(e){await shot(p,tag);throw e;}finally{await r.context.close();}
 }
 async function fixedSequence(browser,key){
@@ -285,12 +328,12 @@ async function boundary(browser,key,kind){
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,proxy:{server:origin,bypass:'<-loopback>'},args:['--no-sandbox','--disable-webgl','--disable-dev-shm-usage','--disable-quic','--disable-background-networking','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
- const report={scope:'Slot diagnostic only; immutable natural/isolated seeded fixed',networkFence:null,fixed:[],boundary:[],natural:[],failures:[],proxyDenied:denied};
+ const report={scope:'Slot diagnostic R2; natural-only, product unmodified; prior #236 fixed/8 boundaries preserved',priorFixed:{run:52518017488,artifact:18143567238,sha256:'9bbb0586f6d70e939abc670cceba1695ad8eed746fa4709fc4c12f713b6a7e74',fixedOldNewPairs:12,boundaries:8},networkFence:null,fixed:[],boundary:[],natural:[],failures:[],proxyDenied:denied};
  const saveReport=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
  const run=async(tag,fn)=>{try{return await fn()}catch(e){report.failures.push({tag,error:String(e),stack:e.stack});return null}finally{saveReport();}};
  try{
   report.networkFence=await run('local-network-fence',()=>proveFence(browser));
-  if(!report.failures.length){
+  if(cfg.naturalOnly!==true&&!report.failures.length){
    for(const key of ['old','next']){const x=await run(key+'-fixed',()=>fixedSequence(browser,key));if(x){report.fixed.push(x);saveReport();}if(report.failures.length)break;}
    if(report.fixed.length===2)await run('fixed-compare',async()=>{
     const [a,b]=report.fixed;
@@ -300,7 +343,7 @@ async function boundary(browser,key,kind){
     assert.deepEqual(a.reload.canonicalV5,b.reload.canonicalV5,'fixed old/new full normalized V5 body');
    });
   }
-  boundaryLoop:for(const kind of ['rapid','mute','exit','arrest'])for(const key of ['old','next']){
+  boundaryLoop:for(const kind of (cfg.naturalOnly===true?[]:['rapid','mute','exit','arrest']))for(const key of ['old','next']){
    if(report.failures.length)break boundaryLoop;const x=await run(key+'-boundary-'+kind,()=>boundary(browser,key,kind));if(x){report.boundary.push(x);saveReport();}
    if(key==='next'&&report.boundary.length>=2&&!report.failures.length)await run('boundary-compare-'+kind,async()=>{const [a,b]=report.boundary.slice(-2);assert.deepEqual(a.trace.rngBefore,b.trace.rngBefore);assert.deepEqual(a.trace.rngAfter,b.trace.rngAfter);assert.deepEqual(a.reload.before,b.reload.before);assert.deepEqual(a.reload.canonicalV5,b.reload.canonicalV5,'boundary old/new full normalized V5 body');});
   }

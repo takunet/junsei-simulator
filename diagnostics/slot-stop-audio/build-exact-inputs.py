@@ -42,7 +42,7 @@ sources={
 for n,(candidateName,before,after) in sources.items():
  assert gh('blob',(D/candidateName).read_bytes())==after
  assert gh('blob',(B/n).read_bytes())==before
-assert sha((D/'slot-stop-browser-probe.cjs').read_bytes())=='82c69073095eddfe103d50a310e8c18b1fe12fd70b5c508f3f70c688f9eab4f3'
+assert sha((D/'slot-stop-browser-probe.cjs').read_bytes())=='e3846107477785eb68a39e718e4adc9f188d4384e6c95dc5acac6162bf046285'
 assert sha((D/'slot-stop-probe-hooks.cjs').read_bytes())=='d52c22017e16b9d174f20723262cf741ecce477b53745b87dc6bec463bc50207'
 # Make a separate exact source checkout without Git metadata or credentials.
 C.mkdir()
@@ -71,7 +71,7 @@ for n in newNames|set(sources):new[n]=record((NW if n in newNames else C)/n,new.
 for n,r in new.items():assert record((NW if n in newNames else C)/n,r['mode'])==r,n
 assert tree(new)==headTree and len(new)==413
 cfg={k:{'single':str(p/'index.html'),'web':str(w),'manifestSHA':ms} for k,(p,w,_,ms) in zip(['old','next'],checks)}
-cfg.update(out=str(R/'browser'),widths=[320,390,1365])
+cfg.update(out=str(R/'browser'),widths=[320,390,1365],naturalOnly=True)
 (R/'qa-config.json').write_text(json.dumps(cfg,indent=2)+'\n')
 (R/'exact-tree-receipt.json').write_text(json.dumps({'baseTree':tree(old),'nextTree':tree(new),'baseCommit':git(B,'rev-parse','HEAD'),'diagnosticCommit':git(W/'diagnostic','rev-parse','HEAD'),'baseCount':len(old),'nextCount':len(new),'diagnosticExtra':sorted(extra),'offlineManifestReceipts':[[offline,ms] for _,_,offline,ms in checks]},indent=2)+'\n')
 print('DIAGNOSTIC_EXACT_TREES_OK',baseTree,headTree,flush=True)
