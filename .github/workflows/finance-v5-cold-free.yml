@@ -1,0 +1,50 @@
+name: Isolated R11 - first Free entry and in-game wallet recovery
+on:
+  push:
+    branches: [qa/finance-v5-cold-free-f153b3c0-r11c]
+    paths: ['.github/workflows/finance-v5-cold-free.yml','qa/finance-v5-cold-free/**']
+permissions: {contents: read}
+concurrency:
+  group: finance-v5-cold-free-f153b3c0-r11c
+  cancel-in-progress: false
+jobs:
+  existing:
+    if: github.repository == 'takunet/junsei-simulator'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v7
+        with: {fetch-depth: 2, persist-credentials: false}
+      - uses: actions/setup-node@v7
+        with: {node-version: 24, package-manager-cache: false}
+      - name: Verify isolated delta and reconstruct tested production candidate
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = f153b3c011e6f4b1855e77230aa79b7e0be31c80
+          test "$(git rev-parse HEAD^^{tree})" = ad59746d5f29a8a9fd86770bfca73ce9df14d38b
+          python3 -c 'import subprocess as s; assert set(s.check_output(["git","diff","--name-only","HEAD^","HEAD"]).decode().splitlines())==set([".github/workflows/finance-v5-cold-free.yml"]+["qa/finance-v5-cold-free/"+k for k in ["build.py","digests.json","finance.patch","smoke.cjs","blank.cjs","fixture.json","boundaries.cjs"]])'
+          python3 qa/finance-v5-cold-free/build.py "$GITHUB_WORKSPACE" "$RUNNER_TEMP/finance-game"
+      - name: Install pinned playwright on isolated runner
+        run: |
+          mkdir -p "$RUNNER_TEMP/finance-deps"
+          npm install --prefix "$RUNNER_TEMP/finance-deps" --no-save --no-package-lock --ignore-scripts playwright@1.62.1
+          "$RUNNER_TEMP/finance-deps/node_modules/.bin/playwright" install --with-deps --only-shell chromium
+      - name: Check same-generation peer reads, zero secondary writes and owner recovery
+        run: |
+          set -uo pipefail
+          export NODE_PATH="$RUNNER_TEMP/finance-deps/node_modules"
+          cd "$RUNNER_TEMP/finance-game/on"
+          mkdir -p "$RUNNER_TEMP/finance-evidence"
+          date -u --iso-8601=ns > "$RUNNER_TEMP/finance-evidence/start-utc.txt"
+          rc=0
+          node "$GITHUB_WORKSPACE/qa/finance-v5-cold-free/smoke.cjs" "$RUNNER_TEMP/finance-game" "$RUNNER_TEMP/finance-evidence/finance" || rc=1
+          date -u --iso-8601=ns > "$RUNNER_TEMP/finance-evidence/end-utc.txt"
+          exit "$rc"
+      - name: Retain only synthetic test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: finance-v5-r11c-paired-writer
+          path: ${{ runner.temp }}/finance-evidence/
+          if-no-files-found: warn
+          retention-days: 7

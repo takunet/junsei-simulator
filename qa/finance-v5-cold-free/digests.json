@@ -1,0 +1,26 @@
+{
+  "commit": "f153b3c011e6f4b1855e77230aa79b7e0be31c80",
+  "tree": "ad59746d5f29a8a9fd86770bfca73ce9df14d38b",
+  "officialFiles": 410,
+  "patchSha256": "e6fd807e7c4b36515d553ac7b7e32e013546d7d18b5ae9edcc9dd973a7a81418",
+  "overlay": {
+    "src/free-save-gate.js": "641a49cc6334d205df7da5243591825c0610c02d07cec5b56d4dd9d0cd9d2d01",
+    "src/pachinko_base.html": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c"
+  },
+  "modes": {
+    "on": {
+      "runtimePath": "assets/jun-web/runtime-60c930d66fda78d3c37a.js",
+      "runtimeBytes": 8036242,
+      "runtimeSHA256": "60c930d66fda78d3c37a142e0ddc97c6ab5781dbe76ffd987d51ffc30691bf1b",
+      "singleSHA256": "643449090794e121437488a2ff0e444aee4e214012a3e33c316a1e0976551e30",
+      "singleBytes": 38302022
+    },
+    "off": {
+      "runtimePath": "assets/jun-web/runtime-4458bdd7d9c1d4f4da38.js",
+      "runtimeBytes": 7958781,
+      "runtimeSHA256": "4458bdd7d9c1d4f4da384ea7d3d06c9b7c99fdb05117f1be772e8ed667584bd1",
+      "singleSHA256": "a507cfc68f7a2575146db4e3d3c6573f1d742e57f57e400fa6da97682972489e",
+      "singleBytes": 38224561
+    }
+  }
+}
