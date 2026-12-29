@@ -1,0 +1,60 @@
+name: Isolated Shiogane paid-medal visual diagnostic
+on:
+  push:
+    branches: ['diag/shiogane-paid-aftercard227']
+permissions:
+  contents: read
+concurrency:
+  group: shiogane-paid-aftercard227-diagnostic
+  cancel-in-progress: true
+jobs:
+  paid-visual-diagnostic:
+    if: github.ref == 'refs/heads/diag/shiogane-paid-aftercard227'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: diag
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact baseline and isolated display-only candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE"
+          git -C base rev-parse HEAD
+          test "$(git -C base rev-parse HEAD^{tree})" = d34f6930d0e04e8148b226348b937fec07435c8f
+          mkdir candidate
+          git -C base archive HEAD | tar -x -C candidate
+          git -C candidate apply --check "$GITHUB_WORKSPACE/diag/diagnostics/shiogane-paid-aftercard227/display-only.patch"
+          git -C candidate apply "$GITHUB_WORKSPACE/diag/diagnostics/shiogane-paid-aftercard227/display-only.patch"
+          (cd base && node src/build.js && node scripts/verify.js)
+          (cd candidate && node src/build.js && node scripts/verify.js)
+          echo '4e07bb515515d174adc45a2f1dc632d249560b8237dfb77c0d8d0d7fcbe5cf90  base/index.html' | sha256sum -c
+          echo 'bc1c2884cb8c1ff54b2bb8babdcce05d236eac810b70b1ba12699024ec282338  candidate/index.html' | sha256sum -c
+      - name: Install the existing official browser dependency on the ephemeral runner
+        working-directory: diag
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Three ordinary exact routes and one bounded paid baseline/candidate pair
+        working-directory: diag
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 8m node diagnostics/shiogane-paid-aftercard227/shiogane-paid-visual-runner.cjs             "$GITHUB_WORKSPACE/base/index.html" "$GITHUB_WORKSPACE/candidate/index.html" "$RUNNER_TEMP/shiogane-paid-aftercard227"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-paid-aftercard227-readonly-diagnostics
+          path: ${{ runner.temp }}/shiogane-paid-aftercard227/
+          retention-days: 7
+          if-no-files-found: warn

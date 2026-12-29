@@ -1,0 +1,111 @@
+--- a/src/game_center.js
++++ b/src/game_center.js
+@@ -1036,6 +1036,7 @@
+       // Keep detached bodies out of the scoring pile. Motion is in deck units / s.
+       lastFalls.push({
+         x: lip.x, radius: coin.r * lip.scale, kind: coin.kind, silver: coin.silver,
++        visualFinish: visualMetalFinish(coin),
+         vx: coin.vx * lip.scale, vy: Math.max(0, coin.vy),
+         spin: coin.spin, label, color, start: performance.now()
+       });
+@@ -1788,10 +1789,20 @@
+     const chipFaces = new Map();
+     const chipFaceRadii = [3.2, 13, 22, 28, 34, 39];
+     const chipEdges = chipFaceRadii.map(ry => Math.round(6.6 * Math.sqrt(1 - (ry / 40) ** 2) + 1.45));
+-    // A stamped arcade token: broad room reflections, a rolled collar and restrained lathe texture.
+-    // The face is independent of viewing angle/shadow, so generate it once per material/facet.
+-    function chipFace(material, facet) {
+-      const key = material * 8 + facet;
++    // A fixed cabinet light reflects across a spinning, individually worn medal.
++    // Only the visual texture is selected from a read-only real owner ID.
++    function visualMetalFinish(coin) {
++      if (coin.visualFinish === 0 || coin.visualFinish === 1) return coin.visualFinish;
++      const id = coin._liftId ?? upperTray.ownerId(coin);
++      return Number.isSafeInteger(id) ? Math.imul(id ^ 0x9e3779b9, 0x85ebca6b) >>> 31 : 0;
++    }
++    // Limit render-only canvas memory; the draw-path remains one sprite per medal.
++    const cacheMedalTile = (cache, key, tile, limit) => {
++      if (cache.size >= limit) cache.delete(cache.keys().next().value);
++      cache.set(key, tile);
++    };
++    function chipFace(material, facet, finish, angle) {
++      const key = ((material * 2 + finish) * 8 + facet) * 6 + angle;
+       if (chipFaces.has(key)) return chipFaces.get(key);
+       const face = document.createElement('canvas');
+       face.width = face.height = 80;
+@@ -1801,19 +1812,31 @@
+       const tint = [[255, 235, 191], [231, 245, 255], [255, 204, 163]][material];
+       const theta = Math.PI * facet / 4;
+       const cx = Math.cos(theta), sx = Math.sin(theta);
++      // The camera-facing axis stays fixed as the metal's hairline rotates.
++      // Changing the actual face angle alone changes the reflected light incidence.
++      const glancing = 1 - chipFaceRadii[angle] / 40;
+       for (let v = 0; v < 80; v++) for (let u = 0; u < 80; u++) {
+         const x = (u - 39.5) / 39.5, y = (v - 39.5) / 39.5;
+         const radius = Math.hypot(x, y);
+         if (radius > 1) continue;
+-        // A broad off-axis softbox remains light on the flat face instead of a dark concave bowl.
+-        const strip = cx * x + sx * y;
+-        const sweep = .46 * Math.exp(-((strip + .25) ** 2) / .115) +
+-          .13 * Math.exp(-((strip - .62) ** 2) / .13);
+-        const wear = (Math.imul(u + 1, 73417) ^ Math.imul(v + 1, 113147)) & 31;
+-        const turned = Math.cos(radius * 151 + wear * .031) * .018;
++        const strip = .866 * x + .5 * y;
++        const broad = Math.exp(-((strip + .27 - .18 * glancing) ** 2) / (.115 + .07 * finish));
++        const line = Math.exp(-((strip - .64 + .19 * glancing) ** 2) / (.045 + .04 * finish));
++        const sweep = (.46 - .10 * finish + .08 * glancing) * broad +
++          (.16 - .045 * finish) * line;
++        // Turn local metal coordinates as an object moves, not the cabinet reflection.
++        const localX = cx * x + sx * y, localY = -sx * x + cx * y;
++        const ux = Math.round((localX + 1) * 39.5), uy = Math.round((localY + 1) * 39.5);
++        const wear = (Math.imul(ux + 1 + finish * 3, 73417) ^ Math.imul(uy + 1, 113147)) & 31;
++        const turned = Math.cos(radius * 151 + wear * .031) * (.014 + .009 * finish);
++        const scratchLine = Math.abs(.53 * localX + .85 * localY + .18);
++        const scratch = finish && Math.abs(.85 * localX - .53 * localY) < .55
++          ? .027 * Math.exp(-((scratchLine - .013) ** 2) / .00018) -
++            .033 * Math.exp(-(scratchLine ** 2) / .00012) : 0;
+         const collar = radius > .94 ? -.15 : radius > .91 ? .19 :
+           radius > .87 ? -.075 : radius > .835 ? .10 : 0;
+-        const ambient = .72 - y * .095 + (wear - 15.5) * .0015 + turned + collar;
++        const ambient = .72 - y * .095 - .04 * finish + (wear - 15.5) * (.0012 + .0011 * finish) +
++          turned + scratch + collar;
+         const index = (v * 80 + u) * 4;
+         for (let c = 0; c < 3; c++) layer.data[index + c] = metal[c] * ambient + tint[c] * sweep;
+         layer.data[index + 3] = Math.min(255, (1 - radius) * 6200);
+@@ -1852,12 +1875,13 @@
+         brush.lineTo(30.0 * Math.cos(a), 30.0 * Math.sin(a)); brush.stroke();
+       }
+       brush.restore();
+-      chipFaces.set(key, face);
++      cacheMedalTile(chipFaces, key, face, 48);
+       return face;
+     }
+     const chipImage = (coin, facet, angle = 2, shadow = false) => {
+       const material = coin.kind === 'red10' ? 2 : coin.silver ? 1 : 0;
+-      const key = ((angle * 8 + facet) * 3 + material) * 2 + Number(shadow);
++      const finish = visualMetalFinish(coin);
++      const key = (((angle * 8 + facet) * 3 + material) * 2 + Number(shadow)) * 2 + finish;
+       if (chips.has(key)) return chips.get(key);
+       const image = document.createElement('canvas');
+       image.width = 96; image.height = 84;
+@@ -1893,15 +1917,16 @@
+       for (let i = 1; i < 48; i++) {
+         const a = i * Math.PI / 48;
+         const x = Math.cos(a) * (rx - .6), y = Math.sin(a) * ry;
+-        const glint = (i + facet * 2) % 7 < 2;
+-        pen.strokeStyle = glint ? '#fff6df79' : '#251b1678';
++        // The milling catches the fixed case light; worn edges scatter it more softly.
++        const glint = (i % 7 < 2) && Math.cos(a) > -.52;
++        pen.strokeStyle = glint ? (finish ? '#fff6df55' : '#fff6df79') : '#251b1678';
+         pen.beginPath(); pen.moveTo(x, y); pen.lineTo(x, y + edge * .91); pen.stroke();
+       }
+       oval(0, 1, bevel);
+       oval(0, .974, floor);
+       oval(0, .946, rim);
+-      pen.drawImage(chipFace(material, facet), -rx * .929, -ry * .929, rx * 1.858, ry * 1.858);
+-      chips.set(key, image);
++      pen.drawImage(chipFace(material, facet, finish, angle), -rx * .929, -ry * .929, rx * 1.858, ry * 1.858);
++      cacheMedalTile(chips, key, image, 288);
+       return image;
+     };
+     const ballPaint = {
