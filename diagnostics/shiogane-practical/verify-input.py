@@ -21,7 +21,7 @@ assert git(B,'rev-parse','HEAD')==baseCommit and git(B,'rev-parse','HEAD^{tree}'
 old=tree(B);head=tree(H);assert len(old)==413 and set(head)==set(old)|extras
 assert all(head[p]==v for p,v in old.items()) and all(head[p][0]=='100644' for p in extras)
 runtime=D/'runtime-source.zip'
-assert sha(runtime.read_bytes())=='1dce4759032bcdbeb7c19444820af6b4eda1d6770ff673309c46d9c410ad6f05'
+assert sha(runtime.read_bytes())=='3d06f3183148e7f600a57f45e920d34e07b2de76f230b52a79d6dcce020ae439'
 R.mkdir()
 with zipfile.ZipFile(runtime) as z:
  assert not z.testzip() and len(z.namelist())==42 and len(set(z.namelist()))==42
@@ -35,7 +35,7 @@ with zipfile.ZipFile(runtime) as z:
 for p in ('static-tests.mjs','front-fixture.mjs','r25-prepared-prefix.mjs','r24-opening-prefix.mjs','r19-2640-prefix.mjs','r18-2400-prefix.mjs','r17-147-prefix.mjs','r16-119-prefix.mjs','density159.mjs','lower-network.mjs','r14-prefix.mjs','support.mjs','maintenance.mjs','staged-fill.mjs','dense-stability.mjs','flow.mjs','looks.mjs','verify-static.mjs','experiment.mjs','geometry.mjs','core.mjs','preparation.mjs','inventory.mjs','display-account.mjs','ledger.mjs','renderer.mjs','bed-worker.mjs','main.mjs','jolt-backend.mjs'):
  subprocess.run(['node','--check',p],cwd=R,check=True,timeout=15)
 p=subprocess.run(['node','static-tests.mjs'],cwd=R,check=True,timeout=20,text=True,stdout=subprocess.PIPE)
-assert p.stdout.startswith('320 static '),p.stdout
+assert p.stdout.startswith('321 static '),p.stdout
 v=subprocess.run(['node',str(D/'probe.cjs'),'--self-test-webm'],check=True,timeout=15,text=True,stdout=subprocess.PIPE)
 assert v.stdout.startswith('6 pure WebM '),v.stdout
 assert checks['renderer.mjs']=='9b52a605ca7af44ace9ed3777358a618b5dd0de62b0009489a8642f2e1421fa4' and checks['looks.mjs']=='119c6d1e36e7a6d7c13cfe6ddf8b999e129e44b5703aee154bc14b483c5e7ccd'
@@ -43,5 +43,5 @@ g=subprocess.run(['node','verify-static.mjs'],cwd=R,check=True,timeout=25,text=T
 assert g['status']=='PASS_STATIC_ONLY' and g['fixtureMatricesCompared']==4434
 (E/'renderer-static.json').write_text(json.dumps(g,indent=2))
 (E/'static-tests.txt').write_text(p.stdout+v.stdout)
-(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':320,'rendererMatrixChecks':4434,'packetParserPureChecks':6,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
-print('Verified 413 inherited product blobs and 41 exact isolated runtime files; 320 static conditions plus 6 WebM parser checks.')
+(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':321,'rendererMatrixChecks':4434,'packetParserPureChecks':6,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
+print('Verified 413 inherited product blobs and 41 exact isolated runtime files; 321 static conditions plus 6 WebM parser checks.')
