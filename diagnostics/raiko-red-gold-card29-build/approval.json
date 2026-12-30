@@ -1,0 +1,19 @@
+{
+  "officialCommit": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "officialTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "officialPR": 278,
+  "ancestorBuildPR": 276,
+  "ancestorBuildRun": 52752227007,
+  "ancestorBuildArtifactID": 18242175021,
+  "ancestorBuildArchiveSHA": "d1594eb378120d64e075c4c7ceb8aa759410a67c201c876fb168f8bb8750b0ea",
+  "ancestorBuildReceiptSHA": "4f0128c82ae69029a3a4a3b9fafae58fea6a47d1033514cde3dada21e5ef2c3e",
+  "driverArchiveSHA": "3994a0602353a0c341276ebe28cba7d06a742fc60dc04877e0333c19a191663f",
+  "sourceMapSHA": "0a3764e6f518c73fea2fe09fbdaf085657b6248b87c40d6434770ddd4218feae",
+  "readOnlyProofSHA": "d90d7de3d78d2328825c1edcd3d8a66a2bcab1de9adf033994401a5218106816",
+  "sourceBeforeSHA": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c",
+  "sourceAfterSHA": "6fba201fbf663443ee19cd56efa20aa6c1730bd2298df49b56331b684c4ef34f",
+  "priorFixedR2ActualSHA": "1b302689f188aa2b44b09d9c0d354cb88ab087e9f4756948045adfdbc51a1f08",
+  "priorR3ActualSHA": "e5706f2930c0d685e951b665e3dd6a1a79ccea8f4eac6c707c10852ab452a06b",
+  "purpose": "Exact latest official card29 ancestor. One dedicated nonmerge build-only after card all gates + independent final static + separate root GO. No browser, product merge, Git writes inside job, or publication.",
+  "productTree": null
+}
