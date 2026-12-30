@@ -1,0 +1,250 @@
+{
+  "scope": "past R3 raw replay of arithmetic/official static contracts only; natural R4 not run; newest P1 base must be rebound independently",
+  "sourceSHA": {
+    "old": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c",
+    "next": "6fba201fbf663443ee19cd56efa20aa6c1730bd2298df49b56331b684c4ef34f",
+    "hub": "794c615c864daac0af8f6f10954eef0a55566714f5ba27cc779e1f4fabf159fe",
+    "build": "a3a888abc8a42503c7e84f7a927030296c846b8feb2a7146ccb5f8342107d302"
+  },
+  "pastStreet8ArithmeticOnly": 8,
+  "rounding14Only": 14,
+  "lateReloadStillNG": 1,
+  "reserveUnobservedStillNG": 1,
+  "negativeChecks": 56,
+  "syntheticCausalTimelineChecks": 8,
+  "busyNullRejectsSubsequentChanges": true,
+  "eachOpportunityMonotone": true,
+  "rawDedupLossless": true,
+  "fullClockSanityExpectedBody": true,
+  "currentStrictSaveUnchanged": true,
+  "fixedHookAndPriorUnchanged": true,
+  "scope96MiBUnchanged": true,
+  "samples": [
+    {
+      "tag": "natural-next-320-web-103",
+      "delta": {
+        "spins": 1,
+        "normal": 1,
+        "won": 3,
+        "shot": 0,
+        "clock": 2.1000000000000227,
+        "n21": 1,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 103,
+            "curSpin": 577,
+            "totalSpins": 2237,
+            "hitsToday": 10
+          },
+          "after": {
+            "no": 103,
+            "curSpin": 578,
+            "totalSpins": 2238,
+            "hitsToday": 10
+          }
+        }
+      }
+    },
+    {
+      "tag": "natural-old-320-single-106",
+      "delta": {
+        "spins": 3,
+        "normal": 3,
+        "won": 0,
+        "shot": 0,
+        "clock": 6.300000000000068,
+        "n21": 3,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 106,
+            "curSpin": 73,
+            "totalSpins": 793,
+            "hitsToday": 5
+          },
+          "after": {
+            "no": 106,
+            "curSpin": 76,
+            "totalSpins": 796,
+            "hitsToday": 5
+          }
+        }
+      }
+    },
+    {
+      "tag": "natural-old-390-web-103",
+      "delta": {
+        "spins": 3,
+        "normal": 3,
+        "won": 4,
+        "shot": 0,
+        "clock": 6.300000000000068,
+        "n21": 3,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 103,
+            "curSpin": 404,
+            "totalSpins": 483,
+            "hitsToday": 1
+          },
+          "after": {
+            "no": 103,
+            "curSpin": 407,
+            "totalSpins": 486,
+            "hitsToday": 1
+          }
+        }
+      }
+    },
+    {
+      "tag": "natural-old-390-single-103",
+      "delta": {
+        "spins": 3,
+        "normal": 3,
+        "won": 0,
+        "shot": 0,
+        "clock": 6.300000000000068,
+        "n21": 3,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 103,
+            "curSpin": 391,
+            "totalSpins": 1431,
+            "hitsToday": 10
+          },
+          "after": {
+            "no": 103,
+            "curSpin": 394,
+            "totalSpins": 1434,
+            "hitsToday": 10
+          }
+        }
+      }
+    },
+    {
+      "tag": "natural-next-390-single-106",
+      "delta": {
+        "spins": 3,
+        "normal": 3,
+        "won": 3,
+        "shot": 0,
+        "clock": 6.300000000000068,
+        "n21": 3,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 106,
+            "curSpin": 245,
+            "totalSpins": 3485,
+            "hitsToday": 24
+          },
+          "after": {
+            "no": 106,
+            "curSpin": 248,
+            "totalSpins": 3488,
+            "hitsToday": 24
+          }
+        }
+      }
+    },
+    {
+      "tag": "natural-old-1365-web-106",
+      "delta": {
+        "spins": 2,
+        "normal": 2,
+        "won": 3,
+        "shot": 0,
+        "clock": 4.2000000000000455,
+        "n21": 2,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 106,
+            "curSpin": 132,
+            "totalSpins": 1420,
+            "hitsToday": 8
+          },
+          "after": {
+            "no": 106,
+            "curSpin": 134,
+            "totalSpins": 1422,
+            "hitsToday": 8
+          }
+        }
+      }
+    },
+    {
+      "tag": "natural-next-1365-web-106",
+      "delta": {
+        "spins": 3,
+        "normal": 3,
+        "won": 3,
+        "shot": 0,
+        "clock": 6.300000000000068,
+        "n21": 3,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 106,
+            "curSpin": 300,
+            "totalSpins": 760,
+            "hitsToday": 4
+          },
+          "after": {
+            "no": 106,
+            "curSpin": 303,
+            "totalSpins": 763,
+            "hitsToday": 4
+          }
+        }
+      }
+    },
+    {
+      "tag": "natural-old-1365-single-106",
+      "delta": {
+        "spins": 2,
+        "normal": 2,
+        "won": 0,
+        "shot": 0,
+        "clock": 4.2000000000000455,
+        "n21": 2,
+        "n05": 0,
+        "hits": 0,
+        "first": 0,
+        "table": {
+          "before": {
+            "no": 106,
+            "curSpin": 336,
+            "totalSpins": 906,
+            "hitsToday": 5
+          },
+          "after": {
+            "no": 106,
+            "curSpin": 338,
+            "totalSpins": 908,
+            "hitsToday": 5
+          }
+        }
+      }
+    }
+  ],
+  "actualBrowser": false,
+  "Git": false
+}

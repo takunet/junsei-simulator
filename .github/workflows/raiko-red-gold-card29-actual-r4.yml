@@ -1,0 +1,211 @@
+name: Isolated Raiko red-gold exact card29 R4v2 actual comparison
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/raiko-red-gold-card29-actual-r4-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-raiko-red-gold-card29-actual-r4
+  cancel-in-progress: false
+jobs:
+  actual-browser:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-red-gold-card29-actual-r4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      RAIKO_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      RAIKO_DIAG_HEAD: ${{ github.event.pull_request.head.sha }}
+      RAIKO_BASE: ${{ github.workspace }}/base
+      RAIKO_DIAG: ${{ github.workspace }}/diagnostic
+    steps:
+      - name: Expected official card29 and exact diagnostic head
+        run: |
+          set -eu
+          test "$RAIKO_BASE_COMMIT" = 6b5dab715a332a49f5a0701e6aeb0707b7105a34
+          test -n "$RAIKO_DIAG_HEAD"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact 413 and inverse original standalone inputs (no rebuild)
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-red-gold-card29-actual-r4/runner-reuse.py
+      - name: Existing official browser dependency
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: One bounded representative, natural and related actual R4 run
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set +e
+          out="$RUNNER_TEMP/raiko-red-gold-card29-actual-r4-control"
+          timeout --signal=TERM --kill-after=5s 58m node diagnostics/raiko-red-gold-card29-actual-r4/driver/driver.cjs "$out/qa-config.json"
+          code=$?
+          printf '{"exitCode":%d,"endUTC":"%s"}\n' "$code" "$(date -u +%FT%TZ)" > "$out/driver-exit.json"
+          exit "$code"
+      - id: partition
+        name: Partition every untouched raw report into bounded reversible ZIP shards
+        if: always()
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-red-gold-card29-actual-r4/split-raw.py "$RUNNER_TEMP/raiko-red-gold-card29-actual-r4-control" "$RUNNER_TEMP/raiko-red-gold-card29-actual-r4-shards"
+      - id: recovery
+        name: Independently reconstruct every source SHA from every ZIP CRC
+        if: always() && steps.partition.outcome == 'success'
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-red-gold-card29-actual-r4/verify-shards.py "$RUNNER_TEMP/raiko-red-gold-card29-actual-r4-shards" "$RUNNER_TEMP/raiko-red-gold-card29-actual-r4-control"
+      - name: Remote-only fallback preserve every raw output on partition/recovery failure
+        uses: actions/upload-artifact@v7
+        if: always() && (steps.partition.outcome != 'success' || steps.recovery.outcome != 'success')
+        with:
+          name: raiko-red-gold-r4-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-control/**
+            !${{ runner.temp }}/raiko-red-gold-card29-actual-r4-control/private-inverse-input/old.html
+            !${{ runner.temp }}/raiko-red-gold-card29-actual-r4-control/private-inverse-input/next.html
+            !${{ runner.temp }}/raiko-red-gold-card29-actual-r4-control/qa-config.json
+            ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/**
+          retention-days: 7
+          if-no-files-found: warn
+          include-hidden-files: true
+          compression-level: 6
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: raiko-red-gold-r4-raw-recovery-manifest
+          path: |
+            ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/manifest.json
+            ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/recovery-proof.json
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_01 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-01
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-01.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_02 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-02
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-02.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_03 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-03
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-03.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_04 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-04
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-04.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_05 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-05
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-05.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_06 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-06
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-06.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_07 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-07
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-07.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_08 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-08
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-08.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_09 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-09
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-09.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_10 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-10
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-10.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_11 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-11
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-11.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_12 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-12
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-12.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_13 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-13
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-13.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_14 == 'true'
+        with:
+          name: raiko-red-gold-r4-raw-part-14
+          path: ${{ runner.temp }}/raiko-red-gold-card29-actual-r4-shards/part-14.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
