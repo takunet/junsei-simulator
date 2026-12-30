@@ -1,0 +1,17 @@
+{
+  "approved": true,
+  "independentGo": true,
+  "approvedAtJST": "2026-12-31T00:10:38+09:00",
+  "mainObservedBeforeGO": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "baseCommit": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "baseTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "fixtureOnly": true,
+  "priorR4ActualPR": 290,
+  "freezeSHAs": {
+    "atomic-clock.cjs": "7a1bacd6e4f5849840973402f05e7d1edf92e75eb14fae27f21084d189e07b52",
+    "fixture-runner.cjs": "c088989c4a56e69205123321eb6ce24702aaa0e92917db6910e1a8f52d6ee86c",
+    "guard.py": "46d632df63d8f866233a2881c966cefedbc1333fb21eb68de779684ff5b6f418",
+    "fixture.workflow.template.yml": "1aac1cf7e6a5400f04e217c0ca383a194da04373007024ded712eea11d172e8e",
+    "base-all-blobs.json": "0a3764e6f518c73fea2fe09fbdaf085657b6248b87c40d6434770ddd4218feae"
+  }
+}
