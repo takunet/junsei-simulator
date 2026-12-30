@@ -1,0 +1,295 @@
+{
+  "scope": "static in-memory projection only; no build, no Git, no browser",
+  "baseCommit": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "baseTree": "c083083cbd3dc4f3912bff903db324c7e22d3b77",
+  "projectedTree": "1d1f051e4b261f50c16f4e359d313ebcb953fbd9",
+  "all413Exact": true,
+  "officialBlobChecks": {
+    "docs/setouchi-legends/index.html": "d88f3c26250e59272c2dcdfc5d768c0e95c08081",
+    "docs/setouchi-legends/ledger.test.cjs": "d9ce4c0aaf306b88045fc0b2b1ca753e04ae6036",
+    "src/setouchi_card_pack.js": "211d5d4785a4a7cf50462af83c24d8d142e4ee4b",
+    "src/build.js": "5336f6ad3eb0ab551d0a3a381c3d9ff7c298996e",
+    "src/build_web.js": "40b169de74592cd8f751784530828be9d3b0f718",
+    "scripts/verify-web-release.cjs": "9881ca948b8c034f84cc3c512d28b520c98aa7c5",
+    "src/jun-trade-connected.html": "dcd91746cbaa5a9ee508bcaf00fd9ee9abc2c6a8",
+    "src/jun-finance-lifecycle-engine.js": "d936f06a9c8f882de962e0e80b46116e3abbbf3e",
+    "src/v5-finance-host.js": "ba1c86dfeeec7bb4155c21ab4f0a5bc9d731cc0d",
+    "src/jun-finance-channel.js": "4d34697f552cba35a2e088d28415820c8d5ad715",
+    "web-manifest.json": "b149f7714256c7cb21ac56a9381ae431ddf46db1"
+  },
+  "oldSourceTwo": {
+    "docs/setouchi-legends/index.html": {
+      "blob": "d88f3c26250e59272c2dcdfc5d768c0e95c08081",
+      "bytes": 1613733,
+      "mode": "100644",
+      "sha256": "9ab7e0575e297d591839bc73da4569a37af3fd9bd312609069e5cce380c4ff22"
+    },
+    "docs/setouchi-legends/ledger.test.cjs": {
+      "blob": "d9ce4c0aaf306b88045fc0b2b1ca753e04ae6036",
+      "bytes": 13808,
+      "mode": "100644",
+      "sha256": "cce30ac941cae22d904b1fc229d4ca1b95ac982a7b024ff4811aaf75836cb030"
+    }
+  },
+  "newSourceTwo": {
+    "docs/setouchi-legends/index.html": {
+      "mode": "100644",
+      "blob": "0b37e77a9267f2653825460a509a2c8364b4e665",
+      "sha256": "754132c6e799915deecc09defa1af9e498e932aa428120485b9de23a173e124a",
+      "bytes": 1978211
+    },
+    "docs/setouchi-legends/ledger.test.cjs": {
+      "mode": "100644",
+      "blob": "d78563836735a8e814d3c46b8ccf2b649c3b6311",
+      "sha256": "99a16dd3928691c347d5978d91e4e0ad4841a73e9584dff66cae3ee7a40a3619",
+      "bytes": 15719
+    }
+  },
+  "unchangedLoaderAndFinance": {
+    "src/setouchi_card_pack.js": {
+      "blob": "211d5d4785a4a7cf50462af83c24d8d142e4ee4b",
+      "bytes": 3162,
+      "mode": "100644",
+      "sha256": "e2142063c01e1d4d0710c6c1c85499bf525f7fb9db436fafff066e7115d86614"
+    },
+    "src/build.js": {
+      "blob": "5336f6ad3eb0ab551d0a3a381c3d9ff7c298996e",
+      "bytes": 42897,
+      "mode": "100644",
+      "sha256": "a3a888abc8a42503c7e84f7a927030296c846b8feb2a7146ccb5f8342107d302"
+    },
+    "src/build_web.js": {
+      "blob": "40b169de74592cd8f751784530828be9d3b0f718",
+      "bytes": 12664,
+      "mode": "100644",
+      "sha256": "e40f794b5ce13690f50b2c39c178a62ba3acd43a63cfc21229d8b3d18fb42d05"
+    },
+    "scripts/verify-web-release.cjs": {
+      "blob": "9881ca948b8c034f84cc3c512d28b520c98aa7c5",
+      "bytes": 4024,
+      "mode": "100644",
+      "sha256": "1b939a437d996bf20a79fdb002ab80a30e2fa1010e6d9d3ab29dc26d3380ab90"
+    },
+    "src/jun-trade-connected.html": {
+      "mode": "100644",
+      "blob": "dcd91746cbaa5a9ee508bcaf00fd9ee9abc2c6a8",
+      "sha256": "902bc95b7ec44a4def396027283d1b085981c8ad095b0c3e30f36e3f8717f1c6",
+      "bytes": 270587
+    },
+    "src/jun-finance-lifecycle-engine.js": {
+      "mode": "100644",
+      "blob": "d936f06a9c8f882de962e0e80b46116e3abbbf3e",
+      "sha256": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9",
+      "bytes": 192918
+    },
+    "src/v5-finance-host.js": {
+      "mode": "100644",
+      "blob": "ba1c86dfeeec7bb4155c21ab4f0a5bc9d731cc0d",
+      "sha256": "ef1d7c946e5b25033863aa50ca7069d7e6f324139bd6ee06c5e40f78b9762dd9",
+      "bytes": 10123
+    },
+    "src/jun-finance-channel.js": {
+      "mode": "100644",
+      "blob": "4d34697f552cba35a2e088d28415820c8d5ad715",
+      "sha256": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+      "bytes": 5698
+    }
+  },
+  "allWeb46BaselineReproduced": true,
+  "allWeb46ProjectedAndInverse": true,
+  "standalone": {
+    "oldBytes": 40244959,
+    "oldSHA": "46d4857c2e9d9cd763c5a34c2f03f1c4e77c792c93e6aae59ab27ed22a13db67",
+    "newBytes": 40730931,
+    "newSHA": "46b0bddb2aeb7eeb0a4dcd343fa90fd21a4a44ab128851b3c280bff1777c1e86",
+    "reverseExact": true
+  },
+  "runtime": {
+    "oldBytes": 7827946,
+    "oldSHA": "e1cf7efc016f1f650ca86a9f0466b2d1b9fee791e551548c32fb0d82af3cbe2f",
+    "newBytes": 7827946,
+    "newSHA": "f260be83148119540a2db321d62b1e438e8dd9d9e14d74200a7102a10eeb9d12",
+    "reverseExact": true,
+    "headroom": 560662
+  },
+  "oldPack": {
+    "bytes": 1613733,
+    "sha256": "9ab7e0575e297d591839bc73da4569a37af3fd9bd312609069e5cce380c4ff22",
+    "chunks": [
+      {
+        "path": "assets/jun-web/cardpack-000-dd98e34e4283d009808b.bin",
+        "bytes": 1048576,
+        "sha256": "dd98e34e4283d009808baedde23391a037d3237019bb3cedbc3c92a91ebd76e5"
+      },
+      {
+        "path": "assets/jun-web/cardpack-001-8818b8c0b9844350275b.bin",
+        "bytes": 565157,
+        "sha256": "8818b8c0b9844350275b755b297d6a0442053ad8bd363201a2372a6fb8903992"
+      }
+    ]
+  },
+  "newPack": {
+    "bytes": 1978211,
+    "sha256": "754132c6e799915deecc09defa1af9e498e932aa428120485b9de23a173e124a",
+    "chunks": [
+      {
+        "path": "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin",
+        "bytes": 1048576,
+        "sha256": "6c69a0af543f330107964fd94f713b2f8a650ba154f706c82037bf59ba244e34"
+      },
+      {
+        "path": "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin",
+        "bytes": 929635,
+        "sha256": "af5dfb85ccaf46e15e83a2901f7406196d23b8026aaac6a1d36342fffeea5368"
+      }
+    ]
+  },
+  "sourceNoIntersection": true,
+  "financeCurrentCancelSelectors": true,
+  "changedPaths": {
+    "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin": {
+      "old": null,
+      "new": {
+        "mode": "100644",
+        "blob": "786ad984711cbadbe9acc6f1f357f9a0a4008eed",
+        "sha256": "6c69a0af543f330107964fd94f713b2f8a650ba154f706c82037bf59ba244e34",
+        "bytes": 1048576
+      }
+    },
+    "assets/jun-web/cardpack-000-dd98e34e4283d009808b.bin": {
+      "old": {
+        "mode": "100644",
+        "blob": "38372f877e41bdb621d2da512fa7a3450d8ef8e8",
+        "sha256": "dd98e34e4283d009808baedde23391a037d3237019bb3cedbc3c92a91ebd76e5",
+        "bytes": 1048576
+      },
+      "new": null
+    },
+    "assets/jun-web/cardpack-001-8818b8c0b9844350275b.bin": {
+      "old": {
+        "mode": "100644",
+        "blob": "95aaf75bc79f18fe24febe7811bc1f6a82a1ad63",
+        "sha256": "8818b8c0b9844350275b755b297d6a0442053ad8bd363201a2372a6fb8903992",
+        "bytes": 565157
+      },
+      "new": null
+    },
+    "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin": {
+      "old": null,
+      "new": {
+        "mode": "100644",
+        "blob": "5a85f4a9d2d2c5408d666a5b6543db5853b28aa9",
+        "sha256": "af5dfb85ccaf46e15e83a2901f7406196d23b8026aaac6a1d36342fffeea5368",
+        "bytes": 929635
+      }
+    },
+    "assets/jun-web/runtime-e1cf7efc016f1f650ca8.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "cab52bf79552234b1f10618654107a6b6ca43cfb",
+        "sha256": "e1cf7efc016f1f650ca86a9f0466b2d1b9fee791e551548c32fb0d82af3cbe2f",
+        "bytes": 7827946
+      },
+      "new": null
+    },
+    "assets/jun-web/runtime-f260be83148119540a2d.js": {
+      "old": null,
+      "new": {
+        "mode": "100644",
+        "blob": "434053647d7f4bc1bb70f6bdaf4b9e69e8631c28",
+        "sha256": "f260be83148119540a2db321d62b1e438e8dd9d9e14d74200a7102a10eeb9d12",
+        "bytes": 7827946
+      }
+    },
+    "docs/setouchi-legends/index.html": {
+      "old": {
+        "blob": "d88f3c26250e59272c2dcdfc5d768c0e95c08081",
+        "bytes": 1613733,
+        "mode": "100644",
+        "sha256": "9ab7e0575e297d591839bc73da4569a37af3fd9bd312609069e5cce380c4ff22"
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "0b37e77a9267f2653825460a509a2c8364b4e665",
+        "sha256": "754132c6e799915deecc09defa1af9e498e932aa428120485b9de23a173e124a",
+        "bytes": 1978211
+      }
+    },
+    "docs/setouchi-legends/ledger.test.cjs": {
+      "old": {
+        "blob": "d9ce4c0aaf306b88045fc0b2b1ca753e04ae6036",
+        "bytes": 13808,
+        "mode": "100644",
+        "sha256": "cce30ac941cae22d904b1fc229d4ca1b95ac982a7b024ff4811aaf75836cb030"
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "d78563836735a8e814d3c46b8ccf2b649c3b6311",
+        "sha256": "99a16dd3928691c347d5978d91e4e0ad4841a73e9584dff66cae3ee7a40a3619",
+        "bytes": 15719
+      }
+    },
+    "index.html": {
+      "old": {
+        "mode": "100644",
+        "blob": "5999889388cb2b62f3ba4cab767754378091fca9",
+        "sha256": "1decb16975ffa4fc83b9d81fc0fac1e85e2fdc52f106cdbef0a8694508115e34",
+        "bytes": 2801999
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "c920c9bc8fc3dddbe82d6046f6f151a3148fdb0d",
+        "sha256": "f581ce41ef4121d267bf0758d53c2982e643b5fe0c2051748a894880a66d0c8b",
+        "bytes": 2801999
+      }
+    },
+    "junsei-simulator.html": {
+      "old": {
+        "mode": "100644",
+        "blob": "5999889388cb2b62f3ba4cab767754378091fca9",
+        "sha256": "1decb16975ffa4fc83b9d81fc0fac1e85e2fdc52f106cdbef0a8694508115e34",
+        "bytes": 2801999
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "c920c9bc8fc3dddbe82d6046f6f151a3148fdb0d",
+        "sha256": "f581ce41ef4121d267bf0758d53c2982e643b5fe0c2051748a894880a66d0c8b",
+        "bytes": 2801999
+      }
+    },
+    "service-worker.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "14e880a30b21f676c80b93b1aaa822c5c3208f2b",
+        "sha256": "5dd27b73f8e07baa46b7af1d98f3cae154fbf511f2f23acd10a9a4609265e759",
+        "bytes": 5077
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "8f5f81685b8eb4adeea8fa85da1c4300b3cc01f5",
+        "sha256": "681b0e67c3d8b2ba209748e2ce5213ba6268cacf6902986e2840ff40ee8c0b1d",
+        "bytes": 5077
+      }
+    },
+    "web-manifest.json": {
+      "old": {
+        "mode": "100644",
+        "blob": "b149f7714256c7cb21ac56a9381ae431ddf46db1",
+        "sha256": "f7a4b5469e136c4a89973a4f00f07da135717aa33240d478b40d44ff53a06de9",
+        "bytes": 11148
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "7e12bd148c0514a6a3961470de9c64cfc2e21282",
+        "sha256": "3af329bfb3b51ba311deb3ba4b5189801b1ac69f1c91824be9e8ec12bfb22b6f",
+        "bytes": 11148
+      }
+    }
+  },
+  "unchanged404": true,
+  "archives": {
+    "/tmp/card29-244-isolated/card29-azurewake-registration-candidate.zip": "4a15005f1dc4b58e7c3a5c908143cdf1a9fcb264580c0af8149c9c3149746e5d",
+    "/tmp/card29-diagnostic-247/card29-247-diagnostic-only-plan.zip": "d0dc3ec127e36974908791cc328d28ed827f54f033c7a083d9b804c850570c43"
+  },
+  "finishedJST": "2026-12-30T20:52:00.568549+09:00"
+}

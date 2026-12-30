@@ -1,0 +1,46 @@
+name: Isolated card29 exact build-only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/card29-build-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-card29-build
+  cancel-in-progress: false
+jobs:
+  product-bytes:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/card29-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      CARD_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      CARD_BASE: ${{ github.workspace }}/base
+      CARD_BUILD_GO: parent-approved-card29-exact-base
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: One verified product build only
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/card29-build/build-only.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: card29-exact-product-and-proof
+          path: ${{ runner.temp }}/card29-build-only/evidence/
+          retention-days: 7
+          if-no-files-found: error
