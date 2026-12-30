@@ -1,0 +1,49 @@
+name: Isolated Shiogane R5 physics unchanged / R1 render actual 31s
+on:
+  pull_request:
+    types: [synchronize]
+    branches: ['diagnostic/shiogane-r5-metals-live-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-shiogane-r5-metals-live
+  cancel-in-progress: false
+jobs:
+  one-isolated-real-time-browser:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/shiogane-r5-metals-live-r1' && github.event.pull_request.base.sha == '844bf162cf16869aca576084b0527086f80eb382'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify all inherited blobs and exact isolated runtime
+        shell: bash
+        run: python3 diagnostic/diagnostics/shiogane-r5-metals-live/verify-input.py
+      - name: Install the existing official browser test dependency
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: One isolated 390px 40-medal Rapier 31s real wall run, R5 physics unchanged
+        working-directory: diagnostic
+        run: |
+          timeout --signal=TERM --kill-after=5s 180s node diagnostics/shiogane-r5-metals-live/probe.cjs "$RUNNER_TEMP/shiogane-r5-metals-live/runtime" "$RUNNER_TEMP/shiogane-r5-metals-live/evidence"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r5-metals-live-31s-actual
+          path: ${{ runner.temp }}/shiogane-r5-metals-live/evidence/
+          retention-days: 7
+          if-no-files-found: warn
