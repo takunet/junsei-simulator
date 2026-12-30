@@ -56,10 +56,10 @@ for mode in ('on','off'):
   f=(AW if n in web0 else AO)/n;assert meta(f,v['mode'])==v,n
   cp(f,b/n,immutable=n not in spec['base'] and n not in ('index.html','junsei-simulator.html'))
   if v['mode']=='100755' and not (b/n).stat().st_mode&0o111:(b/n).chmod(0o755)
- for stage in ('r2','desk'):
+ for stage in ('r2','desk','fix'):
   f=D/(stage+'.patch')
   sp.run(['git','apply','--check',str(f)],cwd=b,check=True);sp.run(['git','apply',str(f)],cwd=b,check=True)
-  expected=spec['r2' if stage=='r2' else 'final']
+  expected=spec[stage if stage!='fix' else 'final']
   assert all(h((b/n).read_bytes())==v for n,v in expected.items())
   if stage=='r2' and mode=='on':
    for n in expected:cp(b/n,R/'r2-src'/Path(n).name)

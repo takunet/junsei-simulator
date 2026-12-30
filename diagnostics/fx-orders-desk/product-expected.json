@@ -1,15 +1,15 @@
 {
-  "startJST": "2026-12-30T15:47:43.686699+09:00",
+  "startJST": "2026-12-30T16:01:08.092668+09:00",
   "officialBaseCommit": "844bf162cf16869aca576084b0527086f80eb382",
   "baseTree": "759085947bd0e3eea302049ed1874b1d8bd1fb65",
   "officialFiles": 413,
   "modes": {
     "on": {
-      "runtimePath": "assets/jun-web/runtime-1d00b67544471d37baa9.js",
-      "runtimeBytes": 7429334,
-      "runtimeSHA256": "1d00b67544471d37baa9e893b74b80131c16d62f2186839161aea5b1b7b211ad",
-      "singleBytes": 39846347,
-      "singleSHA256": "05a639e4b89b396ca86c56f115348aec94f12345e9879400c8a0e97903930024",
+      "runtimePath": "assets/jun-web/runtime-0f10d98fd54a292a256a.js",
+      "runtimeBytes": 7430347,
+      "runtimeSHA256": "0f10d98fd54a292a256af0744a9a211fedda7d1bb85c421af6124512219e4074",
+      "singleBytes": 39847360,
+      "singleSHA256": "286757e64ac67833489298bf79d10d26235f1aed27b35818fcaf64ee28bfdcdf",
       "webSHA256": {
         "assets/jun-web/audio-M01-5b9212097501e74dc9f4.js": "5b9212097501e74dc9f4be2020aa1dc19054be772b043f8126929a190a394dfd",
         "assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js": "4f1774d21701eaf01f4d0036c6e02d918652bdc8fb0aa004ac5b72ef1844df37",
@@ -47,24 +47,24 @@
         "assets/jun-web/raiko-low-b17418e82ad2d7493a07.js": "b17418e82ad2d7493a078d6e23886fa349d0b3d56034d13606aa60975e0875b8",
         "assets/jun-web/raiko-strong-d1f40b946ea19041da61.js": "d1f40b946ea19041da616c85ca13a8b04faa380c9bb4df9f7422adae67d7b5b4",
         "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
-        "assets/jun-web/runtime-1d00b67544471d37baa9.js": "1d00b67544471d37baa9e893b74b80131c16d62f2186839161aea5b1b7b211ad",
+        "assets/jun-web/runtime-0f10d98fd54a292a256a.js": "0f10d98fd54a292a256af0744a9a211fedda7d1bb85c421af6124512219e4074",
         "icon-192.png": "9eb27d5afa63db6e4f623ab2fb8184f198dd99ee3dc2a9cf84b04b8b2824fff1",
         "icon-512.png": "a59375914561f42f8fea32348629160b9a80ea0f452ca548fb2df56e3b7694b1",
-        "index.html": "934407af71179130d407fbc74769809491bd7a2282ecbce324b7d1e59308fafe",
-        "junsei-simulator.html": "934407af71179130d407fbc74769809491bd7a2282ecbce324b7d1e59308fafe",
+        "index.html": "b412548968d64b8a82ce49b6764fac5a18ea70b3bd5b8aad4d338949f8d7ee0f",
+        "junsei-simulator.html": "b412548968d64b8a82ce49b6764fac5a18ea70b3bd5b8aad4d338949f8d7ee0f",
         "manifest.webmanifest": "5beb4297cfbc63a4f76413bb2fd17f994eabcd596f44228411e8e0390c3d7c8b",
         "og-card.png": "92f740ac6f96a8b8af2333f69535fba4b3910d8e25caa989d403dee58f73bb12",
-        "service-worker.js": "5d0a4edc067fce9ab47dac2a82d6ce30b59cc9e9637679143ba2f374fd854632",
+        "service-worker.js": "57efb86b9b1d04e2952db437d76d1f75d215135947c43f9a7d822628660a0dfb",
         "sound-check.html": "5a2bdb8969f88e206c59dabc49d86cdd4121b4118696bd01c643bf45aea793dc",
-        "web-manifest.json": "d12717670d7976cf209da2f78476fe81918d660bc282088142180ec52cfe803b"
+        "web-manifest.json": "18a4abbe3a7cbad8421d16dc7c69d6ab02a31529031a032959cd9de2e0bece5e"
       }
     },
     "off": {
-      "runtimePath": "assets/jun-web/runtime-3474fb128beb155d4e96.js",
-      "runtimeBytes": 7293821,
-      "runtimeSHA256": "3474fb128beb155d4e9647b6e4d006648c7dacd62ef288b7ffd73bda79059e0f",
-      "singleBytes": 39710834,
-      "singleSHA256": "15a106d8287fafd37ba2f06a1752ee0d0ad4ae5ca651aeb66a7c5c8371600404",
+      "runtimePath": "assets/jun-web/runtime-33ff39a4c80e2b6f5611.js",
+      "runtimeBytes": 7293826,
+      "runtimeSHA256": "33ff39a4c80e2b6f5611d655a53a2f5f3e4da97ef3478e955f9a6193ad68a5ff",
+      "singleBytes": 39710839,
+      "singleSHA256": "1185ae3a738d47259fba255d2035597990f4d1d48769b476259475941f832b2d",
       "webSHA256": {
         "assets/jun-web/audio-M01-5b9212097501e74dc9f4.js": "5b9212097501e74dc9f4be2020aa1dc19054be772b043f8126929a190a394dfd",
         "assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js": "4f1774d21701eaf01f4d0036c6e02d918652bdc8fb0aa004ac5b72ef1844df37",
@@ -102,26 +102,27 @@
         "assets/jun-web/raiko-low-b17418e82ad2d7493a07.js": "b17418e82ad2d7493a078d6e23886fa349d0b3d56034d13606aa60975e0875b8",
         "assets/jun-web/raiko-strong-d1f40b946ea19041da61.js": "d1f40b946ea19041da616c85ca13a8b04faa380c9bb4df9f7422adae67d7b5b4",
         "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
-        "assets/jun-web/runtime-3474fb128beb155d4e96.js": "3474fb128beb155d4e9647b6e4d006648c7dacd62ef288b7ffd73bda79059e0f",
+        "assets/jun-web/runtime-33ff39a4c80e2b6f5611.js": "33ff39a4c80e2b6f5611d655a53a2f5f3e4da97ef3478e955f9a6193ad68a5ff",
         "icon-192.png": "9eb27d5afa63db6e4f623ab2fb8184f198dd99ee3dc2a9cf84b04b8b2824fff1",
         "icon-512.png": "a59375914561f42f8fea32348629160b9a80ea0f452ca548fb2df56e3b7694b1",
-        "index.html": "ab0c69b36ce6c2b5ced7c26db8f2a6f4d74aeb70b044a84da85d3176c8d248ef",
-        "junsei-simulator.html": "ab0c69b36ce6c2b5ced7c26db8f2a6f4d74aeb70b044a84da85d3176c8d248ef",
+        "index.html": "a820ea0b76914ac4cd74179b093c402d9bfd143cbf2cdcd672b09ae12b8c7b87",
+        "junsei-simulator.html": "a820ea0b76914ac4cd74179b093c402d9bfd143cbf2cdcd672b09ae12b8c7b87",
         "manifest.webmanifest": "5beb4297cfbc63a4f76413bb2fd17f994eabcd596f44228411e8e0390c3d7c8b",
         "og-card.png": "92f740ac6f96a8b8af2333f69535fba4b3910d8e25caa989d403dee58f73bb12",
-        "service-worker.js": "65e8378c7e94e10fa36ebe9bc8c143f6d0641c685dcc70c490965e8aed59ec1a",
+        "service-worker.js": "d7cf3e5f155ff6fe96adbd576b32c52d4ee5d47fdb01090b4a2024bcd0c90480",
         "sound-check.html": "5a2bdb8969f88e206c59dabc49d86cdd4121b4118696bd01c643bf45aea793dc",
-        "web-manifest.json": "73c8b87179f0da5668e68afb6c9d68f3c0e4bde5a77a37c345b6cb908b6eabc4"
+        "web-manifest.json": "150fe23a5b433ab971b2a04da5304eca5b674ba87d072e9fe939010325d78b77"
       }
     }
   },
   "patches": {
     "r2.patch": "5f8ee03f01a0b0d3feaac50bf4772ddf397725debd76770809f2cb49febb7f8e",
-    "desk.patch": "31b13447e23990d6cd7189afa7e7c43ffa6a9365e51dca0fbe8e180df30cabf4"
+    "desk.patch": "31b13447e23990d6cd7189afa7e7c43ffa6a9365e51dca0fbe8e180df30cabf4",
+    "fix.patch": "7164d93aa46236906bd2351b8a406811e7a273d388f659ea5a1051d7d1c113f9"
   },
   "staticOnly": false,
   "scope": "Product build only; browser checks recorded separately.",
-  "productTree": "8afd3cbd691a6e71d2e076efc18d16a10d5cdb47",
+  "productTree": "b85677bb4f2712b464381c30795f6fb6e27f2089",
   "restoredBaselineRuntimeAndOffline": true,
-  "endJST": "2026-12-30T15:48:05.266282+09:00"
+  "endJST": "2026-12-30T16:01:24.712651+09:00"
 }
