@@ -1,0 +1,1209 @@
+{
+  "families": [
+    {
+      "family": "RK087",
+      "red": "RK087-B",
+      "gold": "RK087-C",
+      "focus": [
+        0.48,
+        0.68,
+        1
+      ],
+      "redArtSHA": "caedef1825f7c5639c856c3d2da42e3ab035b4f5d7cb4c483e24e2b3a6dde2fd",
+      "goldArtSHA": "38e0ba33ffffadc776cffef5eb9d386b3f6e8f79e96af9b1a043ba196ed67b60"
+    },
+    {
+      "family": "RK067",
+      "red": "RK067-B",
+      "gold": "RK067-C",
+      "focus": [
+        0.43,
+        0.52,
+        1
+      ],
+      "redArtSHA": "4e7d7f6e2764a9978348bc66115f6bd51c70f9a95adc916b04f85801cc632ab8",
+      "goldArtSHA": "0abe300069bdd9b666c718291ed2b5add009d74407d2eae7fa783c40604902e6"
+    },
+    {
+      "family": "RK007",
+      "red": "RK007-B",
+      "gold": "RK007-C",
+      "focus": [
+        0.39,
+        0.56,
+        1
+      ],
+      "redArtSHA": "08d5e09c281bbbb207e53801c9889054d9e9b5d6d543a7720b67e56c938f00c9",
+      "goldArtSHA": "cb95cad70b2e134b320fd9e9b9f6c70ec31209f4ce8282311fa158b2b4b412f5"
+    },
+    {
+      "family": "RK077",
+      "red": "RK077-B",
+      "gold": "RK077-C",
+      "focus": [
+        0.55,
+        0.57,
+        1
+      ],
+      "redArtSHA": "f2e6ef585e4e0167cc062f7360e38c9b65fa8decbcabf85375ac6292cf9c3c92",
+      "goldArtSHA": "15c9b617e6c607fb32a17eaeaf2a0fb3c628f515500796b0166ed3ad8c49249b"
+    },
+    {
+      "family": "RK027",
+      "red": "RK027-B",
+      "gold": "RK027-C",
+      "focus": [
+        0.46,
+        0.61,
+        1
+      ],
+      "redArtSHA": "345dd1ba9c5a08a5e4e8188b72578ec5b08c8f368d294fd08846c5a1adacca3b",
+      "goldArtSHA": "ec9ae15fe8cded6f333ddaa9e5667f1853744d85f65d2844d6aa4291f930a8f8"
+    },
+    {
+      "family": "RK058",
+      "red": "RK058-B",
+      "gold": "RK058-C",
+      "focus": [
+        0.59,
+        0.5,
+        -1
+      ],
+      "redArtSHA": "f097db7f5efa04fc8059a2cea4fb28e909f963b89f723143fa1af03e7945f821",
+      "goldArtSHA": "b533d4a78b7e98b1d6b82435211b10011fc7552736b10930e483222c836f7d99"
+    },
+    {
+      "family": "RK098",
+      "red": "RK098-B",
+      "gold": "RK098-C",
+      "focus": [
+        0.52,
+        0.47,
+        -1
+      ],
+      "redArtSHA": "cee0fa94ae871d7430733802c56c22d722b29d4511ce40b16d3db4f986f8f86b",
+      "goldArtSHA": "919dce50c14687bcaed7ae88defc7479d4ed5d81d273f061a8985627978e1aff"
+    },
+    {
+      "family": "RK018",
+      "red": "RK018-B",
+      "gold": "RK018-C",
+      "focus": [
+        0.51,
+        0.56,
+        1
+      ],
+      "redArtSHA": "d801b8dd801677ed3e0268914a54f1d5ee52d7ecf132ebeb04af591d701e18f5",
+      "goldArtSHA": "4d66543160fad0d80cbab8e1a3d2d3c043eb16f0620f3d22c252f303759421d8"
+    },
+    {
+      "family": "RK047",
+      "red": "RK047-B",
+      "gold": "RK047-C",
+      "focus": [
+        0.48,
+        0.51,
+        1
+      ],
+      "redArtSHA": "44054164641160ae4159fb65c454cc87c4e2265f1650e40aa63dca025f9d6777",
+      "goldArtSHA": "ef30285853140c1a556a5112264d3034fe3bf6a678fd25921a2cc8decaf64e6e"
+    },
+    {
+      "family": "RK097",
+      "red": "RK097-B",
+      "gold": "RK097-C",
+      "focus": [
+        0.58,
+        0.48,
+        1
+      ],
+      "redArtSHA": "d5a878cf92bd98068f28e651c1b78b659875a98262c9a1c059e14477a615349f",
+      "goldArtSHA": "c94ed5dc5783047f8c3d004365c1a36548b1ff986588b143bcdc49a9b7e1a978"
+    },
+    {
+      "family": "RK008",
+      "red": "RK008-B",
+      "gold": "RK008-C",
+      "focus": [
+        0.5,
+        0.64,
+        -1
+      ],
+      "redArtSHA": "ac536a23527e7d4b05781f86a207bfcbc1169d725a4ee944c796918b49473682",
+      "goldArtSHA": "bf389930cf15e1cb84ca6e3cdb7875da582e7bc6b3a85e01297645203dc58196"
+    },
+    {
+      "family": "RK037",
+      "red": "RK037-B",
+      "gold": "RK037-C",
+      "focus": [
+        0.59,
+        0.46,
+        1
+      ],
+      "redArtSHA": "32037a7b3d12d35a7eabfb956dc1f36c6558ca4aa72322626ffbcaa756b62025",
+      "goldArtSHA": "bf845797e6d1208275204f26da1e839f5d7371b756f3892886f7f6394b4deeab"
+    },
+    {
+      "family": "RK048",
+      "red": "RK048-B",
+      "gold": "RK048-C",
+      "focus": [
+        0.6,
+        0.47,
+        -1
+      ],
+      "redArtSHA": "8a47010c75fc57ce7c6cf75dc99288bd56a4254f6f3e1acc4664c61ad25c9edc",
+      "goldArtSHA": "1409435534d06f6b19f08600824fce1b2e4beb84729324cc49c7a5b3bddcd6bb"
+    },
+    {
+      "family": "RK028",
+      "red": "RK028-B",
+      "gold": "RK028-C",
+      "focus": [
+        0.48,
+        0.69,
+        -1
+      ],
+      "redArtSHA": "397d58dd5f816e9bdd97d068198fe07e23bd6625e810f7836463b5f9553c0d5d",
+      "goldArtSHA": "5765d688d19da66129c35d5b549b87dbac38fed0db05482cd00fb0d3d172dd6a"
+    },
+    {
+      "family": "RK057",
+      "red": "RK057-B",
+      "gold": "RK057-C",
+      "focus": [
+        0.47,
+        0.64,
+        1
+      ],
+      "redArtSHA": "6fd84560f88b463ba7c090504679171b8c20b3cd4fccdec28347ee46a184adcf",
+      "goldArtSHA": "2aceb197d9aec7922a1468d76d1dd5c44e7b72c0e8a1342a1cf66eb0a824c8e9"
+    },
+    {
+      "family": "RK088",
+      "red": "RK088-B",
+      "gold": "RK088-C",
+      "focus": [
+        0.57,
+        0.64,
+        -1
+      ],
+      "redArtSHA": "082f5e42ce4851191f0684536d8762d834ac99b444594f8a01348fb57385ea78",
+      "goldArtSHA": "a7c580398ef2d16eedf70c8533484be10bd82c14b20b5bc91f486265183aa830"
+    },
+    {
+      "family": "RK017",
+      "red": "RK017-B",
+      "gold": "RK017-C",
+      "focus": [
+        0.55,
+        0.35,
+        -1
+      ],
+      "redArtSHA": "71500845b22c7cb5f4ccfebd55c0dac7b97ba6614bf6a78a6d86fe54719692cf",
+      "goldArtSHA": "5fb645ac917f479a9b5090d226bfeca51128c726c254c732f20ba44460aadb18"
+    },
+    {
+      "family": "RK038",
+      "red": "RK038-B",
+      "gold": "RK038-C",
+      "focus": [
+        0.57,
+        0.65,
+        -1
+      ],
+      "redArtSHA": "f940c1ce08e7df3f2093f54a0811969f6f728b3938610e9e80bb7530b589645f",
+      "goldArtSHA": "3e2499d19006afa15342d611a790804ff6b0dd90ef61048c49023b0274d6dd35"
+    },
+    {
+      "family": "RK068",
+      "red": "RK068-B",
+      "gold": "RK068-C",
+      "focus": [
+        0.44,
+        0.62,
+        -1
+      ],
+      "redArtSHA": "12ebb2383ad3ed967261a0e5f3a24bf5f5ea1fe3689786757a8ad29bf6cbfe0c",
+      "goldArtSHA": "f3d9cf59878941ee084d53bf625cc9bc8b7d98f52e3816b82299fab7dbe94816"
+    },
+    {
+      "family": "RK078",
+      "red": "RK078-B",
+      "gold": "RK078-C",
+      "focus": [
+        0.33,
+        0.34,
+        -1
+      ],
+      "redArtSHA": "61a862d441ad66f646c2855fa9f7257b43c64e2119206fb5613abf24f6ba9611",
+      "goldArtSHA": "fe1cdd79cd486673af91f816eb927420d36090537fae879e367988df852d46b4"
+    }
+  ],
+  "groups": [
+    {
+      "width": 320,
+      "height": 568,
+      "form": "web",
+      "machine": 103,
+      "speed": 1,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "form": "web",
+      "machine": 103,
+      "speed": 3,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "form": "single",
+      "machine": 106,
+      "speed": 1,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "form": "single",
+      "machine": 106,
+      "speed": 3,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "form": "web",
+      "machine": 103,
+      "speed": 1,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "form": "web",
+      "machine": 103,
+      "speed": 3,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "form": "single",
+      "machine": 106,
+      "speed": 1,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 390,
+      "height": 844,
+      "form": "single",
+      "machine": 106,
+      "speed": 3,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 1365,
+      "height": 920,
+      "form": "web",
+      "machine": 103,
+      "speed": 1,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 1365,
+      "height": 920,
+      "form": "web",
+      "machine": 103,
+      "speed": 3,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 1365,
+      "height": 920,
+      "form": "single",
+      "machine": 106,
+      "speed": 1,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    },
+    {
+      "width": 1365,
+      "height": 920,
+      "form": "single",
+      "machine": 106,
+      "speed": 3,
+      "agesMs": [
+        0,
+        70,
+        160,
+        220,
+        310,
+        360,
+        400
+      ],
+      "mode": "fixed actual source/cels/canvas in real seated game geometry, synthetic clock and router fixture",
+      "sides": [
+        "old",
+        "next"
+      ],
+      "families": [
+        "RK087",
+        "RK067",
+        "RK007",
+        "RK077",
+        "RK027",
+        "RK058",
+        "RK098",
+        "RK018",
+        "RK047",
+        "RK097",
+        "RK008",
+        "RK037",
+        "RK048",
+        "RK028",
+        "RK057",
+        "RK088",
+        "RK017",
+        "RK038",
+        "RK068",
+        "RK078"
+      ],
+      "nonTargets": [
+        "red-only",
+        "direct-gold",
+        "quiet",
+        "missing-prior"
+      ]
+    }
+  ],
+  "fixedOldNewPairs": 240,
+  "fixedRows": 480,
+  "pairFrameChecks": 1680,
+  "eligibleWindowRawMs": [
+    0,
+    360
+  ],
+  "outsideSame": [
+    360,
+    400
+  ],
+  "negativeEveryGroupRepresentative": true,
+  "natural": [
+    {
+      "width": 320,
+      "form": "web",
+      "machine": 103,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 320,
+      "form": "web",
+      "machine": 103,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 320,
+      "form": "web",
+      "machine": 106,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 320,
+      "form": "web",
+      "machine": 106,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 320,
+      "form": "single",
+      "machine": 103,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 320,
+      "form": "single",
+      "machine": 103,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 320,
+      "form": "single",
+      "machine": 106,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 320,
+      "form": "single",
+      "machine": 106,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "web",
+      "machine": 103,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "web",
+      "machine": 103,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "web",
+      "machine": 106,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "web",
+      "machine": 106,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "single",
+      "machine": 103,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "single",
+      "machine": 103,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "single",
+      "machine": 106,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 390,
+      "form": "single",
+      "machine": 106,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "web",
+      "machine": 103,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "web",
+      "machine": 103,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "web",
+      "machine": 106,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "web",
+      "machine": 106,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "single",
+      "machine": 103,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "single",
+      "machine": 103,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "single",
+      "machine": 106,
+      "side": "old",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    },
+    {
+      "width": 1365,
+      "form": "single",
+      "machine": 106,
+      "side": "next",
+      "speeds": [
+        1,
+        3
+      ],
+      "actualUI": true,
+      "requireBothSpinAndStop": true,
+      "requireNaturalReserveCheck": true,
+      "requireLoan125AndWallet1000": true,
+      "saveAndExitStrict": true
+    }
+  ],
+  "probeScope": "not browser; source anchors and router exercised only"
+}

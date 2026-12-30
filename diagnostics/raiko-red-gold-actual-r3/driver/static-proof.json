@@ -1,0 +1,36 @@
+{
+  "scope": "actual product Node host/writer negative/positive only; no Playwright/Chrome, Git or product build",
+  "oldNG": {
+    "ok": false,
+    "why": "金融または新形式の保存を保護中"
+  },
+  "exactSameEconomicSeed": true,
+  "canonicalGeneratedByActualWriterCommit": true,
+  "hostValidate": true,
+  "canonicalMarkedHead": true,
+  "guardedPrevious": true,
+  "rawHeadFourSHA": "ec7fd212d43fe11f93708b68d431014fddcedde7764d4f7ca52db3c3ede35d14",
+  "rawBackupFourSHA": "e0fdb3680f0e7dc450b81b9eddf44c35c7c8852644bb4c16dfe3888f534a31e9",
+  "writerPlanTrue": true,
+  "seedWrongRawNegativeTests": 5,
+  "priorActual": {
+    "archiveSHA": "1b302689f188aa2b44b09d9c0d354cb88ab087e9f4756948045adfdbc51a1f08",
+    "reportSHA": "4a9df1c2f2c60938746a7ec29830fd26cef3f6f6af121808c933c0ff261471e9",
+    "fixedPairs": 240,
+    "fixedFramePairs": 1680,
+    "nonTargets": 103,
+    "naturalContexts": 0
+  },
+  "representativePlan": {
+    "fixedPairs": 12,
+    "fixedFramePairs": 84,
+    "negative": 7,
+    "naturalContexts": 24,
+    "speeds": 48,
+    "promotionContexts": 4
+  },
+  "oldFixedFunctionsAndWholeV5Unchanged": true,
+  "aggregateArtifact96Unchanged": true,
+  "actualBrowser": false,
+  "productBuilt": false
+}

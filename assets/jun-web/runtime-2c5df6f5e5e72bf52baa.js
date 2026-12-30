@@ -7159,7 +7159,58 @@ function makeRaikoDisplayRouter(definition) {
     const id=offer.plate,image=raikoStoryImages.get(id),holdSeconds=holdFor(id);
     return raikoStoryLease={key:signal.id,turn:signal.turn,at:t,id,...raikoStoryPlates[id],image,grade:signal.grade,holdSeconds,offer};
   }
+  // Match on the same story's already-painted red cel. Only an actual router
+  // promotion may bring it back; a direct gold cut never calls this effect.
+  // Focal points follow the action in each pair of existing original cels
+  // (hands/line, bell, windmill, type, crank, barrel, waterline, etc.).
+  const raikoPromotionFocus=Object.freeze({
+    RK007:[.39,.56,1], RK008:[.50,.64,-1], RK017:[.55,.35,-1], RK018:[.51,.56,1],
+    RK027:[.46,.61,1], RK028:[.48,.69,-1], RK037:[.59,.46,1], RK038:[.57,.65,-1],
+    RK047:[.48,.51,1], RK048:[.60,.47,-1], RK057:[.47,.64,1], RK058:[.59,.50,-1],
+    RK067:[.43,.52,1], RK068:[.44,.62,-1], RK077:[.55,.57,1], RK078:[.33,.34,-1],
+    RK087:[.48,.68,1], RK088:[.57,.64,-1], RK097:[.58,.48,1], RK098:[.52,.47,-1]
+  });
+  function raikoPromotionAge(plate){
+    if(!plate?.offer?.promotion||plate.grade!=='gold'||pachiShowInQuiet()||!raikoPromotionFocus[plate.offer.family])return -1;
+    const prior=raikoStoryImages.get(plate.offer.family+'-B');
+    if(!prior?.complete||!prior.naturalWidth||!prior.naturalHeight)return -1;
+    const age=game.time-plate.at;
+    return Number.isFinite(age)&&age>=0&&age<.36?age:-1;
+  }
+  function paintRaikoPromotion(c,plate,movie,age){
+    const focus=raikoPromotionFocus[plate.offer.family];
+    const old=raikoStoryImages.get(plate.offer.family+'-B');
+    const {x,y,w,h}=movie,[fx,fy,dir]=focus;
+    const u=Math.min(1,age/.18), ease=1-(1-u)**3, settle=(1-age/.36)**2;
+    const cover=(img,zoom)=>{
+      const s=Math.max(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;
+      // Baseline center crop stays put. Additional travel pivots on the
+      // subject, preserving coverage without recropping the resting pose.
+      c.drawImage(img,x+(w-dw)/2-dw*(zoom-1)*fx,y+(h-dh)/2-dh*(zoom-1)*fy,dw*zoom,dh*zoom);
+    };
+    if(u===1){cover(plate.image,1+.066*settle);return true;}
+    const near=dir>0?fx:1-fx, start=Math.max(.55,near+.13),
+      edge=start+(1.11-start)*ease, X=n=>x+(dir>0?n:1-n)*w;
+    cover(old,1+.021*ease);
+    c.save();c.fillStyle='rgba(56,22,31,.31)';c.fillRect(x,y,w,h);c.restore();
+    // The new subject is visible on frame one. Only the receding edge carries
+    // the former cel; no whole-frame flash and no old dialogue is replayed.
+    c.save();
+    try {
+      c.beginPath();c.moveTo(X(0),y);c.lineTo(X(edge-.065),y);
+      c.lineTo(X(edge+.035),y+h*.52);c.lineTo(X(edge-.028),y+h);
+      c.lineTo(X(0),y+h);c.closePath();c.clip();
+      cover(plate.image,1+.066*settle);
+      c.beginPath();c.moveTo(X(edge-.065),y);c.lineTo(X(edge+.035),y+h*.52);
+      c.lineTo(X(edge-.028),y+h);c.strokeStyle='#38272b';
+      c.lineWidth=Math.max(4.6,w*.022);c.stroke();
+      c.strokeStyle='#ffdb93';c.lineWidth=Math.max(1.7,w*.006);c.stroke();
+    }finally{c.restore();}
+    return true;
+  }
   function paintRaikoStoryImage(c,plate,movie) {
+    const age=raikoPromotionAge(plate);
+    if(age>=0&&paintRaikoPromotion(c,plate,movie,age))return;
     const {x,y,w,h}=movie,img=plate.image;
     const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
     c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,
@@ -7285,6 +7336,14 @@ function makeRaikoDisplayRouter(definition) {
     ctx.textAlign='center';ctx.textBaseline='middle';
     if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,raikoCaptionHeight,7);ctx.fill();}
     if (words) {
+      const revealAge=raikoPromotionAge(storyPlate);
+      if(revealAge>=0){
+        // Two short engraved rules are confined to the existing caption bar.
+        // No glyph moves, reflows or changes voice/caption ownership.
+        const pulse=(1-revealAge/.36), span=(w-26)*.16*pulse;
+        ctx.fillStyle='rgba(255,214,125,'+(.8*pulse)+')';
+        ctx.fillRect(x+19,subtitleY+2,span,1.5);ctx.fillRect(x+w-19-span,subtitleY+2,span,1.5);
+      }
       ctx.fillStyle=storyPlate ? (storyPlate.grade==='gold'?'#ffe3a2':'#ffb3a4') : freightTier?(freightTier==='gold'?'#ffe3a2':'#ffb3a4'):'#ffffff';ctx.font='800 21px sans-serif';
       const chars=Array.from(words), cap=w-35;
       const midpoint=Math.ceil(chars.length/2);

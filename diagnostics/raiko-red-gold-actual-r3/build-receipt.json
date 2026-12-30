@@ -1,0 +1,91 @@
+{
+  "startJST": "2026-12-30T20:11:18.953064+09:00",
+  "endJST": "2026-12-30T20:11:24.995796+09:00",
+  "scope": "one isolated build-only; no browser/Git writes",
+  "baseCommit": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "baseTree": "c083083cbd3dc4f3912bff903db324c7e22d3b77",
+  "productTree": "14edeec96927d799300eb2b5a8dffc376fb612ab",
+  "beforeFiles": 413,
+  "afterFiles": 413,
+  "unchanged": 407,
+  "paths": {
+    "assets/jun-web/runtime-2c5df6f5e5e72bf52baa.js": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "620d68cba6244c645b2b4d975b5fad1a75c908d9",
+      "sha256": "2c5df6f5e5e72bf52baa8aa290f52dbc9447ca74b376f849482f8443f20999a8",
+      "bytes": 7831327,
+      "path": "product/assets/jun-web/runtime-2c5df6f5e5e72bf52baa.js"
+    },
+    "assets/jun-web/runtime-e1cf7efc016f1f650ca8.js": {
+      "status": "removed",
+      "oldBlob": "cab52bf79552234b1f10618654107a6b6ca43cfb"
+    },
+    "index.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "2d4e6bd2375e5dd4e8c8b1315a928a221cf249c9",
+      "sha256": "27bd6440074bdb86bd12087f459e62af2fa0639fca62c316f5b227ed65d4142f",
+      "bytes": 2801999,
+      "path": "product/index.html"
+    },
+    "junsei-simulator.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "2d4e6bd2375e5dd4e8c8b1315a928a221cf249c9",
+      "sha256": "27bd6440074bdb86bd12087f459e62af2fa0639fca62c316f5b227ed65d4142f",
+      "bytes": 2801999,
+      "path": "product/junsei-simulator.html"
+    },
+    "service-worker.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "dfcbd7807d22690767a7aa51dd9a9659374b97df",
+      "sha256": "72f3deb51c79e59fe061ec38046fe86b6e0418f18597fcfc5aa2be658e955e83",
+      "bytes": 5077,
+      "path": "product/service-worker.js"
+    },
+    "src/pachinko_base.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "3003342535d3bf37243453b15c7c0a17bb54e87e",
+      "sha256": "6fba201fbf663443ee19cd56efa20aa6c1730bd2298df49b56331b684c4ef34f",
+      "bytes": 539468,
+      "path": "product/src/pachinko_base.html"
+    },
+    "web-manifest.json": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "e027857c257ee95fd4083b8438b3ba151497153e",
+      "sha256": "08b777b05b8cbff6b2fab195b79a0cd7c281e1c1ca97f2ab377071a904510c6b",
+      "bytes": 11148,
+      "path": "product/web-manifest.json"
+    }
+  },
+  "projection": {
+    "runtime": {
+      "beforeBytes": 7827946,
+      "beforeSHA": "e1cf7efc016f1f650ca86a9f0466b2d1b9fee791e551548c32fb0d82af3cbe2f",
+      "projectedBytes": 7831327,
+      "projectedSHA": "2c5df6f5e5e72bf52baa8aa290f52dbc9447ca74b376f849482f8443f20999a8",
+      "reverseExact": true,
+      "headroom": 557281
+    },
+    "single": {
+      "beforeBytes": 40244959,
+      "beforeSHA": "46d4857c2e9d9cd763c5a34c2f03f1c4e77c792c93e6aae59ab27ed22a13db67",
+      "projectedBytes": 40248340,
+      "projectedSHA": "226c9aadabf74c9b86b4596a9102ce3fa601b1a4dc8134a781824f616af5a3bf",
+      "reverseExact": true
+    }
+  },
+  "reverseSingleAndRuntimeExact": true,
+  "sourceOnly": "src/pachinko_base.html",
+  "driverSHA": "634eb41b479fb72398a05b9c1acd61d83dd78ddd0cc7cd345f66943cad67984a",
+  "oldManifestSHA": "f7a4b5469e136c4a89973a4f00f07da135717aa33240d478b40d44ff53a06de9",
+  "newManifestSHA": "08b777b05b8cbff6b2fab195b79a0cd7c281e1c1ca97f2ab377071a904510c6b",
+  "runtimePath": "assets/jun-web/runtime-2c5df6f5e5e72bf52baa.js",
+  "oldRuntimePath": "assets/jun-web/runtime-e1cf7efc016f1f650ca8.js",
+  "allWeb46Exact": true,
+  "oldBaseStillExact": true
+}
