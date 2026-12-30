@@ -1,0 +1,10 @@
+
+
+/* JUN TRADE P1: the mounted FX iframe needs the available landscape height.
+   No other facility or Free/Story route uses these selectors. */
+@media (orientation:landscape) and (min-width:600px) and (max-width:980px) and (max-height:460px){
+  #rpgSubView.open:has(> #subViewBody > #junTradeFrame){max-width:100%}
+  #rpgSubView.open:has(> #subViewBody > #junTradeFrame) > .sub-header{padding-block:2px;min-height:49px;gap:6px}
+  #rpgSubView.open:has(> #subViewBody > #junTradeFrame) > .sub-header #subViewBackBtn{min-height:44px}
+  #rpgSubView.open:has(> #subViewBody > #junTradeFrame) > #subGuideSlot{display:none}
+}
