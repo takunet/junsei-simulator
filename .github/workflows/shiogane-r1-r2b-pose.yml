@@ -1,0 +1,55 @@
+name: Shiogane R1 versus R2b actual-pose cabinet stills
+on:
+  pull_request:
+    types: [synchronize]
+    branches: ['diagnostic/shiogane-r1-r2b-pose-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-shiogane-r1-r2b-pose
+  cancel-in-progress: false
+jobs:
+  one-browser-comparison:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/shiogane-r1-r2b-pose-r1' && github.event.pull_request.base.sha == '844bf162cf16869aca576084b0527086f80eb382'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 17
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify 413 unchanged product blobs and frozen pose sources
+        run: python3 diagnostic/diagnostics/shiogane-r1-r2b-pose/verify-input.py
+      - name: Official browser dependency in empty temporary directory
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/shiogane-r1-r2b-tools"
+          cd "$RUNNER_TEMP/shiogane-r1-r2b-tools"
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Capture 12 paired stills then measure repeated static-pose draws
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/shiogane-r1-r2b/runtime"
+          export NODE_PATH="$RUNNER_TEMP/shiogane-r1-r2b-tools/node_modules"
+          timeout --signal=TERM --kill-after=5s 180s node "$GITHUB_WORKSPACE/diagnostic/diagnostics/shiogane-r1-r2b-pose/official.cjs" r5-authentic-dry-poses.json archived-r5 r1 r2b prior-r1-249.json "$RUNNER_TEMP/shiogane-r1-r2b/stills"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r1-r2b-same-pose-12-stills
+          path: |
+            ${{ runner.temp }}/shiogane-r1-r2b/integrity
+            ${{ runner.temp }}/shiogane-r1-r2b/stills
+          retention-days: 7
+          if-no-files-found: warn
+
