@@ -1,0 +1,11 @@
+{
+  "R2ProductSourceArchiveSHA256": "27c2d4710b1214b00dd876751c8bd45950f5ade13180ff9a4d0d779cf2674eb1",
+  "candidateHTMLSHA256": "5829b3bce478018596f08ef75a96d21f261341b0a6bc464a9cd9a5ceb04092aa",
+  "candidateChannelSHA256": "1967722bb4ba66f2b8b7aac52d415f4e0d59cd575166f7808127c9d18f1a1cec",
+  "expectedProductTree": "373c2a5f9b7e73f99c0e413a529ac0e897976b98",
+  "baseMain": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "baseTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "actualPlanned": 11,
+  "actualExecuted": 0,
+  "productGitChanged": false
+}

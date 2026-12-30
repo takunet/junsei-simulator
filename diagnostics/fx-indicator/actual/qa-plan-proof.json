@@ -1,0 +1,157 @@
+{
+  "fixedJST": "2026-12-30T23:16:07.609002+09:00",
+  "candidateSourceBind": {
+    "R2ProductSourceArchiveSHA256": "27c2d4710b1214b00dd876751c8bd45950f5ade13180ff9a4d0d779cf2674eb1",
+    "candidateHTMLSHA256": "5829b3bce478018596f08ef75a96d21f261341b0a6bc464a9cd9a5ceb04092aa",
+    "candidateChannelSHA256": "1967722bb4ba66f2b8b7aac52d415f4e0d59cd575166f7808127c9d18f1a1cec",
+    "expectedProductTree": "373c2a5f9b7e73f99c0e413a529ac0e897976b98",
+    "baseMain": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+    "baseTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+    "actualPlanned": 11,
+    "actualExecuted": 0,
+    "productGitChanged": false
+  },
+  "priorActualPlanSHA256": "c51746ac3a5678676607ff4091ce1e1c31ebd2374cb2987883c6e0f1dec36e49",
+  "priorR3CorrectionSHA256": "f35bc3080a798bd01dbfc7b388d6f28617a8a0465f219287bd0252040af76c69",
+  "actualPlanned": 11,
+  "actualExecuted": 0,
+  "pureOracleRows": 554,
+  "pureShared400": true,
+  "purePreferenceReceiptTests": "positive6 negative9",
+  "purePerformance4Phases": true,
+  "pureNativeAndOFFFixtures": true,
+  "sourceOnly": true,
+  "files": {
+    "README.md": {
+      "bytes": 1220,
+      "sha256": "4b3192d0d40fbbe6c39566f979c861f1635723a0a40944df03d3bfd11e3ccd47"
+    },
+    "fixture.json": {
+      "bytes": 11929,
+      "sha256": "bac98f635c219a0a9c3709433613a4095776054130688eedf7ad3ecacd85343f"
+    },
+    "focus-native-proof.cjs": {
+      "bytes": 2366,
+      "sha256": "b1b7473319aa5035b2b9c0c23045eaccecbe20d62ad8b07d50b21f3f0c082a9c"
+    },
+    "gesture-observe.cjs": {
+      "bytes": 2923,
+      "sha256": "fcdd82f9b2c682e5bff742db4052c1eddc1b2a15ec4ebd5a0543052a8451ebda"
+    },
+    "indicator-browser-observe.cjs": {
+      "bytes": 7819,
+      "sha256": "c28ede50704fb7ac7b3f7037a51794582733aab011bea7f4db35b8a9a042d7ef"
+    },
+    "indicator-case-helpers.cjs": {
+      "bytes": 10571,
+      "sha256": "e8033a30fcb737aae88714b1eedda899020d04ce39d7d40c23201dfa12ae875b"
+    },
+    "indicator-cases.cjs": {
+      "bytes": 25717,
+      "sha256": "e1dcd1b694a14f44840c676babf8bde5d777266d950a6a62b20fbefb60689b87"
+    },
+    "indicator-off-case.cjs": {
+      "bytes": 3937,
+      "sha256": "9908c26cb862254b7aa2b67a2ec3cad09b09ef1d298f89341aa92240bf7a69a1"
+    },
+    "indicator-oracle.cjs": {
+      "bytes": 4582,
+      "sha256": "1e47b9b5cf7ff2c43173696450298b94288c9d2c80124a9bc5e1a53bb00885be"
+    },
+    "indicator-performance-case.cjs": {
+      "bytes": 6322,
+      "sha256": "bb6469d288f619caef1976b4d0c2a0c996df5fbb5ad8c5e3b192709964a5de05"
+    },
+    "indicator-smoke-plan.cjs": {
+      "bytes": 18844,
+      "sha256": "a078bca98b23bc9eeb56c70b7cc5ff780e182b4bfa67c06b7c5fbdbe51563a2c"
+    },
+    "indicator-story-case.cjs": {
+      "bytes": 8925,
+      "sha256": "574a18f0dc75eade1046167da441884a9fb11c544ff92ceb1f1df88f4ac18237"
+    },
+    "lc-fixture-model.json": {
+      "bytes": 705,
+      "sha256": "a07e789a11dd5a88c346a97c621c94dc5fdbb8550663fa392ece5581ba14672e"
+    },
+    "native-button-proof.cjs": {
+      "bytes": 1581,
+      "sha256": "60f7078af2bd9975b5633d4247d3628864e6c5ac9295e81411060b9bf9361d62"
+    },
+    "off-protection-proof.cjs": {
+      "bytes": 2873,
+      "sha256": "9ee9d7a7d20b8b80d9cb8922495fda76445f9e3d2006ec1c40923b585cb6dfa5"
+    },
+    "owner-raw-proof.cjs": {
+      "bytes": 5019,
+      "sha256": "94138e980a8abc703eaae823ed5621580f9658bbc9068468203d7749d6bdbf5b"
+    },
+    "parent-insert.css": {
+      "bytes": 620,
+      "sha256": "55de329c573d332f35ee6103efc9651f197a519b037b485c7e97bf215be7ecb6"
+    },
+    "pending-proof.cjs": {
+      "bytes": 911,
+      "sha256": "66741b5240d852ab6530bd5af7bc267d270696954258c166e6de8e9fde0cc0d2"
+    },
+    "preference-proof.cjs": {
+      "bytes": 8201,
+      "sha256": "1919b723c637a86e186dc4cf9550de12b2109215c2c5e6441a94b65749171ec7"
+    },
+    "reload-proof.cjs": {
+      "bytes": 7626,
+      "sha256": "34df262adb915c583626b4358d322fbe3fc29ad7e75a6babedca242fa97f9576"
+    },
+    "source-bind.json": {
+      "bytes": 555,
+      "sha256": "27c4c11e0233f89272df327c214a5fb55c9966ec22705ae72964b89188d55bdc"
+    },
+    "storage-browser.cjs": {
+      "bytes": 3028,
+      "sha256": "565b8c776b7854a17eb70471927ddd5869bb63f7bea2c24c6b93a852fa658e88"
+    },
+    "story-handoff-fixture.json": {
+      "bytes": 3840,
+      "sha256": "c3ccf4046cbe2bff5d7c68fe8ef365ed031492cc27ea73a5bee588b3db39b3ea"
+    },
+    "story-handoff-proof.cjs": {
+      "bytes": 4362,
+      "sha256": "a29f988b033b4eaece3316e469f2f631a8c6dc7ce47b99a03d4be5c33b50dd7a"
+    },
+    "test-independent-oracle.cjs": {
+      "bytes": 2668,
+      "sha256": "13c5bd80600bcbebaf359db4525bf901721ff96ac491dfa628198f64d92c634c"
+    },
+    "test-native-button-proof.cjs": {
+      "bytes": 1689,
+      "sha256": "9e58f516b9023f7096f830b2c3a0d874842bde005122b58718c4775926612993"
+    },
+    "test-off-protection-proof.cjs": {
+      "bytes": 2502,
+      "sha256": "510651fa24bad8df38459602b0135b6c25941c30af2fb6c86b889e6d3663950c"
+    },
+    "test-performance-receipt.cjs": {
+      "bytes": 2325,
+      "sha256": "fef1b7e10c8d9d6daf6653f1a5a257098fe7926a0eb97f6808ea8b415ec5560b"
+    },
+    "test-preference-proof.cjs": {
+      "bytes": 3826,
+      "sha256": "810e3b09fffc40eb1a0d25424f8e8b47dd2e471ef393d9b4cf2c11c5e0c8159c"
+    },
+    "verify-indicator-receipts.cjs": {
+      "bytes": 9711,
+      "sha256": "6d4cdad4eaa67e305dac2c423f5b824706a88d47bee1e41b7eabc6ff68ce3d31"
+    },
+    "verify-performance-receipt.cjs": {
+      "bytes": 2209,
+      "sha256": "867cc2849649f7ebe53fb276f807fb4fa1a2d9309514d60f5d4c9f0dc94e4a1f"
+    }
+  },
+  "priceCanvasNativeStrokeWidthAndDrawOrderPurePositive": true,
+  "priceOverlayAfterCandleRejected": true,
+  "risingStrokeRectAndFallingFillRectBothStrict": true,
+  "priorActual11PlanSHA256": "6d4d2acb196e0c88fded63c3e9f2d9b41aa449b9270cd865448e59a6e7ced0ae",
+  "histogramActualPositiveNegativeColorGeometryRequired": true,
+  "histogramPureBothAndMissingSignExplicit": true,
+  "histogramPureWrongSignColorGeometryRejected": true
+}
