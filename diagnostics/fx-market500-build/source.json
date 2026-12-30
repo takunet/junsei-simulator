@@ -1,0 +1,21 @@
+{
+  "officialCommit": "bdeb618f758316f2e3f5639b74074e1c64c922ba",
+  "officialTree": "608de2d36245c594a12302e085ea801b7a95a89d",
+  "officialCount": 413,
+  "patchSHA": "e4983e97a3fd4e92793156ea8a873f76d54ee9cd9b02802a0209b6eeb9a8f8dd",
+  "ancestor": {
+    "src/jun-finance-lifecycle-engine.js": "081b41a7001fac90c100b7e235096c03230f60b30855a2e9875429ec1f483b78",
+    "src/jun-trade-connected.html": "711bf50598c312b69da78852df1bfe4be604a189352380d2aa15f3c339670e58",
+    "src/v5-finance-host.js": "5eef2f65b4f6e77e0558ad0cf5a1a88e919dbe2536e710e07b83d7702744aca5",
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+    "src/onomichi_campus.js": "cae6cdef1a0b8f2b240e7a4647367c3f2108b596ad7fbf8e0491d09a6d171cf1"
+  },
+  "candidate": {
+    "src/jun-finance-lifecycle-engine.js": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9",
+    "src/jun-trade-connected.html": "902bc95b7ec44a4def396027283d1b085981c8ad095b0c3e30f36e3f8717f1c6",
+    "src/v5-finance-host.js": "ef1d7c946e5b25033863aa50ca7069d7e6f324139bd6ee06c5e40f78b9762dd9"
+  },
+  "fixedSourceArchiveSHA": "cda2913ae862b78411bf717b1bb7eaca3a3e881b8600a4e7ec729c7c303c8a6c",
+  "diagnosticR3ArchiveSHA": "3b853643f1d3fceaab01dfff0f050db3ebc534b11f3e84cafb445b6269c6c389",
+  "operation": "remote build-only; produce fixed changed product bytes and all413 map; no browser/merge"
+}

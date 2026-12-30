@@ -1,0 +1,63 @@
+name: Isolated market500 build-only evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: ['diagnostic/fx-market500-build-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-fx-market500-build-258
+  cancel-in-progress: false
+jobs:
+  build-only:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-market500-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      FX_MARKET500_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      FX_MARKET500_BASE: ${{ github.workspace }}/base
+    steps:
+      - name: Preflight fixed base and assigned runner temp
+        run: |
+          set -eu
+          test "$FX_MARKET500_BASE_COMMIT" = bdeb618f758316f2e3f5639b74074e1c64c922ba
+          test -n "$RUNNER_TEMP"
+          printf 'FX_MARKET500_BUILD=%s/market500-build-only\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/market500-control"
+          df -B1 "$RUNNER_TEMP" > "$RUNNER_TEMP/market500-control/capacity.txt"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: build
+        name: Exact 413 base, fixed 3 source and ON/OFF verified build-only
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/fx-market500-build/build-only.py | tee "$RUNNER_TEMP/market500-control/build.stdout.log"
+      - id: proof
+        name: Changed product bytes and all413 tree/map verification
+        if: steps.build.outcome == 'success'
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/fx-market500-build/verify-artifact.py "$FX_MARKET500_BUILD/evidence" | tee "$RUNNER_TEMP/market500-control/final-proof.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: market500-build-only-product-and-proof
+          path: |
+            ${{ runner.temp }}/market500-build-only/evidence/
+            ${{ runner.temp }}/market500-control/
+          retention-days: 7
+          if-no-files-found: warn
