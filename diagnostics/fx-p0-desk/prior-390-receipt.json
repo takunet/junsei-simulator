@@ -1,0 +1,30 @@
+{
+  "tag": "news-and-reservation",
+  "width": 390,
+  "height": 844,
+  "artifact": 18228396226,
+  "run": 52720838398,
+  "zipSHA256": "a3d4f5ba75941ebb6ac083a34f466b14100172d9b1aa9a74a5028d2c2d9d37b2",
+  "receiptFileSHA256": "2fa49dba86d2e9a7139dc5414d9f929cde2b1d27166c09f9fa56de9633f47660",
+  "productTree": "fbf5fb073a3d2bd272858b3bb36ff8f2856f38d1",
+  "actualPass": true,
+  "external0": true,
+  "reservationActual": true,
+  "closeOneReceipt": true,
+  "normalizedCompleteV5Equal": true,
+  "headRawSHA256": {
+    "before": [
+      "08da32b5b131d31c46ec1d7d1dae5981d3bb800892b9d73846f014a53df03974",
+      "0ca25511daf7da4c2070dc9f05b011848d7ec1adbb900e07a7ed6ef929d7a636",
+      "08da32b5b131d31c46ec1d7d1dae5981d3bb800892b9d73846f014a53df03974",
+      "0ca25511daf7da4c2070dc9f05b011848d7ec1adbb900e07a7ed6ef929d7a636"
+    ],
+    "after": [
+      "7f8630fb7bd206cf6d95960d7bff94a86a698bed3c9bef989cc0944cac9c4b44",
+      "209bc3edf3e09cf4f31dbbdfd857e2492e90b1372bce949a08dd5ee568620643",
+      "7f8630fb7bd206cf6d95960d7bff94a86a698bed3c9bef989cc0944cac9c4b44",
+      "209bc3edf3e09cf4f31dbbdfd857e2492e90b1372bce949a08dd5ee568620643"
+    ]
+  },
+  "libraryArtifact": "libfile_fde3_f-05fb6e505e048191b113d433e9e2c919_c874afd2ba6c8191900a30be4f182e21"
+}

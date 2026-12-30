@@ -1,0 +1,82 @@
+{
+  "scope": "same fixed university R2 base; previous P0 candidate one desktop media-only CSS correction and strict no-order schema gate; remote actual ON/OFF; three full and mobile impact separately counted",
+  "baseCommit": "7955607c55aad466a447823c208213dd6f782af3",
+  "baseTree": "4b47fed3da88621796ab206ce9dbc54354c56d87",
+  "expectedProductTree": "608de2d36245c594a12302e085ea801b7a95a89d",
+  "priorP0ProductTree": "fbf5fb073a3d2bd272858b3bb36ff8f2856f38d1",
+  "priorActual390": {
+    "tag": "news-and-reservation",
+    "width": 390,
+    "height": 844,
+    "artifact": 18228396226,
+    "run": 52720838398,
+    "zipSHA256": "a3d4f5ba75941ebb6ac083a34f466b14100172d9b1aa9a74a5028d2c2d9d37b2",
+    "receiptFileSHA256": "2fa49dba86d2e9a7139dc5414d9f929cde2b1d27166c09f9fa56de9633f47660",
+    "productTree": "fbf5fb073a3d2bd272858b3bb36ff8f2856f38d1",
+    "actualPass": true,
+    "external0": true,
+    "reservationActual": true,
+    "closeOneReceipt": true,
+    "normalizedCompleteV5Equal": true,
+    "headRawSHA256": {
+      "before": [
+        "08da32b5b131d31c46ec1d7d1dae5981d3bb800892b9d73846f014a53df03974",
+        "0ca25511daf7da4c2070dc9f05b011848d7ec1adbb900e07a7ed6ef929d7a636",
+        "08da32b5b131d31c46ec1d7d1dae5981d3bb800892b9d73846f014a53df03974",
+        "0ca25511daf7da4c2070dc9f05b011848d7ec1adbb900e07a7ed6ef929d7a636"
+      ],
+      "after": [
+        "7f8630fb7bd206cf6d95960d7bff94a86a698bed3c9bef989cc0944cac9c4b44",
+        "209bc3edf3e09cf4f31dbbdfd857e2492e90b1372bce949a08dd5ee568620643",
+        "7f8630fb7bd206cf6d95960d7bff94a86a698bed3c9bef989cc0944cac9c4b44",
+        "209bc3edf3e09cf4f31dbbdfd857e2492e90b1372bce949a08dd5ee568620643"
+      ]
+    },
+    "libraryArtifact": "libfile_fde3_f-05fb6e505e048191b113d433e9e2c919_c874afd2ba6c8191900a30be4f182e21"
+  },
+  "repair": {
+    "startJST": "2026-12-30T18:31:00.716957+09:00",
+    "endJST": "2026-12-30T18:31:01.881688+09:00",
+    "oldCandidateSHA": "121f7a731432bc0f6ff330e800a57dbfbdf5f036385a299bcb585a0674e3fc59",
+    "newCandidateSHA": "711bf50598c312b69da78852df1bfe4be604a189352380d2aa15f3c339670e58",
+    "officialAncestorHTMLSHA": "28c65853b30a6c13eb8d37e521afd5b239a42802b9f1fe8f9ad0c0f4bbafa88a",
+    "productDeltaOnly": "@media(min-width:791px){.desk-workbench>.panel{margin-top:0}}",
+    "mobileMax790CSSUnchanged": true,
+    "scriptsByteExact": true,
+    "combinedPatchSHA": "ab336fc9bd694c901f3bc1f67d3541b7eca309d873f3171698dad163d4ed26fe",
+    "minimalPatchSHA": "6fa7d64e216593912b825f5c1e6a75c0d49a3836fba202f2e933d24962e308b9",
+    "actualPrior": {
+      "run": 52720838398,
+      "zipSHA256": "a3d4f5ba75941ebb6ac083a34f466b14100172d9b1aa9a74a5028d2c2d9d37b2",
+      "fullPassed": 1,
+      "fullRequired": 4
+    },
+    "plannedFullRetry": 3,
+    "plannedMobileImpact": 1,
+    "modelActualRawPositive": 3,
+    "modelCorruptionRejection": 6,
+    "actualRetryExecuted": 0,
+    "actualRetryPassed": 0,
+    "files": {
+      "desktop-alignment-only.patch": "6fa7d64e216593912b825f5c1e6a75c0d49a3836fba202f2e933d24962e308b9",
+      "diagnostic/README-retry.md": "b222bd08f5c5e9cf3e648e7102c7445ad9a687f320110fb2055dfcdcf6e26fd5",
+      "diagnostic/README.md": "60b0a6a543f5313ac0b0a4c71c5dd254e75721c01a92b1bb2ad9b2b5142939e9",
+      "diagnostic/fixture.json": "bac98f635c219a0a9c3709433613a4095776054130688eedf7ad3ecacd85343f",
+      "diagnostic/gate-proof.json": "88c1ea281776210ec97cfe7e8d85b7b4b8eb42b1923dfeebb406707bcb98d89f",
+      "diagnostic/p0-cases.cjs": "e1d5d5b877b1d2f1969c36c026059e92e2ae81b0eee3263c0777ee9f1b7a5476",
+      "diagnostic/p0-smoke.cjs": "77c7b6c8a5ffe5c929217305bf04d58f3699a57d18e6d586abf9c5d53970c349",
+      "diagnostic/pending-preflight.cjs": "8b01672d7f48d6506e6a21ee1765a9a44e5a2f5037f391f77b7000f2811d6e6a",
+      "diagnostic/pending-preflight.json": "515327acac375a12f2787111e79e9963f61e57e43b946c79e491f4229ba0bb4a",
+      "diagnostic/pending-proof.cjs": "66741b5240d852ab6530bd5af7bc267d270696954258c166e6de8e9fde0cc0d2",
+      "diagnostic/preflight.cjs": "a147f094cb36027818df3b0185d82a3b38efe3da9c1838b4805c7b29bc0cee1d",
+      "diagnostic/preflight.json": "d4d2136114370df675140d95dadb9720e08ae8b17cdbd6ae5dd8a2ef37321fd8",
+      "diagnostic/reload-preflight.cjs": "457d317754dd9956e2661f8c0ecba0610a3cfe4ac300b0e757af25726c5c63c5",
+      "diagnostic/reload-preflight.json": "797ffb242604a5b9e60279ad74bb2fd4d26bb0d1a714d7f5df4b8b4c294d2f6b",
+      "diagnostic/reload-proof.cjs": "34df262adb915c583626b4358d322fbe3fc29ad7e75a6babedca242fa97f9576",
+      "jun-trade-connected.html": "711bf50598c312b69da78852df1bfe4be604a189352380d2aa15f3c339670e58",
+      "layout-combined.patch": "ab336fc9bd694c901f3bc1f67d3541b7eca309d873f3171698dad163d4ed26fe"
+    }
+  },
+  "originalDiagnosticCommit": "a9450800ea6309041ab61a1ebe87e9323fb6514f",
+  "actualBrowserRun": false
+}

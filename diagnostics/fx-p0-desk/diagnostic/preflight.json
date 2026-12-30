@@ -1,0 +1,39 @@
+{
+  "model": [
+    {
+      "tag": "natural-shock-pocket",
+      "start": 17280,
+      "closeTick": 17320,
+      "cash": 597430,
+      "realized": -2570,
+      "published": "snb15"
+    },
+    {
+      "tag": "news-and-reservation",
+      "start": 17307,
+      "closeTick": 17309,
+      "cash": 599984,
+      "realized": -16,
+      "published": "wti20"
+    },
+    {
+      "tag": "landscape-gesture",
+      "start": 17360,
+      "closeTick": 17361,
+      "cash": 599999,
+      "realized": -1,
+      "published": null
+    },
+    {
+      "tag": "desktop-workbench",
+      "start": 17360,
+      "closeTick": 17362,
+      "cash": 600000,
+      "realized": 0,
+      "published": null
+    }
+  ],
+  "scope": "actual Node product model on four synthetic fixtures only; neither Playwright nor product build executed",
+  "candidateHTMLSHA256": "121f7a731432bc0f6ff330e800a57dbfbdf5f036385a299bcb585a0674e3fc59",
+  "actualBrowser": false
+}

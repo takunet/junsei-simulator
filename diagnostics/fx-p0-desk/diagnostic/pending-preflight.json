@@ -1,0 +1,41 @@
+{
+  "source": "real 257 raw last owner LS heads after actual approved close",
+  "rows": [
+    {
+      "tag": "natural-shock-pocket-320",
+      "native": 3,
+      "ownPending": false,
+      "ownOrderStart": false,
+      "pendingNull": false,
+      "validatedByEngine": true,
+      "closeReceipt": "close",
+      "seq": 3,
+      "invalidSchemaRejected": 2
+    },
+    {
+      "tag": "landscape-gesture-780",
+      "native": 2,
+      "ownPending": false,
+      "ownOrderStart": false,
+      "pendingNull": false,
+      "validatedByEngine": true,
+      "closeReceipt": "close",
+      "seq": 3,
+      "invalidSchemaRejected": 2
+    },
+    {
+      "tag": "news-and-reservation-390",
+      "native": 5,
+      "ownPending": true,
+      "ownOrderStart": true,
+      "pendingNull": true,
+      "validatedByEngine": true,
+      "closeReceipt": "close",
+      "seq": 6,
+      "invalidSchemaRejected": 2
+    }
+  ],
+  "positive": 3,
+  "negative": 6,
+  "actualR2Browser": false
+}

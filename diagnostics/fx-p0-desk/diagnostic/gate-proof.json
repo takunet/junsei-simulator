@@ -1,0 +1,28 @@
+{
+  "startJST": "2026-12-30T17:42:00+09:00",
+  "fixedJST": "2026-12-30T17:45:18.381245+09:00",
+  "oldGateZipSHA256": "dee9e5ffcc8aff85b0de8e44e6f9d7b1b58b22a392804ee4d45966bcb21e0fb2",
+  "officialMain": "a83f3faa846c63f6344163c4035e823474f32e8d",
+  "officialTree": "40375a19fab045994f8503c787abaa24fb63e122",
+  "candidateHTMLSHA256": "121f7a731432bc0f6ff330e800a57dbfbdf5f036385a299bcb585a0674e3fc59",
+  "layoutPatchSHA256": "eb5c5fbfacac201cec6d3e4c71b81d4625fb4d9d23490580db99ea157495fb93",
+  "productChanged": false,
+  "count": 4,
+  "actualBrowserExecuted": 0,
+  "actualBrowserPassed": 0,
+  "modelPreflightPassed": 4,
+  "pureReloadProofPositive": 4,
+  "pureReloadProofNegativeRejected": 11,
+  "normalization": "only monotonic top-level lastSavedAt",
+  "files": {
+    "README.md": "60b0a6a543f5313ac0b0a4c71c5dd254e75721c01a92b1bb2ad9b2b5142939e9",
+    "fixture.json": "bac98f635c219a0a9c3709433613a4095776054130688eedf7ad3ecacd85343f",
+    "p0-cases.cjs": "08141c6d74b9189c15880a77fb75bc4d405a4f9500fd3d0fceccdadfb996cd31",
+    "p0-smoke.cjs": "28a706b6d7d0471bb2a7aa7cf4775dcfe8255f2cad34be0e75b33c3556750580",
+    "preflight.cjs": "a147f094cb36027818df3b0185d82a3b38efe3da9c1838b4805c7b29bc0cee1d",
+    "preflight.json": "d4d2136114370df675140d95dadb9720e08ae8b17cdbd6ae5dd8a2ef37321fd8",
+    "reload-preflight.cjs": "457d317754dd9956e2661f8c0ecba0610a3cfe4ac300b0e757af25726c5c63c5",
+    "reload-preflight.json": "797ffb242604a5b9e60279ad74bb2fd4d26bb0d1a714d7f5df4b8b4c294d2f6b",
+    "reload-proof.cjs": "34df262adb915c583626b4358d322fbe3fc29ad7e75a6babedca242fa97f9576"
+  }
+}

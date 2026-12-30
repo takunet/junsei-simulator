@@ -1,0 +1,25 @@
+{
+  "officialCommit": "7955607c55aad466a447823c208213dd6f782af3",
+  "officialTree": "4b47fed3da88621796ab206ce9dbc54354c56d87",
+  "patchSHA": "ab336fc9bd694c901f3bc1f67d3541b7eca309d873f3171698dad163d4ed26fe",
+  "ancestor": {
+    "src/jun-trade-connected.html": "28c65853b30a6c13eb8d37e521afd5b239a42802b9f1fe8f9ad0c0f4bbafa88a",
+    "src/jun-finance-lifecycle-engine.js": "081b41a7001fac90c100b7e235096c03230f60b30855a2e9875429ec1f483b78",
+    "src/v5-finance-host.js": "5eef2f65b4f6e77e0558ad0cf5a1a88e919dbe2536e710e07b83d7702744aca5",
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0"
+  },
+  "candidate": {
+    "src/jun-trade-connected.html": "711bf50598c312b69da78852df1bfe4be604a189352380d2aa15f3c339670e58"
+  },
+  "universitySource": {
+    "path": "src/onomichi_campus.js",
+    "ancestorBeforeCampusSHA": "e04f9fb9b86ec89ff678fb0658ef5a4dd718ee500afe6c142487eea1157c1887",
+    "currentSHA": "cae6cdef1a0b8f2b240e7a4647367c3f2108b596ad7fbf8e0491d09a6d171cf1"
+  },
+  "priorMarketCommit": "a83f3faa846c63f6344163c4035e823474f32e8d",
+  "priorMarketTree": "40375a19fab045994f8503c787abaa24fb63e122",
+  "previousCandidateSHA": "121f7a731432bc0f6ff330e800a57dbfbdf5f036385a299bcb585a0674e3fc59",
+  "previousCandidateTree": "fbf5fb073a3d2bd272858b3bb36ff8f2856f38d1",
+  "minimalPatchSHA": "6fa7d64e216593912b825f5c1e6a75c0d49a3836fba202f2e933d24962e308b9",
+  "cssCorrection": "@media(min-width:791px){.desk-workbench>.panel{margin-top:0}}"
+}

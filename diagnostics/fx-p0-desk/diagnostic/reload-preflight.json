@@ -1,0 +1,11 @@
+{
+  "pureReloadProof": {
+    "exactNoMutation": 1,
+    "metadataOnlyGeneration": 1,
+    "multipleKnownGenerations": 1,
+    "rawOrderOnly": 1,
+    "negativeCases": 11
+  },
+  "normalization": "only monotonic top-level lastSavedAt; raw byte equality separately reported",
+  "actualBrowser": false
+}
