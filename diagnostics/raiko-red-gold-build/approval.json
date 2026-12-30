@@ -1,0 +1,8 @@
+{
+  "officialCommit": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "officialTree": "c083083cbd3dc4f3912bff903db324c7e22d3b77",
+  "officialPR": 261,
+  "driverArchiveSHA": "634eb41b479fb72398a05b9c1acd61d83dd78ddd0cc7cd345f66943cad67984a",
+  "purpose": "Exact read-only official ancestor fixed. One dedicated nonmerge build-only execution requires separate root GO. No browser, ordinary PR or publication.",
+  "productTree": null
+}
