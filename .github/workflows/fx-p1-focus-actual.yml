@@ -1,0 +1,83 @@
+name: Isolated FX P1 R6 new product five native widths
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/fx-p1-focus-actual-r6-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-fx-p1-focus-actual-261-r6
+  cancel-in-progress: false
+jobs:
+  five-native-width-gate:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-p1-focus-actual-r6'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      FX_P1_BASE: ${{ github.workspace }}/base
+      FX_P1_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Fixed market500 ancestor
+        run: |
+          test "$FX_P1_BASE_COMMIT" = 7758fcbd6b49975c1b83acc51d6c89acce0336cd
+          printf 'FX_P1_BUILD=%s/fx-p1-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/fx-p1-evidence"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reproduce independently verified width-fixed exact ON and OFF
+        run: |
+          python3 diagnostic/diagnostics/fx-p1-focus-actual/build-only.py
+          python3 diagnostic/diagnostics/fx-p1-focus-actual/verify-artifact.py
+          python3 diagnostic/diagnostics/fx-p1-focus-actual/verify-gesture-delta.py > "$FX_P1_BUILD/evidence/gesture-delta-proof.json"
+          python3 diagnostic/diagnostics/fx-p1-focus-actual/verify-fixed-product.py
+      - id: ready
+        name: Preserve fixed proof and install one Chromium
+        working-directory: diagnostic
+        run: |
+          cp "$FX_P1_BUILD/evidence/product-proof.json" "$FX_P1_BUILD/evidence/proposed-release-tree.json" "$FX_P1_BUILD/evidence/on-build.log" "$FX_P1_BUILD/evidence/off-build.log" "$RUNNER_TEMP/fx-p1-evidence/"
+          node diagnostics/fx-p1-focus-actual/diagnostic/reference-preflight.cjs "$FX_P1_BUILD/on/src/jun-finance-lifecycle-engine.js" > "$RUNNER_TEMP/fx-p1-evidence/fixture-preflight.json"
+          node diagnostics/fx-p1-focus-actual/diagnostic/owner-wait-preflight.cjs > "$RUNNER_TEMP/fx-p1-evidence/owner-wait-preflight.log"
+          node diagnostics/fx-p1-focus-actual/diagnostic/reload-preflight.cjs > "$RUNNER_TEMP/fx-p1-evidence/reload-preflight.json"
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: actual
+        name: Five native widths, focused target edges, rotation, full plot and raw V5
+        continue-on-error: true
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=10s 17m node diagnostics/fx-p1-focus-actual/diagnostic/focus-smoke.cjs "$FX_P1_BUILD" "$RUNNER_TEMP/fx-p1-evidence/actual"
+      - name: Independent five actual receipts
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ACTUAL: ${{ steps.actual.outcome }}
+        working-directory: diagnostic
+        run: |
+          test "$ACTUAL" = success
+          node diagnostics/fx-p1-focus-actual/diagnostic/verify-actual.cjs "$RUNNER_TEMP/fx-p1-evidence/actual" "$FX_P1_BUILD/on/src/jun-finance-lifecycle-engine.js" > "$RUNNER_TEMP/fx-p1-evidence/verified-actual-five.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fx-p1-focus-actual-build-small-evidence
+          path: |
+            ${{ runner.temp }}/fx-p1-build/evidence/*.log
+            ${{ runner.temp }}/fx-p1-build/evidence/*.json
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fx-p1-focus-actual-five-width-evidence
+          path: ${{ runner.temp }}/fx-p1-evidence/
+          retention-days: 7
+          if-no-files-found: warn

@@ -1,0 +1,29 @@
+{
+  "modelOnly": true,
+  "actualBrowser": false,
+  "result": [
+    {
+      "seed": 550,
+      "onset": {
+        "event": "snb15",
+        "tick": 17320,
+        "indices": 8
+      },
+      "algorithm": 4
+    },
+    {
+      "seed": 5,
+      "onset": null,
+      "algorithm": 4
+    },
+    {
+      "seed": 23,
+      "onset": {
+        "event": "wti20",
+        "tick": 17307,
+        "indices": 8
+      },
+      "algorithm": 4
+    }
+  ]
+}
