@@ -21,18 +21,18 @@ assert git(B,'rev-parse','HEAD')==baseCommit and git(B,'rev-parse','HEAD^{tree}'
 old=tree(B);head=tree(H);assert len(old)==413 and set(head)==set(old)|extras
 assert all(head[p]==v for p,v in old.items()) and all(head[p][0]=='100644' for p in extras)
 runtime=D/'runtime-source.zip'
-assert sha(runtime.read_bytes())=='446e6209c9a7f635a41165fb1ef6a8fc07f909ac45225b98e74fa4f69dafb7a4'
+assert sha(runtime.read_bytes())=='5c70ba90cae8393a8fe69640281e342377ba40b94eb8527dbfdf794bb4dc2998'
 R.mkdir()
 with zipfile.ZipFile(runtime) as z:
- assert not z.testzip() and len(z.namelist())==40 and len(set(z.namelist()))==40
+ assert not z.testzip() and len(z.namelist())==39 and len(set(z.namelist()))==39
  checks=dict((n,h) for h,n in (line.split('  ',1) for line in z.read('RUNTIME-SHA256SUMS').decode().splitlines()))
- assert len(checks)==39 and set(z.namelist())==set(checks)|{'RUNTIME-SHA256SUMS'}
+ assert len(checks)==38 and set(z.namelist())==set(checks)|{'RUNTIME-SHA256SUMS'}
  for i in z.infolist():
   p=PurePosixPath(i.filename);assert not p.is_absolute() and '..' not in p.parts and not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16)
   q=R/i.filename;q.parent.mkdir(parents=True,exist_ok=True);b=z.read(i)
   if i.filename!='RUNTIME-SHA256SUMS':assert checks[i.filename]==sha(b)
   q.write_bytes(b)
-for p in ('static-tests.mjs','r22-opening-prefix.mjs','r19-2640-prefix.mjs','r18-2400-prefix.mjs','r17-147-prefix.mjs','r16-119-prefix.mjs','density159.mjs','lower-network.mjs','r14-prefix.mjs','support.mjs','maintenance.mjs','staged-fill.mjs','dense-stability.mjs','flow.mjs','looks.mjs','verify-static.mjs','experiment.mjs','geometry.mjs','core.mjs','preparation.mjs','inventory.mjs','display-account.mjs','ledger.mjs','renderer.mjs','bed-worker.mjs','main.mjs','jolt-backend.mjs'):
+for p in ('static-tests.mjs','r19-2640-prefix.mjs','r18-2400-prefix.mjs','r17-147-prefix.mjs','r16-119-prefix.mjs','density159.mjs','lower-network.mjs','r14-prefix.mjs','support.mjs','maintenance.mjs','staged-fill.mjs','dense-stability.mjs','flow.mjs','looks.mjs','verify-static.mjs','experiment.mjs','geometry.mjs','core.mjs','preparation.mjs','inventory.mjs','display-account.mjs','ledger.mjs','renderer.mjs','bed-worker.mjs','main.mjs','jolt-backend.mjs'):
  subprocess.run(['node','--check',p],cwd=R,check=True,timeout=15)
 p=subprocess.run(['node','static-tests.mjs'],cwd=R,check=True,timeout=20,text=True,stdout=subprocess.PIPE)
 assert p.stdout.startswith('229 static '),p.stdout
@@ -44,4 +44,4 @@ assert g['status']=='PASS_STATIC_ONLY' and g['fixtureMatricesCompared']==4434
 (E/'renderer-static.json').write_text(json.dumps(g,indent=2))
 (E/'static-tests.txt').write_text(p.stdout+v.stdout)
 (E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':229,'rendererMatrixChecks':4434,'packetParserPureChecks':6,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
-print('Verified 413 inherited product blobs and 39 exact isolated runtime files; 229 static conditions plus 6 WebM parser checks.')
+print('Verified 413 inherited product blobs and 38 exact isolated runtime files; 229 static conditions plus 6 WebM parser checks.')
