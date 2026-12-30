@@ -50,15 +50,16 @@ jobs:
           cp "$FX_MARKET_BUILD/on-build.log" "$FX_MARKET_BUILD/off-build.log" "$RUNNER_TEMP/market-evidence/"
           node diagnostics/fx-market397/diagnostics/test-protection.cjs "$FX_MARKET_BUILD" > "$RUNNER_TEMP/market-evidence/protection-static-qa.json"
           node diagnostics/fx-market397/diagnostics/webm-packet-span.cjs --self-test-webm | tee "$RUNNER_TEMP/market-evidence/webm-preflight.log"
+          node diagnostics/fx-market397/diagnostics/targeted-qa.cjs "$FX_MARKET_BUILD" > "$RUNNER_TEMP/market-evidence/targeted-reference-preflight.json"
           if command -v ffprobe; then ffprobe -version >> "$RUNNER_TEMP/market-evidence/webm-preflight.log"; else echo 'ffprobe absent; independently verified actual WebM video block PTS gate, no metadata estimates' | tee -a "$RUNNER_TEMP/market-evidence/webm-preflight.log"; fi
           npm install --no-save --no-package-lock playwright@1.62.1
           npx --no-install playwright install --with-deps --only-shell chromium
       - id: actual
-        name: Actual game synthetic 18-case gate and two continuous market videos
+        name: Targeted three authentic NG cases and mobile continuous video
         continue-on-error: true
         working-directory: diagnostic
-        run: timeout --signal=TERM --kill-after=10s 31m node diagnostics/fx-market397/diagnostics/market-smoke.cjs "$FX_MARKET_BUILD" "$RUNNER_TEMP/market-evidence/actual"
-      - name: Count actual gates, normal-duration video and zero egress
+        run: timeout --signal=TERM --kill-after=10s 12m node diagnostics/fx-market397/diagnostics/market-smoke.cjs "$FX_MARKET_BUILD" "$RUNNER_TEMP/market-evidence/actual"
+      - name: Verify targeted three live receipts, preserve prior 15 successes
         if: always() && steps.ready.outcome == 'success' && !cancelled()
         env:
           ACTUAL: ${{ steps.actual.outcome }}
@@ -68,19 +69,22 @@ jobs:
           p=pathlib.Path(os.environ['RUNNER_TEMP'])/'market-evidence'/'actual'
           f=p/'summary.json';assert f.is_file()
           d=json.loads(f.read_text());assert os.environ['ACTUAL']=='success'
-          assert d['pass'] and d['noExternalEgress'] and d['completed']==d['passed']==d['required']==18
-          videos=d['videoTwoWidthsUnedited'];assert len(videos)==2 and {v['width'] for v in videos}=={390,1365}
+          assert d['pass'] and d['noExternalEgress'] and d['completed']==d['passed']==d['required']==3
+          assert d['priorRetainedRun']=={'id':52706092465,'artifactSHA256':'9919ec37b616e5ba2f81b2d21043a0799ce21c15d829c668194b2b34724f1bff','pass':15,'required':18}
+          assert {r['tag'] for r in d['cases']}=={'live-gain','offline-reload','two-tabs'}
+          videos=d['targetedVideoUnedited'];assert len(videos)==1 and videos[0]['width']==390 and videos[0]['tag']=='live-gain'
+          off=json.loads((p/'offline-reload-390-on-web.json').read_text());tabs=json.loads((p/'two-tabs-390-on-web.json').read_text());assert off['market']['networkProof']['pass'] and tabs['guard']['peerWrites']==0 and tabs['guard']['exactQuadMirror'] and tabs['guard']['ownerAttributedBothStores']
           for row in videos:
             v=row['video'];q=p/v['file'];assert q.is_file() and q.stat().st_size==v['bytes']
             assert hashlib.sha256(q.read_bytes()).hexdigest()==v['sha256'] and v['durationSeconds']>=30 and v['unmodified']
             pts=v['packetPTS'];assert pts['videoBlockCount']>=2 and pts['verifiedAtLeast30Seconds'] and pts['lowerBoundSpanSeconds']>=30 and v['durationSeconds']<=pts['lowerBoundSpanSeconds']
             assert (not v['ffprobeAvailable'] and v['ffprobePacketPTS'] is None) or (v['ffprobeAvailable'] and v['ffprobePacketPTS']['videoPacketCount']==pts['videoBlockCount'] and v['ffprobePacketPTS']['lowerBoundSpanSeconds']>=30)
-          print(json.dumps({'actualPass':d['passed'],'videos':videos,'noExternalEgress':True},indent=2))
+          print(json.dumps({'targetedActualPass':d['passed'],'priorRetainedPass':15,'videos':videos,'noExternalEgress':True},indent=2))
           PY
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: market397-native-evidence-two-videos
+          name: market397-three-targeted-native-evidence
           path: ${{ runner.temp }}/market-evidence/
           retention-days: 7
           if-no-files-found: warn

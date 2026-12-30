@@ -1,6 +1,6 @@
 'use strict';
-const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
-module.exports=async function({tag,width,p,ctx,url,origin,funs,fixt,gameRoot,report,artifactDir,release}){
+const A=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),{offlineMarket}=require('./offline-proof.cjs');
+module.exports=async function({tag,width,p,ctx,url,origin,funs,fixt,gameRoot,report,artifactDir,release,offline}){
  const {save,tap,frame,confirm,seed,enter,mirrored,foreign,fullFinance,sameAssets,F}=funs,
  E=require(gameRoot+'/on/src/jun-finance-lifecycle-engine.js'),O=require(gameRoot+'/legacy/src/jun-finance-lifecycle-engine.js'),T=require('./jun-market-tape-v1.js'),
  sd=550,run='123456789012345678901234',a=s=>s.junTradeV1,go=(M,s,c)=>M.applyReviewed(s,M.token(a(s)),c,c.type==='tick'?null:M.review(s,c)),
@@ -122,8 +122,11 @@ module.exports=async function({tag,width,p,ctx,url,origin,funs,fixt,gameRoot,rep
  }
  if(tag==='offline-reload'){
   const {f,previous}=await begin(prepared(sd,900000,4));await f.locator('#pair').selectOption('USD/JPY');const before=await heldQuote(f,'USD/JPY');await tap(p,'subViewBackBtn',width);const z=await waitMirror(),saved=JSON.parse(z[0]);await p.waitForFunction(()=>!!navigator.serviceWorker.controller);
-  await ctx.setOffline(true);try{await enter(p,url);A.deepEqual(fullFinance(await save(p)),fullFinance(saved));const child=await frame(p);await child.locator('#pair').selectOption('USD/JPY');const first=await save(p);await p.waitForFunction(t=>__JUN_CORE.getSave().junTradeV1.tick>=t+3,a(first).tick);const after=await save(p);A.equal(a(after).marketEpoch.seed,a(saved).marketEpoch.seed);A.equal(after.walletYen,saved.walletYen);A.equal(a(after).cash,a(saved).cash);await heldQuote(child,'USD/JPY');A.deepEqual(await foreign(p),previous);report.market={before,offlineLiveAdvance:a(after).tick-a(first).tick,offlineQuotesExact:true,actualNavigatorOffline:await p.evaluate(()=>navigator.onLine===false)}}finally{await ctx.setOffline(false)}return
+  const n=await offlineMarket({p,ctx,url,origin,offline,saved,gameRoot,report,check:async()=>{
+   await enter(p,url);A.deepEqual(fullFinance(await save(p)),fullFinance(saved));const child=await frame(p);await child.locator('#pair').selectOption('USD/JPY');const first=await save(p);await p.waitForFunction(t=>__JUN_CORE.getSave().junTradeV1.tick>=t+3,a(first).tick);const after=await save(p);A.equal(a(after).marketEpoch.seed,a(saved).marketEpoch.seed);A.equal(after.walletYen,saved.walletYen);A.equal(after.lifeSavings,saved.lifeSavings);A.equal(a(after).cash,a(saved).cash);A.equal(a(after).debt,a(saved).debt);A.deepEqual(a(after).journal,a(saved).journal);A.equal(a(after).seq,a(saved).seq);await heldQuote(child,'USD/JPY');A.deepEqual(await foreign(p),previous);await tap(p,'subViewBackBtn',width);const mirror=await waitMirror(),durable=JSON.parse(mirror[0]);E.validate(durable);A.deepEqual(fullFinance(durable),fullFinance(mirror[2]));A.equal(a(durable).marketEpoch.seed,a(saved).marketEpoch.seed);A.deepEqual(a(durable).journal,a(saved).journal);A.equal(durable.walletYen,saved.walletYen);A.equal(durable.lifeSavings,saved.lifeSavings);A.equal(a(durable).cash,a(saved).cash);return {offlineLiveAdvance:a(after).tick-a(first).tick,offlineQuotesExact:true,reloadedExactV5:true,saved:fullFinance(saved),durable:fullFinance(durable)};
+  }});report.market={before,...n};return
  }
+
  if(tag==='expiry'||tag==='margin-reject'){
   const {f,previous}=await begin(prepared(391,100000,80));let s=await save(p),pair='USD/JPY',kind=tag==='expiry'?'limit':'stop',choice=tag==='expiry'?{target:1}:findPlan(s,pair,1,kind,28,120),c=reserve(s,pair,kind,1,choice.target,tag==='expiry'?20:240),r=await placed(f,c);
   if(tag==='margin-reject'){await f.locator('#amount').fill('100000');await f.locator('#pocket').selectOption('wallet');await confirm(f,'withdraw');await p.waitForFunction(()=>__JUN_CORE.getSave().junTradeV1.cash===0);A.ok(a(await save(p)).tick<choice.expected)}

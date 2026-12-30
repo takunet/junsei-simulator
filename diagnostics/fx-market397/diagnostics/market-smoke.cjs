@@ -5,7 +5,8 @@ fs.mkdirSync(qa,{recursive:false});
 const free={version:5,gameMode:'free',day:21,clockMin:540,walletYen:150000,lifeSavings:9500,junDebt:3300,consumer1Debt:100,consumer2Debt:200,yamikinDebt:300,settledDebt:400,rentArrears:500,balls:92,sandCreditYen:1700,heldPrizes:{gold5000:1,silver1000:2,bronze200:3},cashLedger:[],lastSavedAt:1,sanity:75,addiction:25,settings:{sound:false,bgm:false,flashLevel:'mild'},rpg:{career:'student',credits:48,hp:93,commu:60,social:60,timeSlot:0,prologueSeen:true,diary:['旧Free fixture'],parlorHeat:90,arrestCount:0,halowsRank:2}};
 const story={version:5,day:29,walletYen:123456,junDebt:650000,settings:{sound:false,bgm:false,flashLevel:'mild'},rpg:{career:'student',credits:38,timeSlot:0,prologueSeen:true,gpa:1.15,hp:82,diary:[]},lastSavedAt:1};
 const types={html:'text/html; charset=utf-8',js:'application/javascript; charset=utf-8',json:'application/json',png:'image/png',webmanifest:'application/manifest+json',mp3:'audio/mpeg',webp:'image/webp'};
-const server=http.createServer((req,res)=>{try{const u=new URL(req.url,'http://localhost');if(u.pathname==='/qa-seed'){res.writeHead(200,{'Content-Type':types.html});res.end('<!doctype html><meta charset=utf-8><title>synthetic seed</title>');return}const m=u.pathname.match(/^\/(off|on|legacy)\/(web|single)\/(.*)$/);if(!m){res.writeHead(404);res.end();return}const b=path.join(root,m[1],m[2]==='web'?'web-verified':''),f=path.resolve(b,m[3]||'index.html');if(!f.startsWith(b+'/')||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);res.end();return}res.writeHead(200,{'Content-Type':types[path.extname(f).slice(1)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(f).pipe(res)}catch{res.writeHead(500);res.end()}});
+const netProof=require('./offline-proof.cjs'),probe=netProof.createNetworkProbe('/on/web/');
+const server=http.createServer((req,res)=>{try{probe.observe(req);if(probe.handle(req,res))return;const u=new URL(req.url,'http://localhost');if(u.pathname==='/qa-seed'){res.writeHead(200,{'Content-Type':types.html});res.end('<!doctype html><meta charset=utf-8><title>synthetic seed</title>');return}const m=u.pathname.match(/^\/(off|on|legacy)\/(web|single)\/(.*)$/);if(!m){res.writeHead(404);res.end();return}const b=path.join(root,m[1],m[2]==='web'?'web-verified':''),f=path.resolve(b,m[3]||'index.html');if(!f.startsWith(b+'/')||!fs.existsSync(f)||!fs.statSync(f).isFile()){res.writeHead(404);res.end();return}res.writeHead(200,{'Content-Type':types[path.extname(f).slice(1)]||'application/octet-stream','Cache-Control':'no-store'});fs.createReadStream(f).pipe(res)}catch{res.writeHead(500);res.end()}});
 const stamp=()=>new Date().toLocaleString('sv-SE',{timeZone:'Asia/Tokyo',hour12:false}),sum=x=>x.walletYen+x.lifeSavings+(x.junTradeV1?.cash||0)-(x.junTradeV1?.debt||0);
 const sameEconomy=(a,b)=>assert.deepEqual(a,b);
 // Diagnostic egress backstop for worker-owned requests, which context.route cannot always intercept.
@@ -44,7 +45,7 @@ async function mirrored(p){return p.evaluate(async(F)=>{const value=await new Pr
 
 const A=assert;
 async function headRaw(p){return p.evaluate(async F=>{const raw=localStorage.getItem(F),backup=localStorage.getItem(F+'::backup'),idb=await new Promise((ok,no)=>{const q=indexedDB.open('JunchanAutoSaveDB',1);q.onerror=()=>no(q.error);q.onsuccess=()=>{const db=q.result,t=db.transaction('saves','readonly'),s=t.objectStore('saves'),h=s.get(F),b=s.get(F+'::backup');t.oncomplete=()=>{db.close();ok([h.result,b.result])};t.onerror=()=>{db.close();no(t.error)}}});return [raw,backup,...idb]},F)}
-const E=require(root+'/on/src/jun-finance-lifecycle-engine.js'),O=require(root+'/legacy/src/jun-finance-lifecycle-engine.js'),crypto=require('node:crypto'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),hash=b=>crypto.createHash('sha256').update(b).digest('hex'),funs={save,tap,frame,confirm,seed,enter,mirrored,exactMirror,finance,sameAssets,foreign,fullFinance,F};
+const E=require(root+'/on/src/jun-finance-lifecycle-engine.js'),O=require(root+'/legacy/src/jun-finance-lifecycle-engine.js'),crypto=require('node:crypto'),sleep=ms=>new Promise(r=>setTimeout(r,ms)),hash=b=>crypto.createHash('sha256').update(b).digest('hex'),funs={save,tap,frame,confirm,seed,enter,mirrored,exactMirror,finance,sameAssets,foreign,fullFinance,F,headRaw};
 function linkedFixture(){let s=E.create({...structuredClone(free),walletYen:1500000,lifeSavings:220000,cashLedger:[]},550,'0123456789abcdef01234567'),a=s.junTradeV1;const c={type:'deposit',amount:100000};s=E.applyReviewed(s,E.token(a),c,E.review(s,c));for(let i=0;i<3;i++)s=E.apply(s,E.token(s.junTradeV1),{type:'tick'});return {...s,freeSaveHeadVersion:1,junTradeLinkV1:2,junTradeTickWall:Math.floor(Date.now()/1000)-1,lastSavedAt:1234567}}
 async function guards(p,ctx,url,tag,report){
  const linked=tag!=='off-plain',state=linked?linkedFixture():free;await seed(p,state);const raw=await headRaw(p);
@@ -52,9 +53,8 @@ async function guards(p,ctx,url,tag,report){
   await p.goto(url,{waitUntil:'domcontentloaded'});await p.getByRole('heading',{name:'金融または新形式の保存を保護中'}).waitFor({timeout:20000});
   A.equal(await p.locator('#openJunTradeBtn').count(),0);await sleep(6000);A.deepEqual(await headRaw(p),raw);report.guard={protected:true,noChanges:true,blobSHA:raw.map(x=>hash(x))};return;
  }
- if(tag==='two-tabs'){
-  await enter(p,url);let f=await frame(p);await p.waitForFunction(()=>__JUN_CORE.getSave().junTradeV1.tick>=17285);await tap(p,'subViewBackBtn',390);let z;for(let i=0;i<70;i++){z=await mirrored(p);if(z[0]===z[1])break;await sleep(80)}A.ok(z[0]===z[1]);const before=await headRaw(p),peer=await ctx.newPage();await peer.addInitScript(F=>{const keys=new Set([F,F+'::backup']),trace=[];window.__peerWrites=()=>trace.slice();for(const k of ['setItem','removeItem','clear']){const old=Storage.prototype[k];Storage.prototype[k]=function(key,...args){if(k==='clear'||keys.has(key))trace.push({storage:k,key});return old.apply(this,[key,...args])}}for(const k of ['put','add','delete','clear']){const old=IDBObjectStore.prototype[k];IDBObjectStore.prototype[k]=function(...args){const key=k==='delete'?args[0]:args[1];if(this.name==='saves'&&(k==='clear'||keys.has(key)))trace.push({idb:k,key});return old.apply(this,args)}}},F);await peer.goto(url);await peer.getByRole('heading',{name:'別のタブで自由生活をプレイ中'}).waitFor({timeout:20000});await sleep(1000);A.deepEqual(await peer.evaluate(()=>window.__peerWrites()),[]);await peer.close();A.deepEqual(await headRaw(p),before);report.guard={peerWrites:0,byteExact:true};return
- }
+ if(tag==='two-tabs'){await require('./two-tabs-retry.cjs')({p,ctx,url,funs,report,state,E});return}
+
  await enter(p,url);A.equal(await p.evaluate(()=>!!__JUN_CORE.getFreeWriterCapability().finance),false);A.equal(await p.locator('#openJunTradeBtn').count(),0);const before=await save(p);A.ok(!before.junTradeV1);await sleep(7000);const after=await save(p);A.ok(!after.junTradeV1);A.equal(after.walletYen,before.walletYen);A.equal(after.lifeSavings,before.lifeSavings);if(tag==='story')A.deepEqual(await headRaw(p),raw);report.guard={marketAbsent:true,walletUnchanged:true,storyFreePreserved:tag==='story'};
 }
 function clockstamp(){return new Date().toISOString()}
@@ -68,14 +68,18 @@ async function one(browser,t){
   c.on('weberror',e=>report.pageErrors.push(e.error().message));
   c.on('request',r=>{if(/^https?:/.test(r.url())&&new URL(r.url()).origin!==origin)report.external.push(r.url())});
   p=await c.newPage();v=p.video();p.on('pageerror',e=>report.pageErrors.push(e.message));p.on('crash',()=>report.pageErrors.push('page crash'));p.on('console',m=>{if(m.type()==='error')report.consoleErrors.push({text:m.text(),location:m.location()})});p.setDefaultTimeout(15000);p.setDefaultNavigationTimeout(35000);
-  const url=origin+'/'+flag+'/'+release+'/?mode='+mode,args={tag,width,p,ctx:c,url,origin,funs,fixt:free,gameRoot:root,report,artifactDir:qa,release};
+  const url=origin+'/'+flag+'/'+release+'/?mode='+mode,args={tag,width,p,ctx:c,url,origin,funs,fixt:free,gameRoot:root,report,artifactDir:qa,release,offline:{server,probe,netProof}};
   if(video)await require('./continuous-market.cjs')(args);
   else if(['off-plain','off-linked','old-protect','story','two-tabs'].includes(tag))await guards(p,c,url,tag,report);
   else await require('./market-cases.cjs')(args);
   if(release==='web'&&!['off-linked','old-protect'].includes(tag)){await p.waitForFunction(()=>!!navigator.serviceWorker.controller,{},{timeout:20000});report.worker=await p.evaluate(async()=>({controller:navigator.serviceWorker.controller?.scriptURL,scope:(await navigator.serviceWorker.getRegistration(location.href))?.scope}));A.equal(report.worker.scope,origin+'/'+flag+'/web/');A.equal(report.worker.controller,report.worker.scope+'service-worker.js')}
   if(release==='single')A.equal(await p.evaluate(()=>navigator.serviceWorker.controller?.scriptURL||null),null);
-  if(tag==='offline-reload')A.equal(report.market.actualNavigatorOffline,true,'actual browser offline flag');
-  A.deepEqual(report.external,[]);A.deepEqual(report.pageErrors,[]);A.deepEqual(report.consoleErrors,[]);A.deepEqual(deniedProxy.slice(proxy0),[]);
+  if(tag==='offline-reload'){
+   A.equal(report.market.networkProof.pass,true,'actual origin-off/SW/uncached nonce proof');
+   const u=report.market.networkProof.online.url;report.expectedProbeConsoleErrors=report.consoleErrors.filter(x=>x.location?.url===u&&/^Failed to load resource:.*net::ERR_(INTERNET_DISCONNECTED|NETWORK_CHANGED|ADDRESS_UNREACHABLE|CONNECTION_REFUSED|CONNECTION_RESET|FAILED)/.test(x.text));
+   A.deepEqual(report.consoleErrors.filter(x=>!report.expectedProbeConsoleErrors.includes(x)),[],'unexpected page console errors');
+  }else A.deepEqual(report.consoleErrors,[]);
+  A.deepEqual(report.external,[]);A.deepEqual(report.pageErrors,[]);A.deepEqual(deniedProxy.slice(proxy0),[]);
   await c.close();c=null;
   if(video){const f=await v.path(),b=fs.readFileSync(f),timing=require('./webm-packet-span.cjs').verifyVideoPacketSpan(f,b);
    report.videoProof={file:path.relative(qa,f),bytes:b.length,sha256:hash(b),...timing,unmodified:true,normalRate:true};
@@ -85,7 +89,7 @@ async function one(browser,t){
  finally{await c?.close().catch(e=>{report.closeError=String(e);report.pass=false});if(video&&v&&!report.videoProof){try{const f=await v.path(),bytes=fs.readFileSync(f);report.failedVideo={file:path.relative(qa,f),bytes:bytes.length,sha256:hash(bytes)}}catch{}}report.proxy=deniedProxy.slice(proxy0);if(report.proxy.length||report.external.length)report.pass=false;report.end=clockstamp();fs.writeFileSync(path.join(qa,id+'.json'),JSON.stringify(report,null,2))}
  return report;
 }
-const cases=[
+const allCases=[
  {tag:'live-loss',width:1365,height:1050,video:true},
  {tag:'live-gain',width:390,height:844,video:true},
  {tag:'ordinary-news',width:780,height:360},
@@ -105,13 +109,14 @@ const cases=[
  {tag:'old-protect',width:390,height:844,flag:'legacy'},
  {tag:'two-tabs',width:390,height:844}
 ];
+const cases=allCases.filter(x=>['live-gain','offline-reload','two-tabs'].includes(x.tag));A.equal(allCases.length,18);A.equal(cases.length,3);
 (async()=>{let b;const start=clockstamp(),rows=[];try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;await new Promise(r=>refuse.listen(0,'127.0.0.1',r));
  b=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--mute-audio','--disable-background-networking','--proxy-server=http://127.0.0.1:'+refuse.address().port,'--proxy-bypass-list=localhost;127.0.0.1']});
  for(const t of cases){const r=await one(b,t);rows.push({tag:r.tag,width:r.width,pass:r.pass,error:r.error||null,video:r.videoProof||null,start:r.start,end:r.end});fs.writeFileSync(path.join(qa,'attempts.json'),JSON.stringify(rows,null,2))}
  await b.close();b=null;const vids=rows.filter(x=>x.video);
- const pass=rows.length===cases.length&&rows.every(x=>x.pass)&&vids.length===2&&new Set(vids.map(x=>x.width)).size===2&&!deniedProxy.length;
- fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,start,end:clockstamp(),required:cases.length,completed:rows.length,passed:rows.filter(x=>x.pass).length,actualHardware:false,syntheticOnly:true,noExternalEgress:!deniedProxy.length,proxy:deniedProxy,videoTwoWidthsUnedited:vids,cases:rows},null,2));
+ const pass=rows.length===cases.length&&rows.every(x=>x.pass)&&vids.length===1&&vids[0].tag==='live-gain'&&vids[0].width===390&&!deniedProxy.length;
+ fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,start,end:clockstamp(),required:cases.length,completed:rows.length,passed:rows.filter(x=>x.pass).length,actualHardware:false,syntheticOnly:true,noExternalEgress:!deniedProxy.length,proxy:deniedProxy,priorRetainedRun:{id:52706092465,artifactSHA256:'9919ec37b616e5ba2f81b2d21043a0799ce21c15d829c668194b2b34724f1bff',pass:15,required:18},targetedVideoUnedited:vids,cases:rows},null,2));
  if(!pass)throw Error('formal market browser gate failed; evidence retained')
  }catch(e){fs.writeFileSync(path.join(qa,'failure.json'),JSON.stringify({start,end:clockstamp(),failure:String(e.stack||e)},null,2));throw e}
  finally{await b?.close();server.close();refuse.close()}

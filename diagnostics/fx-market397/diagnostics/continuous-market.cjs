@@ -22,13 +22,18 @@ module.exports=async function({tag='live-loss',width,p,ctx,url,origin,funs,fixt,
  const rows=[],phases=new Set(),sleep=x=>new Promise(r=>setTimeout(r,x)),
  fmt=(x,pair)=> (x/10**E.digits(pair)).toFixed(E.digits(pair)),yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP'),signed=n=>(n>0?'+':'')+yen(n);
  const wall0=Date.now();await seed(p,old);const foreign0=await foreign(p);await enter(p,url);let f=await frame(p);
- A.equal(await f.locator('#armSNB').count(),0);await f.locator('#pair').selectOption(pair);await f.locator('#amount').fill(String(fund));await confirm(f,'deposit');
+ A.equal(await f.locator('#armSNB').count(),0);
+ // Observe native engine promotion on the first natural tick. Faster phone
+ // input can precede that tick; legacy-compatible pre-first-tick orders stay valid.
+ await p.waitForFunction(()=>{const a=__JUN_CORE.getSave().junTradeV1;return a?.v===6&&a.marketEpoch?.alg===2},{},{timeout:10000});
+ const activation=await save(p);A.equal(activation.junTradeV1.seed,sd);A.equal(activation.junTradeV1.run,run);A.equal(activation.junTradeV1.marketEpoch.since,start);A.ok(activation.junTradeV1.tick>start&&activation.junTradeV1.tick<onset-9);A.equal(activation.junTradeV1.seq,0);A.equal(activation.junTradeV1.cash,0);A.equal(activation.junTradeV1.position,null);A.equal(activation.walletYen,old.walletYen);A.equal(activation.lifeSavings,old.lifeSavings);report.nativeActivation={naturalTick:activation.junTradeV1.tick,alg:activation.junTradeV1.marketEpoch.alg,since:start,seed:sd,run,seq:0};
+ await f.locator('#pair').selectOption(pair);await f.locator('#amount').fill(String(fund));await confirm(f,'deposit');
  await p.waitForFunction(n=>__JUN_CORE.getSave().junTradeV1.cash===n,fund);
  await f.locator('#size').selectOption(String(qty));await f.locator('#lev').selectOption(String(lev));await confirm(f,side===1?'long':'short');
  await p.waitForFunction(x=>{const a=__JUN_CORE.getSave().junTradeV1;return a.position?.side===x.side&&a.position?.size===x.qty},{side,qty});const held=await save(p),pos=held.junTradeV1.position;
  A.ok(held.junTradeV1.tick<onset-9,'not enough natural pre-shock holding time');
  A.equal(held.walletYen,old.walletYen-fund);A.equal(held.lifeSavings,old.lifeSavings);A.equal(held.junTradeV1.marketEpoch.alg,2);A.equal(held.junTradeV1.marketEpoch.since,start);
- await f.locator('#jumpChart').click();
+ await tap(f,'jumpChart',width);
  const view=()=>f.evaluate(()=>{const t=id=>document.getElementById(id).textContent,
   rect=id=>{const r=document.getElementById(id).getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:r.width,height:r.height}},
   pnlNode=[...document.getElementById('stats').querySelectorAll('dt')].find(x=>x.textContent==='含み損益').nextElementSibling,pr=pnlNode.getBoundingClientRect(),stats=Object.fromEntries([...document.getElementById('stats').querySelectorAll('dt')].map(e=>[e.textContent,e.nextElementSibling.textContent]));
