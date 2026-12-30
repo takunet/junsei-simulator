@@ -1,0 +1,71 @@
+name: Isolated FX P0 four-width actual evidence
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/fx-p0-desk-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-fx-p0-desk-7955607c
+  cancel-in-progress: false
+jobs:
+  four-native-product-gates:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-p0-desk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      FX_P0_BASE: ${{ github.workspace }}/base
+      FX_P0_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Bind isolated runner directories and exact ancestor
+        run: |
+          test "$FX_P0_BASE_COMMIT" = 7955607c55aad466a447823c208213dd6f782af3
+          printf 'FX_P0_BUILD=%s/fx-p0-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/fx-p0-evidence"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify 413 ancestor blobs and reproduce fixed ON and OFF product tree
+        run: python3 diagnostic/diagnostics/fx-p0-desk/build.py
+      - id: ready
+        name: Preserve proof and install one isolated real Chromium
+        working-directory: diagnostic
+        run: |
+          cp "$FX_P0_BUILD/product-proof.json" "$FX_P0_BUILD/proposed-release-tree.json" "$FX_P0_BUILD/on-build.log" "$FX_P0_BUILD/off-build.log" "$RUNNER_TEMP/fx-p0-evidence/"
+          node diagnostics/fx-p0-desk/diagnostic/reload-preflight.cjs > "$RUNNER_TEMP/fx-p0-evidence/reload-preflight.json"
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: actual
+        name: Four independent real Free browser widths, native touch and full V5 reload
+        continue-on-error: true
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=10s 15m node diagnostics/fx-p0-desk/diagnostic/p0-smoke.cjs "$FX_P0_BUILD" "$RUNNER_TEMP/fx-p0-evidence/actual"
+      - name: Independently check four raw receipts and exact scope
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ACTUAL: ${{ steps.actual.outcome }}
+        run: python3 diagnostic/diagnostics/fx-p0-desk/verify-run.py
+      - name: Preserve partial build proof on failure
+        if: always() && !cancelled()
+        run: |
+          for f in product-proof.json proposed-release-tree.json on-build.log off-build.log; do
+            if test -f "$FX_P0_BUILD/$f"; then cp "$FX_P0_BUILD/$f" "$RUNNER_TEMP/fx-p0-evidence/"; fi
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fx-p0-desk-actual-four-width-evidence
+          path: ${{ runner.temp }}/fx-p0-evidence/
+          retention-days: 7
+          if-no-files-found: warn
