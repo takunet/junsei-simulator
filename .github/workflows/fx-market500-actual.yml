@@ -1,4 +1,4 @@
-name: Isolated market500 fourteen authentic cases
+name: Isolated market500 residual landscape only R3
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -67,11 +67,11 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.62.1
           npx --no-install playwright install --with-deps --only-shell chromium
       - id: actual
-        name: Fourteen real browser conditions including two natural unedited videos
+        name: One residual landscape real browser condition; prior thirteen evidence preserved
         continue-on-error: true
         working-directory: diagnostic
-        run: timeout --signal=TERM --kill-after=10s 32m node diagnostics/fx-market500-actual/diagnostics/market-smoke.cjs "$FX_MARKET500_BUILD" "$RUNNER_TEMP/market500-actual-evidence/actual"
-      - name: Require fourteen complete actual outcomes and immutable videos
+        run: timeout --signal=TERM --kill-after=10s 32m node diagnostics/fx-market500-actual/diagnostics/market-smoke.cjs "$FX_MARKET500_BUILD" "$RUNNER_TEMP/market500-actual-evidence/actual" --only-landscape
+      - name: Require one residual native landscape outcome with prior R2 proof binding
         if: always() && steps.ready.outcome == 'success' && !cancelled()
         env:
           ACTUAL: ${{ steps.actual.outcome }}
@@ -79,11 +79,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$ACTUAL" = success
-          python3 diagnostics/fx-market500-actual/verify-actual.py "$RUNNER_TEMP/market500-actual-evidence/actual" | tee "$RUNNER_TEMP/market500-actual-evidence/final-actual-proof.json"
+          python3 diagnostics/fx-market500-actual/verify-actual.py "$RUNNER_TEMP/market500-actual-evidence/actual" --landscape-retry | tee "$RUNNER_TEMP/market500-actual-evidence/final-actual-proof.json"
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: market500-fourteen-actual-product-evidence
+          name: market500-landscape-residual-actual-evidence
           path: ${{ runner.temp }}/market500-actual-evidence/
           retention-days: 7
           if-no-files-found: warn

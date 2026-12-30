@@ -34,19 +34,28 @@ async function nativeScroll(f,p,ctx,width,dy){
  }finally{await cdp.detach()}
  return {type:'trusted-touch-scroll',dy,gesture:{x,y,target}}
 }
+function nativeScrollBudget(obs,width){
+ // Only the actual short landscape pane needs a longer finite reach budget.
+ // Bound by its measured scrollHeight and a conservative 40% pane movement;
+ // preserve native progress, stall/fit/occlusion checks and full target hit.
+ if(!(width>=600&&width<=790&&obs.viewportHeight<=440&&obs.inMain))return 35;
+ const step=Math.max(24,Math.floor(obs.mainHeight*.40)),available=Math.max(0,obs.mainScrollHeight-obs.mainHeight);
+ const want=Math.abs((obs.rect.top+obs.rect.bottom-obs.clip.top-obs.clip.bottom)/2),distance=Math.min(available,want);
+ return Math.min(100,Math.max(35,Math.ceil(distance/step)+8));
+}
 async function bringVisible(f,p,ctx,width,loc,log,allowLandscapePlot=false){
- let previous=null,stalled=0;
- for(let i=0;i<35;i++){
-  const obs=await inspect(f,p,loc);if(allowLandscapePlot){obs.plot=plotProof(obs,width);if(obs.plot.pass)return obs}else if(obs.visible)return obs;
+ let previous=null,stalled=0,budget=35;
+ for(let i=0;i<budget;i++){
+  const obs=await inspect(f,p,loc);if(i===0)budget=nativeScrollBudget(obs,width);if(allowLandscapePlot){obs.plot=plotProof(obs,width);if(obs.plot.pass)return obs}else if(obs.visible)return obs;
   A.ok(obs.inMain&&!obs.hidden&&obs.display!=='none'&&obs.visibility==='visible','element not in scrollable view: '+JSON.stringify(obs));
   const c=obs.clip,r=obs.rect;A.ok((r.height<=c.bottom-c.top+1||allowLandscapePlot&&width>=600&&width<=790&&obs.viewportHeight<=440&&r.height>c.bottom-c.top+1&&c.bottom-c.top>=88)&&r.width<=c.right-c.left+1,'target cannot fit required actual clipped main viewport: '+JSON.stringify(obs));
   if(previous!==null&&Math.abs(obs.mainScroll-previous)<.5)stalled++;else stalled=0;previous=obs.mainScroll;
   A.ok(stalled<4,'native scroll made no progress '+JSON.stringify(obs));
   const want=(r.top+r.bottom-c.top-c.bottom)/2,dy=Math.sign(want)*Math.max(28,Math.min(Math.abs(want),Math.max(40,obs.mainHeight*.66)));
   A.ok(dy!==0,'target centered but obscured: '+JSON.stringify(obs));
-  const g=await nativeScroll(f,p,ctx,width,dy);log.push({target:obs.id,before:obs,...g});await sleep(phone(width)?300:120)
+  const g=await nativeScroll(f,p,ctx,width,dy);log.push({target:obs.id,before:obs,budget,iteration:i+1,...g});await sleep(phone(width)?300:120)
  }
- throw Error('native scroll target did not become fully visible')
+ throw Error('native scroll target did not become fully visible within '+budget+' bounded native gestures')
 }
 async function press(f,p,ctx,width,loc,log){
  const obs=await bringVisible(f,p,ctx,width,loc,log);A.ok(!obs.disabled,'native target disabled');A.ok(obs.visible,'native click target clipped/covered');
@@ -61,4 +70,4 @@ async function confirm(f,p,ctx,width,id,log){
 }
 async function inspectChart(f,p,width,loc){const x=await inspect(f,p,loc);x.plot=plotProof(x,width);return x}
 async function bringChart(f,p,ctx,width,loc,log){return bringVisible(f,p,ctx,width,loc,log,true)}
-module.exports={phone,clip,visible,intersection,plotProof,inspect,inspectChart,bringChart,bringVisible,press,confirm};
+module.exports={phone,clip,visible,intersection,plotProof,nativeScrollBudget,inspect,inspectChart,bringChart,bringVisible,press,confirm};

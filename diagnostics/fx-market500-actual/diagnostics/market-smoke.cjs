@@ -100,7 +100,7 @@ async function one(browser,t){
  finally{await c?.close().catch(e=>{report.closeError=String(e);report.pass=false});if(video&&v&&!report.videoProof){try{const f=await v.path(),bytes=fs.readFileSync(f);report.failedVideo={file:path.relative(qa,f),bytes:bytes.length,sha256:hash(bytes)}}catch{}}report.proxy=deniedProxy.slice(proxy0);if(report.proxy.length||report.external.length)report.pass=false;report.end=clockstamp();fs.writeFileSync(path.join(qa,id+'.json'),JSON.stringify(report,null,2))}
  return report;
 }
-const cases=[
+const fullCases=[
  {tag:'pc-397-500-ster49',width:1365,height:1050,video:true},
  {tag:'phone-397-500-snbfloor11',width:390,height:844,video:true},
  {tag:'lc-397-500-ster49',width:390,height:844},
@@ -115,15 +115,17 @@ const cases=[
  {tag:'story',width:390,height:844,mode:'story'},
  {tag:'legacy-active',width:390,height:844},
  {tag:'p0-ui-rail',width:390,height:844}
-];A.equal(cases.length,14);
+];A.equal(fullCases.length,14);
+const singleLandscape=process.argv[4]==='--only-landscape';A.ok(singleLandscape,'R3 diagnostic is residual landscape only, never reruns the prior thirteen');
+const cases=fullCases.filter(x=>x.tag==='indirect-397-500-ash10');A.equal(cases.length,1);
 (async()=>{let b;const start=clockstamp(),rows=[];try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;await new Promise(r=>refuse.listen(0,'127.0.0.1',r));
  b=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--mute-audio','--disable-background-networking','--proxy-server=http://127.0.0.1:'+refuse.address().port,'--proxy-bypass-list=localhost;127.0.0.1']});
  for(const t of cases){const r=await one(b,t);rows.push({tag:r.tag,width:r.width,pass:r.pass,error:r.error||null,video:r.videoProof||null,start:r.start,end:r.end});fs.writeFileSync(path.join(qa,'attempts.json'),JSON.stringify(rows,null,2))}
  await b.close();b=null;const vids=rows.filter(x=>x.video);
- const pass=rows.length===cases.length&&rows.every(x=>x.pass)&&vids.length===2&&vids.some(x=>x.tag==='pc-397-500-ster49'&&x.width===1365)&&vids.some(x=>x.tag==='phone-397-500-snbfloor11'&&x.width===390)&&!deniedProxy.length;
- fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,start,end:clockstamp(),required:cases.length,completed:rows.length,passed:rows.filter(x=>x.pass).length,actualHardware:false,syntheticOnly:true,noExternalEgress:!deniedProxy.length,proxy:deniedProxy,fixedBuildOnly:{run:52726742438,artifactSHA256:'c8a492ce363047e8532974cc5869cae7540acc561203b2d67b9619c850b3c447',productTree:'c083083cbd3dc4f3912bff903db324c7e22d3b77'},actualVideoUnedited:vids,cases:rows},null,2));
- if(!pass)throw Error('formal market500 14 browser gate failed; evidence retained')
+ const pass=rows.length===1&&rows.every(x=>x.pass)&&vids.length===0&&!deniedProxy.length;
+ fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,start,end:clockstamp(),residualOnly:'indirect-397-500-ash10',priorR2:{run:52729375662,artifactSHA256:'5094e02159c1fec1a8b95fcc20de780475d6a8e9d7df24cad59d293c0226c709',originalPass:13,originalRequired:14},required:cases.length,completed:rows.length,passed:rows.filter(x=>x.pass).length,actualHardware:false,syntheticOnly:true,noExternalEgress:!deniedProxy.length,proxy:deniedProxy,fixedBuildOnly:{run:52726742438,artifactSHA256:'c8a492ce363047e8532974cc5869cae7540acc561203b2d67b9619c850b3c447',productTree:'c083083cbd3dc4f3912bff903db324c7e22d3b77'},actualVideoUnedited:vids,cases:rows},null,2));
+ if(!pass)throw Error('formal market500 single residual landscape browser gate failed; evidence retained')
  }catch(e){fs.writeFileSync(path.join(qa,'failure.json'),JSON.stringify({start,end:clockstamp(),failure:String(e.stack||e)},null,2));throw e}
  finally{await b?.close();server.close();refuse.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

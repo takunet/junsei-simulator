@@ -108,6 +108,16 @@ module.exports=async function migrationBrowser(args){
   // cancellation and close confirmation controls. The old pending itself must
   // not be settled twice or silently deleted. LC case already did native cut.
   let current=await save(p),oldPos=a(current).position;
+  if(tag==='indirect-397-500-ash10'&&a(current).pending&&oldPos){
+   const prev=a(current),targetBefore=await View.inspect(f,p,loc('reserveCancel'));
+   await loc('heldDockJump').evaluate(e=>{window.__market500NavEvents=[];for(const type of ['pointerdown','touchstart','click'])e.addEventListener(type,x=>window.__market500NavEvents.push({type:x.type,trusted:x.isTrusted,pointerType:x.pointerType??null}),{capture:true,once:true})});
+   const heldTap=await press('heldDockJump'),events=await f.evaluate(()=>window.__market500NavEvents);
+   A.ok(events.some(x=>x.type==='click'&&x.trusted)&&events.some(x=>x.trusted&&(x.type==='touchstart'||x.pointerType==='touch')),'actual trusted touch on existing P0 held navigation');
+   const heading=await bring(f.locator('#deskPosition h2')),targetAfter=await View.inspect(f,p,loc('reserveCancel')),next=a(await save(p));
+   A.equal(next.seq,prev.seq);equal(next.position,prev.position);equal(next.pending,prev.pending);
+   A.ok(heldTap.visible&&heading.visible&&targetAfter.mainScroll>targetBefore.mainScroll&&targetAfter.rect.top<targetBefore.rect.top,'native P0 held jump approaches existing reservation control');
+   report.market500ReserveNavigation={heldTap,events,heading,targetBefore,targetAfter,seqBefore:prev.seq,seqAfter:next.seq,positionAndPendingUnchanged:true};
+  }
   if(a(current).pending){const prior=a(current),pid=prior.pending.id;if(!await loc('reserveCancel').isVisible())await press(f.locator('#reservePanel summary'));await confirm('reserveCancel');await p.waitForFunction(()=>!__JUN_CORE.getSave().junTradeV1.pending);current=await save(p);const j=a(current).journal.at(-1);A.equal(j.kind,'cancel-reserve');A.equal(j.order,pid);equal(a(current).position,prior.position)}
   if(oldPos){await confirm(View.phone(width)?'heldDockClose':'close');await p.waitForFunction(()=>!__JUN_CORE.getSave().junTradeV1.position);current=await save(p);const j=a(current).journal.at(-1);A.equal(j.kind,'close');A.equal(j.amount,E.forAccount(a(current)).pnl(sd,j.tick,oldPos,a(current).scenario));A.equal(a(current).journal.filter(x=>x.kind==='close'&&x.order===oldPos.order).length,1)}
   if(cfg.lc)A.equal(a(current).journal.filter(j=>j.kind==='cut').length,1);
