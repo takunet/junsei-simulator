@@ -21,7 +21,7 @@ assert git(B,'rev-parse','HEAD')==baseCommit and git(B,'rev-parse','HEAD^{tree}'
 old=tree(B);head=tree(H);assert len(old)==413 and set(head)==set(old)|extras
 assert all(head[p]==v for p,v in old.items()) and all(head[p][0]=='100644' for p in extras)
 runtime=D/'runtime-source.zip'
-assert sha(runtime.read_bytes())=='d126866b827b43554461b354440b4b20b5d88e132296d9babdb64658a0efd77d'
+assert sha(runtime.read_bytes())=='ee110feead79f8372f3889f3626127241c8d5667f905f52c5e94eb2b506c9df5'
 R.mkdir()
 with zipfile.ZipFile(runtime) as z:
  assert not z.testzip() and len(z.namelist())==24 and len(set(z.namelist()))==24
@@ -35,7 +35,7 @@ with zipfile.ZipFile(runtime) as z:
 for p in ('static-tests.mjs','geometry.mjs','core.mjs','preparation.mjs','inventory.mjs','display-account.mjs','ledger.mjs','renderer.mjs','bed-worker.mjs','main.mjs','jolt-backend.mjs'):
  subprocess.run(['node','--check',p],cwd=R,check=True,timeout=15)
 p=subprocess.run(['node','static-tests.mjs'],cwd=R,check=True,timeout=20,text=True,stdout=subprocess.PIPE)
-assert p.stdout.startswith('85 static '),p.stdout
+assert p.stdout.startswith('86 static '),p.stdout
 (E/'static-tests.txt').write_text(p.stdout)
-(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':85,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
-print('Verified 413 inherited product blobs and 23 exact isolated runtime files; 85 static conditions.')
+(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':86,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
+print('Verified 413 inherited product blobs and 23 exact isolated runtime files; 86 static conditions.')

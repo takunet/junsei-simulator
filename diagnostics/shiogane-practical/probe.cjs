@@ -11,7 +11,7 @@ const snap=async name=>{if(!page)return;await page.screenshot({path:path.join(ou
 const query=async()=>page.evaluate(()=>({status:document.querySelector('#status')?.textContent,evidence:document.querySelector('#evidence')?.textContent,active:document.querySelector('#active')?.textContent,paid:document.querySelector('#paid')?.textContent,front:document.querySelector('#front')?.textContent,balance:document.querySelector('#wallet')?.textContent,startDisabled:document.querySelector('#start')?.disabled,downloadDisabled:document.querySelector('#download')?.disabled,videoHidden:document.querySelector('#video')?.hidden,videoHref:document.querySelector('#video')?.getAttribute('href')?.startsWith('blob:')??false}));
 function verifyPreparation(raw){
  const m=raw.metrics,l=raw.ledger,s=m.preparationMotionSamples,settle=m.settleTicks,dry=m.dryTicks;
- must(raw.config.guideRoundedRadiusD===.02&&raw.config.guideOuterDimensionsUnchanged===true,'rounded-guide variant not actual selected config');
+ must(raw.config.guideTopology==='open-downward-side-rails'&&raw.config.guideInnerWidthD===15&&raw.config.guideOpenBottom===true,'open-bottom guide variant not actual selected config');
  const prep=s.filter(z=>z.label==='retracted-gravity'),tail=prep.slice(-5),dr=s.filter(z=>z.label==='zero-input-motor'),ids=Array.from({length:40},(_,i)=>i+1);
  const expectedSample=x=>x.rows.length===40&&x.rows.map(r=>r.id).slice().sort((a,b)=>a-b).every((id,i)=>id===ids[i])&&x.rows.every(r=>[...r.p,...r.q,...r.v,...r.w].every(Number.isFinite));
  must(settle>=1200&&settle<=2400&&dry===816&&m.nativeInventoryChecks===settle+dry&&m.nativeRemovalChecks===0&&m.outside.length===0&&m.prePlayTerminals.length===0,'preparation actual clock/native ownership');
@@ -26,7 +26,7 @@ function verifyPreparation(raw){
  const checkDepth=a=>{const d=a.map(x=>x.contacts?.maxMm);must(d.every(Number.isFinite),'unavailable prep contact depth');return Math.max(...d);},depth=checkDepth(tail),dryMax=checkDepth(dr);
  const gate=displacement<=.05&&rotation<=.1&&edge<=.05&&lin<=.5&&ang<=2&&depth<1.6&&dryMax<1.6;must(gate&&m.practicalWindow?.pass&&m.dryDepth?.pass&&m.practicalPreparationPass,'new practical preparation gate not both observed and stated');
  const approx=(a,b)=>Math.abs(a-b)<=1e-8;must(approx(displacement*.0244*1000,m.practicalWindow.maxDisplacementMm)&&approx(rotation,m.practicalWindow.maxRotationRad)&&approx(edge*.0244*1000,m.practicalWindow.maxFrontZoneForwardMm)&&approx(depth,m.practicalWindow.sampledMaxDepthMm)&&approx(dryMax,m.dryDepth.maxMm),'independent sample measure mismatch');
- return{strictAt1200:m.strictAt1200,strictFinal:m.strictSettle,practicalAt1200:m.practicalAt1200,practicalFinal:m.practicalWindow,dryDepth:m.dryDepth,independentSampleGate:gate,settle,dry,sampleCount:s.length,guideRoundedRadiusD:raw.config.guideRoundedRadiusD,id40ContactRows:s.filter(x=>x.contacts).reduce((n,x)=>n+x.contacts.id40Contacts.length,0),allIDDetailSamples:detailed.length,movingAt1200:prep.find(x=>x.settleTick===1200).summary,scope:'sampled native state, not continuous proof; original #246 NG remains'};
+ return{strictAt1200:m.strictAt1200,strictFinal:m.strictSettle,practicalAt1200:m.practicalAt1200,practicalFinal:m.practicalWindow,dryDepth:m.dryDepth,independentSampleGate:gate,settle,dry,sampleCount:s.length,guideTopology:raw.config.guideTopology,guideOpenBottom:raw.config.guideOpenBottom,id40ContactRows:s.filter(x=>x.contacts).reduce((n,x)=>n+x.contacts.id40Contacts.length,0),allIDDetailSamples:detailed.length,movingAt1200:prep.find(x=>x.settleTick===1200).summary,scope:'sampled native state, not continuous proof; original #246 NG remains'};
 }
 async function download(selector,file){const d=page.waitForEvent('download',{timeout:10000});await page.locator(selector).click({timeout:10000});const x=await d;await x.saveAs(path.join(out,file));return fs.readFile(path.join(out,file));}
 (async()=>{await fs.mkdir(out,{recursive:true});try{
@@ -75,12 +75,14 @@ async function download(selector,file){const d=page.waitForEvent('download',{tim
   const r=report.report,m=r?.metrics,l=r?.ledger,events=report.events||[],done=l?.done||[],inserted=events.filter(x=>x.type==='inserted'&&Number.isSafeInteger(x.id));
   const checks={wallThirty:report.wallSeconds>=30&&report.wallSeconds<32,exact3600:r?.runningTick===3600&&report.simSeconds===30,
    initial40:l?.initial===40,thirtyInputs:l?.paid===30&&inserted.length===30&&new Set(inserted.map(x=>x.id)).size===30,
+   actualReleaseRoutes:Array.isArray(m?.feedStarts)&&m.feedStarts.length===30&&m.feedStarts.every((e,i)=>e.id===inserted[i]?.id&&Math.abs(e.p.x)<=6.75+1e-5&&Math.abs(e.p.y-2.2)<1e-5&&e.p.z>=2.19-1e-5&&e.p.z<=2.37+1e-5&&Math.abs(e.v.y+.7)<1e-5&&Math.abs(e.v.z-.2)<1e-5&&e.radiusD>.5&&e.p.x+e.radiusD<7.5&&e.p.x-e.radiusD> -7.5),
+
    prepareTwoDryCycles:m?.dryTicks===816,independentPracticalPreparation:prepReceipt?.independentSampleGate===true&&m?.practicalPreparationPass===true,nativeFaultNone:r?.firstFault==null,conservation:l&&l.initial+l.paid===l.active+done.length&&l.balance===200-l.paid+l.front&&new Set(done.map(x=>x[0])).size===done.length,
    nativeCounts:m&&m.nativeInventoryChecks===m.settleTicks+m.dryTicks+r.runningTick&&m.nativeRemovalChecks===done.length,
    rendered30fps:report.fps>=30,distinctRenderedAtLeast900:report.renderedDistinctPhysicsTicks>=900,receivedCountSeparate:Number.isInteger(report.receivedDistinctPhysicsTicks),
    actualVideoBounded:!!video&&video.bytes===report.video?.bytes&&report.video?.truncated===false&&report.video?.fullThirtySecondWindow===true,
    exteriorNone:!m?.outside?.length,externalNone:blocked.every(x=>x.phase==='fence-preflight')&&decoyHits===0,errorsNone:pageErrors.length===0};
-  const stages={guide:m?.guide?.length??0,upper:m?.upper?.length??0,lower:m?.lower?.length??0,stackSample:m?.stacked?.length??0,front:l?.front??0,pocketLeft:l?.pocketsLeft??0,pocketRight:l?.pocketsRight??0,
+  const stages={actualFeedRelease:m?.feedStarts?.length??0,guideSideContact:m?.guide?.length??0,upper:m?.upper?.length??0,lower:m?.lower?.length??0,stackSample:m?.stacked?.length??0,front:l?.front??0,pocketLeft:l?.pocketsLeft??0,pocketRight:l?.pocketsRight??0,
    depthMaxMm:m?.contactMaxMm??null,p95OfPerSampleP95DepthMm:m?.p95OfPerSampleP95DepthMm??null,depthDefinition:m?.depthStatistic??null};
   const separateQuality={
    ffprobeActualVideoAtLeast30Seconds:video?.verifiedAtLeast30Seconds===true,
