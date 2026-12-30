@@ -1,0 +1,58 @@
+{
+  "tree": "759085947bd0e3eea302049ed1874b1d8bd1fb65",
+  "files": 413,
+  "base": {
+    "src/jun-finance-channel.js": "3bc4c4cc1f1fa1b94765968c231c9b86dac9cd90b9ec846f2717c53b734f58c4",
+    "src/jun-finance-lifecycle-engine.js": "b10a2084b31a0a194f0ce3addafbff4b4ef504090ea194b0a1f81647f180b6ed",
+    "src/jun-trade-connected.html": "19bf90f247015143c2824f6646ac740b6a967259e89a114cd4b8fc9860304be7",
+    "src/v5-finance-host.js": "31864700e2771cfb7bdcdb0e40d29f3c0143b522839c5e8304499d88e949af5f"
+  },
+  "r2": {
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+    "src/jun-finance-lifecycle-engine.js": "b4328613a684f102c14884a8cb28047de2915e27b4d6763a0957f9a751f92b02",
+    "src/jun-trade-connected.html": "28307ad46d17330144c2ff57f47c54b1f3d326234256ab3d35b515a0b472530a",
+    "src/v5-finance-host.js": "e9d48d3edb8ee0624ad6747c0a558d74068e5c4c24342aaf3bcd62705c6155c2"
+  },
+  "final": {
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+    "src/jun-finance-lifecycle-engine.js": "6f387c24c56e6a38d5b92d7f92b940f42610b625e8ecc9da299a833d90b6ad5b",
+    "src/jun-trade-connected.html": "e5e64e9f2229932d9a9c170a64bb13c70894169d057993a944845ea918800064",
+    "src/v5-finance-host.js": "e9d48d3edb8ee0624ad6747c0a558d74068e5c4c24342aaf3bcd62705c6155c2"
+  },
+  "patches": {
+    "r2.patch": "5f8ee03f01a0b0d3feaac50bf4772ddf397725debd76770809f2cb49febb7f8e",
+    "desk.patch": "31b13447e23990d6cd7189afa7e7c43ffa6a9365e51dca0fbe8e180df30cabf4",
+    "fix.patch": "7164d93aa46236906bd2351b8a406811e7a273d388f659ea5a1051d7d1c113f9"
+  },
+  "ordersQA": {
+    "orders.cjs": "f1c51386ef83c68c3ead04c04592c49a673f696eba89a25471b1fa545e961518",
+    "fixture.json": "bac98f635c219a0a9c3709433613a4095776054130688eedf7ad3ecacd85343f",
+    "rail.cjs": "abe80239a7d4ed04a5639ae3d1ba21e38e44a21ea051dc48be62610a8300052e",
+    "smoke.cjs": "424a5e6249135c5f9958eed93af7dab18a65f159b38bcf842c241f69d7cfc6aa"
+  },
+  "deskQA": "aaa43d90529f8bd9191163fccf0455d5c95651d32512a717298cd19f4e118443",
+  "desk": {
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+    "src/jun-finance-lifecycle-engine.js": "b4328613a684f102c14884a8cb28047de2915e27b4d6763a0957f9a751f92b02",
+    "src/jun-trade-connected.html": "6e9b2a0130bac7ceccf707ab408f4aca4d5dd1d541c50c8d46ce857ab6e63478",
+    "src/v5-finance-host.js": "e9d48d3edb8ee0624ad6747c0a558d74068e5c4c24342aaf3bcd62705c6155c2"
+  },
+  "priorEvidence": {
+    "pr": 245,
+    "artifactId": 18218498477,
+    "sha256": "6ed26ec1f9193abae06a6cf0fe721415c28e0869cf9b72b1237ce01cf1cf40eb",
+    "ordersPassed": 9,
+    "deskPreviouslyPassed": 1,
+    "retryOrders": [
+      "entry-limit",
+      "exit-stop",
+      "snb-lc",
+      "rail"
+    ],
+    "retryDeskWidths": [
+      320,
+      390,
+      780
+    ]
+  }
+}

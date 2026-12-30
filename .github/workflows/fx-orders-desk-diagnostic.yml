@@ -1,0 +1,81 @@
+name: Isolated FX pending orders and responsive terminal
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/fx-orders-desk-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-fx-orders-desk
+  cancel-in-progress: false
+jobs:
+  two-independent-gates:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-orders-desk'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 29
+    env:
+      FX_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact existing 413 source tree and two separate overlays
+        run: python3 diagnostic/diagnostics/fx-orders-desk/build.py
+      - id: ready
+        name: Install official browser dependency in diagnostic only
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          mkdir -p "$RUNNER_TEMP/fx-evidence"
+          cp "$RUNNER_TEMP/fx-build/product-proof.json" "$RUNNER_TEMP/fx-evidence/"
+      - id: orders
+        name: Integrated product orders (12 checks)
+        continue-on-error: true
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=5s 18m node diagnostics/fx-orders-desk/orders/smoke.cjs "$RUNNER_TEMP/fx-build" "$RUNNER_TEMP/fx-evidence/orders"
+      - id: desk
+        name: Independent isolated responsive host (4 widths)
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        continue-on-error: true
+        working-directory: diagnostic
+        env:
+          FX_R2_SRC: ${{ runner.temp }}/fx-build/r2-src
+          FX_DESK_SRC: ${{ runner.temp }}/fx-build/on/src
+          FX_DESK_OUT: ${{ runner.temp }}/fx-evidence/desk
+        run: timeout --signal=TERM --kill-after=5s 3m node diagnostics/fx-orders-desk/desk.cjs
+      - name: Gate count and frozen source
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ORDERS: ${{ steps.orders.outcome }}
+          DESK: ${{ steps.desk.outcome }}
+        run: |
+          python3 - <<'PY'
+          import os,json,pathlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'fx-evidence'; rows={}
+          for k,n,file in [('orders',12,'summary.json'),('desk',4,'browser-results.json')]:
+            f=p/k/file
+            if f.is_file():
+              d=json.loads(f.read_text());rows[k]={'step':os.environ[k.upper()],'ok':d['pass'],'pass':sum(bool(r.get('pass')) for r in d['cases']),'total':len(d['cases']),'required':n}
+            else: rows[k]={'step':os.environ[k.upper()],'ok':False,'pass':0,'total':0,'required':n}
+          print(json.dumps(rows,indent=2));(p/'two-gates.json').write_text(json.dumps(rows,indent=2))
+          assert all(x['step']=='success' and x['ok'] and x['pass']==x['total']==x['required'] for x in rows.values())
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fx-orders-and-desk-separate-evidence
+          path: ${{ runner.temp }}/fx-evidence/
+          retention-days: 7
+          if-no-files-found: warn
