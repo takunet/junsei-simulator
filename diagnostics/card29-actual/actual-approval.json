@@ -1,0 +1,33 @@
+{
+  "approved": true,
+  "mainObservedBeforeGO": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "rootExplicitGOStillRequired": true,
+  "officialCommit": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "officialTree": "c083083cbd3dc4f3912bff903db324c7e22d3b77",
+  "productTree": "1d1f051e4b261f50c16f4e359d313ebcb953fbd9",
+  "buildRun": 52744745886,
+  "artifactId": 18238196876,
+  "rawBuildSHA": "705e10d8874bc203ece9d97e649b6d9359c14118c4b19afefb08479604a757f6",
+  "driverSHA": {
+    "run.sh": "f6bc3196a8f65020bbc3a25c1af5cf90a350be6b01b29cad3e09db23836101aa",
+    "pack-sw-failure-browser.cjs": "e6bc166a2e08c00fb85803f4d49b6c74f7d45e599124fdcce0614d1e8f8e46be",
+    "transition-browser.cjs": "71bc6a3f87c53b6ceb804909596edde3de06694dcb6d8cf5276c6d35ac47c35a",
+    "expansion-browser.cjs": "4bba10a26c352f0ff18c519af34364e1912525f2a67b320e5878e90615e983cd"
+  },
+  "buildEvidenceSHA": {
+    "base-all-blobs.json": "8d8f75fbe6c09261a58c114fe433b80a33cbc69801cbc56f219e2271a97bad2b",
+    "projected-all-blobs.json": "719febf904fdfc4d4f82375d717184f8bc18f2daad1aae327662fea9bc6e3c35",
+    "projection-proof.json": "122ed67e140ac2cbbca55ac558160399086eaa10563a3a4aeee7e01bf38b0b11",
+    "projected-web-manifest.json": "3af329bfb3b51ba311deb3ba4b5189801b1ac69f1c91824be9e8ec12bfb22b6f",
+    "build-receipt.json": "db1cbe0269ecf701420a720c4fab2ed0679826ff9506dc5da5b0cebfc8017ef9",
+    "artifact-manifest.json": "73a780cf5cc04c2cdbfcda1e7c5e46a6e1b0fa4489083abcd6f2fe302f4f0942",
+    "build-approval.json": "f374235625023040385727a3754d550eff0a771b524980af6faea721a8305087"
+  },
+  "wrapperSHA": {
+    "prepare-exact.py": "a6df8881975b46be7f4113252e3605e8a01f6024a8fd5188aad7b7a9f26f065b",
+    "run-bound.py": "0f9ea47f551fff342d989f071995e83718390f61ccd316351d459426276d6120",
+    "guard-output.py": "594d0f02ac33a728e4f2f85565dd5de29c188e73c1315fb3a82b747ba970500b",
+    "exact_common.py": "78d201d1e256004b775e2a2b07706140c6df026f45a474d22cea27ce45499245",
+    "project.py": "63c7ec16718c70e7848e96f253ed7fed6680dbeb8a8b56b6befac1ee6efa695b"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "approved": true,
+  "independentPriorityGo": true,
+  "mainObservedBeforeGO": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "officialCommit": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "officialTree": "c083083cbd3dc4f3912bff903db324c7e22d3b77",
+  "freezeSHAs": {
+    "base-all-blobs.json": "8d8f75fbe6c09261a58c114fe433b80a33cbc69801cbc56f219e2271a97bad2b",
+    "projected-all-blobs.json": "719febf904fdfc4d4f82375d717184f8bc18f2daad1aae327662fea9bc6e3c35",
+    "projection-proof.json": "122ed67e140ac2cbbca55ac558160399086eaa10563a3a4aeee7e01bf38b0b11",
+    "projected-web-manifest.json": "3af329bfb3b51ba311deb3ba4b5189801b1ac69f1c91824be9e8ec12bfb22b6f"
+  },
+  "rootExplicitGOStillRequired": true
+}

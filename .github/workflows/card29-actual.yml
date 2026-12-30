@@ -1,0 +1,78 @@
+name: Isolated card29 exact actual 12
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/card29-actual-base']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: diagnostic-card29-actual
+  cancel-in-progress: false
+jobs:
+  actual-12:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/card29-actual'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 58
+    env:
+      CARD_ACTUAL_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      CARD_ACTUAL_BASE: ${{ github.workspace }}/base
+      CARD_ACTUAL_GO: parent-approved-card29-exact-12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Download exact prior build raw artifact, verify and reconstruct both distributions, no build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          test "$CARD_ACTUAL_BASE_COMMIT" = '7758fcbd6b49975c1b83acc51d6c89acce0336cd'
+          python -c 'import json; q=json.load(open("diagnostics/card29-actual/actual-approval.json")); assert q["approved"] is True and q["mainObservedBeforeGO"]=="7758fcbd6b49975c1b83acc51d6c89acce0336cd"'
+          test "$(git -C "$CARD_ACTUAL_BASE" ls-remote --exit-code origin refs/heads/main | cut -f1)" = "$CARD_ACTUAL_BASE_COMMIT"
+          R="$RUNNER_TEMP/card29-actual"
+          test ! -e "$R"
+          mkdir -p "$R/raw"
+          gh api 'repos/takunet/junsei-simulator/actions/artifacts/18238196876/zip' > "$R/remote-build-original.zip"
+          test "$(sha256sum "$R/remote-build-original.zip" | cut -d' ' -f1)" = '705e10d8874bc203ece9d97e649b6d9359c14118c4b19afefb08479604a757f6'
+          python3 diagnostics/card29-actual/prepare-exact.py 2>&1 | tee "$R/raw/preflight.log"
+      - name: Playwright dependency
+        working-directory: diagnostic
+        run: npm install --no-save --no-package-lock playwright@1.62.1
+      - name: Chromium headless shell
+        working-directory: diagnostic
+        run: npx --no-install playwright install --only-shell chromium
+      - name: Actual 12 cases on pinned exact product, no retry
+        working-directory: diagnostic
+        run: python3 diagnostics/card29-actual/run-bound.py
+      - name: Raw SHA manifest and size fence
+        id: guard
+        if: always()
+        working-directory: diagnostic
+        run: python3 diagnostics/card29-actual/guard-output.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.guard.outputs.raw_ok == 'true'
+        with:
+          name: card29-exact-actual-12-raw
+          path: ${{ runner.temp }}/card29-actual/raw/
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: card29-exact-actual-12-summary
+          path: ${{ runner.temp }}/card29-actual/summary/
+          retention-days: 7
+          if-no-files-found: error
