@@ -1,0 +1,53 @@
+name: Isolated Onomichi campus assessment actual diagnostic
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/campus-assessment-247-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-campus-assessment-247
+  cancel-in-progress: false
+jobs:
+  actual-campus:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/campus-assessment-247'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 31
+    env:
+      CAMPUS_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      CAMPUS_BASE: ${{ github.workspace }}/base
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct exact baseline and candidate product from 413 official blobs
+        run: python3 diagnostic/diagnostics/campus-assessment/runner-build.py
+      - name: Install existing official browser dependency
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Real old and new 12 isolated browser contexts at 3 widths
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 22m node diagnostics/campus-assessment/browser.cjs "$RUNNER_TEMP/campus-build/qa-config.json" | tee "$RUNNER_TEMP/campus-evidence/browser.log"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: campus-assessment-247-readonly-actual
+          path: ${{ runner.temp }}/campus-evidence/
+          retention-days: 7
+          if-no-files-found: warn
