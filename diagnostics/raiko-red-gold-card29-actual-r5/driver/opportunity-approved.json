@@ -1,0 +1,27 @@
+{
+  "scope": "approved reversible opportunity observation, no product change or actual run",
+  "base": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "product": "368bdcada1887386a8513e1aea04d4551853843d",
+  "all413OldNewExact": true,
+  "inverseSingleAndRuntime": true,
+  "builds": {
+    "old": {
+      "priorObserveSingleSHA": "40be722d1e96e146337e52d528b0c3e9aff9d18d34b5133176e4b80ea3f56269",
+      "qaSingleSHA": "41c7e378cc024edc6490b109ac9ddbf2221d6002bc87d4971a29f5cc1697208c",
+      "restoreExact": true,
+      "patchCount": 13,
+      "priorObserveRuntimeSHA": "34cacba5d56508fd771809c7c8781be0e86ae2f79401b8f98d26921428e60328",
+      "qaRuntimeSHA": "c47d9c95a4094d598bcac970aa92b83c45ac1f7e1041592a7b4805212741df98",
+      "qaIndexSHA": "0e6a52e57f78f5f8566ac8c18b9f18d9128ab10c980cc52c6a3b521adda94095"
+    },
+    "next": {
+      "priorObserveSingleSHA": "3ca917806e1bbf3c81a3fbdfacfd51d88ecff56ea828e61c68fff2a68ad0bb81",
+      "qaSingleSHA": "b3c120c749c8edb7fd2091d6a3f69dec231ae99befa7ba2b848ed8d1c1cd613b",
+      "restoreExact": true,
+      "patchCount": 13,
+      "priorObserveRuntimeSHA": "6ff1a12e04f718d62ee77ab8f04f31abd438af541defea34e59c0761caac1f5f",
+      "qaRuntimeSHA": "f240493aa2e86a415ebbe2543d33eaa8218f459a0ed67d3a544b03d0422b6bd6",
+      "qaIndexSHA": "9fae7970b792affa6896984ebde18b978eff9f4928adb914637847486e55489d"
+    }
+  }
+}

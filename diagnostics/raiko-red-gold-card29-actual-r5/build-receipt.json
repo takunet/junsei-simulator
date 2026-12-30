@@ -1,0 +1,194 @@
+{
+  "startJST": "2026-12-30T22:31:41.206499+09:00",
+  "endJST": "2026-12-30T22:31:46.260133+09:00",
+  "scope": "one isolated build-only; no browser/Git writes",
+  "baseCommit": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "baseTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "productTree": "368bdcada1887386a8513e1aea04d4551853843d",
+  "beforeFiles": 413,
+  "afterFiles": 413,
+  "unchanged": 407,
+  "paths": {
+    "assets/jun-web/runtime-421ac347b8e72c890704.js": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "5e937e4e27931f3896733008fbdd080c6549391b",
+      "sha256": "421ac347b8e72c890704f9aa233f2ce601c00aef31a3cacf912b872e50a8e261",
+      "bytes": 7842999,
+      "path": "product/assets/jun-web/runtime-421ac347b8e72c890704.js"
+    },
+    "assets/jun-web/runtime-61393c79fd174e1c3d51.js": {
+      "status": "removed",
+      "oldBlob": "c5ae031d1131e8ec78b1e26c583d7e8a342915f3"
+    },
+    "index.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "625b34de9a04c788cf46d8644ce71e4f138dce3c",
+      "sha256": "aa89d47669ceaa338dcdcbdaabe9d24bfe7b3a2c540390cb4402df84340205e9",
+      "bytes": 2802619,
+      "path": "product/index.html"
+    },
+    "junsei-simulator.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "625b34de9a04c788cf46d8644ce71e4f138dce3c",
+      "sha256": "aa89d47669ceaa338dcdcbdaabe9d24bfe7b3a2c540390cb4402df84340205e9",
+      "bytes": 2802619,
+      "path": "product/junsei-simulator.html"
+    },
+    "service-worker.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "22f4a7d7af0863c0d3e755af4bd93d4c3a1fe917",
+      "sha256": "591f82da9ea4dcb321a5781906d0a5affc8fcd6eb075ca1b939da985251ad167",
+      "bytes": 5077,
+      "path": "product/service-worker.js"
+    },
+    "src/pachinko_base.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "3003342535d3bf37243453b15c7c0a17bb54e87e",
+      "sha256": "6fba201fbf663443ee19cd56efa20aa6c1730bd2298df49b56331b684c4ef34f",
+      "bytes": 539468,
+      "path": "product/src/pachinko_base.html"
+    },
+    "web-manifest.json": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "48e022d61f2d6e5f0c0809bc8247bb53ec919c41",
+      "sha256": "7f329e153c0c8aaf880e6483f6486ab2d07fc245b336de9b8b2dd1f728ac452f",
+      "bytes": 11148,
+      "path": "product/web-manifest.json"
+    }
+  },
+  "projection": {
+    "single": {
+      "beforeSHA": "c4d73336f01ea1d1cd640ffaa73b174329144760065c988c8a741b5545a3c9f3",
+      "beforeBytes": 40743223,
+      "projectedSHA": "c00641f427633b509a857155f0889baad152e67072a1dfc62b6ee5c1516e3d79",
+      "projectedBytes": 40746604,
+      "projectedBlob": "70a2d2c973eda4d953f78ecfcf85bd4429e5a2bd"
+    },
+    "runtime": {
+      "beforeSHA": "61393c79fd174e1c3d510c88abcd483031617398214f47348752b6f7ad46fe58",
+      "beforeBytes": 7839618,
+      "projectedSHA": "421ac347b8e72c890704f9aa233f2ce601c00aef31a3cacf912b872e50a8e261",
+      "projectedBytes": 7842999,
+      "projectedBlob": "5e937e4e27931f3896733008fbdd080c6549391b"
+    }
+  },
+  "reverseSingleAndRuntimeExact": true,
+  "sourceOnly": "src/pachinko_base.html",
+  "driverSHA": "3994a0602353a0c341276ebe28cba7d06a742fc60dc04877e0333c19a191663f",
+  "oldManifestSHA": "317ebdf0a31f4a0fe70b88537aaa251d4e0f276419e47200c39139a1d2b402f0",
+  "newManifestSHA": "7f329e153c0c8aaf880e6483f6486ab2d07fc245b336de9b8b2dd1f728ac452f",
+  "runtimePath": "assets/jun-web/runtime-421ac347b8e72c890704.js",
+  "oldRuntimePath": "assets/jun-web/runtime-61393c79fd174e1c3d51.js",
+  "allWeb46Exact": true,
+  "oldBaseStillExact": true,
+  "card29Ledger29": true,
+  "card29PackExact": true,
+  "card29AndP1ProtectedPaths": {
+    "docs/setouchi-legends/index.html": {
+      "mode": "100644",
+      "blob": "0b37e77a9267f2653825460a509a2c8364b4e665",
+      "sha256": "754132c6e799915deecc09defa1af9e498e932aa428120485b9de23a173e124a",
+      "bytes": 1978211
+    },
+    "docs/setouchi-legends/ledger.test.cjs": {
+      "mode": "100644",
+      "blob": "d78563836735a8e814d3c46b8ccf2b649c3b6311",
+      "sha256": "99a16dd3928691c347d5978d91e4e0ad4841a73e9584dff66cae3ee7a40a3619",
+      "bytes": 15719
+    },
+    "src/setouchi_card_pack.js": {
+      "blob": "211d5d4785a4a7cf50462af83c24d8d142e4ee4b",
+      "bytes": 3162,
+      "mode": "100644",
+      "sha256": "e2142063c01e1d4d0710c6c1c85499bf525f7fb9db436fafff066e7115d86614"
+    },
+    "src/jun-trade-connected.html": {
+      "mode": "100644",
+      "blob": "0a06eb93110e969eff631ced832cc72709a03083",
+      "sha256": "72f01558422fbb49f4894804fc2452af037f8c03f4a2f7dd2cfd1eea2f856456",
+      "bytes": 279341
+    },
+    "src/design_system.css": {
+      "mode": "100644",
+      "blob": "e835503978c57f4b7950e4da9433340c91af412f",
+      "sha256": "2bdad3ac7fdf875bbadff44eb66f38c15a351404d54cffd751b4f4fb57a2b6a9",
+      "bytes": 73941
+    },
+    "src/jun-finance-lifecycle-engine.js": {
+      "mode": "100644",
+      "blob": "d936f06a9c8f882de962e0e80b46116e3abbbf3e",
+      "sha256": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9",
+      "bytes": 192918
+    },
+    "src/v5-finance-host.js": {
+      "mode": "100644",
+      "blob": "ba1c86dfeeec7bb4155c21ab4f0a5bc9d731cc0d",
+      "sha256": "ef1d7c946e5b25033863aa50ca7069d7e6f324139bd6ee06c5e40f78b9762dd9",
+      "bytes": 10123
+    },
+    "src/free-save-gate.js": {
+      "blob": "97c87d65447dbfbffa1ef1428f35fcbc77bc47a1",
+      "bytes": 24474,
+      "mode": "100644",
+      "sha256": "641a49cc6334d205df7da5243591825c0610c02d07cec5b56d4dd9d0cd9d2d01"
+    },
+    "src/jun-finance-channel.js": {
+      "mode": "100644",
+      "blob": "4d34697f552cba35a2e088d28415820c8d5ad715",
+      "sha256": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+      "bytes": 5698
+    },
+    "src/onomichi_campus.js": {
+      "mode": "100644",
+      "blob": "ab0be1cd6beba56519701bc91bf38ab4ac2ccc65",
+      "sha256": "cae6cdef1a0b8f2b240e7a4647367c3f2108b596ad7fbf8e0491d09a6d171cf1",
+      "bytes": 91698
+    },
+    "src/rpg_hub.js": {
+      "blob": "08ee3158f3c6749dd530f12f9bb4d6e124fde27e",
+      "bytes": 191225,
+      "mode": "100644",
+      "sha256": "794c615c864daac0af8f6f10954eef0a55566714f5ba27cc779e1f4fabf159fe"
+    },
+    "src/build.js": {
+      "blob": "5336f6ad3eb0ab551d0a3a381c3d9ff7c298996e",
+      "bytes": 42897,
+      "mode": "100644",
+      "sha256": "a3a888abc8a42503c7e84f7a927030296c846b8feb2a7146ccb5f8342107d302"
+    },
+    "src/build_web.js": {
+      "blob": "40b169de74592cd8f751784530828be9d3b0f718",
+      "bytes": 12664,
+      "mode": "100644",
+      "sha256": "e40f794b5ce13690f50b2c39c178a62ba3acd43a63cfc21229d8b3d18fb42d05"
+    },
+    "scripts/verify-web-release.cjs": {
+      "blob": "9881ca948b8c034f84cc3c512d28b520c98aa7c5",
+      "bytes": 4024,
+      "mode": "100644",
+      "sha256": "1b939a437d996bf20a79fdb002ab80a30e2fa1010e6d9d3ab29dc26d3380ab90"
+    },
+    "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin": {
+      "mode": "100644",
+      "blob": "786ad984711cbadbe9acc6f1f357f9a0a4008eed",
+      "sha256": "6c69a0af543f330107964fd94f713b2f8a650ba154f706c82037bf59ba244e34",
+      "bytes": 1048576
+    },
+    "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin": {
+      "mode": "100644",
+      "blob": "5a85f4a9d2d2c5408d666a5b6543db5853b28aa9",
+      "sha256": "af5dfb85ccaf46e15e83a2901f7406196d23b8026aaac6a1d36342fffeea5368",
+      "bytes": 929635
+    }
+  },
+  "ancestorBuildArchiveSHA": "d1594eb378120d64e075c4c7ceb8aa759410a67c201c876fb168f8bb8750b0ea",
+  "ancestorBuildReceiptSHA": "4f0128c82ae69029a3a4a3b9fafae58fea6a47d1033514cde3dada21e5ef2c3e",
+  "priorFixedR2ActualSHA": "1b302689f188aa2b44b09d9c0d354cb88ab087e9f4756948045adfdbc51a1f08",
+  "priorR3ActualSHA": "e5706f2930c0d685e951b665e3dd6a1a79ccea8f4eac6c707c10852ab452a06b"
+}
