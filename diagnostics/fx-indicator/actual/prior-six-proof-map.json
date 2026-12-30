@@ -1,0 +1,321 @@
+{
+  "rawRun": 52772730288,
+  "rawPR": 289,
+  "rawOuterSHA256": [
+    "e39781c022ad8280293e545859ff34c09f591995ee65637aba43b76a5a005164",
+    "d71358d6fba9b3ff9b93df6f3c7937bfe32853971a0ca19b499594b910b85830"
+  ],
+  "rawOuterLibrary": [
+    "libfile_fde3_f-9d4dd563992c8191bf5f6b7d1a9c39b0_c874afd2ba6c8191900a30be4f182e21",
+    "libfile_fde3_f-8abd751c8f4481918a69960cb6ff619d_c874afd2ba6c8191900a30be4f182e21"
+  ],
+  "rawInnerSHA256": "cb52c5d21e4a107f5cb29b6840cd0d87926536a7cbef03671a1499ac5c8c5650",
+  "rawManifestSHA256": "b47a7670517c1ae9c71e8cba0eb9d075e7f895d55b3e6fcccc107fa7602445f3",
+  "all65CRCAndSHA": true,
+  "officialBase": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "productTree": "0514d7ed98254ff25078d0eae7a9d6e6d468403a",
+  "candidateMapSHA256": "89f0331793260083604704ba0a608fa37408788b8a368cca7df93c8fdc261b11",
+  "rawSixExact": {
+    "summary.json": {
+      "bytes": 7432,
+      "sha256": "5ce6c3dacde8a85a0c898622c3bb748fc04fcd5a40a3683f7f4e501a92f40f38"
+    },
+    "shock-780.json": {
+      "bytes": 7843967,
+      "sha256": "a3fa2483144123774b185584a4d7694d190541950f5c5bcbc77ce41336184080"
+    },
+    "story-indicator-667.json": {
+      "bytes": 1851820,
+      "sha256": "8fa44f79dd7873301c5d9d749ba566a0d17d8152d00d47742ed9412c82300dcc"
+    },
+    "flag-off-linked-390.json": {
+      "bytes": 59976,
+      "sha256": "5786d20f88fbb04b54f1406de420b6537a988d2fc0f30e3cedc468c227b5c815"
+    },
+    "flag-off-unlinked-390.json": {
+      "bytes": 21888,
+      "sha256": "11c0679c5355fe41f1b32820e24c7d02eb2d89b64a69ca782fff1628a0b8ac1c"
+    },
+    "perf-mobile-viewport-667.json": {
+      "bytes": 551182,
+      "sha256": "2ef3a442546e57edd1dfc594ada751caaa7c9643ceedb350e7ed34202455bf8c"
+    },
+    "perf-desktop-viewport-1365.json": {
+      "bytes": 549890,
+      "sha256": "44ab581207a3f87c746c12e80a12785c597d8f292225212f1c1af90f55ff35d4"
+    }
+  },
+  "priorFiveUncompleted": [
+    "desktop",
+    "narrow",
+    "portrait",
+    "tiny",
+    "wide"
+  ],
+  "priorSixIndependent": {
+    "partialIndependentPass": 6,
+    "overallPass": false,
+    "required": 11,
+    "failedOrUnreached": 5,
+    "actualBrowser": true,
+    "actualHardware": false,
+    "scope": "prior #289 six actual only; no MACD completion attributed to six",
+    "results": {
+      "shock": {
+        "actual": true,
+        "indicatorModes": [
+          "price"
+        ],
+        "strictV5": true
+      },
+      "story-indicator": {
+        "storyActual": true,
+        "zeroFreeStoryWrites": true,
+        "noNewOrders": true
+      },
+      "flag-off-linked": {
+        "linkedOffProtected": true,
+        "zeroFreeWrites": true
+      },
+      "flag-off-unlinked": {
+        "normalUnlinkedFree": true,
+        "financeDisabled": true
+      },
+      "perf-mobile-viewport": {
+        "performanceActual": true,
+        "initialReadyMs": 2792,
+        "restartReadyMs": 413,
+        "measured": [
+          {
+            "name": "indicator off baseline 2s",
+            "metrics": {
+              "raf": {
+                "count": 119,
+                "p50": 16.700000000000045,
+                "p95": 16.700000000000273,
+                "p99": 16.800000000000182,
+                "max": 16.800000000000182
+              },
+              "rafFramesPerSecond": 60.00100842030958,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 0
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 8,
+                "p50": 0.6000000000058208,
+                "p95": 0.8000000000174623,
+                "p99": 0.8000000000174623,
+                "max": 0.8000000000174623
+              }
+            }
+          },
+          {
+            "name": "cold warmup + interrupted previous pair + new pair ready",
+            "metrics": {
+              "raf": {
+                "count": 167,
+                "p50": 16.699999999999818,
+                "p95": 16.700000000000728,
+                "p99": 16.800000000000182,
+                "max": 16.800000000000182
+              },
+              "rafFramesPerSecond": 60.005030361826734,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 117,
+                "p50": 0.39999999999417923,
+                "p95": 0.8000000000174623,
+                "p99": 6.399999999994179,
+                "max": 6.699999999982538
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 8,
+                "p50": 0.6000000000058208,
+                "p95": 1.7000000000116415,
+                "p99": 1.7000000000116415,
+                "max": 1.7000000000116415
+              }
+            }
+          },
+          {
+            "name": "indicator ready 2s + pointer movements + style changes",
+            "metrics": {
+              "raf": {
+                "count": 227,
+                "p50": 16.699999999999818,
+                "p95": 16.700000000000728,
+                "p99": 16.800000000000182,
+                "max": 16.80000000000109
+              },
+              "rafFramesPerSecond": 60.00211461196871,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 5,
+                "p50": 0.8999999999941792,
+                "p95": 1.6000000000349246,
+                "p99": 1.6000000000349246,
+                "max": 1.6000000000349246
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 44,
+                "p50": 1,
+                "p95": 1.1999999999825377,
+                "p99": 1.2000000000116415,
+                "max": 1.2000000000116415
+              }
+            }
+          },
+          {
+            "name": "indicator disabled 1.5s",
+            "metrics": {
+              "raf": {
+                "count": 89,
+                "p50": 16.69999999999891,
+                "p95": 16.799999999999272,
+                "p99": 16.80000000000109,
+                "max": 16.80000000000109
+              },
+              "rafFramesPerSecond": 60.00539374325779,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 0
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 2,
+                "p50": 0.3999999999650754,
+                "p95": 0.5,
+                "p99": 0.5,
+                "max": 0.5
+              }
+            }
+          }
+        ],
+        "hardware": false,
+        "thresholdDecisionSeparate": true
+      },
+      "perf-desktop-viewport": {
+        "performanceActual": true,
+        "initialReadyMs": 2694,
+        "restartReadyMs": 438,
+        "measured": [
+          {
+            "name": "indicator off baseline 2s",
+            "metrics": {
+              "raf": {
+                "count": 119,
+                "p50": 16.69999999999999,
+                "p95": 16.799999999999955,
+                "p99": 16.800000000000068,
+                "max": 16.800000000000182
+              },
+              "rafFramesPerSecond": 60.00403388463091,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 0
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 2,
+                "p50": 0.5,
+                "p95": 0.5999999999767169,
+                "p99": 0.5999999999767169,
+                "max": 0.5999999999767169
+              }
+            }
+          },
+          {
+            "name": "cold warmup + interrupted previous pair + new pair ready",
+            "metrics": {
+              "raf": {
+                "count": 160,
+                "p50": 16.699999999999818,
+                "p95": 16.799999999999727,
+                "p99": 16.800000000000182,
+                "max": 16.800000000000182
+              },
+              "rafFramesPerSecond": 60.001500037500946,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 115,
+                "p50": 0.5,
+                "p95": 0.7000000000116415,
+                "p99": 1.5,
+                "max": 1.7999999999883585
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 7,
+                "p50": 0.5999999999767169,
+                "p95": 1.7999999999883585,
+                "p99": 1.7999999999883585,
+                "max": 1.7999999999883585
+              }
+            }
+          },
+          {
+            "name": "indicator ready 2s + pointer movements + style changes",
+            "metrics": {
+              "raf": {
+                "count": 225,
+                "p50": 16.699999999999818,
+                "p95": 16.700000000000728,
+                "p99": 16.800000000000182,
+                "max": 16.80000000000109
+              },
+              "rafFramesPerSecond": 60.00320017067577,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 5,
+                "p50": 0.9000000000232831,
+                "p95": 1.2000000000116415,
+                "p99": 1.2000000000116415,
+                "max": 1.2000000000116415
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 44,
+                "p50": 0.8999999999650754,
+                "p95": 1.2000000000116415,
+                "p99": 1.7000000000116415,
+                "max": 1.7000000000116415
+              }
+            }
+          },
+          {
+            "name": "indicator disabled 1.5s",
+            "metrics": {
+              "raf": {
+                "count": 89,
+                "p50": 16.69999999999891,
+                "p95": 16.799999999999272,
+                "p99": 16.80000000000109,
+                "max": 16.80000000000109
+              },
+              "rafFramesPerSecond": 60.00134834490658,
+              "longTaskSupported": true,
+              "longTasks": [],
+              "schedulerSlice": {
+                "count": 0
+              },
+              "canvasTaskUntilMicrotask": {
+                "count": 2,
+                "p50": 0.40000000002328306,
+                "p95": 0.5,
+                "p99": 0.5,
+                "max": 0.5
+              }
+            }
+          }
+        ],
+        "hardware": false,
+        "thresholdDecisionSeparate": true
+      }
+    }
+  },
+  "priorFullRunDidNotPass": true
+}
