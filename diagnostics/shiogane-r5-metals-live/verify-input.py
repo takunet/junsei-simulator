@@ -36,9 +36,9 @@ for p in ('looks.mjs','clock-static.mjs','static-tests.mjs','geometry.mjs','core
  subprocess.run(['node','--check',p],cwd=R,check=True,timeout=15)
 p=subprocess.run(['node','static-tests.mjs'],cwd=R,check=True,timeout=20,text=True,stdout=subprocess.PIPE)
 assert p.stdout.startswith('86 static '),p.stdout
-clock=subprocess.check_output(['node','clock-static.mjs'],cwd=R,check=True,text=True,timeout=20)
+clock=subprocess.check_output(['node','clock-static.mjs'],cwd=R,text=True,timeout=20)
 assert clock.startswith('PASS original R5 byte')
-parser=subprocess.check_output(['node',str(D/'probe.cjs'),'--self-test-webm'],check=True,text=True,timeout=15)
+parser=subprocess.check_output(['node',str(D/'probe.cjs'),'--self-test-webm'],text=True,timeout=15)
 assert parser.startswith('6 pure WebM ')
 (E/'static-tests.txt').write_text(p.stdout+clock+parser)
 (E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':86,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
