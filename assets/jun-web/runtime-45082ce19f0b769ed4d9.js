@@ -45328,17 +45328,20 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     hub.openSubView('尾道 ｜ 大学キャンパス',(body,refresh)=>{
       const today=currentDay(core.getSave());
       let notice='', listedDay=Number.isSafeInteger(calendarReturnDay)?Math.max(today,Math.min(today+6,calendarReturnDay)):today,
-        view=commuteFromTown?'commute':'overview',topic=null,bikeAtGate=false;
+        view=commuteFromTown?'commute':'overview',topic=null,bikeAtGate=false,assessmentReport=null;
       function run(action,activity='') {
         if(!alive||busy)return;
         const lecture=view==='lecture';
+        const assessment=view==='assessment'&&action.type==='assessment'&&topic?.id===action.courseId;
+        const requestedAt=assessment?{day:currentDay(core.getSave()),slot:slotOf(core.getSave())}:null;
         busy=true;
         try {
           const q=quote(core.getSave(),action);
           const outcome=q.ok ? commit(core,q,n=>hub.advanceTimeSlot(n),text=>hub.addDiary(text)) : q;
           notice=(outcome.message || '')+(outcome.ok&&activity?' '+activity:'');
           if(outcome.ok){
-            listedDay=currentDay(core.getSave());view=lecture?'lecture-result':'overview';topic=null;
+            assessmentReport=assessment?{course:topic,answers:action.answers.slice(),score:q.score,pass:q.pass,added:outcome.added,at:requestedAt}:null;
+            listedDay=currentDay(core.getSave());view=lecture?'lecture-result':assessmentReport?'assessment-result':'overview';topic=null;
             refresh?.();
           }else if(lecture){
             view='overview';topic=null;
@@ -45354,6 +45357,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
 
       function paint() {
         const save=core.getSave(), c=status(save);
+        const hasAssessmentResult=view==='assessment-result'&&!!assessmentReport;
         const shell=node('section','om-pocket-sheet om-campus');
         shell.dataset.campusStatus=c.mode;
         shell.dataset.campusDay=c.day;
@@ -45436,6 +45440,67 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           });
           return;
         }
+        if(hasAssessmentResult){
+          const report=assessmentReport,course=report.course;
+          const paper=node('section','om-pocket-card');
+          paper.id='campusAssessmentReceipt';
+          const style=node('style','',`
+            #campusAssessmentReceipt{gap:.65rem;min-width:0;padding:clamp(.7rem,3vw,1rem)}
+            #campusAssessmentReceipt .assessment-paper{background:#f5f1e6;color:#273b3b;border:1px solid #d6c9a9;border-radius:5px;padding:clamp(.65rem,3vw,1rem);box-shadow:0 4px 9px #0003}
+            #campusAssessmentReceipt .assessment-paper p{color:#4c5450}
+            #campusAssessmentReceipt .assessment-summary{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap;border-block:1px solid #cbbfa4;padding:.65rem 0;margin:.5rem 0;color:#233f40}
+            #campusAssessmentReceipt .assessment-score{font:700 clamp(1.8rem,9vw,2.65rem)/1 Georgia,serif;font-variant-numeric:tabular-nums}
+            #campusAssessmentReceipt .assessment-mark{font-weight:750;border:2px solid currentColor;padding:.24rem .6rem;border-radius:4px;color:#27644e;white-space:nowrap}
+            #campusAssessmentReceipt .assessment-mark.fail{color:#9a453b}
+            #campusAssessmentReceipt .assessment-lines{margin:.45rem 0 0;padding:0;list-style:none}
+            #campusAssessmentReceipt .assessment-lines li{border-top:1px solid #d9d0bc;padding:.5rem 0;overflow-wrap:anywhere}
+            #campusAssessmentReceipt .assessment-lines li:first-child{border-top:0}
+            #campusAssessmentReceipt .assessment-lines p{margin:.2rem 0;font-size:.84rem;color:#4c5450}
+            #campusAssessmentReceipt .assessment-lines .assessment-answer-mark{font-weight:750;color:#27644e}
+            #campusAssessmentReceipt .assessment-lines .assessment-answer-mark.fail{color:#9a453b}
+          `);
+          const title=node('h3','','課題の採点結果');title.id='campusAssessmentResultHeading';title.tabIndex=-1;
+          const slip=node('div','assessment-paper');
+          const heading=node('strong','','学修記録 ｜ '+course.title);
+          const submitted=node('p','',dayText(report.at.day)+'　'+HOURS[report.at.slot]+' 提出');
+          const summary=node('div','assessment-summary');
+          const score=node('strong','assessment-score',report.score+' / '+course.questions.length);score.id='campusAssessmentScore';
+          const mark=node('span','assessment-mark'+(report.pass?'':' fail'),report.pass?'合格':'不合格');mark.id='campusAssessmentMark';
+          summary.append(score,mark);
+          const earned=node('p','',report.pass?'今回の取得単位 ＋'+report.added+'　／　累計 '+c.credits+' / '+DEGREE
+            :'今回は取得単位 0　／　明日から再提出できます。');
+          const rows=node('ol','assessment-lines');rows.id='campusAssessmentReview';
+          for(const [i,[question,choices,right]] of course.questions.entries()){
+            const chosen=report.answers[i],correct=chosen===right;
+            const line=node('li','');line.append(node('strong','',(i+1)+'. '+question),
+              node('p','assessment-answer-mark'+(correct?'':' fail'),correct?'○ 正解':'× 不正解'),
+              node('p','','あなたの回答：'+choices[chosen]));
+            if(!correct)line.append(node('p','','正答：'+choices[right]));
+            rows.append(line);
+          }
+          slip.append(heading,submitted,summary,earned,rows);
+          const back=btn('campusAssessmentResultBackBtn','時間割・履修記録へ',()=>{
+            if(!alive)return;assessmentReport=null;view='overview';paint();
+            body.querySelector('#campusTomorrowBtn')?.focus();
+          },'cyan');back.style.minHeight='44px';
+          paper.append(style,title,announce,slip,back);
+          const next=c.timetable.find(row=>row.slot===c.slot&&row.courseId);
+          const action=next?{type:'attend',courseId:next.courseId}:null;
+          if(c.mode==='active'&&action&&quote(save,action).ok){
+            const direct=btn('campusAssessmentNextLectureBtn',HOURS[c.slot]+' '+next.title+' の教室へ',()=>{
+              if(!alive)return;
+              const availability=quote(core.getSave(),action);
+              assessmentReport=null;
+              if(availability.ok){view='lecture';topic=byId.get(action.courseId);notice='';}
+              else{view='overview';notice=availability.message;}
+              paint();
+            },'gold');direct.style.minHeight='44px';
+            paper.append(direct);
+          }
+          // Keep the actual overview controls below the result, including
+          // the existing disabled/available course and graduation states.
+          shell.append(header,paper);
+        }
         if(view==='lecture-result'){
           const result=node('section','om-pocket-card');
           result.append(node('h3','','受講結果'),announce,
@@ -45459,8 +45524,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           }
           shell.append(result);body.replaceChildren(shell);return;
         }
-        shell.append(header,announce);
-        if(view==='overview'){
+        if(!hasAssessmentResult)shell.append(header,announce);
+        if(view==='overview'||hasAssessmentResult){
           shell.append(btn('campusCommuteBtn','久山田の坂を自転車で上る',()=>{view='commute';paint();},'cyan'),
             btn('campusLibraryBtn','大学附属図書館の入口へ',()=>{view='library';paint();},'cyan'));
           if(bikeAtGate)shell.append(btn('campusReturnBikeBtn','駐輪場から坂を下って街へ戻る',()=>{view='downhill';paint();},'cyan'));
@@ -45607,6 +45672,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         }
         shell.append(studies);
         body.replaceChildren(shell);
+        if(hasAssessmentResult)body.scrollTop=0;
       }
       paint();
       if(calendarReturnDay!==null)body.querySelector('#campusPhoneAgendaBtn')?.focus();
