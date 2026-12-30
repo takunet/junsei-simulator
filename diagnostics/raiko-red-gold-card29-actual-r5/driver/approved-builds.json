@@ -1,0 +1,95 @@
+{
+  "scope": "actual exact product/distro plus reversible QA instrument output on new card29 ancestor; previous fixed pixel values retained separately",
+  "approvedBase": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "approvedTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "approvedProduct": "368bdcada1887386a8513e1aea04d4551853843d",
+  "builds": {
+    "old": {
+      "tree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+      "source": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c",
+      "runtimeSHA": "61393c79fd174e1c3d510c88abcd483031617398214f47348752b6f7ad46fe58",
+      "singleSHA": "c4d73336f01ea1d1cd640ffaa73b174329144760065c988c8a741b5545a3c9f3",
+      "manifestSHA": "317ebdf0a31f4a0fe70b88537aaa251d4e0f276419e47200c39139a1d2b402f0",
+      "files": 46,
+      "qa": {
+        "fixed": {
+          "qaSingleSHA": "874f42d2e9cb8797fe395f264ef7da79cd7693cd41c745a2b4d355b97bcc810f",
+          "restoreExact": true,
+          "qaRuntimeSHA": "981c70ee32a610ef8aeba2c980c0333c111e60667f6102d857106388a1d03c96",
+          "qaIndexSHA": "ec10719ec4c25581b3c03c5eeaecd73d5bcca060794ed73abb2b6fd7a04ee008"
+        },
+        "observe": {
+          "qaSingleSHA": "40be722d1e96e146337e52d528b0c3e9aff9d18d34b5133176e4b80ea3f56269",
+          "restoreExact": true,
+          "qaRuntimeSHA": "34cacba5d56508fd771809c7c8781be0e86ae2f79401b8f98d26921428e60328",
+          "qaIndexSHA": "c5cb20734fb0e00a6e88fd0dc9f905d75c1010b07df4e257e882bcdafd8c65a4"
+        }
+      },
+      "engineSHA": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9"
+    },
+    "next": {
+      "tree": "368bdcada1887386a8513e1aea04d4551853843d",
+      "source": "6fba201fbf663443ee19cd56efa20aa6c1730bd2298df49b56331b684c4ef34f",
+      "runtimeSHA": "421ac347b8e72c890704f9aa233f2ce601c00aef31a3cacf912b872e50a8e261",
+      "singleSHA": "c00641f427633b509a857155f0889baad152e67072a1dfc62b6ee5c1516e3d79",
+      "manifestSHA": "7f329e153c0c8aaf880e6483f6486ab2d07fc245b336de9b8b2dd1f728ac452f",
+      "files": 46,
+      "qa": {
+        "fixed": {
+          "qaSingleSHA": "9a56871b8ef810e1d071d19b68d91fd3bc91f26da679c493f339e4d9ec203948",
+          "restoreExact": true,
+          "qaRuntimeSHA": "69d360d1b60912f0bf58c45e20e96574d00fefb0e2dac467fc935e3cb9994add",
+          "qaIndexSHA": "b36019d4497f6d0c67401aaf3afe300a101cb25c733d25caffd893169bb19650"
+        },
+        "observe": {
+          "qaSingleSHA": "3ca917806e1bbf3c81a3fbdfacfd51d88ecff56ea828e61c68fff2a68ad0bb81",
+          "restoreExact": true,
+          "qaRuntimeSHA": "6ff1a12e04f718d62ee77ab8f04f31abd438af541defea34e59c0761caac1f5f",
+          "qaIndexSHA": "4b040a6476200cd24abcb7b8eaeff5514fcca4edb2d4af5d5e93372fce20bc99"
+        }
+      },
+      "engineSHA": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9"
+    }
+  },
+  "sourceNoIntersection": true,
+  "oldR2PriorFixedSHA": "1b302689f188aa2b44b09d9c0d354cb88ab087e9f4756948045adfdbc51a1f08",
+  "oldR2PriorFixedReportSHA": "4a9df1c2f2c60938746a7ec29830fd26cef3f6f6af121808c933c0ff261471e9",
+  "oldR3": {
+    "archiveSHA": "e5706f2930c0d685e951b665e3dd6a1a79ccea8f4eac6c707c10852ab452a06b",
+    "reportSHA": "05933274b2a541c7bcbc330965fdafe8a9d2e1cf6e1864f1b3d7a291841f1239",
+    "runnerProofSHA": "0dbb91c95ed5239478b82827b340826a2f3d5fe44d1f30a190c2f83115ecc280",
+    "counts": {
+      "fixedPairs": 12,
+      "fixedFramePairs": 84,
+      "naturalContexts": 0,
+      "actualSpeeds": 0,
+      "nonTargets": 7,
+      "promotionObserved": 0,
+      "promotionRuns": 4
+    },
+    "start": "2026-12-30T11:51:04.947Z",
+    "end": "2026-12-30T12:16:39.023Z",
+    "status": "NG",
+    "allRepresentativePriorExact": true,
+    "naturalStrictNGPreserved": true,
+    "naturalPromotionUnobservedPreserved": true
+  },
+  "card29Pack": {
+    "bytes": 1978211,
+    "sha256": "754132c6e799915deecc09defa1af9e498e932aa428120485b9de23a173e124a",
+    "chunks": [
+      {
+        "path": "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin",
+        "bytes": 1048576,
+        "sha256": "6c69a0af543f330107964fd94f713b2f8a650ba154f706c82037bf59ba244e34"
+      },
+      {
+        "path": "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin",
+        "bytes": 929635,
+        "sha256": "af5dfb85ccaf46e15e83a2901f7406196d23b8026aaac6a1d36342fffeea5368"
+      }
+    ]
+  },
+  "actualBuildArtifactSHA": "794c09eeee8e476516f81391d499e469750a633b28165fbeaa95b21002616169",
+  "previousFixedRepRequiredExact": true
+}
