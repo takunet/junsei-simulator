@@ -1,0 +1,61 @@
+name: Isolated Raiko red-gold card29 exact build-only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/raiko-red-gold-card29-build-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-raiko-red-gold-card29-build
+  cancel-in-progress: false
+jobs:
+  product-bytes:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-red-gold-card29-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      RAIKO_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      RAIKO_BASE: ${{ github.workspace }}/base
+      RAIKO_BUILD_GO: parent-approved-immutable-card29
+    steps:
+      - name: Expected official card29 ancestor
+        run: |
+          set -eu
+          test "$RAIKO_BASE_COMMIT" = 6b5dab715a332a49f5a0701e6aeb0707b7105a34
+          mkdir -p "$RUNNER_TEMP/raiko-red-gold-card29-build-control"
+          df -B1 "$RUNNER_TEMP" > "$RUNNER_TEMP/raiko-red-gold-card29-build-control/capacity.txt"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: build
+        name: One exact approved product build from official card29
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-red-gold-card29-build/build-once.py | tee "$RUNNER_TEMP/raiko-red-gold-card29-build-control/build.stdout.log"
+      - name: Read-only complete artifact verification (no build)
+        if: steps.build.outcome == 'success'
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-red-gold-card29-build/verify-artifact.py "$RUNNER_TEMP/raiko-red-gold-card29-build-only/evidence" --base-root "$RAIKO_BASE" | tee "$RUNNER_TEMP/raiko-red-gold-card29-build-control/final-proof.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: raiko-red-gold-card29-exact-product-and-proof
+          path: |
+            ${{ runner.temp }}/raiko-red-gold-card29-build-only/evidence/
+            ${{ runner.temp }}/raiko-red-gold-card29-build-control/
+          retention-days: 7
+          if-no-files-found: error
