@@ -1,0 +1,76 @@
+--- a/src/game_center.js
++++ b/src/game_center.js
+@@ -1977,21 +1977,27 @@
+       ctx.save();
+       // A fixed bed and a single rigid steel carriage. Both share the
+       // actual deck's projection; the meter uses the fixed physical plane.
+-      bgGrad(ctx, '#111c22', '#152229');
+-      deck(26, 334, 56, 292, gradient(76, 263, '#283b41', '#56635e', '#444c47', '#303734'));
+-      for (let y = 114; y < 292; y += 9) deck(26, 334, y, y + .43, '#e5f4da0c');
++      bgGrad(ctx, '#29141d', '#160e15');
++      // One directional gradient in the original floor draw, not an extra overlay or extra pass.
++      // Warm fixed case lighting glints along the same brushed steel and true projected floor.
++      const bedLight = ctx.createLinearGradient(37, 80, 324, 236);
++      bedLight.addColorStop(0, '#575044'); bedLight.addColorStop(.24, '#41403e');
++      bedLight.addColorStop(.47, '#282a30'); bedLight.addColorStop(.70, '#4c4842');
++      bedLight.addColorStop(1, '#25262b');
++      deck(26, 334, 56, 292, bedLight);
++      for (let y = 114; y < 292; y += 9) deck(26, 334, y, y + .43, '#eae1d010');
+       for (const side of [1, -1]) {
+         ctx.save(); ctx.translate(180, 0); ctx.scale(side, 1);
+-        stroke(115, 73, 168, 264, '#0d1419', 18);
+-        stroke(115, 73, 168, 264, '#6c6d63', 14);
+-        stroke(115, 73, 168, 264, gradient(73, 264, '#a5b4b2', '#425559', '#648083', '#414f4f'), 11);
+-        stroke(110, 73, 163, 264, '#d2dfd5', 1.1);
+-        stroke(117, 73, 170, 264, '#212d2d', 1.6);
++        stroke(115, 73, 168, 264, '#170910', 18);
++        stroke(115, 73, 168, 264, gradient(73, 264, '#783039', '#3c101e', '#8b323a', '#3a111b'), 14);
++        stroke(115, 73, 168, 264, gradient(73, 264, '#f1d7a3', '#a16b3c', '#78603b', '#e1bb73', '#75502b'), 11);
++        stroke(110, 73, 163, 264, '#fff0bd', 1.1);
++        stroke(117, 73, 170, 264, '#36201b', 1.6);
+         for (let i = 0; i < 4; i++) {
+           const x = 119 + i * 13, y = 86 + i * 47;
+-          disc(x, y, 2.4, '#293735');
+-          disc(x - .4, y - .55, 1.35, '#a6bcb9');
+-          stroke(x - .9, y + .4, x + .8, y - .7, '#44545a', .65);
++          disc(x, y, 2.4, '#442919');
++          disc(x - .4, y - .55, 1.35, '#efe9da');
++          stroke(x - .9, y + .4, x + .8, y - .7, '#655745', .65);
+         }
+         ctx.restore();
+       }
+@@ -2001,25 +2007,25 @@
+       const left = project(28, front), right = project(332, front);
+       deck(28, 332, front, front + 17, gradient(left.y, left.y + 14, '#080f14ad', '#080f1400'));
+       ctx.save(); ctx.translate(0, -9.6);
+-      deck(28, 332, 56, front, gradient(76, left.y, '#36464a', '#7a8a86', '#a7b7b0', '#677d81'));
++      deck(28, 332, 56, front, gradient(76, left.y, '#5b5e61', '#a8a8a4', '#e3ded1', '#9b9da0'));
+       for (let i = 0; i < 4; i++) {
+         const depth = front - 4 - i * 5;
+-        deck(30, 330, depth, depth + .51, i === 0 ? '#cfdfd785' : '#e0efe63b');
++        deck(30, 330, depth, depth + .51, i === 0 ? '#fff2ce99' : '#faf5e64d');
+       }
+       panel(left.x, left.y - 2, right.x - left.x, 9, 2, gradient(left.y - 2, left.y + 7,
+-        '#eaeee1', '#9cafa9', '#566e76', '#273638', '#16262c'));
+-      stroke(left.x + 2, left.y + .1, right.x - 2, left.y + .1, '#e5f5ef', .75);
+-      stroke(left.x + 2, left.y + 6, right.x - 2, left.y + 6, '#61777a', .7);
++        '#f9f3dc', '#c2b8a8', '#777a7e', '#3b3c40', '#24262a'));
++      stroke(left.x + 2, left.y + .1, right.x - 2, left.y + .1, '#fff6df', .75);
++      stroke(left.x + 2, left.y + 6, right.x - 2, left.y + 6, '#8a8176', .7);
+       for (const x of [left.x + 11, right.x - 11]) {
+-        disc(x, left.y + 3.4, 2.6, '#293b42'); disc(x - .4, left.y + 2.9, 1.65, '#bcc7bc');
+-        stroke(x - 1, left.y + 4.2, x + 1, left.y + 2.6, '#46595a', .8);
++        disc(x, left.y + 3.4, 2.6, '#3d3430'); disc(x - .4, left.y + 2.9, 1.65, '#e7e5d9');
++        stroke(x - 1, left.y + 4.2, x + 1, left.y + 2.6, '#635d55', .8);
+       }
+       ctx.restore();
+       // The physical .065-world bevel uses the same projection as its
+       // actual collision plane, not a separate moving decorative strip.
+       const bevelEnd=front+.065/upperTray.geometry.SZ,bl=project(28,bevelEnd),br=project(332,bevelEnd),topY=left.y-9.6,bottomY=bl.y-(.30-1.2*.065)*32;
+-      ctx.fillStyle=gradient(topY,bottomY,'#c7d0c7','#95a6a3','#485c64');ctx.beginPath();ctx.moveTo(left.x,topY);ctx.lineTo(right.x,topY);ctx.lineTo(br.x,bottomY);ctx.lineTo(bl.x,bottomY);ctx.closePath();ctx.fill();
+-      stroke(left.x,topY,right.x,topY,'#edf5eb',.65);stroke(bl.x,bottomY,br.x,bottomY,'#405159',.75);
++      ctx.fillStyle=gradient(topY,bottomY,'#f4eedd','#b4aba1','#64696d');ctx.beginPath();ctx.moveTo(left.x,topY);ctx.lineTo(right.x,topY);ctx.lineTo(br.x,bottomY);ctx.lineTo(bl.x,bottomY);ctx.closePath();ctx.fill();
++      stroke(left.x,topY,right.x,topY,'#fff2d6',.65);stroke(bl.x,bottomY,br.x,bottomY,'#4e4a48',.75);
+       // Both meters use the exact world apertures used by witnessChecker.
+       deck(26, 84, 237, 292, '#682a3373'); deck(276, 334, 237, 292, '#682a3373');
+       for (const port of checkerPorts) {

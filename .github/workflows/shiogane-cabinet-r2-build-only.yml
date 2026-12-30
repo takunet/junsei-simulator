@@ -1,0 +1,45 @@
+# Frozen proposal: approval is absent until independent and root GO.
+name: Isolated Shiogane cabinet R2 card29 exact build-only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/shiogane-cabinet-r2-build-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-shiogane-cabinet-r2-build
+  cancel-in-progress: false
+jobs:
+  product-bytes:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/shiogane-cabinet-r2-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      SHIOGANE_EXACT_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      SHIOGANE_EXACT_BASE: ${{ github.workspace }}/base
+      SHIOGANE_BUILD_GO: root-approved-cabinet-r2-exact-build
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact official product build only
+        working-directory: diagnostic
+        run: python3 diagnostics/shiogane-r2/build-only.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-exact-product-and-proof
+          path: ${{ runner.temp }}/shiogane-r2-build-only/evidence/
+          retention-days: 7
+          if-no-files-found: error

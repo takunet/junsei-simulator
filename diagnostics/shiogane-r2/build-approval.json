@@ -1,0 +1,29 @@
+{
+  "approved": true,
+  "independentGo": true,
+  "cardOfficialCI19Confirmed": true,
+  "cardOfficialPagesConfirmed": true,
+  "cardCIActualRun": 52758092715,
+  "cardPagesActualRun": 52758091706,
+  "approvedAtJST": "2026-12-30T22:36:59.911814+09:00",
+  "mainObservedBeforeGO": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "baseCommit": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "baseTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "productTree": "216133fcf0ea29db4fc0b29abc43e4c2352b5e22",
+  "phase": "build-only",
+  "freezeSHAs": {
+    "base-all-blobs.json": "0a3764e6f518c73fea2fe09fbdaf085657b6248b87c40d6434770ddd4218feae",
+    "projected-all-blobs.json": "41475c2033a92cd076ec6c79288302b49e62c05068b213ccfd5e7f2ea5d046b5",
+    "projection-proof.json": "59cf3f3cb3772c65fdc81659a1b2d842bd830238e33b4e7f97d503b06168951e",
+    "projected-web-manifest.json": "421a6631199d40a304e2b371d1336c65bc759f46ea2892d394a54edf69e83146",
+    "game_center.js": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+    "before-region.txt": "c337eb4cae5533dd7200703c9366270b6db1cbe964e412f26232e1b7759a0a60",
+    "after-region.txt": "6d1cde604772b15cbd2b50be8882fc341cf659d06f9006ca8e8e18214691baaa",
+    "cabinet-only.patch": "5333f138e7fef53de985181a879ddfe10335ff88a99f0d4783c17648419f2e05",
+    "project.py": "769cec68ff296d381a1ead1b46d47e3c32cfde95a687f475abe8692030969391",
+    "exact_common.py": "78d201d1e256004b775e2a2b07706140c6df026f45a474d22cea27ce45499245",
+    "bound-common.py": "2fd0d1a3d449c1c85171bb32f4387a7dd4ceef0d96302bc7eeea3bcfb6ed5c80",
+    "build-only.py": "1db12bce2c84d5a5c6ddece59f5e9630a4d4c0ddf5445b2ca0b208ec1667b04c",
+    "build-only.workflow.template.yml": "0a5b0a43b781388e791956f0f7af414159d5a068bf51e64c9f7685a8c2b888b8"
+  }
+}
