@@ -15,9 +15,12 @@ jobs:
     timeout-minutes: 39
     env:
       FX_MARKET_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
-      FX_MARKET_BUILD: ${{ runner.temp }}/fx-market-build
       FX_MARKET_BASE: ${{ github.workspace }}/base
     steps:
+      - name: Bind diagnostic build to assigned runner temp directory
+        run: |
+          test -n "$RUNNER_TEMP"
+          printf 'FX_MARKET_BUILD=%s/fx-market-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
