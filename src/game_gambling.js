@@ -4376,15 +4376,76 @@
       while (tot > 21 && aces > 0) { tot -= 10; aces--; }
       return tot;
     };
-    const FACE_ART = { J: '🤴', Q: '👸', K: '👑', A: '✦' };
+    // Black Rose's own printed baccarat deck. Pips are vector ink, rather
+    // than platform emoji; every number card shows its actual pip count.
+    // The two-way court designs are original and entirely presentation-only.
     const SUIT_NAMES = { '♠': 'スペード', '♥': 'ハート', '♦': 'ダイヤ', '♣': 'クラブ' };
+    const BAC_SUITS = {
+      '♥': 'M0 4.2C-1.1 3.1-4.8.6-4.8-2.1C-4.8-4.8-1.6-5.4 0-3.1C1.6-5.4 4.8-4.8 4.8-2.1C4.8.6 1.1 3.1 0 4.2Z',
+      '♦': 'M0-4.9L3.8 0 0 4.9-3.8 0Z',
+      '♠': 'M0-5C-1.9-2.7-4.8-.3-4.8 1.6C-4.8 4.1-1.8 4.6-.5 2.9L-1 4.5-2.6 5H2.6L1 4.5.5 2.9C1.8 4.6 4.8 4.1 4.8 1.6 4.8-.3 1.9-2.7 0-5Z',
+      '♣': 'M0-5A2.7 2.7 0 0 0-2.1-.6A2.8 2.8 0 1 0-.7 3L-1 4.6-2.4 5H2.4L1 4.6.7 3A2.8 2.8 0 1 0 2.1-.6A2.7 2.7 0 0 0 0-5Z'
+    };
+    function bacPip(suit, x, y, scale = 1, flip = false, main = false) {
+      return `<path${main ? ' class="bac-pip-ink"' : ''} d="${BAC_SUITS[suit]}" transform="translate(${x} ${y})${flip ? ' rotate(180)' : ''} scale(${scale})" fill="currentColor"/>`;
+    }
+    function bacCourt(rank, suit) {
+      const queen = rank === 'Q', king = rank === 'K';
+      const dark = '#243e45', gold = '#b98d49', wine = '#973744', paper = '#f3e3c3';
+      const crown = rank === 'J'
+        ? `<path d="M16 20l2-4 5-2 6 3 2 4-8-1z" fill="${wine}" stroke="${dark}"/><path d="M17 20l13 .5" stroke="${gold}" stroke-width="1.2"/>`
+        : queen
+          ? `<path d="M16 20l-1-5 4 2 4-4 4 4 4-2-1 5z" fill="${gold}" stroke="${dark}"/><circle cx="23" cy="17" r="1" fill="${wine}"/>`
+          : `<path d="M15.5 20l-1-6 4.5 3 4-5 4 5 4.5-3-1 6z" fill="${gold}" stroke="${dark}"/><path d="M16 20h14.5" stroke="${wine}" stroke-width="1.15"/>`;
+      const staff = queen
+        ? `<path d="M34 34l-1.2-13" stroke="${gold}" stroke-width="1.3"/><path d="M32.8 17.4c-2.2-3.1-4.5.4-1.4 1.6-2.6 1.5.2 3.4 1.6 1.2 1.9 2.2 4-.2 1.4-1.3 2.6-1.7.1-4.4-1.6-1.5Z" fill="${wine}" stroke="${gold}" stroke-width=".6"/>`
+        : king
+          ? `<path d="M34 35v-17l1-3 1 3v17z" fill="#d9e0d6" stroke="${dark}" stroke-width=".6"/><path d="M32 30h6" stroke="${gold}" stroke-width="1.2"/>`
+          : `<path d="M33 35l2-16" stroke="${gold}" stroke-width="1.3"/><path d="M35 18l-4-3 7-2-1.5 6z" fill="#d9e0d6" stroke="${dark}" stroke-width=".6"/>`;
+      const half = `<path d="M13 35v-5l7-4h8l9 4v5z" fill="${dark}" stroke="${gold}" stroke-width=".6"/>
+        <path d="M17 34l3-8 4 4 5-4 4 8-10 2z" fill="${wine}" stroke="${gold}" stroke-width=".6"/>
+        <path d="M20 26l4 5 3-5-3-1z" fill="${paper}" stroke="${gold}" stroke-width=".5"/>
+        <path d="M17.7 21c.1-4 10.8-4.5 11.4-.1l-1 4.8-4.2 3.1-4.3-2.9z" fill="${dark}"/>
+        <path d="M19.7 20.7h7.8l-.4 4.1-3.5 2.6-3.4-2.4z" fill="${paper}" stroke="${gold}" stroke-width=".45"/>
+        <path d="M21 22h1.2m2.3 0h1.2m-2.3 0-.4 2 1.1.1" fill="none" stroke="${dark}" stroke-width=".55" stroke-linecap="round"/>
+        ${king ? `<path d="M21 25l2.6 2 2.7-2-1.6 4h-2Z" fill="${dark}"/>` : `<path d="M22.4 25h2.1" stroke="${wine}" stroke-width=".6" stroke-linecap="round"/>`}
+        ${crown}${staff}
+        <path d="M15 32l3 1 2-1m7.5-.5 2 1 2-1M20 34l5-3 4 3" fill="none" stroke="${gold}" stroke-width=".62"/>
+        ${bacPip(suit,15.8,24.5,.62,false,true)}`;
+      return `<rect x="10.3" y="13.3" width="29.4" height="43.4" rx="1" fill="#f0dfb9" stroke="${gold}" stroke-width=".65"/>
+        <path d="M11.5 15l27 40M38.5 15l-27 40M11.5 23l27 24m0-24-27 24" stroke="${gold}" opacity=".35" stroke-width=".5"/>
+        ${half}<g transform="rotate(180 25 35)">${half}</g>
+        <path d="M11 35h28" stroke="${gold}" stroke-width=".7"/><path d="M23 35l2-2 2 2-2 2z" fill="${paper}" stroke="${gold}" stroke-width=".65"/>`;
+    }
+    function bacFace(c) {
+      const pip = (x,y,k=1) => bacPip(c.suit,x,y,k,y>35,true);
+      let center = '';
+      if (['J','Q','K'].includes(c.rank)) center = bacCourt(c.rank,c.suit);
+      else if (c.rank === 'A') center = `<ellipse cx="25" cy="35" rx="10.7" ry="13.7" fill="none" stroke="#b6985b" stroke-width=".65"/>${pip(25,35,2.02)}`;
+      else {
+        const n = Number(c.rank), p = [];
+        if (n <= 3) {
+          p.push([25,19],[25,51]);
+          if (n === 3) p.push([25,35]);
+        } else {
+          const rows = n <= 5 ? [20,50] : n <= 8 ? [18.5,35,51.5] : [17.8,29.3,40.7,52.2];
+          for (const y of rows) for (const x of [16,34]) p.push([x,y]);
+          if (n === 5 || n === 9) p.push([25,35]);
+          if (n === 7 || n === 8) p.push([25,26.8]);
+          if (n === 8) p.push([25,43.2]);
+          if (n === 10) p.push([25,23.5],[25,46.5]);
+        }
+        center = p.map(([x,y]) => pip(x,y,n<=3?1.32:n>=9?.88:1.04)).join('');
+      }
+      const corner = `<text x="4.2" y="10.0" font-family="Georgia,serif" font-weight="700" font-size="${c.rank==='10'?9.8:11.3}" fill="currentColor">${c.rank}</text>${bacPip(c.suit,7.3,15.2,.58)}`;
+      return `<svg viewBox="0 0 50 70" aria-hidden="true" focusable="false" style="display:block;width:100%;height:100%;flex:none">
+        <rect x="2.3" y="2.3" width="45.4" height="65.4" rx="2" fill="none" stroke="#cbbfa5" stroke-opacity=".42" stroke-width=".35"/>
+        ${center}${corner}<g transform="rotate(180 25 35)">${corner}</g>
+      </svg>`;
+    }
     const cardHtml = (c, hidden = false) => hidden
       ? `<div class="playing-card back" role="img" aria-label="伏せられたカード"><span aria-hidden="true">🌹</span></div>`
-      : `<div class="playing-card ${c.isRed ? 'red' : ''}" role="img" aria-label="${SUIT_NAMES[c.suit]}の${c.rank}">
-           <span class="pc-corner tl" aria-hidden="true">${c.rank}<br>${c.suit}</span>
-           <span class="${FACE_ART[c.rank] ? 'pc-face' : 'pc-pip'}" aria-hidden="true">${FACE_ART[c.rank] || c.suit}</span>
-           <span class="pc-corner br" aria-hidden="true">${c.rank}<br>${c.suit}</span>
-         </div>`;
+      : `<div class="playing-card ${c.isRed ? 'red' : ''}" role="img" aria-label="${SUIT_NAMES[c.suit]}の${c.rank}">${bacFace(c)}</div>`;
 
     let poker3d = null;
     rpg.openSubView('🃏 裏カジノ『黒薔薇』3D', (body, refreshMeta) => {
