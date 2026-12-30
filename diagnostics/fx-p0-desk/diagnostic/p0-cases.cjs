@@ -23,7 +23,7 @@ module.exports=async function({E,t,p,ctx,url,report,qa,funs}){
  const {seed,enter,frame,save,foreign,fullFinance,mirrored,sameAssets,tap,F}=funs,
  fmt=(v,pair)=>(v/10**E.digits(pair)).toFixed(E.digits(pair)),signed=v=>(v>0?'+':'')+'¥'+Math.round(v).toLocaleString('ja-JP'),
  phone=t.width<=790;
- const mode=t.tag==='natural-shock-pocket'?'shock':t.tag==='news-and-reservation'?'news':t.tag==='landscape-gesture'?'gesture':'desktop';
+ const mode=t.tag==='natural-shock-pocket'?'shock':(t.tag==='news-and-reservation'||t.tag==='mobile-impact')?'news':t.tag==='landscape-gesture'?'gesture':'desktop';
  // Use the identical official fixture. Top frame initialization is never used
  // to change an order, quote, clock, market event or user-facing control.
  const seedGame={version:5,gameMode:'free',day:21,clockMin:540,walletYen:1500000,lifeSavings:220000,junDebt:3300,consumer1Debt:100,consumer2Debt:200,yamikinDebt:300,settledDebt:400,rentArrears:500,balls:92,sandCreditYen:1700,heldPrizes:{gold5000:1,silver1000:2,bronze200:3},cashLedger:[],lastSavedAt:1,sanity:75,addiction:25,settings:{sound:false,bgm:false,flashLevel:'mild'},rpg:{career:'student',credits:48,hp:93,commu:60,social:60,timeSlot:0,prologueSeen:true,diary:['旧Free fixture'],parlorHeat:90,arrestCount:0,halowsRank:2}};
@@ -101,6 +101,18 @@ module.exports=async function({E,t,p,ctx,url,report,qa,funs}){
  // The same position must render using held-pair prices while another pair is selected.
  const others=E.PAIRS.filter(x=>x!==pair),other=others[0];
  await f.locator('#pair').selectOption(other);await held('held pair different from selected chart');await checkDock('different selected pair');
+ if(t.tag==='mobile-impact'){
+  // Only the desktop CSS correction can affect this width. Preserve the
+  // original complete 390 gate instead of re-running it as a new full case.
+  const before=await save(p),g=await geom();await click('marketStripOpen');
+  await f.locator('#marketIndices').waitFor();await f.locator('#marketPairs button').first().waitFor();
+  await held('mobile impact unchanged held while existing news detail open');await checkDock('mobile impact detail');
+  const after=await save(p),margins=await f.evaluate(()=>({desktopMedia:matchMedia('(min-width:791px)').matches,margins:[...document.querySelectorAll('.desk-workbench>.panel')].map(e=>getComputedStyle(e).marginTop),columns:getComputedStyle(document.querySelector('.desk-workbench')).gridTemplateColumns}));
+  A.equal(margins.desktopMedia,false);A.deepEqual(margins.margins,['0px','13px','13px']);
+  A.equal(a(before).seq,a(after).seq);A.deepEqual(a(before).position,a(after).position);A.equal(a(before).cash,a(after).cash);A.equal(before.walletYen,after.walletYen);A.equal(before.lifeSavings,after.lifeSavings);A.deepEqual(before.cashLedger,after.cashLedger);
+  report.checks.mobileImpact={...margins,actual:true,held:!!a(after).position,sequenceUnchanged:true,walletAndCashUnchanged:true,dockNonOverlapping:true,previousFull390Retained:true };
+  await shot('mobile-impact-news-held');return;
+ }
  if(mode==='shock'){
   A.ok(a(await save(p)).tick<E.START+40,'must observe actual market before the shock');
   const pre=await held('before natural shock');await shot('before-natural-shock');const g0=await geom();
@@ -119,9 +131,10 @@ module.exports=async function({E,t,p,ctx,url,report,qa,funs}){
    const b=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
    return {w:b(document.querySelector('.desk-workbench')),position:b(document.querySelector('#deskPosition')),reserve:b(document.querySelector('#reservePanel')),journal:b(document.querySelector('#journal').closest('section')),columns:getComputedStyle(document.querySelector('.desk-workbench')).gridTemplateColumns};
   });
-  A.ok(w.position.right<=w.reserve.x+1&&w.reserve.right<=w.journal.x+1&&Math.abs(w.position.y-w.reserve.y)<=1&&Math.abs(w.reserve.y-w.journal.y)<=1);
-  report.checks.desktopWorkbench={...w,initial,quickHeldInInitialViewport:initial.heldReadoutTop>=0&&initial.heldReadoutBottom<=initial.viewport,layout:'three columns; separate tabs and pinned PC held readout are future criteria'};
+  report.checks.desktopWorkbench={...w,initial,quickHeldInInitialViewport:initial.heldReadoutTop>=0&&initial.heldReadoutBottom<=initial.viewport,layout:'three columns; separate tabs and pinned PC held readout are future criteria',computedMargins:await f.evaluate(()=>[...document.querySelectorAll('.desk-workbench>.panel')].map(e=>getComputedStyle(e).marginTop))};
   await shot('desktop-workbench');
+  A.ok(w.position.right<=w.reserve.x+1&&w.reserve.right<=w.journal.x+1&&Math.abs(w.position.y-w.reserve.y)<=1&&Math.abs(w.reserve.y-w.journal.y)<=1);
+  A.deepEqual(report.checks.desktopWorkbench.computedMargins,['0px','0px','0px']);
  }
  if(mode==='news'){
   // This is a published WTI fixture, distinct from the naturally elapsed SNB case.
@@ -198,7 +211,7 @@ module.exports=async function({E,t,p,ctx,url,report,qa,funs}){
  await approval(closeId,{cancel:true,scroll:!phone,detailPair:pos.pair});
  if(phone){const g=await geom();A.ok(Math.abs(g.mainScroll-closeScroll)<=1,'close/back unexpectedly scrolled main');await checkDock('cancel close no scroll')}
  const before=await save(p),after=await approval(closeId,{expectKind:'close',scroll:!phone,detailPair:pos.pair}),z=a(after),j=z.journal.at(-1);
- A.equal(j.order,pos.order);A.equal(j.pair,pos.pair);A.equal(z.position,null);A.equal(z.pending,null);A.equal(z.journal.filter(j=>j.kind==='close'&&j.order===pos.order).length,1);
+ A.equal(j.order,pos.order);A.equal(j.pair,pos.pair);report.checks.settledPendingSchema=require('./pending-proof.cjs').settledPending(E,after);A.equal(z.journal.filter(j=>j.kind==='close'&&j.order===pos.order).length,1);
  A.equal(j.amount,E.forAccount(z).pnl(z.seed,j.tick,pos,z.scenario));
  A.equal(z.cash-z.debt-a(before).cash+a(before).debt,j.amount);A.equal(after.walletYen,before.walletYen);A.equal(after.lifeSavings,before.lifeSavings);A.deepEqual(after.cashLedger,before.cashLedger);
  await f.waitForFunction(()=>document.getElementById('heldDock').hidden&&document.getElementById('heldReadout').hidden&&document.querySelector('body>.dock').dataset.held==='false');await f.locator('#heldDock').waitFor({state:'hidden'});

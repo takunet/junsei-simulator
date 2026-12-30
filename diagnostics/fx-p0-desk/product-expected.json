@@ -1,17 +1,17 @@
 {
-  "startJST": "2026-12-30T18:22:30.961891+09:00",
+  "startJST": "2026-12-30T18:35:16.511555+09:00",
   "officialBaseCommit": "7955607c55aad466a447823c208213dd6f782af3",
   "baseTree": "4b47fed3da88621796ab206ce9dbc54354c56d87",
   "officialFiles": 413,
   "fullBaseByteSHAAndBlobExact": true,
-  "patchSHA": "eb5c5fbfacac201cec6d3e4c71b81d4625fb4d9d23490580db99ea157495fb93",
+  "patchSHA": "ab336fc9bd694c901f3bc1f67d3541b7eca309d873f3171698dad163d4ed26fe",
   "modes": {
     "on": {
-      "runtimePath": "assets/jun-web/runtime-b6a3511dd6299a2a874a.js",
-      "runtimeBytes": 7570593,
-      "runtimeSHA256": "b6a3511dd6299a2a874ada486598d468bd1b44df3a47a22dcedaeda529c9817c",
-      "singleBytes": 39987606,
-      "singleSHA256": "19ddb154aa114d6a35d3c098324bd0ff300bc60e496aee1de99fbd9e780b88c7",
+      "runtimePath": "assets/jun-web/runtime-32541a7e1d1b6a97dfc4.js",
+      "runtimeBytes": 7570677,
+      "runtimeSHA256": "32541a7e1d1b6a97dfc4ad43cfac70cbf7d654f3bb45d789d47129431e1bd486",
+      "singleBytes": 39987690,
+      "singleSHA256": "010299826183208203554143442cfb7941240df5f73a64a09b1b20e94126118e",
       "webSHA256": {
         "assets/jun-web/audio-M01-5b9212097501e74dc9f4.js": "5b9212097501e74dc9f4be2020aa1dc19054be772b043f8126929a190a394dfd",
         "assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js": "4f1774d21701eaf01f4d0036c6e02d918652bdc8fb0aa004ac5b72ef1844df37",
@@ -49,16 +49,16 @@
         "assets/jun-web/raiko-low-b17418e82ad2d7493a07.js": "b17418e82ad2d7493a078d6e23886fa349d0b3d56034d13606aa60975e0875b8",
         "assets/jun-web/raiko-strong-d1f40b946ea19041da61.js": "d1f40b946ea19041da616c85ca13a8b04faa380c9bb4df9f7422adae67d7b5b4",
         "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
-        "assets/jun-web/runtime-b6a3511dd6299a2a874a.js": "b6a3511dd6299a2a874ada486598d468bd1b44df3a47a22dcedaeda529c9817c",
+        "assets/jun-web/runtime-32541a7e1d1b6a97dfc4.js": "32541a7e1d1b6a97dfc4ad43cfac70cbf7d654f3bb45d789d47129431e1bd486",
         "icon-192.png": "9eb27d5afa63db6e4f623ab2fb8184f198dd99ee3dc2a9cf84b04b8b2824fff1",
         "icon-512.png": "a59375914561f42f8fea32348629160b9a80ea0f452ca548fb2df56e3b7694b1",
-        "index.html": "306c5f3a9f56d6223f25c6595a2d233e8f62b1fe728ae7c7c7faac45f6583900",
-        "junsei-simulator.html": "306c5f3a9f56d6223f25c6595a2d233e8f62b1fe728ae7c7c7faac45f6583900",
+        "index.html": "429464eb42176da9bae1cd7a433853b9c8bb1976783844dbfcc61e5b1b3611ec",
+        "junsei-simulator.html": "429464eb42176da9bae1cd7a433853b9c8bb1976783844dbfcc61e5b1b3611ec",
         "manifest.webmanifest": "5beb4297cfbc63a4f76413bb2fd17f994eabcd596f44228411e8e0390c3d7c8b",
         "og-card.png": "92f740ac6f96a8b8af2333f69535fba4b3910d8e25caa989d403dee58f73bb12",
-        "service-worker.js": "d402cf660185ef8297e7b2672bc975fb0ff11ecf06ee5e882df2d45183dbacc9",
+        "service-worker.js": "29151152abad3088b099a2f3a8892af7dee1b0e4f2c88869228aba7fc536a0a0",
         "sound-check.html": "5a2bdb8969f88e206c59dabc49d86cdd4121b4118696bd01c643bf45aea793dc",
-        "web-manifest.json": "0482fc536edc594d7ebf48cf99686ae6e40c7bf898d0202c6dab459e98ad3a3a"
+        "web-manifest.json": "e2c194e465c3ceb28f1b3574c7e22276d27be55cca3c8fe4fab72d700fb952b4"
       }
     },
     "off": {
@@ -119,11 +119,12 @@
   },
   "scope": "isolated build only; native browser not run here",
   "universitySourcePreservedAndEmbedded": true,
-  "productTree": "fbf5fb073a3d2bd272858b3bb36ff8f2856f38d1",
+  "restoredPriorP0CSSOnly": true,
+  "productTree": "608de2d36245c594a12302e085ea801b7a95a89d",
   "restoredBaselineRuntimeAndOffline": true,
   "changedOnly": [
+    "assets/jun-web/runtime-32541a7e1d1b6a97dfc4.js",
     "assets/jun-web/runtime-45082ce19f0b769ed4d9.js",
-    "assets/jun-web/runtime-b6a3511dd6299a2a874a.js",
     "index.html",
     "junsei-simulator.html",
     "service-worker.js",
@@ -134,6 +135,7 @@
   "offContainsNoFinanceConnectedCandidate": true,
   "offRestoredMarket397BeforeCampus": true,
   "offExactExpected": true,
+  "localExecutionScope": "ON built once; prior exact OFF 46 web and standalone re-read and verified; remote requires both ON/OFF reproduction",
   "original413StillExact": true,
-  "endJST": "2026-12-30T18:22:51.388917+09:00"
+  "endJST": "2026-12-30T18:35:27.303506+09:00"
 }

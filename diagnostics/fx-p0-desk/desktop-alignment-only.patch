@@ -1,0 +1,10 @@
+--- a/src/jun-trade-connected.html
++++ b/src/jun-trade-connected.html
+@@ -41,6 +41,7 @@
+ /* The post-release desk layout layer has no financial state. */
+ .desk-workbench{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start;margin-top:12px}
+ .desk-workbench>section,.desk-workbench>details{min-width:0;margin:0}
++@media(min-width:791px){.desk-workbench>.panel{margin-top:0}}
+ .lower{grid-template-columns:minmax(0,1fr);margin-top:12px}
+ .held-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:8px 0}
+ .held-grid div{padding:6px;border:1px solid var(--edge);border-radius:4px;background:var(--field);min-width:0}

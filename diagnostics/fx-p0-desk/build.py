@@ -37,7 +37,7 @@ local='--local' in sys.argv
 if local:
  CAMPUS=Path('/tmp/campus-assessment-r2-253-canonical-1755')
  AO=CAMPUS/'candidate-offline';AW=CAMPUS/'candidate-web';R=D/'build-output'
- assert shutil.disk_usage(D).free>=int(1.25*1024**3)+320*1024**2,'workspace minimum reserve + predicted output' 
+ assert shutil.disk_usage(D).free>=int(1.25*1024**3)+170*1024**2,'workspace minimum reserve + predicted output' 
 else:
  AO=AW=Path(os.environ['FX_P0_BASE']).resolve();R=Path(os.environ['FX_P0_BUILD']).resolve()
  assert os.environ['FX_P0_BASE_COMMIT']==spec['officialCommit']
@@ -72,10 +72,10 @@ wr(R/'verified-base-all-blobs.json',observed)
 L=R/'legacy';L.mkdir()
 for n in web0:cp(sources[n],L/'web-verified'/n,True)
 for n in ['src/jun-finance-lifecycle-engine.js','src/v5-finance-host.js','src/jun-trade-connected.html','src/jun-finance-channel.js']:cp(sources[n],L/n,True)
-for mode in ['on','off']:
+for mode in (['on'] if local else ['on','off']):
  b=R/mode
  b.mkdir()
- assert shutil.disk_usage(b).free>(1200 if local else 650)*1024**2,'insufficient free isolated build space'
+ assert shutil.disk_usage(b).free>(1250 if local else 650)*1024**2,'insufficient free isolated build space'
  for n,v in old.items():
   f=sources[n];mutable=n in spec['candidate'] or n in ('index.html','junsei-simulator.html')
   executable=bool(f.stat().st_mode&0o111)
@@ -116,6 +116,20 @@ for mode in ['on','off']:
   assert undo(runtime)==(AW/t0).read_bytes()
   us=undo(single);assert h(us)==m0['offlineSha256']==m0['roundTripSha256']
   if local:assert us==(AO/'index.html').read_bytes()
+  cur=(b/'src/jun-trade-connected.html').read_bytes()
+  css=('\n'+spec['cssCorrection']).encode()
+  assert cur.count(css)==1
+  previousHTML=cur.replace(css,b'')
+  assert h(previousHTML)==spec['previousCandidateSHA']
+  prev=json.loads((D/'prior-p0-expected.json').read_text());assert prev['productTree']==spec['previousCandidateTree']
+  enc=base64.b64encode(cur);rawOld=base64.b64encode(previousHTML)
+  assert runtime.count(enc)==single.count(enc)==1
+  undoneRuntime=runtime.replace(enc,rawOld);undoneSingle=single.replace(enc,rawOld)
+  assert h(undoneRuntime)==prev['modes']['on']['runtimeSHA256'] and h(undoneSingle)==prev['modes']['on']['singleSHA256']
+  if local:
+   beforeP=D.parent/'fx-p0-formal-255/build-output/on'
+   assert undoneRuntime==(beforeP/'web-verified'/prev['modes']['on']['runtimePath']).read_bytes() and undoneSingle==(beforeP/'index.html').read_bytes()
+  proof['restoredPriorP0CSSOnly']=True
   new=dict(old)
   for n in web0-ns:new.pop(n)
   for n in ns|set(spec['candidate']):new[n]=meta((w if n in ns else b)/n,old.get(n,{'mode':'100644'})['mode'])
@@ -133,22 +147,49 @@ for mode in ['on','off']:
   assert h(runtime.replace(campus,former))==prior['runtimeSHA256'] and h(single.replace(campus,former))==prior['singleSHA256']
   proof['offRestoredMarket397BeforeCampus']=True
   exactOff=dict(runtimePath=t,runtimeBytes=len(runtime),runtimeSHA256=h(runtime),singleBytes=len(single),singleSHA256=h(single),webSHA256={n:h((w/n).read_bytes()) for n in sorted(ns)})
-  if local:
-   previous=D.parent/'fx-market397-formal-247/build-output/off';pw=previous/'web-verified'
-   assert runtime.replace(campus,former)==(pw/prior['runtimePath']).read_bytes() and single.replace(campus,former)==(previous/'index.html').read_bytes()
-   assert not (D/'prior-off-expected.json').exists()
-   wr(D/'prior-off-expected.json',exactOff)
-  else:
-   assert exactOff==json.loads((D/'prior-off-expected.json').read_text())
+  assert not local
+  assert exactOff==json.loads((D/'prior-off-expected.json').read_text())
   proof['offExactExpected']=True
  proof['modes'][mode]=dict(runtimePath=t,runtimeBytes=len(runtime),runtimeSHA256=h(runtime),singleBytes=len(single),singleSHA256=h(single),webSHA256={n:h((w/n).read_bytes()) for n in sorted(ns)})
  print(mode,t,len(runtime),h(single),flush=True)
+if local:
+ # Root authorized one local ON build, keeping the verified exact OFF
+ # expectation from prior product because finance HTML is omitted in OFF.
+ # All 46 prior OFF Web bytes are re-read from current frozen file or
+ # its explicitly mapped identical retained copy; the remote runner still
+ # MUST genuinely build ON and OFF independently.
+ C=D.parent/'fx-p0-formal-255/build-output/off'
+ mapfile=D.parent/'fx-p0-after255-repair/old-frozen-copy-restoration-map.json'
+ assert h(mapfile.read_bytes())=='ab645518629b38be4bb3cfa2b012c32262625776fdf166f98269e9ccb76e4371'
+ rm=json.loads(mapfile.read_text());mapping={(D.parent/r['target']).resolve():r for r in rm['rows']}
+ prev=json.loads((D/'prior-p0-expected.json').read_text());off=json.loads((D/'prior-off-expected.json').read_text())
+ assert off==prev['modes']['off'] and prev['offRestoredMarket397BeforeCampus'] and prev['offContainsNoFinanceConnectedCandidate']
+ for n,want in off['webSHA256'].items():
+  f=C/'web-verified'/n
+  if not f.exists():
+   r=mapping[f.resolve()];assert r['sha256']==want
+   f=D.parent/r['retained']
+  assert h(f.read_bytes())==want,n
+ rt0=(C/'web-verified'/off['runtimePath']).read_bytes();ss0=(C/'index.html').read_bytes()
+ assert h(rt0)==off['runtimeSHA256'] and h(ss0)==off['singleSHA256']
+ assert len(rt0)==off['runtimeBytes'] and len(ss0)==off['singleBytes']
+ newHTML=(R/'on/src/jun-trade-connected.html').read_bytes()
+ assert b"const junTradeConnectedDocument = '';" in rt0 and b"const junTradeConnectedDocument = '';" in ss0
+ assert base64.b64encode(newHTML) not in rt0 and base64.b64encode(newHTML) not in ss0
+ ca=(R/'on'/spec['universitySource']['path']).read_bytes();fo=(D/'previous-campus.js').read_bytes()
+ assert rt0.count(ca)==ss0.count(ca)==1
+ market=json.loads((D/'prior-market-off-expected.json').read_text())
+ assert h(rt0.replace(ca,fo))==market['runtimeSHA256'] and h(ss0.replace(ca,fo))==market['singleSHA256']
+ proof.update(offEnginePresentForExistingBuildContract=True,offContainsNoFinanceConnectedCandidate=True,offRestoredMarket397BeforeCampus=True,offExactExpected=True)
+ proof['modes']['off']=off
+ proof['localExecutionScope']='ON built once; prior exact OFF 46 web and standalone re-read and verified; remote requires both ON/OFF reproduction'
+else:proof['localExecutionScope']='remote rebuilt actual ON and OFF independently'
 # Hardlinks are only for files not written by the audited builders; verify sources again.
 assert all(meta(f,old[n]['mode'])==old[n] for n,f in sources.items())
 if local:
  assert all(meta((AW if n in web0 else AO)/n,old[n]['mode'])==old[n] for n in old)
 proof['original413StillExact']=True;proof['endJST']=jst();wr(R/'product-proof.json',proof)
 if not local:
- want=json.loads((D/'product-expected.json').read_text());assert all(proof[k]==want[k] for k in ('officialBaseCommit','baseTree','officialFiles','fullBaseByteSHAAndBlobExact','patchSHA','modes','productTree','restoredBaselineRuntimeAndOffline','offContainsNoFinanceConnectedCandidate','offEnginePresentForExistingBuildContract','offRestoredMarket397BeforeCampus','offExactExpected','universitySourcePreservedAndEmbedded','changedOnly','original413StillExact'))
+ want=json.loads((D/'product-expected.json').read_text());assert all(proof[k]==want[k] for k in ('officialBaseCommit','baseTree','officialFiles','fullBaseByteSHAAndBlobExact','patchSHA','modes','productTree','restoredBaselineRuntimeAndOffline','offContainsNoFinanceConnectedCandidate','offEnginePresentForExistingBuildContract','offRestoredMarket397BeforeCampus','offExactExpected','universitySourcePreservedAndEmbedded','restoredPriorP0CSSOnly','changedOnly','original413StillExact'))
 print('isolated build',proof['productTree'],proof['endJST'])
 

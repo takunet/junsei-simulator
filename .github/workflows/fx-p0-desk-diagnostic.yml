@@ -1,12 +1,12 @@
-name: Isolated FX P0 four-width actual evidence
+name: Isolated FX P0 targeted actual retry
 on:
   pull_request:
-    types: [opened]
+    types: [synchronize]
     branches: ['diagnostic/fx-p0-desk-base']
 permissions:
   contents: read
 concurrency:
-  group: diagnostic-fx-p0-desk-7955607c
+  group: diagnostic-fx-p0-desk-7955607c-r2
   cancel-in-progress: false
 jobs:
   four-native-product-gates:
@@ -47,11 +47,11 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.62.1
           npx --no-install playwright install --with-deps --only-shell chromium
       - id: actual
-        name: Four independent real Free browser widths, native touch and full V5 reload
+        name: Three prior incomplete full cases plus one mobile impact probe
         continue-on-error: true
         working-directory: diagnostic
         run: timeout --signal=TERM --kill-after=10s 15m node diagnostics/fx-p0-desk/diagnostic/p0-smoke.cjs "$FX_P0_BUILD" "$RUNNER_TEMP/fx-p0-evidence/actual"
-      - name: Independently check four raw receipts and exact scope
+      - name: Check three full raw receipts, one impact and retained old 390
         if: always() && steps.ready.outcome == 'success' && !cancelled()
         env:
           ACTUAL: ${{ steps.actual.outcome }}
@@ -65,7 +65,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: fx-p0-desk-actual-four-width-evidence
+          name: fx-p0-desk-actual-targeted-retry-evidence
           path: ${{ runner.temp }}/fx-p0-evidence/
           retention-days: 7
           if-no-files-found: warn

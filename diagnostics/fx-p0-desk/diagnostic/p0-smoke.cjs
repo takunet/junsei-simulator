@@ -42,16 +42,16 @@ function exactMirror(local,mirror,live){assert.equal(typeof local,'string');asse
 async function mirrored(p){return p.evaluate(async(F)=>{const value=await new Promise((res,rej)=>{const q=indexedDB.open('JunchanAutoSaveDB',1);q.onerror=()=>rej(q.error);q.onsuccess=()=>{const d=q.result,t=d.transaction('saves','readonly'),r=t.objectStore('saves').get(F);t.oncomplete=()=>{d.close();res(r.result)};t.onerror=()=>rej(t.error)}});return [localStorage.getItem(F),value,structuredClone(__JUN_CORE.getSave())]},F)}
 
 const crypto=require('node:crypto'),sha=b=>crypto.createHash('sha256').update(b).digest('hex'),sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const expected={'jun-trade-connected.html':'121f7a731432bc0f6ff330e800a57dbfbdf5f036385a299bcb585a0674e3fc59','jun-finance-lifecycle-engine.js':'081b41a7001fac90c100b7e235096c03230f60b30855a2e9875429ec1f483b78','v5-finance-host.js':'5eef2f65b4f6e77e0558ad0cf5a1a88e919dbe2536e710e07b83d7702744aca5','jun-finance-channel.js':'8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0'};
+const expected={'jun-trade-connected.html':'711bf50598c312b69da78852df1bfe4be604a189352380d2aa15f3c339670e58','jun-finance-lifecycle-engine.js':'081b41a7001fac90c100b7e235096c03230f60b30855a2e9875429ec1f483b78','v5-finance-host.js':'5eef2f65b4f6e77e0558ad0cf5a1a88e919dbe2536e710e07b83d7702744aca5','jun-finance-channel.js':'8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0'};
 for(const [n,v]of Object.entries(expected))assert.equal(sha(fs.readFileSync(root+'/on/src/'+n)),v,n);
 const manifest=JSON.parse(fs.readFileSync(root+'/on/web-verified/web-manifest.json')),rt=Object.keys(manifest.generated).find(k=>k.includes('/runtime-'));
 for(const f of [root+'/on/web-verified/'+rt,root+'/on/index.html']){
  const bytes=fs.readFileSync(f),m=bytes.toString().match(/const junTradeConnectedDocument = '([^']*)';/);assert(m&&sha(Buffer.from(m[1],'base64'))===expected['jun-trade-connected.html'],f);
 }
 const E=require(root+'/on/src/jun-finance-lifecycle-engine.js');
-const cases=[{tag:'natural-shock-pocket',width:320,height:690,release:'web'},{tag:'news-and-reservation',width:390,height:844,release:'web'},{tag:'landscape-gesture',width:780,height:360,release:'single'},{tag:'desktop-workbench',width:1365,height:900,release:'web'}];
+const cases=[{tag:'natural-shock-pocket',width:320,height:690,release:'web',scope:'full'},{tag:'landscape-gesture',width:780,height:360,release:'single',scope:'full'},{tag:'desktop-workbench',width:1365,height:900,release:'web',scope:'full'},{tag:'mobile-impact',width:390,height:844,release:'web',scope:'impact'}];
 async function runOne(b,t){
- const id=t.tag+'-'+t.width,report={...t,id,start:now(),scope:'actual production distribution in isolated synthetic Free account',pass:false,external:[],pageErrors:[],consoleErrors:[],storageTrace:[],proxy:[],checks:{}};let ctx,p;
+ const id=t.tag+'-'+t.width,report={...t,id,start:now(),kind:t.scope,scope:'actual production distribution in isolated synthetic Free account',pass:false,external:[],pageErrors:[],consoleErrors:[],storageTrace:[],proxy:[],checks:{}};let ctx,p;
  const mark=deniedProxy.length;
  try{
   ctx=await b.newContext({viewport:{width:t.width,height:t.height},deviceScaleFactor:1,hasTouch:t.width<=790,reducedMotion:'no-preference',locale:'ja-JP',timezoneId:'Asia/Tokyo'});
@@ -112,9 +112,9 @@ async function runOne(b,t){
 (async()=>{let b;const start=now(),rows=[];try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;await new Promise(r=>refuse.listen(0,'127.0.0.1',r));
  b=await chromium.launch({headless:true,args:['--disable-dev-shm-usage','--mute-audio','--disable-background-networking','--proxy-server=http://127.0.0.1:'+refuse.address().port,'--proxy-bypass-list=localhost;127.0.0.1']});
- for(const t of cases){const r=await runOne(b,t);rows.push({tag:r.tag,width:r.width,height:r.height,pass:r.pass,error:r.error||null,start:r.start,end:r.end});fs.writeFileSync(path.join(qa,'attempts.json'),JSON.stringify(rows,null,2))}
- const pass=rows.length===4&&rows.every(r=>r.pass)&&!deniedProxy.length;
- fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,expected,required:4,passed:rows.filter(r=>r.pass).length,start,end:now(),actualHardware:false,syntheticOnly:true,externalEgress:deniedProxy,cases:rows,scope:'PC three-panel workbench; mobile fixed held close; news detail navigation. PC pinned readout, tabs and news collapse not part of this source gate.'},null,2));
+ for(const t of cases){const r=await runOne(b,t);rows.push({tag:r.tag,width:r.width,height:r.height,pass:r.pass,error:r.error||null,start:r.start,end:r.end,scope:t.scope});fs.writeFileSync(path.join(qa,'attempts.json'),JSON.stringify(rows,null,2))}
+ const full=rows.filter(r=>r.scope==='full'),impact=rows.filter(r=>r.scope==='impact'),pass=full.length===3&&impact.length===1&&rows.every(r=>r.pass)&&!deniedProxy.length;
+ fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,expected,required:3,passed:full.filter(r=>r.pass).length,impactRequired:1,impactPassed:impact.filter(r=>r.pass).length,priorFull390Retained:{run:52720838398,artifact:18228396226,zipSHA256:'a3d4f5ba75941ebb6ac083a34f466b14100172d9b1aa9a74a5028d2c2d9d37b2',tag:'news-and-reservation',width:390,passed:true},start,end:now(),actualHardware:false,syntheticOnly:true,externalEgress:deniedProxy,cases:rows,scope:'Three prior incomplete native full cases and separate mobile CSS impact probe; retained prior complete 390 receipt, not a fresh full 390 test. PC pinned readout, tabs and news collapse not included.'},null,2));
  if(!pass)throw Error('P0 browser gate failed; independent raw case evidence preserved')
  }catch(e){fs.writeFileSync(path.join(qa,'failure.json'),JSON.stringify({start,end:now(),failure:String(e.stack||e)},null,2));throw e}
  finally{await b?.close();server.close();refuse.close()}
