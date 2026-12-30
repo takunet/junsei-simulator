@@ -348,6 +348,33 @@ function fixedCompare(a,b){
  assert.deepEqual(a.exitFixed,b.exitFixed,'fixed exit RNG');assert.deepEqual(a.reload.before,b.reload.before);
  assert.deepEqual(a.reload.canonicalV5,b.reload.canonicalV5,'fixed full V5 normalized content');
 }
+function cardSeedGeneration(){
+ const k='junchan_gamble_rpg_v7::free_life_v1',b=k+'::backup';
+ const local=localStorage.getItem(k),backup=localStorage.getItem(b),session=sessionStorage.getItem(k),sb=sessionStorage.getItem(b);
+ let profile=null;if(window.name.startsWith('__JUN_PROFILES_V1__:'))profile=JSON.parse(window.name.slice('__JUN_PROFILES_V1__:'.length)).free||null;
+ const generation=raw=>{if(!raw)return null;const x=JSON.parse(raw);if(x.version===6&&x.format==='junsei:linked-free:previous-v5:1')return x.previousFreeV5?JSON.parse(x.previousFreeV5).lastSavedAt:null;return x.lastSavedAt;};
+ const head=generation(local),prior=generation(backup);
+ return {head,prior,sessionHead:generation(session),sessionPrior:generation(sb),profileHead:generation(profile?.latest),profilePrior:generation(profile?.backup),
+  ready:Number.isSafeInteger(head)&&head>1&&Number.isSafeInteger(prior)&&prior>0&&prior<head&&session===local&&profile?.latest===local&&sb===backup&&profile?.backup===backup};
+}
+async function waitCardSeedGeneration(p){
+ const begin=await p.evaluate(cardSeedGeneration);
+ // No save or seed write. The actual product already runs persistSave(false)
+ // every 2500ms; same-gen seed is merely not ready until ordinary autosave.
+ // Evaluate the exact same read-only predicate in the page.
+ await p.waitForFunction(cardSeedGenerationReady,null,{timeout:10000,polling:100});
+ const ready=await p.evaluate(cardSeedGeneration);assert(ready.ready);assert(ready.head>1&&ready.prior<ready.head);
+ return {begin,ready};
+}
+function cardSeedGenerationReady(){
+ const k='junchan_gamble_rpg_v7::free_life_v1',b=k+'::backup',local=localStorage.getItem(k),backup=localStorage.getItem(b);
+ if(!local||!backup)return false;
+ const generation=raw=>{const x=JSON.parse(raw);return x.version===6&&x.format==='junsei:linked-free:previous-v5:1'?(x.previousFreeV5?JSON.parse(x.previousFreeV5).lastSavedAt:null):x.lastSavedAt;};
+ const h=generation(local),p=generation(backup);
+ if(!Number.isSafeInteger(h)||h<=1||!Number.isSafeInteger(p)||p<=0||p>=h)return false;
+ let profile=null;if(window.name.startsWith('__JUN_PROFILES_V1__:'))profile=JSON.parse(window.name.slice('__JUN_PROFILES_V1__:'.length)).free||null;
+ return sessionStorage.getItem(k)===local&&sessionStorage.getItem(b)===backup&&profile?.latest===local&&profile?.backup===backup;
+}
 async function cross(browser,key,kind){
  const r=await make(browser,key,'web',390,{synthetic:true}),p=r.page,tag=[key,'related',kind].join('-');
  try{
@@ -380,6 +407,7 @@ async function cross(browser,key,kind){
    await f.locator('#cash').waitFor();const text=await f.locator('#collection').innerText();
    assert.match(text,/図鑑登録 26\/150種/);assert.match(text,/パック所持 0枚/);
    const cardKey='junsei.setouchi-card-lab.v1',cardRaw=()=>p.evaluate(k=>localStorage.getItem(k),cardKey);
+   const naturalAutoSave=await waitCardSeedGeneration(p);
    const rawBefore=await cardRaw(),cashBefore=await f.locator('#cash').innerText(),mainBefore=await awaitHead(p);
    assert.equal(await f.locator('#confirm').isVisible(),false);
    await f.locator('#pack').tap();await f.locator('#confirm').waitFor({state:'visible'});await f.locator('#buy').waitFor({state:'visible'});
@@ -391,7 +419,7 @@ async function cross(browser,key,kind){
    assert.equal(normalizedDigest(mainAfter.local),normalizedDigest(mainBefore.local),'card select/cancel leaves entire main V5 body unchanged');
    await r.click('#subViewBackBtn');assert.deepEqual(await save(p),before);assert.equal(await cardRaw(),rawBefore);
    const reload=await reloadCheck(p);assert.equal(await cardRaw(),rawBefore);assert.equal(reload.canonicalV5.before,normalizedDigest(mainBefore.local));
-   result={before,catalog:text,cashBefore,quote,confirmedVisibleAndEnabled:true,cancelClosed:true,cardRawBefore:rawBefore,cardRawAfter:await cardRaw(),canonicalBefore:normalizedDigest(mainBefore.local),canonicalAfter:normalizedDigest(mainAfter.local),reload};
+   result={before,catalog:text,naturalAutoSave,cashBefore,quote,confirmedVisibleAndEnabled:true,cancelClosed:true,cardRawBefore:rawBefore,cardRawAfter:await cardRaw(),canonicalBefore:normalizedDigest(mainBefore.local),canonicalAfter:normalizedDigest(mainAfter.local),reload};
   }
   assert.deepEqual(r.errors,[]);assert.deepEqual(r.foreign,[]);
   return {tag,...result};
@@ -400,7 +428,7 @@ async function cross(browser,key,kind){
 (async()=>{
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));origin='http://127.0.0.1:'+server.address().port;
  const browser=await chromium.launch({headless:true,proxy:{server:origin,bypass:'<-loopback>'},args:['--no-sandbox','--disable-webgl','--disable-dev-shm-usage','--disable-quic','--disable-background-networking','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});
- const report={scope:'R3 card-only: exact same product; prior #243 natural12/fixed6 and related slot/finance4 passed separately. No reruns. No user records.',networkFence:null,natural:[],fixed:[],cross:[],failures:[],proxyDenied:denied,start:now()};
+ const report={scope:'R4 card-only with natural autosave prerequisite: exact same product; prior #243 natural12/fixed6 and related slot/finance4 passed separately. No reruns. No user records.',networkFence:null,natural:[],fixed:[],cross:[],failures:[],proxyDenied:denied,start:now()};
  const write=()=>fs.writeFileSync(path.join(out,'report.json'),JSON.stringify(report,null,2)+'\n');
  const run=async(tag,fn)=>{const start=now();try{return {...await fn(),start,end:now()}}catch(e){report.failures.push({tag,error:String(e),stack:e.stack,start,end:now()});return null}finally{write()}};
  try{
