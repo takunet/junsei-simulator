@@ -1,4 +1,4 @@
-name: Isolated market500 residual landscape only R3
+name: Isolated market500 residual landscape only R4
 on:
   pull_request:
     types: [opened, synchronize, reopened]
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: market500-landscape-residual-actual-evidence
+          name: market500-landscape-residual-R4-actual-evidence
           path: ${{ runner.temp }}/market500-actual-evidence/
           retention-days: 7
           if-no-files-found: warn

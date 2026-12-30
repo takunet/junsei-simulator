@@ -2,12 +2,13 @@
 from pathlib import Path
 import json,hashlib,sys
 p=Path(sys.argv[1]);sr=json.loads((p/'summary.json').read_text());retry=sys.argv[2:]==['--landscape-retry']
-assert retry,'R3 validator accepts only the residual landscape run'
+assert retry,'R4 validator accepts only the residual landscape run'
 sha=lambda x:hashlib.sha256(x.read_bytes()).hexdigest()
 want={'pc-397-500-ster49':(1365,'on','web'),'phone-397-500-snbfloor11':(390,'on','web'),'lc-397-500-ster49':(390,'on','web'),'indirect-397-500-ash10':(780,'on','single'),'compat-446-500':(320,'on','web'),'compat-397-446-500':(390,'on','web'),'offline-reload':(390,'on','web'),'two-tabs':(390,'on','web'),'old-protect':(390,'legacy','web'),'off-plain':(390,'off','web'),'off-linked':(390,'off','web'),'story':(390,'on','web'),'legacy-active':(390,'on','web'),'p0-ui-rail':(390,'on','web')}
 want={k:v for k,v in want.items() if k=='indirect-397-500-ash10'}
 assert sr['pass'] and sr['syntheticOnly'] and sr['actualHardware'] is False and sr['required']==sr['completed']==sr['passed']==1 and sr['noExternalEgress'] and not sr['proxy']
 assert sr['residualOnly']=='indirect-397-500-ash10' and sr['priorR2']=={'run':52729375662,'artifactSHA256':'5094e02159c1fec1a8b95fcc20de780475d6a8e9d7df24cad59d293c0226c709','originalPass':13,'originalRequired':14} and sr['actualVideoUnedited']==[]
+assert sr['priorR3']=={'run':52732675516,'artifactSHA256':'3d9fe427b600ea831c7b22dd2ddd68c8ca7f59b0a32915a1f46f854f86e38a29','originalPass':0,'originalRequired':1}
 assert sr['fixedBuildOnly']=={'run':52726742438,'artifactSHA256':'c8a492ce363047e8532974cc5869cae7540acc561203b2d67b9619c850b3c447','productTree':'c083083cbd3dc4f3912bff903db324c7e22d3b77'}
 rows={x['tag']:x for x in sr['cases']};assert set(rows)==set(want)
 def exact_indices(canonical,names,values,shown,heading):
@@ -55,4 +56,10 @@ for target,count in [('heldDockJump',1),('reserveCancel',1),('approve',2),('held
 for x in acts:
  if x.get('type')=='trusted-touch-scroll':assert 1<=x['iteration']<=x['budget']<=100
 assert r['market500MigrationOwnerProof']['pass'] and r['market500ReloadProof']['normalizedCompleteV5Equal'] and r['market500OtherGamesUnchanged']
-print(json.dumps({'residualActualPass':1,'originalR2PassPreserved':13,'productTree':sr['fixedBuildOnly']['productTree'],'priorR2':sr['priorR2'],'nativeNewsIndicesFirstLast':True,'nativeReservationCancelAndClose':True,'nativeHeldJumpTrusted':True,'fullV5':True,'otherGamesPreserved':True,'noExternal':True,'newVideos':0},indent=2))
+w=r['market500ReloadWindow'];rp=r['market500ReloadProof'];assert w['ownerVerifierDeferredUntilAfterNavigation'] and w['quietMs']==600 and w['newDocNaturalWaitMaxMs']==15000
+assert 0<=w['naturalWaitMs']<=15000 and w['preReadToNavigationMs']>=0 and w['preReadAt']<=w['navigationStart']<=w['enteredAt']<=w['finalReadAt'] and w['oldDocument']<w['newDocument']
+assert w['newDocument']==rp['observedAfter']['document'] and w['newOrdinal']==rp['observedAfter']['ordinal'] and len(w['committedFinal'])==2 and w['finalRawSHA']==rp['headSHA256']['after']
+for i,x in zip([2,3],w['committedFinal']):
+ assert x['document']==w['newDocument'] and 0<x['ordinal']<=w['newOrdinal'] and x['at']<=w['finalReadAt'] and x['sha256']==w['finalRawSHA'][i]
+ assert any(t['store']=='idb' and t['phase']=='complete' and t['key']==x['key'] and t['document']==x['document'] and t['ordinal']==x['ordinal'] and hashlib.sha256(t['raw'].encode()).hexdigest()==x['sha256'] for t in rp['observedWrites'])
+print(json.dumps({'residualActualPass':1,'originalR2PassPreserved':13,'productTree':sr['fixedBuildOnly']['productTree'],'priorR2':sr['priorR2'],'priorR3':sr['priorR3'],'nativeNewsIndicesFirstLast':True,'nativeReservationCancelAndClose':True,'nativeHeldJumpTrusted':True,'fullV5':True,'otherGamesPreserved':True,'noExternal':True,'newVideos':0,'naturalNewDocumentFinalCommitPair':True},indent=2))

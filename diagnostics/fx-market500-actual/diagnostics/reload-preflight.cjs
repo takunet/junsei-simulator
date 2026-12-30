@@ -30,3 +30,7 @@ const failures=[
 const temp=fmt({...base,lastSavedAt:101,walletYen:1}),backTemp=backup(temp);
 r=checker(make(p2,backTemp),[l(key+'::backup',b1),l(key,temp),l(key+'::backup',backTemp),l(key,p2),i(key+'::backup',backTemp),i(key,p2)]);A.equal(r.pass,false);
 console.log(JSON.stringify({pureReloadProof:{exactNoMutation:1,metadataOnlyGeneration:1,multipleKnownGenerations:1,rawOrderOnly:1,negativeCases:failures.length+1},normalization:'only monotonic top-level lastSavedAt; raw byte equality separately reported',actualBrowser:false},null,2));
+
+// R4 strict new-document final complete pair; pure positive/negative evidence.
+{const {committedFinalInNewDoc}=require('./storage-browser.cjs'),A=require('node:assert/strict'),key='sample',before={document:1},after={document:2,ordinal:7,at:90,raw:['h','b','h','b']},good=[{store:'idb',op:'put',phase:'complete',key,raw:'h',document:2,ordinal:5,at:80},{store:'idb',op:'put',phase:'complete',key:key+'::backup',raw:'b',document:2,ordinal:6,at:81}];A.equal(committedFinalInNewDoc(after,before,good,key).length,2);
+for(const bad of [good.slice(0,1),[{...good[0],phase:'issued'},good[1]],[{...good[0],document:1},good[1]],[{...good[0],ordinal:8},good[1]],[{...good[0],at:91},good[1]],[{...good[0],raw:'other'},good[1]],[{...good[0],op:'delete'},good[1]]])A.equal(committedFinalInNewDoc(after,before,bad,key),null);A.equal(committedFinalInNewDoc({...after,raw:['h','b','different','b']},before,good,key),null);console.log('R4 actual final new-doc complete mirror model: 1 positive, 8 rejected; no browser claim')}

@@ -116,7 +116,7 @@ const fullCases=[
  {tag:'legacy-active',width:390,height:844},
  {tag:'p0-ui-rail',width:390,height:844}
 ];A.equal(fullCases.length,14);
-const singleLandscape=process.argv[4]==='--only-landscape';A.ok(singleLandscape,'R3 diagnostic is residual landscape only, never reruns the prior thirteen');
+const singleLandscape=process.argv[4]==='--only-landscape';A.ok(singleLandscape,'R4 diagnostic is residual landscape only, never reruns the prior thirteen');
 const cases=fullCases.filter(x=>x.tag==='indirect-397-500-ash10');A.equal(cases.length,1);
 (async()=>{let b;const start=clockstamp(),rows=[];try{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));origin='http://127.0.0.1:'+server.address().port;await new Promise(r=>refuse.listen(0,'127.0.0.1',r));
@@ -124,7 +124,7 @@ const cases=fullCases.filter(x=>x.tag==='indirect-397-500-ash10');A.equal(cases.
  for(const t of cases){const r=await one(b,t);rows.push({tag:r.tag,width:r.width,pass:r.pass,error:r.error||null,video:r.videoProof||null,start:r.start,end:r.end});fs.writeFileSync(path.join(qa,'attempts.json'),JSON.stringify(rows,null,2))}
  await b.close();b=null;const vids=rows.filter(x=>x.video);
  const pass=rows.length===1&&rows.every(x=>x.pass)&&vids.length===0&&!deniedProxy.length;
- fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,start,end:clockstamp(),residualOnly:'indirect-397-500-ash10',priorR2:{run:52729375662,artifactSHA256:'5094e02159c1fec1a8b95fcc20de780475d6a8e9d7df24cad59d293c0226c709',originalPass:13,originalRequired:14},required:cases.length,completed:rows.length,passed:rows.filter(x=>x.pass).length,actualHardware:false,syntheticOnly:true,noExternalEgress:!deniedProxy.length,proxy:deniedProxy,fixedBuildOnly:{run:52726742438,artifactSHA256:'c8a492ce363047e8532974cc5869cae7540acc561203b2d67b9619c850b3c447',productTree:'c083083cbd3dc4f3912bff903db324c7e22d3b77'},actualVideoUnedited:vids,cases:rows},null,2));
+ fs.writeFileSync(path.join(qa,'summary.json'),JSON.stringify({pass,start,end:clockstamp(),residualOnly:'indirect-397-500-ash10',priorR2:{run:52729375662,artifactSHA256:'5094e02159c1fec1a8b95fcc20de780475d6a8e9d7df24cad59d293c0226c709',originalPass:13,originalRequired:14},priorR3:{run:52732675516,artifactSHA256:'3d9fe427b600ea831c7b22dd2ddd68c8ca7f59b0a32915a1f46f854f86e38a29',originalPass:0,originalRequired:1},required:cases.length,completed:rows.length,passed:rows.filter(x=>x.pass).length,actualHardware:false,syntheticOnly:true,noExternalEgress:!deniedProxy.length,proxy:deniedProxy,fixedBuildOnly:{run:52726742438,artifactSHA256:'c8a492ce363047e8532974cc5869cae7540acc561203b2d67b9619c850b3c447',productTree:'c083083cbd3dc4f3912bff903db324c7e22d3b77'},actualVideoUnedited:vids,cases:rows},null,2));
  if(!pass)throw Error('formal market500 single residual landscape browser gate failed; evidence retained')
  }catch(e){fs.writeFileSync(path.join(qa,'failure.json'),JSON.stringify({start,end:clockstamp(),failure:String(e.stack||e)},null,2));throw e}
  finally{await b?.close();server.close();refuse.close()}
