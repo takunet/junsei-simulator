@@ -1,0 +1,16 @@
+{
+  "officialCommit": "87c6536a1c6a29177e263889f2139900b6af3f98",
+  "officialTree": "b85677bb4f2712b464381c30795f6fb6e27f2089",
+  "patchSHA": "8484f1b1b01656f94fbb5f25c2190215fd44279aa347280a3265cd8a88101a6f",
+  "ancestor": {
+    "src/jun-finance-lifecycle-engine.js": "6f387c24c56e6a38d5b92d7f92b940f42610b625e8ecc9da299a833d90b6ad5b",
+    "src/jun-trade-connected.html": "e5e64e9f2229932d9a9c170a64bb13c70894169d057993a944845ea918800064",
+    "src/v5-finance-host.js": "e9d48d3edb8ee0624ad6747c0a558d74068e5c4c24342aaf3bcd62705c6155c2",
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0"
+  },
+  "candidate": {
+    "src/jun-finance-lifecycle-engine.js": "081b41a7001fac90c100b7e235096c03230f60b30855a2e9875429ec1f483b78",
+    "src/v5-finance-host.js": "5eef2f65b4f6e77e0558ad0cf5a1a88e919dbe2536e710e07b83d7702744aca5",
+    "src/jun-trade-connected.html": "28c65853b30a6c13eb8d37e521afd5b239a42802b9f1fe8f9ad0c0f4bbafa88a"
+  }
+}

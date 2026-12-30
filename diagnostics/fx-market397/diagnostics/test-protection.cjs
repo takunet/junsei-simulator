@@ -1,0 +1,10 @@
+'use strict';const A=require('node:assert/strict'),path=require('node:path');const R=path.resolve(process.argv[2]),E=require(R+'/on/src/jun-finance-lifecycle-engine.js'),H=require(R+'/on/src/v5-finance-host.js'),G=require(R+'/on/src/free-save-gate.js'),O=require(R+'/legacy/src/jun-finance-lifecycle-engine.js'),OH=require(R+'/legacy/src/v5-finance-host.js');
+const f={version:5,gameMode:'free',freeSaveHeadVersion:1,day:1,walletYen:150000,lifeSavings:9500,cashLedger:[],lastSavedAt:1234567},run='0123456789abcdef01234567';
+let s=E.create(f,550,run),ticks=0;s={...s,junTradeLinkV1:2,junTradeTickWall:1000};let q=E.review(s,{type:'deposit',amount:50000});s=E.applyReviewed(s,E.token(s.junTradeV1),{type:'deposit',amount:50000},q);
+for(let i=0;i<48;i++){s=E.apply(s,E.token(s.junTradeV1),{type:'tick'});s={...s,junTradeTickWall:1001+i};ticks++}
+const raw=JSON.stringify(s),story={...f,gameMode:'story'},storyRaw=JSON.stringify(story),withNew=G.withFinance(x=>{H.validateIntegrated(E,x);return true}),withOld=G.withFinance(x=>{OH.validateIntegrated(O,x);return true});
+A.equal(G.inspect(JSON.stringify(f),true).kind,'ok');A.equal(G.inspect(raw,true).kind,'protected');A.equal(withOld.inspect(raw,true).kind,'protected');A.equal(withNew.inspect(raw,true).kind,'ok');
+A.throws(()=>E.create(story,550,run));A.throws(()=>E.apply(story,'bad',{type:'tick'}));A.equal(JSON.stringify(story),storyRaw);
+let read=0,writes=0;const disabled=H.create(E,{read:()=>{read++;return s},prepare:()=>structuredClone(s),commit:()=>{writes++;return true},capability:()=>({exclusive:true,writable:true,finance:false}),seed:()=>({seed:550,run}),clock:()=>200000,block:()=>{throw Error('blocked')}});
+A.throws(()=>disabled.start());A.equal(disabled.capability(),false);A.equal(read,0);A.equal(writes,0);A.equal(JSON.stringify(s),raw);
+console.log(JSON.stringify({actualSourceModules:true,syntheticV6Seed:550,ticks,disabledHostReads:read,disabledHostWrites:writes,offUnlinked:'ok',offLinked:'protected',oldLinked:'protected',onLinked:'ok',storyRejected:true,v6RawUnchanged:true,scope:'Node code-contract check only; actual OFF/Story browser pending'},null,2));
