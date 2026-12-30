@@ -1,0 +1,45 @@
+name: Isolated Shiogane atomic official clock fixture only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/shiogane-atomic-clock-fixture-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-shiogane-atomic-clock-fixture
+  cancel-in-progress: false
+jobs:
+  nonproduct-clock-fixture:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/shiogane-atomic-clock-fixture'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      SHIOGANE_DIAGNOSTIC_HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Exact official product topology and approved fixture-only guard
+        run: python3 diagnostics/shiogane-atomic-fixture/guard.py
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - name: Existing official Playwright patch
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: Real three independent atomic clock fixture contexts and reloads, no game
+        run: timeout --signal=TERM --kill-after=5s 150s node diagnostics/shiogane-atomic-fixture/fixture-runner.cjs "$RUNNER_TEMP/shiogane-atomic-clock-fixture"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-atomic-clock-fixture-original
+          path: |
+            ${{ runner.temp }}/shiogane-atomic-fixture-guard.json
+            ${{ runner.temp }}/shiogane-atomic-clock-fixture/receipt.json
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
