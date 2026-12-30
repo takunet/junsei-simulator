@@ -1,0 +1,17 @@
+{
+  "candidateHTMLSHA256": "6b248803ff029f1c5b26401c61aa335273d167c60e736ca329a5e53ef0ed54f4",
+  "candidateZipSHA256": "0b47d764a3df3ad5350c79394d0a2a113ea4835cafcbc11067acde8f9587eccc",
+  "candidateLibrary": "libfile_fde3_f-86aa3d6b4b1c819185fcc7bcd9b7bbbd_c874afd2ba6c8191900a30be4f182e21",
+  "baseMain": "35fbd3468ee2c67b9d57418c93f1c0962b9a18c9",
+  "baseTree": "61a18f45c32810b3736bc9cffef53e71ba92721d",
+  "baseHTMLSHA256": "72f01558422fbb49f4894804fc2452af037f8c03f4a2f7dd2cfd1eea2f856456",
+  "reverseEdits": 10,
+  "exactReverseOriginal": true,
+  "schedulerObservationSignatureExact": true,
+  "newCandidateProductMapFixed": false,
+  "readOnlyCandidateSource": true,
+  "actualPlanned": 10,
+  "actualExecuted": 0,
+  "productGitChanged": false,
+  "currentMainMustRecheckAfterCard": true
+}

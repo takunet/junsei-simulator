@@ -1,0 +1,146 @@
+# Fixed product f56f4e8d; nonmerge diagnostic, only root GO after independent raw review.
+name: Isolated FX indicator actual 10 conditions (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/fx-indicator-actual-278-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-fx-indicator-actual-278
+  cancel-in-progress: false
+jobs:
+  actual-10:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-indicator-actual-278'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      FX_IND_BASE: ${{ github.workspace }}/base
+      FX_IND_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Fresh fixed official ancestor
+        run: |
+          test "$FX_IND_BASE_COMMIT" = 6b5dab715a332a49f5a0701e6aeb0707b7105a34
+          printf 'FX_IND_BUILD=%s/fx-indicator-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/fx-indicator-control" "$RUNNER_TEMP/fx-indicator-evidence"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: rebuilt
+        name: Reproduce independently verified exact product (not a release)
+        run: |
+          set -o pipefail
+          python3 diagnostic/diagnostics/fx-indicator/build-only.py | tee "$RUNNER_TEMP/fx-indicator-control/build.stdout.log"
+          python3 diagnostic/diagnostics/fx-indicator/verify-artifact.py > "$RUNNER_TEMP/fx-indicator-control/artifact-verified.json"
+          python3 diagnostic/diagnostics/fx-indicator/verify-fixed-product.py > "$RUNNER_TEMP/fx-indicator-control/expected-product-matched.json"
+      - id: ready
+        name: One Chromium, fixed independent scripts and pure preflight
+        working-directory: diagnostic
+        run: |
+          node diagnostics/fx-indicator/actual/test-performance-receipt.cjs > "$RUNNER_TEMP/fx-indicator-control/performance-preflight.json"
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: actual
+        name: Six real widths, Story, OFF, two separate performance contexts
+        continue-on-error: true
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=10s 24m node diagnostics/fx-indicator/actual/indicator-smoke-plan.cjs "$FX_IND_BUILD" "$RUNNER_TEMP/fx-indicator-evidence/actual"
+      - name: Independent real receipt reconstruction
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ACTUAL: ${{ steps.actual.outcome }}
+        working-directory: diagnostic
+        run: |
+          test "$ACTUAL" = success
+          node diagnostics/fx-indicator/actual/verify-indicator-receipts.cjs "$RUNNER_TEMP/fx-indicator-evidence/actual" "$FX_IND_BUILD/on/src/jun-finance-lifecycle-engine.js" > "$RUNNER_TEMP/fx-indicator-evidence/verified-actual-ten.json"
+      - id: pack
+        name: Pack raw successes and failures in bounded lossless parts
+        if: always() && !cancelled()
+        run: |
+          python3 diagnostic/diagnostics/fx-indicator/pack-actual-evidence.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-packed-manifest
+          path: ${{ runner.temp }}/fx-indicator-packed/manifest.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-part01
+          path: ${{ runner.temp }}/fx-indicator-packed/part01.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-part02
+          path: ${{ runner.temp }}/fx-indicator-packed/part02.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-part03
+          path: ${{ runner.temp }}/fx-indicator-packed/part03.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-part04
+          path: ${{ runner.temp }}/fx-indicator-packed/part04.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-part05
+          path: ${{ runner.temp }}/fx-indicator-packed/part05.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-part06
+          path: ${{ runner.temp }}/fx-indicator-packed/part06.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-indicator-actual-overflow-do-not-download-without-capacity-go
+          path: ${{ runner.temp }}/fx-indicator-packed/overflow/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome != 'success'
+        with:
+          name: fx-indicator-actual-fallback-unbounded-retained-do-not-auto-download
+          path: |
+            ${{ runner.temp }}/fx-indicator-build/evidence/*.json
+            ${{ runner.temp }}/fx-indicator-build/evidence/*.log
+            ${{ runner.temp }}/fx-indicator-control/
+            ${{ runner.temp }}/fx-indicator-evidence/
+          retention-days: 7
+          if-no-files-found: warn
