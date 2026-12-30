@@ -1,0 +1,31 @@
+{
+  "scope": "actual official isolated build-only; no browser/product Git writes",
+  "startJST": "2026-12-30T22:38:52.926509+09:00",
+  "endJST": "2026-12-30T22:39:02.173378+09:00",
+  "officialCommit": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "officialTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "remoteMainAtStart": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "remoteMainAtFinish": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "productTree": "216133fcf0ea29db4fc0b29abc43e4c2352b5e22",
+  "all413Exact": true,
+  "unchanged407": true,
+  "changedPaths": [
+    "assets/jun-web/runtime-61393c79fd174e1c3d51.js",
+    "assets/jun-web/runtime-648496c2b24b820ca5a1.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/game_center.js",
+    "web-manifest.json"
+  ],
+  "allWeb46": true,
+  "card29P1SourceByteExact": true,
+  "baselineStandaloneSHA": "c4d73336f01ea1d1cd640ffaa73b174329144760065c988c8a741b5545a3c9f3",
+  "baselineStandaloneBytes": 40743223,
+  "standaloneSHA": "06028d13731d738fe2e9471b638c008cfdaa48758539e15ddf114e062c818d60",
+  "standaloneBytes": 40743703,
+  "runtimeSHA": "648496c2b24b820ca5a17dd927c0633315aecea6d8182927f7d4397102ac62d6",
+  "runtimeBytes": 7840098,
+  "manifestSHA": "421a6631199d40a304e2b371d1336c65bc759f46ea2892d394a54edf69e83146",
+  "originalBaseStillExact": true
+}

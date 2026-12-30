@@ -1,0 +1,78 @@
+{
+  "projected-all-blobs.json": {
+    "bytes": 92170,
+    "sha256": "41475c2033a92cd076ec6c79288302b49e62c05068b213ccfd5e7f2ea5d046b5"
+  },
+  "projection-proof.json": {
+    "bytes": 4433,
+    "sha256": "59cf3f3cb3772c65fdc81659a1b2d842bd830238e33b4e7f97d503b06168951e"
+  },
+  "candidate-web-verify.log": {
+    "bytes": 86,
+    "sha256": "eeb106ab78b014996e38dab883e09de3ae852a201263c221dc36ec7338922404"
+  },
+  "base-verify.log": {
+    "bytes": 2807,
+    "sha256": "7e1772888bb3792f0fb99304cbb17d43545545bfad3631885f3fe9d04b68e2ef"
+  },
+  "candidate-web.log": {
+    "bytes": 543,
+    "sha256": "2ec932f73085e4dc0a0d1b51352e3a47a1e1d9084c3430707a9b08055c2842c2"
+  },
+  "build-approval.json": {
+    "bytes": 1774,
+    "sha256": "96b3acdbd7ec5c5ce041b0c88e9a3d6e5c9cf95f73ecf1361effdfd04d70addc"
+  },
+  "base-build.log": {
+    "bytes": 215,
+    "sha256": "aa6d92b9428fb0323bfb2df9e5bbc17bf3b20dfdda5d774f1852c1a56a924438"
+  },
+  "candidate-build.log": {
+    "bytes": 213,
+    "sha256": "15af3be0a66cbb649c17a5e2d2cd5ca88752f8fedebdf22fb7f1ab684d05c205"
+  },
+  "candidate-verify.log": {
+    "bytes": 2807,
+    "sha256": "7e1772888bb3792f0fb99304cbb17d43545545bfad3631885f3fe9d04b68e2ef"
+  },
+  "build-receipt.json": {
+    "bytes": 1343,
+    "sha256": "796ccc6af5e1991c261d47cd8fc22eeda8a2bf89cc047ace436d129b3b2cb5df"
+  },
+  "card-ledger-regression.log": {
+    "bytes": 876,
+    "sha256": "cfe492ab37cd89d600f088b188b70257bb4b01d3f119a0934d08b7186393d2fc"
+  },
+  "base-all-blobs.json": {
+    "bytes": 92170,
+    "sha256": "0a3764e6f518c73fea2fe09fbdaf085657b6248b87c40d6434770ddd4218feae"
+  },
+  "projected-web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "421a6631199d40a304e2b371d1336c65bc759f46ea2892d394a54edf69e83146"
+  },
+  "product/web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "421a6631199d40a304e2b371d1336c65bc759f46ea2892d394a54edf69e83146"
+  },
+  "product/service-worker.js": {
+    "bytes": 5077,
+    "sha256": "782bab5f6951e3c21671e102a811d8eb920cad2288224ed8f67f9da3e0e1a0b6"
+  },
+  "product/index.html": {
+    "bytes": 2802619,
+    "sha256": "afaefe1987cbd943e9908db110235ca9b9c385d225072ec74d8642a89fc82d73"
+  },
+  "product/junsei-simulator.html": {
+    "bytes": 2802619,
+    "sha256": "afaefe1987cbd943e9908db110235ca9b9c385d225072ec74d8642a89fc82d73"
+  },
+  "product/src/game_center.js": {
+    "bytes": 340487,
+    "sha256": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166"
+  },
+  "product/assets/jun-web/runtime-648496c2b24b820ca5a1.js": {
+    "bytes": 7840098,
+    "sha256": "648496c2b24b820ca5a17dd927c0633315aecea6d8182927f7d4397102ac62d6"
+  }
+}
