@@ -1,0 +1,47 @@
+{
+  "modelOnly": true,
+  "seed": 550,
+  "deposit": 25000,
+  "pair": "EUR/CHF",
+  "side": 1,
+  "size": 1000,
+  "lev": 25,
+  "rows": [
+    {
+      "start": 1,
+      "tick": 17320,
+      "amount": -25689,
+      "debt": 689
+    },
+    {
+      "start": 3,
+      "tick": 17320,
+      "amount": -25669,
+      "debt": 669
+    },
+    {
+      "start": 5,
+      "tick": 17320,
+      "amount": -25715,
+      "debt": 715
+    },
+    {
+      "start": 10,
+      "tick": 17320,
+      "amount": -25740,
+      "debt": 740
+    },
+    {
+      "start": 15,
+      "tick": 17320,
+      "amount": -25701,
+      "debt": 701
+    },
+    {
+      "start": 20,
+      "tick": 17320,
+      "amount": -25640,
+      "debt": 640
+    }
+  ]
+}
