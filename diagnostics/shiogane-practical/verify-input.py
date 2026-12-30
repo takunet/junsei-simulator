@@ -21,21 +21,21 @@ assert git(B,'rev-parse','HEAD')==baseCommit and git(B,'rev-parse','HEAD^{tree}'
 old=tree(B);head=tree(H);assert len(old)==413 and set(head)==set(old)|extras
 assert all(head[p]==v for p,v in old.items()) and all(head[p][0]=='100644' for p in extras)
 runtime=D/'runtime-source.zip'
-assert sha(runtime.read_bytes())=='6c9ede171d9b9863c77a8ff11bf74b937cf248c36eb58c932252cb35ac1c03bf'
+assert sha(runtime.read_bytes())=='256c599884bda4d3366a19a8dde96b4f436138686554a70f4c3178540fe522fa'
 R.mkdir()
 with zipfile.ZipFile(runtime) as z:
- assert not z.testzip() and len(z.namelist())==23 and len(set(z.namelist()))==23
+ assert not z.testzip() and len(z.namelist())==24 and len(set(z.namelist()))==24
  checks=dict((n,h) for h,n in (line.split('  ',1) for line in z.read('RUNTIME-SHA256SUMS').decode().splitlines()))
- assert len(checks)==22 and set(z.namelist())==set(checks)|{'RUNTIME-SHA256SUMS'}
+ assert len(checks)==23 and set(z.namelist())==set(checks)|{'RUNTIME-SHA256SUMS'}
  for i in z.infolist():
   p=PurePosixPath(i.filename);assert not p.is_absolute() and '..' not in p.parts and not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16)
   q=R/i.filename;q.parent.mkdir(parents=True,exist_ok=True);b=z.read(i)
   if i.filename!='RUNTIME-SHA256SUMS':assert checks[i.filename]==sha(b)
   q.write_bytes(b)
-for p in ('static-tests.mjs','geometry.mjs','core.mjs','inventory.mjs','display-account.mjs','ledger.mjs','renderer.mjs','bed-worker.mjs','main.mjs','jolt-backend.mjs'):
+for p in ('static-tests.mjs','geometry.mjs','core.mjs','preparation.mjs','inventory.mjs','display-account.mjs','ledger.mjs','renderer.mjs','bed-worker.mjs','main.mjs','jolt-backend.mjs'):
  subprocess.run(['node','--check',p],cwd=R,check=True,timeout=15)
 p=subprocess.run(['node','static-tests.mjs'],cwd=R,check=True,timeout=20,text=True,stdout=subprocess.PIPE)
-assert p.stdout.startswith('64 static '),p.stdout
+assert p.stdout.startswith('81 static '),p.stdout
 (E/'static-tests.txt').write_text(p.stdout)
-(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':64,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
-print('Verified 413 inherited product blobs and 22 exact isolated runtime files; 64 static conditions.')
+(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':81,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
+print('Verified 413 inherited product blobs and 23 exact isolated runtime files; 81 static conditions.')

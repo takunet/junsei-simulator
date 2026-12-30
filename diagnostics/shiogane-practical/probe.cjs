@@ -1,7 +1,7 @@
 'use strict';
 const fs=require('node:fs/promises'),fss=require('node:fs'),path=require('node:path'),http=require('node:http'),cp=require('node:child_process'),crypto=require('node:crypto'),{chromium}=require('playwright');
 const [root,out]=process.argv.slice(2),MAX_VIDEO=15000000,sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const requestLog=[],blocked=[],consoleRows=[],pageErrors=[],faults=[],screens=[],start=new Date().toISOString();let browser,context,page,server,decoy,origin,report=null,video=null,phase='setup',decoyHits=0,wallStarted=0,checkStarted=0,rendererInfo=null,guard=null,preflightConsole=0;
+const requestLog=[],blocked=[],consoleRows=[],pageErrors=[],faults=[],screens=[],start=new Date().toISOString();let browser,context,page,server,decoy,origin,report=null,video=null,phase='setup',prepReceipt=null,decoyHits=0,wallStarted=0,checkStarted=0,rendererInfo=null,guard=null,preflightConsole=0;
 const must=(v,m)=>{if(!v)throw Error(m)},write=(n,obj)=>fs.writeFile(path.join(out,n),JSON.stringify(obj,null,2));
 const getServer=handler=>new Promise((resolve,reject)=>{const s=http.createServer(handler);s.once('error',reject);s.listen(0,'127.0.0.1',()=>resolve(s));});
 const close=s=>s&&new Promise(resolve=>s.close(resolve));
@@ -9,6 +9,21 @@ const MIME={'.html':'text/html; charset=utf-8','.mjs':'text/javascript; charset=
 const allowed=p=>p==='index.html'||/^[a-z0-9-]+\.mjs$/.test(p)||/^vendor\/(rapier|jolt|three)\/[a-zA-Z0-9.-]+$/.test(p);
 const snap=async name=>{if(!page)return;await page.screenshot({path:path.join(out,name),fullPage:true,timeout:10000});screens.push(name);};
 const query=async()=>page.evaluate(()=>({status:document.querySelector('#status')?.textContent,evidence:document.querySelector('#evidence')?.textContent,active:document.querySelector('#active')?.textContent,paid:document.querySelector('#paid')?.textContent,front:document.querySelector('#front')?.textContent,balance:document.querySelector('#wallet')?.textContent,startDisabled:document.querySelector('#start')?.disabled,downloadDisabled:document.querySelector('#download')?.disabled,videoHidden:document.querySelector('#video')?.hidden,videoHref:document.querySelector('#video')?.getAttribute('href')?.startsWith('blob:')??false}));
+function verifyPreparation(raw){
+ const m=raw.metrics,l=raw.ledger,s=m.preparationMotionSamples,settle=m.settleTicks,dry=m.dryTicks;
+ const prep=s.filter(z=>z.label==='retracted-gravity'),tail=prep.slice(-5),dr=s.filter(z=>z.label==='zero-input-motor'),ids=Array.from({length:40},(_,i)=>i+1);
+ const expectedSample=x=>x.rows.length===40&&x.rows.map(r=>r.id).slice().sort((a,b)=>a-b).every((id,i)=>id===ids[i])&&x.rows.every(r=>[...r.p,...r.q,...r.v,...r.w].every(Number.isFinite));
+ must(settle>=1200&&settle<=2400&&dry===816&&m.nativeInventoryChecks===settle+dry&&m.nativeRemovalChecks===0&&m.outside.length===0&&m.prePlayTerminals.length===0,'preparation actual clock/native ownership');
+ must(l.initial===40&&l.active===40&&l.paid===0&&l.balance===200&&l.done.length===0&&l.front===0&&l.pocketsLeft===0&&l.pocketsRight===0,'preparation no-activity ledger');
+ must(m.strictAt1200?.tick===1200&&m.strictAt1200.original246FailureRetained===true&&typeof m.strictAt1200.passed==='boolean'&&prep.some(x=>x.settleTick===1200),'old strict threshold independently reported');
+ must(prep.length===settle/30&&dr.length===28&&dr.at(-1).dryTick===816&&s.every(expectedSample)&&tail.length===5&&tail.at(-1).settleTick-tail[0].settleTick===120,'full 30-tick sample coverage / exact owners');
+ const norm=v=>Math.hypot(...v),origin=new Map(tail[0].rows.map(q=>[q.id,q]));let displacement=0,rotation=0,edge=0,lin=0,ang=0;
+ for(const sample of tail)for(const q of sample.rows){const a=origin.get(q.id),dx=norm(q.p.map((v,i)=>v-a.p[i])),dq=2*Math.acos(Math.min(1,Math.abs(q.q.reduce((sum,v,i)=>sum+v*a.q[i],0)/(norm(q.q)*norm(a.q)))));displacement=Math.max(displacement,dx);rotation=Math.max(rotation,dq);if(a.p[2]>=12.7||q.p[2]>=12.7)edge=Math.max(edge,q.p[2]-a.p[2],0);lin=Math.max(lin,norm(q.v));ang=Math.max(ang,norm(q.w));}
+ const checkDepth=a=>{const d=a.map(x=>x.contacts?.maxMm);must(d.every(Number.isFinite),'unavailable prep contact depth');return Math.max(...d);},depth=checkDepth(tail),dryMax=checkDepth(dr);
+ const gate=displacement<=.05&&rotation<=.1&&edge<=.05&&lin<=.5&&ang<=2&&depth<1.6&&dryMax<1.6;must(gate&&m.practicalWindow?.pass&&m.dryDepth?.pass&&m.practicalPreparationPass,'new practical preparation gate not both observed and stated');
+ const approx=(a,b)=>Math.abs(a-b)<=1e-8;must(approx(displacement*.0244*1000,m.practicalWindow.maxDisplacementMm)&&approx(rotation,m.practicalWindow.maxRotationRad)&&approx(edge*.0244*1000,m.practicalWindow.maxFrontZoneForwardMm)&&approx(depth,m.practicalWindow.sampledMaxDepthMm)&&approx(dryMax,m.dryDepth.maxMm),'independent sample measure mismatch');
+ return{strictAt1200:m.strictAt1200,strictFinal:m.strictSettle,practicalAt1200:m.practicalAt1200,practicalFinal:m.practicalWindow,dryDepth:m.dryDepth,independentSampleGate:gate,settle,dry,sampleCount:s.length,movingAt1200:prep.find(x=>x.settleTick===1200).summary,scope:'sampled native state, not continuous proof; original #246 NG remains'};
+}
 async function download(selector,file){const d=page.waitForEvent('download',{timeout:10000});await page.locator(selector).click({timeout:10000});const x=await d;await x.saveAs(path.join(out,file));return fs.readFile(path.join(out,file));}
 (async()=>{await fs.mkdir(out,{recursive:true});try{
   server=await getServer(async(req,res)=>{try{const u=new URL(req.url,'http://127.0.0.1');const rel=u.pathname==='/'?'index.html':decodeURIComponent(u.pathname.slice(1));requestLog.push({method:req.method,path:rel});if(req.method!=='GET'||!allowed(rel)){res.writeHead(404);res.end();return;}
@@ -31,7 +46,7 @@ async function download(selector,file){const d=page.waitForEvent('download',{tim
   rendererInfo=await page.evaluate(()=>{const cv=document.querySelector('#stage canvas'),g=cv?.getContext('webgl2'),d=g?.getExtension('WEBGL_debug_renderer_info');return{ua:navigator.userAgent,viewport:[innerWidth,innerHeight],devicePixelRatio,hardwareConcurrency:navigator.hardwareConcurrency,webgl2:!!g,graphics:g?(d?g.getParameter(d.UNMASKED_RENDERER_WEBGL):g.getParameter(g.RENDERER)):null};});
   must(rendererInfo.webgl2&&rendererInfo.viewport[0]===390,'WebGL2 or 390 viewport missing');
   if(!initial.downloadDisabled){report=JSON.parse(await download('#download','actual.json'));throw Error('physical preparation failed; original retained');}
-  must(!initial.startDisabled,'preparation did not permit legitimate play');must(initial.active==='40'&&initial.paid==='0'&&initial.front==='0'&&initial.balance==='200','initial ownership or balance not exact');
+  must(!initial.startDisabled,'preparation did not permit legitimate play');must(initial.active==='40'&&initial.paid==='0'&&initial.front==='0'&&initial.balance==='200','initial ownership or balance not exact');const prepBytes=await download('#prepDownload','actual-preparation.json');prepReceipt=verifyPreparation(JSON.parse(prepBytes));await write('preparation-verified.json',prepReceipt);
   phase='play';wallStarted=Date.now();await page.locator('#benchmark').click();
   await page.waitForFunction(()=>!document.querySelector('#download')?.disabled||document.querySelector('#status')?.textContent.startsWith('未合格'),{},{timeout:42000});
   phase='finish';const observedWallMs=Date.now()-wallStarted;
@@ -56,7 +71,7 @@ async function download(selector,file){const d=page.waitForEvent('download',{tim
   const r=report.report,m=r?.metrics,l=r?.ledger,events=report.events||[],done=l?.done||[],inserted=events.filter(x=>x.type==='inserted'&&Number.isSafeInteger(x.id));
   const checks={wallThirty:report.wallSeconds>=30&&report.wallSeconds<32,exact3600:r?.runningTick===3600&&report.simSeconds===30,
    initial40:l?.initial===40,thirtyInputs:l?.paid===30&&inserted.length===30&&new Set(inserted.map(x=>x.id)).size===30,
-   prepareTwoDryCycles:m?.dryTicks===816,nativeFaultNone:r?.firstFault==null,conservation:l&&l.initial+l.paid===l.active+done.length&&l.balance===200-l.paid+l.front&&new Set(done.map(x=>x[0])).size===done.length,
+   prepareTwoDryCycles:m?.dryTicks===816,independentPracticalPreparation:prepReceipt?.independentSampleGate===true&&m?.practicalPreparationPass===true,nativeFaultNone:r?.firstFault==null,conservation:l&&l.initial+l.paid===l.active+done.length&&l.balance===200-l.paid+l.front&&new Set(done.map(x=>x[0])).size===done.length,
    nativeCounts:m&&m.nativeInventoryChecks===m.settleTicks+m.dryTicks+r.runningTick&&m.nativeRemovalChecks===done.length,
    rendered30fps:report.fps>=30,distinctRenderedAtLeast900:report.renderedDistinctPhysicsTicks>=900,receivedCountSeparate:Number.isInteger(report.receivedDistinctPhysicsTicks),
    actualVideoBounded:!!video&&video.bytes===report.video?.bytes&&report.video?.truncated===false&&report.video?.fullThirtySecondWindow===true,
@@ -69,7 +84,7 @@ async function download(selector,file){const d=page.waitForEvent('download',{tim
    stackContactSampleObserved:stages.stackSample>0
   };
   const summary={scope:'40 initial Rapier 390x844; synthetic medals only, no production or actual money',checks,stages,separateQuality,basicContinuousPass:Object.values(checks).every(Boolean),naturalFrontObserved:stages.front>0,naturalFeedObserved:stages.upper>0&&stages.lower>0,
-   notProductionAccepted: true,wallSeconds:report.wallSeconds,simSeconds:report.simSeconds,observedBrowserMs:observedWallMs,fps:report.fps,actualRenderFrames:report.actualRenderFrames,renderedDistinctPhysicsTicks:report.renderedDistinctPhysicsTicks,receivedDistinctPhysicsTicks:report.receivedDistinctPhysicsTicks,video,rendererInfo,guard,nativeStepP95:m?.stepP95??null,observationP95:m?.observeP95??null,renderP95:report.renderP95??null};
+   notProductionAccepted: true,prepReceipt,wallSeconds:report.wallSeconds,simSeconds:report.simSeconds,observedBrowserMs:observedWallMs,fps:report.fps,actualRenderFrames:report.actualRenderFrames,renderedDistinctPhysicsTicks:report.renderedDistinctPhysicsTicks,receivedDistinctPhysicsTicks:report.receivedDistinctPhysicsTicks,video,rendererInfo,guard,nativeStepP95:m?.stepP95??null,observationP95:m?.observeP95??null,renderP95:report.renderP95??null};
   await write('summary.json',summary);
   // Zero front/failed feed/low fps are not silently treated as complete.
   if(!summary.basicContinuousPass||!summary.naturalFrontObserved||!summary.naturalFeedObserved||!Object.values(separateQuality).every(Boolean))process.exitCode=3;
