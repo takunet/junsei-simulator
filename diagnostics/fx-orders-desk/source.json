@@ -1,0 +1,33 @@
+{
+  "tree": "759085947bd0e3eea302049ed1874b1d8bd1fb65",
+  "files": 413,
+  "base": {
+    "src/jun-finance-channel.js": "3bc4c4cc1f1fa1b94765968c231c9b86dac9cd90b9ec846f2717c53b734f58c4",
+    "src/jun-finance-lifecycle-engine.js": "b10a2084b31a0a194f0ce3addafbff4b4ef504090ea194b0a1f81647f180b6ed",
+    "src/jun-trade-connected.html": "19bf90f247015143c2824f6646ac740b6a967259e89a114cd4b8fc9860304be7",
+    "src/v5-finance-host.js": "31864700e2771cfb7bdcdb0e40d29f3c0143b522839c5e8304499d88e949af5f"
+  },
+  "r2": {
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+    "src/jun-finance-lifecycle-engine.js": "b4328613a684f102c14884a8cb28047de2915e27b4d6763a0957f9a751f92b02",
+    "src/jun-trade-connected.html": "28307ad46d17330144c2ff57f47c54b1f3d326234256ab3d35b515a0b472530a",
+    "src/v5-finance-host.js": "e9d48d3edb8ee0624ad6747c0a558d74068e5c4c24342aaf3bcd62705c6155c2"
+  },
+  "final": {
+    "src/jun-finance-channel.js": "8ccd4bab251bce054bda17494b6848732c96afc6f055a3577e80f7d1d2172ba0",
+    "src/jun-finance-lifecycle-engine.js": "b4328613a684f102c14884a8cb28047de2915e27b4d6763a0957f9a751f92b02",
+    "src/jun-trade-connected.html": "6e9b2a0130bac7ceccf707ab408f4aca4d5dd1d541c50c8d46ce857ab6e63478",
+    "src/v5-finance-host.js": "e9d48d3edb8ee0624ad6747c0a558d74068e5c4c24342aaf3bcd62705c6155c2"
+  },
+  "patches": {
+    "r2.patch": "5f8ee03f01a0b0d3feaac50bf4772ddf397725debd76770809f2cb49febb7f8e",
+    "desk.patch": "31b13447e23990d6cd7189afa7e7c43ffa6a9365e51dca0fbe8e180df30cabf4"
+  },
+  "ordersQA": {
+    "fixture.json": "bac98f635c219a0a9c3709433613a4095776054130688eedf7ad3ecacd85343f",
+    "orders.cjs": "6fdf4961b7833a196224c9d490adebefa007f91a5986f3706af64aa23f920d7c",
+    "rail.cjs": "6707ab350a234c8babb2d14b4c04c5326ed972e6f11bad114aa1b78f5156c3e8",
+    "smoke.cjs": "6970baf1d2f071c4bcc5e405e6c786dbcb6106f7869e423703f9191846e2093e"
+  },
+  "deskQA": "e83b72375ad151ffaef884f4b720cd932d6b92b02294d7f07612db962f3237f4"
+}
