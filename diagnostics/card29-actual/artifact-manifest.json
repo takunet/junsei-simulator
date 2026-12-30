@@ -1,0 +1,82 @@
+{
+  "build.log": {
+    "bytes": 203,
+    "sha256": "c5cf0b930b1a3d72ac02fd294df88fdfa579d0559518bc2177af844054212f4e"
+  },
+  "approval.json": {
+    "bytes": 708,
+    "sha256": "7c880d5cc6f21ce82462dd3bfda3572862a05b730372903749caa43af7c6f648"
+  },
+  "web.log": {
+    "bytes": 538,
+    "sha256": "31252caa6ac4bf164e8e12044ef86fc15ccf0724bcfc826f91fe4725fd2fc96b"
+  },
+  "base-all-blobs.json": {
+    "bytes": 92170,
+    "sha256": "12560fa2b66fa87562493a198f7d264bbb67ccc02a981f4bd4d40824053e8676"
+  },
+  "web-verify.log": {
+    "bytes": 86,
+    "sha256": "7fd389bfea98e57a766a329f44329693177efc9e63dc5883ba2b20ab9abc20b6"
+  },
+  "verify.log": {
+    "bytes": 2807,
+    "sha256": "7e1772888bb3792f0fb99304cbb17d43545545bfad3631885f3fe9d04b68e2ef"
+  },
+  "projection-proof.json": {
+    "bytes": 11025,
+    "sha256": "8cb1c2393b48346fb6f9fd5608d4255977a8c47c4c40c268e2b9df1a4195fc5b"
+  },
+  "projected-web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "317ebdf0a31f4a0fe70b88537aaa251d4e0f276419e47200c39139a1d2b402f0"
+  },
+  "build-receipt.json": {
+    "bytes": 1481,
+    "sha256": "4f0128c82ae69029a3a4a3b9fafae58fea6a47d1033514cde3dada21e5ef2c3e"
+  },
+  "ledger.log": {
+    "bytes": 876,
+    "sha256": "cfe492ab37cd89d600f088b188b70257bb4b01d3f119a0934d08b7186393d2fc"
+  },
+  "projected-all-blobs.json": {
+    "bytes": 92170,
+    "sha256": "0a3764e6f518c73fea2fe09fbdaf085657b6248b87c40d6434770ddd4218feae"
+  },
+  "product/index.html": {
+    "bytes": 2802619,
+    "sha256": "2b10ff3944c0f13fc8904a3fd14c1bb1653f00e21be281e4224107994491c31a"
+  },
+  "product/service-worker.js": {
+    "bytes": 5077,
+    "sha256": "65faba4035783c2cf131c6fb9ee6ff47af82da7b46ec1d4238a71e5277b018ee"
+  },
+  "product/junsei-simulator.html": {
+    "bytes": 2802619,
+    "sha256": "2b10ff3944c0f13fc8904a3fd14c1bb1653f00e21be281e4224107994491c31a"
+  },
+  "product/web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "317ebdf0a31f4a0fe70b88537aaa251d4e0f276419e47200c39139a1d2b402f0"
+  },
+  "product/assets/jun-web/cardpack-000-6c69a0af543f33010796.bin": {
+    "bytes": 1048576,
+    "sha256": "6c69a0af543f330107964fd94f713b2f8a650ba154f706c82037bf59ba244e34"
+  },
+  "product/assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin": {
+    "bytes": 929635,
+    "sha256": "af5dfb85ccaf46e15e83a2901f7406196d23b8026aaac6a1d36342fffeea5368"
+  },
+  "product/assets/jun-web/runtime-61393c79fd174e1c3d51.js": {
+    "bytes": 7839618,
+    "sha256": "61393c79fd174e1c3d510c88abcd483031617398214f47348752b6f7ad46fe58"
+  },
+  "product/docs/setouchi-legends/index.html": {
+    "bytes": 1978211,
+    "sha256": "754132c6e799915deecc09defa1af9e498e932aa428120485b9de23a173e124a"
+  },
+  "product/docs/setouchi-legends/ledger.test.cjs": {
+    "bytes": 15719,
+    "sha256": "99a16dd3928691c347d5978d91e4e0ad4841a73e9584dff66cae3ee7a40a3619"
+  }
+}

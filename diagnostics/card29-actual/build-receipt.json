@@ -1,0 +1,33 @@
+{
+  "scope": "one remote isolated exact build-only; no browser and no product Git writes",
+  "startJST": "2026-12-30T21:42:31.041585+09:00",
+  "endJST": "2026-12-30T21:42:38.858536+09:00",
+  "officialCommit": "35fbd3468ee2c67b9d57418c93f1c0962b9a18c9",
+  "officialTree": "61a18f45c32810b3736bc9cffef53e71ba92721d",
+  "remoteMainAtStart": "35fbd3468ee2c67b9d57418c93f1c0962b9a18c9",
+  "remoteMainAtFinish": "35fbd3468ee2c67b9d57418c93f1c0962b9a18c9",
+  "productTree": "0dc4dcb1abd5a7de4c6d3b0a3db6818b7870f0e9",
+  "all413Exact": true,
+  "unchanged404": true,
+  "changedPaths": [
+    "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin",
+    "assets/jun-web/cardpack-000-dd98e34e4283d009808b.bin",
+    "assets/jun-web/cardpack-001-8818b8c0b9844350275b.bin",
+    "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin",
+    "assets/jun-web/runtime-339ce2d27bfaa08e8a06.js",
+    "assets/jun-web/runtime-61393c79fd174e1c3d51.js",
+    "docs/setouchi-legends/index.html",
+    "docs/setouchi-legends/ledger.test.cjs",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "web-manifest.json"
+  ],
+  "allWeb46": true,
+  "standaloneSHA": "c4d73336f01ea1d1cd640ffaa73b174329144760065c988c8a741b5545a3c9f3",
+  "standaloneBytes": 40743223,
+  "runtimeSHA": "61393c79fd174e1c3d510c88abcd483031617398214f47348752b6f7ad46fe58",
+  "runtimeBytes": 7839618,
+  "manifestSHA": "317ebdf0a31f4a0fe70b88537aaa251d4e0f276419e47200c39139a1d2b402f0",
+  "originalBaseStillExact": true
+}
