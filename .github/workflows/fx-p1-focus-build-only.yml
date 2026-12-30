@@ -1,0 +1,56 @@
+name: Isolated FX landscape focus build only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/fx-p1-focus-build-r4-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-fx-p1-focus-build-261-r4
+  cancel-in-progress: false
+jobs:
+  exact-product-build-only:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-p1-focus-build-r4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      FX_P1_BASE: ${{ github.workspace }}/base
+      FX_P1_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Fixed official market500 ancestor
+        run: |
+          test "$FX_P1_BASE_COMMIT" = 7758fcbd6b49975c1b83acc51d6c89acce0336cd
+          printf 'FX_P1_BUILD=%s/fx-p1-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/fx-p1-control"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Isolated ON and OFF exact source build
+        run: |
+          set -o pipefail
+          df -B1 "$RUNNER_TEMP" | tee "$RUNNER_TEMP/fx-p1-control/capacity.txt"
+          python3 diagnostic/diagnostics/fx-p1-focus-build/build-only.py | tee "$RUNNER_TEMP/fx-p1-control/build.stdout.log"
+      - name: Independent expected artifact verification
+        run: |
+          python3 diagnostic/diagnostics/fx-p1-focus-build/verify-artifact.py
+          python3 diagnostic/diagnostics/fx-p1-focus-build/verify-width-delta.py > "$FX_P1_BUILD/evidence/width-delta-proof.json"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: fx-p1-focus-build-only-evidence
+          path: |
+            ${{ runner.temp }}/fx-p1-build/evidence/
+            ${{ runner.temp }}/fx-p1-control/
+          retention-days: 7
+          if-no-files-found: warn
