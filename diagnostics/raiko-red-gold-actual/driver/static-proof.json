@@ -1,0 +1,63 @@
+{
+  "scope": "Node/static only; no Playwright/Chrome, Git, product build, promotion, release, or actual screenshots",
+  "actualAncestor": {
+    "tree": "4b47fed3da88621796ab206ce9dbc54354c56d87",
+    "source": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c",
+    "runtimeSHA": "45082ce19f0b769ed4d99bc783e380fdc54cbaf116090cc2d5317306e4b3f5a7",
+    "singleSHA": "19db7f45bf8560e7f080775d2d9544de5819338af2effd9d3ff0199f2bee48c6",
+    "manifestSHA": "e496a9ff53e430c33f73caf9b473667f65fa2c9ec24af7a99b83c8d888adb97e",
+    "files": 46,
+    "qa": {
+      "fixed": {
+        "qaRuntimeSHA": "8281687ddb30f1e2eacc5d9d18f87005f6e621cc55d67c1fa9105716d71839e7",
+        "qaSingleSHA": "22427b056e9fbfdabcf1b336b7ae9cd92a8726f4a76d6e8a34792332ae69e76d",
+        "qaIndexSHA": "bb488ed8bd773c2e75b252bb9335fd659daf02f45af5211a875fbddd93ba1d93",
+        "restoreExact": true
+      },
+      "observe": {
+        "qaRuntimeSHA": "7952cbc9dce9f928de04568f09be515eb2c496aee499868ad6cb5ded7a9611bd",
+        "qaSingleSHA": "e7ad1fae1079d77a440ad6e98431aa4a5beb63875bf1a0ebd478547f35f15adf",
+        "qaIndexSHA": "7e19b27b8ba7f64c8890b2f586ed6e7315f5f17dcd54d561d9ed8bc197f5e3e4",
+        "restoreExact": true
+      }
+    },
+    "engineSHA": "081b41a7001fac90c100b7e235096c03230f60b30855a2e9875429ec1f483b78"
+  },
+  "candidateSourceSHA": "6fba201fbf663443ee19cd56efa20aa6c1730bd2298df49b56331b684c4ef34f",
+  "candidateFixedInstrumentReversible": true,
+  "candidateObserveInstrumentReversible": true,
+  "actualRouterFamilies": 20,
+  "actualArtSHAs": 40,
+  "officialScriptsUnchanged": 7,
+  "fullMatrix": {
+    "pairs": 240,
+    "framePairs": 1680,
+    "negativeCases": 103,
+    "naturalContexts": 24,
+    "naturalSpeedLegs": 48,
+    "boundedPromotionContexts": 4
+  },
+  "seed": {
+    "wallet": 130000,
+    "financeCash": 20000,
+    "financeVersion": 6,
+    "pending": 2
+  },
+  "syntheticCounterExamples": 8,
+  "exitCounterExamples": 6,
+  "aggregateCapProof": {
+    "artifactBytes": 800,
+    "imageBytes": 0,
+    "reportBytes": 839,
+    "emergencyBytes": 271,
+    "totalOnDisk": 1910,
+    "peakIncludingTemporary": 2478,
+    "limit": 4096,
+    "imageLimit": 1024,
+    "emergencyReserve": 512,
+    "capExceeded": true,
+    "scope": "aggregate including simultaneous old/new report.json and emergency NG"
+  },
+  "actualBrowser": false,
+  "productBuild": false
+}

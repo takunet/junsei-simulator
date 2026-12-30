@@ -1,0 +1,18 @@
+{
+  "officialCommit": "7758fcbd6b49975c1b83acc51d6c89acce0336cd",
+  "officialTree": "c083083cbd3dc4f3912bff903db324c7e22d3b77",
+  "productTree": "14edeec96927d799300eb2b5a8dffc376fb612ab",
+  "buildReceiptSHA": "026ae98872e6e73006db3e3b3c8d4da173c41817ee30bc72b65bbf603bac8cb5",
+  "candidateMapSHA": "ecc9f02895291717018ad0dc1ea90af6de05f7a32ca5efb5eb77f258d257d32a",
+  "baseMapSHA": "8d8f75fbe6c09261a58c114fe433b80a33cbc69801cbc56f219e2271a97bad2b",
+  "artifactManifestSHA": "28bc6eee20cf4376700b531fb7e506f03011ebab531f3f19acb9dd3928eb42ed",
+  "driverMapSHA": "b1af5130c7a097c3aea22534de6bcef8e40521ed1edbc61c1623d493415896ea",
+  "driverArchiveSHA": "634eb41b479fb72398a05b9c1acd61d83dd78ddd0cc7cd345f66943cad67984a",
+  "buildArtifactSHA": "6ad884cc89a6345e9a815c61bf5775afee4b38a7bfe5443d3b9ce35a9a74cfc0",
+  "buildArtifactId": 18235865501,
+  "buildRun": 52737747217,
+  "buildJob": 163223005957,
+  "buildPR": 262,
+  "productSourceSHA": "6fba201fbf663443ee19cd56efa20aa6c1730bd2298df49b56331b684c4ef34f",
+  "execution": "Final exact inputs prepared; dedicated nonmerge diagnostic and actual runner require separate root GO. No official product merge."
+}
