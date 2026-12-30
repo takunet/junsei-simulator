@@ -1,0 +1,80 @@
+name: Isolated market397 actual product evidence
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    branches: ['diagnostic/fx-market397-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-fx-market397-247
+  cancel-in-progress: false
+jobs:
+  market-gates:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-market397'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 39
+    env:
+      FX_MARKET_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      FX_MARKET_BUILD: ${{ runner.temp }}/fx-market-build
+      FX_MARKET_BASE: ${{ github.workspace }}/base
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fixed #247 source tree / market-only patch / reproducible ON and OFF
+        run: |
+          test "$FX_MARKET_BASE_COMMIT" = 87c6536a1c6a29177e263889f2139900b6af3f98
+          python3 diagnostic/diagnostics/fx-market397/build.py
+      - id: ready
+        name: Isolated diagnostic dependencies and exact build proof
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          command -v ffprobe
+          mkdir -p "$RUNNER_TEMP/market-evidence"
+          cp "$FX_MARKET_BUILD/product-proof.json" "$RUNNER_TEMP/market-evidence/"
+          cp "$FX_MARKET_BUILD/proposed-release-tree.json" "$RUNNER_TEMP/market-evidence/"
+          cp "$FX_MARKET_BUILD/on-build.log" "$FX_MARKET_BUILD/off-build.log" "$RUNNER_TEMP/market-evidence/"
+          node diagnostics/fx-market397/diagnostics/test-protection.cjs "$FX_MARKET_BUILD" > "$RUNNER_TEMP/market-evidence/protection-static-qa.json"
+      - id: actual
+        name: Actual game synthetic 18-case gate and two continuous market videos
+        continue-on-error: true
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=10s 31m node diagnostics/fx-market397/diagnostics/market-smoke.cjs "$FX_MARKET_BUILD" "$RUNNER_TEMP/market-evidence/actual"
+      - name: Count actual gates, normal-duration video and zero egress
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ACTUAL: ${{ steps.actual.outcome }}
+        run: |
+          python3 - <<'PY'
+          import pathlib,os,json,hashlib
+          p=pathlib.Path(os.environ['RUNNER_TEMP'])/'market-evidence'/'actual'
+          f=p/'summary.json';assert f.is_file()
+          d=json.loads(f.read_text());assert os.environ['ACTUAL']=='success'
+          assert d['pass'] and d['noExternalEgress'] and d['completed']==d['passed']==d['required']==18
+          videos=d['videoTwoWidthsUnedited'];assert len(videos)==2 and {v['width'] for v in videos}=={390,1365}
+          for row in videos:
+            v=row['video'];q=p/v['file'];assert q.is_file() and q.stat().st_size==v['bytes']
+            assert hashlib.sha256(q.read_bytes()).hexdigest()==v['sha256'] and v['durationSeconds']>=30 and v['unmodified']
+          print(json.dumps({'actualPass':d['passed'],'videos':videos,'noExternalEgress':True},indent=2))
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: market397-native-evidence-two-videos
+          path: ${{ runner.temp }}/market-evidence/
+          retention-days: 7
+          if-no-files-found: warn
+
