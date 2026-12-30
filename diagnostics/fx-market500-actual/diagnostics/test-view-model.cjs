@@ -1,0 +1,10 @@
+'use strict';
+const A=require('node:assert/strict'),{phone,clip,visible,nativeScrollBudget}=require('./view-visibility.cjs');const rect=(l,t,w,h)=>({left:l,top:t,right:l+w,bottom:t+h,width:w,height:h}),c={left:0,right:390,top:48,bottom:682};
+const o={rect:rect(12,89,366,65),clip:c,display:'block',visibility:'visible',hidden:false,innerHit:true,outerHit:'junTradeFrame'};
+A.equal(phone(320),true);A.equal(phone(390),true);A.equal(phone(780),true);A.equal(phone(790),true);A.equal(phone(791),false);A.equal(phone(1365),false);
+A.ok(visible(o));A.ok(!visible({...o,rect:rect(12,35,366,65)}),'strip clipped by main top');A.ok(!visible({...o,rect:rect(12,640,366,65)}),'strip behind sibling dock');A.ok(!visible({...o,rect:rect(12,70,400,60)}),'horizontal clip');A.ok(!visible({...o,outerHit:'DIV'}),'outer parent overlay');A.ok(!visible({...o,innerHit:false}),'inner overlay');A.ok(!visible({...o,visibility:'hidden'}),'hidden focus dock');A.ok(!visible({...o,display:'none'}));A.ok(!visible({...o,hidden:true}));A.ok(!visible({...o,rect:rect(1,1,0,0)}));A.ok(clip(rect(8,70,320,155),{left:0,right:780,top:50,bottom:230}),'full landscape canvas in measured scrolling pane');
+const observed={rect:rect(395,2545.75,358.40625,44),clip:{left:0,right:780,top:45,bottom:163},viewportHeight:212,mainHeight:118,mainScrollHeight:3451,inMain:true};
+A.equal(nativeScrollBudget(observed,780),61);A.equal(nativeScrollBudget(observed,390),35);A.equal(nativeScrollBudget({...observed,viewportHeight:800},780),35);A.equal(nativeScrollBudget({...observed,inMain:false},780),35);
+A.equal(nativeScrollBudget({...observed,rect:rect(395,1000000,358,44),mainScrollHeight:2000000},780),100);
+A.ok(nativeScrollBudget(observed,780)*52>observed.rect.bottom-observed.clip.bottom,'original native measured progress can reach full control');
+console.log(JSON.stringify({mobileWidthBoundary:790,widthChecks:6,retryScrollBudgetChecks:6,originalMeasuredBudget:61,visiblePositive:2,clippedHiddenCoveredRejected:9,scope:'pure geometry rules only; actual native scroll and screenshots unrun'},null,2));
