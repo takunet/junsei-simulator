@@ -1,0 +1,16 @@
+{
+  "README.md": "d411d3033ccd1c7ebeafe37dd416d5dd5e457b57f6046a3ce50c4eab774d37b9",
+  "SHA256SUMS": "b0f6b9a29cb126227598e1f0e3a316ef1f2287399a07bc0b6a30877555edd132",
+  "card-legacy-fixture.json": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+  "driver.cjs": "cbaf09fad203a55f13802e97ae493f2bdc4be59edccb530940e4633f80d28841",
+  "fence.cjs": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e",
+  "fixed-cases.json": "d8e250f107e92cbdac1a8cb2048589093a26ab82d20bf10ec8924a0c3b62db57",
+  "fixed.cjs": "daf46b4b99be530471acffe0a4c3559c74769a52ac6ea5f8c71b458cb1eed889",
+  "instrumentation.cjs": "6904a68a18a76420b2991d408556bca45050c5b525c50e355704ba205242e4d5",
+  "natural.cjs": "5c45d9a50c2d92b058e9458b5c868f0ed2e3f0845b873f65aefbec297ea503c3",
+  "official-scripts.json": "18f71059e2270707854f0afc3f02a4e54b964f0f8410a31c652401ce3833bbcb",
+  "prior-fixed-proof.json": "8e180f3562588e484303e4e86f1bbc43eda213f1f72d828bfca8d2f0a4e9ac09",
+  "static-proof.json": "914067c5ed64e03ee1a44c3871b8f59af39834f28ef3b7eaffce037d64d24832",
+  "v5.cjs": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+  "verify-static.cjs": "fc67c8e1fb5d3e74cef1269a893968305a9a7278d1ba4d97185cb5b02d37a3f3"
+}
