@@ -77,9 +77,8 @@ async function one(browser,t){
   if(tag==='offline-reload')A.equal(report.market.actualNavigatorOffline,true,'actual browser offline flag');
   A.deepEqual(report.external,[]);A.deepEqual(report.pageErrors,[]);A.deepEqual(report.consoleErrors,[]);A.deepEqual(deniedProxy.slice(proxy0),[]);
   await c.close();c=null;
-  if(video){const f=await v.path(),b=fs.readFileSync(f),probe=require('node:child_process').spawnSync('ffprobe',['-v','error','-show_entries','format=duration','-of','json',f],{encoding:'utf8'});
-   A.equal(probe.status,0,probe.stderr);const dur=Number(JSON.parse(probe.stdout).format.duration);A.ok(dur>=30,'uninterrupted video under 30 seconds');
-   report.videoProof={file:path.relative(qa,f),bytes:b.length,sha256:hash(b),durationSeconds:dur,unmodified:true,normalRate:true};
+  if(video){const f=await v.path(),b=fs.readFileSync(f),timing=require('./webm-packet-span.cjs').verifyVideoPacketSpan(f,b);
+   report.videoProof={file:path.relative(qa,f),bytes:b.length,sha256:hash(b),...timing,unmodified:true,normalRate:true};
   }
   A.deepEqual(deniedProxy.slice(proxy0),[]);report.pass=true;
  }catch(e){report.error=String(e.stack||e);if(p&&!p.isClosed()){try{report.body=(await p.locator('body').innerText({timeout:1500})).slice(0,1200);await p.screenshot({path:path.join(qa,id+'-failure.png'),timeout:3000})}catch{}}}
