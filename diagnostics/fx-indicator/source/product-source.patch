@@ -1,0 +1,477 @@
+--- a/src/jun-trade-connected.html
++++ b/src/jun-trade-connected.html
+@@ -76,7 +76,7 @@
+  body.chart-focus .layout>.desk-watch,body.chart-focus .layout>.right,body.chart-focus #deskNews{display:none!important}
+  body.chart-focus .layout>div:not(.right){display:grid;min-width:0;min-height:0;height:100%;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+  body.chart-focus #deskChart{width:100%;height:100%;min-width:0;min-height:0;margin:0!important;padding:4px;display:grid;grid-template-columns:minmax(140px,1.4fr) minmax(70px,.65fr) minmax(66px,.6fr) 138px;grid-template-rows:44px minmax(175px,1fr) 16px;grid-template-areas:"pair swipe frame nav" "graph graph graph graph" "ohlc ohlc ohlc ohlc";gap:3px;align-items:stretch}
+- body.chart-focus #deskChart>:not(.pairbar):not(.pair-switch):not(.chartbar):not(.graph):not(#ohlc):not(.nav){display:none!important}
++ body.chart-focus #deskChart>:not(.pairbar):not(.pair-switch):not(.chartbar):not(.graph):not(#ohlc):not(.nav):not(#indicatorReadout){display:none!important}
+  body.chart-focus #deskChart>.pairbar{grid-area:pair;display:grid;grid-template-columns:minmax(62px,1fr) minmax(56px,auto);gap:4px;margin:0;align-items:center;min-width:0}
+  body.chart-focus #deskChart .pairbar label,body.chart-focus #deskChart .chartbar label{font-size:0;gap:0;min-width:0}
+  body.chart-focus #deskChart .pairbar select,body.chart-focus #deskChart .chartbar select{min-height:44px;height:44px;font-size:12px;padding:3px;max-width:100%}
+@@ -107,20 +107,57 @@
+  body.chart-focus #heldDockSide{display:inline}
+  body.chart-focus #status:not(:empty){position:fixed;top:auto;left:auto;bottom:4px;right:4px;transform:none;width:calc(var(--focus-side) - 8px);max-width:none;max-height:48px;overflow:hidden;overflow-wrap:anywhere;padding:4px;font-size:10px;line-height:1.3;z-index:3;pointer-events:none}
+ }
++
++/* JUN TRADE indicators: existing price/gesture/dock geometry unchanged in focus. */
++#indicatorSettings,#indicatorFocusSettings{min-height:44px;min-width:44px;padding:5px 9px;white-space:nowrap;font-size:12px;line-height:1.2}
++#indicatorSettings[aria-pressed=true],#indicatorFocusSettings[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}
++#indicatorFocusSettings{display:none!important}
++body.chart-focus #indicatorSettings{display:none!important}
++body.chart-focus>.dock #indicatorFocusSettings{display:flex!important;justify-content:center;min-height:44px}
++#indicatorReadout{font-size:11px;color:var(--muted);margin:3px 0;line-height:1.45;overflow-wrap:anywhere}
++#indicatorReadout[hidden]{display:none!important}
++#indicatorDialog{width:min(520px,94vw);max-height:90dvh;overflow:auto;padding:14px;overscroll-behavior:contain}
++#indicatorDialog h2{font-size:19px;margin:0 0 5px}
++#indicatorDialog .ind-note{font-size:11px;line-height:1.6;color:var(--muted);margin:5px 0}
++#indicatorDialog .ind-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px;margin:9px 0}
++#indicatorDialog .ind-grid label{min-width:0;font-size:12px;gap:3px}
++#indicatorDialog select,#indicatorDialog input:not([type=checkbox]),#indicatorDialog button{min-height:44px;width:100%;max-width:100%}
++#indicatorDialog input[type=checkbox]{width:20px;height:20px;min-height:20px;margin:0;accent-color:var(--accent)}
++#indicatorDialog .ind-checks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:9px 0}
++#indicatorDialog .ind-checks label{display:flex;align-items:center;min-height:44px;padding:5px;border:1px solid var(--edge);border-radius:5px;font-size:12px;gap:4px}
++#indicatorDialog .ind-actions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:9px}
++#indicatorDialog #indicatorError{min-height:1em;font-size:12px;color:var(--down);margin:5px 0}
++#indicatorDialog #indicatorCurrent{display:flex;gap:5px 10px;flex-wrap:wrap;font-variant-numeric:tabular-nums;font-size:12px}
++#indicatorDialog #indicatorCurrentStatus{font-size:11px;color:var(--muted);margin:6px 0 3px}
++#indicatorDialog #indicatorApply{color:var(--accent);border-color:var(--accent)}
++@media(max-width:790px){#deskChart>.chartbar .controls{flex-wrap:wrap;min-width:0}#indicatorDialog{padding:11px}}
++
++/* Scoped FX inputs only: 44px real target without changing P1 grid/canvas. */
++#pair,#frame,#color,#size,#lev,#reserveKind,#reserveTTL,#reserveTarget,#pocket,#amount{min-height:44px}
++#indicatorDialog .ind-style-details{border:1px solid var(--edge);border-radius:5px;margin:8px 0;padding:0 7px 6px}
++#indicatorDialog .ind-style-details summary{display:list-item;min-height:44px;padding:10px 2px;font-size:13px;color:var(--accent);cursor:pointer}
++#indicatorDialog .ind-style-row{display:grid;grid-template-columns:minmax(60px,.65fr) minmax(0,1fr) minmax(0,1fr);gap:5px;align-items:center;margin:5px 0;font-size:12px}
++#indicatorDialog .ind-style-header{font-size:10px;color:var(--muted)}
++#indicatorDialog .ind-style-row select{min-width:0;padding:4px;font-size:11px;min-height:44px}
++#indicatorDialog .ind-stroke-na{font-size:10px;color:var(--muted)}
++#indicatorDialog #indicatorPreferenceStatus{font-size:12px;color:var(--accent);line-height:1.4;margin:6px 0}
++/* Accessible selected-value text in focus without taking plot space or hit targets. */
++body.chart-focus #deskChart>#indicatorReadout:not([hidden]){display:block!important;position:absolute!important;width:1px;height:1px;min-height:0;margin:0;padding:0;overflow:hidden;white-space:nowrap;clip-path:inset(50%);pointer-events:none}
+ </style></head>
+ <body><header><div class="frame mast"><div class="brand"><span class="mark" aria-hidden="true">▥</span><div><span class="eyebrow">ONOMICHI · EXCHANGE DESK</span><h1>JUN TRADE</h1></div></div><div class="headtools"><span class="on">ゲーム内市場</span><button id="theme" aria-label="明暗テーマ切替">明暗</button><button type="button" id="chartFocusToggle" aria-pressed="false" aria-label="横画面チャート全体表示の切替" hidden>チャート全体</button></div></div></header>
+ <main class="frame"><nav class="desk-links" aria-label="取引デスク内の移動"><button type="button" id="jumpChart">チャート</button><button type="button" id="jumpTicket">注文票</button><button type="button" id="jumpPosition">建玉</button><button type="button" id="jumpNews">ニュース</button><button type="button" id="jumpBank">入出金</button></nav><div class="mode"><b>自由生活・本編口座</b> ゲーム内の財布・生活積立と同じセーブに確定します。実際の現金・金融口座には接続しません。</div><section class="linked-funds" aria-label="本編の資産"><div><small>財布</small><b id="headWallet">—</b></div><div><small>普通預金（生活積立）</small><b id="headBank">—</b></div><div><small>金融口座・確定残高</small><b id="headTrade">—</b></div></section>
+ <p id="snbBanner" class="mode" hidden></p><div class="layout"><aside class="panel desk-watch" aria-label="主要為替レート"><div class="sectionhead"><h2>レートボード</h2><small>MID · 前tick比</small></div><div class="wl-table"><button type="button" class="wl-row" id="wl0" aria-pressed="false" disabled><span class="wl-id">USD/JPY</span><b class="wl-price" id="wlPrice0">—</b><small class="wl-step" id="wlStep0">—</small></button><button type="button" class="wl-row" id="wl1" aria-pressed="false" disabled><span class="wl-id">EUR/USD</span><b class="wl-price" id="wlPrice1">—</b><small class="wl-step" id="wlStep1">—</small></button><button type="button" class="wl-row" id="wl2" aria-pressed="false" disabled><span class="wl-id">GBP/JPY</span><b class="wl-price" id="wlPrice2">—</b><small class="wl-step" id="wlStep2">—</small></button><button type="button" class="wl-row" id="wl3" aria-pressed="false" disabled><span class="wl-id">CHF/JPY</span><b class="wl-price" id="wlPrice3">—</b><small class="wl-step" id="wlStep3">—</small></button><button type="button" class="wl-row" id="wl4" aria-pressed="false" disabled><span class="wl-id">AUD/JPY</span><b class="wl-price" id="wlPrice4">—</b><small class="wl-step" id="wlStep4">—</small></button><button type="button" class="wl-row" id="wl5" aria-pressed="false" disabled><span class="wl-id">SGD/JPY</span><b class="wl-price" id="wlPrice5">—</b><small class="wl-step" id="wlStep5">—</small></button></div><p class="wl-note">ペアを選ぶと中央のチャートと注文票が切り替わります。</p></aside><div><section class="panel chartpanel jump-target" id="deskChart" tabindex="-1"><div class="pairbar"><label>通貨ペア（30）<select id="pair"><optgroup label="主要8ペア"><option>USD/JPY</option><option>EUR/USD</option><option>GBP/JPY</option><option>GBP/USD</option><option>AUD/USD</option><option>NZD/USD</option><option>USD/CAD</option><option>USD/CHF</option></optgroup><optgroup label="ユーロのクロス"><option>EUR/JPY</option><option>EUR/GBP</option><option>EUR/AUD</option><option>EUR/NZD</option><option>EUR/CAD</option><option>EUR/CHF</option></optgroup><optgroup label="英ポンドのクロス"><option>GBP/AUD</option><option>GBP/NZD</option><option>GBP/CAD</option><option>GBP/CHF</option></optgroup><optgroup label="豪ドルのクロス"><option>AUD/JPY</option><option>AUD/NZD</option><option>AUD/CAD</option><option>AUD/CHF</option></optgroup><optgroup label="NZドルのクロス"><option>NZD/JPY</option><option>NZD/CAD</option><option>NZD/CHF</option></optgroup><optgroup label="カナダドル・スイスフラン"><option>CAD/JPY</option><option>CAD/CHF</option><option>CHF/JPY</option></optgroup><optgroup label="シンガポールドル"><option>USD/SGD</option><option>SGD/JPY</option></optgroup></select></label><div class="bigquote"><strong id="last">—</strong><small id="clock">市場を準備中</small></div></div>
+ <div class="market-strip" id="marketStrip" data-phase="normal"><div role="status" aria-live="polite" aria-atomic="true"><small id="marketStripTag">市場ニュース</small><strong id="marketStripTitle">相場を読込中</strong></div><button id="marketStripOpen" type="button" aria-label="市場ニュース・指標の詳細へ">詳細</button></div>
+-<div class="pair-switch" aria-label="取引銘柄を切り替える"><button type="button" id="priorPair" aria-label="ひとつ前の通貨ペア">‹</button><div id="pairSwipe" aria-label="横スワイプで通貨ペア切替"><b id="pairSwipeCurrent">USD/JPY</b><small>左右にスワイプ › ペア選択</small><button type="button" id="focusPairControl" aria-label="通貨ペア選択欄へ移動・左右スワイプで銘柄切替" hidden></button></div><button type="button" id="nextPair" aria-label="ひとつ次の通貨ペア">›</button></div><div class="chartbar"><div class="controls"><label>時間足<select id="frame"><option value="1">1分</option><option value="5" selected>5分</option><option value="15">15分</option><option value="30">30分</option><option value="60">1時間</option></select></label><label>配色<select id="color"><option value="0">緑／朱</option><option value="1">青／橙</option></select></label></div><span class="eyebrow">MID · OHLC</span></div>
+-<div class="graph"><canvas id="chart" aria-label="ローソク足。売値BID、買値ASK、建値ENTRYを価格軸に表示。左右矢印で過去と現在、上下で拡大縮小" tabindex="0"></canvas></div><small class="price-legend">BID 売値 · ASK 買値 · ENTRY 建値</small><small class="price-legend" id="closeQuote">買建玉はBID（売値）、売建玉はASK（買値）で決済します。</small><output id="ohlc">—</output><div class="nav"><button id="past" aria-label="過去のローソク足">← 過去</button><button id="latest">直近へ</button><button id="newer" aria-label="新しいローソク足">新しい →</button><button id="zoomout" aria-label="縮小">−</button><button id="zoomin" aria-label="拡大">＋</button></div></section>
++<div class="pair-switch" aria-label="取引銘柄を切り替える"><button type="button" id="priorPair" aria-label="ひとつ前の通貨ペア">‹</button><div id="pairSwipe" aria-label="横スワイプで通貨ペア切替"><b id="pairSwipeCurrent">USD/JPY</b><small>左右にスワイプ › ペア選択</small><button type="button" id="focusPairControl" aria-label="通貨ペア選択欄へ移動・左右スワイプで銘柄切替" hidden></button></div><button type="button" id="nextPair" aria-label="ひとつ次の通貨ペア">›</button></div><div class="chartbar"><div class="controls"><label>時間足<select id="frame"><option value="1">1分</option><option value="5" selected>5分</option><option value="15">15分</option><option value="30">30分</option><option value="60">1時間</option></select></label><label>配色<select id="color"><option value="0">緑／朱</option><option value="1">青／橙</option></select></label></div><button type="button" id="indicatorSettings" aria-pressed="false">指標</button><span class="eyebrow">MID · OHLC</span></div>
++<div class="graph"><canvas id="chart" aria-label="ローソク足。売値BID、買値ASK、建値ENTRYを価格軸に表示。左右矢印で過去と現在、上下で拡大縮小" tabindex="0"></canvas></div><small class="price-legend">BID 売値 · ASK 買値 · ENTRY 建値</small><small class="price-legend" id="closeQuote">買建玉はBID（売値）、売建玉はASK（買値）で決済します。</small><output id="ohlc">—</output><output id="indicatorReadout" aria-live="off" hidden></output><div class="nav"><button id="past" aria-label="過去のローソク足">← 過去</button><button id="latest">直近へ</button><button id="newer" aria-label="新しいローソク足">新しい →</button><button id="zoomout" aria-label="縮小">−</button><button id="zoomin" aria-label="拡大">＋</button></div></section>
+ <section class="panel news jump-target" id="deskNews" tabindex="-1"><div class="sectionhead"><h2>市場ニュース</h2><small>SIM ECONOMY</small></div><h3 id="headline">—</h3><small id="schedule"></small><p id="marketCatalogueHint" class="muted"></p><nav id="marketPairs" class="market-pairs" hidden aria-label="発表済みニュースの関連通貨チャート"></nav><div id="marketIndices" class="market-indexes" hidden aria-label="ゲーム市場の指数・金利"><h3>市場指標 · ゲーム内（指数の基準=100）</h3><div><small id="mIndexName0">—</small><b id="mIndexValue0">—</b></div><div><small id="mIndexName1">—</small><b id="mIndexValue1">—</b></div><div><small id="mIndexName2">—</small><b id="mIndexValue2">—</b></div><div><small id="mIndexName3">—</small><b id="mIndexValue3">—</b></div><div><small id="mIndexName4">—</small><b id="mIndexValue4">—</b></div><div><small id="mIndexName5">—</small><b id="mIndexValue5">—</b></div><div><small id="mIndexName6">—</small><b id="mIndexValue6">—</b></div><div><small id="mIndexName7">—</small><b id="mIndexValue7">—</b></div></div><div id="marketSource" hidden><p id="marketHistory"></p><p id="marketFact" hidden></p><a href="#" id="marketSourceLink" target="_blank" rel="noopener noreferrer" hidden>参照した史料を見る</a></div><details class="market-credit"><summary>市場イベントの出典・数値</summary><p><span id="marketCreditCount">史料に沿う個別事例と年次統計で校正した370件をゲーム内の通常市場に発生させます。</span>速報、続報、対応、余波、価格と指数は模擬値です。過去の実測相場や実ニュース配信ではありません。警戒ニュースの後に必ず事件が起きるわけではありません。市場時計は従来どおり。</p><p>地域危機：Kose・Nagle・Ohnsorge・Sugawara (2021), Global Waves of Debt: Causes and Consequences, World Bank, Table A.3, <a href="https://doi.org/10.1596/978-1-4648-1544-7" target="_blank" rel="noopener noreferrer">CC BY 3.0 IGO 原資料</a>（Laeven・Valencia に基づく年・分類の事実、独自改変）。校正：<a href="https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG" target="_blank" rel="noopener noreferrer">実質GDP</a>、<a href="https://data.worldbank.org/indicator/FP.CPI.TOTL.ZG" target="_blank" rel="noopener noreferrer">CPI</a>、<a href="https://data.worldbank.org/indicator/PA.NUS.FCRF" target="_blank" rel="noopener noreferrer">公定為替</a> World Development Indicators（CC BY 4.0）。作者の模擬市場であり提供元は公認していません。</p></details></section></div>
+ <div class="right"><section class="panel jump-target" id="deskTicket" tabindex="-1"><div class="sectionhead"><h2>注文</h2><small>成行・両建て不可</small></div><span class="desk-spread" id="deskSpread">スプレッド —</span><div class="quotes"><div><small>BID ／ 売値</small><b id="bid">—</b></div><div><small>ASK ／ 買値</small><b id="ask">—</b></div></div><div class="controls"><label>数量<select id="size"><option value="100">100 通貨</option><option value="1000">1,000 通貨</option><option value="10000">10,000 通貨</option></select></label><label>レバレッジ<select id="lev"><option>1</option><option>2</option><option>3</option><option>5</option><option selected>10</option><option>15</option><option>20</option><option>25</option></select></label></div><p class="help" id="snbOrderLimit" hidden aria-live="polite">CHF新規：最大3倍・1,000通貨｜回復終了まで</p><p class="help" id="example"></p><div class="actions"><button id="short">売り注文</button><button id="long">買い注文</button></div><p id="orderhint"></p><button type="button" id="jumpHeld" class="wide" hidden>保有中の建玉・決済へ</button></section>
+ </div></div>
+ <div class="desk-workbench" aria-label="建玉・予約・取引記録"><section class="panel jump-target" id="deskPosition" tabindex="-1"><div class="sectionhead"><h2>証拠金口座</h2><small id="position">建玉なし</small></div><div id="heldReadout" hidden><dl class="held-grid"><div><dt>建値</dt><dd id="heldEntry">—</dd></div><div><dt id="heldExitTitle">現在値</dt><dd id="heldExit">—</dd></div><div><dt>含み損益</dt><dd id="heldPnl">—</dd></div><div><dt>維持率</dt><dd id="heldRatio">—</dd></div></dl></div><dl id="stats"></dl><p class="help">含み損益は未決済の建玉の損益、累計確定損益は決済した取引の損益だけです。入出金・没収・不足金の免除は取引記録で別に確認できます。出金可能額には未確定の利益を含みません。</p><p class="help">ゲーム内の没収・破産では建玉を当時のゲーム価格で決済します。没収時の不足金は残り、破産時はゲーム内規則で免除します。</p><button id="close" class="wide">建玉を決済</button></section><details class="panel reserve-panel" id="reservePanel"><summary><span>指値・逆指値</span><small id="reserveSummary">予約なし</small></summary><p class="help">1口座1本。新規または建玉の全量決済を予約できます。買いはASK、売りはBID。買い指値はASKが指定以下、売り指値はBIDが指定以上で約定します。逆指値はその反対で、到達後の実行価格（価格飛びがあります）。市場時計が進む間のみ、次tickから有効。資金は約定時に再確認し、不足なら失効します。</p><div class="controls"><label>注文方法<select id="reserveKind"><option value="limit">指値</option><option value="stop">逆指値</option></select></label><label>期限（ゲーム市場時間）<select id="reserveTTL"><option value="20">5分</option><option value="80" selected>20分</option><option value="240">60分</option></select></label></div><label>指定価格<input id="reserveTarget" type="text" inputmode="decimal" autocomplete="off" placeholder="例：150.000"></label><p id="reserveHint" class="help"></p><div class="actions" id="reserveEntryActions"><button id="reserveBuy">買い予約</button><button id="reserveSell">売り予約</button></div><div class="actions" id="reserveExitActions" hidden><button id="reserveExit">全量決済を予約</button></div><div class="reserve-state" id="reserveStatus" aria-live="polite">予約なし</div><div class="actions reserve-manage" id="reserveManage" hidden><button id="reserveLoad">条件を読み込む</button><button id="reserveCancel">予約を取消</button></div></details><section class="panel"><div class="sectionhead"><h2>取引記録</h2><small>直近の確定操作</small></div><ul id="journal"></ul></section></div>
+ <div class="lower"><section class="panel jump-target" id="deskBank" tabindex="-1"><div class="sectionhead"><h2>財布と入出金</h2><small>ゲーム内円</small></div><p>ゲーム内財布 <b id="wallet">—</b> ／ 普通預金（生活積立） <b id="bank">—</b>。振替後に注文できます。</p><label>振替先・振替元<select id="pocket"><option value="wallet">財布</option><option value="bank">生活積立</option></select></label><label>金額（円）<input type="number" inputmode="numeric" min="1" max="1000000000000" step="1" id="amount" value="10000"></label><div class="actions"><button id="deposit">財布から入金</button><button id="withdraw" aria-describedby="withdrawHint">財布へ出金</button></div><p id="withdrawHint" class="help"></p></section>
+ </div>
+-<details class="source"><summary>相場モードとデータの出所</summary><p><b>ゲーム内世界経済</b>：30通貨ペアを共通の円基準から生成しています。これはゲーム内価格であり、実際の相場ではありません。外部データなしでプレイできます。</p><button id="showReference">2024年1月のECB参考値（既存3ペア）を見る</button><p><b>リアルタイム取引値</b>：未接続。観測日時・公表遅延・提供元を確認できるデータに限り別表示します。日次参考値をリアルタイムの買値・売値には使いません。保有中の建玉を別の市場に切り替えることはありません。</p></details><div id="status" role="status" aria-live="polite"></div></main><section class="dock" aria-label="選択中の通貨ペアの注文確認画面を開く"><button type="button" id="dockSell" class="sell" disabled><small>売り確認 · BID</small><b class="dock-value" id="dockBid">—</b></button><button type="button" class="dock-jump" id="dockSelect"><span id="dockPair">注文票</span><small id="dockTerms">数量・条件</small></button><button type="button" id="dockBuy" class="buy" disabled><small>買い確認 · ASK</small><b class="dock-value" id="dockAsk">—</b></button><div id="heldDock" class="held-dock" hidden><button type="button" class="held-dock-info" id="heldDockJump"><b id="heldDockPair">—</b><small id="heldDockPnl">—</small></button><button type="button" id="heldDockClose" disabled><small>決済確認<span id="heldDockSide"></span></small><b id="heldDockPrice">—</b></button></div></section><dialog id="referenceDialog"><button id="hideReference">取引画面に戻る</button><iframe loading="lazy" title="2024年1月のECB参考値・閲覧専用" id="referenceFrame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;;script-src &#x27;unsafe-inline&#x27;;style-src &#x27;unsafe-inline&#x27;;base-uri &#x27;none&#x27;;form-action &#x27;none&#x27;&quot;&gt;&lt;title&gt;JUN TRADE | ECB日次参照&lt;/title&gt;&lt;style&gt;*{box-sizing:border-box}body{max-width:760px;margin:auto;padding:14px;background:#101b25;color:#e7efed;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}header,p,h1,h2{margin:0 0 8px}header,small{color:#a2bbc0;font-size:12px}h1{font-size:22px}.tag{display:inline-block;background:#284545;color:#9de2d2;border-radius:4px;padding:2px 6px;font-size:11px}section{padding:12px 0;border-top:1px solid #314452}label{display:inline-grid;font-size:12px;gap:3px;margin:0 8px 7px 0}input,select,button{background:#192d37;color:#eff5f4;border:1px solid #48636e;border-radius:5px;font:inherit;min-height:44px;padding:6px 8px}#number{display:block;font-size:30px}svg{display:block;max-width:100%;height:auto;background:#14232c;border:1px solid #304553;border-radius:5px}#raw{color:#a7c7ce}a{color:#8ee2d6}p{font-size:13px}dt{font-weight:bold}dd{margin:0 0 5px}details{margin-top:8px}svg text{fill:#9eb7ba;font:11px system-ui}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #7ad9bf}&lt;/style&gt;
++<details class="source"><summary>相場モードとデータの出所</summary><p><b>ゲーム内世界経済</b>：30通貨ペアを共通の円基準から生成しています。これはゲーム内価格であり、実際の相場ではありません。外部データなしでプレイできます。</p><button id="showReference">2024年1月のECB参考値（既存3ペア）を見る</button><p><b>リアルタイム取引値</b>：未接続。観測日時・公表遅延・提供元を確認できるデータに限り別表示します。日次参考値をリアルタイムの買値・売値には使いません。保有中の建玉を別の市場に切り替えることはありません。</p></details><div id="status" role="status" aria-live="polite"></div></main><section class="dock" aria-label="選択中の通貨ペアの注文・チャート操作"><button type="button" id="dockSell" class="sell" disabled><small>売り確認 · BID</small><b class="dock-value" id="dockBid">—</b></button><button type="button" class="dock-jump" id="dockSelect"><span id="dockPair">注文票</span><small id="dockTerms">数量・条件</small></button><button type="button" id="dockBuy" class="buy" disabled><small>買い確認 · ASK</small><b class="dock-value" id="dockAsk">—</b></button><div id="heldDock" class="held-dock" hidden><button type="button" class="held-dock-info" id="heldDockJump"><b id="heldDockPair">—</b><small id="heldDockPnl">—</small></button><button type="button" id="heldDockClose" disabled><small>決済確認<span id="heldDockSide"></span></small><b id="heldDockPrice">—</b></button></div><button type="button" id="indicatorFocusSettings" aria-pressed="false">指標</button></section><dialog id="indicatorDialog" aria-labelledby="indicatorTitle"><h2 id="indicatorTitle">テクニカル指標</h2><p class="ind-note">ゲーム内MIDの確定／形成中足から計算。RSI／MACDは価格軸とは別の全画面表示に切り替えます。表示設定だけをこの端末に保存します。売買・予約・ゲームの保存は変更しません。</p><label>グラフ表示<select id="indMode"><option value="price">価格チャート</option><option value="rsi">RSI · 0–100</option><option value="macd">MACD · 価格差</option></select></label><div class="ind-checks" aria-label="価格チャートの重ね線"><label><input id="indSma" type="checkbox">SMA</label><label><input id="indEma" type="checkbox">EMA</label><label><input id="indBands" type="checkbox">BB</label></div><div class="ind-grid"><label>SMA期間（1〜3個）<input id="indSmaPeriods" type="text" value="5,25,75" maxlength="11" inputmode="text" autocapitalize="none"></label><label>EMA期間（1〜3個）<input id="indEmaPeriods" type="text" value="12,26" maxlength="11" inputmode="text" autocapitalize="none"></label><label>BB期間<input id="indBBPeriod" type="number" min="1" max="200" step="1" value="20"></label><label>BB標準偏差<input id="indBBDev" type="number" min="0.1" max="10" step="0.1" value="2"></label><label>RSI期間<input id="indRSIPeriod" type="number" min="1" max="200" step="1" value="14"></label><label>MACD短期<input id="indMACDFast" type="number" min="1" max="200" step="1" value="12"></label><label>MACD長期<input id="indMACDSlow" type="number" min="1" max="200" step="1" value="26"></label><label>MACDシグナル<input id="indMACDSignal" type="number" min="1" max="200" step="1" value="9"></label></div><p class="ind-note">期間は足の本数。SMAとEMAは半角カンマ区切り（重複不可）。指標は市場履歴の固定起点から計算し、拡大縮小で変わりません。</p><details id="indStyleDetails" class="ind-style-details"><summary>色・線幅を設定</summary><p class="ind-note">短期から長期の順にSMA/EMA1〜3。テーマ自動は明暗に対応。線は価格ローソクの後ろに表示します。</p><div class="ind-style-row ind-style-header"><span>指標</span><span>色</span><span>線幅</span></div><div class="ind-style-row"><span>SMA 1</span><select id="indColor_sma1" aria-label="SMA 1 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_sma1" aria-label="SMA 1 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>SMA 2</span><select id="indColor_sma2" aria-label="SMA 2 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_sma2" aria-label="SMA 2 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>SMA 3</span><select id="indColor_sma3" aria-label="SMA 3 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_sma3" aria-label="SMA 3 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>EMA 1</span><select id="indColor_ema1" aria-label="EMA 1 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_ema1" aria-label="EMA 1 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>EMA 2</span><select id="indColor_ema2" aria-label="EMA 2 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_ema2" aria-label="EMA 2 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>EMA 3</span><select id="indColor_ema3" aria-label="EMA 3 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_ema3" aria-label="EMA 3 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>BB 3本</span><select id="indColor_bands" aria-label="BB 3本 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_bands" aria-label="BB 3本 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>RSI</span><select id="indColor_rsi" aria-label="RSI 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_rsi" aria-label="RSI 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>MACD</span><select id="indColor_macd" aria-label="MACD 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_macd" aria-label="MACD 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>Signal</span><select id="indColor_signal" aria-label="Signal 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><select id="indWidth_signal" aria-label="Signal 線幅"><option value="1">細 1px</option><option value="1.35" selected>標準 1.35px</option><option value="1.8">中 1.8px</option><option value="2.4">太 2.4px</option></select></div><div class="ind-style-row"><span>Hist 正</span><select id="indColor_histUp" aria-label="Hist 正 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><span class="ind-stroke-na">棒色のみ</span></div><div class="ind-style-row"><span>Hist 負</span><select id="indColor_histDown" aria-label="Hist 負 色"><option value="auto">テーマ自動</option><option value="gold">金</option><option value="cyan">水色</option><option value="purple">紫</option><option value="rose">桃</option><option value="mint">緑</option><option value="blue">青</option><option value="silver">銀</option><option value="amber">橙</option></select><span class="ind-stroke-na">棒色のみ</span></div></details><div id="indicatorPreferenceStatus" role="status" aria-live="polite">端末設定を読み込み中</div><div id="indicatorCurrentStatus">指標なし</div><div id="indicatorCurrent" aria-label="選択足の指標値"></div><p id="indicatorError" role="alert"></p><div class="ind-actions"><button id="indicatorReset" type="button">初期値</button><button id="indicatorCancel" type="button">戻る</button><button id="indicatorApply" type="button">適用</button></div></dialog>
++<dialog id="referenceDialog"><button id="hideReference">取引画面に戻る</button><iframe loading="lazy" title="2024年1月のECB参考値・閲覧専用" id="referenceFrame" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" srcdoc="&lt;!doctype html&gt;&lt;html lang=&quot;ja&quot;&gt;&lt;meta charset=&quot;utf-8&quot;&gt;&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width,initial-scale=1&quot;&gt;&lt;meta http-equiv=&quot;Content-Security-Policy&quot; content=&quot;default-src &#x27;none&#x27;;script-src &#x27;unsafe-inline&#x27;;style-src &#x27;unsafe-inline&#x27;;base-uri &#x27;none&#x27;;form-action &#x27;none&#x27;&quot;&gt;&lt;title&gt;JUN TRADE | ECB日次参照&lt;/title&gt;&lt;style&gt;*{box-sizing:border-box}body{max-width:760px;margin:auto;padding:14px;background:#101b25;color:#e7efed;font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}header,p,h1,h2{margin:0 0 8px}header,small{color:#a2bbc0;font-size:12px}h1{font-size:22px}.tag{display:inline-block;background:#284545;color:#9de2d2;border-radius:4px;padding:2px 6px;font-size:11px}section{padding:12px 0;border-top:1px solid #314452}label{display:inline-grid;font-size:12px;gap:3px;margin:0 8px 7px 0}input,select,button{background:#192d37;color:#eff5f4;border:1px solid #48636e;border-radius:5px;font:inherit;min-height:44px;padding:6px 8px}#number{display:block;font-size:30px}svg{display:block;max-width:100%;height:auto;background:#14232c;border:1px solid #304553;border-radius:5px}#raw{color:#a7c7ce}a{color:#8ee2d6}p{font-size:13px}dt{font-weight:bold}dd{margin:0 0 5px}details{margin-top:8px}svg text{fill:#9eb7ba;font:11px system-ui}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #7ad9bf}&lt;/style&gt;
+ &lt;header&gt;JUN TRADE　/　RESEARCH DESK&lt;/header&gt;&lt;h1&gt;2024年1月の為替参考値&lt;/h1&gt;&lt;p&gt;&lt;span class=&quot;tag&quot;&gt;ECB公表・閲覧専用&lt;/span&gt; 1日1観測。売買注文には使えません。&lt;/p&gt;
+ &lt;section&gt;&lt;label&gt;通貨ペア&lt;select id=&quot;pair&quot;&gt;&lt;option&gt;USD/JPY&lt;/option&gt;&lt;option&gt;EUR/USD&lt;/option&gt;&lt;option&gt;GBP/JPY&lt;/option&gt;&lt;/select&gt;&lt;/label&gt;&lt;label&gt;観測日&lt;input type=&quot;date&quot; min=&quot;2024-01-01&quot; max=&quot;2024-01-31&quot; value=&quot;2024-01-31&quot; id=&quot;date&quot;&gt;&lt;/label&gt;&lt;strong id=&quot;number&quot;&gt;&lt;/strong&gt;&lt;span id=&quot;calc&quot;&gt;&lt;/span&gt;&lt;svg id=&quot;plot&quot; viewBox=&quot;0 0 540 182&quot; role=&quot;img&quot; aria-label=&quot;1月の日次参考値。公表日の点だけを表示&quot;&gt;&lt;/svg&gt;&lt;p&gt;点は公表日の値です。休場日・休日などで値がない日は空白のままです。&lt;/p&gt;&lt;/section&gt;
+ &lt;section&gt;&lt;h2&gt;原票の値&lt;/h2&gt;&lt;p id=&quot;raw&quot;&gt;&lt;/p&gt;&lt;p&gt;Source: ECB statistics. ユーロを基準に公表されたUSD・JPY・GBPを掲載。USD/JPY・GBP/JPYは当アプリの換算結果で、ECBがその通貨ペアで公表した約定価格ではありません。&lt;/p&gt;
+@@ -558,7 +595,8 @@
+ 
+ });
+ 
+-</script><script>/* Child UI transport. No IndexedDB, localStorage, wallet API, fetch or fallback. */
++</script><script>/* Child UI transport. No IndexedDB, localStorage, wallet API, fetch or fallback.
++   Dedicated UI preference RPC only; parent owns the fixed setting key. */
+ (function(g,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else{g.JunStore=a.bind(g)}})(globalThis,function(){
+ 'use strict';
+ const TAG='jun-finance-port-v1';
+@@ -568,10 +606,11 @@
+  port.onmessage=ev=>{if(!live)return;const m=ev.data;if(!m||!Number.isSafeInteger(m.id)||typeof m.ok!=='boolean')return;const p=pending.get(m.id);if(!p)return;pending.delete(m.id);clearTimeout(p.timer);if(m.ok)p.resolve(m.value);else p.reject(Error(String(m.error||'金融操作を確認できません')))};
+  port.onmessageerror=()=>close();port.start?.();
+  function request(method,args){if(!live)return Promise.reject(Error('接続を終了しました。取引を再読み込みしてください'));const n=++id;if(!Number.isSafeInteger(n)){close();return Promise.reject(Error('接続を開き直してください'))}
+-  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>close('保存結果を確認できません。画面を開き直してください'),timeout);pending.set(n,{resolve,reject,timer});try{port.postMessage({tag:TAG,id:n,method,args})}catch{close()}})}
++  const pref=method==='indicator-prefs-read'||method==='indicator-prefs-write';
++  return new Promise((resolve,reject)=>{const timer=setTimeout(()=>{if(pref){if(!pending.delete(n))return;reject(Error('端末設定を確認できません'));return}close('保存結果を確認できません。画面を開き直してください')},pref?Math.min(timeout,1500):timeout);pending.set(n,{resolve,reject,timer});try{port.postMessage({tag:TAG,id:n,method,args})}catch{if(pref){pending.delete(n);clearTimeout(timer);reject(Error('端末設定を確認できません'))}else close()}})}
+  const authenticated=nonce?request('hello',{nonce}):Promise.resolve();authenticated.catch(()=>close());
+  const use=(method,args)=>authenticated.then(()=>request(method,args));
+- return Object.freeze({load:()=>use('load',{}),commit:(expected,cmd,approval)=>use('commit',{expected,cmd,approval}),exit:()=>use('exit',{}),alive:()=>live,close})
++ return Object.freeze({load:()=>use('load',{}),commit:(expected,cmd,approval)=>use('commit',{expected,cmd,approval}),exit:()=>use('exit',{}),loadIndicatorPrefs:()=>use('indicator-prefs-read',{}),saveIndicatorPrefs:preference=>use('indicator-prefs-write',{preference}),alive:()=>live,close})
+ }
+ function bind(win,{connectTimeout=10000,requestTimeout=12000}={}){
+  let inner=null,closed=false,finished=false,resolve,reject;
+@@ -585,13 +624,230 @@
+  const use=(method,args)=>ready.then(transport=>{if(closed)throw Error('金融画面を開き直してください');return transport[method](...args)});
+  const close=()=>{if(closed)return;closed=true;win.clearTimeout(timer);win.removeEventListener('message',candidate);if(inner)inner.close();else reject(Error('金融画面を終了しました'))};
+  win.addEventListener('pagehide',close,{once:true});
+- const api=Object.freeze({load:()=>use('load',[]),commit:(expected,cmd,approval)=>use('commit',[expected,cmd,approval]),exit:()=>use('exit',[]),alive:()=>!closed&&(!inner||inner.alive()),close});
++ const api=Object.freeze({load:()=>use('load',[]),commit:(expected,cmd,approval)=>use('commit',[expected,cmd,approval]),exit:()=>use('exit',[]),loadIndicatorPrefs:()=>use('loadIndicatorPrefs',[]),saveIndicatorPrefs:preference=>use('saveIndicatorPrefs',[preference]),alive:()=>!closed&&(!inner||inner.alive()),close});
+  // Child has an opaque origin, therefore it cannot bubble Escape to game DOM.
+  win.addEventListener('keydown',e=>{if(e.key!=='Escape'||e.defaultPrevented||win.document.querySelector('dialog[open]')||e.target?.closest?.('input,textarea,select,[contenteditable="true"]'))return;e.preventDefault();api.exit().catch(()=>{});});
+  return api
+ }
+ return Object.freeze({TAG,connect,bind})
+ });
++
++</script><script>
++/* JUN TRADE game chart indicators. Pure display calculations; no trading, save,
++ * network, market mutation, signals or external dependency. */
++(function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.JunTradeIndicators=api})(typeof globalThis==='object'?globalThis:this,function(){
++ 'use strict';
++ const TIMEFRAMES=Object.freeze([1,5,15,30,60]), MAX_PERIOD=200, MAX_BARS=250;
++ const DEFAULT=Object.freeze({sma:Object.freeze([5,25,75]),ema:Object.freeze([12,26]),bands:Object.freeze({period:20,multiple:2}),rsi:14,macd:Object.freeze({fast:12,slow:26,signal:9})});
++ const fail=s=>{throw new RangeError(s)},isInt=(n,lo,hi)=>Number.isSafeInteger(n)&&n>=lo&&n<=hi;
++ const cleanZero=n=>n===0?0:n;
++ const stable=x=>Array.isArray(x)?x.map(stable):x&&typeof x==='object'?Object.fromEntries(Object.keys(x).sort().map(k=>[k,stable(x[k])])):x;
++ function period(n){if(!isInt(n,1,MAX_PERIOD))fail('invalid indicator period');return n}
++ function periods(a){if(!Array.isArray(a)||a.length<1||a.length>5||new Set(a).size!==a.length)fail('invalid moving-average periods');return Object.freeze(a.map(period).sort((a,b)=>a-b))}
++ function settings(o={}){
++  if(!o||typeof o!=='object'||Array.isArray(o)||Object.keys(o).some(k=>!['sma','ema','bands','rsi','macd'].includes(k)||o[k]==null))fail('invalid indicator settings');
++  const bands={...DEFAULT.bands,...o.bands},macd={...DEFAULT.macd,...o.macd};
++  if(o.bands!=null&&(typeof o.bands!=='object'||Array.isArray(o.bands)||Object.keys(o.bands).some(k=>!['period','multiple'].includes(k))))fail('invalid bands settings');
++  if(o.macd!=null&&(typeof o.macd!=='object'||Array.isArray(o.macd)||Object.keys(o.macd).some(k=>!['fast','slow','signal'].includes(k))))fail('invalid MACD settings');
++  period(bands.period);if(!Number.isFinite(bands.multiple)||bands.multiple<=0||bands.multiple>10)fail('invalid bands deviation');
++  period(macd.fast);period(macd.slow);period(macd.signal);if(macd.fast>=macd.slow)fail('MACD fast must be shorter');
++  return Object.freeze({sma:periods(o.sma??DEFAULT.sma),ema:periods(o.ema??DEFAULT.ema),bands:Object.freeze(bands),rsi:period(o.rsi??DEFAULT.rsi),macd:Object.freeze(macd)})
++ }
++ function validated(frame){
++  if(!frame||typeof frame.sourceKey!=='string'||!frame.sourceKey||!TIMEFRAMES.includes(frame.minutes)||!isInt(frame.barTicks,1,100000)||!isInt(frame.stepSeconds,1,60)||frame.barTicks*frame.stepSeconds!==frame.minutes*60||!isInt(frame.endTick,0,Number.MAX_SAFE_INTEGER)||!isInt(frame.accountTick,frame.endTick,Number.MAX_SAFE_INTEGER)||!Array.isArray(frame.rows)||frame.rows.length>MAX_BARS)fail('invalid indicator frame');
++  const {rows,barTicks:size,endTick}=frame;
++  if(!rows.length)return;
++  for(let i=0;i<rows.length;i++){
++   const r=rows[i];if(!r||!isInt(r.tick,0,endTick)||r.tick%size!==0||!isInt(r.last,r.tick,Math.min(endTick,r.tick+size-1))||!['open','high','low','close'].every(k=>isInt(r[k],1,Number.MAX_SAFE_INTEGER))||r.high<Math.max(r.open,r.close)||r.low>Math.min(r.open,r.close)||r.low>r.high)fail('invalid actual OHLC bar');
++   if(i&&r.tick!==rows[i-1].tick+size)fail('noncontiguous OHLC');
++   if(i<rows.length-1&&r.last!==r.tick+size-1)fail('partial historical bar');
++  }
++  if(rows[rows.length-1].last!==endTick)fail('OHLC not aligned to actual as-of tick');
++ }
++ function canonicalFrame(E,account,options){
++  if(!E||typeof E.forAccount!=='function'||!account||!options||typeof options!=='object')fail('invalid market context');
++  const {pair,minutes,endTick=account.tick,count=MAX_BARS}=options;
++  if(!Array.isArray(E.PAIRS)||!E.PAIRS.includes(pair)||!TIMEFRAMES.includes(minutes)||!isInt(count,1,MAX_BARS)||!isInt(endTick,0,account.tick)||!isInt(account.tick,0,E.MAXT)||!isInt(account.seed,1,0xffffffff)||!isInt(E.STEP,1,60)||minutes*60%E.STEP!==0)fail('invalid canonical chart query');
++  const market=E.forAccount(account),barTicks=minutes*60/E.STEP,digits=E.digits(pair);
++  // Identity is independent of view count/end tick, but changes when an old
++  // market epoch migrates, manual scenario changes, or a different account/pair/frame is selected.
++  const sourceKey=JSON.stringify(stable({run:account.run,seed:account.seed,v:account.v,marketVersion:market.marketCatalogueVersion,epoch:account.marketEpoch??null,scenario:account.scenario??null,pair,minutes,barTicks,digits}));
++  const rows=market.candles(account.seed,pair,endTick,minutes,count,account.scenario).map(r=>Object.freeze({...r}));
++  const frame=Object.freeze({sourceKey,pair,minutes,barTicks,stepSeconds:E.STEP,digits,accountTick:account.tick,endTick,rows:Object.freeze(rows),unit:'integer-mid-price-unit'});validated(frame);
++  return frame;
++ }
++ // A checkpoint can continue only an exact, contiguous finalized prefix in the
++ // same market/timeframe/settings; WeakMap storage is ephemeral and never saved.
++ const privateState=new WeakMap();
++ function newState(frame,settingKey,c){const emaPeriods=[...new Set([...c.ema,c.macd.fast,c.macd.slow])];return {sourceKey:frame.sourceKey,barTicks:frame.barTicks,settingKey,anchorTick:frame.rows[0]?.tick??null,lastTick:null,count:0,recent:[],window:Math.max(...c.sma,...emaPeriods,c.bands.period),ema:Object.fromEntries(emaPeriods.map(n=>[n,null])),rsi:{prev:null,changes:0,gain:0,loss:0},signal:{count:0,seed:0,value:null}}}
++ function clone(s){return {...s,recent:s.recent.slice(),ema:{...s.ema},rsi:{...s.rsi},signal:{...s.signal}}}
++ const average=(x)=>{const a=x[0];return a+x.reduce((sum,b)=>sum+(b-a),0)/x.length};
++ const last=(a,n)=>a.slice(a.length-n);
++ const emaStep=(value,x,p)=>cleanZero(value+2/(p+1)*(x-value));
++ function number(x){if(x===null)return null;if(!Number.isFinite(x))fail('non-finite indicator');return cleanZero(x)}
++ function feed(s,r,c){
++  const x=r.close;s.count++;s.recent.push(x);if(s.recent.length>s.window)s.recent.shift();
++  const ma=n=>s.count>=n?number(average(last(s.recent,n))):null;
++  const sma=Object.fromEntries(c.sma.map(n=>[n,ma(n)]));
++  for(const k in s.ema){const n=Number(k);s.ema[k]=s.count<n?null:s.count===n?ma(n):number(emaStep(s.ema[k],x,n))}
++  const ema=Object.fromEntries(c.ema.map(n=>[n,s.ema[n]]));
++  const middle=ma(c.bands.period);let bands={middle:null,upper:null,lower:null,stdev:null};
++  if(middle!==null){const a=last(s.recent,c.bands.period),sd=Math.sqrt(a.reduce((sum,v)=>sum+(v-middle)**2,0)/a.length);bands={middle,upper:number(middle+c.bands.multiple*sd),lower:number(middle-c.bands.multiple*sd),stdev:number(sd)}}
++  let rsi=null;const rs=s.rsi;
++  if(rs.prev!==null){const delta=x-rs.prev,g=Math.max(delta,0),l=Math.max(-delta,0);rs.changes++;
++   if(rs.changes<=c.rsi){rs.gain+=g;rs.loss+=l;if(rs.changes===c.rsi){rs.gain/=c.rsi;rs.loss/=c.rsi}}
++   else {rs.gain+=(g-rs.gain)/c.rsi;rs.loss+=(l-rs.loss)/c.rsi}
++   if(rs.changes>=c.rsi)rsi=number(rs.loss===0?(rs.gain===0?50:100):rs.gain===0?0:100*rs.gain/(rs.gain+rs.loss));
++  }rs.prev=x;
++  let macd={line:null,signal:null,histogram:null};const fast=s.ema[c.macd.fast],slow=s.ema[c.macd.slow];
++  if(fast!==null&&slow!==null){const line=number(fast-slow),q=s.signal;q.count++;
++   if(q.count<=c.macd.signal){q.seed+=line;if(q.count===c.macd.signal)q.value=number(q.seed/c.macd.signal)}else q.value=number(emaStep(q.value,line,c.macd.signal));
++   macd={line,signal:q.value,histogram:q.value===null?null:number(line-q.value)}
++  }
++  s.lastTick=r.tick;
++  return Object.freeze({tick:r.tick,last:r.last,closed:r.last===r.tick+s.barTicks-1,close:x,sma:Object.freeze(sma),ema:Object.freeze(ema),bands:Object.freeze(bands),rsi,macd:Object.freeze(macd)})
++ }
++ function calculate(frame,options={},checkpoint=null){
++  validated(frame);const c=settings(options),settingKey=JSON.stringify(c),known=checkpoint===null?null:privateState.get(checkpoint);
++  if(checkpoint!==null&&(!known||known.sourceKey!==frame.sourceKey||known.barTicks!==frame.barTicks||known.settingKey!==settingKey))fail('checkpoint not from this chart series');
++  if(known&&known.lastTick!==null&&known.lastTick+known.barTicks-1>frame.endTick)fail('checkpoint includes not-yet-observed history');
++  let state=known?clone(known):newState(frame,settingKey,c);
++  if(frame.rows.length){const first=frame.rows[0].tick,expected=state.lastTick===null?state.anchorTick:state.lastTick+state.barTicks;
++   if(expected!==null&&first!==expected)fail('checkpoint continuation must start at next unprocessed bar');if(state.anchorTick===null)state.anchorTick=first}
++  const series=[];
++  for(const r of frame.rows){const closed=r.last===r.tick+state.barTicks-1;series.push(feed(closed?state:clone(state),r,c))}
++  const cp=Object.freeze({sourceKey:state.sourceKey,barTicks:state.barTicks,anchorTick:state.anchorTick,lastClosedTick:state.lastTick,closedCount:state.count,settingKey});privateState.set(cp,clone(state));
++  // The final forming bar is provisional and NEVER advances the checkpoint.
++  return Object.freeze({sourceKey:frame.sourceKey,minutes:frame.minutes,digits:frame.digits??null,asOfTick:frame.endTick,settings:c,historyAnchorTick:state.anchorTick,series:Object.freeze(series),checkpoint:cp})
++ }
++ return Object.freeze({TIMEFRAMES,MAX_BARS,MAX_PERIOD,DEFAULT,settings,canonicalFrame,calculate});
++});
++
++</script><script>
++/* Read-only canonical history scheduler for JUN TRADE indicator display.
++ * Fixed origin tick 0, bounded slices/checkpoints, no storage or commands. */
++(function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.JunTradeIndicatorHistory=api})(typeof globalThis==='object'?globalThis:this,function(){
++ 'use strict';
++ const ROW_LIMIT=512,CHECKPOINT_LIMIT=96,RAW_TICKS_PER_SLICE=240,CP_INTERVAL=960;
++ function create(I,{schedule,unschedule,notify=()=>{}}){
++  if(!I||typeof schedule!=='function'||typeof unschedule!=='function')throw Error('indicator scheduler');
++  let state=null,target=null,job=null,generation=0;
++  const stats={slices:0,frames:0,calcs:0,cacheHits:0,resets:0};
++  const cancelJob=()=>{generation++;if(job!==null)unschedule(job);job=null};
++  const stop=()=>{cancelJob();target=null;state=null};
++  const key=(E,a,p,m,s)=>JSON.stringify([a.run,a.seed,a.v,a.marketEpoch??null,a.scenario??null,E.marketCatalogueVersion??null,p,m,s]);
++  const reset=(identity)=>{stats.resets++;state={identity,cursor:null,cp:null,checkpoints:[],rows:new Map(),partial:null,ready:null,error:null,cpAt:-Infinity}};
++  function remember(r){state.rows.set(r.tick,r);while(state.rows.size>ROW_LIMIT)state.rows.delete(state.rows.keys().next().value)}
++  function read(req,end,count,cp){stats.frames++;const frame=I.canonicalFrame(req.E,req.account,{pair:req.pair,minutes:req.minutes,endTick:end,count});stats.calcs++;return I.calculate(frame,req.settings,cp)}
++  function keep(cp){if(cp.lastClosedTick===null)return;if(cp.lastClosedTick-state.cpAt<CP_INTERVAL)return;state.cpAt=cp.lastClosedTick;state.checkpoints=state.checkpoints.filter(c=>c.lastClosedTick!==cp.lastClosedTick);state.checkpoints.push(cp);if(state.checkpoints.length>CHECKPOINT_LIMIT)state.checkpoints.shift()}
++  function rewind(req){let cp=null;for(const c of state.checkpoints)if(c.lastClosedTick<req.first&&(!cp||c.lastClosedTick>cp.lastClosedTick))cp=c;state.cursor=cp?.lastClosedTick??null;state.cp=cp;state.rows.clear();state.partial=null;state.ready=null;state.error=null;state.cpAt=state.cursor??-Infinity}
++  function present(req){
++   const rows=[];for(const v of req.visible){let row=v.last===v.tick+req.size-1?state.rows.get(v.tick):state.partial?.end===v.last&&state.partial?.row.tick===v.tick?state.partial.row:null;
++    if(!row||row.last!==v.last||row.close!==v.close)return null;rows.push(row)}
++   return Object.freeze({status:'ready',historyAnchorTick:0,pair:req.pair,minutes:req.minutes,endTick:req.end,settings:req.settings,series:Object.freeze(rows)});
++  }
++  function enqueue(){if(job!==null||!target||state?.error)return;const g=generation;job=schedule(()=>{if(g!==generation)return;job=null;if(target)work()})}
++  function work(){
++   const r=target;try{
++    // Cursor = latest complete bar; a far-back pan can restart from a retained
++    // true checkpoint before the wanted chart, never from a viewport warm-up.
++    const existing=present(r);if(existing){state.ready={request:r.request,result:existing};notify();return}
++    const oldest=state.rows.keys().next().value;
++    if(state.cursor!==null&&(state.cursor>r.lastClosed||state.cursor>=r.first&&(oldest===undefined||r.first<oldest)))rewind(r);
++    const cursor=state.cursor??-r.size;
++    if(cursor<r.lastClosed){
++     const count=Math.min(Math.max(1,Math.floor(RAW_TICKS_PER_SLICE/r.size)),(r.lastClosed-cursor)/r.size),end=cursor+(count+1)*r.size-1;
++     const result=read(r,end,count,state.cp);if(result.historyAnchorTick!==0||result.series.length!==count||!result.series.every(x=>x.closed))throw Error('indicator prefix');
++     for(const x of result.series)remember(x);state.cp=result.checkpoint;state.cursor=result.checkpoint.lastClosedTick;state.partial=null;keep(state.cp);stats.slices++;
++     enqueue();return;
++    }
++    if(r.end!==r.lastClosed+r.size-1){const result=read(r,r.end,1,state.cp),row=result.series[0];if(result.historyAnchorTick!==0||!row||row.closed)throw Error('indicator provisional');state.partial={end:r.end,row};stats.slices++}
++    const ready=present(r);if(!ready)throw Error('indicator chart mismatch');state.ready={request:r.request,result:ready};notify();
++   }catch(e){state.error={request:r.request,message:'指標を取得できません。表示設定を変更して再計算してください。'};notify()}
++  }
++  function request(E,account,{pair,minutes,visible,settings={}}){
++   const c=I.settings(settings),size=minutes*60/E.STEP;
++   if(!Array.isArray(visible)||!visible.length||visible.length>250||!I.TIMEFRAMES.includes(minutes)||!E.PAIRS.includes(pair))throw Error('indicator chart context');
++   const first=visible[0].tick,end=visible.at(-1).last;
++   if(!Number.isSafeInteger(first)||first<0||!Number.isSafeInteger(end)||end>account.tick||first%size!==0||!visible.every((x,i)=>x.tick===first+i*size&&x.last===Math.min(x.tick+size-1,end)&&Number.isSafeInteger(x.close)))throw Error('indicator chart boundary');
++   const identity=key(E,account,pair,minutes,c),request=JSON.stringify([first,end,visible.map(v=>v.close)]);
++   if(!state||state.identity!==identity){stop();reset(identity)}
++   if(state.error&&state.error.request!==request)state.error=null;
++   const lastStart=Math.floor(end/size)*size,lastClosed=end===lastStart+size-1?lastStart:lastStart-size;
++   target={E,account,pair,minutes,size,first,end,lastClosed,settings:c,visible:visible.map(x=>({tick:x.tick,last:x.last,close:x.close})),request};
++   if(state.ready?.request===request){if(job!==null)cancelJob();stats.cacheHits++;return state.ready.result}
++   const exact=present(target);if(exact){if(job!==null)cancelJob();state.ready={request,result:exact};stats.cacheHits++;return exact}
++   if(state.error)return Object.freeze({status:'error',message:state.error.message,series:[]});
++   enqueue();return Object.freeze({status:'loading',historyAnchorTick:0,progress:Math.min(99,Math.max(0,Math.floor(((state.cursor??-size)+size)/Math.max(1,end+1)*100))),series:[]});
++  }
++  return Object.freeze({request,stop,stats:()=>Object.freeze({...stats,cachedRows:state?.rows.size??0,checkpoints:state?.checkpoints.length??0,pending:job!==null})});
++ }
++ return Object.freeze({create,RAW_TICKS_PER_SLICE,ROW_LIMIT,CHECKPOINT_LIMIT});
++});
++
++</script><script>
++/* Presentation-only indicator paths and axis. Integer quote units -> price text. */
++(function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.JunTradeIndicatorPaint=api})(typeof globalThis==='object'?globalThis:this,function(){
++ 'use strict';const finite=n=>typeof n==='number'&&Number.isFinite(n);
++ const colors=Object.freeze({sma:['#e7b14a','#65c5ed','#bf90ef'],ema:['#ee9abf','#76d0ad','#9baaf0'],band:'#b9acdb',rsi:'#e7b14a',macd:'#65c5ed',signal:'#e7b14a',histUp:'#76d0ad',histDown:'#d78da0'});
++ const lightColors=Object.freeze({sma:['#895400','#006c9c','#7045a5'],ema:['#a81958','#00755a','#424fa5'],band:'#65548e',rsi:'#895400',macd:'#006c9c',signal:'#895400',histUp:'#00755a',histDown:'#a81958'});
++ function decimal(n,digits,extra=2){if(!finite(n))return '—';const d=digits+extra,s=(n/10**digits).toFixed(d);return Number(s)===0?(0).toFixed(d):s}
++ function rsiText(n){return finite(n)?n.toFixed(1):'—'}
++ function style(config,key,fallback){const x=config.styleInk?.[key];return {ink:x?.ink??fallback,width:x?.width??1.35}}
++ function lines(config,light){const c=light?lightColors:colors,out=[],s=config.settings;
++  if(config.sma)s.sma.forEach((n,i)=>out.push({name:'SMA'+n,...style(config,'sma'+(i+1),c.sma[i%c.sma.length]),field:r=>r.sma[n],family:'sma'}));
++  if(config.ema)s.ema.forEach((n,i)=>out.push({name:'EMA'+n,...style(config,'ema'+(i+1),c.ema[i%c.ema.length]),field:r=>r.ema[n],family:'ema'}));
++  if(config.bands)out.push(...['upper','middle','lower'].map((k,i)=>({name:['BB+','BB中央','BB−'][i],...style(config,'bands',c.band),field:r=>r.bands[k],family:'band',middle:k==='middle'})));return out;
++ }
++ function clip(ctx,{left,right,top,bot}){ctx.beginPath();ctx.rect(left,top,Math.max(0,right-left),Math.max(0,bot-top));ctx.clip()}
++ function path(ctx,rows,x,y,field,color,baseDash=[],width=1.35){ctx.strokeStyle=color;ctx.lineWidth=width;
++  for(let i=1;i<rows.length;i++){const a=field(rows[i-1]),b=field(rows[i]);if(!finite(a)||!finite(b))continue;ctx.setLineDash(rows[i].closed?baseDash:[2,3]);ctx.beginPath();ctx.moveTo(x(i-1),y(a));ctx.lineTo(x(i),y(b));ctx.stroke()}
++  // A single valid point following insufficient history remains visible, not zero.
++  for(let i=0;i<rows.length;i++){const v=field(rows[i]);if(!finite(v)||(i>0&&finite(field(rows[i-1])))||(i+1<rows.length&&finite(field(rows[i+1]))))continue;ctx.fillStyle=color;ctx.fillRect(x(i)-1.5,y(v)-1.5,3,3)}ctx.setLineDash([]);
++ }
++ function drawPrice(ctx,frame,config,geom){if(frame?.status!=='ready'){ctx.save();ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.fillStyle=geom.muted;ctx.fillText(frame?.status==='loading'?'指標計算中 '+(frame.progress??0)+'%':'指標を取得できません',geom.left+2,5,geom.right-geom.left-4);ctx.restore();return;}const {x,y,light}=geom,c=light?lightColors:colors,rows=frame.series;ctx.save();clip(ctx,geom);
++  if(config.bands){ctx.fillStyle=style(config,'bands',c.band).ink;ctx.globalAlpha=.095;for(let i=1;i<rows.length;i++){const a=rows[i-1],b=rows[i];if(!b.closed||![a.bands.upper,a.bands.lower,b.bands.upper,b.bands.lower].every(finite))continue;ctx.beginPath();ctx.moveTo(x(i-1),y(a.bands.upper));ctx.lineTo(x(i),y(b.bands.upper));ctx.lineTo(x(i),y(b.bands.lower));ctx.lineTo(x(i-1),y(a.bands.lower));ctx.closePath();ctx.fill()}ctx.globalAlpha=1}
++  const active=lines(config,light);for(const l of active)path(ctx,rows,x,y,l.field,l.ink,l.middle?[5,3]:l.family==='ema'?[6,2]:[],l.width);ctx.restore();
++  ctx.save();ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';let at=geom.left+2;const labels=active.filter(l=>l.family!=='band'||l.middle).map(l=>({name:l.family==='band'?'BB':l.name,ink:l.ink}));for(const l of labels){const width=ctx.measureText(l.name).width+12;if(at+width>geom.right)break;ctx.fillStyle=l.ink;ctx.fillRect(at,3,7,2);ctx.fillText(l.name,at+9,5);at+=width+4}ctx.restore();
++ }
++ function oscillatorScale(frame,mode){if(mode==='rsi')return {min:0,max:100,marks:[0,30,50,70,100]};const rows=frame?.status==='ready'?frame.series:[],a=rows.flatMap(r=>[r.macd.line,r.macd.signal,r.macd.histogram]).filter(finite),max=Math.max(1,...a.map(Math.abs))*1.08;return {min:-max,max,marks:a.length?[-max,-max/2,0,max/2,max]:[0]};}
++ function drawOscillator(ctx,frame,config,geom){
++  const {left,right,top,bot,x,step,grid,muted,light,digits}=geom,mode=config.mode,c=light?lightColors:colors,s=oscillatorScale(frame,mode),y=v=>top+(s.max-v)*(bot-top)/(s.max-s.min);
++  ctx.save();ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1;
++  for(const v of s.marks){const yy=y(v);ctx.strokeStyle=v===0&&mode==='macd'?muted:grid;ctx.setLineDash(mode==='rsi'&&[30,70].includes(v)?[4,3]:[]);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle=muted;ctx.fillText(mode==='rsi'?String(v):decimal(v,digits),right+4,yy)}
++  if(frame?.status==='ready'){
++   const rows=frame.series;ctx.save();clip(ctx,geom);
++   if(mode==='rsi'){const v=style(config,'rsi',c.rsi);path(ctx,rows,x,y,r=>r.rsi,v.ink,[],v.width)}
++   else{const zero=y(0);for(let i=0;i<rows.length;i++){const r=rows[i],v=r.macd.histogram;if(!finite(v)||v===0)continue;ctx.globalAlpha=r.closed ? .62 : .30;ctx.fillStyle=v>=0?style(config,'histUp',c.histUp).ink:style(config,'histDown',c.histDown).ink;const yy=y(v),bw=Math.max(1,step*.55);ctx.fillRect(x(i)-bw/2,Math.min(zero,yy),bw,Math.max(1,Math.abs(yy-zero)))}ctx.globalAlpha=1;const line=style(config,'macd',c.macd),signal=style(config,'signal',c.signal);path(ctx,rows,x,y,r=>r.macd.line,line.ink,[],line.width);path(ctx,rows,x,y,r=>r.macd.signal,signal.ink,[5,2],signal.width)}ctx.restore();
++  }
++  ctx.restore();return s;
++ }
++ function values(frame,config,index,digits,light=false){if(!frame)return {status:'off',values:[],label:'指標なし'};if(frame.status!=='ready')return {status:frame.status,values:[],label:frame.status==='loading'?'指標計算中 '+(frame.progress??0)+'%':frame.message||'指標を取得できません'};
++  const r=frame.series[index],c=light?lightColors:colors;if(!r)return {status:'unavailable',values:[],label:'未算出'};
++  let out;if(config.mode==='rsi')out=[{name:'RSI'+config.settings.rsi,ink:style(config,'rsi',c.rsi).ink,value:r.rsi,text:rsiText(r.rsi),unit:'0–100'}];else if(config.mode==='macd')out=[{name:'MACD',ink:style(config,'macd',c.macd).ink,value:r.macd.line},{name:'Signal',ink:style(config,'signal',c.signal).ink,value:r.macd.signal},{name:'Hist',ink:r.macd.histogram>=0?style(config,'histUp',c.histUp).ink:style(config,'histDown',c.histDown).ink,value:r.macd.histogram}].map(x=>({...x,text:decimal(x.value,digits),unit:'quote'}));else out=lines(config,light).map(l=>({name:l.name,ink:l.ink,value:l.field(r),text:decimal(l.field(r),digits),unit:'quote'}));
++  return {status:r.closed?'closed':'forming',values:out,label:(r.closed?'確定足':'形成中・仮値')+(out.some(x=>x.value===null)?' · — は不足本数のため未算出':'')};
++ }
++ return Object.freeze({drawPrice,drawOscillator,oscillatorScale,values,decimal});
++});
++
++</script><script>
++/* Shared by the parent preference-only port and child display UI. No storage. */
++function makeJunTradeIndicatorPreferences(){
++ 'use strict';const F=Object.freeze,VERSION=1,MAX_BYTES=4096,fail=()=>{throw RangeError('指標表示設定が不正です')};
++ const lineKeys=F(['sma1','sma2','sma3','ema1','ema2','ema3','bands','rsi','macd','signal']),histKeys=F(['histUp','histDown']),styleKeys=F([...lineKeys,...histKeys]);
++ const WIDTHS=F([1,1.35,1.8,2.4]);
++ const palette=F({auto:F({label:'テーマ自動',dark:null,light:null}),gold:F({label:'金',dark:'#e7b14a',light:'#895400'}),cyan:F({label:'水色',dark:'#65c5ed',light:'#006c9c'}),purple:F({label:'紫',dark:'#bf90ef',light:'#7045a5'}),rose:F({label:'桃',dark:'#ee9abf',light:'#a81958'}),mint:F({label:'緑',dark:'#76d0ad',light:'#00755a'}),blue:F({label:'青',dark:'#9baaf0',light:'#424fa5'}),silver:F({label:'銀',dark:'#d1dce4',light:'#49586b'}),amber:F({label:'橙',dark:'#ffc579',light:'#8a4d00'})});
++ const exact=(o,ks)=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
++ const period=n=>{if(!Number.isSafeInteger(n)||n<1||n>200)fail();return n};
++ function periods(a){if(!Array.isArray(a)||a.length<1||a.length>3||new Set(a).size!==a.length)fail();return F(a.map(period).sort((a,b)=>a-b))}
++ function normalizeSettings(s){if(!exact(s,['sma','ema','bands','rsi','macd'])||!exact(s.bands,['period','multiple'])||!exact(s.macd,['fast','slow','signal']))fail();const f=period(s.macd.fast),l=period(s.macd.slow),sig=period(s.macd.signal),mult=s.bands.multiple;if(!(f<l)||!Number.isFinite(mult)||mult<=0||mult>10)fail();return F({sma:periods(s.sma),ema:periods(s.ema),bands:F({period:period(s.bands.period),multiple:mult}),rsi:period(s.rsi),macd:F({fast:f,slow:l,signal:sig})})}
++ function normalize(o){if(!exact(o,['mode','sma','ema','bands','settings','styles'])||!['price','rsi','macd'].includes(o.mode)||!['sma','ema','bands'].every(k=>typeof o[k]==='boolean')||!exact(o.styles,styleKeys))fail();const styles={};for(const k of styleKeys){const row=o.styles[k],line=lineKeys.includes(k);if(!exact(row,line?['color','width']:['color'])||typeof row.color!=='string'||!Object.hasOwn(palette,row.color)||line&&!WIDTHS.includes(row.width))fail();styles[k]=F(line?{color:row.color,width:row.width}:{color:row.color})}return F({mode:o.mode,sma:o.sma,ema:o.ema,bands:o.bands,settings:normalizeSettings(o.settings),styles:F(styles)})}
++ function defaults(){return normalize({mode:'price',sma:false,ema:false,bands:false,settings:{sma:[5,25,75],ema:[12,26],bands:{period:20,multiple:2},rsi:14,macd:{fast:12,slow:26,signal:9}},styles:Object.fromEntries(styleKeys.map(k=>[k,lineKeys.includes(k)?{color:'auto',width:1.35}:{color:'auto'}]))})}
++ function pack(config){return F({version:VERSION,config:normalize(config)})}
++ function unpack(raw){if(!exact(raw,['version','config'])||raw.version!==VERSION)fail();return normalize(raw.config)}
++ function resolved(config,light=false){const c=normalize(config),styleInk={};for(const key of styleKeys){const x=c.styles[key],pc=palette[x.color];styleInk[key]=F({ink:light?pc.light:pc.dark,width:x.width??null})}return F(styleInk)}
++ return F({VERSION,MAX_BYTES,lineKeys,histKeys,styleKeys,WIDTHS,palette,normalize,defaults,pack,unpack,resolved});
++}
+ 
+ </script><script>(()=>{'use strict';let E=JunTrade,marketContextKey=null,marketPairsKey=null;const D=JunStore,$=id=>document.getElementById(id),C=$('chart'),ctx=C.getContext('2d'),yen=n=>'¥'+Math.round(n).toLocaleString('ja-JP'),signed=n=>(n>0?'+':'')+yen(n),when=t=>new Date((E.EPOCH+t*E.STEP)*1000).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false});
+ let save=null,busy=false,dead=false,off=0,count=44,hit=-1,cached=null,pt=null,chartBars=[],timer=0,noticeTimer=0,dialogCmd=null,reviewed=null,seenReserve=null;
+@@ -639,12 +895,14 @@
+ function renderChart(){if(!save)return;const a=save.junTradeV1,rows=chartBars=calcBars(a),w=C.clientWidth,h=C.clientHeight,dpr=Math.min(2,window.devicePixelRatio||1);if(!w||!h)return;if(C.width!==Math.round(w*dpr)||C.height!==Math.round(h*dpr)){C.width=Math.round(w*dpr);C.height=Math.round(h*dpr)}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+  const s=getComputedStyle(document.body),css=k=>s.getPropertyValue(k).trim(),grid=css('--grid'),muted=css('--muted'),alt=$('color').value==='1',up=alt?(document.body.classList.contains('light')?'#12669b':'#61b9ff'):css('--up'),down=alt?(document.body.classList.contains('light')?'#9e5900':'#ffc86a'):css('--down');
+  const left=chartLeft,right=chartRight(w),top=12,bot=h-24,step=(right-left)/rows.length;let min=Math.min(...rows.map(r=>r.low)),max=Math.max(...rows.map(r=>r.high));const spread=Math.max(max-min,20);min-=Math.ceil(spread*.09);max+=Math.ceil(spread*.09);const y=v=>top+(max-v)*(bot-top)/(max-min),x=i=>left+(i+.5)*step;ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';ctx.lineWidth=1;
++ const ind=indicatorFrame(a,rows),light=document.body.classList.contains('light');if(indConfig.mode!=='price'){indicatorModePlot(ind,a,rows,{w,h,left,right,top,bot,x,step,grid,muted,light,digits:E.digits(pair())});return}
+  const q=E.quote(a.seed,a.tick,pair(),a.scenario),levels=[];
+  if(!off)levels.push({value:q.bid,ink:down,label:'BID'},{value:q.ask,ink:up,label:'ASK'});
+  if(a.position?.pair===pair())levels.push({value:a.position.entry,ink:css('--accent'),label:'ENTRY'});
+  if(a.pending?.pair===pair())levels.push({value:a.pending.target,ink:'#eebd62',label:a.pending.kind==='limit'?'LIMIT':'STOP'});
+  const badges=priceRail(levels,y,top,bot);
+  for(let i=0;i<=4;i++){const v=Math.round(min+(max-min)*i/4),yy=y(v);ctx.strokeStyle=grid;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(right,yy);ctx.stroke();if(!badges.some(b=>Math.abs(b.labelY-yy)<13)){ctx.fillStyle=muted;ctx.fillText(fmt(v),right+4,yy)}}
++ if(ind)TP.drawPrice(ctx,ind,indicatorPaintConfig(light),{left,right,top,bot,x,y,light,muted});
+  for(let i=0;i<rows.length;i++){const r=rows[i],xx=x(i),yo=y(r.open),yc=y(r.close),inc=r.close>=r.open;ctx.strokeStyle=ctx.fillStyle=inc?up:down;ctx.beginPath();ctx.moveTo(xx,y(r.high));ctx.lineTo(xx,y(r.low));ctx.stroke();const bw=Math.max(1,step*.63),bh=Math.max(1,Math.abs(yo-yc));if(inc){ctx.strokeRect(xx-bw/2,Math.min(yo,yc),bw,bh)}else ctx.fillRect(xx-bw/2,Math.min(yo,yc),bw,bh)}
+  if(a.scenario){const t=a.scenario.armedAt+E.SNB_WAIT,mark=rows.findIndex(r=>r.tick<=t&&t<=r.last);if(mark>=0){const xx=x(mark);ctx.save();ctx.strokeStyle=css('--accent');ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bot);ctx.stroke();ctx.setLineDash([]);ctx.font='600 10px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=css('--accent');ctx.fillText('SNB',Math.max(left+2,Math.min(right-27,xx+4)),top+2);ctx.restore()}}
+  const bulletin=E.marketFrame(a.tick)?.bulletin;if(bulletin?.event&&bulletin.onset<=a.tick){const t=bulletin.onset,mark=rows.findIndex(r=>r.tick<=t&&t<=r.last);if(mark>=0){const xx=x(mark);ctx.save();ctx.strokeStyle=css('--desk-gold');ctx.setLineDash([2,3]);ctx.beginPath();ctx.moveTo(xx,top);ctx.lineTo(xx,bot);ctx.stroke();ctx.setLineDash([]);ctx.font='600 10px system-ui';ctx.textAlign='left';ctx.textBaseline='top';ctx.fillStyle=css('--desk-gold');ctx.fillText('NEWS',Math.max(left+2,Math.min(right-36,xx+4)),top+2);ctx.restore()}}
+@@ -665,7 +923,7 @@
+  }
+  ctx.font='10px system-ui';
+  for(const i of [0,Math.floor(rows.length/2),rows.length-1]){ctx.fillStyle=muted;ctx.textAlign=i===0?'left':i===rows.length-1?'right':'center';ctx.fillText(when(rows[i].tick).slice(-5),x(i),h-9)}ctx.textAlign='left';
+- const i=hit<0?rows.length-1:Math.min(rows.length-1,hit),r=rows[i];if(hit>=0){ctx.setLineDash([3,3]);ctx.strokeStyle=muted;ctx.beginPath();ctx.moveTo(x(i),top);ctx.lineTo(x(i),bot);ctx.stroke();ctx.setLineDash([])}set('ohlc',when(r.tick)+'　始 '+fmt(r.open)+'　高 '+fmt(r.high)+'　安 '+fmt(r.low)+'　終 '+fmt(r.close));$('latest').disabled=!off;$('newer').disabled=!off}
++ const i=hit<0?rows.length-1:Math.min(rows.length-1,hit),r=rows[i];if(hit>=0){ctx.setLineDash([3,3]);ctx.strokeStyle=muted;ctx.beginPath();ctx.moveTo(x(i),top);ctx.lineTo(x(i),bot);ctx.stroke();ctx.setLineDash([])}set('ohlc',when(r.tick)+'　始 '+fmt(r.open)+'　高 '+fmt(r.high)+'　安 '+fmt(r.low)+'　終 '+fmt(r.close));$('ohlc').title=$('ohlc').textContent;indicatorReadout(ind,i,light);$('latest').disabled=!off;$('newer').disabled=!off}
+ 
+ // Presentation only. The canonical quote, order form and its confirmation remain the authority.
+ const deskPairs=['USD/JPY','EUR/USD','GBP/JPY','CHF/JPY','AUD/JPY','SGD/JPY'];
+@@ -834,8 +1092,54 @@
+ bindChartButton($('past'),()=>move(12));bindChartButton($('newer'),()=>move(-12));bindChartButton($('latest'),()=>{off=0;path()});bindChartButton($('zoomin'),()=>zoom(-8));bindChartButton($('zoomout'),()=>zoom(8));
+ C.onkeydown=e=>{const fn={ArrowLeft:()=>move(4),ArrowRight:()=>move(-4),ArrowUp:()=>zoom(-8),ArrowDown:()=>zoom(8)}[e.key];if(fn){e.preventDefault();fn()}};C.onwheel=e=>{e.preventDefault();zoom(Math.sign(e.deltaY)*4)};
+ C.onpointerdown=e=>{pt={x:e.clientX,y:e.clientY,off};C.setPointerCapture(e.pointerId)};C.onpointermove=e=>{const b=C.getBoundingClientRect();if(pt&&Math.abs(e.clientX-pt.x)>8){off=Math.max(0,pt.off+Math.round((e.clientX-pt.x)*count/chartSpan(b.width)));path()}else{hit=Math.max(0,Math.min(chartBars.length-1,Math.floor((e.clientX-b.left-chartLeft)*chartBars.length/chartSpan(b.width))));renderChart()}};C.onpointerup=C.onpointercancel=()=>{pt=null};C.onpointerleave=()=>{if(!pt){hit=-1;renderChart()}};let pinch=null;C.addEventListener('touchstart',e=>{if(e.touches.length===2){const [a,b]=e.touches;pinch={d:Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY),count};pt=null}},{passive:true});C.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;e.preventDefault();const [a,b]=e.touches,d=Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY));count=Math.max(12,Math.min(110,Math.round(pinch.count*pinch.d/d)));pt=null;path()},{passive:false});C.addEventListener('touchend',()=>pinch=null);new ResizeObserver(renderChart).observe(C);
++/* Inline inside the existing connected chart app; presentation only. */
++const TI=JunTradeIndicators,TP=JunTradeIndicatorPaint,IP=makeJunTradeIndicatorPreferences();
++let indConfig=IP.defaults(),indFrame=null,indHovered=0,indPaint=null,indPreferenceReady=false,indPreferenceStatus='loading',indSaveSerial=0;
++const indStatusText={loading:'端末設定を読み込み中',saved:'端末に設定を保存済み',empty:'保存設定なし（初期値）',invalid:'保存設定が不正なため初期値を使用',saving:'端末に設定を保存中',unavailable:'端末保存できません。この画面だけで使用します。'};
++function refreshIndicatorPaint(){indPaint=[false,true].map(light=>({...indConfig,styleInk:IP.resolved(indConfig,light)}))}
++function indicatorPaintConfig(light){return indPaint[light?1:0]}
++refreshIndicatorPaint();
++function indicatorPreferenceStatus(status){indPreferenceStatus=Object.hasOwn(indStatusText,status)?status:'unavailable';set('indicatorPreferenceStatus',indStatusText[indPreferenceStatus]);indicatorUpdateButtons()}
++function indicatorConfigApply(config){indConfig=IP.normalize(config);refreshIndicatorPaint();if(!indicatorActive())indHist.stop();indicatorUpdateButtons()}
++function indicatorRestore(){if(indPreferenceReady)return;const finish=r=>{if(indPreferenceReady)return;indPreferenceReady=true;if(dead)return;try{if(r?.status==='saved'){indicatorConfigApply(IP.unpack(r.preference));indicatorPreferenceStatus('saved')}else indicatorPreferenceStatus(r?.status==='empty'?'empty':r?.status==='invalid'?'invalid':'unavailable')}catch{indicatorPreferenceStatus('invalid')}renderChart()};Promise.resolve().then(()=>D.loadIndicatorPrefs()).then(finish,()=>finish({status:'unavailable'}))}
++function indicatorSave(config){const serial=++indSaveSerial;indicatorPreferenceStatus('saving');for(const id of ['indicatorApply','indicatorCancel','indicatorReset'])$(id).disabled=true;const finish=r=>{if(serial!==indSaveSerial)return;for(const id of ['indicatorApply','indicatorCancel','indicatorReset'])$(id).disabled=false;const saved=r?.status==='saved';indicatorPreferenceStatus(saved?'saved':'unavailable');if(saved&&$('indicatorDialog').open)$('indicatorDialog').close('apply');renderChart()};Promise.resolve().then(()=>D.saveIndicatorPrefs(IP.pack(config))).then(finish,()=>finish({status:'unavailable'}))}
++const indHist=JunTradeIndicatorHistory.create(TI,{schedule:fn=>setTimeout(fn,0),unschedule:id=>clearTimeout(id),notify:()=>{if(dead)indHist.stop();else renderChart()}});
++function indicatorActive(){return indConfig.mode!=='price'||indConfig.sma||indConfig.ema||indConfig.bands}
++function indicatorFrame(a,rows){if(!indicatorActive())return null;if(dead){indHist.stop();return {status:'error',message:'口座接続終了',series:[]}}try{return indHist.request(JunTrade,a,{pair:pair(),minutes:tf(),visible:rows,settings:indConfig.settings})}catch{return {status:'error',message:'正準足を取得できません',series:[]}}}
++function indicatorReadout(frame,index,light){indFrame=frame;indHovered=index;const digits=E.digits(pair()),v=TP.values(frame,indicatorPaintConfig(light),index,digits,light),unit=indConfig.mode==='rsi'?'0–100':pair().slice(-3)+'（MID換算）',desc=v.values.map(x=>x.name+' '+x.text).join(' · '),head=indicatorActive()?v.label+' ｜ '+unit:'指標なし';
++ const output=$('indicatorReadout');output.hidden=!indicatorActive();set('indicatorReadout',head+(desc?' ｜ '+desc:'')+(indPreferenceStatus==='unavailable'?' ｜ 端末保存不可':''));output.title=output.textContent;
++ const detail=$('indicatorCurrent');if($('indicatorDialog').open){const items=v.values.map(x=>{const el=document.createElement('span');el.textContent=x.name+' '+(x.text==='—'?'未算出':x.text);el.style.color=x.ink;return el});set('indicatorCurrentStatus',head);detail.replaceChildren(...items)}
++ return {v,head,desc};
++}
++function indicatorModePlot(frame,a,rows,geom){
++ const {w,h,left,right,top,bot,x,step,grid,muted,light,digits}=geom,oscTop=top+14;TP.drawOscillator(ctx,frame,indicatorPaintConfig(light),{left,right,top:oscTop,bot,x,step,grid,muted,light,digits});
++ const i=hit<0?rows.length-1:Math.min(rows.length-1,hit),r=rows[i],q=E.quote(a.seed,a.tick,pair(),a.scenario),t=indicatorReadout(frame,i,light);ctx.font='10px system-ui';ctx.textBaseline='middle';ctx.textAlign='left';
++ const id=indConfig.mode==='rsi'?'RSI '+indConfig.settings.rsi+' · 0–100':'MACD '+[indConfig.settings.macd.fast,indConfig.settings.macd.slow,indConfig.settings.macd.signal].join('/')+' · '+pair().slice(-3),status=t.v.status==='forming'?'形成中・仮値':t.v.status==='closed'?'確定足':t.v.label;ctx.fillStyle=muted;ctx.fillText(id+'　'+status,left+2,5,w-left-8);
++ // Full-width legend (above the oscillator axis, not over its plot) keeps all
++ // selected values visible on short landscape where the OHLC row is one line.
++ const fields=t.v.values.map(v=>({text:v.name+' '+v.text,ink:v.ink})),available=Math.max(1,w-left-8),gap=8,gapTotal=Math.max(0,fields.length-1)*gap,total=fields.reduce((sum,v)=>sum+ctx.measureText(v.text).width,0),ratio=total>0?Math.min(1,Math.max(1,available-gapTotal)/total):1;let px=left+2;
++ for(const v of fields){const width=Math.max(1,ctx.measureText(v.text).width*ratio);ctx.fillStyle=v.ink;ctx.fillText(v.text,px,18,width);px+=width+gap}
++ if(!fields.length){ctx.fillStyle=muted;ctx.fillText(t.head,left+2,18,available)}
++ for(const j of [0,Math.floor(rows.length/2),rows.length-1]){ctx.fillStyle=muted;ctx.textAlign=j===0?'left':j===rows.length-1?'right':'center';ctx.fillText(when(rows[j].tick).slice(-5),x(j),h-9)}ctx.textAlign='left';
++ if(hit>=0){ctx.setLineDash([3,3]);ctx.strokeStyle=muted;ctx.beginPath();ctx.moveTo(x(i),oscTop);ctx.lineTo(x(i),bot);ctx.stroke();ctx.setLineDash([])}
++ const entry=a.position?.pair===pair()?'　ENTRY '+fmt(a.position.entry):'',quote='現在 BID '+fmt(q.bid)+'　ASK '+fmt(q.ask)+entry;
++ set('ohlc',quote);$('ohlc').title=when(r.tick)+'　'+(r.last===r.tick+tf()*60/E.STEP-1?'確定足':'形成中足')+'　'+quote+'　'+t.head+'　'+t.desc;
++ $('latest').disabled=!off;$('newer').disabled=!off;
++}
++function indicatorPeriodList(id){const raw=$(id).value.trim();if(!/^\d+(?:\s*,\s*\d+){0,2}$/.test(raw))throw RangeError('1〜3個の期間を半角カンマで入力してください');return raw.split(',').map(Number)}
++function indicatorFill(c){$('indMode').value=c.mode;$('indSma').checked=c.sma;$('indEma').checked=c.ema;$('indBands').checked=c.bands;
++ $('indSmaPeriods').value=c.settings.sma.join(',');$('indEmaPeriods').value=c.settings.ema.join(',');$('indBBPeriod').value=String(c.settings.bands.period);$('indBBDev').value=String(c.settings.bands.multiple);$('indRSIPeriod').value=String(c.settings.rsi);$('indMACDFast').value=String(c.settings.macd.fast);$('indMACDSlow').value=String(c.settings.macd.slow);$('indMACDSignal').value=String(c.settings.macd.signal);for(const k of IP.styleKeys){$('indColor_'+k).value=c.styles[k].color;if(IP.lineKeys.includes(k))$('indWidth_'+k).value=String(c.styles[k].width)}set('indicatorError','');set('indicatorPreferenceStatus',indStatusText[indPreferenceStatus]);}
++function indicatorUpdateButtons(){const active=indicatorActive(),label=indConfig.mode==='rsi'?'RSI':indConfig.mode==='macd'?'MACD':active?'指標 ON':'指標';for(const id of ['indicatorSettings','indicatorFocusSettings']){const el=$(id);el.disabled=!indPreferenceReady||dead;set(id,label+(['unavailable','invalid'].includes(indPreferenceStatus)?' *':''));el.title=indStatusText[indPreferenceStatus];el.setAttribute('aria-pressed',String(active));el.setAttribute('aria-label','テクニカル指標の表示設定 '+(active?label:'オフ')+'、'+indStatusText[indPreferenceStatus])}C.setAttribute('aria-label',indConfig.mode==='price'?'ローソク足。売値BID、買値ASK、建値ENTRYを価格軸に表示。左右矢印で過去と現在、上下で拡大縮小':indConfig.mode.toUpperCase()+'・独立指標軸。左右矢印で過去と現在、上下で拡大縮小。価格は注文票の実気配を確認');if(active)C.setAttribute('aria-describedby','indicatorReadout');else C.removeAttribute('aria-describedby');}
++function indicatorOpen(){if(!save||dead||!indPreferenceReady||document.querySelector('dialog[open]'))return;indicatorFill(indConfig);$('indicatorDialog').showModal();indicatorReadout(indFrame,indHovered,document.body.classList.contains('light'))}
++function indicatorApply(){try{const mode=$('indMode').value;if(!['price','rsi','macd'].includes(mode))throw RangeError('表示形式');const n=id=>Number($(id).value),settings=TI.settings({sma:indicatorPeriodList('indSmaPeriods'),ema:indicatorPeriodList('indEmaPeriods'),bands:{period:n('indBBPeriod'),multiple:n('indBBDev')},rsi:n('indRSIPeriod'),macd:{fast:n('indMACDFast'),slow:n('indMACDSlow'),signal:n('indMACDSignal')}});const styles=Object.fromEntries(IP.styleKeys.map(k=>[k,IP.lineKeys.includes(k)?{color:$('indColor_'+k).value,width:Number($('indWidth_'+k).value)}:{color:$('indColor_'+k).value}]));const config=IP.normalize({mode,sma:$('indSma').checked,ema:$('indEma').checked,bands:$('indBands').checked,settings,styles});indicatorConfigApply(config);renderChart();indicatorSave(config)}catch(e){set('indicatorError','設定を確認：期間1〜200、MACD短期＜長期、標準偏差0超10以下、移動平均は1〜3個の重複しない期間、色と線幅は選択肢から選んでください。')}}
++for(const id of ['indicatorSettings','indicatorFocusSettings'])bindChartButton($(id),indicatorOpen);
++bindChartButton($('indicatorApply'),indicatorApply);bindChartButton($('indicatorCancel'),()=>$('indicatorDialog').close('cancel'));bindChartButton($('indicatorReset'),()=>indicatorFill(IP.defaults()));
++$('indicatorDialog').addEventListener('cancel',e=>{if(indPreferenceStatus==='saving')e.preventDefault()});
++$('indicatorDialog').addEventListener('close',()=>{const id=chartFocusActive()?'indicatorFocusSettings':'indicatorSettings';$(id).focus({preventScroll:true})});
++indicatorUpdateButtons();
++
+ // Embedded variant: all writes use the parent channel. No standalone cache/IDB.
+ 
+ $('showReference').onclick=()=>$('referenceDialog').showModal();$('hideReference').onclick=()=>$('referenceDialog').close();
+-D.load().then(s=>{adopt(s);render();timer=setInterval(()=>{if(!document.hidden)commit({type:'tick'})},1000)}).catch(err=>{dead=true;note('口座を開けません：'+err.message)});})();
++D.load().then(s=>{adopt(s);render();indicatorRestore();timer=setInterval(()=>{if(!document.hidden)commit({type:'tick'})},1000)}).catch(err=>{dead=true;note('口座を開けません：'+err.message)});})();
+ </script></body></html>
+--- a/src/jun-finance-channel.js
++++ b/src/jun-finance-channel.js
+@@ -1,11 +1,40 @@
+-/* Main-game owner of a single finance screen. No storage, no network.
+-   Child never receives the full V5 document or a storage capability. */
++/* Main-game owner of a single finance screen. No financial storage or network.
++   Child can access only the explicit authenticated indicator UI preference,
++   never the full V5 document or arbitrary browser storage. */
+ (function(g,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.__JUN_FINANCE_CHANNEL=a})(globalThis,function(){
+ 'use strict';
+-const TAG='jun-finance-port-v1',METHODS=['hello','load','commit','exit'],COMMANDS=['deposit','withdraw','bank-in','bank-out','open','close','tick','scenario','reserve','replace-reserve','cancel-reserve'];
++const TAG='jun-finance-port-v1',METHODS=['hello','load','commit','exit','indicator-prefs-read','indicator-prefs-write'],COMMANDS=['deposit','withdraw','bank-in','bank-out','open','close','tick','scenario','reserve','replace-reserve','cancel-reserve'];
+ const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.split(' ').sort().join(',');
+ const positive=x=>Number.isSafeInteger(x)&&x>=1&&x<=Number.MAX_SAFE_INTEGER;
+ const safeBody=x=>{try{const n=JSON.stringify(x);return typeof n==='string'&&n.length<=16384}catch{return false}};
++/* Shared by the parent preference-only port and child display UI. No storage. */
++function makeJunTradeIndicatorPreferences(){
++ 'use strict';const F=Object.freeze,VERSION=1,MAX_BYTES=4096,fail=()=>{throw RangeError('指標表示設定が不正です')};
++ const lineKeys=F(['sma1','sma2','sma3','ema1','ema2','ema3','bands','rsi','macd','signal']),histKeys=F(['histUp','histDown']),styleKeys=F([...lineKeys,...histKeys]);
++ const WIDTHS=F([1,1.35,1.8,2.4]);
++ const palette=F({auto:F({label:'テーマ自動',dark:null,light:null}),gold:F({label:'金',dark:'#e7b14a',light:'#895400'}),cyan:F({label:'水色',dark:'#65c5ed',light:'#006c9c'}),purple:F({label:'紫',dark:'#bf90ef',light:'#7045a5'}),rose:F({label:'桃',dark:'#ee9abf',light:'#a81958'}),mint:F({label:'緑',dark:'#76d0ad',light:'#00755a'}),blue:F({label:'青',dark:'#9baaf0',light:'#424fa5'}),silver:F({label:'銀',dark:'#d1dce4',light:'#49586b'}),amber:F({label:'橙',dark:'#ffc579',light:'#8a4d00'})});
++ const exact=(o,ks)=>o!==null&&typeof o==='object'&&!Array.isArray(o)&&Object.keys(o).length===ks.length&&ks.every(k=>Object.hasOwn(o,k));
++ const period=n=>{if(!Number.isSafeInteger(n)||n<1||n>200)fail();return n};
++ function periods(a){if(!Array.isArray(a)||a.length<1||a.length>3||new Set(a).size!==a.length)fail();return F(a.map(period).sort((a,b)=>a-b))}
++ function normalizeSettings(s){if(!exact(s,['sma','ema','bands','rsi','macd'])||!exact(s.bands,['period','multiple'])||!exact(s.macd,['fast','slow','signal']))fail();const f=period(s.macd.fast),l=period(s.macd.slow),sig=period(s.macd.signal),mult=s.bands.multiple;if(!(f<l)||!Number.isFinite(mult)||mult<=0||mult>10)fail();return F({sma:periods(s.sma),ema:periods(s.ema),bands:F({period:period(s.bands.period),multiple:mult}),rsi:period(s.rsi),macd:F({fast:f,slow:l,signal:sig})})}
++ function normalize(o){if(!exact(o,['mode','sma','ema','bands','settings','styles'])||!['price','rsi','macd'].includes(o.mode)||!['sma','ema','bands'].every(k=>typeof o[k]==='boolean')||!exact(o.styles,styleKeys))fail();const styles={};for(const k of styleKeys){const row=o.styles[k],line=lineKeys.includes(k);if(!exact(row,line?['color','width']:['color'])||typeof row.color!=='string'||!Object.hasOwn(palette,row.color)||line&&!WIDTHS.includes(row.width))fail();styles[k]=F(line?{color:row.color,width:row.width}:{color:row.color})}return F({mode:o.mode,sma:o.sma,ema:o.ema,bands:o.bands,settings:normalizeSettings(o.settings),styles:F(styles)})}
++ function defaults(){return normalize({mode:'price',sma:false,ema:false,bands:false,settings:{sma:[5,25,75],ema:[12,26],bands:{period:20,multiple:2},rsi:14,macd:{fast:12,slow:26,signal:9}},styles:Object.fromEntries(styleKeys.map(k=>[k,lineKeys.includes(k)?{color:'auto',width:1.35}:{color:'auto'}]))})}
++ function pack(config){return F({version:VERSION,config:normalize(config)})}
++ function unpack(raw){if(!exact(raw,['version','config'])||raw.version!==VERSION)fail();return normalize(raw.config)}
++ function resolved(config,light=false){const c=normalize(config),styleInk={};for(const key of styleKeys){const x=c.styles[key],pc=palette[x.color];styleInk[key]=F({ink:light?pc.light:pc.dark,width:x.width??null})}return F(styleInk)}
++ return F({VERSION,MAX_BYTES,lineKeys,histKeys,styleKeys,WIDTHS,palette,normalize,defaults,pack,unpack,resolved});
++}
++
++/* Parent only: one browser presentation preference key, never V5/IDB/session save. */
++function makeIndicatorPreferenceAdapter(win,PREF){
++ 'use strict';const key='jun_trade_indicator_prefs_v1';
++ const fail=()=>({status:'unavailable'});
++ function read(){try{const raw=win.localStorage.getItem(key);if(raw===null)return {status:'empty'};if(typeof raw!=='string'||raw.length>PREF.MAX_BYTES)return {status:'invalid'};try{return {status:'saved',preference:PREF.pack(PREF.unpack(JSON.parse(raw)))}}catch{return {status:'invalid'}}}catch{return fail()}}
++ function write(preference){const canonical=PREF.pack(PREF.unpack(preference)),raw=JSON.stringify(canonical);if(raw.length>PREF.MAX_BYTES)return {status:'invalid'};try{const store=win.localStorage;if(store.getItem(key)!==raw)store.setItem(key,raw);return store.getItem(key)===raw?{status:'saved'}:fail()}catch{return fail()}}
++ return Object.freeze({read,write});
++}
++
++const PREF=makeJunTradeIndicatorPreferences();
+ function serve(session,port,options={}){
+  if(!session||typeof session.load!=='function'||typeof session.commit!=='function'||typeof session.close!=='function'||typeof session.balances!=='function')throw Error('金融セッションがありません');
+  let live=true,last=0,authenticated=!options.nonce;const stop=()=>{if(!live)return;live=false;port.onmessage=null;try{port.close()}catch{}try{session.close()}catch{}};
+@@ -17,6 +46,13 @@
+   try{
+    if(m.method==='hello'){if(authenticated||!exact(m.args,'nonce')||m.args.nonce!==options.nonce)throw Error('金融画面の出所を確認できません');authenticated=true;reply(id,true,null);return}
+    if(!authenticated)throw Error('金融画面の接続が未確認です');
++   // A preference RPC has a separate fixed schema and never calls session or onState.
++   if(m.method==='indicator-prefs-read'||m.method==='indicator-prefs-write'){
++    if(!/^[0-9a-f]{32}$/.test(options.nonce||''))throw Error('金融画面の出所を確認できません');
++    if(m.method==='indicator-prefs-read'){if(!exact(m.args,''))throw Error('表示設定の読込が不正です');reply(id,true,options.indicatorPrefs?.read()??{status:'unavailable'});return}
++    if(!exact(m.args,'preference')||JSON.stringify(m.args.preference).length>PREF.MAX_BYTES)throw Error('表示設定の保存が不正です');
++    const preference=PREF.pack(PREF.unpack(m.args.preference));reply(id,true,options.indicatorPrefs?.write(preference)??{status:'unavailable'});return;
++   }
+    if(m.method==='exit'){if(!exact(m.args,''))throw Error('終了操作が不正です');reply(id,true,null);stop();try{options.onExit?.()}catch{}return}
+    let next;
+    if(m.method==='load'){if(!exact(m.args,''))throw Error('読み込み操作が不正です');next=session.load()}
+@@ -36,7 +72,7 @@
+  const ready=event=>{if(!active||server||!frame||event.source!==frame.contentWindow||event.origin!=='null'||!exact(event.data,'tag ready nonce')||event.data.tag!==TAG||event.data.ready!==true||event.data.nonce!==nonce)return;
+   try{
+    win.removeEventListener('message',ready);win.clearTimeout(timer);
+-   const c=new win.MessageChannel();server=serve(session,c.port1,{nonce,onState:options.onState,onExit:()=>{dispose();options.onExit?.()}});
++   const c=new win.MessageChannel();server=serve(session,c.port1,{nonce,indicatorPrefs:makeIndicatorPreferenceAdapter(win,PREF),onState:options.onState,onExit:()=>{dispose();options.onExit?.()}});
+    // Do not give the ready nonce to a possibly navigated new document. The
+    // intended child proves it again over the transferred port before data.
+    frame.contentWindow.postMessage({tag:TAG,connect:true},'*',[c.port2]);
