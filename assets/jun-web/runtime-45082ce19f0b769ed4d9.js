@@ -45357,6 +45357,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
 
       function paint() {
         const save=core.getSave(), c=status(save);
+        const hasAssessmentResult=view==='assessment-result'&&!!assessmentReport;
         const shell=node('section','om-pocket-sheet om-campus');
         shell.dataset.campusStatus=c.mode;
         shell.dataset.campusDay=c.day;
@@ -45439,7 +45440,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           });
           return;
         }
-        if(view==='assessment-result'&&assessmentReport){
+        if(hasAssessmentResult){
           const report=assessmentReport,course=report.course;
           const paper=node('section','om-pocket-card');
           paper.id='campusAssessmentReceipt';
@@ -45496,7 +45497,9 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
             },'gold');direct.style.minHeight='44px';
             paper.append(direct);
           }
-          shell.append(paper);body.replaceChildren(shell);body.scrollTop=0;return;
+          // Keep the actual overview controls below the result, including
+          // the existing disabled/available course and graduation states.
+          shell.append(header,paper);
         }
         if(view==='lecture-result'){
           const result=node('section','om-pocket-card');
@@ -45521,8 +45524,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           }
           shell.append(result);body.replaceChildren(shell);return;
         }
-        shell.append(header,announce);
-        if(view==='overview'){
+        if(!hasAssessmentResult)shell.append(header,announce);
+        if(view==='overview'||hasAssessmentResult){
           shell.append(btn('campusCommuteBtn','久山田の坂を自転車で上る',()=>{view='commute';paint();},'cyan'),
             btn('campusLibraryBtn','大学附属図書館の入口へ',()=>{view='library';paint();},'cyan'));
           if(bikeAtGate)shell.append(btn('campusReturnBikeBtn','駐輪場から坂を下って街へ戻る',()=>{view='downhill';paint();},'cyan'));
@@ -45669,6 +45672,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         }
         shell.append(studies);
         body.replaceChildren(shell);
+        if(hasAssessmentResult)body.scrollTop=0;
       }
       paint();
       if(calendarReturnDay!==null)body.querySelector('#campusPhoneAgendaBtn')?.focus();
