@@ -1,0 +1,89 @@
+name: Onomichi campus assessment plus market V6 related diagnostic
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/campus-assessment-253-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-campus-assessment-253
+  cancel-in-progress: false
+jobs:
+  actual-campus:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/campus-assessment-253'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    env:
+      CAMPUS_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      CAMPUS_BASE: ${{ github.workspace }}/base
+      CAMPUS_FINANCE_ENGINE: ${{ github.workspace }}/base/src/jun-finance-lifecycle-engine.js
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: exact
+        name: Reconstruct exact market baseline and campus candidate from 413 official blobs
+        run: python3 diagnostic/diagnostics/campus-assessment/runner-build.py
+      - id: ready
+        name: Existing official browser dependency and V6 related validator preflight
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          node diagnostics/campus-assessment/test-finance-related.cjs "$CAMPUS_FINANCE_ENGINE" "$CAMPUS_BASE/src/v5-finance-host.js" | tee "$RUNNER_TEMP/campus-evidence/related-static.json"
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: original
+        name: Byte-identical original old/new 12 isolated browser contexts
+        continue-on-error: true
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 17m node diagnostics/campus-assessment/browser.cjs "$RUNNER_TEMP/campus-build/qa-config.json" | tee "$RUNNER_TEMP/campus-evidence/browser.log"
+      - id: related
+        name: Two old/new real V6 related game routes with wallet and live reservation
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        continue-on-error: true
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout --signal=TERM --kill-after=5s 8m node diagnostics/campus-assessment/browser-fx-related.cjs "$RUNNER_TEMP/campus-build/qa-related-config.json" | tee "$RUNNER_TEMP/campus-evidence/related-browser.log"
+      - name: All original 12 and two related contexts required
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ORIGINAL: ${{ steps.original.outcome }}
+          RELATED: ${{ steps.related.outcome }}
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os,json
+          p=Path(os.environ['RUNNER_TEMP'])/'campus-evidence'
+          assert os.environ['ORIGINAL']==os.environ['RELATED']=='success'
+          for k,n,pairs in [('actual',12,6),('related',2,1)]:
+           r=json.loads((p/k/'report.json').read_text())
+           assert len(r['rows'])==n and len(r['pairs'])==pairs and not r['failures']
+           assert r['fence']['pageBlocked']==1 and r['fence']['swProxyDenials']==1 and not r['fence']['decoyHits']
+           for x in r['rows']:
+            assert not x['errors'] and not x['foreign'] and not x['proxyAdditional']
+            if k=='related':assert x['finance']['allPassed'] and x['finance']['finalReload']['sameBody']
+          PY
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: campus-assessment-253-readonly-actual
+          path: ${{ runner.temp }}/campus-evidence/
+          retention-days: 7
+          if-no-files-found: warn
