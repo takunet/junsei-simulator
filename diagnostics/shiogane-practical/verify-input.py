@@ -21,7 +21,7 @@ assert git(B,'rev-parse','HEAD')==baseCommit and git(B,'rev-parse','HEAD^{tree}'
 old=tree(B);head=tree(H);assert len(old)==413 and set(head)==set(old)|extras
 assert all(head[p]==v for p,v in old.items()) and all(head[p][0]=='100644' for p in extras)
 runtime=D/'runtime-source.zip'
-assert sha(runtime.read_bytes())=='ee1de8b9412d02c9f9ceb5f78f39cadef28d267208469c93595240108f7e2c2b'
+assert sha(runtime.read_bytes())=='d7a900c46616db973fd30b113cc0608d699c54e20b3cc4a128e83080d120f007'
 R.mkdir()
 with zipfile.ZipFile(runtime) as z:
  assert not z.testzip() and len(z.namelist())==25 and len(set(z.namelist()))==25
@@ -35,9 +35,9 @@ with zipfile.ZipFile(runtime) as z:
 for p in ('static-tests.mjs','experiment.mjs','geometry.mjs','core.mjs','preparation.mjs','inventory.mjs','display-account.mjs','ledger.mjs','renderer.mjs','bed-worker.mjs','main.mjs','jolt-backend.mjs'):
  subprocess.run(['node','--check',p],cwd=R,check=True,timeout=15)
 p=subprocess.run(['node','static-tests.mjs'],cwd=R,check=True,timeout=20,text=True,stdout=subprocess.PIPE)
-assert p.stdout.startswith('92 static '),p.stdout
+assert p.stdout.startswith('100 static '),p.stdout
 v=subprocess.run(['node',str(D/'probe.cjs'),'--self-test-webm'],check=True,timeout=15,text=True,stdout=subprocess.PIPE)
 assert v.stdout.startswith('6 pure WebM '),v.stdout
 (E/'static-tests.txt').write_text(p.stdout+v.stdout)
-(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':92,'packetParserPureChecks':6,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
-print('Verified 413 inherited product blobs and 24 exact isolated runtime files; 92 static conditions plus 6 WebM parser checks.')
+(E/'input-proof.json').write_text(json.dumps({'baseCommit':baseCommit,'baseTree':baseTree,'headCommit':git(H,'rev-parse','HEAD'),'headTree':git(H,'rev-parse','HEAD^{tree}'),'originalBlobsExact':413,'extras':sorted(extras),'runtimeSha':sha(runtime.read_bytes()),'runtimeFiles':checks,'staticTests':100,'packetParserPureChecks':6,'noProductBuild':True,'noPhysicsRunYet':True},indent=2))
+print('Verified 413 inherited product blobs and 24 exact isolated runtime files; 100 static conditions plus 6 WebM parser checks.')
