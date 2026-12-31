@@ -1,0 +1,24 @@
+{
+  "oldFailureRawSHA": "3ae18f704c5a1e68761457ca321eae5a460f28fb3029b250ebed22812bd12f2c",
+  "oldApprovalTrusted6": [
+    5281.100000000093,
+    8479.899999999907,
+    11627.199999999953,
+    14796.100000000093,
+    17942.5,
+    21094.199999999953
+  ],
+  "intervalMs": [
+    3198.7999999998137,
+    3147.3000000000466,
+    3168.9000000001397,
+    3146.399999999907,
+    3151.6999999999534
+  ],
+  "actualTickMin": 17773,
+  "actualTickMax": 17797,
+  "seqOnly1": true,
+  "oldPositionAndPendingNone": true,
+  "staleProtectionScreenshotSHA": "e03d45bd448f69977a12fdaca2e90fee2a86dbcf88d7a8ea45fb62b7f691ff5f",
+  "interpretation": "old 3s wait poll delayed checks each time, observed updated order review and no settlement; new native reapproval only after displayed update while unchanged financial body; not yet actual"
+}

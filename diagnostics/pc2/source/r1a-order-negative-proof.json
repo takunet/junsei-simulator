@@ -1,0 +1,7 @@
+{
+  "priorR1aFailedOnFirstPrimaryHover": true,
+  "sameTestR1bPass": true,
+  "failureExit": 1,
+  "rawSHA256": "08c745b3d7b0bf3fca955e43a4975aff177c05a51a251daf8a1e5faba6ae8749",
+  "raw": "AssertionError [ERR_ASSERTION]: first primary hover must not reuse secondary cursor\n\n40 !== 42\n\n    at /workspace/scratch/4984088a8017/fx-calendar/multi-chart-pc2-r1a-order-negative/test-ui.cjs:16:442 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 40,\n  expected: 42,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n"
+}
