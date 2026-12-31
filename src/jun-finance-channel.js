@@ -3,7 +3,7 @@
    never the full V5 document or arbitrary browser storage. */
 (function(g,f){const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.__JUN_FINANCE_CHANNEL=a})(globalThis,function(){
 'use strict';
-const TAG='jun-finance-port-v1',METHODS=['hello','load','commit','exit','indicator-prefs-read','indicator-prefs-write'],COMMANDS=['deposit','withdraw','bank-in','bank-out','open','close','tick','scenario','reserve','replace-reserve','cancel-reserve'];
+const TAG='jun-finance-port-v1',METHODS=['hello','load','commit','exit','indicator-prefs-read','indicator-prefs-write','compare-prefs-read','compare-prefs-write'],COMMANDS=['deposit','withdraw','bank-in','bank-out','open','close','tick','scenario','reserve','replace-reserve','cancel-reserve'];
 const exact=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).sort().join(',')===keys.split(' ').sort().join(',');
 const positive=x=>Number.isSafeInteger(x)&&x>=1&&x<=Number.MAX_SAFE_INTEGER;
 const safeBody=x=>{try{const n=JSON.stringify(x);return typeof n==='string'&&n.length<=16384}catch{return false}};
@@ -34,7 +34,17 @@ function makeIndicatorPreferenceAdapter(win,PREF){
  return Object.freeze({read,write});
 }
 
-const PREF=makeJunTradeIndicatorPreferences();
+/* Comparison workspace: presentation-only, fixed preference schema. */
+function makeJunTradeComparePreferences(){
+ 'use strict';const F=Object.freeze,KEY='jun_trade_compare_prefs_v1',MAX_BYTES=256;
+ const PAIRS=F('USD/JPY EUR/USD GBP/JPY GBP/USD AUD/USD NZD/USD USD/CAD USD/CHF EUR/JPY EUR/GBP EUR/AUD EUR/NZD EUR/CAD EUR/CHF GBP/AUD GBP/NZD GBP/CAD GBP/CHF AUD/JPY AUD/NZD AUD/CAD AUD/CHF NZD/JPY NZD/CAD NZD/CHF CAD/JPY CAD/CHF CHF/JPY USD/SGD SGD/JPY'.split(' ')),FRAMES=F([1,5,15,30,60]),IND=F(['none','sma','ema','bands','rsi','macd']);
+ const defaults=()=>({v:1,enabled:false,pair:'EUR/USD',minutes:5,indicator:'none'});
+ function validate(p){if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).sort().join(',')!=='enabled,indicator,minutes,pair,v'||p.v!==1||typeof p.enabled!=='boolean'||!PAIRS.includes(p.pair)||!FRAMES.includes(p.minutes)||!IND.includes(p.indicator))throw RangeError('比較チャート設定が不正です');const q={v:1,enabled:p.enabled,pair:p.pair,minutes:p.minutes,indicator:p.indicator};if(JSON.stringify(q).length>MAX_BYTES)throw RangeError('比較設定が大きすぎます');return q}
+ return F({KEY,MAX_BYTES,PAIRS,FRAMES,IND,defaults,validate});
+}
+ /* Parent only: a second fixed presentation preference, no V5/IDB/session save. */
+ function makeComparePreferenceAdapter(win,PREF){const unavailable=()=>({status:'unavailable'});return Object.freeze({read(){try{const raw=win.localStorage.getItem(PREF.KEY);if(raw===null)return {status:'empty'};if(typeof raw!=='string'||raw.length>PREF.MAX_BYTES)return {status:'invalid'};try{return {status:'saved',preference:PREF.validate(JSON.parse(raw))}}catch{return {status:'invalid'}}}catch{return unavailable()}},write(preference){let raw;try{raw=JSON.stringify(PREF.validate(preference))}catch{return {status:'invalid'}};if(raw.length>PREF.MAX_BYTES)return {status:'invalid'};try{const storage=win.localStorage;if(storage.getItem(PREF.KEY)!==raw)storage.setItem(PREF.KEY,raw);return storage.getItem(PREF.KEY)===raw?{status:'saved'}:unavailable()}catch{return unavailable()}}})}
+ const PREF=makeJunTradeIndicatorPreferences(),COMPARE=makeJunTradeComparePreferences();
 function serve(session,port,options={}){
  if(!session||typeof session.load!=='function'||typeof session.commit!=='function'||typeof session.close!=='function'||typeof session.balances!=='function')throw Error('金融セッションがありません');
  let live=true,last=0,authenticated=!options.nonce;const stop=()=>{if(!live)return;live=false;port.onmessage=null;try{port.close()}catch{}try{session.close()}catch{}};
@@ -53,7 +63,13 @@ function serve(session,port,options={}){
     if(!exact(m.args,'preference')||JSON.stringify(m.args.preference).length>PREF.MAX_BYTES)throw Error('表示設定の保存が不正です');
     const preference=PREF.pack(PREF.unpack(m.args.preference));reply(id,true,options.indicatorPrefs?.write(preference)??{status:'unavailable'});return;
    }
-   if(m.method==='exit'){if(!exact(m.args,''))throw Error('終了操作が不正です');reply(id,true,null);stop();try{options.onExit?.()}catch{}return}
+    if(m.method==='compare-prefs-read'||m.method==='compare-prefs-write'){
+     if(!/^[0-9a-f]{32}$/.test(options.nonce||''))throw Error('金融画面の出所を確認できません');
+     if(m.method==='compare-prefs-read'){if(!exact(m.args,''))throw Error('比較設定の読込が不正です');reply(id,true,options.comparePrefs?.read()??{status:'unavailable'});return}
+     if(!exact(m.args,'preference')||JSON.stringify(m.args.preference).length>COMPARE.MAX_BYTES)throw Error('比較設定の保存が不正です');
+     const preference=COMPARE.validate(m.args.preference);reply(id,true,options.comparePrefs?.write(preference)??{status:'unavailable'});return;
+    }
+    if(m.method==='exit'){if(!exact(m.args,''))throw Error('終了操作が不正です');reply(id,true,null);stop();try{options.onExit?.()}catch{}return}
    let next;
    if(m.method==='load'){if(!exact(m.args,''))throw Error('読み込み操作が不正です');next=session.load()}
    else{if(!exact(m.args,'expected cmd approval')||typeof m.args.expected!=='string'||!m.args.cmd||!COMMANDS.includes(m.args.cmd.type))throw Error('未対応の注文です');next=session.commit(m.args.expected,m.args.cmd,m.args.approval)}
@@ -72,7 +88,7 @@ function mount(win,body,session,html,options={}){
  const ready=event=>{if(!active||server||!frame||event.source!==frame.contentWindow||event.origin!=='null'||!exact(event.data,'tag ready nonce')||event.data.tag!==TAG||event.data.ready!==true||event.data.nonce!==nonce)return;
   try{
    win.removeEventListener('message',ready);win.clearTimeout(timer);
-   const c=new win.MessageChannel();server=serve(session,c.port1,{nonce,indicatorPrefs:makeIndicatorPreferenceAdapter(win,PREF),onState:options.onState,onExit:()=>{dispose();options.onExit?.()}});
+   const c=new win.MessageChannel();server=serve(session,c.port1,{nonce,indicatorPrefs:makeIndicatorPreferenceAdapter(win,PREF),comparePrefs:makeComparePreferenceAdapter(win,COMPARE),onState:options.onState,onExit:()=>{dispose();options.onExit?.()}});
    // Do not give the ready nonce to a possibly navigated new document. The
    // intended child proves it again over the transferred port before data.
    frame.contentWindow.postMessage({tag:TAG,connect:true},'*',[c.port2]);
