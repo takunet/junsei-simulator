@@ -1,5 +1,5 @@
 /* Stage-1 FREE writer. Finance is deliberately NOT enabled. */
-(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.__JUN_FREE_WRITER_V1=api})(globalThis,function make(financeValidator){
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.__JUN_FREE_WRITER_V1=api})(globalThis,function make(financeValidator,physicalValidator){
 'use strict';
 const MAX=2*1024*1024,VER=5,MARK='freeSaveHeadVersion',EXT='junTradeV1',back='::backup',prefix='__JUN_PROFILES_V1__:';
 const own=(x,k)=>Object.prototype.hasOwnProperty.call(x,k);
@@ -9,14 +9,18 @@ function sameBody(a,b){if(a.kind!=='ok'||b.kind!=='ok')return false;if(a.marked|
  const legacy=x=>{x=JSON.parse(JSON.stringify(x));if(Array.isArray(x.cashLedger)&&!x.cashLedger.length)delete x.cashLedger;const c=x.rpg?.onomichi;if(plain(c)&&Object.keys(c).every(k=>['basket','album','visits'].includes(k))&&Array.isArray(c.basket)&&!c.basket.length&&Array.isArray(c.album)&&!c.album.length&&c.visits===0)delete x.rpg.onomichi;return stable(x)};return legacy(a.body)===legacy(b.body)}
 const finite=(x,min,max)=>Number.isSafeInteger(x)&&x>=min&&x<=max;
 const linked=s=>plain(s)&&[EXT,'junTradeLinkV1','junTradeTickWall'].some(k=>own(s,k));
-const validLink=s=>{try{return !!financeValidator&&s[MARK]===1&&financeValidator(s)===true}catch{return false}};
-const protectedRoot=s=>plain(s)&&(Number(s.version)>VER||(linked(s)&&!validLink(s))||(own(s,MARK)&&s[MARK]!==1));
+const physicalExt=s=>plain(s)&&plain(s.rpg)&&own(s.rpg,'smartPhysicalV1');
+const physicalMark=s=>{try{return s[MARK]===2&&!!physicalValidator&&physicalValidator.head(s)===true}catch{return false}};
+const marked=s=>s[MARK]===1||physicalMark(s);
+const validLink=s=>{try{return !!financeValidator&&marked(s)&&financeValidator(s)===true}catch{return false}};
+const physicalTransition=(a,b,mode)=>{try{return !physicalExt(a)&&!physicalExt(b)&&a?.[MARK]!==2&&b?.[MARK]!==2||!!physicalValidator&&physicalValidator.transition(a,b,mode)===true}catch{return false}};
+const protectedRoot=s=>plain(s)&&(Number(s.version)>VER||(linked(s)&&!validLink(s))||(own(s,MARK)&&!marked(s))||(physicalExt(s)&&s[MARK]!==2));
 function inspect(raw,present=raw!==null&&raw!==undefined){
  if(!present)return {kind:'missing'};
  if(typeof raw!=='string'||!raw||raw.length>MAX)return {kind:'broken'};
  try{const s=JSON.parse(raw);if(protectedRoot(s))return {kind:'protected'};if(!plain(s)||s.gameMode!=='free'||!own(s,'day')||(!own(s,'walletYen')&&!own(s,'balls')&&!own(s,'totalSpins')))return {kind:'broken'};
  if(own(s,MARK)&&(!finite(s.version,VER,VER)||!finite(s.lastSavedAt,1,Number.MAX_SAFE_INTEGER)||!finite(s.day,1,1000000)||!finite(s.walletYen,0,1e12)||!finite(s.lifeSavings,0,1e12)))return {kind:'broken'};
- const stamp=Number(s.lastSavedAt??0);if(!finite(stamp,0,Number.MAX_SAFE_INTEGER))return {kind:'broken'};return {kind:'ok',stamp,body:s,raw,marked:s[MARK]===1}}
+ const stamp=Number(s.lastSavedAt??0);if(!finite(stamp,0,Number.MAX_SAFE_INTEGER))return {kind:'broken'};return {kind:'ok',stamp,body:s,raw,marked:marked(s)}}
  catch{return {kind:'broken'}}}
 // Keep the authoritative game+finance head V5. An older game already refuses writes
 // if its backup has a future version; the envelope retains the exact previous V5 text.
@@ -29,7 +33,7 @@ function fromProfiles(win){try{if(!win.name.startsWith(prefix))return [];const p
 function storageRecords(win,key){const rows=[];for(const [prop,tag] of [['localStorage','local'],['sessionStorage','session']])try{for(const suffix of ['',back]){const x=get(win[prop],key+suffix);rows.push({...x,source:tag+suffix})}}catch{}return rows.concat(fromProfiles(win))}
 function readIDB(win,key){return new Promise(resolve=>{try{if(!win.indexedDB)return resolve({available:false,rows:[]});const q=win.indexedDB.open('JunchanAutoSaveDB',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves')};q.onerror=q.onblocked=()=>resolve({available:false,rows:[]});q.onsuccess=()=>{const db=q.result;let tx;try{tx=db.transaction('saves','readonly');const store=tx.objectStore('saves'),rows=[];for(const suffix of ['',back]){const req=store.openCursor(win.IDBKeyRange.only(key+suffix));req.onsuccess=()=>rows.push({source:'IDB'+suffix,present:!!req.result,raw:req.result?.value})}tx.oncomplete=()=>{db.close();resolve({available:true,rows})};tx.onerror=tx.onabort=()=>{db.close();resolve({available:false,rows:[]})}}catch{db.close();resolve({available:false,rows:[]})}}}catch{resolve({available:false,rows:[]})}})}
 function plan(rows,strict,dbUnconfirmed=false){const data=rows.map(row=>{const u=/backup$/.test(row.source)?unpackBackup(row.raw):null;return u?{...row,raw:u.prior,guard:true,info:inspect(u.prior,u.prior!==null)}:{...row,info:inspect(row.raw,row.present)}}),head=data.find(x=>x.source==='local'),good=data.filter(x=>x.info.kind==='ok').sort((a,b)=>b.info.stamp-a.info.stamp),bad=data.filter(x=>x.info.kind==='broken'),marked=good.some(x=>x.info.marked);
- const mentionsProtected=x=>typeof x.raw==='string'&&(/"junTradeV1"|"junTradeLinkV1"|"junTradeTickWall"|"freeSaveHeadVersion"/.test(x.raw));
+ const mentionsProtected=x=>typeof x.raw==='string'&&(/"junTradeV1"|"junTradeLinkV1"|"junTradeTickWall"|"freeSaveHeadVersion"|"smartPhysicalV1"/.test(x.raw));
  if(data.some(x=>x.info.kind==='protected')||bad.some(mentionsProtected))return {ok:false,why:'金融または新形式の保存を保護中'};
  if(data.some(r=>r.guard)&&!(strict&&head?.info.marked))return {ok:false,why:'金融保護中の直前V5があります。再読み込みまたは書き出しで復旧してください'};
  if(!strict&&marked)return {ok:false,why:'確定済み共有保存を旧書込方式で変更できません'};
@@ -50,10 +54,10 @@ function createGate(win,key,head,initialRaw,options={}){
  const stop=why=>{if(!alive)return;alive=false;reason=why;for(const t of pending)try{t.abort()}catch{}pending.clear();if(options.onStop)options.onStop(why)};
  const same=()=>{if(!alive)return false;if(read()!==last){stop('別の保存を検出したため停止');return false}return true};
  const gate={strict:true,initialRaw,
-  get reason(){return reason},get alive(){return alive},get head(){return last},get revision(){return seq},get canTrade(){return alive&&!!financeValidator&&options.finance===true},
+  get reason(){return reason},get alive(){return alive},get head(){return last},get revision(){return seq},get canTrade(){return alive&&!!financeValidator&&options.finance===true},get canPhysical(){return alive&&!!physicalValidator&&options.physical===true},
   canWrite:()=>same(),
-  commit:raw=>{if(!same())return false;const n=inspect(raw,true),o=inspect(last),old=get(win.localStorage,key+back);
-   if(n.kind!=='ok'||!n.marked||(linked(n.body)&&!gate.canTrade)||!finite(n.stamp,1,Number.MAX_SAFE_INTEGER)||o.kind==='ok'&&n.stamp<=o.stamp||!old.available||!['ok','missing'].includes(backupInfo(old.raw,old.present).kind))return false;
+  commit:(raw,mode)=>{if(!same())return false;const n=inspect(raw,true),o=inspect(last),old=get(win.localStorage,key+back);
+   if(n.kind!=='ok'||!n.marked||!physicalTransition(o.kind==='ok'?o.body:null,n.body,mode)||(linked(n.body)&&!gate.canTrade)||!finite(n.stamp,1,Number.MAX_SAFE_INTEGER)||o.kind==='ok'&&n.stamp<=o.stamp||!old.available||!['ok','missing'].includes(backupInfo(old.raw,old.present).kind))return false;
    const prev=last,guarded=linked(n.body)||o.marked===true||!!unpackBackup(old.raw),previous=guarded?packPrevious(prev):prev;if(guarded&&(previous.length>MAX||packPrevious(raw).length>MAX))return false;let backed=false;try{if(previous!==null){win.localStorage.setItem(key+back,previous);backed=true;if(win.localStorage.getItem(key+back)!==previous)throw Error('backup-readback')}if(!same())return false;win.localStorage.setItem(key,raw)}catch{if(read()!==last)stop('保存結果を再確認してください');else if(backed){try{const store=win.localStorage;if(store.getItem(key+back)!==previous)throw Error();if(old.present)store.setItem(key+back,old.raw);else store.removeItem(key+back);if(store.getItem(key+back)!==(old.present?old.raw:null))throw Error()}catch{stop('元のバックアップを再確認してください')}}return false}
    if(read()!==raw){stop('確定結果が不明です。再読み込みしてください');return false}last=raw;seq++;
    if(options.mirror)try{options.mirror({gate,raw,previous,track:t=>{pending.add(t);const done=()=>pending.delete(t);t.addEventListener('complete',done,{once:true});t.addEventListener('abort',done,{once:true});t.addEventListener('error',done,{once:true})}})}catch{}
@@ -86,17 +90,17 @@ function bootstrap(win,key,boot){
  const blank=readableProfile&&['local','local'+back,'session','session'+back].every(k=>rows.some(r=>r.source===k&&r.available===true&&!r.present))&&rows.every(r=>!r.present);
  if(!clean&&!blank)return afterAdmission(win,key,boot);
  let adoptInitial=null;
- let owner=null,checking=true,finish,soon=false;const ready=new Promise(resolve=>finish=resolve);try{soon=!!financeValidator&&!!win.navigator.locks?.request&&!!win.indexedDB}catch{}
+ let owner=null,checking=true,finish,soon=false,soonPhysical=false;const ready=new Promise(resolve=>finish=resolve);try{const supported=!!win.navigator.locks?.request&&!!win.indexedDB;soon=!!financeValidator&&supported;soonPhysical=!!physicalValidator&&supported}catch{}
  const view=Object.freeze({
   get initializing(){return checking},whenReady:()=>ready,
   bindEmptyView:blank?fn=>{adoptInitial=fn}:null,
   get strict(){return !!owner?.strict},get canTrade(){return !!owner?.canTrade},
-  get canOfferFinance(){return checking?soon:!!owner?.canOfferFinance},
+  get canOfferFinance(){return checking?soon:!!owner?.canOfferFinance},get canOfferPhysical(){return checking?soonPhysical:!!owner?.canOfferPhysical},get canPhysical(){return !!owner?.canPhysical},
   get switching(){return checking||!!owner?.switching},get alive(){return !!owner?.alive},
   get head(){return owner?.head??null},get initialRaw(){return owner?.initialRaw??null},get revision(){return owner?.revision||0},get reason(){return owner?.reason||''},
-  canWrite:()=>!checking&&!!owner?.canWrite(),commit:x=>!checking&&!!owner?.commit(x),slotsAllowed:k=>!!owner?.slotsAllowed(k),
+  canWrite:()=>!checking&&!!owner?.canWrite(),commit:(x,mode)=>!checking&&!!owner?.commit(x,mode),slotsAllowed:k=>!!owner?.slotsAllowed(k),
   canQuoteHousing:()=>checking&&!readLegacyProtection(win,key),
-  stop:x=>owner?.stop(x),promote:start=>owner?.promote?owner.promote(start):Promise.reject(Error('保存状態を再確認してください'))
+  stop:x=>owner?.stop(x),promote:start=>owner?.promote?owner.promote(start):Promise.reject(Error('保存状態を再確認してください')),promotePhysical:start=>owner?.promotePhysical?owner.promotePhysical(start):Promise.reject(Error('保存状態を再確認してください'))
  });
  boot(view);
  return afterAdmission(win,key,(actual,recovered,unreadable)=>{
@@ -130,7 +134,7 @@ async function afterAdmission(win,key,boot){
  win.addEventListener('pagehide',()=>{alive=false;if(gate)gate.suspend();void leave()},{once:true});
  win.addEventListener('pageshow',e=>{if(e.persisted)win.location.reload()});
  win.addEventListener('storage',e=>{if(gate&&(e.key===null||e.key===key))gate.canWrite()});
- const newGate=v=>createGate(win,key,v.d.head,v.d.raw,{finance:!!financeValidator&&(!dbExists()||v.db.available),release:()=>{},mirror:x=>mirrors(win,key,x),onStop:why=>blocked(why,why.includes('バックアップ')?local():undefined)});
+ const newGate=v=>createGate(win,key,v.d.head,v.d.raw,{finance:!!financeValidator&&(!dbExists()||v.db.available),physical:!!physicalValidator&&v.db.available,release:()=>{},mirror:x=>mirrors(win,key,x),onStop:why=>blocked(why,why.includes('バックアップ')?local():undefined)});
  let v;try{if(!await take('shared')){blocked('別のタブで自由生活をプレイ中');return}v=await state(true)}catch{await leave();if(alive)legacy(await state(false));return}
  if(!alive)return;if(!v.d.ok&&futureOnly(v)){lockedLegacy();return}if(!v.d.ok){blocked(v.d.why,v.records);await leave();return}
  if(marker(v.d)){
@@ -142,21 +146,21 @@ async function afterAdmission(win,key,boot){
  if(v.d.legacy){legacy(v);return}
  // Concurrent ordinary Free-life windows retain the original optimistic writer and its storage fallbacks.
  // An exclusive lease is only acquired when someone actually asks for an account. No save is written while waiting.
- const offer=!!financeValidator&&v.db.available;
+ const offer=!!financeValidator&&v.db.available,offerPhysical=!!physicalValidator&&v.db.available;
  async function backToShared(){gate=null;await leave();if(!alive)return;if(!await take('shared')){blocked('別のタブで自由生活をプレイ中');return}if(readLegacyProtection(win,key))blocked('他の画面で金融連携が確定しました。再読み込みしてください。')}
- async function promote(start){if(!alive||faulted||moving||gate||!offer)throw Error(other);const prior=get(win.localStorage,key);if(!prior.available||readLegacyProtection(win,key))throw Error('元の自由生活を再読み込みしてください');
+ async function promote(start,physical=false){if(!alive||faulted||moving||gate||!(physical?offerPhysical:offer))throw Error(other);const prior=get(win.localStorage,key);if(!prior.available||readLegacyProtection(win,key))throw Error('元の自由生活を再読み込みしてください');
   moving=true;try{
    await leave();if(!await take('exclusive'))throw Error(other);
    const cur=await state(true);if(!alive||!cur.db.available||!cur.d.ok||cur.d.legacy||marker(cur.d)||cur.d.head!==prior.raw||cur.d.raw!==prior.raw)throw Error('保存状態が変わりました。元の自由生活を再読み込みしてください');
-   gate=newGate(cur);const session=start();if(!gate.current(get(win.localStorage,key).raw)||!linked(inspect(gate.head,true).body))throw Error('金融の確定状態を再確認してください');return session
+   gate=newGate(cur);const session=start(),body=inspect(gate.head,true).body;if(!gate.current(get(win.localStorage,key).raw)||!(physical?physicalMark(body):linked(body)))throw Error('共有保存の確定状態を再確認してください');return session
   }catch(e){
-   const head=get(win.localStorage,key);if(gate&&(!gate.alive||!head.available||head.raw!==prior.raw)){blocked('金融口座の確定結果を再読み込みしてください');}
+   const head=get(win.localStorage,key);if(gate&&(!gate.alive||!head.available||head.raw!==prior.raw)){blocked('共有保存の確定結果を再読み込みしてください');}
    else await backToShared();throw e
   }finally{moving=false}
  }
- const facade={get strict(){return !!gate},get canTrade(){return !!gate?.canTrade},get canOfferFinance(){return offer&&alive&&!faulted&&!moving&&!gate},get switching(){return moving&&!gate},get alive(){return gate?gate.alive:alive&&!faulted},get head(){return gate?.head??null},get initialRaw(){return gate?.initialRaw??null},get reason(){return gate?.reason||''},get revision(){return gate?.revision||0},canWrite:()=>gate?gate.canWrite():alive&&!faulted&&!moving&&!readLegacyProtection(win,key),commit:raw=>!!gate?.commit(raw),stop:why=>gate?gate.stop(why):blocked(why),slotsAllowed:k=>slotsAllowed(win,k,!!gate),promote};
+ const facade={get strict(){return !!gate},get canTrade(){return !!gate?.canTrade},get canOfferFinance(){return offer&&alive&&!faulted&&!moving&&!gate},get canOfferPhysical(){return offerPhysical&&alive&&!faulted&&!moving&&!gate},get canPhysical(){return !!gate?.canPhysical},get switching(){return moving&&!gate},get alive(){return gate?gate.alive:alive&&!faulted},get head(){return gate?.head??null},get initialRaw(){return gate?.initialRaw??null},get reason(){return gate?.reason||''},get revision(){return gate?.revision||0},canWrite:()=>gate?gate.canWrite():alive&&!faulted&&!moving&&!readLegacyProtection(win,key),commit:(raw,mode)=>!!gate?.commit(raw,mode),stop:why=>gate?gate.stop(why):blocked(why),slotsAllowed:k=>slotsAllowed(win,k,!!gate),promote:start=>promote(start,false),promotePhysical:start=>promote(start,true)};
  boot(Object.freeze(facade),v.d.raw)
 }
-return Object.freeze({inspect,plan,createGate,bootstrap,slotsAllowed,slotsProtected,protectedRoot,hasFinancialRecord:linked,withFinance:validator=>{if(typeof validator!=='function')throw Error('validator');return make(validator)},mirrors,readIDB,preserveLegacy})
+return Object.freeze({inspect,plan,createGate,bootstrap,slotsAllowed,slotsProtected,protectedRoot,hasFinancialRecord:linked,withFinance:validator=>{if(typeof validator!=='function')throw Error('validator');return make(validator,physicalValidator)},withPhysical:validator=>{if(typeof validator?.head!=='function'||typeof validator?.transition!=='function')throw Error('validator');return make(financeValidator,validator)},mirrors,readIDB,preserveLegacy})
 });
 

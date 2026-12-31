@@ -253,7 +253,7 @@
     if (!ts) return;
     const s = core.getSave();
     const rpg = ensureRpgState(s);
-    const hasProgress = hasExistingAutoSave(s, rpg);
+    const recoveringSmart=!!core.hasActiveSmartPhysical?.(),hasProgress = recoveringSmart||hasExistingAutoSave(s,rpg);
     const totalDebt = core.getTotalDebt();
     const allEds = [...core.getBaseEndings(), ...EXTRA_ENDINGS];
     const edCnt = allEds.filter(e => s.unlockedEndings && s.unlockedEndings[e.id]).length;
@@ -263,7 +263,7 @@
     if (contBtn && newBtn) {
       if (hasProgress) {
         contBtn.style.display = 'block';
-        contBtn.textContent = freeLife() ? `自由生活のつづき (DAY${s.day} / ¥${s.walletYen.toLocaleString()})` : `つづきから (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
+        contBtn.textContent = recoveringSmart?'瀬戸の鈴のつづき（保存した遊技）':freeLife() ? `自由生活のつづき (DAY${s.day} / ¥${s.walletYen.toLocaleString()})` : `つづきから (DAY${s.day} / ¥${s.walletYen.toLocaleString()} / 残債¥${Math.round(totalDebt / 1000)}k)`;
         newBtn.className = 'title-btn font-pop';
         newBtn.style.padding = '8px 10px';
         newBtn.style.fontSize = '11px';
@@ -278,6 +278,7 @@
         newBtn.textContent = freeLife() ? '尾道の朝をはじめる　→' : 'はじめから　→';
       }
     }
+    if(newBtn)newBtn.disabled=recoveringSmart;for(const id of ['titleWardrobeBtn','titleEndingsBtn']){const el=document.getElementById(id);if(el)el.disabled=recoveringSmart;}
     const intro = document.getElementById('titleModeIntro');
     if (intro) intro.textContent = freeLife()
       ? (hasProgress ? '期限なし。仕事、散歩、人との出会いを自分のペースで。'
@@ -1294,6 +1295,7 @@
 
   function openSubView(title, renderFn, cleanupFn = null, navigation = null) {
     const view = document.getElementById('rpgSubView');
+    if(core.hasActiveSmartPhysical?.()&&view?.classList.contains('open')){showToast('遊技を精算してから移動してください');activeSubReturn?.();return;}
     const titleEl = document.getElementById('subViewTitle');
     const metaEl = document.getElementById('subViewMeta');
     const bodyEl = document.getElementById('subViewBody');
@@ -1514,7 +1516,9 @@
     core.sfx.playSceneBgm(slot >= 2 ? 'town_night' : 'town_day');
   }
 
+  function setSubViewReturn(action,label='← 街へ戻る'){activeSubReturn=typeof action==='function'?action:null;const b=document.getElementById('subViewBackBtn');if(b)b.textContent=label;}
   function closeSubView(restoreFocus = true, retainEntry = false, restoreTownScore = true) {
+    if(core.hasActiveSmartPhysical?.()&&document.getElementById('rpgSubView')?.classList.contains('open')){activeSubReturn?.();return;}
     if (restoreFocus && activeSubReturn) {
       activeSubReturn();
       return;
@@ -2787,6 +2791,7 @@
     if (tCont) tCont.addEventListener('click', () => {
       core.sfx.init(); core.sfx.chucker();
       hideTitleScreen(); renderHub(); syncTownBgm();
+      if(core.hasActiveSmartPhysical?.())window.__JUN_CENTER?.openCenter();
     });
     if (tNew) tNew.addEventListener('click', () => {
       core.sfx.init(); core.sfx.chucker();
@@ -3285,7 +3290,7 @@
     renderTitleScreen,
     showTitleScreen,
     openSubView,
-    closeSubView,
+    closeSubView,setSubViewReturn,
     canOpenJunTrade,
     openJunTrade,
     openEventModal,

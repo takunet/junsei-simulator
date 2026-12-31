@@ -2651,6 +2651,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     const craneTrialApi = window.__JUN_CRANE_PRACTICE;
     const hasTrial = trialApi?.ready() === true, trialTab = 'shiogane-trial';
     const hasCraneTrial = craneTrialApi?.ready() === true;
+    const hasPaidSmart=core.mode==='free'&&!!core.startSmartPhysical;
     let trialView = null, priorTrialTab = 'medal', priorTrialScroll = 0, trialOpener = null, trialEpoch = 0;
     const TABS = [
       ['medal', '🪙 メダル'], ['smart', '🎯 スマート'], ['rhythm', '🎵 音ゲー'],
@@ -2658,7 +2659,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     ];
     // Keep the canvas, selected button and live region mounted for the whole visit.
     const messages = {
-      medal: msg, smart: '強さを調整して10球を発射。合計12点ごとにメダル1枚。',
+      medal: msg, smart: '旧式得点台：強さを調整して10球を発射。合計12点ごとにメダル1枚。',
       rhythm: '判定ラインに合わせて D・F・J・K キーかボタンを押そう。',
       crane: '左右で景品を狙ってアームを落とそう。獲得でメダル25枚。',
       peak: '金のUPで次の段へ。3段突破でJP抽選、さらに進むと最高300倍！',
@@ -2675,6 +2676,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         </div>
         <div id="gcTrialStrip" data-shiogane-legacy style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px">
           ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button>' : ''}
+          ${hasPaidSmart ? '<button type="button" class="mg-btn gold" id="gcSmartPaid" style="display:none;min-height:48px">瀬戸の鈴・正式20枚 / 10球</button>' : ''}
           <button type="button" class="mg-btn" id="gcSmartTrial" aria-controls="shioganeTrialHost"
             style="display:none;color:#ffedc6;background:#155446;border:1px solid #e8b675;min-height:48px;padding:5px 3px;font-size:13px">瀬戸の鈴 ・ 無料30球</button>
           ${hasCraneTrial ? '<button type="button" class="mg-btn dark" id="gcCranePhysicsPractice" aria-controls="cranePreviewHost" aria-label="港町クレーン（無料試遊）" style="display:none;min-height:48px;padding:5px 3px;font-size:13px;line-height:1.18"><span style="display:block;white-space:nowrap">港町クレーン</span><span style="display:block;white-space:nowrap">無料試遊</span></button>' : ''}
@@ -2716,6 +2718,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       }));
       on('#gcShioganeTrial', () => openTrial('tower'));
       on('#gcSmartTrial', () => openTrial('bell'));
+      on('#gcSmartPaid', () => openTrial('bell-paid'));
       on('#gcCranePhysicsPractice', () => openTrial('crane'));
       on('#gcBuy', () => {
         if (tab === 'medal' && medalPhysicsPaused) return;
@@ -2792,6 +2795,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       const running = trialView;
       trialView = null;
       running?.dispose();
+      if(running?.paidView)rpg.setSubViewReturn?.(null);
       if (!restore || tab !== trialTab) {
         if (tab === trialTab) bodyEl.closest('#rpgSubView')?.classList.remove('shiogane-trial-active', 'crane-practice-active');
         return;
@@ -2805,7 +2809,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       trialOpener = null;
     }
     function openTrial(cabinet) {
-      const bell = cabinet === 'bell', crane = cabinet === 'crane';
+      const paidBell=cabinet==='bell-paid',bell=cabinet==='bell'||paidBell,crane=cabinet==='crane';
+      if(paidBell&&!hasPaidSmart)return;
       if (closed || tab === trialTab) return;
       if (bell ? tab !== 'smart' : crane ? tab !== 'crane' || !hasCraneTrial || !craneTrialApi.ready()
         : !hasTrial || !trialApi.ready()) return;
@@ -2819,7 +2824,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         rpg.showToast?.(inProgress+'のプレイを終えてから、試遊台を開けます。');
         return;
       }
-      trialOpener = bodyEl.querySelector(bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
+      trialOpener = bodyEl.querySelector(paidBell?'#gcSmartPaid':bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
       priorTrialTab = tab;
       priorTrialScroll = bodyEl.scrollTop;
       messages[tab] = msg;
@@ -2836,7 +2841,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       let view = null;
       try {
         if (bell) {
-          view = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx:core.sfx });
+          view = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx:core.sfx, paid:paidBell?core:null, onStarted:()=>{played=true;} });
         } else if (crane) {
           view = craneTrialApi.mount(bodyEl.querySelector('#cranePreviewHost'), { onBack, quiet: reduceEffects });
         } else {
@@ -2850,6 +2855,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       } catch (_) {}
       if (epoch !== trialEpoch) { view?.dispose(); return; }
       trialView = view;
+      if(view?.paidView)rpg.setSubViewReturn?.(()=>view.requestExit(),'← 集計して台選び');
       if (!trialView) {
         finishTrial();
         rpg.showToast?.('試遊台を開けませんでした。');
@@ -2858,6 +2864,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     function mountControls() {
       const smart = tab === 'smart', crane = tab === 'crane' && hasCraneTrial;
       bodyEl.querySelector('#gcSmartTrial').style.display = smart ? 'block' : 'none';
+      const paidEntry=bodyEl.querySelector('#gcSmartPaid');if(paidEntry){paidEntry.style.display=smart?'block':'none';paidEntry.disabled=!core.smartPhysicalStatus().available||sbActive;}
       const craneEntry = bodyEl.querySelector('#gcCranePhysicsPractice');
       if (craneEntry) craneEntry.style.display = crane ? 'block' : 'none';
       bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart && !crane;
@@ -2911,7 +2918,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
             <span style="position:absolute;left:2%;width:36px;height:36px;border-radius:50%;background:radial-gradient(circle at 32% 23%,#fff,#fc4825 15%,#9d130e 50%,#350609 78%);box-shadow:0 2px 4px #000;border:2px solid #e0ae60"></span>
           </div>
           <div class="mg-row2">
-            <button class="mg-btn gold" id="gcSbStart">🎯 10球スタート (-20)</button>
+            <button class="mg-btn gold" id="gcSbStart">旧式得点台 10球 (-20)</button>
             <button class="mg-btn green" id="gcSbLaunch"></button>
           </div>`,
         rhythm: `
@@ -3193,6 +3200,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         const launch = bodyEl.querySelector('#gcSbLaunch');
         start.disabled = sbActive;
         bodyEl.querySelector('#gcSmartTrial').disabled = sbActive;
+        const official=bodyEl.querySelector('#gcSmartPaid');if(official)official.disabled=sbActive||!core.smartPhysicalStatus().available;
         launch.disabled = !sbActive || sbLeft <= 0;
         launch.textContent = sbActive && !sbLeft ? '集計中…' : '🚀 発射！ (残' + sbLeft + ')';
         if (focused === start && sbActive) next = launch;
@@ -3245,7 +3253,9 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     rpg.openSubView('🕹️ ドパミンゲームセンター', (body, refreshMeta) => {
       bodyEl = body; refreshFn = refreshMeta;
       mountCenter();
+      if(core.hasActiveSmartPhysical?.()){tab='smart';msg=messages.smart;played=true;}
       mountControls();
+      if(core.hasActiveSmartPhysical?.())openTrial('bell-paid');
       lastT = performance.now();
       // Keep contact iterations per simulated second consistent on 30–120 Hz displays.
       const medalStep = 1 / 60;
@@ -3309,337 +3319,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
 
   /* Seto no Suzu. The free cabinet owns only its round and its own balls.
      Coordinates below are shared by the contact solver and the perspective view. */
-  const bellDeck = {
-    radius: 9, lane: 297, launchY: 334, bend: 46, bendY: 68, exitY: 353,
-    pins: [
-      [97, 46, 84, 123, 161, 200, 238],
-      [130, 64, 103, 142, 181, 220],
-      [177, 42, 101, 183, 242],
-      [211, 61, 100, 184, 223],
-      [253, 42, 81, 121, 163, 203, 242],
-      [289, 103, 142, 181],
-      [327, 46, 101, 142, 183, 238]
-    ].flatMap(([y,...xs],row) => xs.map((x,i) => ({ x, y, r:4.5, color:(i+row)%4 }))),
-    wings: [{ x:111, y:192, side:1 }, { x:173, y:192, side:-1 }],
-    returnRail: [[31,360],[36,374],[61,382],[91,382]],
-    wells: [
-      { x:74, y:157, prize:2, ink:'#007473' }, { x:210, y:157, prize:2, ink:'#007473' },
-      { x:142, y:220, prize:3, ink:'#b53a27' },
-      { x:73, y:295, prize:2, ink:'#155492' }, { x:211, y:295, prize:2, ink:'#155492' }
-    ]
-  };
-
-  // Presentation-only inventory: IDs mirror the native left/return ledger.
-  // A received return retains its queue ID, and never increments left itself.
-  function makeBellTray(d) {
-    const radius=d.radius*.77, pitch=radius*2+.24, capacity=18;
-    const bounds={left:73,right:254,back:363,front:401};
-    const model={stock:Array.from({length:30},(_,i)=>i+1),bodies:[],contacts:0,overflow:0,lastReceivedId:0,received:0};
-    let issued=30, active=0;
-    const {stock,bodies}=model;
-    for(let i=0;i<capacity;i++) {
-      bodies.push({id:stock[stock.length-capacity+i],x:bounds.right-radius-2-Math.floor(i/2)*pitch,
-        y:374+(i%2)*pitch,vx:0,vy:0,spin:0});
-    }
-    const remove=id=>{const i=bodies.findIndex(b=>b.id===id);if(i>=0){bodies.splice(i,1);active=Math.max(active,120);}};
-    const issue=()=>++issued;
-    const consume=()=>remove(stock.shift());
-    const deposit=n=>{for(let i=0;i<n;i++)remove(stock.pop());};
-    const receive=b=>{
-      // The native FIFO rail has reached its existing exit; move the same ID into the tray.
-      stock.push(b.viewId);model.lastReceivedId=b.viewId;model.received++;
-      const [x,y]=d.returnRail[d.returnRail.length-1];
-      bodies.push({id:b.viewId,x,y,vx:Math.min(94,Math.max(34,b.speed)),vy:0,spin:b.dist/d.radius});
-      active=Math.max(active,240);
-    };
-    function step(feed) {
-      if(!active&&bodies.length<=capacity)return;
-      if(active>0)active--;
-      const reserved=feed&&stock.length?stock[0]:0, visible=bodies.filter(b=>b.id!==reserved);
-      const dt=1/120, overflow=visible.length>capacity;
-      for(const b of visible){
-        b.vx=(b.vx+49*dt)*.985;b.vy=(b.vy+12*dt)*.975;
-        b.x+=b.vx*dt;b.y+=b.vy*dt;b.spin+=b.vx*dt/radius;
-      }
-      const walls=b=>{
-        if(b.x<bounds.left+radius){b.x=bounds.left+radius;b.vx=Math.abs(b.vx)*.22;}
-        if(b.y<bounds.back+radius){b.y=bounds.back+radius;b.vy=Math.abs(b.vy)*.22;}
-        if(b.y>bounds.front-radius){b.y=bounds.front-radius;b.vy=-Math.abs(b.vy)*.22;}
-        if(!overflow&&b.x>bounds.right-radius){b.x=bounds.right-radius;b.vx=-Math.abs(b.vx)*.18;}
-      };
-      // A small finite-disc contact system, confined to the visible collection basin.
-      // Fixed steps, no random numbers, no access to the board's prize/clock/wallet state.
-      for(let iteration=0;iteration<12;iteration++){
-        for(const b of visible)walls(b);
-        for(let i=0;i<visible.length;i++)for(let j=0;j<i;j++){
-          const a=visible[j],b=visible[i],dx=b.x-a.x,dy=b.y-a.y,dist2=dx*dx+dy*dy,gap=2*radius;
-          if(dist2>=gap*gap)continue;
-          const dist=Math.sqrt(dist2),nx=dist?dx/dist:1,ny=dist?dy/dist:0;
-          const move=(gap-dist+.0001)*.5;
-          a.x-=nx*move;a.y-=ny*move;b.x+=nx*move;b.y+=ny*move;
-          const closing=(a.vx-b.vx)*nx+(a.vy-b.vy)*ny;
-          if(closing>0){
-            const impulse=closing*.66;
-            a.vx-=nx*impulse;a.vy-=ny*impulse;b.vx+=nx*impulse;b.vy+=ny*impulse;
-            if(iteration===0&&closing>3)model.contacts++;
-          }
-        }
-      }
-      for(const b of visible)walls(b);
-      // Covered storage is connected to the right lip. Only a real inventory ball
-      // crossing the lip leaves the visible basin; it is still in stock, not a new payout.
-      if(overflow){
-        for(const b of visible)if(bodies.filter(q=>q.id!==reserved).length>capacity&&b.x-radius>=bounds.right){
-          remove(b.id);model.overflow++;
-        }
-      }
-      if(!active&&bodies.length<=capacity)for(const b of bodies)b.vx=b.vy=0;
-    }
-    return {model,issue,receive,consume,deposit,step};
-  }
-  function bellTrayView(s) {
-    const feedId=s.feed>0&&s.left>0?s.tray.stock[0]:0;
-    const balls=s.tray.bodies.filter(b=>b.id!==feedId);
-    return {balls,feedId,covered:s.tray.stock.length-balls.length-(feedId?1:0)};
-  }
-
-  function createBellSession(mode, cue = () => {}) {
-    const d = bellDeck, radius = d.radius, hz = 240, dt = 1/hz;
-    const tray=makeBellTray(d);
-    const s = {
-      mode, phase:mode === 'preview' ? 'preview' : 'live', ticks:0, reason:'',
-      left:30, bank:0, shots:0, hits:0, won:0, missed:0, unresolved:0,
-      balls:[], drops:[], wings:d.wings.map(w=>({...w})), returns:[], pending:0, feed:0, held:false, power:0, rod:0,
-      tip:Math.PI/2 + .17, slider:{ x:142, y:171, r:5.6, vx:0 }, pulse:[], last:'', lastAt:0, tray:tray.model
-    };
-    let remainder = 0, deadline = 0, drawnAt = 0, impulseAt = -100, nextReturn = 0;
-    const moveWings = angle => {
-      const a = .42 + .36 * Math.sin(angle);
-      const sin = Math.sin(a), cos = Math.cos(a);
-      const tipV = .36 * 3.45 * 14 * Math.cos(angle);
-      for (const w of s.wings) {
-        w.x1=w.x+w.side*14*sin; w.y1=w.y+14*cos;
-        w.vx=w.side*cos*tipV; w.vy=-sin*tipV;
-      }
-    };
-    moveWings(0);
-    const activeBalls = () => s.balls.length || s.returns.length;
-    const queueReturn = (n, sourceShotId) => {
-      // An earned ball is available to shoot/deposit only at the tray exit.
-      nextReturn = Math.max(nextReturn, s.ticks+1);
-      s.pending += n;
-      for (let i=0; i<n; i++) {
-        s.returns.push({at:nextReturn, dist:0, speed:48, x:d.returnRail[0][0], y:d.returnRail[0][1], viewId:tray.issue(), sourceShotId});
-        nextReturn += 72;
-      }
-    };
-    const rail = d.returnRail.slice(1).map(([x,y],i) => {
-      const [sx,sy]=d.returnRail[i];
-      return {sx,sy,dx:x-sx,dy:y-sy,length:Math.hypot(x-sx,y-sy)};
-    });
-    const railLength = rail.reduce((len,r)=>len+r.length,0);
-    // Gravity and drag along the return track, separate from the pin board.
-    const stepReturns = () => {
-      for (const b of s.returns) {
-        if (b.at > s.ticks) break;
-        let remaining=b.dist, seg=0;
-        while (seg<rail.length && remaining>=rail[seg].length) remaining-=rail[seg++].length;
-        if (seg===rail.length) continue;
-        const r=rail[seg];
-        b.speed+=(34 + 280*r.dy/r.length - .9*b.speed)*dt;
-        b.dist+=b.speed*dt;
-        b.x=r.sx+r.dx*remaining/r.length;
-        b.y=r.sy+r.dy*remaining/r.length;
-      }
-      while (s.returns.length && s.returns[0].dist>=railLength) {
-        const b=s.returns.shift();
-        s.pending--; s.left++;
-        tray.receive(b);
-        cue('return');
-      }
-    };
-    const say = line => { s.last = line; s.lastAt = s.ticks; };
-    const inLane = () => s.balls.some(b => b.track !== undefined);
-    s.ready = () => s.phase === 'live' && s.left > 0 && s.feed === 1 && !inLane();
-    s.press = () => {
-      if (s.held || !s.ready()) return false;
-      s.held = true;
-      drawnAt = s.ticks;
-      return true;
-    };
-    s.cancel = () => {
-      if (!s.held) return;
-      s.held = false;
-      s.power = s.rod = 0;
-    };
-    s.release = (accessible = false) => {
-      if (!s.held || !s.ready()) return false;
-      if (!accessible && s.ticks - drawnAt < 12) {
-        s.cancel();
-        say('少し長く押して、離そう');
-        return false;
-      }
-      // The stop preloads the spring. Compression sets the striking rod's
-      // initial displacement, not a destination, prize or precomputed path.
-      if (accessible) s.power = .58;
-      s.held = false;
-      s.left--;
-      tray.consume();
-      s.shots++;
-      s.feed = 0;
-      s.rod = s.power;
-      s.balls.push({ id:s.shots, x:d.lane, y:d.launchY, track:0, speed:0,
-        compression:.014 + .016*s.power, rodV:0, spin:0 });
-      s.power = 0;
-      return true;
-    };
-    s.deposit = () => {
-      if (s.phase !== 'live' || mode !== 'free' || s.held || s.left < 2) return;
-      const count = Math.min(5, s.left - 1);
-      s.left -= count;
-      tray.deposit(count);
-      s.bank += count;
-      say(count + '球を預けたよ。預け' + s.bank + '球');
-      cue('deposit');
-    };
-    s.finish = (reason = '終了') => {
-      if (s.phase !== 'live') return;
-      s.cancel();
-      s.reason = reason;
-      s.phase = activeBalls() ? 'draining' : 'over';
-      deadline = s.ticks + hz*15;
-    };
-    const strike = (b, x, y, r, vx = 0, vy = 0, other = null) => {
-      const dx = b.x - x, dy = b.y - y, gap = radius + r;
-      const n2 = dx*dx + dy*dy;
-      if (n2 >= gap*gap) return;
-      const n = Math.sqrt(n2);
-      const nx = n ? dx/n : 1, ny = n ? dy/n : 0;
-      const share = other ? .5 : 1;
-      const move = (gap - n + .001)*share;
-      b.x += nx*move; b.y += ny*move;
-      if (other) { other.x -= nx*move; other.y -= ny*move; }
-      const closing = (vx - b.vx)*nx + (vy - b.vy)*ny;
-      if (closing <= 0) return;
-      const kick = closing * (other ? 1.76 : 1.51)*share;
-      b.vx += nx*kick; b.vy += ny*kick;
-      if (other) { other.vx -= nx*kick; other.vy -= ny*kick; }
-      if (closing > 90 && s.ticks - impulseAt >= 14) {
-        impulseAt = s.ticks;
-        cue('tick', closing);
-      }
-    };
-    const launchTrack = b => {
-      // SI spring / rod. Four 960 Hz substeps, then a single contact impulse.
-      if (b.compression > 0) {
-        for (let i=0; i<4 && b.compression>0; i++) {
-          b.rodV += (164*b.compression - .39*b.rodV) / .032 / 960;
-          b.compression -= b.rodV/960;
-          s.rod = clamp((b.compression - .014)/.016, 0, 1);
-          if (b.compression <= 0) {
-            b.speed = 520 * 1.52 * .032 / (.032+.0065) * b.rodV;
-            cue('launch', b.speed);
-          }
-        }
-        return;
-      }
-      const straight = d.launchY - d.bendY;
-      const slope = clamp((b.track - straight)/d.bend, 0, Math.PI/2);
-      b.speed -= (410*Math.cos(slope) + .085*b.speed)*dt;
-      b.track += b.speed*dt;
-      b.spin -= b.speed*dt/radius;
-      if (b.track < straight) {
-        b.y = d.launchY - b.track;
-      } else {
-        const theta = Math.min(s.tip, (b.track - straight)/d.bend);
-        b.x = d.lane - d.bend * (1 - Math.cos(theta));
-        b.y = d.bendY - d.bend * Math.sin(theta);
-        // The rocking guide ends at the same angle drawn at the rail tip.
-        if (theta >= s.tip) {
-          b.vx = -b.speed * Math.sin(theta);
-          b.vy = -b.speed * Math.cos(theta);
-          delete b.track;
-        }
-      }
-    };
-    const step = () => {
-      s.ticks++;
-      if (mode === 'timed' && s.ticks === hz*60) s.finish('時間切れ');
-      if (s.held) s.rod = s.power = Math.min(1, (s.ticks - drawnAt)/(hz*.95));
-      if (s.phase === 'live' && s.left && !inLane())
-        s.feed = Math.min(1, s.feed + 1/(s.shots ? 72 : 120));
-      const angle = s.ticks*dt*3.45;
-      s.tip = Math.PI/2 + .17 + .16*Math.sin(angle*.83);
-      s.slider.x = 142 + Math.sin(angle)*23;
-      s.slider.vx = Math.cos(angle)*23*3.45;
-      moveWings(angle);
-      if (s.pending) stepReturns();
-      while (s.drops.length && s.ticks - s.drops[0].at > 72) s.drops.shift();
-      for (const b of s.balls) {
-        if (b.track !== undefined) { launchTrack(b); continue; }
-        b.vy += 410*dt;
-        b.vx *= 1 - .16*dt;
-        b.x += b.vx*dt; b.y += b.vy*dt;
-        b.spin += b.vx*dt/radius;
-        if (b.x < 19) { b.x = 19; b.vx = Math.abs(b.vx)*.53; }
-        if (b.x > 265) { b.x = 265; b.vx = -Math.abs(b.vx)*.53; }
-        if (b.y < 19) { b.y = 19; b.vy = Math.abs(b.vy)*.4; }
-        for (const p of d.pins) strike(b, p.x, p.y, p.r);
-        strike(b, s.slider.x, s.slider.y, s.slider.r, s.slider.vx);
-        for (const w of s.wings) {
-          const dx=w.x1-w.x, dy=w.y1-w.y;
-          const u=clamp(((b.x-w.x)*dx+(b.y-w.y)*dy)/196,0,1);
-          strike(b,w.x+u*dx,w.y+u*dy,3.5,u*w.vx,u*w.vy);
-        }
-      }
-      for (let i=0; i<s.balls.length; i++) {
-        const b = s.balls[i];
-        if (b.track !== undefined) continue;
-        for (let j=0; j<i; j++) {
-          const a = s.balls[j];
-          if (a.track === undefined) strike(b, a.x, a.y, radius, a.vx, a.vy, a);
-        }
-      }
-      // A slow pass over a well is captured. Pins, moving stud, artwork and
-      // the settling animation cannot award a ball. Each ball exits once.
-      for (let i=s.balls.length-1; i>=0; i--) {
-        const b = s.balls[i];
-        if (b.track !== undefined) continue;
-        const mouth = clamp(10.2 - Math.hypot(b.vx, b.vy)*.012, 4.8, 10.2);
-        const k = d.wells.findIndex(w => (w.x-b.x)**2 + (w.y-b.y)**2 < mouth*mouth);
-        if (k < 0 && b.y < d.exitY) continue;
-        s.balls.splice(i,1);
-        s.drops.push({ ...b, k, at:s.ticks });
-        if (k >= 0) {
-          const n = d.wells[k].prize;
-          s.pulse[k] = s.ticks;
-          s.hits++; s.won += n; queueReturn(n,b.id);
-          say('入賞！ ' + n + '球を払い出し中');
-          cue('bell', n);
-        } else {
-          s.missed++;
-          say('はずれ。強さを変えてみよう');
-          cue('drain');
-        }
-      }
-      if (s.phase === 'live' && !s.left && !activeBalls()) s.finish('持ち球終了');
-      if (s.phase === 'draining' && s.ticks >= deadline && s.balls.length) {
-        s.unresolved = s.balls.length;
-        s.balls.length = 0;
-      }
-      if (s.phase === 'draining' && !activeBalls()) s.phase = 'over';
-      if (s.ticks%2===0) tray.step(s.feed>0);
-    };
-    s.advance = elapsed => {
-      if (elapsed <= 0 || !Number.isFinite(elapsed)) return;
-      remainder += elapsed*hz;
-      while (remainder + 1e-9 >= 1 && (s.phase === 'live' || s.phase === 'draining')) {
-        remainder--;
-        step();
-      }
-    };
-    return s;
-  }
+  const {bellDeck,bellTrayView,createBellSession}=window.__JUN_SMART_PHYSICAL_V1;
 
   // Only the free-play cabinet shows these badges. A pulse exists only after
   // the native well capture has removed a real ball; the badge never pays out.
@@ -3851,10 +3531,10 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     const exit = pt(...d.returnRail[d.returnRail.length-1], 0);
     const returnBezel = grad(exit.x-9,exit.y-9,exit.x+9,exit.y+9,
       '#624324','#ffe5a3','#a06d39','#5a381e');
-    function drawPayout(s, quiet) {
+    function drawPayout(s, quiet, session) {
       const received = s.won - s.pending;
-      if (seenSession !== s || received < lastReceived) {
-        seenSession = s; lastReceived = received; returnAt = -Infinity;
+      if (seenSession !== session || received < lastReceived) {
+        seenSession = session; lastReceived = received; returnAt = -Infinity;
       } else if (received > lastReceived) {
         // Bezel confirms an actual arrival at the tray, never a scheduled ball.
         lastReceived = received; returnAt = s.ticks;
@@ -3887,7 +3567,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       g.fillText(String(received),269,387,43);
       g.restore();
     }
-    return (s,quiet) => {
+    return (s,quiet,session=s) => {
       g.drawImage(plate,0,0,W,H);
       if (s.mode==='free') drawLamps(bellLampMask(s));
       // The same physical capture that rings the bell lights the struck pocket.
@@ -3926,7 +3606,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       }
       rect(287,start-4,20,7,grad(0,pt(0,start-4).y,0,pt(0,start+3).y,'#ffedbc','#875330','#f7cb81'));
       post({x:d.lane,y:399,r:10},'#ab251c');
-      drawPayout(s,quiet);
+      drawPayout(s,quiet,session);
       const stored=bellTrayView(s);
       g.save();
       path(trayFloor,'#0000');g.clip();
@@ -4001,7 +3681,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     };
   }
 
-  function mountBell(host, { onBack, quiet, sfx }) {
+  function mountBell(host, { onBack, quiet, sfx, paid=null, onStarted=()=>{} }) {
     host.innerHTML = `
       <section id="bellCabinet" aria-label="スマートボール 瀬戸の鈴">
         <style>
@@ -4082,11 +3762,15 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           #bellStatus{font-size:11px}
         }
         @media(max-height:600px) and (max-width:380px){#bellBoard{--bell-trim:276px}}
+        #bellCabinet[data-paid='true']{width:min(100%,720px)}
+        #bellCabinet[data-paid='true'] #bellShoot{min-height:54px}
+        @media(orientation:landscape) and (max-height:600px){#bellCabinet[data-paid='true']{display:grid;grid-template-columns:minmax(0,1fr) minmax(215px,38%);align-items:center}#bellCabinet[data-paid='true'] .bell-top,#bellCabinet[data-paid='true'] #bellPaidBalance,#bellCabinet[data-paid='true'] .bell-hud,#bellCabinet[data-paid='true'] #bellLamps{grid-column:1/-1}#bellCabinet[data-paid='true'] #bellBoard{width:min(100%,max(170px,calc(90dvh - 110px))); --bell-trim:0px}#bellCabinet[data-paid='true'] .bell-panel{padding:5px;align-self:center}#bellCabinet[data-paid='true'] #bellShoot{min-height:44px}}
         </style>
         <div class="bell-top">
           <div class="bell-mark"><small>ONOMICHI • SMART BALL</small>瀬戸の<i>鈴</i></div>
           <button type="button" id="bellBack">台選びに戻る</button>
         </div>
+        ${paid?'<div id="bellPaidBalance" style="margin:2px 8px 4px;color:#153d33;font-weight:900;display:flex;justify-content:space-between;gap:5px"><span>ゲーム内メダル <b id="bellMedals">—</b></span><span>返球待ち <b id="bellPending">0球</b></span></div>':''}
         <div class="bell-hud">
           <span>残り<b id="bellClock">60秒</b></span>
           <span>持ち球<b id="bellLeft">30</b></span>
@@ -4127,10 +3811,15 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       </section>`;
     const $ = id => host.querySelector('#bell'+id);
     const root = $('Cabinet'), shoot = $('Shoot'), deposit = $('Deposit'), finish = $('Finish');
+    if(paid)root.dataset.paid='true';
     const panel = $('Operate'), actions = $('Actions'), card = $('Card');
     const status = $('Status'), clock = $('Clock'), held = $('Left'), count = $('Count');
     const pct = $('Percent'), fill = $('Fill'), board = $('Board'), note = $('Note');
     const paint = makeBellPainter(board);
+    let round=null,paidID=null,paidReceipt=null,paidFailed=false,starting=false,carry=0,lastCheckpointTick=-1;
+    const Phys=window.__JUN_SMART_PHYSICAL_V1;
+    if(paid){$('Free').hidden=true;textInitial();}
+    function textInitial(){const q=paid.smartPhysicalStatus();$('Heading').textContent='正式台 20枚・10球';$('Summary').textContent='60秒 / 中央＋3球・周囲＋2球。\n終了時 2球→3枚（端数切捨て）。未発射取消は20枚返却。';$('Timed').textContent='20枚で遊ぶ';$('Timed').disabled=!q.available||q.balance<20;$('Medals').textContent=q.balance+'枚';$('Note').textContent='ゲーム内メダル専用・無料練習は台選びへ。遊技中は同じブラウザで再開してください。端末移行は精算後に。';}
     const lamps=$('Lamps'), lampTitle=$('LampTitle'), lampReadout=$('LampsReadout');
     const lampIndicators=[...lamps.querySelectorAll('li')];
     let lastLamps=-1;
@@ -4143,6 +3832,13 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       else if (name === 'deposit') sfx.tone?.(460,.12,'sine',.05,820);
     };
     let s=createBellSession('preview'), last=performance.now(), owner=null, disposed=false;
+    const ready=()=>paid&&round?(!paidFailed&&s.phase==='live'&&s.left>0&&s.feed===1&&!s.balls.some(b=>b.track!==undefined)):s.ready();
+    const failPaid=()=>{paidFailed=true;owner=null;shoot.setAttribute('aria-disabled','true');finish.disabled=deposit.disabled=true;text(status,'保存を再確認してください。再読み込みして同じ回を再開できます。');};
+    const copyState=()=>{if(round)s=round.state();};
+    const checkpoint=()=>{if(!paid||!round||paidReceipt)return true;if(paidFailed)return false;const cp=round.snapshot();if(!paid.checkpointSmartPhysical(paidID,cp)){failPaid();return false;}lastCheckpointTick=cp.tick;return true;};
+    const act=(kind,accessible=false)=>{if(!paid||!round)return kind==='accessible'?(s.press()&&s.release(true)):kind==='release'?s.release(accessible):s[kind]();if(paidFailed)return false;const changed=round.act(kind);copyState();if(changed&&!checkpoint())return false;return changed;};
+    function activatePaid(active){paidID=active.id;round=Phys.round.resume(active.checkpoint,(name,v)=>{try{cue(name,v)}catch(_){}});copyState();lastCheckpointTick=s.ticks;paidReceipt=null;paidFailed=false;carry=0;last=performance.now();owner=null;card.hidden=true;panel.hidden=actions.hidden=false;deposit.hidden=false;lamps.hidden=true;text($('Stat'),'預け');text(note,'20枚 / 10球・60秒 ｜ 終了時 2球→3枚');onStarted();if(s.held)act('cancel');update();paint(s,quiet(),paidID||s);if(!paidFailed)shoot.focus({preventScroll:true});}
+    async function startPaid(){if(starting||disposed||round&&!paidReceipt)return;starting=true;$('Timed').disabled=true;try{const q=await paid.startSmartPhysical(()=>!disposed);if(!q?.active){text($('Summary'),'開始できませんでした。メダル残高と保存権限を確認してください。');$('Timed').disabled=false;return;}if(!disposed)activatePaid(q.active);}catch(_){if(!disposed){text($('Summary'),'保存の確定を確認できません。再読み込みしてください。');$('Timed').disabled=false;}}finally{starting=false;}}
     let readyAt=Infinity, pressedAt=0;
     const text = (el,value) => { if (el.textContent!==String(value)) el.textContent=value; };
     const updateLamps = () => {
@@ -4166,7 +3862,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     const update = () => {
       updateLamps();
       const timed=s.mode==='timed', ending=s.phase==='draining';
-      text(clock,timed ? Math.max(0,Math.ceil(60-s.ticks/240))+'秒' : '∞');
+      if(paid){const q=paid.smartPhysicalStatus();text($('Medals'),q.balance+'枚');text($('Pending'),s.pending+'球');if(paidFailed)return;}
+      text(clock,timed||paid ? Math.max(0,Math.ceil(60-s.ticks/240))+'秒' : '∞');
       text(held,s.left);
       text(count,timed ? s.hits : s.bank);
       text($('PayoutReadout'),'払い出し待ち '+s.pending+'球、受取累計 '+(s.won-s.pending)+'球');
@@ -4174,6 +3871,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       text($('TrayReadout'),'受け皿 '+stored.balls.length+'球、庫内 '+stored.covered+'球、装填 '+(stored.feedId?1:0)+'球');
       if (s.phase==='over') {
         owner=null;
+        if(paid){if(!paidReceipt){if(!checkpoint())return;paidReceipt=paid.settleSmartPhysical(paidID);if(!paidReceipt){failPaid();return;}}panel.hidden=actions.hidden=true;text($('Heading'),paidReceipt.kind==='unused_cancel'?'未発射取消':'精算完了');text($('Summary'),'投入 '+paidReceipt.cost+'枚 / 受取 '+paidReceipt.amount+'枚 / 差引 '+(paidReceipt.net>0?'+':'')+paidReceipt.net+'枚\n手元'+s.left+'球・預け'+s.bank+'球');text(note,'メダル残高 '+paid.smartPhysicalStatus().balance+'枚');text($('Medals'),paid.smartPhysicalStatus().balance+'枚');$('Timed').disabled=paid.smartPhysicalStatus().balance<20;text($('Timed'),'もう一度 20枚');card.hidden=false;return;}
         panel.hidden=actions.hidden=true;
         text($('Heading'),s.reason+' ・ 合計'+(s.left+s.bank)+'球');
         text($('Summary'),s.shots+'球発射、'+s.hits+'回入賞（＋'+s.won+'球）\n手元'+s.left+'球・預け'+s.bank+'球'+
@@ -4188,14 +3886,14 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         text(pct,power+'%');
         fill.style.transform='scaleX('+s.power+')';
       }
-      const ready=s.ready();
-      if (!ready) readyAt=Infinity;
+      const canLaunch=ready();
+      if (!canLaunch) readyAt=Infinity;
       else if (readyAt===Infinity) readyAt=performance.now();
-      if (shoot.getAttribute('aria-disabled')!==String(!ready)) shoot.setAttribute('aria-disabled',String(!ready));
+      if (shoot.getAttribute('aria-disabled')!==String(!canLaunch)) shoot.setAttribute('aria-disabled',String(!canLaunch));
       if (shoot.getAttribute('aria-pressed')!==String(s.held)) shoot.setAttribute('aria-pressed',String(s.held));
-      text(shoot,ending?'集計中':s.held?'離す':ready?'発射':s.left?'装填中':'待機中');
+      text(shoot,ending?'集計中':s.held?'離す':canLaunch?'発射':s.left?'装填中':'待機中');
       text(status,ending?(s.pending?'最後の球を払い出し中…':'最後の球を集計中…'):s.held?(typeof owner==='number'?'離して発射・外すと取消':'離して発射・Escで取消'):s.last && s.ticks-s.lastAt<260?s.last:
-        ready?'長押しして離す（Space）':s.left?'発射口へ球を送っています':s.pending?'球を払い出し中':'盤上の球を待っています');
+        canLaunch?'長押しして離す（Space）':s.left?'発射口へ球を送っています':s.pending?'球を払い出し中':'盤上の球を待っています');
       finish.disabled=ending;
       if (!timed) {
         deposit.disabled=ending || s.held || s.left<2;
@@ -4203,6 +3901,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       }
     };
     const start = mode => {
+      if(paid){startPaid();return;}
       if (disposed || !['preview','over'].includes(s.phase)) return;
       // Optional sound may be unavailable without interrupting a physical step.
       s=createBellSession(mode,(name,v) => { try { cue(name,v); } catch (_) {} });
@@ -4219,13 +3918,13 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       text($('Stat'),mode==='timed'?'入賞':'預け');
       text(note,mode==='timed'?'無料台 ｜ 盤上の球を最長15秒集計し、払い出し後に終了':'無料台 ｜ 押す長さを変えて3穴を狙おう。預け球はこの回だけ');
       update();
-      paint(s,quiet());
+      paint(s,quiet(),paidID||s);
       shoot.focus({preventScroll:true});
     };
     const sync = () => {
       const now=performance.now();
-      if (!disposed && !document.hidden && (s.phase==='live'||s.phase==='draining')) {
-        s.advance((now-last)/1000);
+      if (!disposed && !document.hidden && !paidFailed && (s.phase==='live'||s.phase==='draining')) {
+        if(paid&&round){carry+=Math.min(1,Math.max(0,(now-last)/1000))*240;const n=Math.floor(carry);carry-=n;if(n){round.advanceTicks(n);copyState();if(s.ticks-lastCheckpointTick>=240&&!checkpoint()){last=now;return;}}}else s.advance((now-last)/1000);
         update();
       }
       last=now;
@@ -4234,14 +3933,14 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       // A queued press cannot borrow the frame in which the ball arrives.
       // Both the displayed state and the original input time must be ready.
       const at=event.timeStamp || performance.now();
-      if (disposed || owner!==null || !s.ready() || at < readyAt) return false;
+      if (disposed || owner!==null || !ready() || at < readyAt) return false;
       sync();
-      if (!s.press()) return false;
+      if (!act('press')) return false;
       pressedAt=at;
       owner=id; update(); return true;
     }
     function cancel() {
-      owner=null; s.cancel();
+      owner=null; act('cancel');
       if (s.phase==='live') update();
     }
     function release(id, event) {
@@ -4249,7 +3948,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       if ((event.timeStamp || performance.now()) - pressedAt < 50) { cancel(); return; }
       sync();
       owner=null;
-      s.release();
+      act('release');
       if (s.phase==='live') update();
     }
     const visibility = () => { last=performance.now(); cancel(); };
@@ -4282,6 +3981,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     shoot.onblur=cancel;
     // A screen reader's activation need not produce pointer/key events.
     shoot.onclick=e=>{
+      if(paid){if(e.detail===0&&owner===null&&!paidFailed&&ready()){sync();if(ready())act('accessible');update();}return;}
       if (e.detail===0 && begin('assist',e)) {
         owner=null;
         s.release(true);
@@ -4290,28 +3990,30 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     };
     $('Timed').onclick=()=>start('timed');
     $('Free').onclick=()=>start('free');
-    $('Back').onclick=()=>onBack();
+    function requestExit(){if(!paid||!round||paidReceipt){onBack();return;}if(paidFailed)return;sync();if(s.phase==='live'){cancel();act('finish');update();}else if(s.phase==='over')update();}
+    $('Back').onclick=requestExit;
     deposit.onclick=()=>{
       sync();
       if (s.phase!=='live') return;
-      s.deposit(); update();
+      act('deposit'); update();
       shoot.focus({preventScroll:true});
     };
     finish.onclick=()=>{
       sync();
       if (s.phase!=='live') return;
-      cancel(); s.finish(); update();
+      cancel(); act('finish'); update();
     };
-    paint(s,quiet());
-    $('Timed').focus({preventScroll:true});
+    if(paid&&paid.smartPhysicalStatus().active)activatePaid(paid.smartPhysicalStatus().active);else{paint(s,quiet(),paidID||s);$('Timed').focus({preventScroll:true});}
     window.addEventListener('blur',cancel);
     document.addEventListener('visibilitychange',visibility);
     return {
+      paidView:!!paid,requestExit,
       frame() {
-        if (disposed || document.hidden || s.phase==='preview'||s.phase==='over') return;
-        sync(); paint(s,quiet());
+        if (disposed || document.hidden || paidFailed || s.phase==='preview'||s.phase==='over') return;
+        sync(); paint(s,quiet(),paidID||s);
       },
       dispose() {
+        if(paid&&round&&!paidReceipt&&!paidFailed){act('cancel');checkpoint();}
         disposed=true; owner=null;
         window.removeEventListener('blur',cancel);
         document.removeEventListener('visibilitychange',visibility);

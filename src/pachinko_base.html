@@ -1598,6 +1598,7 @@
   function hasIntegratedFinance(s) {return FREE_LIFE&&!!freeWriter?.hasFinancialRecord(s);}
   function financialLifecycleAllowed(action,supplied) {
     if(!FREE_LIFE)return true;
+    if(smartRecord(saveData)?.active)return false;
     if(!hasIntegratedFinance(saveData)&&!hasIntegratedFinance(supplied))return true;
     try{return JunTradeV5Host.lifecycle(JunTrade,saveData,action,supplied,!!freeGate?.canTrade);}catch(_){return false;}
   }
@@ -1631,7 +1632,7 @@
   const absentLegacyLedger=Symbol('old Free wallet without a stored ledger');
   function storedWalletView(s) {
     if (!s?.[absentLegacyLedger] || !Array.isArray(s.cashLedger) || s.cashLedger.length ||
-        s.freeSaveHeadVersion===1 || hasIntegratedFinance(s)) return s;
+        (s.freeSaveHeadVersion===1||s.freeSaveHeadVersion===2) || hasIntegratedFinance(s)) return s;
     const {cashLedger,...raw}=s; return raw;
   }
   function normalizeSaveData(parsed) {
@@ -1731,7 +1732,7 @@
       delta: clampSaveNumber(row.delta, 0, -1e12, 1e12, true),
       balance: clampSaveNumber(row.balance, 0, 0, 1e12, true)
     }));
-    if (FREE_LIFE && !hasIntegratedFinance(parsed) && parsed.freeSaveHeadVersion!==1 &&
+    if (FREE_LIFE && !hasIntegratedFinance(parsed) && (parsed.freeSaveHeadVersion!==1&&parsed.freeSaveHeadVersion!==2) &&
         (!Object.prototype.hasOwnProperty.call(parsed,'cashLedger') || parsed[absentLegacyLedger]) && !normalized.cashLedger.length)
       normalized[absentLegacyLedger]=true;
     else delete normalized[absentLegacyLedger];
@@ -1958,21 +1959,32 @@
     if (Number.isFinite(ledgerBaseline)&&ledgerBaseline!==s.walletYen) rows.push({day:s.day,delta:s.walletYen-ledgerBaseline,balance:s.walletYen});
     return rows.slice(-24);
   }
-  function commitFreeAggregate(next,adopt) {
+  function commitFreeAggregate(next,adopt,writeMode=null) {
     if (!freeGate?.strict||!canSaveAgainstShared()||futureSaveBlocked) return false;
     let committed=false;
     try {
       const stamp=Math.max(Date.now(),latestAcceptedSaveAt+1,rawSaveStamp(freeGate.head)+1);
-      const staged={...next,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp,freeSaveHeadVersion:1};
+      const staged={...next,version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp,freeSaveHeadVersion:(next.freeSaveHeadVersion===2||saveData.freeSaveHeadVersion===2)?2:1};
       const raw=JSON.stringify(staged);
-      if (!freeGate.commit(raw)) return false;
+      if (!freeGate.commit(raw,writeMode)) return false;
       committed=true;adopt(staged);
       latestAcceptedSaveAt=stamp;observeSharedWrite(raw);ledgerBaseline=staged.walletYen;storageAvailable=true;hasLoadedSave=true;
       return true;
     } catch (_) { if(committed){futureSaveBlocked=true;freeGate.stop('確定結果の画面反映が不明です。再読み込みしてください');}return false; }
   }
+  const SmartPhysical=globalThis.__JUN_SMART_PHYSICAL_V1;
+  function smartRecord(s=saveData){return SmartPhysical?.record(s)||null;}
+  function smartPhysicalStatus(){const d=smartRecord(),balance=saveData.rpg?.medals;return {available:FREE_LIFE&&!!SmartPhysical&&(!!freeGate?.canPhysical||!!freeGate?.canOfferPhysical),active:d?.active?SmartPhysical.clone(d.active):null,last:d?.last?SmartPhysical.clone(d.last):null,balance:Number.isSafeInteger(balance)&&balance>=0?balance:0};}
+  function adoptSmart(staged){const prior=saveData.rpg;if(prior&&staged.rpg){Object.assign(prior,staged.rpg);staged.rpg=prior;}Object.assign(saveData,staged);}
+  function smartOp(op){if(!op?.ok)return null;if(op.duplicate)return op.receipt||true;const n={...op.next,freeSaveHeadVersion:2};if(!commitFreeAggregate(n,adoptSmart))return null;return op.receipt||true;}
+  const smartBody=()=>({...saveData,freeSaveHeadVersion:1});
+  function smartBeginStrict(){if(!freeGate?.canPhysical||!canSaveAgainstShared()||futureSaveBlocked)return null;const d=smartRecord();if(d?.active)return smartPhysicalStatus();if(!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20)return null;if(!persistSave(false))return null;const profile=d?.profile||Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');if(!smartOp(SmartPhysical.authority.begin(smartBody(),profile)))return null;return smartPhysicalStatus();}
+  async function startSmartPhysical(stillHere=()=>true){if(!FREE_LIFE||!SmartPhysical||!stillHere())return null;if(freeGate?.initializing&&!(await freeGate.whenReady()))return null;if(!stillHere()||futureSaveBlocked)return null;if(smartRecord()?.active)return smartPhysicalStatus();if(freeGate?.strict)return smartBeginStrict();if(!freeGate?.canOfferPhysical||!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20||!persistSave(false))return null;const root=saveData,raw=JSON.stringify(root);try{return await freeGate.promotePhysical(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活を再確認してください');if(!commitFreeAggregate({...root,cashLedger:stagedCashLedger(root)},adoptSmart))throw Error('共有保存を確定できません');const active=smartBeginStrict();if(!active?.active)throw Error('遊技開始を確認できません');return active;});}catch(_){return null;}}
+  function checkpointSmartPhysical(id,cp){if(!FREE_LIFE||!freeGate?.canPhysical||!smartRecord()?.active)return false;try{return !!smartOp(SmartPhysical.authority.checkpoint(smartBody(),id,cp));}catch(_){return false;}}
+  function settleSmartPhysical(id){if(!FREE_LIFE||!freeGate?.canPhysical)return null;try{return smartOp(SmartPhysical.authority.settle(smartBody(),id))||null;}catch(_){return null;}}
   function persistFreeReplacement(expected,next,verify=()=>true,mode='replace') {
     if (!next||next.gameMode!=='free'||!housingMatch(expected,verify)) return false;
+    let writeMode=null;if(mode==='restore'||mode==='reset'){if(smartRecord(expected)||smartRecord(next)){if(!next.rpg||typeof next.rpg.medals!=='number'){window.__JUN_RPG?.ensureRpgState(next);if(!next.rpg)next.rpg={};if(typeof next.rpg.medals!=='number')next.rpg.medals=100;}}const p=SmartPhysical?.planRestore(expected,next,true);if(!p?.ok)return false;next=p.next;writeMode=p.mode;}
     if (mode==='housing'||mode==='in-place') {
       const d=next.walletYen-expected.walletYen,ledger=stagedCashLedger(expected);
       if(d)ledger.push({day:expected.day,delta:d,balance:next.walletYen});
@@ -1985,7 +1997,7 @@
         Object.assign(prior,desired);staged.rpg=prior;
       }
       Object.assign(expected,staged);
-    }else {saveData=staged;financeHost?.invalidate();}});
+    }else {saveData=staged;financeHost?.invalidate();}},writeMode);
   }
   async function persistHousingReplacement(expected,next,verify) {
     if(freeGate?.initializing&&!(await freeGate.whenReady()))return false;
@@ -2120,7 +2132,7 @@
     }
     if (freeGate?.strict) {
       const ok=commitFreeAggregate({...saveData,cashLedger:stagedCashLedger(saveData)},staged=>{
-        saveData.version=staged.version;saveData.lastSavedAt=staged.lastSavedAt;saveData.freeSaveHeadVersion=1;saveData.cashLedger=staged.cashLedger;
+        saveData.version=staged.version;saveData.lastSavedAt=staged.lastSavedAt;saveData.freeSaveHeadVersion=staged.freeSaveHeadVersion;saveData.cashLedger=staged.cashLedger;
       });
       storageAvailable=ok;
       if (showIndicator) {const el=document.getElementById('saveToast');if(el){el.textContent=ok?'💾 セーブしました':'⚠ 保存先を利用できません';el.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove('show'),1500);}}
@@ -2279,10 +2291,10 @@
     if(freeGate?.initializing)return previewLegacySlot(entry);
     if (freeGate?.strict) {
       const normalized=entry&&normalizeSaveData(entry.data);
-      if (!normalized||!persistFreeReplacement(saveData,normalized)) return false;
+      if (!normalized||!persistFreeReplacement(saveData,normalized,()=>true,'restore')) return false;
       resetRuntimeMachine();syncAllUI();return true;
     }
-    if (futureSaveBlocked || !canSaveAgainstShared() || !entry || !mergeSaveData(entry.data)) return false;
+    if (futureSaveBlocked || !canSaveAgainstShared() || !entry || entry.data?.freeSaveHeadVersion===2 || !mergeSaveData(entry.data)) return false;
     resetRuntimeMachine();
     persistSave(true);
     syncAllUI();
@@ -2290,6 +2302,7 @@
   }
 
   function deleteSaveSlot(slotId) {
+    if(smartRecord()?.active)return false;
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const container = readSaveSlots();
@@ -2358,7 +2371,7 @@
     return btoa(unescape(encodeURIComponent(JSON.stringify(storedWalletView(saveData)))));
   }
 
-  function decodeSaveCode(code) {
+  async function decodeSaveCode(code) {
     const trimmed = code.trim();
     if (!trimmed) throw new Error('空のデータです');
     const jsonStr = trimmed.startsWith('{') ? trimmed : decodeURIComponent(escape(atob(trimmed)));
@@ -2368,9 +2381,11 @@
     if(!financialLifecycleAllowed('import',parsed))throw Error('金融連携を含むセーブの復元検証が未完了です');
     if (futureSaveBlocked) throw new Error('新しい形式のセーブを保護中です');
     if (!canSaveAgainstShared()) throw new Error(SAVE_TAB_CONFLICT);
+    if(parsed.freeSaveHeadVersion===2&&smartRecord(parsed)?.active)throw Error('遊技途中のデータは元の端末のオートセーブから再開してください');
+    if(FREE_LIFE&&parsed.freeSaveHeadVersion===2&&!freeGate?.strict){if(freeGate?.initializing&&!(await freeGate.whenReady()))throw Error('保存を確認できません');if(!freeGate?.strict){if(!freeGate?.canOfferPhysical||!persistSave(false))throw Error('他の画面を閉じてから復元してください');const root=saveData,raw=JSON.stringify(root);await freeGate.promotePhysical(()=>{if(saveData!==root||JSON.stringify(root)!==raw)throw Error('元の保存が変わりました');if(!commitFreeAggregate({...root,cashLedger:stagedCashLedger(root)},adoptSmart))throw Error('保存を確認できません');const normalized=normalizeSaveData(parsed);if(!normalized||!persistFreeReplacement(root,normalized,()=>true,'restore'))throw Error('検証または保存に失敗しました');return true;});syncAllUI();return;}}
     if (freeGate?.strict) {
       const normalized=normalizeSaveData(parsed);
-      if(!normalized||!persistFreeReplacement(saveData,normalized)) throw new Error('検証または保存に失敗しました。元のセーブを保護中');
+      if(!normalized||!persistFreeReplacement(saveData,normalized,()=>true,'restore')) throw Error('検証または保存に失敗しました。元のセーブを保護中');
       syncAllUI();return;
     }
     if (!mergeSaveData(parsed)) throw new Error('未対応のセーブ形式、または破損したデータです');
@@ -10285,6 +10300,7 @@ function makeRaikoDisplayRouter(definition) {
         <div id="saveMsg" role="status" style="font-size:11px;margin-top:4px;color:#8bf7ff;min-height:14px;"></div>
       `;
       const codeBox = saveCard.querySelector('#saveCodeBox'), saveMsg = saveCard.querySelector('#saveMsg');
+      const showSaveStatus = message => { const target = document.getElementById('saveMsg'); if (target) target.textContent = message; };
       saveCard.querySelector('#manualSaveBtn').addEventListener('click', () => { persistSave(true); sfx.cashCount(); renderDrawerTab('codex'); });
       saveCard.querySelector('#downloadGameHtmlBtn').addEventListener('click', () => {
         const clone = document.documentElement.cloneNode(true);
@@ -10303,9 +10319,9 @@ function makeRaikoDisplayRouter(definition) {
         try { await navigator.clipboard.writeText(code); saveMsg.textContent = '✅ コピー完了！'; }
         catch (_) { codeBox.select(); saveMsg.textContent = '✅ 長押しコピーしてください'; }
       });
-      saveCard.querySelector('#loadCodeBtn').addEventListener('click', () => {
-        try { decodeSaveCode(codeBox.value); saveMsg.textContent = '✅ 復元完了！'; }
-        catch (err) { saveMsg.textContent = `❌ ${err.message}`; }
+      saveCard.querySelector('#loadCodeBtn').addEventListener('click', async () => {
+        try { await decodeSaveCode(codeBox.value); showSaveStatus('✅ 復元完了！'); }
+        catch (err) { showSaveStatus(`❌ ${err.message}`); }
       });
       saveCard.querySelector('#exportJsonBtn').addEventListener('click', () => {
         const blob = new Blob([JSON.stringify(saveData, null, 2)], { type: 'application/json' });
@@ -10318,7 +10334,7 @@ function makeRaikoDisplayRouter(definition) {
       fi.addEventListener('change', (e) => {
         const f = e.target.files && e.target.files[0]; if (!f) return;
         const r = new FileReader();
-        r.onload = () => { try { decodeSaveCode(String(r.result || '')); saveMsg.textContent = '✅ JSON復元完了！'; } catch (err) { saveMsg.textContent = `❌ ${err.message}`; } };
+        r.onload = async () => { try { await decodeSaveCode(String(r.result || '')); showSaveStatus('✅ JSON復元完了！'); } catch (err) { showSaveStatus(`❌ ${err.message}`); } };
         r.readAsText(f);
       });
       body.appendChild(saveCard);
@@ -10368,8 +10384,9 @@ function makeRaikoDisplayRouter(definition) {
               loadBtn.textContent = '再タップで復元';
               return;
             }
-            saveMsg.textContent = loadFromSlot(id) ? '✅ SLOT ' + id + ' を復元しました' : '❌ 復元できませんでした';
+            const restoreMessage = loadFromSlot(id) ? '✅ SLOT ' + id + ' を復元しました' : '❌ 復元できませんでした';
             renderDrawerTab('codex');
+            showSaveStatus(restoreMessage);
           });
           deleteBtn.addEventListener('click', () => {
             if (!deleteArmed) {
@@ -10466,7 +10483,7 @@ function makeRaikoDisplayRouter(definition) {
         if (futureSaveBlocked || !canSaveAgainstShared()) { rBtn.textContent = '⚠️ 初期化できません。再読み込みしてください'; return; }
         if (freeGate?.strict) {
           if(!financialLifecycleAllowed('reset')){rBtn.textContent='⚠ 金融セーブの初期化検証が未完了';return;}
-          if(!persistFreeReplacement(saveData,createDefaultSave())) {rBtn.textContent='⚠️ 初期化できません';return;}
+          if(!persistFreeReplacement(saveData,createDefaultSave(),()=>true,'reset')) {rBtn.textContent='⚠️ 初期化できません';return;}
           resetRuntimeMachine();syncAllUI();
         } else {saveData = createDefaultSave(); ledgerBaseline = saveData.walletYen; resetRuntimeMachine(); persistSave(true); syncAllUI();}
         rBtn.textContent = '✅ 初期化しました';
