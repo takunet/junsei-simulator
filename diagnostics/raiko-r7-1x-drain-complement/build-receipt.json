@@ -1,0 +1,111 @@
+{
+  "startJST": "2026-12-31T19:12:16.997358+09:00",
+  "endJST": "2026-12-31T19:12:24.257445+09:00",
+  "scope": "isolated build only; no browser/Git write/publication",
+  "baseCommit": "23560faa69133fd7e8e375b1d21c047f5d395329",
+  "baseTree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+  "productTree": "fe0c7b1b3da3adcfc23a35ee45c18ff3fb26c1f0",
+  "beforeFiles": 413,
+  "afterFiles": 413,
+  "unchanged": 407,
+  "paths": {
+    "assets/jun-web/runtime-19242a80ebda78ed0146.js": {
+      "status": "removed",
+      "oldBlob": "921cddf2afd5096616079c69469292b5ea3bc31a"
+    },
+    "assets/jun-web/runtime-d6c02e7ef7e7e75e2eca.js": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "1189e2a2ea71355939ddf6f244883447fca38068",
+      "sha256": "d6c02e7ef7e7e75e2ecac9b4712a3f639955a8ece75b9effb0e8ea73744d730c",
+      "bytes": 7955606,
+      "path": "product/assets/jun-web/runtime-d6c02e7ef7e7e75e2eca.js"
+    },
+    "index.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "c6a710a54a0223225ebf3a636d575bc4b2cbf8b4",
+      "sha256": "4cf74dadb80d239b16129d7611e4ab7c66360806de14a70f124950716b40a2f0",
+      "bytes": 2807939,
+      "path": "product/index.html"
+    },
+    "junsei-simulator.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "c6a710a54a0223225ebf3a636d575bc4b2cbf8b4",
+      "sha256": "4cf74dadb80d239b16129d7611e4ab7c66360806de14a70f124950716b40a2f0",
+      "bytes": 2807939,
+      "path": "product/junsei-simulator.html"
+    },
+    "service-worker.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "9406603a35175d0732133c07120c0a7329806250",
+      "sha256": "6b847292eaba18202bcf0df4a43602008aa1df51921ead12866ef18909da15c5",
+      "bytes": 5077,
+      "path": "product/service-worker.js"
+    },
+    "src/pachinko_base.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "177157511458285c0cc9b2a51803a7bc5f45ea42",
+      "sha256": "f9715d1e4713d8f63e8a7d8e57b9c8a7e302f97df50d780da537bcb35903a817",
+      "bytes": 548873,
+      "path": "product/src/pachinko_base.html"
+    },
+    "web-manifest.json": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "76e1c613dcdf1b8b5f897b507fe3eae9b0ff513f",
+      "sha256": "28c9d3ebfaf252a344aed1ecf10a050c0312ad4bb576ea73bcf3e8f4add49791",
+      "bytes": 11148,
+      "path": "product/web-manifest.json"
+    }
+  },
+  "sourceBeforeSHA": "2045275477c565e61b0d99c5a47b4f241156e7b406254d35ecdbd1d3eb46d7c3",
+  "sourceAfterSHA": "f9715d1e4713d8f63e8a7d8e57b9c8a7e302f97df50d780da537bcb35903a817",
+  "oldRuntimePath": "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+  "runtimePath": "assets/jun-web/runtime-d6c02e7ef7e7e75e2eca.js",
+  "projection": {
+    "old": {
+      "path": "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+      "bytes": 7953965,
+      "sha256": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+      "blob": "921cddf2afd5096616079c69469292b5ea3bc31a"
+    },
+    "new": {
+      "path": "assets/jun-web/runtime-d6c02e7ef7e7e75e2eca.js",
+      "bytes": 7955606,
+      "sha256": "d6c02e7ef7e7e75e2ecac9b4712a3f639955a8ece75b9effb0e8ea73744d730c",
+      "blob": "1189e2a2ea71355939ddf6f244883447fca38068"
+    },
+    "standaloneBeforeSHA": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
+    "standaloneBeforeBytes": 40862890,
+    "standaloneProjectedBytes": 40864531,
+    "projectedIndexSHA": "4cf74dadb80d239b16129d7611e4ab7c66360806de14a70f124950716b40a2f0",
+    "projectedIndexBytes": 2807939,
+    "predictionOnly": true
+  },
+  "standalone": {
+    "oldSHA": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
+    "newSHA": "ab037e8b56abba821fa815ed03921bff7397562a25e186def127c0e685ad39ee",
+    "oldBytes": 40862890,
+    "newBytes": 40864531
+  },
+  "oldManifestSHA": "8dc63462d81723613dde706fb1ea0ee05852b904367883f86ffedd013c8da2dc",
+  "newManifestSHA": "28c9d3ebfaf252a344aed1ecf10a050c0312ad4bb576ea73bcf3e8f4add49791",
+  "allWeb46Exact": true,
+  "inverseSourceRuntimeStandaloneExact": true,
+  "card29PackExactAndLedgerPass": true,
+  "fxCalendarTideLandscapeSlotAndAll407Exact": true,
+  "oldBaseStillExact": true,
+  "reviewedSourceArchiveSHA": "5e631b390c69ab8ee3362889ea06c2e3030e5733e429d8a876aad3d78555cf51",
+  "priorNG": {
+    "pr": 292,
+    "run": 52776498533,
+    "manifestSHA": "71a18b110eaaceaa63666b90531aa4184206fd7a033a97c6c9ee8f07b0e1a000",
+    "part01SHA": "5bb0aa08c469b7293a6e1b0bc18137513808bb71d073c7fc0244fa2379f2b6b2"
+  },
+  "landscapeBytesExact": 4242,
+  "previousRawBuildSHA": "25df5c361738a0af3f8d62832608939269d10f5bad1dd00c2a138bc7d688dc50"
+}

@@ -7639,14 +7639,19 @@ function makeRaikoDisplayRouter(definition) {
     const grade=cue.color===scene.tier&&(scene.tier==='red'||scene.tier==='gold') ? scene.tier : '';
     raikoStorySignal={id:scene.id,turn:scene.turn,rainbow,grade,late:cue.goldCutin===true,
       voiced:scene.events.some(event=>event.voice),
+      lead:game.reelState==='spinning'&&cue.reachType==null&&!cue.goldCutin&&scene.story!=='freight',
       reach:cue.reachType==='battle'||cue.reachType==='normal_long'||cue.reachType==='mash'};
+  }
+  function raikoStoryOwnsPhase(signal) {
+    return !!signal&&(signal.reach?game.reelState==='reach':
+      signal.lead&&game.reelState==='spinning'&&game.gijirenCount===0);
   }
   function queueRaikoStoryBeat(scene,event) {
     const signal=raikoStorySignal;
     if(!scene||signal?.id!==scene.id||scene.stage!=='signal'||scene.verdict||
-        !signal.reach||signal.rainbow||!signal.grade||raikoShownStrongCue!==signal.id||
+        !raikoStoryOwnsPhase(signal)||signal.rainbow||!signal.grade||raikoShownStrongCue!==signal.id||
         !hasRaikoDisplay()||!sfx.seated||cabinetEjected||document.hidden||
-        saveData.settings.sound===false||game.reelState!=='reach'||game.inRush||game.pushActive||
+        saveData.settings.sound===false||game.inRush||game.pushActive||
         game.blackoutActive||game.turboRemainingBalls||pachiFastResultVisible()||pachiShowInQuiet()||
         game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer>0||
         (game.gsRival&&scene.story==='freight'))return false;
@@ -7658,9 +7663,9 @@ function makeRaikoDisplayRouter(definition) {
   function raikoStrongFrameReady(frame,{stopped,battle,blend}) {
     const signal=raikoStorySignal;
     return hasRaikoDisplay()&&sfx.seated&&!cabinetEjected&&!document.hidden&&!stopped&&!pachiShowInQuiet()&&
-        game.reelState==='reach'&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&!game.turboRemainingBalls&&
+        raikoStoryOwnsPhase(signal)&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&!game.turboRemainingBalls&&
         game.shutterClose<=.01&&game.shutterTarget<=.01&&game.countdownTimer===0&&blend>=.95&&
-        frame?.stage==='signal'&&!frame.verdict&&signal?.reach&&signal.id===frame.id&&!signal.rainbow&&
+        frame?.stage==='signal'&&!frame.verdict&&signal.id===frame.id&&!signal.rainbow&&frame.tier===signal.grade&&
         !(battle&&frame.story==='freight')&&!!signal.grade&&(!signal.late||frame.elapsed>=220);
   }
 
@@ -7668,15 +7673,32 @@ function makeRaikoDisplayRouter(definition) {
     return raikoDecodedStoryImages.has(id)&&raikoNewPictureReady(raikoStoryImages,id);
   }
 
-  function raikoVoiceOfferForPaint(frame,view) {
+  function raikoStoryLeadWindow(frame,event,bank) {
+    if(!event?.voice||game.reelDuration<10)return null;
+    // 3.6 is the existing maximum spinning travel rate, also safe for a
+    // mid-line speed change. No inspection of a future cut-in or result.
+    const untilPhase=(game.reelDuration-game.reelTimer)*1000/3.6;
+    const side=game.reelSpinning[0] ? .30 : game.reelSpinning[2] ? .65 : 1;
+    const beforeSide=(game.reelDuration*side-game.reelTimer)*1000/3.6;
+    const legacyVoice=(bank?.duration?.(event.actor,event.voice)||0)*1000;
+    return {available:Math.min(untilPhase,frame.duration-frame.elapsed),beforeSide,legacyVoice};
+  }
+  function raikoVoiceOfferForPaint(frame,view,event) {
     if(!raikoStrongFrameReady(frame,view))return null;
     const signal=raikoStorySignal, bank=window.__JUN_CABINET_VOICE;
+    const lead=signal.lead?raikoStoryLeadWindow(frame,event,bank):null;
+    if(signal.lead&&!lead)return null;
     const safeReach=(game.reelDuration-game.reelTimer)*1000/3;
     const toPromotion=(game.reelDuration*.56-game.reelTimer)*1000/3;
-    const available=Math.min(safeReach,frame.duration-frame.elapsed,signal.grade==='red'&&toPromotion>0?toPromotion:Infinity);
+    const available=lead?lead.available:Math.min(safeReach,frame.duration-frame.elapsed,signal.grade==='red'&&toPromotion>0?toPromotion:Infinity);
     const seconds=id=>Math.max(.55,pachiStoryVoice?.storyLength?.(id)||0);
-    const ready=id=>raikoNewPictureReady(raikoStoryImages,id)&&pachiStoryVoice?.storyLength?.(id)>0&&bank?.line(id,'raiko-story')===raikoStoryPlates[id]?.line;
-    const offer=raikoNewStrongPick(signal,ready,id=>available>=seconds(id)*1000+35);
+    const ready=id=>raikoPreparedPicture(id)&&pachiStoryVoice?.storyLength?.(id)>0&&bank?.line(id,'raiko-story')===raikoStoryPlates[id]?.line;
+    const offer=raikoNewStrongPick(signal,ready,id=>{
+      const required=seconds(id)*1000+35;
+      // A side-stop remains in front of the film. Crossing its time is
+      // permitted only inside the already scheduled, replaced stock line.
+      return available>=required&&(!lead||lead.beforeSide>=required||lead.legacyVoice>=required);
+    });
     if(!offer||!raikoPreparedPicture(offer.plate))return null;
     if(signal.grade==='red'&&!raikoPreparedPicture(raikoDisplayPools.red.find(row=>row.family===offer.family)?.gold))return null;
     const id=offer.plate;
@@ -7690,6 +7712,9 @@ function makeRaikoDisplayRouter(definition) {
     if (raikoStoryLease?.key===signal.id){
       return (raikoStoryLease.audioUntil ? sfx.ctx?.currentTime<raikoStoryLease.audioUntil : t-raikoStoryLease.at<(raikoStoryLease.holdSeconds??.55)) ? raikoStoryLease : null;
     }
+    // A muted lead retains the established scene; do not bind a new
+    // silent lead that an unmute could pair with an unrelated stock voice.
+    if(signal.lead)return null;
     if (signal.voiced&&saveData.settings.sound!==false) return null;
     const remain=Math.min((game.reelDuration-game.reelTimer)*1000/3,pachiVisualDuration-frame.elapsed);
     if(remain<585)return null;
@@ -8104,9 +8129,9 @@ function makeRaikoDisplayRouter(definition) {
       let usedLegacyVoice=false;
       // This is one synchronous draw. Trial pixels are not composited if
       // either operation fails: restore the same base and paint stock below.
-      if(pending.key===frame?.id&&frame.stage==='signal'&&game.reelState==='reach'&&sfx.seated&&
+      if(pending.key===frame?.id&&frame.stage==='signal'&&raikoStoryOwnsPhase(raikoStorySignal)&&sfx.seated&&
          !cabinetEjected&&!quiet&&!document.hidden&&saveData.settings.sound!==false) {
-        const next=raikoVoiceOfferForPaint(frame,storyView);
+        const next=raikoVoiceOfferForPaint(frame,storyView,pending.event);
         const seal=next&&raikoDisplayRouter.preparePaint(next.offer);
         if(seal) {
           try {
@@ -8196,9 +8221,10 @@ function makeRaikoDisplayRouter(definition) {
     ctx.restore();
     if(wharf)paintPanoramaWharf(movie,bottom,stage);
     drawRaikoPresentation(ctx,movie,t,quiet,frame,bonus,battle,judge,rushCrossingPainted);
-    if(frame?.stage==='signal'&&frame.id===raikoStorySignal?.id&&raikoStorySignal.reach&&
-       raikoStorySignal.grade&&!raikoStorySignal.rainbow&&!quiet&&!stopped&&game.reelState==='reach'&&
-       !game.inRush&&!game.blackoutActive&&!game.pushActive&&game.shutterClose<=.01&&
+    if(hasRaikoDisplay()&&sfx.seated&&!cabinetEjected&&!document.hidden&&frame?.stage==='signal'&&
+       frame.id===raikoStorySignal?.id&&raikoStoryOwnsPhase(raikoStorySignal)&&frame.tier===raikoStorySignal.grade&&
+       raikoStorySignal.grade&&!raikoStorySignal.rainbow&&!quiet&&!stopped&&
+       !game.inRush&&!game.blackoutActive&&!game.pushActive&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
        !(battle&&frame.story==='freight'))raikoShownStrongCue=frame.id;
     if(lowFilm)raikoLowPaint(ctx,lowFilm,movie);
     ctx.restore();

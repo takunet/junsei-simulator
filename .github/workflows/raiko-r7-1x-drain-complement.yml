@@ -1,0 +1,224 @@
+name: Isolated Raiko R7 1x drain complement (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/raiko-r7-1x-drain-complement-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-raiko-r7-1x-drain-complement
+  cancel-in-progress: false
+jobs:
+  actual:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-r7-1x-drain-complement'
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        # Specific scopes require root actual GO prior to installing this workflow.
+        scope: [drain-1x]
+    name: actual (${{ matrix.scope }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    env:
+      RAIKO_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      RAIKO_DIAG_HEAD: ${{ github.event.pull_request.head.sha }}
+      RAIKO_BASE: ${{ github.workspace }}/base
+      RAIKO_DIAG: ${{ github.workspace }}/diagnostic
+      RAIKO_SCOPE: ${{ matrix.scope }}
+    steps:
+      - name: Exact official ancestor
+        run: |
+          set -eu
+          test "$RAIKO_BASE_COMMIT" = 23560faa69133fd7e8e375b1d21c047f5d395329
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$RAIKO_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact old and new 413 files and reconstructed standalone (no rebuild)
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-r7-1x-drain-complement/runner-prepare.py
+      - name: Existing approved official browser dependency (runner only)
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Bounded real diagnostic (no release or real-money activity)
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=diagnostics/raiko-r7-1x-drain-complement
+          c="$RUNNER_TEMP/raiko-r7-1x-drain-control"
+          if test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" != "$RAIKO_BASE_COMMIT"; then
+            printf '{"exitCode":2,"reason":"official main changed; no actual run","endUTC":"%s"}\n' "$(date -u +%FT%TZ)" > "$c/driver-exit.json"
+            exit 2
+          fi
+          pin="72620c5a999882cf2029efcd46ba942b5334ef0439e9154b7eac2e4cc8790b1c"
+          set +e
+          timeout --signal=TERM --kill-after=5s 12m node "$d/driver/remote-r7.cjs" "$c/qa-config.json" "$pin" "$RAIKO_SCOPE"
+          code=$?
+          printf '{"exitCode":%s,"scope":"%s","endUTC":"%s"}\n' "$code" "$RAIKO_SCOPE" "$(date -u +%FT%TZ)" > "$c/driver-exit.json"
+          exit "$code"
+      - id: partition
+        name: Lossless bounded raw recovery shards
+        if: always()
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-r7-1x-drain-complement/split-raw.py "$RUNNER_TEMP/raiko-r7-1x-drain-control" "$RUNNER_TEMP/raiko-r7-1x-drain-shards"
+      - id: recovery
+        name: Independent CRC/SHA reconstruction
+        if: always() && steps.partition.outcome == 'success'
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-r7-1x-drain-complement/verify-shards.py "$RUNNER_TEMP/raiko-r7-1x-drain-shards" "$RUNNER_TEMP/raiko-r7-1x-drain-control"
+      - uses: actions/upload-artifact@v7
+        name: Preserve original raw on shard failure (do not auto-download)
+        if: always() && (steps.partition.outcome != 'success' || steps.recovery.outcome != 'success')
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{ runner.temp }}/raiko-r7-1x-drain-control/**
+            !${{ runner.temp }}/raiko-r7-1x-drain-control/private-inverse-input/old.html
+            !${{ runner.temp }}/raiko-r7-1x-drain-control/private-inverse-input/next.html
+            !${{ runner.temp }}/raiko-r7-1x-drain-control/qa-config.json
+            ${{ runner.temp }}/raiko-r7-1x-drain-shards/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-recovery-manifest
+          path: |
+            ${{ runner.temp }}/raiko-r7-1x-drain-shards/manifest.json
+            ${{ runner.temp }}/raiko-r7-1x-drain-shards/recovery-proof.json
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_01 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-01
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-01.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_02 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-02
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-02.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_03 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-03
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-03.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_04 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-04
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-04.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_05 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-05
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-05.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_06 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-06
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-06.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_07 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-07
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-07.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_08 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-08
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-08.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_09 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-09
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-09.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_10 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-10
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-10.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_11 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-11
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-11.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_12 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-12
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-12.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_13 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-13
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-13.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_14 == 'true'
+        with:
+          name: raiko-r7-${{ matrix.scope }}-raw-part-14
+          path: ${{ runner.temp }}/raiko-r7-1x-drain-shards/part-14.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
