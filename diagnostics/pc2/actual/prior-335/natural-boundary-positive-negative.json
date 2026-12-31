@@ -1,0 +1,31 @@
+{
+  "oldNaturalBoundaryRejected": true,
+  "observedExistingRaw": true,
+  "start": 17773,
+  "end": 17775,
+  "witnesses": [
+    {
+      "tick": 17773,
+      "observedAccountTick": 17773,
+      "bid": 194513,
+      "ask": 194727,
+      "last": 17773
+    },
+    {
+      "tick": 17774,
+      "observedAccountTick": 17774,
+      "bid": 194506,
+      "ask": 194712,
+      "last": 17774
+    },
+    {
+      "tick": 17775,
+      "observedAccountTick": 17775,
+      "bid": 194496,
+      "ask": 194702,
+      "last": 17775
+    }
+  ],
+  "negative": 6,
+  "futureRejected": true
+}

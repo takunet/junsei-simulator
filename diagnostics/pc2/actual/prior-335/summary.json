@@ -1,0 +1,68 @@
+{
+  "pass": false,
+  "start": "2026-12-31T10:56:27.828Z",
+  "end": "2026-12-31T10:57:17.621Z",
+  "required": 6,
+  "passed": 3,
+  "actualHardware": false,
+  "sourceSHA": "74ca5f79c6e0ec30f21152f97248292ae46ad2767cb74932720c8af4b140aad7",
+  "productTree": "244b9e65126767ba5ce5a13302f65ec4310017b7",
+  "base": "23560faa69133fd7e8e375b1d21c047f5d395329",
+  "externalEgress": [],
+  "cases": [
+    {
+      "id": "pc-1040",
+      "width": 1040,
+      "height": 768,
+      "pass": false,
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  A.ok(live.compareClock!==pv.compareClock)\n\n    at each (/home/runner/work/junsei-simulator/junsei-simulator/diagnostic/diagnostics/pc2/actual/pc2-runner.cjs:136:653)\n    at async /home/runner/work/junsei-simulator/junsei-simulator/diagnostic/diagnostics/pc2/actual/pc2-runner.cjs:152:467",
+      "start": "2026-12-31T10:56:30.844Z",
+      "end": "2026-12-31T10:56:36.308Z"
+    },
+    {
+      "id": "pc-1280",
+      "width": 1280,
+      "height": 800,
+      "pass": false,
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  A.ok(live.compareClock!==pv.compareClock)\n\n    at each (/home/runner/work/junsei-simulator/junsei-simulator/diagnostic/diagnostics/pc2/actual/pc2-runner.cjs:136:653)\n    at async /home/runner/work/junsei-simulator/junsei-simulator/diagnostic/diagnostics/pc2/actual/pc2-runner.cjs:152:467",
+      "start": "2026-12-31T10:56:36.309Z",
+      "end": "2026-12-31T10:56:43.031Z"
+    },
+    {
+      "id": "pc-1365",
+      "width": 1365,
+      "height": 768,
+      "pass": false,
+      "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  A.ok(live.compareClock!==pv.compareClock)\n\n    at each (/home/runner/work/junsei-simulator/junsei-simulator/diagnostic/diagnostics/pc2/actual/pc2-runner.cjs:136:653)\n    at async /home/runner/work/junsei-simulator/junsei-simulator/diagnostic/diagnostics/pc2/actual/pc2-runner.cjs:152:467",
+      "start": "2026-12-31T10:56:43.033Z",
+      "end": "2026-12-31T10:56:48.884Z"
+    },
+    {
+      "id": "pc-1920",
+      "width": 1920,
+      "height": 1080,
+      "pass": true,
+      "error": null,
+      "start": "2026-12-31T10:56:48.886Z",
+      "end": "2026-12-31T10:57:05.525Z"
+    },
+    {
+      "id": "mobile-390",
+      "width": 390,
+      "height": 844,
+      "pass": true,
+      "error": null,
+      "start": "2026-12-31T10:57:05.529Z",
+      "end": "2026-12-31T10:57:11.592Z"
+    },
+    {
+      "id": "mobile-667",
+      "width": 667,
+      "height": 375,
+      "pass": true,
+      "error": null,
+      "start": "2026-12-31T10:57:11.593Z",
+      "end": "2026-12-31T10:57:17.619Z"
+    }
+  ]
+}
