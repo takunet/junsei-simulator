@@ -1,0 +1,67 @@
+name: Smart Ball R4 single exact native time-event settlement supplement
+on:
+  pull_request:
+    types: [synchronize]
+    branches: ['diagnostic/smart-paid-r4-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-smart-paid-r4
+  cancel-in-progress: false
+jobs:
+  exact-smart-paid:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/smart-paid-r4'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify official integrated base and four exact isolated builds
+        id: build
+        run: python3 diagnostic/diagnostics/smart-paid/build-exact.py
+      - name: Install approved existing browser dependency
+        id: install
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Single 390 Web natural paid round and exact native time-event V5
+        id: paid
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=8s 6m node diagnostics/smart-paid/driver/actual.cjs "$RUNNER_TEMP/smart-paid-r1/qa-config.json" paid
+      - name: Seal original raw reports, actual screenshots and exact product payload
+        id: pack
+        if: always()
+        run: python3 diagnostic/diagnostics/smart-paid/pack.py
+      - name: Upload sealed receipt
+        id: sealed_upload
+        if: always() && steps.pack.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: smart-paid-r4-raw-receipt
+          path: ${{ runner.temp }}/smart-paid-r1/receipt/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve original raw evidence when pack or upload fails
+        if: always() && (steps.pack.outcome != 'success' || steps.sealed_upload.outcome != 'success')
+        uses: actions/upload-artifact@v7
+        with:
+          name: smart-paid-r4-raw-fallback-originals
+          path: |
+            ${{ runner.temp }}/smart-paid-r1/evidence/
+            ${{ runner.temp }}/smart-paid-r1/browser/
+            ${{ runner.temp }}/smart-paid-r1/receipt/receipt-manifest.json
+          if-no-files-found: error
+          retention-days: 7
