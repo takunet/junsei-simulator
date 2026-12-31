@@ -3,7 +3,7 @@ const FILES=["index.html","junsei-simulator.html","manifest.webmanifest","icon-1
 const CARD_FILES={"assets/jun-web/cardpack-000-6c69a0af543f33010796.bin":{"path":"assets/jun-web/cardpack-000-6c69a0af543f33010796.bin","bytes":1048576,"sha256":"6c69a0af543f330107964fd94f713b2f8a650ba154f706c82037bf59ba244e34","sri":"sha256-bGmgr1Q/MwEHlk/ZT3E7L4plC6FU9wbIIDe/WbokTjQ="},"assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin":{"path":"assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin","bytes":929635,"sha256":"af5dfb85ccaf46e15e83a2901f7406196d23b8026aaac6a1d36342fffeea5368","sri":"sha256-r137hcyvRuFeg6KQH3QGGW0juAJqqsah02NC//7qU2g="}};
 const base=new URL('./',self.registration.scope);
 const PREFIX='junsei-web:'+base.pathname+':';
-const CACHE=PREFIX+'f8ff5bd4d9a764b588f340f1';
+const CACHE=PREFIX+'82ffa29e770eba44a613dc36';
 const urls=new Set(FILES.map(n=>new URL(n,base).href));
 async function verifiedCardPart(response,meta){
  if(!response?.ok)throw Error('card pack unavailable');
