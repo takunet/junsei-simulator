@@ -36087,10 +36087,89 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     if(canvas) {canvas.width=w;canvas.height=h;}
     return canvas;
   }
+  // Orthographic deck. Use one transform for the prize mesh and pointer input.
+  function deckScale(w,h,f) {
+    return Math.min((w-20)/(2*f.halfX),(h-40)/(2*f.halfZ));
+  }
+  function deckPoint(x,y,w,h,f) {
+    const k=deckScale(w,h,f);
+    if(k<=0)return null;
+    const u=(x-w/2)/k,v=(y-h/2)/k;
+    return Math.abs(u)<=f.halfX && Math.abs(v)<=f.halfZ ? {x:u,z:v} : null;
+  }
+  function paintDeck(c,s,w,h,k) {
+    const f=s.field, a=k*f.halfX,b=k*f.halfZ;
+    paintBackground(c,w,h);
+    c.save();c.translate(w/2,h/2);
+    const felt=c.createRadialGradient(0,0,0,0,0,a*1.2);
+    felt.addColorStop(0,'#246266');felt.addColorStop(1,'#0d3039');
+    c.fillStyle=felt;c.fillRect(-a,-b,2*a,2*b);
+    c.strokeStyle='#d3a975';c.lineWidth=2;c.strokeRect(-a,-b,2*a,2*b);
+    c.beginPath();
+    for(let i=-7;i<=7;i++)for(let j=-5;j<=5;j++){
+      c.moveTo(i*k*.1-1,j*k*.1);c.lineTo(i*k*.1+1,j*k*.1);
+    }
+    c.strokeStyle='#b9f3e94a';c.lineWidth=1.25;c.stroke();
+    c.setLineDash([4,5]);c.strokeStyle='#ffe6b25e';
+    c.strokeRect(-k*f.railX,-k*f.railZ,2*k*f.railX,2*k*f.railZ);c.setLineDash([]);
+    c.save();c.translate(f.outletX*k,f.outletZ*k);
+    c.fillStyle='#07161c';c.strokeStyle='#bba27c';c.lineWidth=2;
+    c.beginPath();c.roundRect(-k*f.outletHalfX,-k*f.outletHalfZ,2*k*f.outletHalfX,2*k*f.outletHalfZ,7);
+    c.fill();c.stroke();c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle='#ecd5aa';
+    c.fillText('取出口',0,4);c.restore();
+    c.textAlign='center';c.font='bold 12px sans-serif';c.fillStyle='#ffe2b0';
+    c.fillText('奥',0,-b-5);c.fillText('手前',0,b+15);
+    const g=scene(([x,y,z])=>[x*k,z*k,2-y],[0,1000,0]);
+    for(const p of s.pieces)if(p.state==='deck'){addShadow(g,p,f);addPrize(g,p);}
+    drawRows(c,g.faces.concat(g.lines));
+    c.restore();
+  }
+  function sight(c,s,w,h,k,lastLandedKey){
+    c.save();c.translate(w/2,h/2);
+    const {aim,mechanism:m}=s,x=aim.x*k,y=aim.z*k;
+    const landed=s.pieces.find(p=>p.key===lastLandedKey&&p.state==='deck');
+    if(landed){
+      c.beginPath();c.arc(landed.x*k,landed.z*k,k*Math.max(landed.halfX,landed.halfZ)+3,0,PI2);
+      c.strokeStyle='#ffb859';c.lineWidth=2;c.stroke();
+    }
+    c.strokeStyle='#d8fff691';c.setLineDash([4,4]);c.beginPath();
+    c.moveTo(-s.field.halfX*k,y);c.lineTo(s.field.halfX*k,y);
+    c.moveTo(x,-s.field.halfZ*k);c.lineTo(x,s.field.halfZ*k);c.stroke();
+    c.setLineDash([]);
+    c.translate(x,y);c.beginPath();
+    const r=k*.075;
+    for(let i=0;i<4;i++){
+      c.moveTo(r*.6,0);c.lineTo(r+5,0);c.moveTo(r,0);c.arc(0,0,r,0,PI2/4);
+      c.rotate(PI2/4);
+    }
+    c.strokeStyle='#06272e';c.lineWidth=4;c.stroke();
+    c.strokeStyle=aim.settled?'#84ffdd':'#ffd37e';c.lineWidth=2;c.stroke();
+    c.beginPath();c.arc((m.headX-aim.x)*k,(m.headZ-aim.z)*k,3,0,PI2);
+    c.fillStyle='#fff';c.strokeStyle='#112128';c.stroke();c.fill();c.restore();
+  }
   function createRenderer({surfaceFactory=nativeSurface}={}) {
-    let fixed=null, floor=null;
+    let fixed=null, floor=null, overhead=null;
+    // Only the head moves during aim. Drop the cached deck on every descent.
+    function drawOverhead(ctx,s,width,height,lastLandedKey) {
+      const k=deckScale(width,height,s.field);
+      if(k<=0)return;
+      const {width:w,height:h}=ctx.canvas;
+      const key=[w,h,width,height].join('/');
+      if(overhead?.key!==key){
+        const image=surfaceFactory(ctx,w,h), c=image?.getContext('2d');
+        if(c){
+          c.setTransform(w/width,0,0,h/height,0,0);
+          paintDeck(c,s,width,height,k);
+          overhead={key,image};
+        }else overhead=null;
+      }
+      if(overhead)ctx.drawImage(overhead.image,0,0,width,height);
+      else paintDeck(ctx,s,width,height,k);
+      sight(ctx,s,width,height,k,lastLandedKey);
+    }
     function draw(ctx,s,{width=ctx.canvas?.width,height=ctx.canvas?.height,reduced=false,lastLandedKey=null}={}) {
       if (!s?.field || !Number.isFinite(width) || !Number.isFinite(height) || width<=0 || height<=0) return false;
+      overhead=null;
       const project=camera(width,height), dynamic=scene(project),f=s.field;
       const ratio=Math.min(1.6,Math.max(1,(ctx.canvas?.width||width)/width));
       const key=[width,height,ratio,f.halfX,f.halfZ,f.outletX,f.outletZ,f.outletHalfX,f.outletHalfZ].join('/');
@@ -36167,8 +36246,8 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     ctx.fillStyle=refl;ctx.fillRect(0,0,width,height);ctx.restore();
       return true;
     }
-    function reset(){fixed=floor=null;}
-    return Object.freeze({draw,reset});
+    function reset(){fixed=floor=overhead=null;}
+    return Object.freeze({draw,drawOverhead,reset});
   }
   const DETAIL_EYE=[.35,.24,.60], DETAIL_TARGET=[0,-.006,0];
   const DETAIL_FWD=unit(difference(DETAIL_TARGET,DETAIL_EYE)), DETAIL_RIGHT=unit(cross(DETAIL_FWD,[0,1,0]));
@@ -36197,7 +36276,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     return true;
   }
   const direct=createRenderer();
-  return Object.freeze({draw:direct.draw,createRenderer,project:camera,drawDetail});
+  return Object.freeze({draw:direct.draw,createRenderer,project:camera,drawDetail,deckPoint});
 });
 
 /* Game-center practice panel. Its only state authority is the local crane visit.
@@ -36228,9 +36307,9 @@ ul{padding-inline-start:1.4em;margin:4px 0}
     host.innerHTML=`
       <section class="crane-practice" aria-labelledby="cranePreviewTitle">
         <header class="crane-practice-head">
-          <div><h2 id="cranePreviewTitle">港町クレーン</h2><p>メダルとセーブに影響しません。</p></div>
+          <div><h2 id="cranePreviewTitle">港町クレーン</h2><p>無料・セーブ影響なし</p></div>
           <div class="crane-practice-tools">
-            <span class="crane-practice-badge">無料試遊</span>
+            <button type="button" id="craneTop" aria-controls="cranePreviewCanvas" aria-pressed="false">真上から</button>
             <button type="button" id="craneInspectOpen" hidden aria-haspopup="dialog">景品を見る</button>
           </div>
         </header>
@@ -36316,16 +36395,40 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       unlisten.push(()=>target.removeEventListener(type,fn));
     };
     function say(value){if(status.textContent!==value)status.textContent=value;}
+    const topView=host.querySelector('#craneTop');
+    let overhead=false;
+    function camera(active){
+      overhead=active;dirty=true;
+      topView.setAttribute('aria-pressed',String(active));
+      topView.textContent=active?'斜めから':'真上から';
+      canvas.style.cursor=active?'crosshair':'';
+    }
+    listen(topView,'click',()=>{
+      if(inProgress||disposed||inspect?.open)return;
+      camera(!overhead);
+      say(overhead?'盤面をタップ。白い点が爪です。':instructions);
+    });
+    listen(canvas,'click',e=>{
+      if(!overhead||inProgress||disposed||inspect?.open||!e.detail)return;
+      const rect=canvas.getBoundingClientRect();
+      const point=root.__JUN_CRANE_VIEW.deckPoint(
+        e.clientX-rect.left-canvas.clientLeft,e.clientY-rect.top-canvas.clientTop,
+        canvas.clientWidth,canvas.clientHeight,sim.inspect().field);
+      if(point)track(sim.aim({session,...point}));
+    });
+    function track(result){
+      if(result.ok){aiming=true;dirty=true;say('移動中。停止後に降ろせます。');}
+    }
     function move(dx,dz,fine=false){
       if(disposed||inspect?.open) return;
       const distance=fine?.015:.045;
-      const ok=sim.nudge({session,dx:dx*distance,dz:dz*distance});
-      if(ok.ok){aiming=true;dirty=true;say('照準を移動しています。停止後に爪を降ろせます。');}
+      track(sim.nudge({session,dx:dx*distance,dz:dz*distance}));
     }
     function lower(){
       if(disposed||inspect?.open) return;
       const result=sim.start({session,activation:'attempt-'+(serial+1)});
       if(result.ok){
+        if(overhead)camera(false);
         serial++;resultAtReturn='';lastLandedKey=releasedKey=null;slipped=false;
         aiming=false;inProgress=true;dirty=true;
         check();
@@ -36362,11 +36465,12 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       inProgress=state.phase!=='idle';
       if(state.phase!==seenPhase){
         seenPhase=state.phase;
+        topView.disabled=inProgress;
         if(!inProgress) say(resultAtReturn||instructions);
         else if(state.phase!=='return'||!resultAtReturn) say(labels[state.phase]||'爪が動いています。');
         for(const el of buttons.concat(drop)) el.setAttribute('aria-disabled',String(inProgress));
       }
-      if(!inProgress&&aiming&&state.aim.settled){aiming=false;say('狙いが止まりました。爪を降ろせます。');}
+      if(!inProgress&&aiming&&state.aim.settled){aiming=false;say('狙いが止まりました。');}
       if(inspectContext)inspectOpen.disabled=inProgress||aiming||!state.pieces.some(p=>p.state==='deck');
       const total='景品 '+state.practiceCollected;
       if(count.textContent!==total) count.textContent=total;
@@ -36384,6 +36488,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
         canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
       }
       ctx.setTransform(ratio,0,0,ratio,0,0);
+      if(overhead)return renderer.drawOverhead(ctx,state,width,height,lastLandedKey);
       const locallyQuiet=typeof quiet==='function'?quiet():quiet;
       renderer.draw(ctx,state,{width,height,reduced:!!(motion?.matches||locallyQuiet),lastLandedKey});
     }
@@ -36438,6 +36543,681 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   return Object.freeze({ready,mount});
 });
 
+
+/* Port lights pinball. Coordinates in logical pixels, time in seconds.
+   Standalone: no game clock, wallet, save data, or shared random stream. */
+(function (root) {
+  'use strict';
+  const rails = [];
+  const rail = (x,y,x2,y2,r=3,kind='rail',arch=false) => rails.push({x,y,x2,y2,r,kind,arch});
+  function arc(cx,cy,r,start) {
+    const point = i => [cx+r*Math.cos(start+i*Math.PI/32),cy+r*Math.sin(start+i*Math.PI/32)];
+    for (let i=0; i<16; i++) rail(...point(i),...point(i+1),3,'rail',true);
+  }
+  arc(110,111,100,Math.PI);
+  rail(110,11,248,11,3,'rail',true);
+  arc(248,113,102,Math.PI*1.5);
+  rail(350,113,350,530);
+  rail(312,119,312,530);
+  rail(312,119,350,88,2,'gate');
+  for (const x of [84,136,186,238]) rail(x,69,x,104,4);
+  rail(10,111,10,409);
+  for (const side of [1,-1]) {
+    const x = n => side===1 ? n : 322-n;
+    rail(x(10),409,x(26),438);
+    rail(x(26),438,x(89),469);
+    rail(x(10),160,x(35),225);
+    rail(x(35),225,x(10),269);
+    rail(x(55),344,x(89),420,4,'sling');
+    rail(x(89),420,x(48),399,4);
+    rail(x(48),399,x(55),344,4);
+  }
+  const bumpers = [{x:102,y:163,r:23},{x:220,y:163,r:23},{x:161,y:243,r:26}];
+  const lanes = [110,161,212].map(x=>({x,y:88,r:14}));
+  const table = {width:360,height:560,rails,bumpers,lanes};
+  const H = 1/240;
+  const ball = () => ({x:331,y:484,r:8,vx:0,vy:0});
+  function flipper(side) {
+    const a = {x:161-side*74,y:473,r:8,angle:.42,side,omega:0};
+    position(a);
+    return a;
+  }
+  function position(a) {
+    a.x2 = a.x+a.side*58*Math.cos(a.angle);
+    a.y2 = a.y+58*Math.sin(a.angle);
+  }
+  function create(emit=()=>{}) {
+    const s = {
+      phase:'ready',score:0,number:1,power:0,ball:ball(),flippers:[flipper(1),flipper(-1)],
+      bumperFlash:bumpers.map(()=>0),railFlash:rails.map(()=>0),laneFlash:lanes.map(()=>0),
+      lit:lanes.map(()=>false),multiplier:1,time:0,lastAward:0,awardFlash:0
+    };
+    let carry=0,pulling=false,drain=0,railSound=0;
+    function award(points,event) {
+      s.lastAward=points*s.multiplier;
+      s.score+=s.lastAward;
+      s.awardFlash=1;
+      emit(event);
+    }
+    function cancelPull() {
+      pulling=false;
+      s.power=0;
+      if (s.phase==='ready') s.ball.y=484;
+    }
+    function actuate(a,on) {
+      const target = on ? -.58 : .42;
+      const delta = on ? Math.max(target-a.angle,-15*H) : Math.min(target-a.angle,9*H);
+      if (on && a.angle===.42) emit('flip');
+      a.angle += delta;
+      a.omega = a.side*delta/H;
+      position(a);
+    }
+
+    // Capsule normal impulse using the angular velocity at the point of contact.
+    function collide(a,i) {
+      const b=s.ball,r=b.r+a.r;
+      const ex=a.x2-a.x,ey=a.y2-a.y;
+      const dx=b.x-a.x,dy=b.y-a.y;
+      if (dx<Math.min(0,ex)-r || dx>Math.max(0,ex)+r ||
+          dy<Math.min(0,ey)-r || dy>Math.max(0,ey)+r) return;
+      if (a.kind==='gate' && (b.vy<0 || (ex*dy-ey*dx)>0)) return;
+      const t=Math.max(0,Math.min(1,(dx*ex+dy*ey)/(ex*ex+ey*ey)));
+      const x=dx-t*ex,y=dy-t*ey,dd=x*x+y*y;
+      if (dd>=r*r || dd===0) return;
+      const d=Math.sqrt(dd),nx=x/d,ny=y/d;
+      b.x+=nx*(r-d);
+      b.y+=ny*(r-d);
+      const vn=b.vx*nx+b.vy*ny-(a.omega||0)*t*(ex*ny-ey*nx);
+      if (vn>=0) return;
+      const sling=a.kind==='sling' && nx*(161-a.x)>0 && vn< -45 && !s.railFlash[i];
+      const k=a.arch ? .15 : a.side ? .56 : .68;
+      const j=-vn*(1+k)+(sling?370:0);
+      b.vx+=nx*j;
+      b.vy+=ny*j;
+      if (sling) {
+        s.railFlash[i]=1;
+        award(25,'sling');
+      } else if (vn< -100 && railSound<=0) {
+        railSound=.055;
+        emit('rail');
+      }
+    }
+    function move() {
+      const b=s.ball,oldY=b.y;
+      b.vx*=1-.085*H;
+      b.vy+=(760-.085*b.vy)*H;
+      b.x+=b.vx*H;
+      b.y+=b.vy*H;
+      for(let i=0;i<rails.length;i++) collide(rails[i],i);
+      for(const a of s.flippers) collide(a,-1);
+      for(let i=0;i<bumpers.length;i++) {
+        const p=bumpers[i],dx=b.x-p.x,dy=b.y-p.y,r=b.r+p.r,dd=dx*dx+dy*dy;
+        if (dd>=r*r || dd===0) continue;
+        const d=Math.sqrt(dd),nx=dx/d,ny=dy/d;
+        b.x=p.x+r*nx;
+        b.y=p.y+r*ny;
+        const vn=b.vx*nx+b.vy*ny;
+        if(vn<0) {
+          const j=-vn*1.72+(!s.bumperFlash[i]?310:0);
+          b.vx+=nx*j;
+          b.vy+=ny*j;
+          if(!s.bumperFlash[i]) {
+            s.bumperFlash[i]=1;
+            award(100,'bumper');
+          }
+        }
+      }
+      const speed=Math.hypot(b.vx,b.vy);
+      if(speed>1350) {b.vx*=1350/speed;b.vy*=1350/speed;}
+      for(let i=0;i<lanes.length;i++) {
+        const p=lanes[i];
+        if(oldY<p.y && b.y>=p.y && Math.abs(b.x-p.x)<=p.r && !s.laneFlash[i]) {
+          s.lit[i]=true;
+          s.laneFlash[i]=1;
+          if(s.lit.every(Boolean)) {
+            award(650,'lane');
+            s.multiplier=Math.min(5,s.multiplier+1);
+            s.lit.fill(false);
+          } else award(150,'lane');
+        }
+      }
+      if(b.y>table.height+b.r) {
+        s.phase='drain';
+        drain=.85;
+        emit('drain');
+      }
+    }
+    function tick(buttons) {
+      s.time+=H;
+      railSound-=H;
+      s.awardFlash=Math.max(0,s.awardFlash-H*2);
+      for(const lights of [s.bumperFlash,s.railFlash,s.laneFlash]) {
+        for(let i=0;i<lights.length;i++) if(lights[i]) lights[i]=Math.max(0,lights[i]-H*5);
+      }
+      actuate(s.flippers[0],buttons.left);
+      actuate(s.flippers[1],buttons.right);
+      if(s.phase==='ready' && pulling) {
+        s.power=Math.min(1,s.power+H/.9);
+        s.ball.y=484+32*s.power;
+      } else if(s.phase==='play') move();
+      else if(s.phase==='drain' && (drain-=H)<=0) {
+        if(s.number===3) s.phase='over';
+        else {
+          s.number++;
+          s.ball=ball();
+          s.phase='ready';
+          s.multiplier=1;
+          s.lit.fill(false);
+        }
+      }
+    }
+    function step(dt,buttons={}) {
+      if(s.phase==='over') return;
+      if(s.phase==='ready') {
+        if(pulling && !buttons.plunger) {
+          s.phase='play';
+          s.ball.vy=-(950+290*s.power);
+          cancelPull();
+          emit('launch');
+        }
+        pulling=s.phase==='ready' && !!buttons.plunger;
+      }
+      carry+=Math.max(0,Math.min(.1,dt));
+      while(carry+1e-12>=H && s.phase!=='over') {tick(buttons);carry-=H;}
+    }
+    return {state:s,step,cancelPull};
+  }
+  root.HarborPinCore={create,table};
+})(globalThis);
+
+// Original vector playfield. Physical contacts drive the lamps and moving parts.
+// Bake the screen print and fixed fittings together at the actual canvas density.
+(() => {
+  'use strict';
+  function create(ctx) {
+    const table = globalThis.HarborPinCore.table;
+    const brass = ['#60320f','#ecaa43','#fff7bc','#ac6118','#ffd66b','#7b390f'];
+    const chrome = ['#24424b','#c2cecd','#fffef1','#8598a1','#2a4349','#aac9d0'];
+    const ivory = '#ffedc0', dark = '#061f2c', gold = '#f8bc57';
+    const cache = document.createElement('canvas');
+    let c, scale = 0;
+    function ramp(g, colors) {
+      colors.forEach((col,i)=>g.addColorStop(i/(colors.length-1),col));
+      return g;
+    }
+    const grad = (x,y,u,v,colors) => ramp(c.createLinearGradient(x,y,u,v),colors);
+    const radial = (x,y,r,...colors) => ramp(c.createRadialGradient(x,y,0,x,y,r),colors);
+    function rect(x,y,w,h,color) { c.fillStyle=color; c.fillRect(x,y,w,h); }
+    function disc(x,y,r,col) {
+      c.beginPath(); c.arc(x,y,r,0,Math.PI*2); c.fillStyle=col; c.fill();
+    }
+    function stroke(col,w) { c.lineWidth=w; c.strokeStyle=col; c.stroke(); }
+    function line(x,y,u,v,col,w=1) {
+      c.beginPath(); c.moveTo(x,y); c.lineTo(u,v); stroke(col,w);
+    }
+    function path(points,col,pen=0) {
+      const p = new Path2D(points);
+      if (pen) { c.strokeStyle=col; c.lineWidth=pen; c.stroke(p); }
+      else { c.fillStyle=col; c.fill(p); }
+    }
+    function text(s,x,y,sz,col,width=290) {
+      c.font='900 '+sz+'px "Arial Black", sans-serif';
+      c.textAlign='center'; c.textBaseline='middle'; c.fillStyle=col;
+      c.fillText(s,x,y,width);
+    }
+    function bolt(x,y,r=3) {
+      disc(x,y+1,r+.6,'#101820');
+      disc(x,y,r,grad(x-r,y-r,x+r,y+r,chrome));
+      line(x-r*.65,y+r*.3,x+r*.65,y-r*.3,'#364548',.9);
+    }
+    function star(x,y,r,col) {
+      c.save(); c.translate(x,y); c.scale(r,r);
+      path('M0 -1L.18 -.17 1 0 .18 .17 0 1 -.18 .17 -1 0 -.18 -.17Z',col);
+      c.restore();
+    }
+    function mural() {
+      // Port at dusk. All marks below the hardware belong to the printed board.
+      rect(0,0,360,560,grad(0,0,0,560,['#041724','#07384a','#0d5661','#072b39','#031422']));
+      for (let y=0;y<560;y+=5) for (let x=y%2?0:3;x<360;x+=6) disc(x,y,.7,'#fff7bd0b');
+      for(let i=0;i<28;i++) {
+        const x=(i*103)%286+18, y=(i*59)%246+42;
+        star(x,y,i%5===0?4:1.5,i%5===0?'#ffdc91':'#ffdc9177');
+      }
+      for(const s of [-1,1]) {
+        c.save(); c.translate(161,0); c.scale(s,1);
+        path('M96 291L113 246 Q124 213 107 176 L76 104', '#051f2c',18);
+        path('M96 291L113 246 Q124 213 107 176 L76 104', '#c07b39',1.8);
+        path('M63 268 Q81 225 60 208 L14 166', '#cc9043',1);
+        for(let j=0;j<3;j++) {
+          const y=272-j*13;
+          path('M108 '+y+'l9 -8 5 11 -6 -5Z',j===1?'#e45934':'#f8b049');
+        }
+        c.restore();
+      }
+      disc(161,361,101,'#03212d'); stroke('#eca549',2);
+      disc(161,361,96,grad(0,265,0,393,['#d65c36','#ee8c45','#ffd684']));
+      c.save(); c.clip();
+      for (let i=0;i<28;i++) {
+        c.save();c.translate(145,309);c.rotate(i*Math.PI/14);
+        path('M0 0L-7 -160H7Z','#ffe5a454'); c.restore();
+      }
+      disc(145,309,31,'#f8db8b');
+      path('M145 309L50 272V323Z M145 309L270 270V313Z','#fff1b7a0');
+      path('M56 337L94 318 115 330 128 325 160 348 191 340 214 320 226 322 249 303 286 326V391H56Z','#498680');
+      path('M50 320L103 345 124 339 166 362 200 354 238 331 283 339V386H50Z','#125363');
+      rect(53,364,220,104,grad(0,364,0,430,['#24888c','#0c5264','#06273a']));
+      for(let i=0;i<67;i++) {
+        const x=60+(i*79)%198, y=365+(i*17)%41;
+        line(x,y,x+3+(i*11)%16,y,i%3?'#fff6c44a':'#fff6c492',1);
+      }
+      path('M193 358L212 336V358Z M215 343V358H224Z M190 361H229L222 367H197Z',ivory);
+      path('M192 361H229L222 367H197Z','#8d2725');
+      path('M53 380L99 365 124 369 145 360 175 370 190 382 157 379 105 389Z',dark);
+      // Hand-drawn, red-banded harbour lighthouse.
+      path('M131 367L138 322H152L160 367Z',dark);
+      path('M134 364L140 322H150L157 364Z',ivory);
+      path('M138 332H152L154 342H137Z M135 353H155L157 364H134Z','#c52f23');
+      path('M146 324L148 364H158L151 324Z','#52242759');
+      path('M142 364V358Q145 354 148 358V364Z M143 346H146V350H143Z',dark);
+      rect(133,316,24,6,dark);rect(130,316,30,2,ivory);
+      rect(136,304,18,12,dark);rect(138,305,14,10,'#ffeead');
+      path('M132 304L145 295 158 304Z','#992921');
+      line(145,291,145,298,dark,1.5);
+      star(145,310,10,'white');
+      for(const [x,y] of [[185,313],[203,307],[195,295]]) path('M'+x+' '+y+'q5 -1 7 4q1 -5 7 -6q-5 3 -7 9Z',dark);
+      c.restore();
+      path('M70 399Q161 371 252 399L242 423Q161 402 80 423Z','#041a29');
+      for(const dy of [0,26]) {
+        c.beginPath(); c.moveTo(78,398+dy); c.quadraticCurveTo(161,374+dy,244,398+dy);
+        stroke('#e0ae60',1.4);
+      }
+      Array.from('ONOMICHI').forEach((ch,i)=>{
+        const a=(i-3.5)*.065;
+        c.save(); c.translate(161+298*Math.sin(a),400+298*(1-Math.cos(a))); c.rotate(a);
+        text(ch,0,1,21,'#9e4121');text(ch,0,0,21,ivory); c.restore();
+      });
+      text('S E T O   I N L A N D   S E A',161,433,8,gold,117);
+    }
+    function hardware() {
+      path('M0 0H360V560H350V113Q350 11 248 11H110Q10 11 10 111V560H0Z',
+        grad(0,0,360,0,['#3d1512','#a74626','#351113','#91341e','#36171b']));
+      rect(313,114,37,446,grad(313,0,350,0,['#071017','#425864','#172430','#354854','#090f15']));
+      for(let y=151;y<421;y+=21)
+        path('M323 '+y+'l8 -7 8 7v5l-8 -7 -8 7Z',y<220?'#f6b7609a':'#edd49c47');
+      for (const s of [-1,1]) {
+        c.save(); c.translate(161,0);c.scale(s,1);c.translate(-161,0);
+        path('M10 160L35 225 10 269Z',grad(10,0,35,0,brass));
+        path('M11 170L30 225 11 261Z','#792520');
+        path('M10 409L26 438 87 473 89 485 130 513 130 560H10Z',
+          grad(0,440,0,560,['#081522','#114856','#092333','#205268']));
+        path('M15 444L119 514H117L15 460Z','#e05434');
+        path('M15 464L105 511H102L15 473Z',ivory);
+        path('M15 479L91 511H86L15 488Z','#e05434');
+        path('M55 344L89 420 48 399Z',grad(52,350,85,405,['#ed9a3d','#c43622','#73161d']));
+        path('M58 368L74 402 55 393Z','#ffcd6b');
+        path('M55 379L61 392 54 388Z','#942416');
+        for(let i=0;i<3;i++) star(46+i*12,313+i*6,4,ivory);
+        c.restore();
+      }
+      rect(130,520,62,40,'#010911');
+      for(const x of [0,352]) rect(x,0,8,560,grad(x,0,x+8,0,brass));
+      for(const x of [19,341]) bolt(x,19,5);
+      for(const x of [25,297]) bolt(x,531,5);
+      for(const x of [20,302]) bolt(x,223,4);
+      text('H A R B O R    L I G H T S',161,39,11,ivory,164);
+      for(const x of [65,257]) star(x,39,6,gold);
+      text('港 灯',69,537,14,ivory);
+      text('PINBALL',255,537,11,ivory);
+      line(11,555,310,555,gold,1.6);
+      disc(161,164,29,'#143947'); stroke('#ba8043',1);
+      disc(161,164,24,'#072637'); stroke('#7e956c',1);
+      for(let i=0;i<16;i++) {
+        c.save();c.translate(161,164);c.rotate(Math.PI*i/8);
+        line(0,-26,0,i%4===0?-30:-28,'#dab473',1);
+        c.restore();
+      }
+      star(161,164,23,'#ba8043');star(161,164,14,'#e6ce97');
+      for (const {x,y,r} of table.bumpers) {
+        disc(x,y,r+11,'#091e29');stroke('#f7ae48',1.2);
+        for(let i=0;i<24;i++) {
+          c.save();c.translate(x,y);c.rotate(i*Math.PI/12);
+          line(0,r+6,0,r+9,i%2?'#bf6130':'#fcebb5',2);
+          c.restore();
+        }
+        disc(x,y+4,r+2,'#000914a3');
+        disc(x,y+1,r+1,grad(x-r,y-r,x+r,y+r,brass));
+        disc(x,y,r-2,grad(x-r,y-r,x+r,y+r,chrome));
+        disc(x,y,r-4,'#321820');
+        disc(x,y-1,r-5,radial(x-6,y-13,r*1.4,'#ffab62','#ef4933','#8a121d','#490912'));
+        stroke('#ffe5a9',1.3);
+        disc(x,y-1,r-9,'#840f1240');stroke('#f0904c',1);
+        text('100',x,y+1,13,'#6d110d');
+        text('100',x,y-1,13,ivory);
+        star(x,y-11,3,'#ffe3ba');
+        line(x-4,y+8,x+4,y+8,'#ffcca3',1);
+        c.beginPath(); c.arc(x,y-1,r-7,3.75,4.94);stroke('#ffffff91',1.5);
+      }
+      // Ordered passes leave no dark seams between adjacent wall segments.
+      for(let pass=0;pass<4;pass++) for(const rail of table.rails) {
+        const {x,y,x2,y2,r,kind}=rail;
+        const shift=[3,0,-.6,-1][pass];
+        const width=[2*r+2,2*r,1.27*r,.4*r][pass];
+        const colors=kind==='sling'?['#081522','#852728','#f1612d','#ffdc84']:
+          kind==='gate'?['#081522','#70492a','#de922b','#fff2aa']:
+          ['#031623','#365160','#9ab3ba','#f8fbec'];
+        line(x,y+shift,x2,y2+shift,colors[pass],width);
+      }
+      for(const {x,y,arch} of table.rails) if(!arch) bolt(x,y,2.6);
+      for(const x of [10,312,350,84,136,186,238]) {
+        const seg=table.rails.find(a=>a.x===x&&a.x2===x&&a.y2>a.y);
+        if(seg) line(x-1.1,seg.y+2,x-1.1,seg.y2-2,'#fffef6',1.2);
+      }
+      for (const {x,y,r} of table.lanes) {
+        disc(x,y+1,r+3,'#04141c');
+        disc(x,y,r+2,grad(x-r,y-r,x+r,y+r,brass));
+        disc(x,y,r,radial(x-5,y-8,r*1.5,'#228781','#144953','#082836'));
+      }
+    }
+    function lamps(s,quiet) {
+      table.lanes.forEach(({x,y,r},i)=>{
+        const lit=s.lit[i]||(!quiet&&s.laneFlash[i]>.15);
+        if(lit) {
+          disc(x,y,r*2,radial(x,y,r*2,'#ffeb86','#ffab394a','#ffac3300'));
+          disc(x,y,r,radial(x-2,y-4,r*1.3,'#fffdbf','#ffdb69','#f08324'));
+        }
+        text('SEA'[i],x,y+1,17,lit?'#651917':'#faedbf');
+        if(s.lit[i]) line(x-4,y+10,x+4,y+10,'#651917',1.4);
+      });
+      disc(161,164,14,'#06222e');
+      text('×'+s.multiplier,161,165,14,ivory);
+      if(quiet)return;
+      table.bumpers.forEach(({x,y,r},i)=>{
+        if(s.bumperFlash[i]<=0)return;
+        c.globalAlpha=s.bumperFlash[i]*.82;
+        disc(x,y,r*2,radial(x,y,r*2,'#ffe06f66','#ffb234a5','#ff833000'));
+        c.beginPath();c.arc(x,y,r+4,0,7); stroke('#fff7af',3);
+        c.globalAlpha=1;
+      });
+      table.rails.forEach(({x,y,x2,y2,kind},i)=>{
+        if(s.railFlash[i]<=0||kind!=='sling')return;
+        c.globalAlpha=s.railFlash[i];
+        line(x,y,x2,y2,'#fff1ad',6);
+        c.globalAlpha=1;
+      });
+    }
+    function moving(s) {
+      for(const {x,y,x2,y2,r} of s.flippers) {
+        line(x+1,y+5,x2+1,y2+5,'#010913a8',r*2+3);
+        line(x,y+2,x2,y2+2,'#681520',r*2+1);
+        line(x,y,x2,y2,'#ff4d2c',r*2);
+        line(x,y-1,x2,y2-1,'#864521',r*1.45);
+        line(x,y-2,x2,y2-2,grad(x,y-6,x,y+3,['#fffdf0','#f6dfad','#e4b56d']),r*1.25);
+        line(x*.7+x2*.3,y*.7+y2*.3-2,x2,y2-2,'#a83a21',1.7);
+        bolt(x,y-2,4);
+      }
+      const head=492+s.power*32;
+      rect(327,head,8,560-head,grad(327,head,335,head,chrome));
+      for(let i=0;i<9;i++) {
+        const y=head+10+i*(546-head)/9;
+        line(323,y,339,y-3,'#03131a',4);
+        line(323,y,339,y-3,grad(323,y,339,y,chrome),2.4);
+      }
+      line(321,head+6,341,head+6,'#571518',8);
+      line(321,head+3,341,head+3,'#fc542a',6);
+      line(321,head+2,341,head+2,'#ffb566',1);
+      rect(313,555,37,5,grad(313,0,350,0,brass));
+      if(s.power>0) {
+        line(322,465,322,465-s.power*186,gold,3.5);
+        line(322,465,322,465-s.power*186,ivory,1);
+      }
+      const {x,y,r}=s.ball;
+      if(y-r>560||s.phase==='drain'||s.phase==='over')return;
+      disc(x+2,y+4,r*1.48,radial(x+2,y+4,r*1.48,'#000916d9','#000a18aa','#00091600'));
+      disc(x,y,r+.7,'#001623');
+      disc(x,y,r,grad(x,y-r,x,y+r,['#637988','#f3ffff','#becbd1','#365564','#092032','#798e98','#d5dfdd']));
+      c.save(); c.translate(x,y);
+      path('M-7 1Q-6 -6 -2 -7L-1 -5Q-5 -3 -7 1 M2 -7Q6 -6 7 -1L5 -1Q4 -4 2 -4Z','#fff');
+      path('M-7 3Q-3 8 2 6L6 3Q0 6 -7 3Z','#c78249');
+      disc(-2,-4,1.7,'white');
+      c.restore();
+    }
+    return function draw(s,quiet) {
+      const density=ctx.getTransform().a;
+      if(scale!==density || !scale) {
+        scale=density;
+        cache.width=Math.round(360*scale);cache.height=Math.round(560*scale);
+        c=cache.getContext('2d');
+        c.setTransform(scale,0,0,scale,0,0);
+        c.lineJoin=c.lineCap='round';
+        mural(); hardware();
+      }
+      c=ctx;
+      c.save();c.lineJoin=c.lineCap='round';
+      c.drawImage(cache,0,0,360,560);
+      lamps(s,quiet); moving(s);
+      c.restore();
+    };
+  }
+  globalThis.HarborPinArt={create};
+})();
+
+// Free score attack. The only persistent state is a separate local high score.
+(() => {
+  'use strict';
+  const BEST = 'om.harborPin.best.v1';
+  let best = 0;
+  function readBest() {
+    try {
+      const n = Number(localStorage.getItem(BEST));
+      if (Number.isSafeInteger(n) && n > best) best = n;
+    } catch {} // Session record when storage is unavailable.
+  }
+
+  // Original percussive impacts routed through the existing effects mixer.
+  function impacts(audio) {
+    const sounds = {
+      flip:[196,.042,.16], launch:[460,.105,.12], bumper:[1020,.13,.12],
+      lane:[1590,.18,.09], sling:[630,.058,.115], rail:[1670,.025,.045], drain:[118,.16,.18]
+    };
+    const voices = new Set(), next = new Map();
+    function hit(kind) {
+      const ctx = audio?.ctx;
+      if (!ctx || !audio.compressor || !audio.canPlay?.() || !sounds[kind] ||
+          voices.size >= 5 || ctx.currentTime < (next.get(kind) || 0)) return;
+      const [hz, length, gain] = sounds[kind];
+      const now = ctx.currentTime;
+      next.set(kind, now + (kind === 'rail' ? .07 : .032));
+      const osc = ctx.createOscillator(), level = ctx.createGain();
+      osc.type = kind === 'lane' ? 'sine' : 'triangle';
+      osc.frequency.setValueAtTime(hz * 1.6, now);
+      osc.frequency.exponentialRampToValueAtTime(hz, now + .007);
+      if (kind === 'launch' || kind === 'drain') osc.frequency.exponentialRampToValueAtTime(hz*.32, now+length);
+      level.gain.setValueAtTime(0, now);
+      level.gain.linearRampToValueAtTime(gain, now + .002);
+      level.gain.exponentialRampToValueAtTime(.0001, now + length);
+      osc.connect(level); level.connect(audio.compressor);
+      voices.add(osc);
+      osc.onended = () => { voices.delete(osc); osc.disconnect(); level.disconnect(); };
+      osc.start(now); osc.stop(now + length);
+    }
+    function stop() {
+      for (const osc of voices) { osc.disconnect(); osc.stop(); }
+      voices.clear(); next.clear();
+    }
+    return {hit, stop};
+  }
+
+  function mount(host, {onBack, quiet, sfx}) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 720; canvas.height = 1120;
+    canvas.id = 'pinCanvas';
+    canvas.setAttribute('aria-label','港灯ピンボールの盤面。左右の矢印でフリッパー、スペースを離して発射、Pで一時停止');
+    const ctx = canvas.getContext('2d', {alpha:false});
+    if (!ctx) return null;
+    ctx.scale(2,2);
+    const draw = HarborPinArt.create(ctx);
+    const sound = impacts(sfx);
+    const create = () => HarborPinCore.create(sound.hit);
+    let game = create(), paused = false, disposed = false, last = null;
+    readBest();
+    host.innerHTML = `<section id="harborPin" aria-label="港灯ピンボール">
+      <div class="pin-head">
+        <button id="pinBack" type="button">台選択</button>
+        <div class="pin-title">港灯ピンボール<small>尾道港 ・ 無料３球</small></div>
+        <button id="pinPause" type="button">一時停止</button>
+      </div>
+      <div class="pin-meters">
+        <span>得点<b id="pinScore"></b></span><span>最高点<b id="pinBest"></b></span>
+        <span>球数<b id="pinBall"></b></span><span>倍率<b id="pinMulti"></b></span>
+      </div>
+      <div class="pin-field">
+        <div class="pin-cover" hidden>
+          <strong></strong>
+          <button type="button" id="pinRetry">もう一度遊ぶ</button>
+        </div>
+      </div>
+      <div class="pin-keys">
+        <button id="pinLeft" type="button" aria-label="左フリッパー">◀ 左</button>
+        <button id="pinLaunch" type="button">発射</button>
+        <button id="pinRight" type="button" aria-label="右フリッパー">右 ▶</button>
+      </div>
+      <div class="pin-tips"><div id="pinStatus" role="status"></div>
+      S・E・A の３灯で倍率アップ（最大５倍）<br>← → フリッパー　Space 発射　P 停止</div>
+    </section>`;
+    const root = host.firstElementChild;
+    const find = id => root.querySelector('#pin' + id);
+    const cover = root.querySelector('.pin-cover');
+    cover.before(canvas);
+    const abort = new AbortController();
+    function listen(target, name, fn) {
+      target.addEventListener(name, fn, {signal:abort.signal});
+    }
+    function resize() {
+      const body = host.parentElement;
+      const wide = matchMedia('(max-height:620px) and (orientation:landscape)').matches;
+      const available = body.getBoundingClientRect().bottom - host.getBoundingClientRect().top - body.scrollTop;
+      const extra = [...root.children].filter(el=>!el.classList.contains('pin-field'))
+        .reduce((n, el)=>n+el.offsetHeight+6, 0);
+      const width = Math.floor((available - (wide ? 0 : extra) - 9)*360/560);
+      root.style.setProperty('--pin-board', Math.min(420, Math.max(154, width),
+        wide ? Math.max(154,root.clientWidth-282) : root.clientWidth)+'px');
+    }
+
+    const buttons = {left:find('Left'),right:find('Right'),plunger:find('Launch')};
+    const input = {left:false,right:false,plunger:false}, held = new Map();
+    // A fast tap can begin and end between two RAF callbacks. Let the coil
+    // complete its short strike even when the switch is already released.
+    const strikeUntil = {left:0,right:0};
+    const pause=find('Pause'), retry=find('Retry');
+    const labels=Object.fromEntries(['Score','Best','Ball','Multi','Status'].map(id=>[id,find(id)]));
+    const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value};
+    function remember(){
+      if(game.state.score<=best)return;
+      readBest();
+      if(game.state.score>best){
+        best=game.state.score;
+        try{localStorage.setItem(BEST,String(best))}catch{}
+      }
+    }
+    function paint(){
+      const s=game.state, over=s.phase==='over';
+      const changed=root.dataset.phase!==s.phase||root.dataset.paused!==String(paused);
+      draw(s,quiet());
+      setText(labels.Score,s.score.toLocaleString('ja-JP'));
+      setText(labels.Best,Math.max(best,s.score).toLocaleString('ja-JP'));
+      setText(labels.Ball,s.number+'/3');
+      setText(labels.Multi,'×'+s.multiplier);
+      setText(buttons.plunger,s.phase==='ready'?(input.plunger?Math.round(100*s.power)+'%':'長押し発射'):'発射済み');
+      if(!changed)return;
+      root.dataset.phase=s.phase;
+      root.dataset.paused=String(paused);
+      pause.disabled=over;
+      pause.textContent=paused?'再開':'一時停止';
+      cover.hidden=!(paused||over);
+      retry.hidden=!over;
+      cover.firstElementChild.textContent=over?'終了　'+labels.Score.textContent+' 点':'一時停止中';
+      buttons.left.disabled=buttons.right.disabled=paused||over;
+      buttons.plunger.disabled=paused||s.phase!=='ready';
+      setText(labels.Status,paused?'再開で続きから':({
+        ready:'発射を長押しして、離すと打ち出します',play:'左右のボタンで鋼球を打ち返そう',
+        drain:'落球　次の球を準備中',over:'３球終了　'+labels.Score.textContent+' 点'
+      })[s.phase]);
+      if(over){remember();clear();retry.focus({preventScroll:true})}
+    }
+    function updateInput(){
+      for(const name of Object.keys(input)){
+        const down=[...held.values()].includes(name);
+        input[name]=down;
+        buttons[name].dataset.down=String(down);
+        root.dataset[name]=String(down);
+      }
+    }
+    function clear(){
+      strikeUntil.left=strikeUntil.right=0;
+      held.clear();updateInput();game.cancelPull();
+    }
+    function setPause(value){
+      if(disposed||game.state.phase==='over'||paused===value)return;
+      paused=value;last=null;clear();sound.stop();paint();
+    }
+    function down(id,name){
+      if(disposed||paused||buttons[name].disabled||held.has(id))return;
+      if(name!=='plunger') strikeUntil[name]=game.state.time+.05;
+      held.set(id,name);updateInput();game.step(0,input);
+    }
+    function up(id,cancel=false){
+      const action=held.get(id);
+      if(!action)return;
+      held.delete(id);updateInput();
+      if(cancel&&action==='plunger'&&!input.plunger)game.cancelPull();
+      else game.step(0,input);
+    }
+    for(const [name,button] of Object.entries(buttons)){
+      listen(button,'pointerdown',e=>{
+        if(e.button!==0)return;
+        e.preventDefault();button.setPointerCapture(e.pointerId);down(e.pointerId,name);
+      });
+      listen(button,'pointerup',e=>up(e.pointerId));
+      for(const type of ['pointercancel','lostpointercapture']) listen(button,type,e=>up(e.pointerId,true));
+      listen(button,'contextmenu',e=>e.preventDefault());
+      listen(button,'click',e=>{if(e.detail!==0)return;const key=Symbol();down(key,name);setTimeout(()=>up(key),100)});
+    }
+    const keys={ArrowLeft:'left',KeyA:'left',ArrowRight:'right',KeyD:'right',Space:'plunger'};
+    listen(window,'keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey||!root.isConnected)return;
+      if(e.code==='KeyP'){e.preventDefault();if(!e.repeat)setPause(!paused);return}
+      if(!keys[e.code]||paused||game.state.phase==='over')return;
+      e.preventDefault();if(!e.repeat)down(e.code,keys[e.code]);
+    });
+    listen(window,'keyup',e=>up(e.code));
+    listen(window,'blur',()=>setPause(true));
+    listen(document,'visibilitychange',()=>{if(document.hidden)setPause(true)});
+    listen(window,'resize',resize);
+    listen(pause,'click',()=>setPause(!paused));
+    listen(find('Back'),'click',onBack);
+    listen(retry,'click',()=>{
+      if(game.state.phase!=='over')return;
+      sound.stop();game=create();last=null;paint();resize();
+      buttons.plunger.focus({preventScroll:true});
+    });
+    clear();paint();resize();buttons.plunger.focus({preventScroll:true});
+    return {
+      frame(now){
+        if(disposed||paused||game.state.phase==='over')return;
+        const dt=last===null?0:Math.max(0,Math.min(.05,(now-last)/1000));
+        last=now;
+        game.step(dt,{
+          left:input.left||game.state.time<strikeUntil.left,
+          right:input.right||game.state.time<strikeUntil.right,
+          plunger:input.plunger
+        });
+        paint();
+      },
+      dispose(){disposed=true;abort.abort();clear();sound.stop();remember();host.replaceChildren()}
+    };
+  }
+  window.HarborPin={mount};
+})();
 
 (function(){
 'use strict';// Actual expanding rectangular clearing blade, independent of
@@ -39118,6 +39898,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         <div id="gcTrialStrip" data-shiogane-legacy style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px">
           ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button>' : ''}
           ${hasPaidSmart ? '<button type="button" class="mg-btn gold" id="gcSmartPaid" style="display:none;min-height:48px">瀬戸の鈴・正式20枚 / 10球</button>' : ''}
+          <button type="button" class="mg-btn" id="gcPinOpen" aria-controls="shioganeTrialHost">港灯ピンボール</button>
           <button type="button" class="mg-btn" id="gcSmartTrial" aria-controls="shioganeTrialHost"
             style="display:none;color:#ffedc6;background:#155446;border:1px solid #e8b675;min-height:48px;padding:5px 3px;font-size:13px">瀬戸の鈴 ・ 無料30球</button>
           ${hasCraneTrial ? '<button type="button" class="mg-btn dark" id="gcCranePhysicsPractice" aria-controls="cranePreviewHost" aria-label="港町クレーン（無料試遊）" style="display:none;min-height:48px;padding:5px 3px;font-size:13px;line-height:1.18"><span style="display:block;white-space:nowrap">港町クレーン</span><span style="display:block;white-space:nowrap">無料試遊</span></button>' : ''}
@@ -39158,6 +39939,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         }
       }));
       on('#gcShioganeTrial', () => openTrial('tower'));
+      on('#gcPinOpen', () => openTrial('pin'));
       on('#gcSmartTrial', () => openTrial('bell'));
       on('#gcSmartPaid', () => openTrial('bell-paid'));
       on('#gcCranePhysicsPractice', () => openTrial('crane'));
@@ -39250,10 +40032,11 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       trialOpener = null;
     }
     function openTrial(cabinet) {
+      const pin = cabinet === 'pin';
       const paidBell=cabinet==='bell-paid',bell=cabinet==='bell'||paidBell,crane=cabinet==='crane';
       if(paidBell&&!hasPaidSmart)return;
       if (closed || tab === trialTab) return;
-      if (bell ? tab !== 'smart' : crane ? tab !== 'crane' || !hasCraneTrial || !craneTrialApi.ready()
+      if (pin ? tab !== 'medal' : bell ? tab !== 'smart' : crane ? tab !== 'crane' || !hasCraneTrial || !craneTrialApi.ready()
         : !hasTrial || !trialApi.ready()) return;
       // Legacy rounds finish on their own tab. The trial cannot pause one
       // mid-result or make its ordinary payout look like a trial action.
@@ -39265,7 +40048,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         rpg.showToast?.(inProgress+'のプレイを終えてから、試遊台を開けます。');
         return;
       }
-      trialOpener = bodyEl.querySelector(paidBell?'#gcSmartPaid':bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
+      trialOpener = bodyEl.querySelector(pin ? '#gcPinOpen' : paidBell?'#gcSmartPaid':bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
       priorTrialTab = tab;
       priorTrialScroll = bodyEl.scrollTop;
       messages[tab] = msg;
@@ -39281,7 +40064,9 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       const onBack = () => { if (epoch === trialEpoch) finishTrial(); };
       let view = null;
       try {
-        if (bell) {
+        if (pin) {
+          view = window.HarborPin.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx: core.sfx });
+        } else if (bell) {
           view = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx:core.sfx, paid:paidBell?core:null, onStarted:()=>{played=true;} });
         } else if (crane) {
           view = craneTrialApi.mount(bodyEl.querySelector('#cranePreviewHost'), { onBack, quiet: reduceEffects });
@@ -39304,11 +40089,12 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     }
     function mountControls() {
       const smart = tab === 'smart', crane = tab === 'crane' && hasCraneTrial;
+      bodyEl.querySelector('#gcPinOpen').hidden = tab !== 'medal';
       bodyEl.querySelector('#gcSmartTrial').style.display = smart ? 'block' : 'none';
       const paidEntry=bodyEl.querySelector('#gcSmartPaid');if(paidEntry){paidEntry.style.display=smart?'block':'none';paidEntry.disabled=!core.smartPhysicalStatus().available||sbActive;}
       const craneEntry = bodyEl.querySelector('#gcCranePhysicsPractice');
       if (craneEntry) craneEntry.style.display = crane ? 'block' : 'none';
-      bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart && !crane;
+      bodyEl.querySelector('#gcTrialStrip').hidden = tab !== 'medal' && !hasTrial && !smart && !crane;
       const tower = bodyEl.querySelector('#gcShioganeTrial');
       if (tower) {
         tower.style.fontSize = smart || crane ? '13px' : '';
