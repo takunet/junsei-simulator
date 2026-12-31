@@ -35,9 +35,9 @@ function parseAssetCatalog(raw,kind,expectedCount=60) {
  return verified;
 }
 
-function createAssetReader(dir,kind) {
+function createAssetReader(dir,kind,expectedCount=60) {
  const catalogPath=path.join(dir,'asset-catalog.json');
- const catalog=fs.existsSync(catalogPath)?parseAssetCatalog(fs.readFileSync(catalogPath,'utf8'),kind):null;
+ const catalog=fs.existsSync(catalogPath)?parseAssetCatalog(fs.readFileSync(catalogPath,'utf8'),kind,expectedCount):null;
  if(catalog)for(const id of catalog.keys())assert(!fs.existsSync(path.join(dir,id+'.'+kind)),'duplicate loose asset '+id);
  return id=>{
    assert(isId(id),'invalid requested asset id');

@@ -9,6 +9,7 @@ const ROOT = path.resolve(SRC, '..');
 let html = fs.readFileSync(path.join(SRC, 'pachinko_base.html'), 'utf8');
 const {createAssetReader}=require('./raiko_asset_catalog');
 const readRaikoLow=createAssetReader(path.join(SRC,'art','raiko103-ordinary'),'webp');
+const readRaikoLowFollowup=createAssetReader(path.join(SRC,'art','raiko103-ordinary-followup'),'webp',9);
 const readRaikoStrong=createAssetReader(path.join(SRC,'art','raiko103-story'),'webp');
 const readRaikoVoice=createAssetReader(path.join(SRC,'audio','raiko103-story'),'mp3');
 
@@ -16,6 +17,12 @@ const raikoLowArt = Object.fromEntries(["RK001-B","RK013-C","RK055-C","RK011-B",
   const data=readRaikoLow(id);
   return data?[[id,data]]:[];
 }));
+// Append nine second cels after the unchanged sixty originals. No new family or RNG cue.
+for(const id of ["RK001-B","RK013-C","RK055-C","RK011-B","RK024-C","RK045-C","RK031-B","RK033-C","RK035-C"]){
+  const data=readRaikoLowFollowup(id);
+  if(!data||!Object.hasOwn(raikoLowArt,id))throw new Error('missing follow-up or original scene '+id);
+  raikoLowArt[id+'-followup']=data;
+}
 html=html.replace('{}; // @RAIKO103_LOW_CELS',()=>JSON.stringify(raikoLowArt)+';');
 const raikoStoryArt = Object.fromEntries(["RK087-B","RK087-C","RK009-C","RK067-B","RK067-C","RK099-C","RK007-B","RK007-C","RK077-B","RK077-C","RK019-C","RK080-C","RK027-B","RK027-C","RK058-B","RK058-C","RK098-B","RK098-C","RK010-C","RK039-C","RK089-C","RK018-B","RK018-C","RK047-B","RK047-C","RK097-B","RK097-C","RK030-C","RK049-C","RK060-C","RK008-B","RK008-C","RK037-B","RK037-C","RK048-B","RK048-C","RK020-C","RK059-C","RK100-C","RK028-B","RK028-C","RK057-B","RK057-C","RK088-B","RK088-C","RK029-C","RK050-C","RK070-C","RK017-B","RK017-C","RK038-B","RK038-C","RK068-B","RK068-C","RK078-B","RK078-C","RK040-C","RK069-C","RK079-C","RK090-C"].flatMap(id => {
   const data=readRaikoStrong(id);
