@@ -1,0 +1,186 @@
+{
+  "checks": {
+    "v5": {
+      "head": {
+        "version": 5,
+        "day": 21,
+        "clockMin": 540,
+        "sanity": 75,
+        "addiction": 25,
+        "walletYen": 900000,
+        "sandCreditYen": 1700,
+        "balls": 92,
+        "junDebt": 3300,
+        "todayBallsDelta": 0,
+        "heldPrizes": {
+          "gold5000": 1,
+          "silver1000": 2,
+          "bronze200": 3
+        },
+        "amariSnacks": 0,
+        "pawnedItems": {},
+        "dayLaborCount": 0,
+        "consumer1Debt": 100,
+        "consumer2Debt": 200,
+        "yamikinDebt": 300,
+        "settledDebt": 400,
+        "rentArrears": 500,
+        "totalBorrowedLegal": 0,
+        "totalBorrowedYamikin": 0,
+        "debtsPaidOffCount": 0,
+        "settlementCount": 0,
+        "bankruptcyCount": 0,
+        "blacklistDaysLeft": 0,
+        "debtSpinAccYamikin": 0,
+        "totalInvestedYen": 0,
+        "totalCashedOutYen": 0,
+        "currentSpinCount": 0,
+        "totalSpins": 0,
+        "totalNormalSpins": 0,
+        "totalBallsWon": 0,
+        "totalBallsShot": 0,
+        "totalJackpots": 0,
+        "totalFirstHits": 0,
+        "maxStreak": 0,
+        "maxRushBalls": 0,
+        "maxHamari": 0,
+        "netBallDelta": 0,
+        "slumpHistory": [
+          0
+        ],
+        "hitHistory": [],
+        "settings": {
+          "spec": "p319",
+          "sakibare": "on",
+          "revabullUp": true,
+          "exchangeRate": 4,
+          "autoRightRush": true,
+          "sound": false,
+          "bgm": false,
+          "ambience": true,
+          "vibrate": true,
+          "flashLevel": "mild"
+        },
+        "seenEffects": {},
+        "unlockedEndings": {},
+        "lastSavedAt": 1798710392508,
+        "gameMode": "free",
+        "cashLedger": [
+          {
+            "day": 21,
+            "delta": -600000,
+            "balance": 900000
+          }
+        ],
+        "startCareer": "student",
+        "lifeSavings": 220000,
+        "rpg": {
+          "career": "student",
+          "credits": 48,
+          "hp": 93,
+          "commu": 60,
+          "social": 60,
+          "timeSlot": 0,
+          "prologueSeen": true,
+          "diary": [
+            "旧Free fixture"
+          ],
+          "parlorHeat": 90,
+          "arrestCount": 0,
+          "halowsRank": 2,
+          "momTrust": 75,
+          "pocketCooldown": 0,
+          "parentsBanDays": 0,
+          "parentLoansTaken": 0,
+          "parentLoanCooldown": 0,
+          "momFoodDays": 0,
+          "roomLootFound": {},
+          "collectorVisits": 0,
+          "workDays": 0,
+          "interviewsFailed": 0,
+          "parlorBanUntilDay": 0,
+          "expelledByCrime": false,
+          "kobanPrayDay": 0,
+          "mirrorTrainDay": 0,
+          "mirrorTrainCount": 0,
+          "debtMilestones": {}
+        },
+        "junTradeV1": {
+          "v": 6,
+          "anchor": {
+            "seq": 0,
+            "rev": 0,
+            "cuts": 0,
+            "tick": 17280,
+            "funding": 0,
+            "realized": 0,
+            "cash": 0,
+            "debt": 0,
+            "position": null,
+            "marketWitness": {
+              "alg": 4,
+              "since": 17280,
+              "seq": 1,
+              "rev": 1,
+              "nativeAt": 2,
+              "seed": 14,
+              "run": "123456789012345678901234"
+            }
+          },
+          "run": "123456789012345678901234",
+          "seed": 14,
+          "rev": 499,
+          "tick": 17778,
+          "cash": 600000,
+          "debt": 0,
+          "funding": 600000,
+          "realized": 0,
+          "position": null,
+          "seq": 1,
+          "journal": [
+            {
+              "id": 1,
+              "rev": 1,
+              "order": null,
+              "tick": 17280,
+              "kind": "deposit",
+              "amount": 600000,
+              "wallet": 900000,
+              "bank": 220000,
+              "cash": 600000,
+              "debt": 0,
+              "pair": "",
+              "opened": null
+            }
+          ],
+          "nativeMarketVersion": 2,
+          "marketEpoch": {
+            "alg": 4,
+            "since": 17280,
+            "seq": 1,
+            "rev": 1,
+            "nativeAt": 2,
+            "seed": 14,
+            "run": "123456789012345678901234"
+          }
+        },
+        "freeSaveHeadVersion": 1,
+        "junTradeLinkV1": 2,
+        "junTradeTickWall": 1798710392,
+        "avatar": {
+          "hairStyle": "messy",
+          "hairColor": "#1b1828",
+          "skinColor": "#fde2c4",
+          "faceAcc": "bags",
+          "hat": "none",
+          "topStyle": "hoodie",
+          "topColor": "#334155",
+          "bottomColor": "#1e293b",
+          "sockColor": "#ffffff",
+          "shoeStyle": "sneaker",
+          "shoeColor": "#e11d48"
+        }
+      }
+    }
+  }
+}
