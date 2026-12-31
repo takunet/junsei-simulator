@@ -1,0 +1,107 @@
+{
+  "startJST": "2026-12-31T17:03:38.223105+09:00",
+  "endJST": "2026-12-31T17:03:46.585169+09:00",
+  "scope": "isolated build only; no browser/Git write/publication",
+  "baseCommit": "df092856bbed2ad5838d79275ea7a078c25df799",
+  "baseTree": "0514d7ed98254ff25078d0eae7a9d6e6d468403a",
+  "productTree": "bda94a88ecd5bb0ea23c66dd454f61daaddbc4a8",
+  "beforeFiles": 413,
+  "afterFiles": 413,
+  "unchanged": 407,
+  "paths": {
+    "assets/jun-web/runtime-59222eca76ba50e6d62f.js": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "47dd5b8677a2ecd703dd008eb5a22a4fe836ae2f",
+      "sha256": "59222eca76ba50e6d62fc1e031a79a36ce5a8989c3a118424da9a68d572995cf",
+      "bytes": 7919797,
+      "path": "product/assets/jun-web/runtime-59222eca76ba50e6d62f.js"
+    },
+    "assets/jun-web/runtime-c0b8b443515cc7507f0c.js": {
+      "status": "removed",
+      "oldBlob": "1926f9e5182a882b001536321c62038b11f59b63"
+    },
+    "index.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "cb15c127ab1e577d80cd86bffef01913cb680fcb",
+      "sha256": "d3da92cde86d9b148df44c43472637f7002382c169a857c81c06537370fe3c20",
+      "bytes": 2802619,
+      "path": "product/index.html"
+    },
+    "junsei-simulator.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "cb15c127ab1e577d80cd86bffef01913cb680fcb",
+      "sha256": "d3da92cde86d9b148df44c43472637f7002382c169a857c81c06537370fe3c20",
+      "bytes": 2802619,
+      "path": "product/junsei-simulator.html"
+    },
+    "service-worker.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "30b3c91de1c1bc9c5735ad9d6d7fe41d07213362",
+      "sha256": "fd9d04d4e5ff33be81c7d10569df0206726912c8d06d58d1b5103c9eba9048be",
+      "bytes": 5077,
+      "path": "product/service-worker.js"
+    },
+    "src/pachinko_base.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "6dc2833ff32b72e7c01e58b0bda479c22902d87e",
+      "sha256": "5f7d9ed2ede2d07ee3749aaaf48803799a763c8ad522cde9441a2def436c40ca",
+      "bytes": 542990,
+      "path": "product/src/pachinko_base.html"
+    },
+    "web-manifest.json": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "9ac819cfbbc7eb593a3d1a71961c527e48e87fbc",
+      "sha256": "8e470136de55778ed381ab11bb36eb12e5eccd3cb2d3c48729d91a9d58565426",
+      "bytes": 11148,
+      "path": "product/web-manifest.json"
+    }
+  },
+  "sourceBeforeSHA": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c",
+  "sourceAfterSHA": "5f7d9ed2ede2d07ee3749aaaf48803799a763c8ad522cde9441a2def436c40ca",
+  "oldRuntimePath": "assets/jun-web/runtime-c0b8b443515cc7507f0c.js",
+  "runtimePath": "assets/jun-web/runtime-59222eca76ba50e6d62f.js",
+  "projection": {
+    "old": {
+      "path": "assets/jun-web/runtime-c0b8b443515cc7507f0c.js",
+      "sha256": "c0b8b443515cc7507f0c518f5345083afb127ceeb2b3dccee1ceaf7cc8baf4cd",
+      "bytes": 7912894,
+      "blob": "1926f9e5182a882b001536321c62038b11f59b63"
+    },
+    "new": {
+      "path": "assets/jun-web/runtime-59222eca76ba50e6d62f.js",
+      "sha256": "59222eca76ba50e6d62fc1e031a79a36ce5a8989c3a118424da9a68d572995cf",
+      "bytes": 7919797,
+      "blob": "47dd5b8677a2ecd703dd008eb5a22a4fe836ae2f"
+    },
+    "standaloneProjectedBytes": 40823402,
+    "standaloneBeforeSHA": "f0d88f3788ae556d5b33f38d0da30ef0d9a5be90c1a5e0096c3c89c3bf47eed8",
+    "ops": 13,
+    "inverseExact": true
+  },
+  "standalone": {
+    "oldSHA": "f0d88f3788ae556d5b33f38d0da30ef0d9a5be90c1a5e0096c3c89c3bf47eed8",
+    "newSHA": "20b98f1778947888b43ec860f3c29277b103b64a95398b2029fab2470ab80b28",
+    "oldBytes": 40816499,
+    "newBytes": 40823402
+  },
+  "oldManifestSHA": "5067c5c560f9ffe88d05556c6b1853c210a29b934adab8879d24f4eaf0ea8d3e",
+  "newManifestSHA": "8e470136de55778ed381ab11bb36eb12e5eccd3cb2d3c48729d91a9d58565426",
+  "allWeb46Exact": true,
+  "inverseSourceRuntimeStandaloneExact": true,
+  "card29PackExactAndLedgerPass": true,
+  "fxIndicatorsSourceAndAll407Exact": true,
+  "oldBaseStillExact": true,
+  "reviewedSourceArchiveSHA": "9638e1bbda0166baadc5ebc8d2e4aa5b5a398be43b0702b37e234995f9a2fb98",
+  "priorNG": {
+    "pr": 292,
+    "run": 52776498533,
+    "manifestSHA": "71a18b110eaaceaa63666b90531aa4184206fd7a033a97c6c9ee8f07b0e1a000",
+    "part01SHA": "5bb0aa08c469b7293a6e1b0bc18137513808bb71d073c7fc0244fa2379f2b6b2"
+  }
+}
