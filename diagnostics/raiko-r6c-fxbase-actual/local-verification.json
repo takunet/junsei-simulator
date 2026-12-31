@@ -1,0 +1,23 @@
+{
+  "status": "ORIGINAL_ARCHIVE_LOCAL_AND_LIBRARY_EXACT",
+  "archiveBytes": 8399401,
+  "archiveSHA": "2111bda02884083b8a71f4b9bc52a9664594dd8c545ddbb63880f687455af035",
+  "zipEntriesCRC18": true,
+  "payloadSHA14": true,
+  "baseTree": "0514d7ed98254ff25078d0eae7a9d6e6d468403a",
+  "productTree": "bda94a88ecd5bb0ea23c66dd454f61daaddbc4a8",
+  "newRuntimeSHA": "59222eca76ba50e6d62fc1e031a79a36ce5a8989c3a118424da9a68d572995cf",
+  "newRuntimeBytes": 7919797,
+  "sourceAndRuntimeInverseExactLocal": true,
+  "web46MapAndChangedRawExactLocal": true,
+  "allWeb46RawAndStandaloneInverseInRunnerProof": true,
+  "productUnchanged407": true,
+  "receiptSHA": "4ef526235d13efce3b6043042a18f87d33c7da33c58bb324ed358936768df0df",
+  "proofSHA": "dc9b083fb6791f7fd004e58a04217c8a4b8886f03ed2b3ba180ace11a18979a6",
+  "baseMapSHA": "89f0331793260083604704ba0a608fa37408788b8a368cca7df93c8fdc261b11",
+  "candidateMapSHA": "52cc704cb9b342d9a70c7140e531ac7f6ad36e8205e9104dc76ad3fd15ceb6ff",
+  "artifactManifestSHA": "961af7f59b13164a09935ba828569b7dd36261e3812325157b1940b44e8d8152",
+  "archiveID": 18314930385,
+  "oldBase": "df092856bbed2ad5838d79275ea7a078c25df799",
+  "noActualRun": true
+}
