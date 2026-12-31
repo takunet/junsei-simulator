@@ -1,0 +1,49 @@
+name: Isolated Smart R4b exact four clean builds
+on:
+  pull_request:
+    types: [opened, synchronize]
+    branches: ['diagnostic/smart-r4b-clean-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-smart-r4b-clean
+  cancel-in-progress: false
+jobs:
+  exact-build:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/smart-r4b-clean'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SMART_R4B_BUILD_GO: parent-approved-smart-R4b-exact-build-only
+      SMART_R4B_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      SMART_R4B_HEAD: ${{ github.event.pull_request.head.sha }}
+      SMART_R4B_BASE: ${{ github.workspace }}/base
+      SMART_R4B_DIAG: ${{ github.workspace }}/diagnostic
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Four exact clean builds; raw evidence and original failures retained
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/smart-r4b-clean/bootstrap.py
+          python3 diagnostics/smart-r4b-clean/build-smart.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: smart-r4b-clean-build-original
+          path: ${{ runner.temp }}/smart-r4b-clean/evidence/
+          if-no-files-found: error
+          retention-days: 7
