@@ -1,0 +1,44 @@
+/* 港灯 — scoped to the free pinball cabinet. */
+#gcPinOpen{background:linear-gradient(155deg,#155667,#083339);border:1px solid #e6bc78;color:#ffe2a9;font-size:14px;min-height:48px;padding:4px;font-weight:850}
+#gcPinOpen[hidden],#harborPin [hidden]{display:none!important}
+#gcTrialStrip:has(#gcPinOpen:not([hidden])) #gcShioganeTrial{font-size:13px;padding:4px}
+#harborPin{
+  --pin-gold:#ffda92;--pin-board:360px;
+  margin:auto;width:min(100%,434px);display:grid;gap:6px;
+  color:#f9eed9;font:600 13px/1.4 system-ui,sans-serif;
+  touch-action:manipulation;user-select:none;-webkit-user-select:none
+}
+#harborPin *{box-sizing:border-box}
+#harborPin button{
+  color:inherit;background:#11353c;border:1px solid #49737a;border-radius:10px;min-height:44px;
+  padding:4px 8px;font:inherit;touch-action:none;cursor:pointer;
+  box-shadow:inset 0 1px #ffffff29, inset 0 -3px #0004;
+  -webkit-touch-callout:none;-webkit-tap-highlight-color:transparent
+}
+#harborPin button:focus-visible{outline:3px solid #ffdf7b;outline-offset:1px}
+#harborPin .pin-head{display:flex;align-items:center;justify-content:space-between;gap:3px}
+#harborPin .pin-title{text-align:center;font-size:15px;letter-spacing:.05em;color:var(--pin-gold)}
+#harborPin .pin-title small{display:block;letter-spacing:.18em;color:#a3c8c7;font-size:10px}
+#harborPin .pin-meters{
+  border-radius:9px;border:1px solid #907452;padding:4px 10px;
+  background:linear-gradient(#051519,#0a2229);display:flex;align-items:center;justify-content:space-between
+}
+#harborPin .pin-meters span{display:grid;color:#c4d5d4;font:700 10px/1.1 system-ui;letter-spacing:.1em}
+#harborPin .pin-meters b{color:var(--pin-gold);font:bold 18px/1.1 ui-monospace,monospace;letter-spacing:0;font-variant-numeric:tabular-nums}
+#harborPin #pinScore{color:#ffb65d;text-shadow:0 0 8px #fb87194d}
+#harborPin .pin-field{position:relative;justify-self:center;width:min(100%,var(--pin-board))}
+#pinCanvas{display:block;width:100%;height:auto;aspect-ratio:9/14;touch-action:none;border-radius:9px}
+#harborPin .pin-cover{position:absolute;inset:0;display:grid;place-content:center;text-align:center;background:#001315db;border-radius:9px;gap:12px}
+#harborPin .pin-cover strong{font-size:21px;color:var(--pin-gold)}
+#harborPin .pin-keys{display:grid;grid-template-columns:1fr 1.16fr 1fr;gap:7px}
+#harborPin .pin-keys button{min-height:54px;background:linear-gradient(#ac382e,#77201d);border-color:#df8b6f;font-size:15px;font-weight:850}
+#harborPin #pinLaunch,#harborPin #pinRetry{background:linear-gradient(#ffe7a4,#e4ac57);color:#44250d;border-color:#ffe8b9}
+#harborPin #pinLaunch{padding:2px;font-size:14px}
+#harborPin button[data-down=true],#harborPin button:active{box-shadow:inset 0 4px 8px #0007;filter:brightness(1.28)}
+#harborPin button:disabled{filter:saturate(.3);cursor:default}
+#harborPin .pin-tips{text-align:center;font-size:12px;color:#b8d3d5;line-height:1.55}
+#harborPin #pinStatus{color:var(--pin-gold);font-weight:700}
+@media(max-height:620px) and (orientation:landscape){
+  #harborPin{width:min(100%,640px);grid-template-columns:var(--pin-board) minmax(0,1fr);grid-template-rows:auto auto auto 1fr;align-items:center}
+  #harborPin .pin-field{grid-column:1;grid-row:1/5}
+}
