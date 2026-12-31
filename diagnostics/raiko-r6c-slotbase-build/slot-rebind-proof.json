@@ -1,0 +1,41 @@
+{
+  "status": "SLOT_NEW_MAIN_STATIC_REBIND_OK",
+  "officialCommit": "b75c09b5334a4c2f33ac8242a4cec33d93cfbdab",
+  "officialTree": "b43cc5be4caa541e82d47b21e7b73dface9ec5aa",
+  "slotPR": 302,
+  "slotDeltaPaths": [
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/rpg_styles.css",
+    "web-manifest.json"
+  ],
+  "same408": true,
+  "slotCSSPrefixExact": true,
+  "slotCSSDeltaBytes": 1078,
+  "slotCSSSelectors": [
+    "#slotCabEl .slot-bet-led-bar",
+    "#slotCabEl .slot-bet-led-bar .slot-seg-group",
+    "#slotCabEl .slot-bet-led-bar #slotMsg",
+    "@media (max-width: 380px)",
+    "#slotCabEl .slot-bet-led-bar #slotMsg"
+  ],
+  "actualGameCanvasAncestorIDs": [
+    "stageWrap",
+    "app",
+    null,
+    null
+  ],
+  "slotCabNotInInitialPachinkoDOM": true,
+  "slotCSSAppliesOnlySlotDescendants": true,
+  "raikoSourceByteExactPrior": true,
+  "runtimeByteExactPrior": true,
+  "raikoNewRuntimeEqualsBuild299": true,
+  "projectedCombinedIndexSHA": "09644a2f2dafb6533ef6781748713c92ac20a877d508cbc266294039f126dc41",
+  "projectedCombinedIndexBlob": "e7f31e271a5ba34746dc1430c05de3def905ff6c",
+  "projectedCombinedIndexBytes": 2803697,
+  "projectedStandaloneBytes": 40824480,
+  "fullRuntimeInverseExact": true,
+  "cardPackAndStaticWebExact": true,
+  "scope": "read-only currently merged slot base, exact prior R6c source/runtime but new index/SW/manifest/standalone must be formally built; not same actual run"
+}

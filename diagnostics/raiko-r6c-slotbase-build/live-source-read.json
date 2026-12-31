@@ -1,0 +1,27 @@
+{
+  "src/pachinko_base.html": {
+    "blob": "5eb9d803f5f12fe92f47f71b24aee679848625c4",
+    "sha256": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c",
+    "bytes": 536087
+  },
+  "src/rpg_styles.css": {
+    "blob": "2c1eb70ff2b3c977b24612c53c204af6565ab993",
+    "sha256": "799280596decf313fa10c63260303e34f426cd81ec92c2d783b211ecf2c40746",
+    "bytes": 82619
+  },
+  "web-manifest.json": {
+    "blob": "298848c628a8bbb54a35df03e62f41ace3ab198c",
+    "sha256": "b6f74da2fe7ced1f4f56b3225cc0d63cf1fab35d88b9aadcd6ec5be781329dde",
+    "bytes": 11148
+  },
+  "src/build.js": {
+    "blob": "5336f6ad3eb0ab551d0a3a381c3d9ff7c298996e",
+    "sha256": "a3a888abc8a42503c7e84f7a927030296c846b8feb2a7146ccb5f8342107d302",
+    "bytes": 42897
+  },
+  "src/build_web.js": {
+    "blob": "40b169de74592cd8f751784530828be9d3b0f718",
+    "sha256": "e40f794b5ce13690f50b2c39c178a62ba3acd43a63cfc21229d8b3d18fb42d05",
+    "bytes": 12664
+  }
+}
