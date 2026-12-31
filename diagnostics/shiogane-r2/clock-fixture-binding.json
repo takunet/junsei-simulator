@@ -1,0 +1,22 @@
+{
+  "scope": "Non-game 3 fresh contexts, each first load + reload, all exact. Not a product pass.",
+  "shaCommit": "2f8ab860e314c45716055dff5e114a978511f85c",
+  "run": 52777828672,
+  "artifact": 18251757627,
+  "sizeBytes": 123501,
+  "artifactSHA": "fdbeda8cbd661e08802795edd616d9d86e1a3e8b33db41db4ec06939eddcb31e",
+  "receiptSHA": "2d9a1eac571cfb8f290a655dc32f8867c78c50106f1bedf8c4204503b6799916",
+  "officialClock": {
+    "version": "1.62.1",
+    "sourceSHA": "0e8d166c8cacb661eb4cfbca70a35c406062a9cbfd8069122c130a8dd47b1cc5",
+    "bundleSHA": "9393fa79e1c67c74edc26b610d65a4f7ed73d345a762465cc88340a33a2454ac",
+    "appSHA": "75836c4746c601bdc4a639ba2ec8e3efa71403ad6698fde91f42004d5cddd4bb"
+  },
+  "inputsUTC": [
+    "2026-12-30T15:12:22.558Z",
+    "2026-12-30T15:12:24.684Z"
+  ],
+  "atomicModuleSHA": "7a1bacd6e4f5849840973402f05e7d1edf92e75eb14fae27f21084d189e07b52",
+  "contexts": 3,
+  "crossContextExact": true
+}
