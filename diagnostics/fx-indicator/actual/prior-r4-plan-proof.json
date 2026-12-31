@@ -1,0 +1,180 @@
+{
+  "fixedJST": "2026-12-30T23:54:32.144549+09:00",
+  "sourceOnly": true,
+  "productTree": "0514d7ed98254ff25078d0eae7a9d6e6d468403a",
+  "officialBase": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "candidateHTMLSHA256": "fcbcc859643ab7798836a41707dff3042157cd6bc2f6d160bea492b9e9b7a57a",
+  "candidateChannelSHA256": "1967722bb4ba66f2b8b7aac52d415f4e0d59cd575166f7808127c9d18f1a1cec",
+  "priorActualPlanSHA256": "aa2057336f9a54ae7f6bc3ae4e1a997fe2bed208275af963301872cc3db32a11",
+  "priorRawInnerSHA256": "cb52c5d21e4a107f5cb29b6840cd0d87926536a7cbef03671a1499ac5c8c5650",
+  "priorSixProofSHA256": "e02116aef24e047d944f718c6f60e40ae079d3ac24a647da5f5bf1170edbfe97",
+  "plannedNewActual5": [
+    "desktop",
+    "narrow",
+    "portrait",
+    "tiny",
+    "wide"
+  ],
+  "prior6Verified": true,
+  "actualExecuted": 0,
+  "old31ChangedOnly": [
+    "indicator-cases.cjs",
+    "indicator-smoke-plan.cjs",
+    "preference-proof.cjs",
+    "test-preference-proof.cjs",
+    "verify-indicator-receipts.cjs"
+  ],
+  "old31OthersExact": true,
+  "activePeriodsAndCanonicalSegmentsStrict": true,
+  "autoPaletteBothModes": true,
+  "extraInactiveStrokeAndPointRejected": true,
+  "cardinalityPure9": true,
+  "nullIsolatedPure2": true,
+  "negativePaintPure9": true,
+  "priorRawActualWidthCalibrationEstablished": true,
+  "prior844MACDActualPositive27Negative17": true,
+  "prior6AndNew5SeparateRunOnly": true,
+  "sourceBindKeptExact": true,
+  "files": {
+    "README.md": {
+      "bytes": 1220,
+      "sha256": "4b3192d0d40fbbe6c39566f979c861f1635723a0a40944df03d3bfd11e3ccd47"
+    },
+    "fixture.json": {
+      "bytes": 11929,
+      "sha256": "bac98f635c219a0a9c3709433613a4095776054130688eedf7ad3ecacd85343f"
+    },
+    "focus-native-proof.cjs": {
+      "bytes": 2366,
+      "sha256": "b1b7473319aa5035b2b9c0c23045eaccecbe20d62ad8b07d50b21f3f0c082a9c"
+    },
+    "gesture-observe.cjs": {
+      "bytes": 2923,
+      "sha256": "fcdd82f9b2c682e5bff742db4052c1eddc1b2a15ec4ebd5a0543052a8451ebda"
+    },
+    "indicator-browser-observe.cjs": {
+      "bytes": 7819,
+      "sha256": "c28ede50704fb7ac7b3f7037a51794582733aab011bea7f4db35b8a9a042d7ef"
+    },
+    "indicator-case-helpers.cjs": {
+      "bytes": 10571,
+      "sha256": "e8033a30fcb737aae88714b1eedda899020d04ce39d7d40c23201dfa12ae875b"
+    },
+    "indicator-cases.cjs": {
+      "bytes": 27922,
+      "sha256": "e63db23ea54dc653be90abb60368ef48a0161f7d5af4178597a01a9f24a41dac"
+    },
+    "indicator-off-case.cjs": {
+      "bytes": 3937,
+      "sha256": "9908c26cb862254b7aa2b67a2ec3cad09b09ef1d298f89341aa92240bf7a69a1"
+    },
+    "indicator-oracle.cjs": {
+      "bytes": 4582,
+      "sha256": "1e47b9b5cf7ff2c43173696450298b94288c9d2c80124a9bc5e1a53bb00885be"
+    },
+    "indicator-performance-case.cjs": {
+      "bytes": 6322,
+      "sha256": "bb6469d288f619caef1976b4d0c2a0c996df5fbb5ad8c5e3b192709964a5de05"
+    },
+    "indicator-smoke-plan.cjs": {
+      "bytes": 18358,
+      "sha256": "0b7f29b98de57a6db4192836c73d9a44fc5cd21f47f15f0ea5bebf5451217d1b"
+    },
+    "indicator-story-case.cjs": {
+      "bytes": 8925,
+      "sha256": "574a18f0dc75eade1046167da441884a9fb11c544ff92ceb1f1df88f4ac18237"
+    },
+    "lc-fixture-model.json": {
+      "bytes": 705,
+      "sha256": "a07e789a11dd5a88c346a97c621c94dc5fdbb8550663fa392ece5581ba14672e"
+    },
+    "native-button-proof.cjs": {
+      "bytes": 1581,
+      "sha256": "60f7078af2bd9975b5633d4247d3628864e6c5ac9295e81411060b9bf9361d62"
+    },
+    "off-protection-proof.cjs": {
+      "bytes": 2873,
+      "sha256": "9ee9d7a7d20b8b80d9cb8922495fda76445f9e3d2006ec1c40923b585cb6dfa5"
+    },
+    "owner-raw-proof.cjs": {
+      "bytes": 5019,
+      "sha256": "94138e980a8abc703eaae823ed5621580f9658bbc9068468203d7749d6bdbf5b"
+    },
+    "parent-insert.css": {
+      "bytes": 620,
+      "sha256": "55de329c573d332f35ee6103efc9651f197a519b037b485c7e97bf215be7ecb6"
+    },
+    "pending-proof.cjs": {
+      "bytes": 911,
+      "sha256": "66741b5240d852ab6530bd5af7bc267d270696954258c166e6de8e9fde0cc0d2"
+    },
+    "preference-proof.cjs": {
+      "bytes": 13117,
+      "sha256": "5b77a2ed47699706358dc1f99cf743ee25bcaffaa5f287d974b1f82c6deb509d"
+    },
+    "prior-plan-proof.json": {
+      "bytes": 6466,
+      "sha256": "cd69288e5f12ebaedb61fdac6d60c6a7917abfdb23888e01abeca5837d7c5ce3"
+    },
+    "prior-six-proof-map.json": {
+      "bytes": 10457,
+      "sha256": "e02116aef24e047d944f718c6f60e40ae079d3ac24a647da5f5bf1170edbfe97"
+    },
+    "reload-proof.cjs": {
+      "bytes": 7626,
+      "sha256": "34df262adb915c583626b4358d322fbe3fc29ad7e75a6babedca242fa97f9576"
+    },
+    "source-bind.json": {
+      "bytes": 643,
+      "sha256": "2f35e4e1ae483ce9a5abfba015e738872c2454836e31983b7d7c7f56f6d99f17"
+    },
+    "storage-browser.cjs": {
+      "bytes": 3028,
+      "sha256": "565b8c776b7854a17eb70471927ddd5869bb63f7bea2c24c6b93a852fa658e88"
+    },
+    "story-handoff-fixture.json": {
+      "bytes": 3840,
+      "sha256": "c3ccf4046cbe2bff5d7c68fe8ef365ed031492cc27ea73a5bee588b3db39b3ea"
+    },
+    "story-handoff-proof.cjs": {
+      "bytes": 4362,
+      "sha256": "a29f988b033b4eaece3316e469f2f631a8c6dc7ce47b99a03d4be5c33b50dd7a"
+    },
+    "test-independent-oracle.cjs": {
+      "bytes": 2668,
+      "sha256": "13c5bd80600bcbebaf359db4525bf901721ff96ac491dfa628198f64d92c634c"
+    },
+    "test-native-button-proof.cjs": {
+      "bytes": 1689,
+      "sha256": "9e58f516b9023f7096f830b2c3a0d874842bde005122b58718c4775926612993"
+    },
+    "test-off-protection-proof.cjs": {
+      "bytes": 2502,
+      "sha256": "510651fa24bad8df38459602b0135b6c25941c30af2fb6c86b889e6d3663950c"
+    },
+    "test-performance-receipt.cjs": {
+      "bytes": 2325,
+      "sha256": "fef1b7e10c8d9d6daf6653f1a5a257098fe7926a0eb97f6808ea8b415ec5560b"
+    },
+    "test-preference-proof.cjs": {
+      "bytes": 8191,
+      "sha256": "da3b18895bd0e8cbd529b365eafcfb22e265187d63ca0cb9e95bea052a1c3343"
+    },
+    "verify-combined-prior-six-new-five.py": {
+      "bytes": 4221,
+      "sha256": "cca6080569e24b03cbe85b5b3a8d94b6887151b176d904f7a6ccb6fe9c2171fb"
+    },
+    "verify-indicator-receipts.cjs": {
+      "bytes": 10206,
+      "sha256": "b2ffc4323b87e6abc03b73479b03aaa62b8935a49fca5ab0db0e58bd6bcff1da"
+    },
+    "verify-performance-receipt.cjs": {
+      "bytes": 2209,
+      "sha256": "867cc2849649f7ebe53fb276f807fb4fa1a2d9309514d60f5d4c9f0dc94e4a1f"
+    },
+    "verify-prior-289-six.cjs": {
+      "bytes": 10440,
+      "sha256": "08864962660604281670cc34ae712d847302576120138a8242b95e621047196c"
+    }
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "rawRun": 52775371234,
+  "rawPR": 291,
+  "rawOuterSHA256": [
+    "6e8979cfa6e4a00044dabbe7b334dd86ca09b4a041fbe3b622cb3700afe9040b",
+    "dd4b678acecca450e1768706f4d4a789acbb180224fed1351b528686aeca87df",
+    "0ab52ad3b1c978b6a1c0a9fa3ecbfa7f587a7725d0131630f0a101d823cfc4c1"
+  ],
+  "rawOuterLibrary": [
+    "libfile_fde3_f-271559b7e150819188f916ecf9d0f2f7_c874afd2ba6c8191900a30be4f182e21",
+    "libfile_fde3_f-13ff42aa31288191bd39c8c69fae6757_c874afd2ba6c8191900a30be4f182e21",
+    "libfile_fde3_f-58adb632d3708191a06d5b7e92da2c73_c874afd2ba6c8191900a30be4f182e21"
+  ],
+  "rawInnerSHA256": "feafc3265bbc8a3367ce25c646c9050a8f1c331e83995af431f4ccfef41c99ea",
+  "rawManifestSHA256": "81457fcd642da04030d3ce525500d7c262b51c47cdc66a753d9e2cafd7a2c2fb",
+  "all88CRCAndSHA": true,
+  "officialBase": "6b5dab715a332a49f5a0701e6aeb0707b7105a34",
+  "productTree": "0514d7ed98254ff25078d0eae7a9d6e6d468403a",
+  "candidateMapSHA256": "89f0331793260083604704ba0a608fa37408788b8a368cca7df93c8fdc261b11",
+  "rawFourExact": {
+    "summary.json": {
+      "bytes": 2583,
+      "sha256": "e535543470e13f7c14dffdd72ce7457023807d3b3e84950e87d713b7070d8d57"
+    },
+    "tiny-320.json": {
+      "bytes": 4573963,
+      "sha256": "ce5e96f35a19903d1dabb15096775b1689da7af0e31711c9727ed293e1984f7c"
+    },
+    "narrow-667.json": {
+      "bytes": 7659728,
+      "sha256": "88d34f73bea6f9f7d48be005caae280a3bf8dd3111767be6299f76292042e836"
+    },
+    "wide-844.json": {
+      "bytes": 5934875,
+      "sha256": "6bcec0481a4033110999f187748652bbf70382eb674297f05b34ba609e0260e5"
+    },
+    "desktop-1365.json": {
+      "bytes": 8970912,
+      "sha256": "202fcceeb7e87f903356a909051614ec31517f0cb55264aa23fbd3c1db29c83e"
+    }
+  },
+  "priorOneUncompleted": [
+    "portrait"
+  ],
+  "priorFourIndependent": {
+    "partialIndependentPass": 4,
+    "overallPass": false,
+    "required": 5,
+    "failedOrUnreached": 1,
+    "actualBrowser": true,
+    "actualHardware": false,
+    "histogramSignActualTotals": {
+      "positive": 61,
+      "negative": 71
+    },
+    "results": {
+      "tiny": {
+        "actual": true,
+        "indicatorModes": [
+          "rsi",
+          "price"
+        ],
+        "strictV5": true
+      },
+      "narrow": {
+        "actual": true,
+        "indicatorModes": [
+          "price",
+          "rsi",
+          "macd",
+          "price"
+        ],
+        "strictV5": true
+      },
+      "wide": {
+        "actual": true,
+        "indicatorModes": [
+          "macd",
+          "price",
+          "price"
+        ],
+        "strictV5": true
+      },
+      "desktop": {
+        "actual": true,
+        "indicatorModes": [
+          "price",
+          "rsi",
+          "macd",
+          "price"
+        ],
+        "strictV5": true
+      }
+    }
+  },
+  "priorFullRunDidNotPass": true,
+  "priorSixProofSHA256": "e02116aef24e047d944f718c6f60e40ae079d3ac24a647da5f5bf1170edbfe97"
+}
