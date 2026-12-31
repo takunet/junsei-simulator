@@ -1,0 +1,18 @@
+{
+  "officialCommit": "23560faa69133fd7e8e375b1d21c047f5d395329",
+  "officialTree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+  "sourceBeforeSHA": "2045275477c565e61b0d99c5a47b4f241156e7b406254d35ecdbd1d3eb46d7c3",
+  "sourceAfterSHA": "f9715d1e4713d8f63e8a7d8e57b9c8a7e302f97df50d780da537bcb35903a817",
+  "reviewedSourceArchiveSHA": "5e631b390c69ab8ee3362889ea06c2e3030e5733e429d8a876aad3d78555cf51",
+  "previousRawBuildSHA": "25df5c361738a0af3f8d62832608939269d10f5bad1dd00c2a138bc7d688dc50",
+  "projectedCombinedIndexSHA": "4cf74dadb80d239b16129d7611e4ab7c66360806de14a70f124950716b40a2f0",
+  "oldActualNG": {
+    "pr": 292,
+    "run": 52776498533,
+    "manifestSHA": "71a18b110eaaceaa63666b90531aa4184206fd7a033a97c6c9ee8f07b0e1a000",
+    "part01SHA": "5bb0aa08c469b7293a6e1b0bc18137513808bb71d073c7fc0244fa2379f2b6b2"
+  },
+  "scope": "nonmerge build-only, separate root actual GO, source only R7 no RNG/odds/economy changes",
+  "landscapeBytes": 4242,
+  "landscapeSHA": "33179a09268d6ad47defdf164cc340c61332efb0aca322c11eca4df6ac49218a"
+}

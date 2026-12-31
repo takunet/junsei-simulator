@@ -1,0 +1,37 @@
+{
+  "main": "23560faa69133fd7e8e375b1d21c047f5d395329",
+  "tree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+  "timeJST": "2026-12-31T19:02:16.766441+09:00",
+  "commitDate": "2026-12-31T10:00:25Z",
+  "parents": [
+    "835afe194082e3be0c18b1daf7e528fade90fb58",
+    "540452715290e098e83f89dcf3fba57d6e8ff900"
+  ],
+  "all413GitMetadataExact": true,
+  "treeNotTruncated": true,
+  "leafMetadataSHA256": "9ebff1dc199af7d9ec907872987b1ef3f2064545e81abb4f14e506a868d72121",
+  "source": {
+    "mode": "100644",
+    "blob": "2da2e19cc75779b8fc0f5f6d2c034c54c19e26ce",
+    "sha256": "2045275477c565e61b0d99c5a47b4f241156e7b406254d35ecdbd1d3eb46d7c3",
+    "bytes": 547232
+  },
+  "fx": {
+    "mode": "100644",
+    "blob": "4fbe593b672b17f7134bdd53118a0eea0bb4ab43",
+    "sha256": "10a5f004e989bb98d798078c5fbe899794fb81ecd2dbe5e1c0427aa21413cd12",
+    "bytes": 355655
+  },
+  "tide": {
+    "mode": "100644",
+    "blob": "fd66b1e90cf7b7a443853e10486f03ade7f0078b",
+    "sha256": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+    "bytes": 340487
+  },
+  "runtime": {
+    "mode": "100644",
+    "blob": "921cddf2afd5096616079c69469292b5ea3bc31a",
+    "sha256": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+    "bytes": 7953965
+  }
+}
