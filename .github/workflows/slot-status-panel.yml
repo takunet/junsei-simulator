@@ -1,0 +1,64 @@
+name: Slot annunciator actual controls and CSS-only check
+on:
+  pull_request:
+    types: [synchronize]
+    branches: ['diagnostic/slot-status-panel-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-slot-status-panel
+  cancel-in-progress: false
+jobs:
+  exact-browser-comparison:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/slot-status-panel'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Validate pinned base and independent ON/OFF builds
+        run: python3 diagnostic/diagnostics/slot-status-panel/build-exact.py
+      - name: Install project browser test dependency
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Natural operation and paired controlled status text
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=8s 13m node diagnostics/slot-status-panel/slot-status-probe.cjs "$RUNNER_TEMP/slot-display-status/qa-config.json"
+      - name: Seal raw report or partials
+        id: pack
+        if: always()
+        run: python3 diagnostic/diagnostics/slot-status-panel/pack.py
+      - name: Upload sealed receipt
+        id: sealed_upload
+        if: always() && steps.pack.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: slot-status-raw-receipt
+          path: ${{ runner.temp }}/slot-display-status/receipt/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve original raw evidence when packing or upload fails
+        if: always() && (steps.pack.outcome != 'success' || steps.sealed_upload.outcome != 'success')
+        uses: actions/upload-artifact@v7
+        with:
+          name: slot-status-raw-fallback-originals
+          path: |
+            ${{ runner.temp }}/slot-display-status/evidence/
+            ${{ runner.temp }}/slot-display-status/browser/
+            ${{ runner.temp }}/slot-display-status/receipt/receipt-manifest.json
+          if-no-files-found: error
+          retention-days: 7
