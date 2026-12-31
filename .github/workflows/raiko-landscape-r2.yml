@@ -1,0 +1,72 @@
+name: Raiko landscape R2 exact build and actual UI
+on:
+  pull_request:
+    types: [synchronize]
+    branches: ['diagnostic/raiko-landscape-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-raiko-landscape-r2
+  cancel-in-progress: false
+jobs:
+  exact-landscape:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-landscape'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 41
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify published base and four isolated exact builds
+        id: build
+        run: python3 diagnostic/diagnostics/raiko-landscape/build-exact.py
+      - name: Install the approved existing QA Chromium dependency
+        id: install
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Real geometry and rotation plus separate isolated freight painter
+        id: geometry
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=8s 12m node diagnostics/raiko-landscape/driver/actual.cjs "$RUNNER_TEMP/raiko-landscape-r2/qa-config.json" geometry
+      - name: Real natural stops, audio, wallet, detached settlement and V5
+        id: natural
+        if: always() && steps.build.outcome == 'success' && steps.install.outcome == 'success'
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=8s 22m node diagnostics/raiko-landscape/driver/actual.cjs "$RUNNER_TEMP/raiko-landscape-r2/qa-config.json" natural
+      - name: Seal raw reports and exact product payload
+        id: pack
+        if: always()
+        run: python3 diagnostic/diagnostics/raiko-landscape/pack.py
+      - name: Upload sealed receipt
+        id: sealed_upload
+        if: always() && steps.pack.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: raiko-landscape-r2-raw-receipt
+          path: ${{ runner.temp }}/raiko-landscape-r2/receipt/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Preserve original raw evidence when pack or upload fails
+        if: always() && (steps.pack.outcome != 'success' || steps.sealed_upload.outcome != 'success')
+        uses: actions/upload-artifact@v7
+        with:
+          name: raiko-landscape-r2-raw-fallback-originals
+          path: |
+            ${{ runner.temp }}/raiko-landscape-r2/evidence/
+            ${{ runner.temp }}/raiko-landscape-r2/browser/
+            ${{ runner.temp }}/raiko-landscape-r2/receipt/receipt-manifest.json
+          if-no-files-found: error
+          retention-days: 7
