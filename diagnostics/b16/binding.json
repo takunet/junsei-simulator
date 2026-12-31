@@ -1,0 +1,159 @@
+{
+  "bound": true,
+  "status": "fixed exact latest B16 build product; dedicated nonmerge actual14, no product write",
+  "pendingSmartProductTree": "84d8ff2e402ed7a0ed70fd29481026ac3636e350",
+  "pendingSmartProductAndCheckerTree": "23444faafaaed1844730ee2d44a8273ffbc9322b",
+  "officialLeaves": 415,
+  "baseRuntimeSHA256": "d251bda3ec87024a490737a0134ec32af273c16fbc5385a2ae374b82c33bd714",
+  "baseRuntimeBytes": 8027196,
+  "baseStandaloneSHA256": "a197c143457bb97165a87842b652256607bb21b30d215b3e8a02de9e0d556ad8",
+  "baseStandaloneBytes": 42074640,
+  "baseManifestSHA256": "e04fcb4188d661c6524f841295e209b5fe53bfc7e39e5453890bf8e93de9f03e",
+  "baseOffRuntimeSHA256": "c9927bae0825e26063b13488ceb504f51a1a26e5b211055a67e23df4b9d877f9",
+  "baseOffStandaloneSHA256": "c3cda9ea2471f8c1e0710f27a7d2d48d747feff9423fd851cb6b7cab178632c8",
+  "baseOffManifestSHA256": "15c6d0b91dfcc7576e3035d4e255517c948394096b5b6d2de4a4e9d62fa8a5fb",
+  "expectedRuntimeSHA256": "983c0f71e0d9461a5a05baa973771e1b57a671aca0477546e40530a3b30818b8",
+  "expectedRuntimeBytes": 8053888,
+  "expectedSingleBytes": 42101332,
+  "expectedSourceOnlyTreeNotProduct": "2f95ffcdaf1b93310a2ebec3a1252f0b99cb781d",
+  "baseBuildRawSHA256": "a11859cf4b4cf3918e327b0269f9d15135b9e63d308368b3c95b8ac6c78c09e5",
+  "baseCheckerPatchSHA256": "c8ca6bfacb9d041c6b27033c8d2e1606375ad9cf58a459c251796fda84302649",
+  "threeCheckerPathsOnly": [
+    "scripts/checker-mouth.cjs",
+    "scripts/checker.cjs",
+    "scripts/crane-practice-e514.cjs"
+  ],
+  "productVsR8ChangedPaths": [
+    "assets/jun-web/runtime-626590d3c73666990642.js",
+    "assets/jun-web/runtime-d251bda3ec87024a4907.js",
+    "index.html",
+    "junsei-simulator.html",
+    "scripts/smart-ball-physical.cjs",
+    "service-worker.js",
+    "src/build.js",
+    "src/free-save-gate.js",
+    "src/game_center.js",
+    "src/pachinko_base.html",
+    "src/rpg_hub.js",
+    "src/smart-physical-v1.js",
+    "web-manifest.json"
+  ],
+  "fullPendingVsR8ChangedPaths": [
+    "assets/jun-web/runtime-626590d3c73666990642.js",
+    "assets/jun-web/runtime-d251bda3ec87024a4907.js",
+    "index.html",
+    "junsei-simulator.html",
+    "scripts/checker-mouth.cjs",
+    "scripts/checker.cjs",
+    "scripts/crane-practice-e514.cjs",
+    "scripts/smart-ball-physical.cjs",
+    "service-worker.js",
+    "src/build.js",
+    "src/free-save-gate.js",
+    "src/game_center.js",
+    "src/pachinko_base.html",
+    "src/rpg_hub.js",
+    "src/smart-physical-v1.js",
+    "web-manifest.json"
+  ],
+  "unchanged412AfterB16SourceOnly": true,
+  "b16Sources": {
+    "src/jun-finance-lifecycle-engine.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "d936f06a9c8f882de962e0e80b46116e3abbbf3e",
+        "sha256": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9",
+        "bytes": 192918
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "b4e6a2d3ed853b4c38f47fc85dba830c756b849b",
+        "sha256": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+        "bytes": 203341
+      },
+      "inverseOps": 9
+    },
+    "src/jun-trade-connected.html": {
+      "old": {
+        "mode": "100644",
+        "blob": "e94595482a7871960a3fae0505c05ad268198791",
+        "sha256": "74ca5f79c6e0ec30f21152f97248292ae46ad2767cb74932720c8af4b140aad7",
+        "bytes": 377305
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "80c121dd16997726e6655da169bd7dcced2dba8b",
+        "sha256": "cb56b6eafdcb4b0205c7d5912c9a4b6128d1e96f2cf8e95788ddfc62a6dce6d0",
+        "bytes": 389106
+      },
+      "inverseOps": 35
+    },
+    "src/v5-finance-host.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "ba1c86dfeeec7bb4155c21ab4f0a5bc9d731cc0d",
+        "sha256": "ef1d7c946e5b25033863aa50ca7069d7e6f324139bd6ee06c5e40f78b9762dd9",
+        "bytes": 10123
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "25668860e02e804e73b85ec216ce95283bbeab75",
+        "sha256": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947",
+        "bytes": 10660
+      },
+      "inverseOps": 1
+    }
+  },
+  "sixRuntimeOrdersAndEachInverseExact": true,
+  "oldOnOffEvidenceExact": true,
+  "oldProductWeb46SameAfterChecker3": true,
+  "smartAndRaikoProductUnchanged": true,
+  "actual14Pending": true,
+  "M2Excluded": true,
+  "cabinetShowSyntaxOnlyBuild": true,
+  "startJST": "2026-12-31T23:51:30+09:00",
+  "preparedJST": "2026-12-31T23:53:28.778281+09:00",
+  "officialCommit": "2474c370552c807e6cc313b2b8856a685ee0c236",
+  "officialTree": "23444faafaaed1844730ee2d44a8273ffbc9322b",
+  "officialMergedMainMetadataSHA256": "f1fbf83a03c35a05335e84132e34ea047ae435ff218aac4fb71a6b0bdbd7e527",
+  "officialTreeMetadataSHA256": "489b33e5be32deb7ebee6e27ca3f45227166515748976e67dc5a4ad3802e39b0",
+  "officialFinalReceiptSHA256": "8d8900f0dcf10acc934a030845f05f0caffe0694d7c194343d29dc230e17b600",
+  "basePublishedFinalLibrary": "libfile_fde3_f-8356af52b9908191a11bf9f55cdde411_c874afd2ba6c8191900a30be4f182e21",
+  "baseBuildRawLibrary": "libfile_fde3_f-f2bb79d2b8908191a6f02c90bda53d5e_c874afd2ba6c8191900a30be4f182e21",
+  "branch": "diagnostic/b16-r1a-smart-2474c370-actual",
+  "baseBranch": "diagnostic/b16-r1a-smart-2474c370-actual-base",
+  "workflowSHA256": "dd8530c53c724fe31a81b034286badc0561af6cedba035812a9cb3151e8816e6",
+  "diagnosticInputsSHA256": {
+    "actual/b16-runner.cjs": "0e91a6cdbea136166e097605bc923d5751df7355d790032e7b0b057473ba1001",
+    "actual/expected-product.json": "bdb417ac76b237fbd494d7780ac51c54410ba7c31be227650f9350a76b6bec28",
+    "actual/fixture.json": "bac98f635c219a0a9c3709433613a4095776054130688eedf7ad3ecacd85343f",
+    "actual/fixtures.cjs": "92d6cad374ba15819b25f4b6e399f209a229f28715611d4227002833c3e3c84d",
+    "actual/owner-raw-proof.cjs": "94138e980a8abc703eaae823ed5621580f9658bbc9068468203d7749d6bdbf5b",
+    "actual/pack-actual-evidence.py": "cb982371807bfa2b00dbbb56779c21f4a19bbc6b0ac895bf6b5afa25d82095ae",
+    "actual/reload-proof.cjs": "34df262adb915c583626b4358d322fbe3fc29ad7e75a6babedca242fa97f9576",
+    "actual/storage-browser.cjs": "565b8c776b7854a17eb70471927ddd5869bb63f7bea2c24c6b93a852fa658e88",
+    "actual/verify-b16.cjs": "b8097329f7eda5442644b0fc9582a45669ce8b0134ca6472cd568b6a0ace5763",
+    "actual/verify-fixed.py": "c859f0cfa6ab47ea7160190d6980035a102a1b1cd0a7d6aa42335542fcaab680",
+    "build-only.py": "3111efd0b121964f47425353f7e1d9cad03b4486ce7598b3ac07a284685b276d",
+    "source/base-map.json": "540a94f6a8982a86fa126ffb042154f930b843215c7a3f3ac310daf286d8b03e",
+    "source/candidate-child.html": "cb56b6eafdcb4b0205c7d5912c9a4b6128d1e96f2cf8e95788ddfc62a6dce6d0",
+    "source/candidate-engine.js": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+    "source/candidate-host.js": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947",
+    "source/child-reverse.json": "fb89d3b6cb4f39138e73b1bb3af1df051c34e2622dd7db5cf3360570e3b484c3",
+    "source/engine-reverse.json": "4b0e615c6f3a3d278490a6e60b71515a6a305646808fa52ec9b8e1ae47a60543",
+    "source/host-reverse.json": "c71fa5188cfc0a67337c46285e1ce6ddbb6954739cebbb8204c8808489969c95",
+    "source/old-child.html": "74ca5f79c6e0ec30f21152f97248292ae46ad2767cb74932720c8af4b140aad7",
+    "source/old-engine.js": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9",
+    "source/old-host.js": "ef1d7c946e5b25033863aa50ca7069d7e6f324139bd6ee06c5e40f78b9762dd9",
+    "source/pure-result.json": "555b85319b4347e540b2936d273339696b38140edab59c129db08cb163ea21b3",
+    "source/test-b16.cjs": "69abd9393f83da99221e16bccd5cb839764c16a2a3dbc790cc76b284667b0b26",
+    "source/test-ui-b16.cjs": "4868126be52e36288f33eab8afb7f8136d40184200b481c056413f9f218746c2",
+    "source/ui-result.json": "7c18ed6c26646654c7fc963ab870e646618771e30bb82ddcfb8034af5b2b5894",
+    "utilities.py": "a55cb306d9611631c028953d6dd94bca49f86d662ec12989ff89abd63c4ddbc4",
+    "verify-artifact.py": "dd4feb2da91befa6615c1face49338700823eb5171236c571269c0ab99a5a497"
+  },
+  "productTree": "5c1bf16416d76effe08ea1400880f77ea9633264",
+  "buildRawArtifactID": 18340685232,
+  "buildRawSHA256": "6fd48a0b3b383010a589bafcc10945e3662b59426ec72405ea7cf7651849a29b",
+  "buildRawLibrary": "libfile_fde3_f-dc691efe87348191be828b554d0f135f_c874afd2ba6c8191900a30be4f182e21"
+}
