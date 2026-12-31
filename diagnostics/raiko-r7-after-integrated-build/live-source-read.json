@@ -1,0 +1,56 @@
+{
+  "src/pachinko_base.html": {
+    "mode": "100644",
+    "blob": "2da2e19cc75779b8fc0f5f6d2c034c54c19e26ce",
+    "sha256": "2045275477c565e61b0d99c5a47b4f241156e7b406254d35ecdbd1d3eb46d7c3",
+    "bytes": 547232
+  },
+  "src/game_center.js": {
+    "mode": "100644",
+    "blob": "fd66b1e90cf7b7a443853e10486f03ade7f0078b",
+    "sha256": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+    "bytes": 340487
+  },
+  "src/jun-trade-connected.html": {
+    "mode": "100644",
+    "blob": "4fbe593b672b17f7134bdd53118a0eea0bb4ab43",
+    "sha256": "10a5f004e989bb98d798078c5fbe899794fb81ecd2dbe5e1c0427aa21413cd12",
+    "bytes": 355655
+  },
+  "src/cabinet_show_director.js": {
+    "mode": "100644",
+    "blob": "5ebb01e6618fecd20fd2bcbe5dfdef57df384a9b",
+    "sha256": "126838ad6cab18db76d902f0de8af34338f2f864d6c9a4302bf88fb3972e4567",
+    "bytes": 12253
+  },
+  "src/reveal_voice.js": {
+    "mode": "100644",
+    "blob": "a249f98af0da73bbc3bcfed6619078f3bb09c928",
+    "sha256": "505aa64f096ac59cadd79ef99b2555bc273bb0078a8d082653281b4d9e13aa2e",
+    "bytes": 374115
+  },
+  "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js": {
+    "mode": "100644",
+    "blob": "751d9823f7c80a8873488467495c31694acc822a",
+    "sha256": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
+    "bytes": 426885
+  },
+  "web-manifest.json": {
+    "mode": "100644",
+    "blob": "c2d530e5610045eee3a2d0185675289388cb5d4b",
+    "sha256": "8dc63462d81723613dde706fb1ea0ee05852b904367883f86ffedd013c8da2dc",
+    "bytes": 11148
+  },
+  "index.html": {
+    "mode": "100644",
+    "blob": "33ec7b596c408bdee6c580337196e79fb7f12001",
+    "sha256": "b450d8abe7fde90ac5aad71bc4a11dc9958b4a81df6721733ad8981748917a7c",
+    "bytes": 2807939
+  },
+  "assets/jun-web/runtime-19242a80ebda78ed0146.js": {
+    "mode": "100644",
+    "blob": "921cddf2afd5096616079c69469292b5ea3bc31a",
+    "sha256": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+    "bytes": 7953965
+  }
+}

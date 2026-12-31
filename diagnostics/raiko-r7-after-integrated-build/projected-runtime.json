@@ -1,0 +1,20 @@
+{
+  "old": {
+    "path": "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+    "bytes": 7953965,
+    "sha256": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+    "blob": "921cddf2afd5096616079c69469292b5ea3bc31a"
+  },
+  "new": {
+    "path": "assets/jun-web/runtime-d6c02e7ef7e7e75e2eca.js",
+    "bytes": 7955606,
+    "sha256": "d6c02e7ef7e7e75e2ecac9b4712a3f639955a8ece75b9effb0e8ea73744d730c",
+    "blob": "1189e2a2ea71355939ddf6f244883447fca38068"
+  },
+  "standaloneBeforeSHA": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
+  "standaloneBeforeBytes": 40862890,
+  "standaloneProjectedBytes": 40864531,
+  "projectedIndexSHA": "4cf74dadb80d239b16129d7611e4ab7c66360806de14a70f124950716b40a2f0",
+  "projectedIndexBytes": 2807939,
+  "predictionOnly": true
+}
