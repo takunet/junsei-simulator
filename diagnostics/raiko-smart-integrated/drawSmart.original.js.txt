@@ -1,0 +1,59 @@
+    const drawSmart = (ctx) => {
+      const panel = (x,y,w,h,r,color) => {
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
+      };
+      const fade = (top,bottom,...colors) => {
+        const g = ctx.createLinearGradient(0,top,0,bottom);
+        colors.forEach((c,i) => g.addColorStop(i/(colors.length-1),c));
+        return g;
+      };
+      const pearl = (x,y,r,metal=false) => {
+        const g = ctx.createRadialGradient(x-r*.35,y-r*.45,0,x,y,r);
+        g.addColorStop(0,'white');
+        g.addColorStop(.36,metal?'#ffdc78':'#fffcf3');
+        g.addColorStop(.8,metal?'#a35318':'#b8bfbd');
+        g.addColorStop(1,metal?'#49200d':'#475053');
+        ctx.fillStyle = '#38170266';
+        ctx.beginPath(); ctx.arc(x+1,y+2,r,0,7); ctx.fill();
+        ctx.fillStyle = g;
+        ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      };
+      const label = (text,x,y,size,color) => {
+        ctx.fillStyle = color; ctx.textAlign = 'center';
+        ctx.font = '900 '+size+'px serif'; ctx.fillText(text,x,y);
+      };
+      bgGrad(ctx,'#592415','#260e08');
+      panel(5,3,350,294,14,fade(3,297,'#ffe1a0','#a75820','#ffe4a3','#834412'));
+      panel(8,6,344,288,12,'#631912');
+      panel(15,54,330,204,8,fade(54,258,'#bc7542','#f6ce89','#d38d50'));
+      for (let i=0;i<96;i++) {
+        const y = 58+i*2;
+        ctx.strokeStyle = '#74301a16';
+        ctx.beginPath(); ctx.moveTo(18,y);
+        ctx.bezierCurveTo(90,y+Math.sin(i)*7,210,y-4,342,y); ctx.stroke();
+      }
+      label('尾 道 温 泉   ◆   玉 あ そ び',180,21,13,'#ffe6a7');
+      panel(16,24,328,29,6,'#142a28');
+      for (const t of sbTray) if (t.delay <= 0 || t.done) pearl(t.x,t.y,4.9);
+      panel(18,25,324,6,3,'#ffffff18');
+      for (const x of [17,343]) for (const y of [16,284]) pearl(x,y,4,true);
+      for (const p of sbPins) pearl(p.x,p.y,4.4,true);
+      const quiet = quietCabinet();
+      sbPockets.forEach((pts,i) => {
+        const x = 46 + i*44.6;
+        const remaining = sbGate[i];
+        const lit = remaining > 0;
+        panel(x-20,257,40,23,5,lit?'#ffe591':pts===100?'#b82413':'#143939');
+        label(String(pts),x,274,14,lit?'#652012':'#fff3ce');
+        for (const sign of [-1,1]) {
+          ctx.save(); ctx.translate(x+sign*18,257);
+          ctx.rotate(sign*(lit && !quiet ? .68*Math.sin(remaining/.42*Math.PI) : -.32));
+          panel(-2,-12,4,14,2,'#793513');
+          panel(-1,-12,2,12,1,'#ffe59f');
+          ctx.restore();
+        }
+      });
+      label('残り '+sbLeft+' 球　　'+sbScore+' 点　　'+(sbActive ? '獲得予定 ' : '獲得 ')+sbTray.length+' 枚',180,292,11,'#ffeabf');
+      for (const b of sbBalls) pearl(b.x,b.y,8.5);
+    };

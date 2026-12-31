@@ -1,0 +1,19 @@
+{
+  "binding.json": "b6ae35300008cb199668474e0f56a9ce40090f8be12fc727066f04c8ae36b029",
+  "base-all-blobs.json": "97e4f8b9532a8af6fbbeda299798209080fadf279acddb9aefbaab18b18677ed",
+  "source-plan.json": "1e1cc04154e85498ca09df720ec559ae125c12a18fe4c1cd41301e22ff86c01c",
+  "landscape-exact.css": "33179a09268d6ad47defdf164cc340c61332efb0aca322c11eca4df6ac49218a",
+  "pachinko_base.candidate.txt": "f9715d1e4713d8f63e8a7d8e57b9c8a7e302f97df50d780da537bcb35903a817",
+  "game_center.candidate.js": "a051f9b8f49e27ce266560a857df0553f0c19c16daff56b748103613f87f8363",
+  "drawSmart.original.js.txt": "f77a400c186665ccc554d21dc30f211c2b5b098c871ca75762f93410bfce0ec2",
+  "drawSmart.candidate.js.txt": "f29e8f74afbe36b418d72c20c852cd5dc15d6159ecfa5392c477234969178adc",
+  "input-r1-original.txt": "e03b13d17d9da72f82e83a4708927499db98c3d0a886e036aad097d504217285",
+  "input-r3-candidate.txt": "aa210e9d8032b313e69d999a37bd8efeb4bc1239f9df6a35b7836650a6c6fbac",
+  "input-contract.cjs": "823c853bf6c7bc5adf081f670199e8debdd646bd2a2b2eb2d63d8dfa11696b67",
+  "exit-contract.cjs": "aa7b7c3ba3f4fbe48cebbc8e2d330ee7aedcdcd340a71eef917b396d8b03e672",
+  "exit-contract.test.cjs": "71971f0562adc6048ff44c87ee5efe87874cd78cc4b0ea2861a9906f4d103d96",
+  "real-rain-original.json": "15dac65bdfed7bcdac3c5a9e6b66738caf0bcf5e1cbeaf469678bed692ed57c5",
+  "r3-source-proof.json": "402f8208bab33d91212674d40be2d70edd9a18b670ad32b60bf3478f65236c46",
+  "exact_common.py": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4",
+  "build-integrated.py": "5866e0dee91790718c5ce517640a246a06df9cd43d20d8476516542b1b756cdc"
+}
