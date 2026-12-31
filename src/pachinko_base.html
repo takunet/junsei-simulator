@@ -3225,7 +3225,7 @@
   }
 
   function cancelPachiStory() {
-    raikoDisplayRouter.end(); raikoDisplayTurn=null; raikoShownStrongCue=null;
+    raikoDisplayRouter.end(); raikoDisplayTurn=null; raikoShownStrongCue=null; raikoFreightInk=null;
     raikoLowRound=null; raikoLowCaption=null;
     raikoStorySignal=null; raikoStoryLease=null; raikoStoryCaptionPlate=null; raikoPendingStoryBeat=null;
     pachiShowPlayer?.cancel();
@@ -7619,7 +7619,58 @@ function makeRaikoDisplayRouter(definition) {
     const id=offer.plate,image=raikoStoryImages.get(id),holdSeconds=holdFor(id);
     return raikoStoryLease={key:signal.id,turn:signal.turn,at:t,id,...raikoStoryPlates[id],image,grade:signal.grade,holdSeconds,offer};
   }
+  // Match on the same story's already-painted red cel. Only an actual router
+  // promotion may bring it back; a direct gold cut never calls this effect.
+  // Focal points follow the action in each pair of existing original cels
+  // (hands/line, bell, windmill, type, crank, barrel, waterline, etc.).
+  const raikoPromotionFocus=Object.freeze({
+    RK007:[.39,.56,1], RK008:[.50,.64,-1], RK017:[.55,.35,-1], RK018:[.51,.56,1],
+    RK027:[.46,.61,1], RK028:[.48,.69,-1], RK037:[.59,.46,1], RK038:[.57,.65,-1],
+    RK047:[.48,.51,1], RK048:[.60,.47,-1], RK057:[.47,.64,1], RK058:[.59,.50,-1],
+    RK067:[.43,.52,1], RK068:[.44,.62,-1], RK077:[.55,.57,1], RK078:[.33,.34,-1],
+    RK087:[.48,.68,1], RK088:[.57,.64,-1], RK097:[.58,.48,1], RK098:[.52,.47,-1]
+  });
+  function raikoPromotionAge(plate){
+    if(!plate?.offer?.promotion||plate.grade!=='gold'||pachiShowInQuiet()||!raikoPromotionFocus[plate.offer.family])return -1;
+    const prior=raikoStoryImages.get(plate.offer.family+'-B');
+    if(!prior?.complete||!prior.naturalWidth||!prior.naturalHeight)return -1;
+    const age=game.time-plate.at;
+    return Number.isFinite(age)&&age>=0&&age<.36?age:-1;
+  }
+  function paintRaikoPromotion(c,plate,movie,age){
+    const focus=raikoPromotionFocus[plate.offer.family];
+    const old=raikoStoryImages.get(plate.offer.family+'-B');
+    const {x,y,w,h}=movie,[fx,fy,dir]=focus;
+    const u=Math.min(1,age/.18), ease=1-(1-u)**3, settle=(1-age/.36)**2;
+    const cover=(img,zoom)=>{
+      const s=Math.max(w/img.naturalWidth,h/img.naturalHeight),dw=img.naturalWidth*s,dh=img.naturalHeight*s;
+      // Baseline center crop stays put. Additional travel pivots on the
+      // subject, preserving coverage without recropping the resting pose.
+      c.drawImage(img,x+(w-dw)/2-dw*(zoom-1)*fx,y+(h-dh)/2-dh*(zoom-1)*fy,dw*zoom,dh*zoom);
+    };
+    if(u===1){cover(plate.image,1+.066*settle);return true;}
+    const near=dir>0?fx:1-fx, start=Math.max(.55,near+.13),
+      edge=start+(1.11-start)*ease, X=n=>x+(dir>0?n:1-n)*w;
+    cover(old,1+.021*ease);
+    c.save();c.fillStyle='rgba(56,22,31,.31)';c.fillRect(x,y,w,h);c.restore();
+    // The new subject is visible on frame one. Only the receding edge carries
+    // the former cel; no whole-frame flash and no old dialogue is replayed.
+    c.save();
+    try {
+      c.beginPath();c.moveTo(X(0),y);c.lineTo(X(edge-.065),y);
+      c.lineTo(X(edge+.035),y+h*.52);c.lineTo(X(edge-.028),y+h);
+      c.lineTo(X(0),y+h);c.closePath();c.clip();
+      cover(plate.image,1+.066*settle);
+      c.beginPath();c.moveTo(X(edge-.065),y);c.lineTo(X(edge+.035),y+h*.52);
+      c.lineTo(X(edge-.028),y+h);c.strokeStyle='#38272b';
+      c.lineWidth=Math.max(4.6,w*.022);c.stroke();
+      c.strokeStyle='#ffdb93';c.lineWidth=Math.max(1.7,w*.006);c.stroke();
+    }finally{c.restore();}
+    return true;
+  }
   function paintRaikoStoryImage(c,plate,movie) {
+    const age=raikoPromotionAge(plate);
+    if(age>=0&&paintRaikoPromotion(c,plate,movie,age))return;
     const {x,y,w,h}=movie,img=plate.image;
     const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
     c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,
@@ -7745,6 +7796,14 @@ function makeRaikoDisplayRouter(definition) {
     ctx.textAlign='center';ctx.textBaseline='middle';
     if(!wharf || words){ctx.fillStyle='#0a1428';drawRoundedRectPath(ctx,x+11,subtitleY,w-22,raikoCaptionHeight,7);ctx.fill();}
     if (words) {
+      const revealAge=raikoPromotionAge(storyPlate);
+      if(revealAge>=0){
+        // Two short engraved rules are confined to the existing caption bar.
+        // No glyph moves, reflows or changes voice/caption ownership.
+        const pulse=(1-revealAge/.36), span=(w-26)*.16*pulse;
+        ctx.fillStyle='rgba(255,214,125,'+(.8*pulse)+')';
+        ctx.fillRect(x+19,subtitleY+2,span,1.5);ctx.fillRect(x+w-19-span,subtitleY+2,span,1.5);
+      }
       ctx.fillStyle=storyPlate ? (storyPlate.grade==='gold'?'#ffe3a2':'#ffb3a4') : freightTier?(freightTier==='gold'?'#ffe3a2':'#ffb3a4'):'#ffffff';ctx.font='800 21px sans-serif';
       const chars=Array.from(words), cap=w-35;
       const midpoint=Math.ceil(chars.length/2);
@@ -7756,6 +7815,50 @@ function makeRaikoDisplayRouter(definition) {
       ctx.fillStyle='#a5c9df';ctx.font='800 18px sans-serif';
       if(ordinary)ctx.fillText('雷光｜遊技中',cx,subtitleY+20,w-35);
     }
+  }
+
+  let raikoFreightInk=null;
+  // This state owns only the lettering on the visible freight subtitle rail.
+  // A direct gold caption is gold, but never receives the red-to-gold join.
+  function raikoFreightInkStep(prev,round,grade,at) {
+    if(!round||(grade!=='red'&&grade!=='gold')||!Number.isFinite(at))return null;
+    const gap=prev?at-prev.last:Infinity;
+    if(!prev||prev.round!==round||gap<0||gap>200)prev=null;
+    if(grade==='red')return {round,grade,since:prev?.grade==='red'?prev.since:at,last:at,joined:null};
+    const joined=prev?.grade==='gold'?prev.joined:
+      prev?.grade==='red'&&at-prev.since>=585?at:null;
+    return {round,grade,since:prev?.grade==='gold'?prev.since:at,last:at,joined};
+  }
+  function raikoFreightCaptionEligible(frame,signal,painted,words,stopped,quiet) {
+    return !!(painted&&words&&raikoDisplayTurn&&hasRaikoDisplay()&&sfx.seated&&!cabinetEjected&&
+      !document.hidden&&!quiet&&!stopped&&!game.inRush&&!game.pushActive&&!game.blackoutActive&&
+      !game.turboRemainingBalls&&!game.countdownTimer&&game.reelState==='reach'&&
+      frame?.story==='freight'&&frame.stage==='signal'&&!frame.verdict&&signal?.id===frame.id&&
+      signal.reach&&!signal.rainbow&&(signal.grade==='red'||signal.grade==='gold')&&frame.tier===signal.grade);
+  }
+  function paintRaikoFreightRail(words,layout,tier) {
+    const at=performance.now(),ink=raikoFreightInkStep(raikoFreightInk,raikoDisplayTurn,tier,at);
+    if(!ink)return;
+    const {x,w,cx,subtitleY:y}=layout, gold=tier==='gold';
+    ctx.save();
+    try {
+      // Retain the actual voice line, its original baseline and two-line wrap.
+      paintPanoramaStoryWords(words,layout);
+      const lip=y+2.5,left=x+17,right=x+w-17;
+      ctx.lineCap='round';ctx.lineWidth=1.7;
+      ctx.strokeStyle=gold?'#dba650':'#a74949';
+      ctx.beginPath();ctx.moveTo(left,lip);ctx.lineTo(right,lip);ctx.stroke();
+      const age=ink.joined===null?1:Math.min(1,(at-ink.joined)/470);
+      const span=Math.min(34,w*.09)*(1-age)*(1-age);
+      ctx.fillStyle=gold?'#ffe6a3':'#e8aba0';
+      for(const side of [-1,1]){
+        const tip=cx+side*(4+span);
+        ctx.beginPath();ctx.moveTo(tip-side*2,y+1);
+        ctx.lineTo(tip+side*6,y+1);ctx.lineTo(tip+side*10,y+4);ctx.lineTo(tip,y+4);ctx.closePath();ctx.fill();
+      }
+    } finally {ctx.restore();}
+    // Commit only after the original line and both registration marks were painted.
+    raikoFreightInk=ink;
   }
 
   function syncRaikoStoryPlateCaption(frame,storyPlate) {
@@ -7889,7 +7992,7 @@ function makeRaikoDisplayRouter(definition) {
     const lowCaption=lowFilm?.caption?lowFilm.card:null;
     if(raikoLowCaption!==lowCaption){raikoLowCaption=lowCaption;refreshPachiStoryCaption();}
     if(!pending)syncRaikoStoryPlateCaption(frame,storyPlate);
-    let freightBrakePainted=false;
+    let freightBrakePainted=false, freightFilmPainted=false;
     let rushCrossingPainted=false;
     const modeGlass=raikoRushCrossingEligible(t,quiet,frame,pachiVisualTail,bonus,battle,judge) ?
       raikoCruiseGlass[game.inLT?'lt':'st'] : null;
@@ -7977,7 +8080,10 @@ function makeRaikoDisplayRouter(definition) {
         !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
         game.countdownTimer===0&&game.reelState==='reach'&&frame?.stage==='signal'&&frame.story==='bridge'&&!frame.verdict&&
         !raikoStorySignal?.rainbow&&(frame.tier==='red'||frame.tier==='gold');
-      if(!freightBrakePainted)paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h,crane,bridge);
+      const castPainted=!freightBrakePainted&&paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h,crane,bridge)===true;
+      // A real cast (also used by mash) or the dedicated battle brake must
+      // explicitly confirm painting. Generic fallback images do not qualify.
+      freightFilmPainted=!!frame&&!tail&&!!battle&&source.story==='freight'&&(freightBrakePainted||castPainted);
     } else {
       // A composed 2D attract frame. Tier does not predict an unresolved hit.
       const idle={actor:'akari',opponent:battle?'kurogane':null,screenRight:battle?'kurogane':null,
@@ -8045,7 +8151,11 @@ function makeRaikoDisplayRouter(definition) {
     const visibleDigitBlend=freightBrakePainted&&!stopped?1:blend;
     const pinIntro=tuck&&!quiet&&!stopped&&!freightBrakePainted&&!storyPlate&&frame?.beat==='intro';
     const returnY=raikoStableReturnCaption(words,movie,reelY,visibleDigitBlend,hasRaikoDisplay()&&!bonus&&!tuck&&sfx.seated&&!cabinetEjected);
-    if(!voiceCaptionDrawn)paintPanoramaStoryWords(words,{x,w,cx,subtitleY:returnY??captionY(visibleDigitBlend,pinIntro),wharf,storyPlate,freightTier:freightBrakePainted&&frame?.tier,ordinary:!game.inRush&&!bonus});
+    const freightInk=raikoFreightCaptionEligible(frame,raikoStorySignal,freightFilmPainted,words,stopped,quiet)&&
+      !storyPlate&&!voiceCaptionDrawn;
+    const wordLayout={x,w,cx,subtitleY:returnY??captionY(visibleDigitBlend,pinIntro),wharf,storyPlate,freightTier:(freightInk||freightBrakePainted)&&frame?.tier,ordinary:!game.inRush&&!bonus};
+    if(!freightInk)raikoFreightInk=null;
+    if(!voiceCaptionDrawn&&!freightInk)paintPanoramaStoryWords(words,wordLayout);
 
     if (bonus && !stop) {
       ctx.fillStyle='#fbd685';ctx.font='900 34px sans-serif';
@@ -8090,6 +8200,9 @@ function makeRaikoDisplayRouter(definition) {
         ctx.fillStyle='#e0b965';ctx.fillRect(side===-1?dx+sw-3:dx,y,3,h);
       }
     }
+    // The freight machine lends its shutter this single enamel subtitle rail.
+    // Film, shutter, reel interpolation, voice and held-ball strip keep ownership.
+    if(freightInk)paintRaikoFreightRail(words,wordLayout,frame.tier);
     ctx.restore();
     drawRoundedRectPath(ctx,x+.9,y+.9,w-1.8,h-1.8,r);
     ctx.strokeStyle=bezel;ctx.lineWidth=3.3;ctx.stroke();
@@ -8762,17 +8875,20 @@ function makeRaikoDisplayRouter(definition) {
     // black columns. Quiet mode uses the original full, still composition.
     const z=motion.reduced ? 1 : motion.scale+.056;
     c.scale(z,z);c.translate(-w*.5,-h*.5);
-    let painted=cranePainted||bridgePainted;
+    let painted=cranePainted||bridgePainted, castPainted=false;
     if (!painted && !pachiCastDisabled && cast?.draw) {
       c.save();
       try {
-        painted=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
+        const castResult=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
           progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
           motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice,
           // A previous cue can still speak across the silent impact boundary.
           // The cel cut must not blink in and out with that voice's waveform.
           voicedCarry:!!pachiSpokenLine&&pachiSpokenLine.startsWith(cast.cast?.[a.actor]?.name+'｜'),
-          mouth:motion.reduced?0:(pachiStoryVoice?.mouth?.(a.actor)||0)})!==false;
+          mouth:motion.reduced?0:(pachiStoryVoice?.mouth?.(a.actor)||0)});
+        // Keep the established generic fallback condition. Only the new
+        // caller receipt requires the documented explicit draw success.
+        painted=castResult!==false;castPainted=castResult===true;
       } catch (_) { pachiCastDisabled=true; }
       finally { c.restore(); }
     }
@@ -8831,6 +8947,7 @@ function makeRaikoDisplayRouter(definition) {
     foot.addColorStop(0,'#09132100');foot.addColorStop(1,'#091321cd');
     c.fillStyle=foot;c.fillRect(0,h-13,w,13);
     c.fillStyle=shade+(motion.close?'bc':'84');c.fillRect(1,h-2,w-2,.7);
+    return castPainted;
   }
 
   function drawPachiStoryCast(a, opacity=1, tail=false) {
