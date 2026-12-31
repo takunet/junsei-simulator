@@ -1,0 +1,9 @@
+{
+  "actualR3GO": true,
+  "overlaySHA": "1ab252cb61d60ba4818a603f864b81ebb25697b76f04d69834b41a678e6d240e",
+  "productTree": "ffc85d5338aa3275179fcb59fad8e5c9cac3e24e",
+  "officialMain": "6176201416f5aebf16a17895978ea3b2b74364d6",
+  "priorRun": 52978972350,
+  "scope": "locks two only, no merge/product changes",
+  "goJST": "2026-12-31T23:16:32.724969+09:00"
+}
