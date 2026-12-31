@@ -1,0 +1,7 @@
+from pathlib import Path
+import json,os,sys,hashlib
+D=Path(__file__).resolve().parent;R=Path(os.environ['RUNNER_TEMP']);Q=R/'fx-calendar-control';A=R/'fx-calendar-actual-evidence';load=lambda p:json.loads(p.read_text());x=load(D/'expected-product.json');p=load(Q/'expected-product-matched.json');f=load(Q/'verified-related-two.json');t=load(Q/'verified-tide-short.json');h=load(Q/'verified-horizontal-short.json');old=load(Q/'official-on-reference-exact.json')
+assert old['all46'] and p['actualFixedTreeConfirmed'] and p['expected413Exact'] and f['pass'] and f['verified']==f['required']==2 and t['pass'] and t['sumTrusted']==12 and t['sumSteps']>0 and h['pass'] and h['nativeExitStopped'] and 210<=h['boardWidth']<=225 and h['primary44']==19
+assert p['productTree']==f['productTree']==t['candidateTree']==h['productTree']==x['productTree'];assert t['officialBase']==x['officialBaseCommit'];assert all(os.environ[k]=='success' for k in ('FX_OUTCOME','TIDE_OUTCOME','HORIZONTAL_OUTCOME'))
+result={'pass':True,'productTree':x['productTree'],'officialBase':x['officialBaseCommit'],'actualFx2':f,'tide':t,'horizontal':h,'oldOnWeb46Exact':True,'actualHardware':False,'priorIndependentScopesRetained':True,'allCohortsSameProduct':True}
+(A/'summary.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n');print(json.dumps({'pass':True,'productTree':x['productTree'],'FX':2,'tideTrusted12':12,'tideSteps':t['sumSteps'],'horizontal':1,'board':h['boardWidth'],'44pxControls':h['primary44']},ensure_ascii=False))

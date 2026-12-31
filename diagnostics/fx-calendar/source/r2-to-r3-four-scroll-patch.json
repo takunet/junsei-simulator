@@ -1,0 +1,18 @@
+[
+  [
+    "calDialog.showModal();calSync();",
+    "calDialog.showModal();$('calDays').scrollLeft=0;calDialog.scrollTop=0;calSync();"
+  ],
+  [
+    "calWindow-=7;calChosen=calWindow;calLimit=0;calSync()",
+    "calWindow-=7;calChosen=calWindow;calLimit=0;$('calDays').scrollLeft=0;calSync()"
+  ],
+  [
+    "calWindow=Math.min(calDay(save.junTradeV1.tick),calWindow+7);calChosen=calWindow;calLimit=0;calSync()",
+    "calWindow=Math.min(calDay(save.junTradeV1.tick),calWindow+7);calChosen=calWindow;calLimit=0;$('calDays').scrollLeft=0;calSync()"
+  ],
+  [
+    "calChosen=calWindow=calDay(save.junTradeV1.tick);calLimit=0;calSync()",
+    "calChosen=calWindow=calDay(save.junTradeV1.tick);calLimit=0;$('calDays').scrollLeft=0;calSync()"
+  ]
+]
