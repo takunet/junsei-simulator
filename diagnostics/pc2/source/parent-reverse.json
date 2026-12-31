@@ -1,0 +1,22 @@
+[
+  {
+    "label": "method allowlist only known presentation RPC",
+    "before": "'indicator-prefs-read','indicator-prefs-write'],COMMANDS=",
+    "after": "'indicator-prefs-read','indicator-prefs-write','compare-prefs-read','compare-prefs-write'],COMMANDS="
+  },
+  {
+    "label": "isolated compare preference schema and key",
+    "before": "const PREF=makeJunTradeIndicatorPreferences();",
+    "after": "/* Comparison workspace: presentation-only, fixed preference schema. */\nfunction makeJunTradeComparePreferences(){\n 'use strict';const F=Object.freeze,KEY='jun_trade_compare_prefs_v1',MAX_BYTES=256;\n const PAIRS=F('USD/JPY EUR/USD GBP/JPY GBP/USD AUD/USD NZD/USD USD/CAD USD/CHF EUR/JPY EUR/GBP EUR/AUD EUR/NZD EUR/CAD EUR/CHF GBP/AUD GBP/NZD GBP/CAD GBP/CHF AUD/JPY AUD/NZD AUD/CAD AUD/CHF NZD/JPY NZD/CAD NZD/CHF CAD/JPY CAD/CHF CHF/JPY USD/SGD SGD/JPY'.split(' ')),FRAMES=F([1,5,15,30,60]),IND=F(['none','sma','ema','bands','rsi','macd']);\n const defaults=()=>({v:1,enabled:false,pair:'EUR/USD',minutes:5,indicator:'none'});\n function validate(p){if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).sort().join(',')!=='enabled,indicator,minutes,pair,v'||p.v!==1||typeof p.enabled!=='boolean'||!PAIRS.includes(p.pair)||!FRAMES.includes(p.minutes)||!IND.includes(p.indicator))throw RangeError('比較チャート設定が不正です');const q={v:1,enabled:p.enabled,pair:p.pair,minutes:p.minutes,indicator:p.indicator};if(JSON.stringify(q).length>MAX_BYTES)throw RangeError('比較設定が大きすぎます');return q}\n return F({KEY,MAX_BYTES,PAIRS,FRAMES,IND,defaults,validate});\n}\n /* Parent only: a second fixed presentation preference, no V5/IDB/session save. */\n function makeComparePreferenceAdapter(win,PREF){const unavailable=()=>({status:'unavailable'});return Object.freeze({read(){try{const raw=win.localStorage.getItem(PREF.KEY);if(raw===null)return {status:'empty'};if(typeof raw!=='string'||raw.length>PREF.MAX_BYTES)return {status:'invalid'};try{return {status:'saved',preference:PREF.validate(JSON.parse(raw))}}catch{return {status:'invalid'}}}catch{return unavailable()}},write(preference){let raw;try{raw=JSON.stringify(PREF.validate(preference))}catch{return {status:'invalid'}};if(raw.length>PREF.MAX_BYTES)return {status:'invalid'};try{const storage=win.localStorage;if(storage.getItem(PREF.KEY)!==raw)storage.setItem(PREF.KEY,raw);return storage.getItem(PREF.KEY)===raw?{status:'saved'}:unavailable()}catch{return unavailable()}}})}\n const PREF=makeJunTradeIndicatorPreferences(),COMPARE=makeJunTradeComparePreferences();"
+  },
+  {
+    "label": "independent nonce fenced compare RPC before exit",
+    "before": "   if(m.method==='exit'){",
+    "after": "    if(m.method==='compare-prefs-read'||m.method==='compare-prefs-write'){\n     if(!/^[0-9a-f]{32}$/.test(options.nonce||''))throw Error('金融画面の出所を確認できません');\n     if(m.method==='compare-prefs-read'){if(!exact(m.args,''))throw Error('比較設定の読込が不正です');reply(id,true,options.comparePrefs?.read()??{status:'unavailable'});return}\n     if(!exact(m.args,'preference')||JSON.stringify(m.args.preference).length>COMPARE.MAX_BYTES)throw Error('比較設定の保存が不正です');\n     const preference=COMPARE.validate(m.args.preference);reply(id,true,options.comparePrefs?.write(preference)??{status:'unavailable'});return;\n    }\n    if(m.method==='exit'){"
+  },
+  {
+    "label": "parent adapter is bound to authenticated frame only",
+    "before": "{nonce,indicatorPrefs:makeIndicatorPreferenceAdapter(win,PREF),onState:",
+    "after": "{nonce,indicatorPrefs:makeIndicatorPreferenceAdapter(win,PREF),comparePrefs:makeComparePreferenceAdapter(win,COMPARE),onState:"
+  }
+]
