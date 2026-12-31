@@ -1,0 +1,12 @@
+{
+  "binding.json": "e1e8824edd309bac4ba6c216ce94ed2f8d7c77bfdb28d50b6996ab2043a0ce58",
+  "base-all-blobs.json": "89f0331793260083604704ba0a608fa37408788b8a368cca7df93c8fdc261b11",
+  "base-web-manifest.json": "5067c5c560f9ffe88d05556c6b1853c210a29b934adab8879d24f4eaf0ea8d3e",
+  "live-source-read.json": "f02fe2e456148b63bc4f1fb785208c6485cf105c5d7c6a1410e0ef302b6bb4e7",
+  "patch-layers.json": "0d93574fccd8ea29dbf1640729f5dd89d7a2979f2e800253f511b0cbc401fe63",
+  "pachinko_base.candidate.txt": "5f7d9ed2ede2d07ee3749aaaf48803799a763c8ad522cde9441a2def436c40ca",
+  "projected-runtime.json": "a224e9e641a412717a350d391385ff3c642d79f042ddf7d6419712eeeb3d9058",
+  "exact_common.py": "870065b3c7c11e25f5c0903c94be493d66ddb9b76e17ceb64f909900f8ee2a9b",
+  "build-once.py": "6bd382997ab4953f4d25b5ae3b9cb80004270f19be43dd5f79346d98ed09e4d3",
+  "verify-artifact.py": "fd5bad1d0c290214ed6e933c820d7ce4da612c9fea87ea42c729cb7448072e5e"
+}
