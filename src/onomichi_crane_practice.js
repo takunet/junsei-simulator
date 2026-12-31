@@ -26,9 +26,9 @@
     host.innerHTML=`
       <section class="crane-practice" aria-labelledby="cranePreviewTitle">
         <header class="crane-practice-head">
-          <div><h2 id="cranePreviewTitle">港町クレーン</h2><p>メダルとセーブに影響しません。</p></div>
+          <div><h2 id="cranePreviewTitle">港町クレーン</h2><p>無料・セーブ影響なし</p></div>
           <div class="crane-practice-tools">
-            <span class="crane-practice-badge">無料試遊</span>
+            <button type="button" id="craneTop" aria-controls="cranePreviewCanvas" aria-pressed="false">真上から</button>
             <button type="button" id="craneInspectOpen" hidden aria-haspopup="dialog">景品を見る</button>
           </div>
         </header>
@@ -114,16 +114,40 @@
       unlisten.push(()=>target.removeEventListener(type,fn));
     };
     function say(value){if(status.textContent!==value)status.textContent=value;}
+    const topView=host.querySelector('#craneTop');
+    let overhead=false;
+    function camera(active){
+      overhead=active;dirty=true;
+      topView.setAttribute('aria-pressed',String(active));
+      topView.textContent=active?'斜めから':'真上から';
+      canvas.style.cursor=active?'crosshair':'';
+    }
+    listen(topView,'click',()=>{
+      if(inProgress||disposed||inspect?.open)return;
+      camera(!overhead);
+      say(overhead?'盤面をタップ。白い点が爪です。':instructions);
+    });
+    listen(canvas,'click',e=>{
+      if(!overhead||inProgress||disposed||inspect?.open||!e.detail)return;
+      const rect=canvas.getBoundingClientRect();
+      const point=root.__JUN_CRANE_VIEW.deckPoint(
+        e.clientX-rect.left-canvas.clientLeft,e.clientY-rect.top-canvas.clientTop,
+        canvas.clientWidth,canvas.clientHeight,sim.inspect().field);
+      if(point)track(sim.aim({session,...point}));
+    });
+    function track(result){
+      if(result.ok){aiming=true;dirty=true;say('移動中。停止後に降ろせます。');}
+    }
     function move(dx,dz,fine=false){
       if(disposed||inspect?.open) return;
       const distance=fine?.015:.045;
-      const ok=sim.nudge({session,dx:dx*distance,dz:dz*distance});
-      if(ok.ok){aiming=true;dirty=true;say('照準を移動しています。停止後に爪を降ろせます。');}
+      track(sim.nudge({session,dx:dx*distance,dz:dz*distance}));
     }
     function lower(){
       if(disposed||inspect?.open) return;
       const result=sim.start({session,activation:'attempt-'+(serial+1)});
       if(result.ok){
+        if(overhead)camera(false);
         serial++;resultAtReturn='';lastLandedKey=releasedKey=null;slipped=false;
         aiming=false;inProgress=true;dirty=true;
         check();
@@ -160,11 +184,12 @@
       inProgress=state.phase!=='idle';
       if(state.phase!==seenPhase){
         seenPhase=state.phase;
+        topView.disabled=inProgress;
         if(!inProgress) say(resultAtReturn||instructions);
         else if(state.phase!=='return'||!resultAtReturn) say(labels[state.phase]||'爪が動いています。');
         for(const el of buttons.concat(drop)) el.setAttribute('aria-disabled',String(inProgress));
       }
-      if(!inProgress&&aiming&&state.aim.settled){aiming=false;say('狙いが止まりました。爪を降ろせます。');}
+      if(!inProgress&&aiming&&state.aim.settled){aiming=false;say('狙いが止まりました。');}
       if(inspectContext)inspectOpen.disabled=inProgress||aiming||!state.pieces.some(p=>p.state==='deck');
       const total='景品 '+state.practiceCollected;
       if(count.textContent!==total) count.textContent=total;
@@ -182,6 +207,7 @@
         canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
       }
       ctx.setTransform(ratio,0,0,ratio,0,0);
+      if(overhead)return renderer.drawOverhead(ctx,state,width,height,lastLandedKey);
       const locallyQuiet=typeof quiet==='function'?quiet():quiet;
       renderer.draw(ctx,state,{width,height,reduced:!!(motion?.matches||locallyQuiet),lastLandedKey});
     }
