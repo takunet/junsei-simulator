@@ -1,0 +1,80 @@
+  /* Raiko landscape only: keep the 450x720 board's own fit transform and all
+     live control nodes. The left column has a small status-letterbox above
+     and below; the right desk keeps every existing operation in DOM order. */
+  @media (orientation: landscape) and (min-width: 568px) and (min-height: 300px) {
+    #app[data-raiko-deck] {
+      --raiko-land-safe-inline: calc(env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px));
+      --raiko-land-headroom:clamp(20px,calc(100dvh - var(--safe-top) - var(--safe-bottom) - 338px),34px);
+      --raiko-land-stage: min(680px, 40vw,
+        calc((100dvh - var(--safe-top) - var(--safe-bottom) - var(--raiko-land-headroom)) * .625),
+        max(148px, calc(100vw - var(--raiko-land-safe-inline) - 332px)));
+      max-width: 1080px;
+      padding-inline: env(safe-area-inset-left, 0px) env(safe-area-inset-right, 0px);
+      grid-template-columns: var(--raiko-land-stage) minmax(0,1fr) 56px;
+      grid-template-rows: auto auto minmax(0,1fr);
+    }
+    #app[data-raiko-deck] > .top-hud { grid-row:1; grid-column:2/-1; min-width:0; }
+    #app[data-raiko-deck] > .sand-bar { grid-row:2; grid-column:2; min-width:0; }
+    #app[data-raiko-deck] > .pachi-crime-bar { grid-row:2; grid-column:3; }
+    #app[data-raiko-deck] > #stageWrap {
+      grid-row:1/-1; grid-column:1;
+      width:100%; min-width:0; min-height:0;
+      align-self:stretch;
+    }
+    #app[data-raiko-deck] > .control-deck {
+      grid-row:3; grid-column:2/-1; min-width:0; min-height:0;
+      justify-content:flex-start; justify-content:safe center;
+      gap:clamp(4px,calc(4px + (100dvh - 300px) * .08),15px);
+      padding:clamp(4px,calc(4px + (100dvh - 300px) * .06),8px) 8px;
+      overflow-y:auto; overscroll-behavior:contain;
+    }
+    #app[data-raiko-deck] .control-deck > :is(.power-row,.action-row) { flex:none; }
+    #app[data-raiko-deck] .sand-bar .sand-led-box { flex:1 1 0; min-width:66px; }
+    #app[data-raiko-deck] .sand-bar .sand-actions {
+      display:grid; grid-template-columns:repeat(4,minmax(44px,1fr));
+      flex:0 1 62%; min-width:185px; gap:3px;
+    }
+    #app[data-raiko-deck] .sand-bar .sand-btn { min-width:44px; min-height:44px; padding-inline:1px; }
+    #app[data-raiko-deck] .control-deck input[type="range"]#powerSlider { min-width:44px; height:44px; }
+    #app[data-raiko-deck] .action-row {
+      grid-template-columns:repeat(3,minmax(0,1fr));
+      grid-template-areas:"lock shoot shoot" "turbo data tools";
+      grid-template-rows:clamp(54px,15dvh,70px) minmax(48px,auto);
+      gap:6px;
+    }
+    #app[data-raiko-deck] #autoBtn { grid-area:lock; }
+    #app[data-raiko-deck] #shootBtn { grid-area:shoot; min-height:54px; font-size:15px; }
+    #app[data-raiko-deck] #turbo1kBtn { grid-area:turbo; margin-inline-start:0; }
+    #app[data-raiko-deck] #dataBtn { grid-area:data; }
+    #app[data-raiko-deck] #raikoAuxToggle { grid-area:tools; }
+    #app[data-raiko-deck] #raikoAuxPanel {
+      top:6px; bottom:auto; max-height:calc(100% - 12px); overflow-y:auto;
+    }
+    #app[data-raiko-deck] #stageWrap .psyche-strip {
+      top:1px; left:2px; right:2px; gap:2px; flex-wrap:wrap; font-size:9px;
+    }
+    #app[data-raiko-deck] #stageWrap .psyche-pill { padding:1px 2px; }
+    #app[data-raiko-deck] #pachiSeatNotice:not(:empty) {
+      min-height:44px; display:grid; place-content:center;
+    }
+    #app[data-raiko-deck] #pachiTopDataCloseBtn {
+      min-width:44px; min-height:44px; flex-shrink:0;
+    }
+    #app[data-raiko-deck] #pachiTopDataPanel .top-data-grid {
+      grid-template-columns:repeat(2,minmax(0,1fr));
+    }
+    #app[data-raiko-deck] #brokeFloatBtn {
+      max-width:calc(100% - 8px); min-height:44px; white-space:normal;
+    }
+    #app[data-raiko-deck] #stageWrap #pachiJudgePanel {
+      width:max-content; max-width:calc(100% - 8px);
+    }
+    #app[data-raiko-deck] #pachiJudgePress { min-width:44px; max-width:100%; }
+    #app[data-raiko-deck] #stageWrap[data-modern-cabinet] #pushOverlay {
+      width:calc(100% - 8px); justify-content:center;
+    }
+    #app[data-raiko-deck] #stageWrap[data-modern-cabinet] #pushBtn { flex:0 0 116px; }
+    #app[data-raiko-deck] #stageWrap[data-modern-cabinet] #pushMeterWrap {
+      flex:0 1 78px; min-width:0;
+    }
+  }
