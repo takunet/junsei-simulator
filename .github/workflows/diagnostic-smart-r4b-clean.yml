@@ -39,7 +39,8 @@ jobs:
         run: |
           set -euo pipefail
           python3 diagnostics/smart-r4b-clean/bootstrap.py
-          python3 diagnostics/smart-r4b-clean/build-smart.py
+          python3 -c "import json,pathlib,hashlib; p=pathlib.Path('diagnostics/smart-r4b-clean'); x=json.loads((p/'execution-go-r2.json').read_bytes()); assert x['rootBuildR2GO'] is True and x['priorNGArtifact']==18333060822 and x['bindingSHA']==hashlib.sha256((p/'binding.json').read_bytes()).hexdigest() and x['patchedDriverSHA']==hashlib.sha256((p/'build-smart-r2.py').read_bytes()).hexdigest() and x['scope']=='four clean builds only, no merge/browser'"
+          python3 diagnostics/smart-r4b-clean/build-smart-r2.py
       - uses: actions/upload-artifact@v7
         if: always()
         with:
