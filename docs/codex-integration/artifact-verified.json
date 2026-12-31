@@ -1,0 +1,14 @@
+{
+  "artifactFiles": 23,
+  "allExactSHA256": true,
+  "productTree": "9a1f7f870d19b08227bdfc947f6b94b6a6f0b9b2",
+  "unchangedPaths": 407,
+  "changedDelta": 9,
+  "buildOnly": true,
+  "actualBrowser": false,
+  "officialMapLeaves": 415,
+  "web46AllFourModes": true,
+  "onAllSixOrdersInverseExact": true,
+  "offBothOrdersInverseExact": true,
+  "allNodeContractsExact": true
+}
