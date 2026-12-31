@@ -1,0 +1,12 @@
+{
+  "beforeSourceSHA": "f3effca1bbe811669261636185d8b7c335b0bdf50dc5b4835412930ef9f3272c",
+  "afterSourceSHA": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+  "beforeRegionSHA": "c337eb4cae5533dd7200703c9366270b6db1cbe964e412f26232e1b7759a0a60",
+  "afterRegionSHA": "6d1cde604772b15cbd2b50be8882fc341cf659d06f9006ca8e8e18214691baaa",
+  "outsidePrefixSHA": "1db31f44d99687b4d3438778bb3a35d7f08e99e82d995c73b41044ade6daadf5",
+  "outsideSuffixSHA": "f2b66b52dc8b7ebeea48017cf5bf9fcec4950328b3f96e494d81c29dc20751ee",
+  "canonicalGraphicsGeometrySHA": "f5221aa99e440cd8facf950a7f6dbbe36bfeed4a76848ca6dbf76cda0d8091f8",
+  "canonicalMatch": true,
+  "boundedNewOperations": "one directional bed gradient + five constant color stops; rail material gradient calls; fixed color parameters only",
+  "physicsRNGSaveOutsideExact": true
+}
