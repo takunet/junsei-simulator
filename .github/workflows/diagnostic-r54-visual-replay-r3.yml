@@ -1,0 +1,101 @@
+name: Isolated R54 visual replay R3 (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r54-visual-replay-r3-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r54-visual-replay-r3
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r54-visual-replay-r3'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      R54_EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+      R54_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      R54_BASE_CHECKOUT: ${{ github.workspace }}/r54-base
+    steps:
+      - name: Exact official main ancestor
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: r54-base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify exact source and zero product changes
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 diagnostics/r54-visual-replay-r3/prepare.py
+      - name: Complete hosted environment preflight (runner only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/diagnostic/diagnostics/r54-visual-replay-r3/environment-preflight.sh"
+      - name: Execute original frozen R54 exactly once
+        shell: bash
+        run: |
+          set -euo pipefail
+          c="$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+          export PATH="$RUNNER_TEMP/r54-bin:$PATH"
+          export FONTCONFIG_FILE="$RUNNER_TEMP/r54-fonts/fonts.conf"
+          test -s "$c/font-preflight.json" && test -s "$FONTCONFIG_FILE"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["readyForFrozenR54"] and r["allSmokesPassed"] and not r["browserDownload"] and not r["actualStarted"]' "$c/environment.json"
+          export SHIOGANE_R54_GO=root-approved-r54-visual-replay-only
+          export SHIOGANE_R54_FREEZE_SHA=a29d4fcbe06ec32122aabad56a39ff05471e74136823192d99fd914e472b64b7
+          set +e
+          timeout --signal=TERM --kill-after=10s 900s "$RUNNER_TEMP/r54-python/bin/python" "$RUNNER_TEMP/r54-replay-source/run-r54-render.py" actual-r54-render-remote-r1 > "$c/driver.log" 2>&1
+          rc=$?
+          printf '{"exitCode":%s,"endUTC":"%s","afterOfficialMain":"%s"}\n' "$rc" "$(date -u +%FT%TZ)" "$(git ls-remote https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" > "$c/driver-exit.json"
+          cat "$c/driver.log"
+          exit "$rc"
+      - name: Preserve bounded raw per independent artifact
+        id: pack
+        if: always()
+        working-directory: diagnostic
+        shell: bash
+        run: python3 diagnostics/r54-visual-replay-r3/pack-artifacts.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r54-visual-replay-r3-manifest-and-records
+          path: |
+            ${{ runner.temp }}/r54-render-control/*.json
+            ${{ runner.temp }}/r54-render-control/*.txt
+            ${{ runner.temp }}/r54-render-control/*.log
+            ${{ runner.temp }}/r54-render-control/records/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r54-visual-replay-r3-stills
+          path: ${{ runner.temp }}/r54-render-control/stills/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r54-visual-replay-r3-video
+          path: ${{ runner.temp }}/r54-render-control/media/**
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
