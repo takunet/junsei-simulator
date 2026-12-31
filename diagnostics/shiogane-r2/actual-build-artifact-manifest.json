@@ -1,0 +1,86 @@
+{
+  "after-fx-partial-proof.json": {
+    "bytes": 13938,
+    "sha256": "980e310ca5534945f500dd02f8129e0e8bbc529bf1f1d55890dca6ebff7c1b71"
+  },
+  "base-all-blobs.json": {
+    "bytes": 92171,
+    "sha256": "5240b383d33c9f101f18930315748d176b733cb8e36fe81c2e89fc3dd130d9d0"
+  },
+  "candidate-build.log": {
+    "bytes": 215,
+    "sha256": "5cee704fdb4621249c418bb5318b36c685e021dc0317c1c032ef29daf06720be"
+  },
+  "card-ledger-regression.log": {
+    "bytes": 876,
+    "sha256": "cfe492ab37cd89d600f088b188b70257bb4b01d3f119a0934d08b7186393d2fc"
+  },
+  "material-purity.json": {
+    "bytes": 848,
+    "sha256": "bc54e6ad7b742d854dd79fc581f17ff4937581bc1d585cfad5d9118936a20d25"
+  },
+  "base-build.log": {
+    "bytes": 217,
+    "sha256": "f94a3603e93429812f3d70d4fa24c6ccbbb768c9f13d65face9b373cc5ef8b9b"
+  },
+  "after-fx-build-approval.json": {
+    "bytes": 1787,
+    "sha256": "dd8bb33be59df43c3f13039400e2a58bd8b0ff6df39e55970ef609d81343447f"
+  },
+  "projection-proof.json": {
+    "bytes": 4195,
+    "sha256": "5ee9ef6cce606ee7c9355d0c2cf7ad2cf50c892381bdf32cf60988b829b7fbba"
+  },
+  "projected-web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "1a9bd8d73d77631fdbea8611d4feac313d82a3edfbf244acda894ad7267805e1"
+  },
+  "build-receipt.json": {
+    "bytes": 1413,
+    "sha256": "f12b8bdaf5514f79039a639fe5ef740871fb3625c5f1a9e18f150c587a17d63f"
+  },
+  "candidate-web-verify.log": {
+    "bytes": 86,
+    "sha256": "2230f34e0c686844bd37c72c360cf7986dc51c29718fe4b24882177c62d5276d"
+  },
+  "candidate-web.log": {
+    "bytes": 544,
+    "sha256": "40ce5a54660ed9af32238e8df658ea4bbd7bc1238046ce98799d984971052f64"
+  },
+  "projected-all-blobs.json": {
+    "bytes": 92171,
+    "sha256": "98b73dc82a05cf7b80e308e0a39c5930748a8f86026844e05100a3ee252f067b"
+  },
+  "candidate-verify.log": {
+    "bytes": 2807,
+    "sha256": "7e1772888bb3792f0fb99304cbb17d43545545bfad3631885f3fe9d04b68e2ef"
+  },
+  "base-verify.log": {
+    "bytes": 2807,
+    "sha256": "7e1772888bb3792f0fb99304cbb17d43545545bfad3631885f3fe9d04b68e2ef"
+  },
+  "product/index.html": {
+    "bytes": 2803697,
+    "sha256": "74702753aa0bca870ee66bb2179cf8ae576e5de01f534ed98b7c6af157095c0b"
+  },
+  "product/service-worker.js": {
+    "bytes": 5077,
+    "sha256": "324e5a8b69a72e2727e7891157a3a8ff5466197ac41f9271c0f536fb1615c94b"
+  },
+  "product/junsei-simulator.html": {
+    "bytes": 2803697,
+    "sha256": "74702753aa0bca870ee66bb2179cf8ae576e5de01f534ed98b7c6af157095c0b"
+  },
+  "product/web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "1a9bd8d73d77631fdbea8611d4feac313d82a3edfbf244acda894ad7267805e1"
+  },
+  "product/src/game_center.js": {
+    "bytes": 340487,
+    "sha256": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166"
+  },
+  "product/assets/jun-web/runtime-cc4a607fb090a8f7cc99.js": {
+    "bytes": 7913374,
+    "sha256": "cc4a607fb090a8f7cc9951ab1462441ae52ea2860f3632eb1b2af4b7ea1096c5"
+  }
+}
