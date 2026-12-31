@@ -1,0 +1,28 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),A=require('node:assert/strict'),crypto=require('node:crypto');
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex'),[cfgPath,pin,scope]=process.argv.slice(2);
+A.ok(scope==='drain-1x');
+const approvalPath=path.join(__dirname,'../approval.json');A.match(pin||'',/^[a-f0-9]{64}$/);A.equal(sha(fs.readFileSync(approvalPath)),pin);const a=JSON.parse(fs.readFileSync(approvalPath)),cfg=JSON.parse(fs.readFileSync(cfgPath));
+A.equal(cfg.baseCommit,a.officialCommit);A.equal(cfg.baseCommit,'23560faa69133fd7e8e375b1d21c047f5d395329');A.equal(a.officialTree,'ae4a6443a46f79a41d2f9a57ac95a1f6275c2866');A.equal(cfg.next.tree,a.productTree);A.equal(cfg.old.tree,a.officialTree);A.ok(a.rawBuildVerified);
+for(const [n,key]of [['build-receipt.json','receiptSHA'],['final-proof.json','proofSHA']])A.equal(sha(fs.readFileSync(path.join(__dirname,'..',n))),a[key]);
+const {exactBuild,makeHost,open,artifactWriter}=require('./r7-lib.cjs'),N=require('./natural.cjs'),O=require('./drain-1x.cjs'),V=require('./fixed-voice.cjs');
+(async()=>{
+ const builds={old:exactBuild('old',cfg.old),next:exactBuild('next',cfg.next)};A.equal(builds.old.allow.size,46);A.equal(builds.next.allow.size,46);A.equal(builds.next.proof.runtimeSHA,'d6c02e7ef7e7e75e2ecac9b4712a3f639955a8ece75b9effb0e8ea73744d730c');A.equal(builds.next.qa.r7observe.proof.qaRuntimeSHA,'b33dd1430a6c62668344937368b784de42dc9e0e8532f98ce53590bdedb30110');
+ A.equal(builds.old.engineSHA,builds.next.engineSHA);A.deepEqual(builds.old.manifest.cardPack,builds.next.manifest.cardPack);A.deepEqual(builds.old.manifest.staticFiles,builds.next.manifest.staticFiles);
+ const out=path.resolve(cfg.out);fs.mkdirSync(out,{recursive:false});const W=artifactWriter(out);const host=makeHost(builds);await host.begin();let browser;
+ const report={scope:'R7 '+scope+'; diagnostic-only; 1x physical firing, real residual held, natural drain, strict V5 and exit; #328 natural art proof remains separate',status:'RUNNING',start:new Date().toISOString(),binding:pin,proof:{old:builds.old.proof,next:builds.next.proof},rows:[],failures:[]};const persist=()=>A.ok(W.writeReport(report));
+ try{
+  const {chromium}=require('playwright');browser=await chromium.launch({headless:true,proxy:{server:host.origin,bypass:'<-loopback>'},args:['--no-sandbox','--disable-webgl','--disable-dev-shm-usage','--disable-quic','--disable-background-networking','--force-webrtc-ip-handling-policy=disable_non_proxied_udp']});report.fence=await require('./fence.cjs')({origin:host.origin,denied:host.denied,isLocalUrl:host.isLocalUrl})(browser);const denied=host.denied.length;persist();
+  const cases=[['next',390,'single',103,'r7observe',1]];
+  for(const [side,width,form,no,mode,speed]of cases){const tag=[scope,side,width,form,no].join('-');let r;
+   try{r=await open(browser,host,builds,side,mode,form,width,no,{seed:true});const capture=async label=>W.save(tag+'-'+label+'.png',await r.page.screenshot(),{image:true});
+    if(scope==='fixedvoice'){const x=await V.run(r,builds[side].engine,W);r.assertClean();report.rows.push({tag,status:x.status,scope:x.scope,pairs:x.actualOriginalPairs,nativeStarts:x.actualNativeStoryStarts,nativeEnds:x.actualNativeStoryEnds,raw:W.raw(tag,{...x,seedProof:r.seedProof,titleProof:r.titleProof})});}
+    else if(scope==='regular-smoke'){const x=await N.natural(r,builds[side].engine,r.inert,capture,{firstSpeedMaxMs:90000});r.assertClean();A.deepEqual(x.speeds.map(t=>t.speed),[1,3]);report.rows.push({tag,status:'PASS',raw:W.raw(tag,{...x,seedProof:r.seedProof,titleProof:r.titleProof})});}
+    else if(scope==='related'){const x=await require('./related.cjs').run(r,builds[side].engine,form,capture);r.assertClean();report.rows.push({tag,status:'PASS',raw:W.raw(tag,{...x,seedProof:r.seedProof,titleProof:r.titleProof})});}
+    else{const x=await O.run(r,builds[side].engine,speed);r.assertClean();A.ok(x.drained&&x.strictFinal);report.rows.push({tag,status:x.status,grade:x.grade.status,naturalPairs:x.grade.pairs.length,leadVoice:x.leadVoice.filter(v=>v.ok).length,shots:x.actual.shots,starts:x.actual.starts,stop:x.stopReason,maxHeld:x.maxHeld,residualHeld:x.residualHeld,drainMs:x.drainMs,finalMode:x.finalMode,strictSave:true,exitAudio:x.exit.actualNativeStop,raw:W.raw(tag,{trace:x,seedProof:r.seedProof,titleProof:r.titleProof})});}
+   }catch(e){r=r||e.qaContext;const f={tag,error:String(e),stack:e.stack};if(r){try{f.lastScreenshot=W.save(tag+'-NG.png',await r.page.screenshot(),{image:true});}catch(s){f.screenshotError=String(s);}f.partial=W.raw(tag+'-NG',{opportunity:r.opportunityTrace??null,natural:r.naturalTrace??null,geometry:r.geometry??null,seedProof:r.seedProof??null,title:r.titleProof??null,observer:await r.page.evaluate(()=>window.__qaR7Raw?.()??null).catch(()=>null),fixedRows:await r.page.evaluate(()=>window.__qaR7FixedVoiceRows??null).catch(()=>null),mirrors:await require('./v5.cjs').persisted(r.page).catch(()=>null),pageErrors:r.errors,foreign:r.foreign,blocked:r.blocked});}report.failures.push(f);}finally{await r?.context.close().catch(()=>{});persist();}
+  }
+  A.equal(host.denied.length,denied);A.ok(!W.capExceeded);report.status=report.failures.length?'NG':scope==='fixedvoice'?'FIXED_IMAGE_AND_NATIVE_VOICE_PASS':scope==='regular-smoke'?'REGULAR_BROWSER_PASS':scope==='related'?'RELATED_PASS':'DRAIN_COMPLEMENT_PASS';report.releaseApproved=false;process.exitCode=report.failures.length?1:0;
+ }catch(e){report.status='NG';report.failures.push({tag:'driver',error:String(e),stack:e.stack});process.exitCode=1;}
+ finally{report.end=new Date().toISOString();persist();await browser?.close();host.server.close();}
+})().catch(e=>{console.error(String(e));process.exitCode=1});

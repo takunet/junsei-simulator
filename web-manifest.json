@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "offlineSha256": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
-  "offlineGitBlobSha1": "59f1dd165eb093bce4e49fed3e85a44b8b3ef6ef",
-  "bytes": 40862890,
-  "roundTripSha256": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
+  "offlineSha256": "ab037e8b56abba821fa815ed03921bff7397562a25e186def127c0e685ad39ee",
+  "offlineGitBlobSha1": "99456f79c2349a0b5143c39aa21ee12e9001ceff",
+  "bytes": 40864531,
+  "roundTripSha256": "ab037e8b56abba821fa815ed03921bff7397562a25e186def127c0e685ad39ee",
   "resourceCounts": {
     "bank": 29,
     "strong": 60,
@@ -202,10 +202,10 @@
       "sha256": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
       "sri": "sha256-miGfC9OCGb2qPNbdxzKveZ6LTWl1aBZAzSNOkVAj6Y4="
     },
-    "assets/jun-web/runtime-19242a80ebda78ed0146.js": {
-      "bytes": 7953965,
-      "sha256": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
-      "sri": "sha256-GSQqgOvaeO0BRrKdCnt0/5YQ/5THnCLcRbIlnMo6yi8="
+    "assets/jun-web/runtime-d6c02e7ef7e7e75e2eca.js": {
+      "bytes": 7955606,
+      "sha256": "d6c02e7ef7e7e75e2ecac9b4712a3f639955a8ece75b9effb0e8ea73744d730c",
+      "sri": "sha256-1sAufvfn514uysm0cSo/Y5lVqOznW57/sOjqc3RNcww="
     },
     "assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js": {
       "bytes": 273,
@@ -214,18 +214,18 @@
     },
     "index.html": {
       "bytes": 2807939,
-      "sha256": "b450d8abe7fde90ac5aad71bc4a11dc9958b4a81df6721733ad8981748917a7c",
-      "sri": "sha256-tFDYq+f96QrFqtcbxKEdyZWLSoHfZyFzOtiYF0iRenw="
+      "sha256": "4cf74dadb80d239b16129d7611e4ab7c66360806de14a70f124950716b40a2f0",
+      "sri": "sha256-TPdNrbgNI5sWEp12EeSrfGY2CAbeFKcPEklQcWtAovA="
     },
     "junsei-simulator.html": {
       "bytes": 2807939,
-      "sha256": "b450d8abe7fde90ac5aad71bc4a11dc9958b4a81df6721733ad8981748917a7c",
-      "sri": "sha256-tFDYq+f96QrFqtcbxKEdyZWLSoHfZyFzOtiYF0iRenw="
+      "sha256": "4cf74dadb80d239b16129d7611e4ab7c66360806de14a70f124950716b40a2f0",
+      "sri": "sha256-TPdNrbgNI5sWEp12EeSrfGY2CAbeFKcPEklQcWtAovA="
     },
     "service-worker.js": {
       "bytes": 5077,
-      "sha256": "ae12c0c4282e8dbe037b6e182485032a72146324e2f5c08e290568804b5022a5",
-      "sri": "sha256-rhLAxCgujb4De24YJIUDKnIUYyTi9cCOKQVogEtQIqU="
+      "sha256": "6b847292eaba18202bcf0df4a43602008aa1df51921ead12866ef18909da15c5",
+      "sri": "sha256-a4Rykuq6GCArzw30pDYCAIqh31GSHq0Shm7xiQnaFcU="
     }
   },
   "staticFiles": {
