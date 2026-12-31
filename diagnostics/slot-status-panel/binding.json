@@ -1,0 +1,32 @@
+{
+  "base": "df092856bbed2ad5838d79275ea7a078c25df799",
+  "tree": "0514d7ed98254ff25078d0eae7a9d6e6d468403a",
+  "cssBefore": "764b468859e7a39544c99643070b05a5f18e7a72",
+  "cssAfter": "2c1eb70ff2b3c977b24612c53c204af6565ab993",
+  "gamblingBlob": "3e63b3be1b07cbfbdeb2077a5d9b1e5ca50e026b",
+  "designBlob": "e835503978c57f4b7950e4da9433340c91af412f",
+  "mapSHA": "89f0331793260083604704ba0a608fa37408788b8a368cca7df93c8fdc261b11",
+  "workflowFiles": [
+    ".github/workflows/slot-status-panel.yml",
+    "diagnostics/slot-status-panel/base-all-blobs.json",
+    "diagnostics/slot-status-panel/binding.json",
+    "diagnostics/slot-status-panel/build-exact.py",
+    "diagnostics/slot-status-panel/pack.py",
+    "diagnostics/slot-status-panel/slot-status-probe.cjs",
+    "diagnostics/slot-status-panel/slot-status.patch.css",
+    "diagnostics/slot-status-panel/slot-stop-probe-hooks.cjs",
+    "diagnostics/slot-status-panel/status-cases.json",
+    "diagnostics/slot-status-panel/status-layout.cjs"
+  ],
+  "payloadSHA": {
+    "diagnostics/slot-status-panel/build-exact.py": "e0566aa6276d34d36e4b148c8ff5de14841f7955996b428d774cdb9a67b903d8",
+    "diagnostics/slot-status-panel/slot-status.patch.css": "1378d20616ecbf10c3f0ddf78f2bdeea93584668cab9280f507ab1797d65a570",
+    "diagnostics/slot-status-panel/base-all-blobs.json": "89f0331793260083604704ba0a608fa37408788b8a368cca7df93c8fdc261b11",
+    "diagnostics/slot-status-panel/slot-status-probe.cjs": "a3a6a28cf1155660b6a6c6530924be6be10879ea1b708f1cf7867ca390b56d77",
+    "diagnostics/slot-status-panel/slot-stop-probe-hooks.cjs": "f95b84b3bb45feec6b5b7afa2cb5a7af61b72a64bc1998d17962d90e1471e5ea",
+    "diagnostics/slot-status-panel/status-layout.cjs": "7e806c8774466bdca29a64cf0a6f39be2364d682096fddc706f4341e1e29faa9",
+    "diagnostics/slot-status-panel/status-cases.json": "be2ae59ed95bca485984a69f17af99cfee8bedae3a83aea53dd7692a44f9a9c8",
+    "diagnostics/slot-status-panel/pack.py": "b3d43bd6064e5d0cd0fe452d0ff4ba6fec25bdced788fff6a4a5b2fba3e211f6",
+    ".github/workflows/slot-status-panel.yml": "0f0325a854647ab5a5e79aa9e0fb35c2a498304ef303edc43b0146eae1d75689"
+  }
+}
