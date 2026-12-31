@@ -1,0 +1,93 @@
+name: Isolated R57 cabinet reflection grade profile (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r57-cabinet-grade-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r57-cabinet-grade
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r57-cabinet-grade'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      R54_EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+      R54_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      R54_BASE_CHECKOUT: ${{ github.workspace }}/r54-base
+    steps:
+      - name: Exact official main ancestor
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: r54-base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify exact source and zero product changes
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 diagnostics/r57-cabinet-grade/prepare.py
+      - name: Complete hosted environment preflight (runner only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/diagnostic/diagnostics/r57-cabinet-grade/environment-preflight.sh"
+      - name: Execute frozen R57 profile exactly once
+        shell: bash
+        run: |
+          set -euo pipefail
+          c="$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+          export PATH="$RUNNER_TEMP/r54-bin:$PATH"
+          export FONTCONFIG_FILE="$RUNNER_TEMP/r54-fonts/fonts.conf"
+          test -s "$c/font-preflight.json" && test -s "$FONTCONFIG_FILE"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["readyForFrozenR54"] and r["allSmokesPassed"] and not r["browserDownload"] and not r["actualStarted"]' "$c/environment.json"
+          export SHIOGANE_R57_GO=root-approved-r57-render-profile-only
+          export SHIOGANE_R57_FREEZE_SHA=e823154a7a8c4b10070130b3a9d7bde4b0d941da707d0f550613f286ac549071
+          set +e
+          timeout --signal=TERM --kill-after=10s 600s "$RUNNER_TEMP/r54-python/bin/python" "$RUNNER_TEMP/r54-replay-source/run-r57-profile.py" actual-r57-render-profile > "$c/driver.log" 2>&1
+          rc=$?
+          printf '{"exitCode":%s,"endUTC":"%s","afterOfficialMain":"%s"}\n' "$rc" "$(date -u +%FT%TZ)" "$(git ls-remote https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" > "$c/driver-exit.json"
+          cat "$c/driver.log"
+          exit "$rc"
+      - name: Preserve bounded raw per independent artifact
+        id: pack
+        if: always()
+        working-directory: diagnostic
+        shell: bash
+        run: python3 diagnostics/r57-cabinet-grade/pack-artifacts.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r57-cabinet-grade-manifest-and-records
+          path: |
+            ${{ runner.temp }}/r54-render-control/*.json
+            ${{ runner.temp }}/r54-render-control/*.txt
+            ${{ runner.temp }}/r54-render-control/*.log
+            ${{ runner.temp }}/r54-render-control/records/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r57-cabinet-grade-stills
+          path: ${{ runner.temp }}/r54-render-control/stills/**
+          retention-days: 7
+          if-no-files-found: warn
