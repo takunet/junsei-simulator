@@ -1,0 +1,74 @@
+{
+  "on-next-build.log": {
+    "bytes": 4881,
+    "sha256": "cab07ddf371b746ed83b7836902896adc5b3b0a4cba6ec39ae68843245c1e696"
+  },
+  "on-old-build.log": {
+    "bytes": 4878,
+    "sha256": "dd048fb718efa9809f04ccdc3093d2b4efef18f1ee70f1080aade41a502e0da2"
+  },
+  "off-next-build.log": {
+    "bytes": 4884,
+    "sha256": "e436c90d4966efdc0470c35fa3bbfc1b3f1cf7df355377d28e9156d861b5940a"
+  },
+  "build-receipt.json": {
+    "bytes": 6556,
+    "sha256": "e38f95d672284c918bca8dec0ebf4337d4681977f0e9fe52145ffde5666e8f3d"
+  },
+  "off-old-build.log": {
+    "bytes": 4881,
+    "sha256": "fec407c3a293917775cd4803ee376ead08b307173968b87b672eb7ef03963d45"
+  },
+  "candidate-all-blobs.json": {
+    "bytes": 92418,
+    "sha256": "09cdc7ba18e9a754773137f6d19689e247bff89b2731cbe29b13ce157f061416"
+  },
+  "base-all-blobs.json": {
+    "bytes": 92171,
+    "sha256": "878af7e0e3b555adad0fe7d3c8aad313bd8f6ed3728f0e220514ef5654cdc60a"
+  },
+  "product/web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "0f0b03ae531548eecd1693714eb6e61fba435e0324f91ec626572592f848429b"
+  },
+  "product/service-worker.js": {
+    "bytes": 5077,
+    "sha256": "751d8a26130f62c8f5ee0d9d61ea808942af778a03c3a081cdedf87eb85dcc85"
+  },
+  "product/index.html": {
+    "bytes": 2807939,
+    "sha256": "9bc6651db0e92e8125c6b241b1268df8fbc6f21350fd4228fb0452f076a66543"
+  },
+  "product/junsei-simulator.html": {
+    "bytes": 2807939,
+    "sha256": "9bc6651db0e92e8125c6b241b1268df8fbc6f21350fd4228fb0452f076a66543"
+  },
+  "product/src/pachinko_base.html": {
+    "bytes": 551026,
+    "sha256": "7a7f1a209b425d46969d5471bf3ea83dcacf62910620f4e5e39354cd7e33116f"
+  },
+  "product/src/raiko_asset_catalog.js": {
+    "bytes": 2981,
+    "sha256": "7f93fd769f299c5c962cab3090192df92cdb59319364c5035bc1c7428e5b4f17"
+  },
+  "product/src/build.js": {
+    "bytes": 43383,
+    "sha256": "bb5a113fb956352716b5f6125103ca6123fa207b189fe729b0cb61c5e5a3fe77"
+  },
+  "product/scripts/raiko-asset-catalog.cjs": {
+    "bytes": 1854,
+    "sha256": "d5369e2552637138dbaaea0087168a7783671769bcb3a35a17215c200e7a8f5b"
+  },
+  "product/src/art/raiko103-ordinary-followup/asset-catalog.json": {
+    "bytes": 1139567,
+    "sha256": "0ed408987ae95ff1d034c8385d19c0facde4da4ffd1513c6ad2530e078ff04f3"
+  },
+  "product/assets/jun-web/raiko-low-584de0b2b420d7045972.js": {
+    "bytes": 4284585,
+    "sha256": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459"
+  },
+  "product/assets/jun-web/runtime-626590d3c73666990642.js": {
+    "bytes": 7997947,
+    "sha256": "626590d3c73666990642273f8d5b6c7043f5719ed697f804e9281a1cfb73b2f4"
+  }
+}
