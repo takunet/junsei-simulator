@@ -1,0 +1,122 @@
+{
+  "scope": "actual official after-FX exact 2D material-only, complete source+web inverse verified before independent actual build",
+  "baseCommit": "df092856bbed2ad5838d79275ea7a078c25df799",
+  "baseTree": "0514d7ed98254ff25078d0eae7a9d6e6d468403a",
+  "candidateProjectedTree": "2d4e75ffd14f158a95ef7415d3a72724414ccdff",
+  "files": 413,
+  "allActualInputBytesRehashed": true,
+  "officialMergedAll413ModeBlobBytesExact": true,
+  "sourceChangeOnly": "src/game_center.js",
+  "unchanged407": true,
+  "sourceInverseExact": true,
+  "allWeb46InverseExact": true,
+  "cardPack29Unchanged": true,
+  "financeP1Unchanged": true,
+  "financeIndicatorsPreservedSource": true,
+  "oldStandalone": {
+    "sha": "f0d88f3788ae556d5b33f38d0da30ef0d9a5be90c1a5e0096c3c89c3bf47eed8",
+    "bytes": 40816499
+  },
+  "projectedStandalone": {
+    "sha": "7d10d45feb1713d6cf092cab1ee1c87c8163d6bf5152569df64076bd3ddf8c24",
+    "bytes": 40816979,
+    "inverseExact": true
+  },
+  "runtime": {
+    "oldSHA": "c0b8b443515cc7507f0c518f5345083afb127ceeb2b3dccee1ceaf7cc8baf4cd",
+    "newSHA": "cc4a607fb090a8f7cc9951ab1462441ae52ea2860f3632eb1b2af4b7ea1096c5",
+    "bytes": 7913374,
+    "headroom": 475234,
+    "inverseExact": true
+  },
+  "changedPaths": {
+    "assets/jun-web/runtime-c0b8b443515cc7507f0c.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "1926f9e5182a882b001536321c62038b11f59b63",
+        "sha256": "c0b8b443515cc7507f0c518f5345083afb127ceeb2b3dccee1ceaf7cc8baf4cd",
+        "bytes": 7912894
+      },
+      "new": null
+    },
+    "assets/jun-web/runtime-cc4a607fb090a8f7cc99.js": {
+      "old": null,
+      "new": {
+        "mode": "100644",
+        "blob": "22c77da6b70bb3efc957581e263662100635a8d4",
+        "sha256": "cc4a607fb090a8f7cc9951ab1462441ae52ea2860f3632eb1b2af4b7ea1096c5",
+        "bytes": 7913374
+      }
+    },
+    "index.html": {
+      "old": {
+        "mode": "100644",
+        "blob": "4113acaf82055b670a8061ff045ea81038ebaabb",
+        "sha256": "5fa7f4c17a2e9c86b3a05d351b0554e5aa2be2a68b893e1d667de814af5926bc",
+        "bytes": 2802619
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "4e0cf55ce0fd59382b281bb69b4b4613e0b6e980",
+        "sha256": "91644300d32974964c83763c9f322dd8241a498bab1aab724a01707fbcb77724",
+        "bytes": 2802619
+      }
+    },
+    "junsei-simulator.html": {
+      "old": {
+        "mode": "100644",
+        "blob": "4113acaf82055b670a8061ff045ea81038ebaabb",
+        "sha256": "5fa7f4c17a2e9c86b3a05d351b0554e5aa2be2a68b893e1d667de814af5926bc",
+        "bytes": 2802619
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "4e0cf55ce0fd59382b281bb69b4b4613e0b6e980",
+        "sha256": "91644300d32974964c83763c9f322dd8241a498bab1aab724a01707fbcb77724",
+        "bytes": 2802619
+      }
+    },
+    "service-worker.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "66b43260ebf177937b3e0d6e99dc2aa7e5645301",
+        "sha256": "c167452c513bf2a3ec2d816282dca41cdd57cfc0f81c717a13613a2acd03e9a2",
+        "bytes": 5077
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "4a8b387dbdafa99e828330b1f0916d7981c3cf68",
+        "sha256": "19b5d792c9d0fa66cc8d1e232c3f58a6a40963440215bd6b1e1c3b1cf4f8ea3e",
+        "bytes": 5077
+      }
+    },
+    "src/game_center.js": {
+      "old": {
+        "blob": "126ff3dea64279f965b503460b59616293cb5008",
+        "bytes": 340007,
+        "mode": "100644",
+        "sha256": "f3effca1bbe811669261636185d8b7c335b0bdf50dc5b4835412930ef9f3272c"
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "fd66b1e90cf7b7a443853e10486f03ade7f0078b",
+        "sha256": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+        "bytes": 340487
+      }
+    },
+    "web-manifest.json": {
+      "old": {
+        "mode": "100644",
+        "blob": "efc66ccab5abb729d4034b1ef15476e9b28e64f5",
+        "sha256": "5067c5c560f9ffe88d05556c6b1853c210a29b934adab8879d24f4eaf0ea8d3e",
+        "bytes": 11148
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "018e80ca349cbcc106a526abc242be2db20f8921",
+        "sha256": "4db8bae6079d3c8997b0c18dc1cae0645b9fc4b5eb5d144b26137aaaac76125c",
+        "bytes": 11148
+      }
+    }
+  }
+}
