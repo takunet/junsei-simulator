@@ -1,0 +1,13 @@
+{
+  "build-r8.py": "8f64665af509ef5852d42873b2b9d00950c488e1f069ba77f8d5bdc4ce5b75e9",
+  "exact_common.py": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4",
+  "base-all-blobs.json": "878af7e0e3b555adad0fe7d3c8aad313bd8f6ed3728f0e220514ef5654cdc60a",
+  "binding.json": "dcb31a1cf9bdbe813fce1c73f0be409acc3f3ba48017a2eaf3bf24c28ac0e242",
+  "source-plan.json": "4610c5a9123abe31683949dddf925ee9786db1c8f3b26c6e8ba9da06c22499a4",
+  "landscape-exact.css": "33179a09268d6ad47defdf164cc340c61332efb0aca322c11eca4df6ac49218a",
+  "candidate/src/pachinko_base.html": "7a7f1a209b425d46969d5471bf3ea83dcacf62910620f4e5e39354cd7e33116f",
+  "candidate/src/build.js": "bb5a113fb956352716b5f6125103ca6123fa207b189fe729b0cb61c5e5a3fe77",
+  "candidate/src/raiko_asset_catalog.js": "7f93fd769f299c5c962cab3090192df92cdb59319364c5035bc1c7428e5b4f17",
+  "candidate/scripts/raiko-asset-catalog.cjs": "d5369e2552637138dbaaea0087168a7783671769bcb3a35a17215c200e7a8f5b",
+  "candidate/src/art/raiko103-ordinary-followup/asset-catalog.json": "0ed408987ae95ff1d034c8385d19c0facde4da4ffd1513c6ad2530e078ff04f3"
+}
