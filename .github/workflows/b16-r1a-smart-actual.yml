@@ -1,0 +1,120 @@
+# Unbound template: fixed product build proof + separate root GO required.
+name: Isolated JUN TRADE B16 actual 14 cases (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/b16-r1a-smart-2474c370-actual-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic/b16-r1a-smart-2474c370-actual
+  cancel-in-progress: false
+jobs:
+  actual-14:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/b16-r1a-smart-2474c370-actual'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      B16_BASE: ${{ github.workspace }}/base
+      B16_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      PYTHONDONTWRITEBYTECODE: 1
+    steps:
+      - name: Fixed released ancestor
+        run: |
+          test "$B16_BASE_COMMIT" = 2474c370552c807e6cc313b2b8856a685ee0c236
+          printf 'B16_BUILD=%s/b16-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/b16-control"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: rebuilt
+        name: Reproduce fixed prior product ON/OFF and independent bytes
+        run: |
+          set -o pipefail
+          python3 diagnostic/diagnostics/b16/build-only.py | tee "$RUNNER_TEMP/b16-control/build.stdout.log"
+          python3 diagnostic/diagnostics/b16/verify-artifact.py > "$RUNNER_TEMP/b16-control/artifact-verified.json"
+          python3 diagnostic/diagnostics/b16/actual/verify-fixed.py > "$RUNNER_TEMP/b16-control/expected-product-matched.json"
+      - id: ready
+        name: Pinned real Chromium
+        working-directory: diagnostic
+        run: |
+          node --check diagnostics/b16/actual/b16-runner.cjs
+          node --check diagnostics/b16/actual/verify-b16.cjs
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: actual
+        name: Native 14 actual UI and natural boundary cases (no production writes, synthetic accounts only)
+        working-directory: diagnostic
+        continue-on-error: true
+        run: timeout --signal=TERM --kill-after=10s 24m node diagnostics/b16/actual/b16-runner.cjs "$B16_BUILD" "$RUNNER_TEMP/b16-actual-evidence"
+      - name: Independent real receipt reconstruction
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ACTUAL: ${{ steps.actual.outcome }}
+        working-directory: diagnostic
+        run: |
+          node diagnostics/b16/actual/verify-b16.cjs "$B16_BUILD" "$RUNNER_TEMP/b16-actual-evidence" > "$RUNNER_TEMP/b16-control/verified-actual-fourteen.json"
+          test "$ACTUAL" = success
+      - id: pack
+        name: Preserve lossless bounded raw successful and failed cases
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/b16/actual/pack-actual-evidence.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: b16-actual-manifest
+          path: ${{ runner.temp }}/b16-packed/manifest.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: b16-actual-part01
+          path: ${{ runner.temp }}/b16-packed/part01.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: b16-actual-part02
+          path: ${{ runner.temp }}/b16-packed/part02.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: b16-actual-part03
+          path: ${{ runner.temp }}/b16-packed/part03.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: b16-actual-part04
+          path: ${{ runner.temp }}/b16-packed/part04.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: b16-actual-overflow-not-auto-download
+          path: ${{ runner.temp }}/b16-packed/overflow/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
