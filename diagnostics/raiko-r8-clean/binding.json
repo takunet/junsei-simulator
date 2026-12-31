@@ -1,0 +1,106 @@
+{
+  "scope": "official PC2 full gate confirmed; R8 clean build-only candidate, execution root GO separately",
+  "officialCommit": "a500437c3b6343ae4e69521eda26d26d03e46a72",
+  "officialTree": "fbeb684a43ffb62b34cd773a55af82a7d105b7af",
+  "parentCommit": "4196cea8c068089915cea3649849e129774c7e7a",
+  "pc2OriginalArchiveSHA": "db96bedb04fea0a6f56bd5fd51f6e6dd7421290ee1c04b7365796c8ebf92e511",
+  "pc2OriginalLibrary": "libfile_fde3_f-07847cb8dbe4819189dd62bc28a776df_c874afd2ba6c8191900a30be4f182e21",
+  "sources": {
+    "src/pachinko_base.html": {
+      "mode": "100644",
+      "blob": "b515adc7233a2c086f088cf5ae1946ce225bd69a",
+      "sha256": "7a7f1a209b425d46969d5471bf3ea83dcacf62910620f4e5e39354cd7e33116f",
+      "bytes": 551026
+    },
+    "src/build.js": {
+      "mode": "100644",
+      "blob": "1c473a19b4ddff3aa30d3fe5027d69b7a9f93af3",
+      "sha256": "bb5a113fb956352716b5f6125103ca6123fa207b189fe729b0cb61c5e5a3fe77",
+      "bytes": 43383
+    },
+    "src/raiko_asset_catalog.js": {
+      "mode": "100644",
+      "blob": "693b525be7e4fdf1ed3030f9bfbbcd5303709829",
+      "sha256": "7f93fd769f299c5c962cab3090192df92cdb59319364c5035bc1c7428e5b4f17",
+      "bytes": 2981
+    },
+    "scripts/raiko-asset-catalog.cjs": {
+      "mode": "100644",
+      "blob": "e07eced8e10a792fd09c857fb375f5896e27966d",
+      "sha256": "d5369e2552637138dbaaea0087168a7783671769bcb3a35a17215c200e7a8f5b",
+      "bytes": 1854
+    },
+    "src/art/raiko103-ordinary-followup/asset-catalog.json": {
+      "mode": "100644",
+      "blob": "db90265db4a617c612cd4aa4532104fb7bf80603",
+      "sha256": "0ed408987ae95ff1d034c8385d19c0facde4da4ffd1513c6ad2530e078ff04f3",
+      "bytes": 1139567
+    }
+  },
+  "landscapeSHA": "33179a09268d6ad47defdf164cc340c61332efb0aca322c11eca4df6ac49218a",
+  "old": {
+    "on": {
+      "runtimeSHA": "86987931c70d9bc7bf58830d0acbb66b9861d302f64c784708d410fa62b70d27",
+      "runtimeBytes": 7995623,
+      "standaloneSHA": "42c3656bdf397a01ef4b12548dc2b23f3c583faea6aefbebc5d3b2329cfce835",
+      "standaloneBytes": 40904548,
+      "manifestSHA": "ec495516e689e76af87f37a015a93251ef8a7fe0d7399d31a27ea068969cb319"
+    },
+    "off": {
+      "runtimeSHA": "ba38c793e84bda930434018bd976c7aa53c4910fe578ef466615cfa717a8c897",
+      "runtimeBytes": 7478607,
+      "standaloneSHA": "2bffb6d30eb7cdea67ba76ddd693a09a2e608fafb41c8ea84881dc1259f01c96",
+      "standaloneBytes": 40387532,
+      "manifestSHA": "06933a227c96ffcd19b0d548827659c48644a0353fad29cc5db97046954ade40"
+    }
+  },
+  "projectedRuntime": {
+    "sha256": "626590d3c73666990642273f8d5b6c7043f5719ed697f804e9281a1cfb73b2f4",
+    "bytes": 7997947,
+    "path": "assets/jun-web/runtime-626590d3c73666990642.js",
+    "blob": "6d09b880b3832afcfeac71f75d69ea1614172abc"
+  },
+  "projectedLowBank": {
+    "sha256": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459",
+    "bytes": 4284585,
+    "path": "assets/jun-web/raiko-low-584de0b2b420d7045972.js"
+  },
+  "projectedStandaloneBytes": 42045391,
+  "exactAll413Metadata": true,
+  "oldSource4ExactInverse": true,
+  "newCatalog9Only": true,
+  "runtimeGuardInverseExact": true,
+  "otherProductSourcesExact": true,
+  "original60Unchanged": true,
+  "newProduct414Expected": true,
+  "candidateStatic74ReceiptSHA": "bebf5d834f8638d368fd49b2dc87cd32bd217544a7e06291e52a3d26db6ffb3c",
+  "previousStaticBinderLibrary": "libfile_fde3_f-eff04a928c2481918e95d0a76724e800_c874afd2ba6c8191900a30be4f182e21",
+  "timeJST": "2026-12-31T21:16:43.841003+09:00",
+  "bound": true,
+  "officialGate": {
+    "mainCI": {
+      "run": 52962772634,
+      "success": 19,
+      "skipped": 0,
+      "failed": 0
+    },
+    "pages": {
+      "run": 52962770952,
+      "success": 3
+    },
+    "publicWeb": {
+      "byteGET": 16,
+      "HEADUnchanged": 30,
+      "audioRemoteGET": 0
+    },
+    "officialCompletedJST": "2026-12-31T21:28:35+09:00",
+    "httpVerifiedJST": "2026-12-31T21:16:59.233349+09:00",
+    "receiptLibrary": "libfile_fde3_f-7c7487e76e348191a0b1208fca75f1d2_c874afd2ba6c8191900a30be4f182e21",
+    "receiptSHA": "2519d1bb59a6c3e9885bf86a8467c2a9dfb268043881314aa7973b7cc4c676f4",
+    "receiptBytes": 77918,
+    "receiptAllCRCAndSHA": true
+  },
+  "priorPendingBinderLibrary": "libfile_fde3_f-47de8afab39481919b45a782648456fb_c874afd2ba6c8191900a30be4f182e21",
+  "priorPendingBinderSHA": "90fd259c21b140649b97d7c4aab5ae52e425056e9007788129f3dcd7c9d4b366",
+  "boundJST": "2026-12-31T21:30:42.918088+09:00"
+}
