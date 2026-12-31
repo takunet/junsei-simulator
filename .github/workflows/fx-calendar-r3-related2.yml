@@ -1,0 +1,119 @@
+# Unbound template: fixed product build proof + separate root GO required.
+name: Isolated FX calendar R3 Raiko-base related actual 2 widths (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/fx-calendar-a-r3-related2-raiko-316-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic/fx-calendar-a-r3-related2-raiko-316
+  cancel-in-progress: false
+jobs:
+  actual-related:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/fx-calendar-a-r3-related2-raiko-316'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      FX_CAL_BASE: ${{ github.workspace }}/base
+      FX_CAL_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - name: Fixed released ancestor
+        run: |
+          test "$FX_CAL_BASE_COMMIT" = 835afe194082e3be0c18b1daf7e528fade90fb58
+          printf 'FX_CAL_BUILD=%s/fx-calendar-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/fx-calendar-control"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: rebuilt
+        name: Reproduce fixed prior product ON/OFF and independent bytes
+        run: |
+          set -o pipefail
+          python3 diagnostic/diagnostics/fx-calendar/build-only.py | tee "$RUNNER_TEMP/fx-calendar-control/build.stdout.log"
+          python3 diagnostic/diagnostics/fx-calendar/verify-artifact.py > "$RUNNER_TEMP/fx-calendar-control/artifact-verified.json"
+          python3 diagnostic/diagnostics/fx-calendar/actual/verify-fixed-product.py > "$RUNNER_TEMP/fx-calendar-control/expected-product-matched.json"
+      - id: ready
+        name: Pinned real Chromium
+        working-directory: diagnostic
+        run: |
+          node --check diagnostics/fx-calendar/actual/related-rebind-runner.cjs
+          node --check diagnostics/fx-calendar/actual/verify-related-rebind.cjs
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: actual
+        name: "Two width compatibility QA: calendar, V5, slot and Raiko idle entry/exit"
+        working-directory: diagnostic
+        continue-on-error: true
+        run: timeout --signal=TERM --kill-after=10s 24m node diagnostics/fx-calendar/actual/related-rebind-runner.cjs "$FX_CAL_BUILD" "$RUNNER_TEMP/fx-calendar-actual-evidence"
+      - name: Independent real receipt reconstruction
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          ACTUAL: ${{ steps.actual.outcome }}
+        working-directory: diagnostic
+        run: |
+          node diagnostics/fx-calendar/actual/verify-related-rebind.cjs "$FX_CAL_BUILD" "$RUNNER_TEMP/fx-calendar-actual-evidence" > "$RUNNER_TEMP/fx-calendar-control/verified-related-two.json"
+          test "$ACTUAL" = success
+      - id: pack
+        name: Preserve lossless bounded raw successful and failed cases
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/fx-calendar/actual/pack-actual-evidence.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-calendar-actual-manifest
+          path: ${{ runner.temp }}/fx-calendar-packed/manifest.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-calendar-actual-part01
+          path: ${{ runner.temp }}/fx-calendar-packed/part01.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-calendar-actual-part02
+          path: ${{ runner.temp }}/fx-calendar-packed/part02.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-calendar-actual-part03
+          path: ${{ runner.temp }}/fx-calendar-packed/part03.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-calendar-actual-part04
+          path: ${{ runner.temp }}/fx-calendar-packed/part04.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx-calendar-actual-overflow-not-auto-download
+          path: ${{ runner.temp }}/fx-calendar-packed/overflow/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
