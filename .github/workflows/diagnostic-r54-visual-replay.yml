@@ -1,0 +1,119 @@
+name: Isolated R54 visual replay (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r54-visual-replay-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r54-visual-replay
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r54-visual-replay'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      R54_EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+      R54_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      R54_BASE_CHECKOUT: ${{ github.workspace }}/r54-base
+    steps:
+      - name: Exact official main ancestor
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: r54-base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify exact source and zero product changes
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 diagnostics/r54-visual-replay/prepare.py
+      - name: Hosted Chrome and dependency preflight (runner only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          c="$RUNNER_TEMP/r54-render-control"
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || true)"
+          if test -z "$chrome" || ! "$chrome" --version > "$c/chromium-version.txt" 2>&1; then
+            printf '{"browserAvailable":false,"actualStarted":false,"scope":"no new browser download"}\n' > "$c/environment.json"
+            exit 2
+          fi
+          fc-list :lang=ja family > "$c/japanese-fonts.txt"
+          if ! test -s "$c/japanese-fonts.txt"; then
+            printf '{"browserAvailable":true,"actualStarted":false,"reason":"existing Japanese font missing; no automatic install"}\n' > "$c/environment.json"
+            exit 2
+          fi
+          command -v ffmpeg > "$c/ffmpeg-path.txt"
+          command -v ffprobe > "$c/ffprobe-path.txt"
+          ffmpeg -version > "$c/ffmpeg-version.txt"
+          mkdir -p "$RUNNER_TEMP/r54-bin"
+          ln -s "$chrome" "$RUNNER_TEMP/r54-bin/chromium"
+          python3 -m venv "$RUNNER_TEMP/r54-python"
+          "$RUNNER_TEMP/r54-python/bin/python" -m pip --disable-pip-version-check install --no-cache-dir playwright==1.62.0 Pillow==13.0.0 > "$c/python-install.log" 2>&1
+          "$RUNNER_TEMP/r54-python/bin/python" - <<'PY' > "$c/environment.json"
+          import json,sys,importlib.metadata as m
+          print(json.dumps({"browserAvailable":True,"python":sys.version,"playwright":m.version("playwright"),"Pillow":m.version("Pillow"),"browserDownload":False,"scope":"hosted Chrome binary only; dependencies runner-local pinned; no product files"}))
+          PY
+      - name: Execute original frozen R54 exactly once
+        shell: bash
+        run: |
+          set -euo pipefail
+          c="$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+          export PATH="$RUNNER_TEMP/r54-bin:$PATH"
+          export SHIOGANE_R54_GO=root-approved-r54-visual-replay-only
+          export SHIOGANE_R54_FREEZE_SHA=a29d4fcbe06ec32122aabad56a39ff05471e74136823192d99fd914e472b64b7
+          set +e
+          timeout --signal=TERM --kill-after=10s 900s "$RUNNER_TEMP/r54-python/bin/python" "$RUNNER_TEMP/r54-replay-source/run-r54-render.py" actual-r54-render-remote-r1 > "$c/driver.log" 2>&1
+          rc=$?
+          printf '{"exitCode":%s,"endUTC":"%s","afterOfficialMain":"%s"}\n' "$rc" "$(date -u +%FT%TZ)" "$(git ls-remote https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" > "$c/driver-exit.json"
+          cat "$c/driver.log"
+          exit "$rc"
+      - name: Preserve bounded raw per independent artifact
+        id: pack
+        if: always()
+        working-directory: diagnostic
+        shell: bash
+        run: python3 diagnostics/r54-visual-replay/pack-artifacts.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r54-visual-replay-manifest-and-records
+          path: |
+            ${{ runner.temp }}/r54-render-control/*.json
+            ${{ runner.temp }}/r54-render-control/*.txt
+            ${{ runner.temp }}/r54-render-control/*.log
+            ${{ runner.temp }}/r54-render-control/records/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r54-visual-replay-stills
+          path: ${{ runner.temp }}/r54-render-control/stills/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r54-visual-replay-video
+          path: ${{ runner.temp }}/r54-render-control/media/**
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
