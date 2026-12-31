@@ -1,0 +1,269 @@
+# Only a separately root-approved exact build and independent actual-artifact audit may launch.
+name: Shiogane 2D material: real inputs, balances and identical-frame paint
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/shiogane-cabinet-material-after-fx-natural-r1-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-shiogane-cabinet-material-after-fx-natural-r1
+  cancel-in-progress: false
+jobs:
+  actual-paired:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/shiogane-cabinet-material-after-fx-natural-r1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      SHIOGANE_EXACT_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      SHIOGANE_EXACT_BASE: ${{ github.workspace }}/base
+      SHIOGANE_ACTUAL_GO: root-approved-cabinet-r2-exact-ab12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - name: Exact same diagnostic Node patch and native lossless codec guard
+        working-directory: diagnostic
+        run: node -e 'const z=require("node:zlib");const a=require("node:assert/strict");a.equal(process.version,"v24.22.3");a.equal(typeof z.zstdCompressSync,"function");a.equal(typeof z.zstdDecompressSync,"function");a.equal(typeof z.crc32,"function");const b=Buffer.from("exact evidence probe");a(z.zstdDecompressSync(z.zstdCompressSync(b)).equals(b));console.log(process.version,process.versions.zstd)'
+      - name: Bind exact actual build bytes to unchanged R2 observer
+        working-directory: diagnostic
+        run: python3 diagnostics/shiogane-r2/prepare-actual.py
+      - name: Existing official browser dependency
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps chromium
+      - name: 6 original routes, 12 native-RNG paid sessions, 6 same-input paint comparisons
+        working-directory: diagnostic
+        run: python3 diagnostics/shiogane-r2/run-bound.py
+      - name: Seal exact raw/summary into reversible bounded parts (including NG)
+        id: pack_raw
+        if: always()
+        working-directory: diagnostic
+        run: timeout --signal=TERM --kill-after=5s 90s python3 diagnostics/shiogane-r2/pack-raw.py
+      # Any failed, timed-out, interrupted, or skipped pack MUST leave the
+      # entire original raw and summary remotely retrievable. Existing incomplete
+      # parts remain separately uploaded below. Never auto-download this fallback.
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack_raw.outcome != 'success'
+        with:
+          name: shiogane-r2-ab12-NG-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{ runner.temp }}/shiogane-r2-actual/raw/**
+            ${{ runner.temp }}/shiogane-r2-actual/summary/**
+            ${{ runner.temp }}/shiogane-r2-actual/parts/manifest.json
+          retention-days: 7
+          if-no-files-found: warn
+          compression-level: 0
+          include-hidden-files: true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-recovery-manifest
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/manifest.json
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-001
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-001.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-002
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-002.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-003
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-003.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-004
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-004.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-005
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-005.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-006
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-006.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-007
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-007.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-008
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-008.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-009
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-009.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-010
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-010.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-011
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-011.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-012
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-012.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-013
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-013.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-014
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-014.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-015
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-015.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-016
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-016.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-017
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-017.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-018
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-018.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-019
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-019.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-020
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-020.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-021
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-021.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-022
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-022.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-023
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-023.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-r2-ab12-part-024
+          path: ${{ runner.temp }}/shiogane-r2-actual/parts/part-024.bin
+          retention-days: 7
+          if-no-files-found: ignore
+          compression-level: 0
