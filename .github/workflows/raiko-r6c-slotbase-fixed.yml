@@ -1,0 +1,234 @@
+name: Isolated Raiko R6c slotbase fixed12 and short smoke (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/raiko-r6c-slotbase-fixed-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-raiko-r6c-slotbase-fixed
+  cancel-in-progress: false
+jobs:
+  actual:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-r6c-slotbase-fixed'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        # Specific scopes require root actual GO prior to installing this workflow.
+        scope: [freight-fixed, natural-rebind, fixed-0, fixed-1, fixed-2, fixed-3, fixed-4, fixed-5, fixed-6, fixed-7, fixed-8, fixed-9, fixed-10, fixed-11]
+    name: actual (${{ matrix.scope }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      RAIKO_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      RAIKO_DIAG_HEAD: ${{ github.event.pull_request.head.sha }}
+      RAIKO_BASE: ${{ github.workspace }}/base
+      RAIKO_DIAG: ${{ github.workspace }}/diagnostic
+      RAIKO_SCOPE: ${{ matrix.scope }}
+    steps:
+      - name: Exact official ancestor
+        run: |
+          set -eu
+          test "$RAIKO_BASE_COMMIT" = b75c09b5334a4c2f33ac8242a4cec33d93cfbdab
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$RAIKO_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact old and new 413 files and reconstructed standalone (no rebuild)
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-r6c-slotbase-fixed/runner-prepare.py
+      - name: Pin both actual runtime/standalone QA bindings (no browser)
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          d=diagnostics/raiko-r6c-slotbase-fixed
+          c="$RUNNER_TEMP/raiko-r6c-slot-fixed-control"
+          receipt_pin="52c126954505e6b917b05b84773894a793dc47144203b7843a00f32cb99fd0c0"
+          proof_pin="e4be70aaf7f47c624dc677f0046e3c5813cbc1c7396f7a2938b4bcc7e605a8e5"
+          node "$d/driver/bind-existing-builds.cjs" "$c/qa-config.json" "$d/build-receipt.json" "$receipt_pin" "$d/final-proof.json" "$proof_pin" "$d/driver/r6-reviewed-binding.json"
+          cp "$d/driver/r6-reviewed-binding.json" "$c/r6-reviewed-binding.json"
+      - name: Existing approved official browser dependency (runner only)
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Bounded real diagnostic (no release or real-money activity)
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=diagnostics/raiko-r6c-slotbase-fixed
+          c="$RUNNER_TEMP/raiko-r6c-slot-fixed-control"
+          if test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" != "$RAIKO_BASE_COMMIT"; then
+            printf '{"exitCode":2,"reason":"official main changed; no actual run","endUTC":"%s"}\n' "$(date -u +%FT%TZ)" > "$c/driver-exit.json"
+            exit 2
+          fi
+          pin="$(sha256sum "$c/r6-reviewed-binding.json" | cut -d' ' -f1)"
+          set +e
+          timeout --signal=TERM --kill-after=5s 20m node "$d/driver/remote-observe.cjs" "$c/qa-config.json" "$pin" "$RAIKO_SCOPE"
+          code=$?
+          printf '{"exitCode":%s,"scope":"%s","endUTC":"%s"}\n' "$code" "$RAIKO_SCOPE" "$(date -u +%FT%TZ)" > "$c/driver-exit.json"
+          exit "$code"
+      - id: partition
+        name: Lossless bounded raw recovery shards
+        if: always()
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-r6c-slotbase-fixed/split-raw.py "$RUNNER_TEMP/raiko-r6c-slot-fixed-control" "$RUNNER_TEMP/raiko-r6c-slot-fixed-shards"
+      - id: recovery
+        name: Independent CRC/SHA reconstruction
+        if: always() && steps.partition.outcome == 'success'
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-r6c-slotbase-fixed/verify-shards.py "$RUNNER_TEMP/raiko-r6c-slot-fixed-shards" "$RUNNER_TEMP/raiko-r6c-slot-fixed-control"
+      - uses: actions/upload-artifact@v7
+        name: Preserve original raw on shard failure (do not auto-download)
+        if: always() && (steps.partition.outcome != 'success' || steps.recovery.outcome != 'success')
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{ runner.temp }}/raiko-r6c-slot-fixed-control/**
+            !${{ runner.temp }}/raiko-r6c-slot-fixed-control/private-inverse-input/old.html
+            !${{ runner.temp }}/raiko-r6c-slot-fixed-control/private-inverse-input/next.html
+            !${{ runner.temp }}/raiko-r6c-slot-fixed-control/qa-config.json
+            ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-recovery-manifest
+          path: |
+            ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/manifest.json
+            ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/recovery-proof.json
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_01 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-01
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-01.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_02 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-02
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-02.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_03 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-03
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-03.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_04 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-04
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-04.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_05 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-05
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-05.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_06 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-06
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-06.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_07 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-07
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-07.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_08 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-08
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-08.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_09 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-09
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-09.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_10 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-10
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-10.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_11 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-11
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-11.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_12 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-12
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-12.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_13 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-13
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-13.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.partition.outputs.part_14 == 'true'
+        with:
+          name: raiko-r6c-${{ matrix.scope }}-raw-part-14
+          path: ${{ runner.temp }}/raiko-r6c-slot-fixed-shards/part-14.zip
+          retention-days: 7
+          if-no-files-found: error
+          compression-level: 0
