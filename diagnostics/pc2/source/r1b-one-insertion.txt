@@ -1,0 +1,1 @@
+C.addEventListener('pointermove',()=>{if(compareActive())compareOwner='primary'},{capture:true});

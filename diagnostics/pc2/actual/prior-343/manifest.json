@@ -1,0 +1,141 @@
+{
+  "archiveBytes": 1465047,
+  "archiveSHA256": "1d599d2ddd29c7f53d748394e30dec1f79afffe7838073832e34c1ada650701c",
+  "crcFiles": 31,
+  "files": {
+    "build/artifact-manifest.json": {
+      "bytes": 3085,
+      "sha256": "66091a110b25352d48a2c294ab584c068ba669689920434b8156d790d85aea7a"
+    },
+    "build/binding.json": {
+      "bytes": 10209,
+      "sha256": "152b9a81f473b887ca2f81b84eec84b58943a8f442919a16cd69f8061e0817aa"
+    },
+    "build/candidate-all-blobs.json": {
+      "bytes": 92171,
+      "sha256": "878af7e0e3b555adad0fe7d3c8aad313bd8f6ed3728f0e220514ef5654cdc60a"
+    },
+    "build/node-proof.json": {
+      "bytes": 2255,
+      "sha256": "a7720eb7fe136f8eb159cdd763e15b4f4b386e3aa28b4518abddd5238179f99d"
+    },
+    "build/off-build.log": {
+      "bytes": 808,
+      "sha256": "ae3b93eece9189f9b79a8e0b8a24dc41d22271d6ddf5f8af61c7a71299a0eb97"
+    },
+    "build/off-original-build.log": {
+      "bytes": 835,
+      "sha256": "5b32504b8e1243cd4baeb37cb67891a87b3eeab78469a2245a19d322e98e6442"
+    },
+    "build/off-original-web-manifest.json": {
+      "bytes": 11148,
+      "sha256": "06933a227c96ffcd19b0d548827659c48644a0353fad29cc5db97046954ade40"
+    },
+    "build/off-web-manifest.json": {
+      "bytes": 11148,
+      "sha256": "06933a227c96ffcd19b0d548827659c48644a0353fad29cc5db97046954ade40"
+    },
+    "build/on-build.log": {
+      "bytes": 805,
+      "sha256": "5e27d462f4bc89ae5b4fdca255d96c27a92b770439918a270318bb0cce686a0f"
+    },
+    "build/on-web-manifest.json": {
+      "bytes": 11148,
+      "sha256": "ec495516e689e76af87f37a015a93251ef8a7fe0d7399d31a27ea068969cb319"
+    },
+    "build/product-proof.json": {
+      "bytes": 19842,
+      "sha256": "09119462463dea9c52f70ce78fa6f3550ec444d4fd7ffb2cb41cda01c10cd32f"
+    },
+    "build/proposed-release-tree.json": {
+      "bytes": 2628,
+      "sha256": "bca42ec7852eb52c5f5dd90c3bc88d9ad430128809aa78612be1cc9014eb7f69"
+    },
+    "build/source-guard-proof.json": {
+      "bytes": 479,
+      "sha256": "4de47e4d673c1afaeb73fff89065d4d66aefb9d0f9203b0b5dcf6811832986c5"
+    },
+    "build/verified-base-all-blobs.json": {
+      "bytes": 92171,
+      "sha256": "1a9f718ca2f583e5ae0a6f02463fefe2f4ca44e703aaaf4e5a8bcc6a302fd42f"
+    },
+    "control/artifact-verified.json": {
+      "bytes": 346,
+      "sha256": "06a2f1e44162d0e1f33b5b5a87834589a178e9f221a13b379bf6f9bed306338b"
+    },
+    "control/build.stdout.log": {
+      "bytes": 337,
+      "sha256": "5f771db4a076bc6796e39963cf1c5cb625339699891351a2ef8c2a2924b91d7a"
+    },
+    "control/expected-product-matched.json": {
+      "bytes": 222,
+      "sha256": "168529a42f4fc96c3ea5ad60f3f5b5caf68ad390a42bba9461fde067a243ef5d"
+    },
+    "actual/pc2-six/attempts.json": {
+      "bytes": 1002,
+      "sha256": "1c2949a5e88fd8f28c7000d6482a5ce2ca0311cc1b5d29094274ff958eed17db"
+    },
+    "actual/pc2-six/mobile-390-narrow-restored.png": {
+      "bytes": 117788,
+      "sha256": "994caeb052b0684178089d43b8e98f601d1fa4afbacb18fd7ce95ef53614d42a"
+    },
+    "actual/pc2-six/mobile-390-narrow-single.png": {
+      "bytes": 117788,
+      "sha256": "994caeb052b0684178089d43b8e98f601d1fa4afbacb18fd7ce95ef53614d42a"
+    },
+    "actual/pc2-six/mobile-390.json": {
+      "bytes": 165934,
+      "sha256": "ef463ec173a24c8120d82f795d80a62e9f5c393c79957cd7b9d392c16302f8b1"
+    },
+    "actual/pc2-six/mobile-667-narrow-restored.png": {
+      "bytes": 59434,
+      "sha256": "0c71d53f22f9e959301e8f95a4bf4baffc9821513b3dca44e61d0f801977f343"
+    },
+    "actual/pc2-six/mobile-667-narrow-single.png": {
+      "bytes": 59352,
+      "sha256": "7d97fc88db337f928840886ecb9c5a55d16e7d2b49dfe3261b99abdb697a0147"
+    },
+    "actual/pc2-six/mobile-667.json": {
+      "bytes": 219249,
+      "sha256": "4d3f2d01e159d986b5de40394af3be20bf0d82192d8ac5373c3129de6c3e192d"
+    },
+    "actual/pc2-six/pc-1365-compare-desktop.png": {
+      "bytes": 189470,
+      "sha256": "14bfd4bf3bab9d0097ac2b280758033f05a17d5810a546a190eba6477e93876b"
+    },
+    "actual/pc2-six/pc-1365-crosshair.png": {
+      "bytes": 196190,
+      "sha256": "7e52d2ff1a7c4396f8233131a02c0ac966c5c7201f978dced7cc8a2bb345a526"
+    },
+    "actual/pc2-six/pc-1365-failure.png": {
+      "bytes": 202045,
+      "sha256": "e03d45bd448f69977a12fdaca2e90fee2a86dbcf88d7a8ea45fb62b7f691ff5f"
+    },
+    "actual/pc2-six/pc-1365-independent-indicators.png": {
+      "bytes": 191754,
+      "sha256": "b1eabe8623bc1c7720b93197297f1cd8610c62a23b88d589494a15529ad8ec0b"
+    },
+    "actual/pc2-six/pc-1365-past-latest-observed.png": {
+      "bytes": 198851,
+      "sha256": "436c656f4fc901e7cfcac298a189e2bce07c365db109338cf0f0de64d1074807"
+    },
+    "actual/pc2-six/pc-1365.json": {
+      "bytes": 1103073,
+      "sha256": "3ae18f704c5a1e68761457ca321eae5a460f28fb3029b250ebed22812bd12f2c"
+    },
+    "actual/pc2-six/summary.json": {
+      "bytes": 1447,
+      "sha256": "becebb91d5f12be963292578d758690016714c5b0ff32cab5bd1959ff31d0d65"
+    }
+  },
+  "parts": [
+    {
+      "file": "part01.bin",
+      "bytes": 1465047,
+      "sha256": "1d599d2ddd29c7f53d748394e30dec1f79afffe7838073832e34c1ada650701c"
+    }
+  ],
+  "partsOverFour": false,
+  "summaryExists": false,
+  "scope": "PC2 six-width R1c diagnostic raw; old R1b related scope separate; build product bytes retained separately in matching build-only artifact; no Git write"
+}

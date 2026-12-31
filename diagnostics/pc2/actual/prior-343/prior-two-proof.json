@@ -1,0 +1,27 @@
+{
+  "pass": true,
+  "verified": 2,
+  "required": 2,
+  "priorOnly": true,
+  "newActual": 0,
+  "priorActual": 2,
+  "prior343AggregateNgRetained": true,
+  "productTree": "fbeb684a43ffb62b34cd773a55af82a7d105b7af",
+  "actualHardware": false,
+  "rows": [
+    {
+      "id": "mobile-390",
+      "pass": true,
+      "issues": [],
+      "rawSHA": "ef463ec173a24c8120d82f795d80a62e9f5c393c79957cd7b9d392c16302f8b1",
+      "source": "prior-343-real"
+    },
+    {
+      "id": "mobile-667",
+      "pass": true,
+      "issues": [],
+      "rawSHA": "4d3f2d01e159d986b5de40394af3be20bf0d82192d8ac5373c3129de6c3e192d",
+      "source": "prior-343-real"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+'use strict';const fs=require('node:fs'),vm=require('node:vm');
+/* Comparison workspace: presentation-only, fixed preference schema. */
+function makeJunTradeComparePreferences(){
+ 'use strict';const F=Object.freeze,KEY='jun_trade_compare_prefs_v1',MAX_BYTES=256;
+ const PAIRS=F('USD/JPY EUR/USD GBP/JPY GBP/USD AUD/USD NZD/USD USD/CAD USD/CHF EUR/JPY EUR/GBP EUR/AUD EUR/NZD EUR/CAD EUR/CHF GBP/AUD GBP/NZD GBP/CAD GBP/CHF AUD/JPY AUD/NZD AUD/CAD AUD/CHF NZD/JPY NZD/CAD NZD/CHF CAD/JPY CAD/CHF CHF/JPY USD/SGD SGD/JPY'.split(' ')),FRAMES=F([1,5,15,30,60]),IND=F(['none','sma','ema','bands','rsi','macd']);
+ const defaults=()=>({v:1,enabled:false,pair:'EUR/USD',minutes:5,indicator:'none'});
+ function validate(p){if(!p||typeof p!=='object'||Array.isArray(p)||Object.keys(p).sort().join(',')!=='enabled,indicator,minutes,pair,v'||p.v!==1||typeof p.enabled!=='boolean'||!PAIRS.includes(p.pair)||!FRAMES.includes(p.minutes)||!IND.includes(p.indicator))throw RangeError('比較チャート設定が不正です');const q={v:1,enabled:p.enabled,pair:p.pair,minutes:p.minutes,indicator:p.indicator};if(JSON.stringify(q).length>MAX_BYTES)throw RangeError('比較設定が大きすぎます');return q}
+ return F({KEY,MAX_BYTES,PAIRS,FRAMES,IND,defaults,validate});
+}
+/* Both charts share only an absolute market tick. Secondary cache is view-local. */
+function makeJunTradeCompareView(PREF){
+ 'use strict';const validate=PREF.validate;
+ function arrangement(p,width,height){const v=validate(p);if(!Number.isSafeInteger(width)||!Number.isSafeInteger(height)||width<1||height<1)throw RangeError('viewport');return{wanted:v.enabled,available:width>=1040,effective:v.enabled&&width>=1040,layout:v.enabled&&width>=1040?(width>=1280?'side-by-side':'stacked'):'single'}}
+ function sharedEnd(primaryRows,aTick){if(!Array.isArray(primaryRows)||!primaryRows.length||!Number.isSafeInteger(aTick)||aTick<0)throw RangeError('primary');const last=primaryRows.at(-1);if(!Number.isSafeInteger(last.last)||last.last<0||last.last>aTick)throw RangeError('future anchor');return last.last}
+ function locate(rows,t){if(!Number.isSafeInteger(t)||t<0)return -1;let lo=0,hi=rows.length-1;while(lo<=hi){const m=(lo+hi)>>1,r=rows[m];if(t<r.tick)hi=m-1;else if(t>r.last)lo=m+1;else return m}return -1}
+ function cache(){let state=null,ops={full:0,incremental:0,reuse:0};return{clear(){state=null},counts(){return{...ops}},read(E,a,p,end,count){p=validate(p);if(!E.PAIRS.includes(p.pair)||!Number.isSafeInteger(end)||end<0||end>a.tick||!Number.isSafeInteger(count)||count<12||count>110)throw RangeError('comparison frame');const size=p.minutes*60/E.STEP,k=[a.run,a.seed,a.v,a.marketEpoch?.alg??-1,a.marketEpoch?.since??-1,a.marketEpoch?.extension?.alg??-1,a.marketEpoch?.extension?.since??-1,a.marketEpoch?.extension2?.alg??-1,a.marketEpoch?.extension2?.since??-1,a.scenario?.armedAt??-1,p.pair,p.minutes,count,Math.floor(end/size)].join('|');if(!state||state.k!==k||end<state.end){state={k,end,rows:E.candles(a.seed,p.pair,end,p.minutes,count,a.scenario).map(r=>({...r}))};ops.full++}else if(end>state.end){const last=state.rows.at(-1);for(let i=state.end+1;i<=end;i++){const v=E.quote(a.seed,i,p.pair,a.scenario).mid;last.high=Math.max(last.high,v);last.low=Math.min(last.low,v);last.close=v;last.last=i}state.end=end;ops.incremental++}else ops.reuse++;return state.rows.map(r=>({...r}))}}}
+ return Object.freeze({arrangement,sharedEnd,locate,cache});
+}
+
+const P=makeJunTradeComparePreferences(),F=makeJunTradeCompareView(P),raw=fs.readFileSync(__dirname+'/candidate-parent.js','utf8').replace('return Object.freeze({TAG,serve,mount})','return Object.freeze({TAG,serve,mount,makeComparePreferenceAdapter,makeJunTradeComparePreferences})'),box={module:{exports:{}}};vm.createContext(box);vm.runInContext(raw,box);const X=box.module.exports,clone=v=>JSON.parse(JSON.stringify(v));function preferenceAdapter(store){const a=X.makeComparePreferenceAdapter({localStorage:store},X.makeJunTradeComparePreferences());return{read:()=>clone(a.read()),write:x=>clone(a.write(x))}}module.exports={...P,...F,MAX:P.MAX_BYTES,preferenceAdapter};
