@@ -1,0 +1,99 @@
+{
+  "productTree": "482d6ed3a2a3799fa0da5b26ae4ead07d8a82bc9",
+  "oldFull6Failed": true,
+  "narrowActual2Independent": {
+    "pass": true,
+    "verified": 2,
+    "required": 2,
+    "oldFull6Failed": true,
+    "productTree": "482d6ed3a2a3799fa0da5b26ae4ead07d8a82bc9",
+    "actualHardware": false,
+    "rows": [
+      {
+        "id": "mobile-390",
+        "pass": true,
+        "issues": [],
+        "rawSHA": "616f9195d36f9969d265222246f026357a82664e27cf43ca78dcf0ff0774376c"
+      },
+      {
+        "id": "mobile-667",
+        "pass": true,
+        "issues": [],
+        "rawSHA": "e713cde922a929ac24e2257fc156eca413a32848f87b2021e6e22858006468a3"
+      }
+    ]
+  },
+  "relatedActual2Independent": {
+    "pass": true,
+    "verified": 2,
+    "required": 2,
+    "actualHardware": false,
+    "productTree": "482d6ed3a2a3799fa0da5b26ae4ead07d8a82bc9",
+    "verdicts": [
+      {
+        "id": "portrait-390",
+        "pass": true,
+        "issues": [],
+        "rawSHA256": "4162e01b5c8647a05e98c98400ceeac8bae9b7f9664b62e1c055af93cc6ecf1a"
+      },
+      {
+        "id": "narrow-667",
+        "pass": true,
+        "issues": [],
+        "rawSHA256": "15c8c7653e403ab151fc56f8acc1038282982ee27c965d7d6dc917c58152aed2"
+      }
+    ]
+  },
+  "desktopInitialRealGeometryOnly4": [
+    {
+      "outerWidth": 1040,
+      "innerHeight": 631,
+      "primaryWidth": 487.28125,
+      "compareWidth": 476.28125,
+      "all44": true,
+      "orderTargetText": "注文対象 USD/JPY",
+      "compareTargetText": "注文対象 USD/JPY",
+      "sticky": "static",
+      "laterPCOrdersCursorFPSNotObserved": true,
+      "rawSHA": "6b7ef1c492fea75331544eb0157e99792d1653a04562146e0c7c530aa562057b"
+    },
+    {
+      "outerWidth": 1280,
+      "innerHeight": 663,
+      "primaryWidth": 355.90625,
+      "compareWidth": 344.90625,
+      "all44": true,
+      "orderTargetText": "注文対象 USD/JPY",
+      "compareTargetText": "注文対象 USD/JPY",
+      "sticky": "sticky",
+      "laterPCOrdersCursorFPSNotObserved": true,
+      "rawSHA": "d3cd6c934295504e92e8f5de2d70e0757f69cd65e5accd4318cf44fbb49a0832"
+    },
+    {
+      "outerWidth": 1365,
+      "innerHeight": 631,
+      "primaryWidth": 396.703125,
+      "compareWidth": 385.703125,
+      "all44": true,
+      "orderTargetText": "注文対象 USD/JPY",
+      "compareTargetText": "注文対象 USD/JPY",
+      "sticky": "static",
+      "laterPCOrdersCursorFPSNotObserved": true,
+      "rawSHA": "57fbeb09fb19c926bd57acd6bae8e42e9090dea5a4c727d2c0c942bd44947b63"
+    },
+    {
+      "outerWidth": 1920,
+      "innerHeight": 943,
+      "primaryWidth": 456.5,
+      "compareWidth": 445.5,
+      "all44": true,
+      "orderTargetText": "注文対象 USD/JPY",
+      "compareTargetText": "注文対象 USD/JPY",
+      "sticky": "sticky",
+      "laterPCOrdersCursorFPSNotObserved": true,
+      "rawSHA": "8eed56b713cd4499e702fe1f02239268b2736c7f50a3df046926339f98127ac9"
+    }
+  ],
+  "ngCauseWrongBadgeRectField": true,
+  "realStickyHeightIssueAt1040And1365": true
+}
