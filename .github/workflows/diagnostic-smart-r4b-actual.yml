@@ -1,0 +1,104 @@
+name: Isolated Smart R4b actual sixteen cases (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/smart-r4b-actual-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-smart-r4b-actual
+  cancel-in-progress: false
+jobs:
+  actual:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/smart-r4b-actual'
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        scope: [natural, legacy, locks, profiles]
+    name: actual (${{ matrix.scope }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      SMART_R4B_ACTUAL_GO: parent-approved-smart-r4b-exact-actual-only
+      SMART_R4B_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      SMART_R4B_HEAD: ${{ github.event.pull_request.head.sha }}
+      SMART_R4B_BASE: ${{ github.workspace }}/base
+      SMART_R4B_DIAG: ${{ github.workspace }}/diagnostic
+      SMART_R4B_SCOPE: ${{ matrix.scope }}
+    steps:
+      - name: Exact official ancestor
+        run: |
+          set -eu
+          test "$SMART_R4B_BASE_COMMIT" = 6176201416f5aebf16a17895978ea3b2b74364d6
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$SMART_R4B_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fix exact old414, product415 and standalone from original build (no rebuild)
+        working-directory: diagnostic
+        run: |
+          set -eu
+          python3 diagnostics/smart-r4b-actual/bootstrap.py
+          python3 diagnostics/smart-r4b-actual/runner-prepare.py
+      - name: Existing approved official browser dependency (runner only)
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Real native dedicated QA on exact generated products
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          d=diagnostics/smart-r4b-actual
+          w="$RUNNER_TEMP/smart-r4b-actual"
+          raw="$w/browser/$SMART_R4B_SCOPE"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$SMART_R4B_BASE_COMMIT"
+          case "$SMART_R4B_SCOPE" in natural) limit=18m;; legacy) limit=12m;; locks|profiles) limit=8m;; *) exit 2;; esac
+          set +e
+          timeout --signal=TERM --kill-after=8s "$limit" node "$d/driver/actual.cjs" "$w/qa-config.json" "$SMART_R4B_SCOPE" > "$raw/driver.stdout.log" 2>&1
+          code=$?
+          printf '{"exitCode":%s,"scope":"%s","endUTC":"%s"}\n' "$code" "$SMART_R4B_SCOPE" "$(date -u +%FT%TZ)" > "$raw/driver-exit.json"
+          exit "$code"
+      - id: pack
+        name: Pack original evidence with hard cap and fallback
+        if: always()
+        working-directory: diagnostic
+        run: |
+          set -eu
+          w="$RUNNER_TEMP/smart-r4b-actual"
+          mkdir -p "$w/browser/$SMART_R4B_SCOPE"
+          python3 diagnostics/smart-r4b-actual/pack.py "$w/browser/$SMART_R4B_SCOPE" "$w/receipt/$SMART_R4B_SCOPE"
+      - id: receipt_upload
+        uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: smart-r4b-${{ matrix.scope }}-actual-originals
+          path: |
+            ${{ runner.temp }}/smart-r4b-actual/receipt/${{ matrix.scope }}/actual-originals.zip
+            ${{ runner.temp }}/smart-r4b-actual/receipt/${{ matrix.scope }}/receipt-manifest.json
+          retention-days: 7
+          compression-level: 0
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        name: Preserve raw fallback (do not auto-download)
+        if: always() && (steps.pack.outcome != 'success' || steps.receipt_upload.outcome != 'success')
+        with:
+          name: smart-r4b-${{ matrix.scope }}-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{ runner.temp }}/smart-r4b-actual/browser/${{ matrix.scope }}/**
+            ${{ runner.temp }}/smart-r4b-actual/receipt/${{ matrix.scope }}/receipt-manifest.json
+          retention-days: 7
+          if-no-files-found: warn
