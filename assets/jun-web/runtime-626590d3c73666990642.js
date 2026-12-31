@@ -1,5 +1,5 @@
 // Validate all static game data before running the original runtime.
-if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-bell","M01","M03","M04","M07","M08","M09","M10","M19","M20","M21","M25","M29","M30","M31","M32","M33","M40","M41","M42","M43","M44","M45","M46","S100","S57","S61","S76"],"strong":["RK087-B","RK087-C","RK009-C","RK067-B","RK067-C","RK099-C","RK007-B","RK007-C","RK077-B","RK077-C","RK019-C","RK080-C","RK027-B","RK027-C","RK058-B","RK058-C","RK098-B","RK098-C","RK010-C","RK039-C","RK089-C","RK018-B","RK018-C","RK047-B","RK047-C","RK097-B","RK097-C","RK030-C","RK049-C","RK060-C","RK008-B","RK008-C","RK037-B","RK037-C","RK048-B","RK048-C","RK020-C","RK059-C","RK100-C","RK028-B","RK028-C","RK057-B","RK057-C","RK088-B","RK088-C","RK029-C","RK050-C","RK070-C","RK017-B","RK017-C","RK038-B","RK038-C","RK068-B","RK068-C","RK078-B","RK078-C","RK040-C","RK069-C","RK079-C","RK090-C"],"low":["RK001-B","RK013-C","RK055-C","RK011-B","RK024-C","RK045-C","RK031-B","RK051-B","RK033-C","RK073-C","RK035-C","RK075-C","RK021-C","RK042-C","RK061-C","RK014-C","RK043-C","RK094-C","RK025-C","RK065-C","RK095-C","RK002-C","RK032-C","RK092-C","RK003-C","RK044-C","RK083-C","RK006-C","RK036-C","RK046-C","RK012-C","RK062-C","RK091-C","RK004-C","RK034-C","RK093-C","RK016-C","RK076-C","RK085-C","RK022-C","RK052-C","RK072-C","RK023-C","RK053-C","RK054-C","RK005-C","RK056-C","RK096-C","RK041-C","RK071-C","RK081-C","RK082-C","RK063-C","RK064-C","RK074-C","RK084-C","RK015-C","RK026-C","RK066-C","RK086-C"],"voice":["RK087-B","RK087-C","RK009-C","RK099-C","RK067-B","RK067-C","RK007-B","RK007-C","RK077-B","RK077-C","RK019-C","RK080-C","RK027-B","RK027-C","RK058-B","RK058-C","RK098-B","RK098-C","RK010-C","RK039-C","RK089-C","RK018-B","RK018-C","RK047-B","RK047-C","RK097-B","RK097-C","RK030-C","RK049-C","RK060-C","RK008-B","RK008-C","RK037-B","RK037-C","RK048-B","RK048-C","RK020-C","RK059-C","RK100-C","RK028-B","RK028-C","RK057-B","RK057-C","RK088-B","RK088-C","RK029-C","RK050-C","RK070-C","RK017-B","RK017-C","RK038-B","RK038-C","RK068-B","RK068-C","RK078-B","RK078-C","RK040-C","RK069-C","RK079-C","RK090-C"]}).every(([key,list])=>{const x=window.__JUN_WEB_ASSETS[key];return x && Object.keys(x).length===list.length && list.every(k=>Object.prototype.hasOwnProperty.call(x,k));})) {window.__JUN_WEB_FAIL?.();throw new Error("ゲームのデータが不足しています。再読み込みしてください。");}
+if(!window.__JUN_WEB_ASSETS || !Object.entries({"bank":["clink2","smart-pocket-bell","M01","M03","M04","M07","M08","M09","M10","M19","M20","M21","M25","M29","M30","M31","M32","M33","M40","M41","M42","M43","M44","M45","M46","S100","S57","S61","S76"],"strong":["RK087-B","RK087-C","RK009-C","RK067-B","RK067-C","RK099-C","RK007-B","RK007-C","RK077-B","RK077-C","RK019-C","RK080-C","RK027-B","RK027-C","RK058-B","RK058-C","RK098-B","RK098-C","RK010-C","RK039-C","RK089-C","RK018-B","RK018-C","RK047-B","RK047-C","RK097-B","RK097-C","RK030-C","RK049-C","RK060-C","RK008-B","RK008-C","RK037-B","RK037-C","RK048-B","RK048-C","RK020-C","RK059-C","RK100-C","RK028-B","RK028-C","RK057-B","RK057-C","RK088-B","RK088-C","RK029-C","RK050-C","RK070-C","RK017-B","RK017-C","RK038-B","RK038-C","RK068-B","RK068-C","RK078-B","RK078-C","RK040-C","RK069-C","RK079-C","RK090-C"],"low":["RK001-B","RK013-C","RK055-C","RK011-B","RK024-C","RK045-C","RK031-B","RK051-B","RK033-C","RK073-C","RK035-C","RK075-C","RK021-C","RK042-C","RK061-C","RK014-C","RK043-C","RK094-C","RK025-C","RK065-C","RK095-C","RK002-C","RK032-C","RK092-C","RK003-C","RK044-C","RK083-C","RK006-C","RK036-C","RK046-C","RK012-C","RK062-C","RK091-C","RK004-C","RK034-C","RK093-C","RK016-C","RK076-C","RK085-C","RK022-C","RK052-C","RK072-C","RK023-C","RK053-C","RK054-C","RK005-C","RK056-C","RK096-C","RK041-C","RK071-C","RK081-C","RK082-C","RK063-C","RK064-C","RK074-C","RK084-C","RK015-C","RK026-C","RK066-C","RK086-C","RK001-B-followup","RK013-C-followup","RK055-C-followup","RK011-B-followup","RK024-C-followup","RK045-C-followup","RK031-B-followup","RK033-C-followup","RK035-C-followup"],"voice":["RK087-B","RK087-C","RK009-C","RK099-C","RK067-B","RK067-C","RK007-B","RK007-C","RK077-B","RK077-C","RK019-C","RK080-C","RK027-B","RK027-C","RK058-B","RK058-C","RK098-B","RK098-C","RK010-C","RK039-C","RK089-C","RK018-B","RK018-C","RK047-B","RK047-C","RK097-B","RK097-C","RK030-C","RK049-C","RK060-C","RK008-B","RK008-C","RK037-B","RK037-C","RK048-B","RK048-C","RK020-C","RK059-C","RK100-C","RK028-B","RK028-C","RK057-B","RK057-C","RK088-B","RK088-C","RK029-C","RK050-C","RK070-C","RK017-B","RK017-C","RK038-B","RK038-C","RK068-B","RK068-C","RK078-B","RK078-C","RK040-C","RK069-C","RK079-C","RK090-C"]}).every(([key,list])=>{const x=window.__JUN_WEB_ASSETS[key];return x && Object.keys(x).length===list.length && list.every(k=>Object.prototype.hasOwnProperty.call(x,k));})) {window.__JUN_WEB_FAIL?.();throw new Error("ゲームのデータが不足しています。再読み込みしてください。");}
 /* JUN TRADE / first playable; original code, integer JPY settlement.
    No feed, no real-money exchange, no keys or orders outside the game. */
 (function(g,f){'use strict';const a=f();if(typeof module==='object'&&module.exports)module.exports=a;else g.JunTrade=a})(globalThis,function(){
@@ -7313,7 +7313,7 @@ function makeRaikoDisplayRouter(definition) {
     green:{id:'RK055-C',title:'列車が描く帯',line:'顔まで見えた',ms:280,ink:'#cbe0b0'}
   });
   const raikoLowPacked=window.__JUN_WEB_ASSETS.low;
-  const raikoLowImages=new Map();
+  const raikoLowImages=new Map(), raikoLowFollowImages=new Map(), raikoLowFollowDecoded=new Set();
   const raikoLowById=Object.fromEntries(Object.values(raikoLowCels).map(row=>[row.id,row]));
   for (const tone of ['white','blue','green']) for (const row of raikoDisplayPools[tone]) {
     if(!raikoLowById[row.plate])raikoLowById[row.plate]={id:row.plate,...raikoNextCards[row.plate]};
@@ -7323,6 +7323,34 @@ function makeRaikoDisplayRouter(definition) {
     const img=new Image();
     img.src='data:image/webp;base64,'+raikoLowPacked[cel.id];
     raikoLowImages.set(cel.id,img);
+  }
+  // Optional continuation art for already accepted low cels. It does not enter the router.
+  for(const id of Object.keys(raikoLowById)){
+    const data=raikoLowPacked[id+'-followup'];
+    if(!data)continue;
+    const image=new Image();
+    image.src='data:image/webp;base64,'+data;
+    raikoLowFollowImages.set(id,image);
+    if(typeof image.decode==='function')void image.decode().then(()=>{
+      if(raikoLowFollowImages.get(id)===image&&image.naturalWidth>0&&image.naturalHeight>0)raikoLowFollowDecoded.add(id);
+    }).catch(()=>{});
+  }
+  function raikoLowFollowup(round,now,windowMs,readingMs){
+    // A real first caption paint must have occurred. Never move the next side stop or cue.
+    if(round.captionAt===undefined||round.followBlocked)return null;
+    const age=now-round.captionAt;
+    if(!Number.isFinite(age)||age<160||age>=readingMs)return null;
+    if(round.followAt===undefined){
+      const id=round.card.id,image=raikoLowFollowImages.get(id),left=readingMs-age;
+      if(!raikoLowFollowDecoded.has(id)||!raikoNewPictureReady(raikoLowFollowImages,id)||
+         left<280||windowMs<left+55){round.followBlocked=true;return null;}
+      round.followAt=now;
+      round.followImage=image;
+    }
+    // Once a follow-up paint starts, never flash back if the speed changes; the existing
+    // phase/stock-voice/quiet/seat guard owns interruption on the next actual frame.
+    const u=Math.max(0,Math.min(1,(now-round.followAt)/90));
+    return {image:round.followImage,alpha:u*u*(3-2*u)};
   }
   const raikoLowPaintedDots=new WeakMap();
   let raikoLowRound=null,raikoLowCaption=null;
@@ -7374,7 +7402,8 @@ function makeRaikoDisplayRouter(definition) {
     const canCaption=elapsed>=transitionMs,readingMs=readingFor(card.id);
     if(canCaption&&round.captionAt===undefined&&windowMs<readingMs+55){raikoLowRound=null;return null;}
     if(round.captionAt!==undefined&&now-round.captionAt>=readingMs){raikoLowRound=null;return null;}
-    return {card,offer:round.offer,color:round.color,img:image,elapsed,q:Math.min(1,elapsed/transitionMs),caption:canCaption,round};
+    const followup=canCaption?raikoLowFollowup(round,now,windowMs,readingMs):null;
+    return {card,offer:round.offer,color:round.color,img:image,elapsed,q:Math.min(1,elapsed/transitionMs),caption:canCaption,followup,round};
   }
   function raikoLowPaint(c,film,movie) {
     const {x,y,w,h}=movie,img=film.img,q=film.q*film.q*(3-2*film.q);
@@ -7392,6 +7421,16 @@ function makeRaikoDisplayRouter(definition) {
     }
     const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
     c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);
+    if(film.followup?.alpha>0){
+      // Both are the same 260:297 framing; the first cel remains the live fallback.
+      const next=film.followup.image,s=Math.max(w/next.naturalWidth,h/next.naturalHeight);
+      c.save();
+      try{
+        c.globalAlpha*=film.followup.alpha;
+        c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);
+      }catch(_){film.round.followBlocked=true;}
+      finally{c.restore();}
+    }
     c.restore();
     if(film.q>.01)raikoDisplayRouter.painted(film.offer);
     // Ordinary moving numerals use the original lower path. The caption stays above them.

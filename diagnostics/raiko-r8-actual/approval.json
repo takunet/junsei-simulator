@@ -1,0 +1,70 @@
+{
+  "scope": "exact product actual R8 4 fixed scopes each 9 native Canvas + natural2 genuine 1/3x + related Web/single; no release",
+  "officialCommit": "a500437c3b6343ae4e69521eda26d26d03e46a72",
+  "officialTree": "fbeb684a43ffb62b34cd773a55af82a7d105b7af",
+  "productTree": "c540370f67b2bcad2235de11665251ab66646fba",
+  "rawBuildVerified": true,
+  "reviewedBuildOnlyBinderSHA": "d8cfa8de07eda1e1ff571f332aaaeac15b66b114229c18d4e657a80c298c55fa",
+  "buildPR": 347,
+  "buildRun": 52965656213,
+  "archiveID": 18330515601,
+  "archiveSHA": "aa66025bc5d61cb484b3ae7edc8b85017b1deb633171fd57ecc460df65e88e7d",
+  "archiveBytes": 12538151,
+  "archiveLibrary": "libfile_fde3_f-64a4b20d0960819184e0fe83abb4cd87_c874afd2ba6c8191900a30be4f182e21",
+  "receiptSHA": "e38f95d672284c918bca8dec0ebf4337d4681977f0e9fe52145ffde5666e8f3d",
+  "proofSHA": "9a39d51d08fe374207bd4cd5dbd1100e2ac01e5852652998191dbc68ed83de88",
+  "oldRuntimeSHA": "86987931c70d9bc7bf58830d0acbb66b9861d302f64c784708d410fa62b70d27",
+  "nextRuntimeSHA": "626590d3c73666990642273f8d5b6c7043f5719ed697f804e9281a1cfb73b2f4",
+  "qaProof": {
+    "r8observe": {
+      "qaRuntimeSHA": "0f5025b359ca2386971c546c25842cf13c7c465fdc07c63debf1f43ade75eb5a",
+      "qaIndexSHA": "5b6200f1d08039ebaebd92061a58994d9186e284dcf291f51427a79fca67970a",
+      "restoreExact": true,
+      "patchCount": 10,
+      "fixedOnly": false
+    },
+    "fixedlow": {
+      "qaRuntimeSHA": "5a4eb26b42cdf9ef5cebf041353041949221d1fce9f852b042df29c74cb2090b",
+      "qaIndexSHA": "9fae5ab7ebc8f24a2e007d47278e5d9361754f77c0def0afa3054222a1dbd608",
+      "restoreExact": true,
+      "patchCount": 12,
+      "fixedOnly": true
+    }
+  },
+  "pins": {
+    "exact_common.py": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4",
+    "candidate-all-blobs.json": "09cdc7ba18e9a754773137f6d19689e247bff89b2731cbe29b13ce157f061416",
+    "artifact-manifest.json": "4fa170936ac1885f9e8ecdd788ac879e81961e80b9ccad9b07398db86a425ffb",
+    "verify-shards.py": "78ff789fed6f7e525bb6db9087f39cb09591b560a0ec977a715672afde4d4cc1",
+    "runner-prepare.py": "2d3a6751bd74102d9d9e668720b1be6cdd6317e9873cb611e10e5070e979c869",
+    "source-plan.json": "4610c5a9123abe31683949dddf925ee9786db1c8f3b26c6e8ba9da06c22499a4",
+    "base-all-blobs.json": "878af7e0e3b555adad0fe7d3c8aad313bd8f6ed3728f0e220514ef5654cdc60a",
+    "final-proof.json": "9a39d51d08fe374207bd4cd5dbd1100e2ac01e5852652998191dbc68ed83de88",
+    "build-receipt.json": "e38f95d672284c918bca8dec0ebf4337d4681977f0e9fe52145ffde5666e8f3d",
+    "split-raw.py": "c1bb906c793b3766947e572a47821e5ac689861c3d10b1597719224c8701bb0d",
+    "driver/r8-images.json": "9095f061a95e7c44a4f83e2882caadfa1d6730ca69ee95f4938eaac9d04bad1b",
+    "driver/instrumentation.cjs": "6904a68a18a76420b2991d408556bca45050c5b525c50e355704ba205242e4d5",
+    "driver/remote-r8.cjs": "8cd17d52ccdcd07eda73fe5ae0c85d484bb8136bc6ee90a0972a377b02245394",
+    "driver/natural-low.cjs": "2733471b57bc82d5f68ed902300b87950aa2e82f1b77fc5ca8815b5c8e2157df",
+    "driver/fixed-low.cjs": "a767d8216f2a3da916c951488036c1ed08ed6f2016dfb504d2a711901d4267bc",
+    "driver/official-scripts.json": "608068c5eb63c5ed2fe30663188f50596b936d16e450f7cb39830d1bb0f97626",
+    "driver/v5.cjs": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+    "driver/probe-r8.cjs": "1b9b579426c8b870e8a94da70a99cfb32b50e8133e58b99c2c149240ff622835",
+    "driver/fence.cjs": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e",
+    "driver/related.cjs": "3f7fc162719f2aee9d95bf34474307e2fe54f16a8dafbb5cd917338c7cbef61f",
+    "driver/natural.cjs": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+    "driver/card-legacy-fixture.json": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+    "driver/collector-r7.cjs": "70939bfbde7180f945544a5f9cd7f17718aae584704cc3a2036225a969b301c3",
+    "driver/r8-lib.cjs": "4ad46eab7487ff9c6d68993f853710616d3c046b06ba945511a4643cc7d76d32",
+    "driver/settlement.cjs": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701"
+  },
+  "naturalFixedAPIAbsent": true,
+  "maxScopeRawBytes": 100663296,
+  "priorNG": {
+    "pr": 346,
+    "library": "libfile_fde3_f-d88fcfc170088191b2ea541269b1e915_c874afd2ba6c8191900a30be4f182e21",
+    "keptNG": true
+  },
+  "approvedAssetLibrary": "libfile_fde3_f-855d2089936081919099c0c564e08f94_c874afd2ba6c8191900a30be4f182e21",
+  "actualRun": false
+}

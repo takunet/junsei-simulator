@@ -1,0 +1,162 @@
+{
+  "scope": "R8 clean build only, no actual browser or release",
+  "startJST": "2026-12-31T21:35:47.713582+09:00",
+  "endJST": "2026-12-31T21:36:11.853251+09:00",
+  "baseCommit": "a500437c3b6343ae4e69521eda26d26d03e46a72",
+  "baseTree": "fbeb684a43ffb62b34cd773a55af82a7d105b7af",
+  "productTree": "c540370f67b2bcad2235de11665251ab66646fba",
+  "paths": {
+    "assets/jun-web/raiko-low-584de0b2b420d7045972.js": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "0ff2f2692536a97515e84ee1f326eaef510ef914",
+      "sha256": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459",
+      "bytes": 4284585
+    },
+    "assets/jun-web/raiko-low-b17418e82ad2d7493a07.js": {
+      "status": "removed",
+      "oldBlob": "668ceaaaa25572b3afbcc7ad1e94046933f4ca67"
+    },
+    "assets/jun-web/runtime-626590d3c73666990642.js": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "6d09b880b3832afcfeac71f75d69ea1614172abc",
+      "sha256": "626590d3c73666990642273f8d5b6c7043f5719ed697f804e9281a1cfb73b2f4",
+      "bytes": 7997947
+    },
+    "assets/jun-web/runtime-86987931c70d9bc7bf58.js": {
+      "status": "removed",
+      "oldBlob": "4e63c683da4901bc42f36ff796f2dad2b0bf4602"
+    },
+    "index.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "e383c9b581f458184f2476b782c40d486521896e",
+      "sha256": "9bc6651db0e92e8125c6b241b1268df8fbc6f21350fd4228fb0452f076a66543",
+      "bytes": 2807939
+    },
+    "junsei-simulator.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "e383c9b581f458184f2476b782c40d486521896e",
+      "sha256": "9bc6651db0e92e8125c6b241b1268df8fbc6f21350fd4228fb0452f076a66543",
+      "bytes": 2807939
+    },
+    "scripts/raiko-asset-catalog.cjs": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "e07eced8e10a792fd09c857fb375f5896e27966d",
+      "sha256": "d5369e2552637138dbaaea0087168a7783671769bcb3a35a17215c200e7a8f5b",
+      "bytes": 1854
+    },
+    "service-worker.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "9adbfb0492a8f14abea319787cfe7b8f77ec0938",
+      "sha256": "751d8a26130f62c8f5ee0d9d61ea808942af778a03c3a081cdedf87eb85dcc85",
+      "bytes": 5077
+    },
+    "src/art/raiko103-ordinary-followup/asset-catalog.json": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "db90265db4a617c612cd4aa4532104fb7bf80603",
+      "sha256": "0ed408987ae95ff1d034c8385d19c0facde4da4ffd1513c6ad2530e078ff04f3",
+      "bytes": 1139567
+    },
+    "src/build.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "1c473a19b4ddff3aa30d3fe5027d69b7a9f93af3",
+      "sha256": "bb5a113fb956352716b5f6125103ca6123fa207b189fe729b0cb61c5e5a3fe77",
+      "bytes": 43383
+    },
+    "src/pachinko_base.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "b515adc7233a2c086f088cf5ae1946ce225bd69a",
+      "sha256": "7a7f1a209b425d46969d5471bf3ea83dcacf62910620f4e5e39354cd7e33116f",
+      "bytes": 551026
+    },
+    "src/raiko_asset_catalog.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "693b525be7e4fdf1ed3030f9bfbbcd5303709829",
+      "sha256": "7f93fd769f299c5c962cab3090192df92cdb59319364c5035bc1c7428e5b4f17",
+      "bytes": 2981
+    },
+    "web-manifest.json": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "8f9dccf2a9fcf46f1b31b6890f39f6762b46a750",
+      "sha256": "0f0b03ae531548eecd1693714eb6e61fba435e0324f91ec626572592f848429b",
+      "bytes": 11148
+    }
+  },
+  "all414": true,
+  "unchanged403": true,
+  "sourceFiveOnly": true,
+  "modes": {
+    "on": {
+      "old": {
+        "runtimeSHA": "86987931c70d9bc7bf58830d0acbb66b9861d302f64c784708d410fa62b70d27",
+        "runtimePath": "assets/jun-web/runtime-86987931c70d9bc7bf58.js",
+        "runtimeBytes": 7995623,
+        "standaloneSHA": "42c3656bdf397a01ef4b12548dc2b23f3c583faea6aefbebc5d3b2329cfce835",
+        "standaloneBytes": 40904548,
+        "manifestSHA": "ec495516e689e76af87f37a015a93251ef8a7fe0d7399d31a27ea068969cb319"
+      },
+      "next": {
+        "runtimeSHA": "626590d3c73666990642273f8d5b6c7043f5719ed697f804e9281a1cfb73b2f4",
+        "runtimePath": "assets/jun-web/runtime-626590d3c73666990642.js",
+        "runtimeBytes": 7997947,
+        "standaloneSHA": "c4376f21f65f0236c51a94a88eb2077206f5aac6033b2e7af8c893e9e00af0b3",
+        "standaloneBytes": 42045391,
+        "manifestSHA": "0f0b03ae531548eecd1693714eb6e61fba435e0324f91ec626572592f848429b"
+      },
+      "inverse": {
+        "runtimeExact": true,
+        "standaloneExact": true,
+        "bothOrderExact": true,
+        "old60ExactNew9": true,
+        "oldLowSHA": "b17418e82ad2d7493a078d6e23886fa349d0b3d56034d13606aa60975e0875b8",
+        "newLowSHA": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459",
+        "oldLowPath": "assets/jun-web/raiko-low-b17418e82ad2d7493a07.js",
+        "newLowPath": "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+        "Web46Card29Stable": true
+      }
+    },
+    "off": {
+      "old": {
+        "runtimeSHA": "ba38c793e84bda930434018bd976c7aa53c4910fe578ef466615cfa717a8c897",
+        "runtimePath": "assets/jun-web/runtime-ba38c793e84bda930434.js",
+        "runtimeBytes": 7478607,
+        "standaloneSHA": "2bffb6d30eb7cdea67ba76ddd693a09a2e608fafb41c8ea84881dc1259f01c96",
+        "standaloneBytes": 40387532,
+        "manifestSHA": "06933a227c96ffcd19b0d548827659c48644a0353fad29cc5db97046954ade40"
+      },
+      "next": {
+        "runtimeSHA": "4fef240cfd7604dc23916603000eef810785fb95fe37196163d32868427b29a3",
+        "runtimePath": "assets/jun-web/runtime-4fef240cfd7604dc2391.js",
+        "runtimeBytes": 7480931,
+        "standaloneSHA": "a084d8f51a1cba8490dcd3ff2ad76f982c135a9de2c61ca5805a618807546a5d",
+        "standaloneBytes": 41528375,
+        "manifestSHA": "55eba7325bbc5b1cd5fdef7fa7f227c729191378d4da8320c01950919ebbff2d"
+      },
+      "inverse": {
+        "runtimeExact": true,
+        "standaloneExact": true,
+        "bothOrderExact": true,
+        "old60ExactNew9": true,
+        "oldLowSHA": "b17418e82ad2d7493a078d6e23886fa349d0b3d56034d13606aa60975e0875b8",
+        "newLowSHA": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459",
+        "oldLowPath": "assets/jun-web/raiko-low-b17418e82ad2d7493a07.js",
+        "newLowPath": "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+        "Web46Card29Stable": true
+      }
+    }
+  },
+  "allWeb46Exact": true,
+  "originalLow60ExactNew9": true,
+  "preservedFXPC2TideLandscapeSmartCard29R7": true,
+  "actualRun": false
+}
