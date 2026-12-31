@@ -1,0 +1,30 @@
+{
+  "phase": "after-fx-build-only",
+  "approved": true,
+  "independentGo": true,
+  "mainCI19Confirmed": true,
+  "pages3Confirmed": true,
+  "publicHTTPS46Confirmed": true,
+  "oldInverseConfirmed": true,
+  "mainCIActualRun": 52930608835,
+  "pagesActualRun": 52930606871,
+  "approvedAtJST": "2026-12-31T17:35:59.918223+09:00",
+  "baseCommit": "b75c09b5334a4c2f33ac8242a4cec33d93cfbdab",
+  "baseTree": "b43cc5be4caa541e82d47b21e7b73dface9ec5aa",
+  "mainObservedBeforeGO": "b75c09b5334a4c2f33ac8242a4cec33d93cfbdab",
+  "freezeSHAs": {
+    "after-fx-build-only.py": "0858047179ec3ac5f16f677015f8129a68b1e87da5d519a25a08ad01ca81da1a",
+    "after-fx-build.workflow.template.yml": "c56e30157f276f9bb6fb0cbd54db3fa2fd91401939e4cadb94553a904fb3e13a",
+    "after-fx-partial-proof.json": "980e310ca5534945f500dd02f8129e0e8bbc529bf1f1d55890dca6ebff7c1b71",
+    "after-region.txt": "6d1cde604772b15cbd2b50be8882fc341cf659d06f9006ca8e8e18214691baaa",
+    "before-region.txt": "c337eb4cae5533dd7200703c9366270b6db1cbe964e412f26232e1b7759a0a60",
+    "cabinet-only.patch": "5333f138e7fef53de985181a879ddfe10335ff88a99f0d4783c17648419f2e05",
+    "exact_common.py": "78d201d1e256004b775e2a2b07706140c6df026f45a474d22cea27ce45499245",
+    "fx-all-blobs.json": "5240b383d33c9f101f18930315748d176b733cb8e36fe81c2e89fc3dd130d9d0",
+    "fx-web-manifest.json": "b6f74da2fe7ced1f4f56b3225cc0d63cf1fab35d88b9aadcd6ec5be781329dde",
+    "game_center.js": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+    "material-purity.json": "bc54e6ad7b742d854dd79fc581f17ff4937581bc1d585cfad5d9118936a20d25",
+    "partial-projected-all-blobs.json": "478f23b1d920adda51984748ac8f6bd9856527ba939ab5595ebd8a9257dc5734",
+    "project.py": "769cec68ff296d381a1ead1b46d47e3c32cfde95a687f475abe8692030969391"
+  }
+}
