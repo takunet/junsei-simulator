@@ -3,6 +3,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require.resolve('../src/game_center.js'), 'utf8');
+// Reproduce the official source dependency order in this otherwise isolated VM.
+const smartPrelude = source.includes('window.__JUN_SMART_PHYSICAL_V1')
+  ? fs.readFileSync(require.resolve('../src/smart-physical-v1.js'), 'utf8') + '\n;window.__JUN_SMART_PHYSICAL_V1=globalThis.__JUN_SMART_PHYSICAL_V1;\n'
+  : '';
 let now = 1;
 let close;
 const save = { medals: 100 };
@@ -18,7 +22,7 @@ const window = {
 };
 const math = Object.create(Math);
 math.random = () => 0.5;
-vm.runInNewContext(source.replace('return {admit,admitTower,hasSupportedDetached:', `return {__testTerminal(c){const b=active.get(c);if(!b?.tower)throw Error('fixture requires an actual accepted tower medal');const identity=b.id;active.delete(c);refreshTowerSweep();if(ids.get(c)!==identity)throw Error('fixture owner changed');return identity;},admit,admitTower,hasSupportedDetached:`).replace('towerPort=towerApi.makePort({ownerId:',`towerPort=towerApi.makePort({transition:e=>window.towerJournal.push(e),ownerId:`).replace('micro(coins,at,h,move,correct,handed,offset,dt,defer,seedContact);break;', 'micro(coins,at,h,move,correct,handed,offset,dt,defer,seedContact);if(window.__rejectUpperTest){window.__rejectUpperTest=false;throw Error(\"fixture uncommitted physical step\");}break;').replace('const stepSmart =', `
+vm.runInNewContext(smartPrelude + source.replace('return {admit,admitTower,hasSupportedDetached:', `return {__testTerminal(c){const b=active.get(c);if(!b?.tower)throw Error('fixture requires an actual accepted tower medal');const identity=b.id;active.delete(c);refreshTowerSweep();if(ids.get(c)!==identity)throw Error('fixture owner changed');return identity;},admit,admitTower,hasSupportedDetached:`).replace('towerPort=towerApi.makePort({ownerId:',`towerPort=towerApi.makePort({transition:e=>window.towerJournal.push(e),ownerId:`).replace('micro(coins,at,h,move,correct,handed,offset,dt,defer,seedContact);break;', 'micro(coins,at,h,move,correct,handed,offset,dt,defer,seedContact);if(window.__rejectUpperTest){window.__rejectUpperTest=false;throw Error(\"fixture uncommitted physical step\");}break;').replace('const stepSmart =', `
   window.board = { coins, stepMedal, track: trackChecker, upper: upperTray, towerPort, fixtureClearAperture(){const removed=[];for(let i=coins.length-1;i>=0;i--){const c=coins[i];if(upperTray.has(c)||towerApi.clearCircle(towerGeometry(c)))continue;removed.push(upperTray.ownerId(c));coins.splice(i,1);}return removed;}, clearFixture(){upperTray.reset();coins.length=0;}, paused:()=>medalPhysicsPaused, faultState:()=>JSON.stringify({pusherT,dropCd,medals:r.medals,slotQueue,slotSpinUntil,slotResult,dropTotal,checkerWaiting,coins:coins.map(c=>[upperTray.ownerId(c),c.kind,c.x,c.y,c.vx,c.vy,c.r]),upper:upperTray.inspect()}), active: () => checkerActive, queue: () => [...checkerWaiting], pending: () => [slotQueue, slotResult] };
   const stepSmart =`).replace('function render() {', `
     window.cabinet = {

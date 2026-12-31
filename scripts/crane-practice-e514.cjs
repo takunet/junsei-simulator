@@ -114,7 +114,10 @@ function fixture({enableCrane=true,canvasAvailable=true,baseOnly=false}={}) {
   });
   vm.createContext(win);
   const sources=enableCrane?['onomichi_crane_physics.js','onomichi_crane_view.js','onomichi_crane_practice.js','game_center.js']:['game_center.js'];
-  for(const f of sources)vm.runInContext(baseOnly&&f==='game_center.js'?BASE_SOURCE:fs.readFileSync(path.join(SRC,f),'utf8'),win,{filename:f});
+  // Current product includes the real smart module before the center; historical e514 does not.
+  const centerSource=baseOnly?BASE_SOURCE:fs.readFileSync(path.join(SRC,'game_center.js'),'utf8');
+  if(centerSource.includes('window.__JUN_SMART_PHYSICAL_V1'))sources.splice(-1,0,'smart-physical-v1.js');
+  for(const f of sources)vm.runInContext(f==='game_center.js'?centerSource:fs.readFileSync(path.join(SRC,f),'utf8'),win,{filename:f});
   // Probe the pure rendering interface: loop and DOM are exercised, raster quality is not.
   if(enableCrane){
     win.__JUN_CRANE_VIEW=Object.freeze({createRenderer:()=>({
