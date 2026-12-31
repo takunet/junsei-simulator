@@ -1,17 +1,6 @@
 'use strict';
 const assert = require('node:assert/strict');
-const {readFileSync} = require('node:fs');
-const {join} = require('node:path');
-const vm = require('node:vm');
-
-const src = readFileSync(join(__dirname, '../src/game_center.js'), 'utf8');
-const beg = src.indexOf('  const bellDeck = {');
-const end = src.indexOf('  function makeBellPainter(', beg);
-assert(beg >= 0 && end > beg);
-const {bellDeck: d, createBellSession: make} = vm.runInNewContext(
-  src.slice(beg,end) + '\n;({bellDeck,createBellSession})',
-  {clamp: (x,lo,hi) => Math.min(hi,Math.max(lo,x))}
-);
+const {bellDeck:d,createBellSession:make}=require('../src/smart-physical-v1.js');
 const tick = s => s.advance(1 / 240);
 const run = (s,n) => { for (let i=0;i<n;i++) tick(s); };
 

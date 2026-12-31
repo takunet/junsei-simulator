@@ -478,6 +478,7 @@ const bridgeSnippet = `
     persistHousingReplacement,
     persistFreeEconomicReplacement: (expected,next,scope)=>{if(!freeGate?.strict||(scope&&!financialLifecycleAllowed(scope)))return false;if(scope==='confiscate'&&hasIntegratedFinance(expected)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...expected,cashLedger:stagedCashLedger(expected)},next,scope).next;}catch(_){return false;}}return persistFreeReplacement(expected,next,()=>true,'in-place');},
     openFinanceSession,
+    smartPhysicalStatus,startSmartPhysical,checkpointSmartPhysical,settleSmartPhysical,hasActiveSmartPhysical:()=>!!smartRecord()?.active,
     getFinanceDebtOverview: () => FREE_LIFE&&hasIntegratedFinance(saveData)?JunTradeV5Host.overview(saveData):null,
     ejectAfterArrest: ()=>{ejectPachinkoCabinet();syncAllUI();},
     getSaveSlots: () => getManualSaveSlots(),
@@ -498,7 +499,7 @@ const bridgeSnippet = `
       if (futureSaveBlocked || !canSaveAgainstShared()) return false;
       const meta = { seenEffects: saveData.seenEffects, unlockedEndings: saveData.unlockedEndings };
       const keptAv = saveData.avatar ? { ...saveData.avatar } : null;
-      if(freeGate?.strict){const next=createDefaultSave(meta,setup);if(keptAv)next.avatar=keptAv;if(!persistFreeReplacement(saveData,next))return false;resetRuntimeMachine();syncAllUI();return true;}
+      if(freeGate?.strict){const next=createDefaultSave(meta,setup);if(keptAv)next.avatar=keptAv;if(!persistFreeReplacement(saveData,next,()=>true,'reset'))return false;resetRuntimeMachine();syncAllUI();return true;}
       saveData = createDefaultSave(meta, setup);
       ledgerBaseline = saveData.walletYen;
       if (keptAv) saveData.avatar = keptAv;
@@ -576,7 +577,9 @@ const financeEngine=fs.readFileSync(path.join(SRC,'jun-finance-lifecycle-engine.
 const financeHostModule=fs.readFileSync(path.join(SRC,'v5-finance-host.js'),'utf8');
 const configureFinance=financeEnabled?'\n;globalThis.__JUN_FREE_WRITER_V1=globalThis.__JUN_FREE_WRITER_V1.withFinance(s=>{JunTradeV5Host.validateIntegrated(JunTrade,s);return true});\n':'';
 const financeChannel=financeEnabled?fs.readFileSync(path.join(SRC,'jun-finance-channel.js'),'utf8'):'';
-const freeWriterCode=financeEngine+'\n'+financeHostModule+'\n'+fs.readFileSync(path.join(SRC,'free-save-gate.js'),'utf8')+configureFinance+'\n'+financeChannel;
+const smartPhysicalModule=fs.readFileSync(path.join(SRC,'smart-physical-v1.js'),'utf8');
+const configurePhysical='\n;globalThis.__JUN_FREE_WRITER_V1=globalThis.__JUN_FREE_WRITER_V1.withPhysical(__JUN_SMART_PHYSICAL_V1.validator(JunTrade,JunTradeV5Host));\n';
+const freeWriterCode=financeEngine+'\n'+financeHostModule+'\n'+smartPhysicalModule+'\n'+fs.readFileSync(path.join(SRC,'free-save-gate.js'),'utf8')+configurePhysical+configureFinance+'\n'+financeChannel;
 html=html.replace('<script>',()=>'<script>'+freeWriterCode+'\n;(function(){const boot=(__junFreeGate)=>{\n');
 html=html.replace('</script>',()=> '\n};if(new URLSearchParams(location.search).get("mode")==="free"){globalThis.__JUN_FREE_WRITER_V1.bootstrap(window,"junchan_gamble_rpg_v7::free_life_v1",boot);}else boot(null);})();\n</script>');
 const outPath = path.join(ROOT, 'index.html');
