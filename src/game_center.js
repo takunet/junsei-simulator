@@ -2677,6 +2677,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         <div id="gcTrialStrip" data-shiogane-legacy style="display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px">
           ${hasTrial ? '<button type="button" class="mg-btn dark" id="gcShioganeTrial" aria-controls="shioganeTrialHost">潮鋼タワー（お試し）</button>' : ''}
           ${hasPaidSmart ? '<button type="button" class="mg-btn gold" id="gcSmartPaid" style="display:none;min-height:48px">瀬戸の鈴・正式20枚 / 10球</button>' : ''}
+          <button type="button" class="mg-btn" id="gcPinOpen" aria-controls="shioganeTrialHost">港灯ピンボール</button>
           <button type="button" class="mg-btn" id="gcSmartTrial" aria-controls="shioganeTrialHost"
             style="display:none;color:#ffedc6;background:#155446;border:1px solid #e8b675;min-height:48px;padding:5px 3px;font-size:13px">瀬戸の鈴 ・ 無料30球</button>
           ${hasCraneTrial ? '<button type="button" class="mg-btn dark" id="gcCranePhysicsPractice" aria-controls="cranePreviewHost" aria-label="港町クレーン（無料試遊）" style="display:none;min-height:48px;padding:5px 3px;font-size:13px;line-height:1.18"><span style="display:block;white-space:nowrap">港町クレーン</span><span style="display:block;white-space:nowrap">無料試遊</span></button>' : ''}
@@ -2717,6 +2718,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         }
       }));
       on('#gcShioganeTrial', () => openTrial('tower'));
+      on('#gcPinOpen', () => openTrial('pin'));
       on('#gcSmartTrial', () => openTrial('bell'));
       on('#gcSmartPaid', () => openTrial('bell-paid'));
       on('#gcCranePhysicsPractice', () => openTrial('crane'));
@@ -2809,10 +2811,11 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       trialOpener = null;
     }
     function openTrial(cabinet) {
+      const pin = cabinet === 'pin';
       const paidBell=cabinet==='bell-paid',bell=cabinet==='bell'||paidBell,crane=cabinet==='crane';
       if(paidBell&&!hasPaidSmart)return;
       if (closed || tab === trialTab) return;
-      if (bell ? tab !== 'smart' : crane ? tab !== 'crane' || !hasCraneTrial || !craneTrialApi.ready()
+      if (pin ? tab !== 'medal' : bell ? tab !== 'smart' : crane ? tab !== 'crane' || !hasCraneTrial || !craneTrialApi.ready()
         : !hasTrial || !trialApi.ready()) return;
       // Legacy rounds finish on their own tab. The trial cannot pause one
       // mid-result or make its ordinary payout look like a trial action.
@@ -2824,7 +2827,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         rpg.showToast?.(inProgress+'のプレイを終えてから、試遊台を開けます。');
         return;
       }
-      trialOpener = bodyEl.querySelector(paidBell?'#gcSmartPaid':bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
+      trialOpener = bodyEl.querySelector(pin ? '#gcPinOpen' : paidBell?'#gcSmartPaid':bell ? '#gcSmartTrial' : crane ? '#gcCranePhysicsPractice' : '#gcShioganeTrial');
       priorTrialTab = tab;
       priorTrialScroll = bodyEl.scrollTop;
       messages[tab] = msg;
@@ -2840,7 +2843,9 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       const onBack = () => { if (epoch === trialEpoch) finishTrial(); };
       let view = null;
       try {
-        if (bell) {
+        if (pin) {
+          view = window.HarborPin.mount(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx: core.sfx });
+        } else if (bell) {
           view = mountBell(bodyEl.querySelector('#shioganeTrialHost'), { onBack, quiet: quietCabinet, sfx:core.sfx, paid:paidBell?core:null, onStarted:()=>{played=true;} });
         } else if (crane) {
           view = craneTrialApi.mount(bodyEl.querySelector('#cranePreviewHost'), { onBack, quiet: reduceEffects });
@@ -2863,11 +2868,12 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     }
     function mountControls() {
       const smart = tab === 'smart', crane = tab === 'crane' && hasCraneTrial;
+      bodyEl.querySelector('#gcPinOpen').hidden = tab !== 'medal';
       bodyEl.querySelector('#gcSmartTrial').style.display = smart ? 'block' : 'none';
       const paidEntry=bodyEl.querySelector('#gcSmartPaid');if(paidEntry){paidEntry.style.display=smart?'block':'none';paidEntry.disabled=!core.smartPhysicalStatus().available||sbActive;}
       const craneEntry = bodyEl.querySelector('#gcCranePhysicsPractice');
       if (craneEntry) craneEntry.style.display = crane ? 'block' : 'none';
-      bodyEl.querySelector('#gcTrialStrip').hidden = !hasTrial && !smart && !crane;
+      bodyEl.querySelector('#gcTrialStrip').hidden = tab !== 'medal' && !hasTrial && !smart && !crane;
       const tower = bodyEl.querySelector('#gcShioganeTrial');
       if (tower) {
         tower.style.fontSize = smart || crane ? '13px' : '';

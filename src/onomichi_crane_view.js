@@ -328,10 +328,89 @@
     if(canvas) {canvas.width=w;canvas.height=h;}
     return canvas;
   }
+  // Orthographic deck. Use one transform for the prize mesh and pointer input.
+  function deckScale(w,h,f) {
+    return Math.min((w-20)/(2*f.halfX),(h-40)/(2*f.halfZ));
+  }
+  function deckPoint(x,y,w,h,f) {
+    const k=deckScale(w,h,f);
+    if(k<=0)return null;
+    const u=(x-w/2)/k,v=(y-h/2)/k;
+    return Math.abs(u)<=f.halfX && Math.abs(v)<=f.halfZ ? {x:u,z:v} : null;
+  }
+  function paintDeck(c,s,w,h,k) {
+    const f=s.field, a=k*f.halfX,b=k*f.halfZ;
+    paintBackground(c,w,h);
+    c.save();c.translate(w/2,h/2);
+    const felt=c.createRadialGradient(0,0,0,0,0,a*1.2);
+    felt.addColorStop(0,'#246266');felt.addColorStop(1,'#0d3039');
+    c.fillStyle=felt;c.fillRect(-a,-b,2*a,2*b);
+    c.strokeStyle='#d3a975';c.lineWidth=2;c.strokeRect(-a,-b,2*a,2*b);
+    c.beginPath();
+    for(let i=-7;i<=7;i++)for(let j=-5;j<=5;j++){
+      c.moveTo(i*k*.1-1,j*k*.1);c.lineTo(i*k*.1+1,j*k*.1);
+    }
+    c.strokeStyle='#b9f3e94a';c.lineWidth=1.25;c.stroke();
+    c.setLineDash([4,5]);c.strokeStyle='#ffe6b25e';
+    c.strokeRect(-k*f.railX,-k*f.railZ,2*k*f.railX,2*k*f.railZ);c.setLineDash([]);
+    c.save();c.translate(f.outletX*k,f.outletZ*k);
+    c.fillStyle='#07161c';c.strokeStyle='#bba27c';c.lineWidth=2;
+    c.beginPath();c.roundRect(-k*f.outletHalfX,-k*f.outletHalfZ,2*k*f.outletHalfX,2*k*f.outletHalfZ,7);
+    c.fill();c.stroke();c.textAlign='center';c.font='bold 11px sans-serif';c.fillStyle='#ecd5aa';
+    c.fillText('取出口',0,4);c.restore();
+    c.textAlign='center';c.font='bold 12px sans-serif';c.fillStyle='#ffe2b0';
+    c.fillText('奥',0,-b-5);c.fillText('手前',0,b+15);
+    const g=scene(([x,y,z])=>[x*k,z*k,2-y],[0,1000,0]);
+    for(const p of s.pieces)if(p.state==='deck'){addShadow(g,p,f);addPrize(g,p);}
+    drawRows(c,g.faces.concat(g.lines));
+    c.restore();
+  }
+  function sight(c,s,w,h,k,lastLandedKey){
+    c.save();c.translate(w/2,h/2);
+    const {aim,mechanism:m}=s,x=aim.x*k,y=aim.z*k;
+    const landed=s.pieces.find(p=>p.key===lastLandedKey&&p.state==='deck');
+    if(landed){
+      c.beginPath();c.arc(landed.x*k,landed.z*k,k*Math.max(landed.halfX,landed.halfZ)+3,0,PI2);
+      c.strokeStyle='#ffb859';c.lineWidth=2;c.stroke();
+    }
+    c.strokeStyle='#d8fff691';c.setLineDash([4,4]);c.beginPath();
+    c.moveTo(-s.field.halfX*k,y);c.lineTo(s.field.halfX*k,y);
+    c.moveTo(x,-s.field.halfZ*k);c.lineTo(x,s.field.halfZ*k);c.stroke();
+    c.setLineDash([]);
+    c.translate(x,y);c.beginPath();
+    const r=k*.075;
+    for(let i=0;i<4;i++){
+      c.moveTo(r*.6,0);c.lineTo(r+5,0);c.moveTo(r,0);c.arc(0,0,r,0,PI2/4);
+      c.rotate(PI2/4);
+    }
+    c.strokeStyle='#06272e';c.lineWidth=4;c.stroke();
+    c.strokeStyle=aim.settled?'#84ffdd':'#ffd37e';c.lineWidth=2;c.stroke();
+    c.beginPath();c.arc((m.headX-aim.x)*k,(m.headZ-aim.z)*k,3,0,PI2);
+    c.fillStyle='#fff';c.strokeStyle='#112128';c.stroke();c.fill();c.restore();
+  }
   function createRenderer({surfaceFactory=nativeSurface}={}) {
-    let fixed=null, floor=null;
+    let fixed=null, floor=null, overhead=null;
+    // Only the head moves during aim. Drop the cached deck on every descent.
+    function drawOverhead(ctx,s,width,height,lastLandedKey) {
+      const k=deckScale(width,height,s.field);
+      if(k<=0)return;
+      const {width:w,height:h}=ctx.canvas;
+      const key=[w,h,width,height].join('/');
+      if(overhead?.key!==key){
+        const image=surfaceFactory(ctx,w,h), c=image?.getContext('2d');
+        if(c){
+          c.setTransform(w/width,0,0,h/height,0,0);
+          paintDeck(c,s,width,height,k);
+          overhead={key,image};
+        }else overhead=null;
+      }
+      if(overhead)ctx.drawImage(overhead.image,0,0,width,height);
+      else paintDeck(ctx,s,width,height,k);
+      sight(ctx,s,width,height,k,lastLandedKey);
+    }
     function draw(ctx,s,{width=ctx.canvas?.width,height=ctx.canvas?.height,reduced=false,lastLandedKey=null}={}) {
       if (!s?.field || !Number.isFinite(width) || !Number.isFinite(height) || width<=0 || height<=0) return false;
+      overhead=null;
       const project=camera(width,height), dynamic=scene(project),f=s.field;
       const ratio=Math.min(1.6,Math.max(1,(ctx.canvas?.width||width)/width));
       const key=[width,height,ratio,f.halfX,f.halfZ,f.outletX,f.outletZ,f.outletHalfX,f.outletHalfZ].join('/');
@@ -408,8 +487,8 @@
     ctx.fillStyle=refl;ctx.fillRect(0,0,width,height);ctx.restore();
       return true;
     }
-    function reset(){fixed=floor=null;}
-    return Object.freeze({draw,reset});
+    function reset(){fixed=floor=overhead=null;}
+    return Object.freeze({draw,drawOverhead,reset});
   }
   const DETAIL_EYE=[.35,.24,.60], DETAIL_TARGET=[0,-.006,0];
   const DETAIL_FWD=unit(difference(DETAIL_TARGET,DETAIL_EYE)), DETAIL_RIGHT=unit(cross(DETAIL_FWD,[0,1,0]));
@@ -438,5 +517,5 @@
     return true;
   }
   const direct=createRenderer();
-  return Object.freeze({draw:direct.draw,createRenderer,project:camera,drawDetail});
+  return Object.freeze({draw:direct.draw,createRenderer,project:camera,drawDetail,deckPoint});
 });

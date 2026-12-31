@@ -47,6 +47,7 @@ function fixture({enableCrane=true,canvasAvailable=true,baseOnly=false}={}) {
       this.classList={toggle:(v,on)=>on?this.classes.add(v):this.classes.delete(v),remove:(...values)=>values.forEach(v=>this.classes.delete(v))};
     }
     get ownerDocument(){return doc;}
+    get firstElementChild(){return this.children[0]??null;}
     set innerHTML(s){this.replaceChildren();let parent=this,last=0;
       for(const tok of s.matchAll(/<\/?([a-zA-Z][\w-]*)([^>]*)>/g)){
         parent._text+=s.slice(last,tok.index);last=tok.index+tok[0].length;
@@ -206,7 +207,7 @@ test('without modules there is no entry; a failed 2D context restores the same o
 });
 
 test('actual free 30-ball Bell permits deposit/fire, restarts with 30, restores Smart; stale Bell back cannot close Crane',()=>{
-  const trace=f=>{
+  const trace=(f,hasLamps)=>{
     const before=structuredClone(f.save), stat=f.stats();
     f.hit('.gcTabBtn[data-tab="smart"]');f.body.scrollTop=23;
     f.hit('#gcSmartTrial');
@@ -216,6 +217,12 @@ test('actual free 30-ball Bell permits deposit/fire, restarts with 30, restores 
     assert.equal(f.q('#gcShioganeTrial').passive,true);
     assert.equal(f.q('#cranePreviewHost')?.hidden??true,true);
     f.hit('#bellFree');
+    if(hasLamps){
+      const lamps=f.q('#bellLamps');
+      assert.equal(lamps.hidden,false);
+      assert.equal(f.q('#bellLampTitle').textContent,'3穴点灯 0/3');
+      assert.deepEqual(lamps.querySelectorAll('li').map(item=>item.dataset.lit),['false','false','false']);
+    }
     const stale=f.q('#bellBack').onclick;
     f.hit('#bellDeposit');
     const deposit=[f.q('#bellLeft').textContent,f.q('#bellCount').textContent];
@@ -232,7 +239,7 @@ test('actual free 30-ball Bell permits deposit/fire, restarts with 30, restores 
     return {deposit,fired,stale};
   };
   const reference=fixture({enableCrane:false,baseOnly:true}), candidate=fixture();
-  const old=trace(reference), current=trace(candidate);
+  const old=trace(reference,false), current=trace(candidate,true);
   assert.deepEqual(current.deposit,old.deposit);assert.equal(current.fired,old.fired);
   newCrane(candidate);current.stale();candidate.ts(2);
   assert.equal(candidate.q('#cranePreviewHost').hidden,false);
@@ -266,7 +273,11 @@ test('real paid 10-ball charges 20 and settles the same points/medals; all free 
 
 test('the exact Shiogane recovery audio callbacks are still scoped to the tower and actually call existing SFX',()=>{
   const f=fixture();const before=structuredClone(f.save);
-  newCrane(f);aim(f);f.hit('#cranePreviewDrop');f.ts(670);assert.equal(f.q('#cranePreviewCount').textContent,'景品 1');
+  // Switching away from the live medal board must stop its audio before Crane opens.
+  assert.deepEqual(f.sounds,[]);
+  f.hit('.gcTabBtn[data-tab="crane"]');
+  assert.deepEqual(f.sounds.splice(0),[['tower-stop']]);
+  f.hit(BASE);aim(f);f.hit('#cranePreviewDrop');f.ts(670);assert.equal(f.q('#cranePreviewCount').textContent,'景品 1');
   assert.deepEqual(f.sounds,[]);f.hit('#cranePreviewBack');
   f.hit('#gcShioganeTrial');
   assert.equal(f.q('#cranePreviewHost').hidden,true);
