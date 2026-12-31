@@ -1,7 +1,7 @@
-name: Isolated Smart R4b actual sixteen cases (nonmerge)
+name: Isolated Smart R4b remaining eleven cases (nonmerge)
 on:
   pull_request:
-    types: [opened]
+    types: [opened, synchronize]
     branches: ['diagnostic/smart-r4b-actual-base']
 permissions:
   contents: read
@@ -15,7 +15,7 @@ jobs:
       fail-fast: false
       max-parallel: 4
       matrix:
-        scope: [natural, legacy, locks, profiles]
+        scope: [natural, locks, profiles]
     name: actual (${{ matrix.scope }})
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -51,6 +51,7 @@ jobs:
         run: |
           set -eu
           python3 diagnostics/smart-r4b-actual/bootstrap.py
+          python3 diagnostics/smart-r4b-actual/apply-r2-overlay.py
           python3 diagnostics/smart-r4b-actual/runner-prepare.py
       - name: Existing approved official browser dependency (runner only)
         working-directory: diagnostic

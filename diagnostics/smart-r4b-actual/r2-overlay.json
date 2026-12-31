@@ -1,0 +1,44 @@
+{
+  "status": "ACTUAL_R2_INSTRUMENT_ONLY_NOT_APPROVED",
+  "actualR2GO": false,
+  "priorPR": 352,
+  "priorRun": 52976887958,
+  "priorHead": "3f851a19406095482ce1ade441618cd5634adb13",
+  "actualBindingSHA": "21dcf15902f51abf68e0092164f6803bc84337f8332b52abfa063041d36cad60",
+  "productTree": "ffc85d5338aa3275179fcb59fad8e5c9cac3e24e",
+  "officialMain": "6176201416f5aebf16a17895978ea3b2b74364d6",
+  "driverChanges": {
+    "actual.cjs": {
+      "oldSHA": "c10b33926cb1d55ff3714e53b313cb64f58baea71b9b83515fc36139da75a1fb",
+      "newSHA": "f8f5c9523d6af0f81e4921cee86fcae1a6f898fabdce1c09d2f3156e09e15669",
+      "oldBytes": 32546,
+      "newBytes": 35672
+    },
+    "paid-contract.cjs": {
+      "oldSHA": "c14775b7dd599e6a5776c06f72029724461c62283f0da0c089dc8befb3fbd595",
+      "newSHA": "1f46350551f8403464148ba122abcba4274455032a0078d752b76628e6b461ef",
+      "oldBytes": 5981,
+      "newBytes": 8195
+    }
+  },
+  "priorNGArtifacts": [
+    18334163306,
+    18335115866,
+    18335376063
+  ],
+  "priorRetainedLegacyArtifact": 18333319468,
+  "priorNaturalPASSArtifact": 18334163306,
+  "plannedR2": {
+    "natural": 7,
+    "locks": 2,
+    "profiles": 2
+  },
+  "plannedR2NaturalSessions": 9,
+  "retainedNaturalSessions": 1,
+  "retainedLegacyCases": 4,
+  "workflowBeforeSHA": "8b64eb0f61a9ac0e4641a76eed064298355eff21e01e6e799f4e5e5969ebcc8e",
+  "workflowAfterSHA": "306f06a24ebf2c902f6b4e896dda452cd25395ffeb0ae75faaf6d85037e2f004",
+  "productChanged": false,
+  "actualRun": false,
+  "gitWrite": false
+}
