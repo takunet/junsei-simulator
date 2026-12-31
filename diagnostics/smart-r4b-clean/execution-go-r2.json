@@ -1,0 +1,9 @@
+{
+  "rootBuildR2GO": true,
+  "priorNGArtifact": 18333060822,
+  "bindingSHA": "637b7db030e548c525921e6a1040fd507ec9e1fc855f1cbb8297886d38573771",
+  "patchedDriverSHA": "c728942395c01484e47bfc82793a251ff0d438133eac90e8fa3d9f08502a4c63",
+  "scope": "four clean builds only, no merge/browser",
+  "officialMain": "6176201416f5aebf16a17895978ea3b2b74364d6",
+  "goJST": "2026-12-31T22:28:01.905687+09:00"
+}
