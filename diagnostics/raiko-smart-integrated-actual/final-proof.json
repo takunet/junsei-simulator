@@ -1,0 +1,85 @@
+{
+  "status": "EXACT_INTEGRATED_PRODUCT_BUILD_ONLY",
+  "productTree": "59e7b5c04834dae61362ba940e251a215233a97b",
+  "officialTree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+  "all413": true,
+  "unchanged406": true,
+  "allWeb46Exact": true,
+  "onOffFullIndividualInverseExact": true,
+  "runtimeSHA": "6d03022a81014dd36b7c412a8bb24a7e56bac628f144a7fb55e329ac652b339a",
+  "runtimeBytes": 7963868,
+  "modes": {
+    "on": {
+      "old": {
+        "runtimeSHA": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+        "runtimePath": "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+        "runtimeBytes": 7953965,
+        "standaloneSHA": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
+        "standaloneBytes": 40862890,
+        "manifestSHA": "8dc63462d81723613dde706fb1ea0ee05852b904367883f86ffedd013c8da2dc"
+      },
+      "next": {
+        "runtimeSHA": "6d03022a81014dd36b7c412a8bb24a7e56bac628f144a7fb55e329ac652b339a",
+        "runtimePath": "assets/jun-web/runtime-6d03022a81014dd36b7c.js",
+        "runtimeBytes": 7963868,
+        "standaloneSHA": "703c80cfb384ac5c67050e2596cba781432dee799e11141780e0993c8774f81e",
+        "standaloneBytes": 40872793,
+        "manifestSHA": "f67fde1688486a9bee5787193db16f8a39ba308d8e638ee121a8ec2187fc7b71"
+      },
+      "individualInverse": {
+        "raikoRuntimeSHA": "d6c02e7ef7e7e75e2ecac9b4712a3f639955a8ece75b9effb0e8ea73744d730c",
+        "smartRuntimeSHA": "3b5d3cd930366e09c6d934494f5ae579f6d8c25b2ed5558464534a50cfb237aa",
+        "raikoStandaloneSHA": "ab037e8b56abba821fa815ed03921bff7397562a25e186def127c0e685ad39ee",
+        "smartStandaloneSHA": "f65958b1208f2aea648391ee22395faf1256840faaf8c239bbef5bcbba267b2f",
+        "fullInverseExact": true,
+        "bothOrderExact": true,
+        "Web46Card29Stable": true
+      }
+    },
+    "off": {
+      "old": {
+        "runtimeSHA": "7ec99c34a3d238fd092c3ec4f94474ddbdbdec1b4c2cc1a37d546320f1ebb9f1",
+        "runtimePath": "assets/jun-web/runtime-7ec99c34a3d238fd092c.js",
+        "runtimeBytes": 7468704,
+        "standaloneSHA": "aa45f41c3dd5155a39c70fdb78a790ac6b251ebb206899315a5e85480c59f4ef",
+        "standaloneBytes": 40377629,
+        "manifestSHA": "cc1fa69dde3a2de3979d375b60409855bf55aac3024968e1ff517c11579db0f4"
+      },
+      "next": {
+        "runtimeSHA": "ba38c793e84bda930434018bd976c7aa53c4910fe578ef466615cfa717a8c897",
+        "runtimePath": "assets/jun-web/runtime-ba38c793e84bda930434.js",
+        "runtimeBytes": 7478607,
+        "standaloneSHA": "2bffb6d30eb7cdea67ba76ddd693a09a2e608fafb41c8ea84881dc1259f01c96",
+        "standaloneBytes": 40387532,
+        "manifestSHA": "06933a227c96ffcd19b0d548827659c48644a0353fad29cc5db97046954ade40"
+      },
+      "individualInverse": {
+        "raikoRuntimeSHA": "db280d6c6e16807eeffcbb6969302a567567469de0a711fdfcdafa0c0b8e09b4",
+        "smartRuntimeSHA": "fc2026fd685b1ca4ef7e0df701c10eef3b01bed9f179b2b7b24d3f3aabc36766",
+        "raikoStandaloneSHA": "3bcae2d8895aa9fed5dea3f761c6f5d99b4612afdab92b3e041186a2f28b3e90",
+        "smartStandaloneSHA": "37ae84ae02ce61ed17b75d86e853f6ac6ed8701d8c903730fc3dc9a76b98f266",
+        "fullInverseExact": true,
+        "bothOrderExact": true,
+        "Web46Card29Stable": true
+      }
+    }
+  },
+  "sourceTwoExact": true,
+  "only8Paths": [
+    "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+    "assets/jun-web/runtime-6d03022a81014dd36b7c.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/game_center.js",
+    "src/pachinko_base.html",
+    "web-manifest.json"
+  ],
+  "new7Leaves6Unique": true,
+  "completeArchiveCRC": true,
+  "outerSHA": "9ba28bf5702d01628ebd409ce6c195e4d073a738a0194c32b97c1fed8e48d528",
+  "archiveLibrary": "libfile_fde3_f-f3669332d7088191879c2f029777f124_c874afd2ba6c8191900a30be4f182e21",
+  "rawBuildRun": 52953956014,
+  "priorSingletonsSeparate": true,
+  "releaseApproved": false
+}
