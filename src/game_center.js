@@ -2283,65 +2283,165 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         if (tally.textContent !== text) tally.textContent = text;
       }
     };
-    const drawSmart = (ctx) => {
-      const panel = (x,y,w,h,r,color) => {
-        ctx.fillStyle = color;
-        ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
+    const drawSmart = (() => {
+      // Presentation only: the 56 native pin centres, seven native score ranges,
+      // return tokens and ball positions all come from the existing round.
+      // Paint the cabinet once per visit; never sample game RNG or mutate a round.
+      const density = 2, R = 8.5, gap = 44.6;
+      let plate = null, silver = null, brass = null;
+      const gradient = (g,x,y,x2,y2,stops) => {
+        const v=g.createLinearGradient(x,y,x2,y2);
+        stops.forEach(([at,c])=>v.addColorStop(at,c));return v;
       };
-      const fade = (top,bottom,...colors) => {
-        const g = ctx.createLinearGradient(0,top,0,bottom);
-        colors.forEach((c,i) => g.addColorStop(i/(colors.length-1),c));
-        return g;
+      const panel = (g,x,y,w,h,r,color,edge) => {
+        g.beginPath();g.roundRect(x,y,w,h,r);g.fillStyle=color;g.fill();
+        if(edge){g.strokeStyle=edge;g.lineWidth=.7;g.stroke();}
       };
-      const pearl = (x,y,r,metal=false) => {
-        const g = ctx.createRadialGradient(x-r*.35,y-r*.45,0,x,y,r);
-        g.addColorStop(0,'white');
-        g.addColorStop(.36,metal?'#ffdc78':'#fffcf3');
-        g.addColorStop(.8,metal?'#a35318':'#b8bfbd');
-        g.addColorStop(1,metal?'#49200d':'#475053');
-        ctx.fillStyle = '#38170266';
-        ctx.beginPath(); ctx.arc(x+1,y+2,r,0,7); ctx.fill();
-        ctx.fillStyle = g;
-        ctx.beginPath(); ctx.arc(x,y,r,0,7); ctx.fill();
+      const ellipse = (g,x,y,rx,ry,color) => {
+        g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fillStyle=color;g.fill();
       };
-      const label = (text,x,y,size,color) => {
-        ctx.fillStyle = color; ctx.textAlign = 'center';
-        ctx.font = '900 '+size+'px serif'; ctx.fillText(text,x,y);
+      const line = (g,x,y,u,v,ink,width=1) => {
+        g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle=ink;g.lineWidth=width;g.stroke();
       };
-      bgGrad(ctx,'#592415','#260e08');
-      panel(5,3,350,294,14,fade(3,297,'#ffe1a0','#a75820','#ffe4a3','#834412'));
-      panel(8,6,344,288,12,'#631912');
-      panel(15,54,330,204,8,fade(54,258,'#bc7542','#f6ce89','#d38d50'));
-      for (let i=0;i<96;i++) {
-        const y = 58+i*2;
-        ctx.strokeStyle = '#74301a16';
-        ctx.beginPath(); ctx.moveTo(18,y);
-        ctx.bezierCurveTo(90,y+Math.sin(i)*7,210,y-4,342,y); ctx.stroke();
-      }
-      label('尾 道 温 泉   ◆   玉 あ そ び',180,21,13,'#ffe6a7');
-      panel(16,24,328,29,6,'#142a28');
-      for (const t of sbTray) if (t.delay <= 0 || t.done) pearl(t.x,t.y,4.9);
-      panel(18,25,324,6,3,'#ffffff18');
-      for (const x of [17,343]) for (const y of [16,284]) pearl(x,y,4,true);
-      for (const p of sbPins) pearl(p.x,p.y,4.4,true);
-      const quiet = quietCabinet();
-      sbPockets.forEach((pts,i) => {
-        const x = 46 + i*44.6;
-        const remaining = sbGate[i];
-        const lit = remaining > 0;
-        panel(x-20,257,40,23,5,lit?'#ffe591':pts===100?'#b82413':'#143939');
-        label(String(pts),x,274,14,lit?'#652012':'#fff3ce');
-        for (const sign of [-1,1]) {
-          ctx.save(); ctx.translate(x+sign*18,257);
-          ctx.rotate(sign*(lit && !quiet ? .68*Math.sin(remaining/.42*Math.PI) : -.32));
-          panel(-2,-12,4,14,2,'#793513');
-          panel(-1,-12,2,12,1,'#ffe59f');
-          ctx.restore();
+      const type = (g,t,x,y,size,ink,weight=700,family='sans-serif') => {
+        g.fillStyle=ink;g.textAlign='center';g.textBaseline='middle';
+        g.font=weight+' '+size+'px '+(family==='serif'?'"Noto Serif CJK JP", "Yu Mincho", serif':'"Noto Sans CJK JP", "Yu Gothic", sans-serif');g.fillText(t,x,y);
+      };
+      const canvas = (w,h) => {
+        const b=document.createElement('canvas');b.width=w*density;b.height=h*density;
+        const g=b.getContext('2d');g.scale(density,density);return [b,g];
+      };
+      const frame = (g,x,y,w,h,r) => panel(g,x,y,w,h,r,gradient(g,x,y,x+w,y+h,[
+        [0,'#754222'],[.13,'#d5a968'],[.25,'#fff0b4'],[.36,'#946032'],[.59,'#dbb277'],[.81,'#674323'],[1,'#d3b37e']
+      ]),'#f2d5a2');
+      const pin = (g,p) => {
+        const {x,y}=p,r=4.4;
+        ellipse(g,x+1.4,y+2.6,r*1.22,r*.94,'#37241467');
+        ellipse(g,x,y+1.65,r,r*.95,'#6b4424');
+        ellipse(g,x,y,r,r,gradient(g,x-r,y-r,x+r,y+r,[
+          [0,'#ffedac'],[.22,'#a87737'],[.40,'#fbdd97'],[.54,'#865d31'],[.77,'#cc9d56'],[1,'#634020']
+        ]));
+        ellipse(g,x-.43,y-.53,r*.73,r*.76,gradient(g,x-r,y-r,x+r,y+r,[
+          [0,'#9f723c'],[.31,'#fff0b0'],[.64,'#c8974d'],[1,'#966035']
+        ]));
+        ellipse(g,x-1.25,y-1.5,1.1,.55,'#fff4cb');
+      };
+      const screw=(g,x,y)=>{
+        ellipse(g,x+.7,y+1,3.3,3.4,'#351e15');
+        ellipse(g,x,y,3.2,3.2,gradient(g,x-3,y-3,x+3,y+3,[[0,'#f9f1d0'],[.42,'#a78c69'],[1,'#5a4630']]));
+        line(g,x-1.5,y+.9,x+1.4,y-.9,'#514535',.8);
+      };
+      function makePlate(){
+        const [image,g]=canvas(W,H);
+        g.fillStyle=gradient(g,0,0,W,H,[[0,'#321c17'],[.46,'#783e29'],[1,'#241713']]);g.fillRect(0,0,W,H);
+        panel(g,3,2,354,296,13,'#241a14','#91643d');frame(g,5,4,350,292,11);
+        panel(g,10,9,340,282,8,gradient(g,10,9,350,290,[[0,'#692b22'],[.34,'#3b2923'],[.65,'#6c3a2a'],[1,'#2a1b19']]),'#69472d');
+        // Lacquered wood playfield seen through glass, with fine grain.
+        panel(g,15,51,330,228,5,gradient(g,8,49,337,279,[[0,'#b28051'],[.25,'#e5bc81'],[.51,'#f1d297'],[.79,'#c69357'],[1,'#956034']]),'#edcf96');
+        g.save();g.beginPath();g.rect(16,53,328,224);g.clip();
+        for(let i=0;i<137;i++){
+          const y=53+i*1.7,phase=i*.49;
+          g.beginPath();g.moveTo(16,y);
+          g.bezierCurveTo(100,y+Math.sin(phase)*2.7,244,y+Math.sin(phase+2)*1.9,344,y+Math.sin(phase)*.8);
+          g.strokeStyle=i%5===0?'#fff6d241':'#7846211c';g.lineWidth=i%5===0?.48:.36;g.stroke();
         }
-      });
-      label('残り '+sbLeft+' 球　　'+sbScore+' 点　　'+(sbActive ? '獲得予定 ' : '獲得 ')+sbTray.length+' 枚',180,292,11,'#ffeabf');
-      for (const b of sbBalls) pearl(b.x,b.y,8.5);
-    };
+        // Thin printed decorations below the lacquer, away from play markings.
+        g.globalAlpha=.25;
+        for(const dir of [-1,1]){
+          const x=180+dir*145;
+          for(let i=0;i<3;i++){g.beginPath();g.ellipse(x,188,10+i*4,25+i*7,0,-1.2,1.4);g.strokeStyle='#71492a';g.lineWidth=.6;g.stroke();}
+        }
+        g.restore();
+        // Rail edges stay outside the native centre limits 24..336.
+        for(const x of [16,340]){
+          panel(g,x-2,54,6,220,2,gradient(g,x-2,0,x+4,0,[[0,'#573a28'],[.38,'#fdedc1'],[.57,'#a48351'],[1,'#65513a']]));
+          line(g,x,56,x,267,'#f6dfad',.55);
+        }
+        // Top is a real score-token counter, not a second ball path.
+        panel(g,14,8,332,45,7,'#27332d','#d6a36b');
+        frame(g,17,11,326,16,4);
+        panel(g,20,12,320,14,3,'#263b34','#a87d50');
+        type(g,'尾 道 温 泉   /   玉 あ そ び',180,19,11.5,'#f8e9bd',800,'serif');
+        panel(g,19,28,322,24,4,gradient(g,0,28,0,52,[[0,'#071c1e'],[.31,'#243d37'],[1,'#0f1c1a']]),'#c8a66f');
+        line(g,22,50,338,50,'#9e8050',1);
+        // All actual pins: identical centres and visible 4.4px radius.
+        for(const p of sbPins)pin(g,p);
+        // Bottom collection mouth geometry matches floor((x-24)/44.6).
+        panel(g,19,255,322,25,5,gradient(g,0,255,0,280,[[0,'#986238'],[.14,'#e1b67e'],[.33,'#30251b'],[1,'#140f10']]),'#f0d29c');
+        sbPockets.forEach((value,i)=>{
+          const left=24+i*gap,right=Math.min(336.2,left+gap),mid=(left+right)/2;
+          const w=right-left;
+          panel(g,left+1,257,w-2,21,3,value===100?'#6e2c23':'#15413a','#b98c56');
+          panel(g,left+3,258,w-6,11,2,gradient(g,0,258,0,270,[[0,'#0d1716'],[.37,'#18231e'],[1,'#775632']]));
+          line(g,left+4,259,right-4,259,'#f5dab0',.7);
+          if(i>0)line(g,left,257,left,278,'#e2bc80',.75);
+          type(g,String(value),mid,273.5,12.5,'#ffe9bc',900);
+        });
+        panel(g,13,281,334,11,3,'#2a3027','#ac8353');
+        for(const x of [15,345])for(const y of [13,286])screw(g,x,y);
+        // Reflections run in the glass margin, not over the pin field or labels.
+        line(g,17,58,17,251,'#fff9e55c',.7);
+        line(g,343,57,343,251,'#fff9e540',.7);
+        return image;
+      }
+      function makeSilver(){
+        // Small raster sprite of a spherical polished steel ball with reflected
+        // ceiling strips and dark equator; moves only with the real native ball.
+        const size=24,[image,g]=canvas(size,size),x=12,y=12,r=R;
+        const v=g.createRadialGradient(x-r*.34,y-r*.4,.35,x+.3,y+.6,r);
+        [[0,'#fff'],[.21,'#e7f5fa'],[.43,'#9eb2b9'],[.64,'#385460'],[.84,'#b2b7b3'],[.96,'#e7e1c6'],[1,'#30383a']].forEach(([at,c])=>v.addColorStop(at,c));
+        ellipse(g,x,y,r,r,v);g.save();g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.clip();
+        ellipse(g,x+r*.2,y+r*.52,r*.92,r*.27,'#ffedcb64');
+        ellipse(g,x-r*.19,y-r*.50,r*.45,r*.19,'#fbffffca');
+        ellipse(g,x+r*.34,y-r*.25,r*.19,r*.09,'#f4ffffbb');
+        g.restore();
+        g.beginPath();g.arc(x,y,r-.2,0,Math.PI*2);g.strokeStyle='#18262966';g.lineWidth=.42;g.stroke();
+        return image;
+      }
+      function makeBrass(){
+        const [image,g]=canvas(14,14),x=7,y=7;
+        ellipse(g,x,y+.64,4.9,3.8,'#5e421f');
+        ellipse(g,x,y,4.9,3.8,gradient(g,2,3,12,10,[[0,'#805521'],[.28,'#fff0b2'],[.52,'#af8040'],[.77,'#e9c581'],[1,'#54391e']]));
+        ellipse(g,x,y,4.0,2.9,'#c59a5c');
+        ellipse(g,x,y-.18,3.7,2.5,gradient(g,4,4,10,9,[[0,'#97703d'],[.46,'#f4d7a0'],[1,'#946a31']]));
+        return image;
+      }
+      return ctx => {
+        if(!plate){plate=makePlate();silver=makeSilver();brass=makeBrass();}
+        ctx.save();
+        ctx.drawImage(plate,0,0,W,H);
+        ctx.save();ctx.beginPath();ctx.rect(20,28,320,24);ctx.clip();
+        for(const t of sbTray)if(t.delay<=0||t.done){
+          ellipse(ctx,t.x+1,t.y+1,5,3.2,'#05090961');
+          ctx.drawImage(brass,t.x-7,t.y-7,14,14);
+        }
+        ctx.restore();
+        line(ctx,22,29,338,29,'#ffe8b43b',1);
+        const quiet=quietCabinet();
+        sbPockets.forEach((value,i)=>{
+          const remaining=sbGate[i],x=46+i*gap;
+          if(remaining>0){
+            const left=24+i*gap,right=Math.min(336.2,left+gap),w=right-left;
+            panel(ctx,left+2,258,w-4,19,3,gradient(ctx,0,258,0,277,[[0,'#ad7035'],[.34,'#f6cf7c'],[1,'#986025']]),'#ffedb8');
+            type(ctx,String(value),(left+right)/2,272.5,12.5,'#37291f',900);
+          }
+          for(const sign of [-1,1]){
+            // Preserve precisely the native gate pivots, angle and quiet mode.
+            ctx.save();ctx.translate(x+sign*18,257);
+            ctx.rotate(sign*(remaining>0 && !quiet ? .68*Math.sin(remaining/.42*Math.PI) : -.32));
+            panel(ctx,-2,-12,4,14,1.8,'#79502b','#b58b52');
+            panel(ctx,-1,-12,2,11,1,'#f9de9c');
+            ctx.restore();
+          }
+        });
+        type(ctx,'残り '+sbLeft+'球   '+sbScore+'点   '+(sbActive?'獲得予定 ':'獲得 ')+sbTray.length+'枚',180,286.8,9.8,'#ffedc2',800);
+        for(const b of sbBalls){
+          ellipse(ctx,b.x+1.6,b.y+2.0,R*1.02,R*.83,'#38291c50');
+          ctx.drawImage(silver,b.x-12,b.y-12,24,24);
+        }
+        ctx.restore();
+      };
+    })();
 
     const rhythmKeys = ['D', 'F', 'J', 'K'];
     const rhythmMarks = ['●', '◆', '▲', '■'];
@@ -2917,13 +3017,50 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         render();
         core.sfx.tone?.(180, .075, 'triangle', .12, 62);
       };
-      on('#gcSbLaunch', launchSmart);
+      // One deliberate primary press/release owns the shot even if the
+      // scrollable UI moves under the finger. Do not count its compat click.
+      const launchButton = bodyEl.querySelector('#gcSbLaunch');
+      let launchPress = null, springPullActive = false;
+      const launchReady = () => !closed && tab === 'smart' && sbActive && sbLeft > 0 &&
+        launchButton && !launchButton.disabled;
+      if (launchButton) {
+        const wander = e => launchPress && Math.hypot(e.clientX-launchPress.x,e.clientY-launchPress.y)>12;
+        const dropPress = e => {
+          if (launchPress?.id !== e.pointerId) return;
+          launchPress = null;
+        };
+        launchButton.addEventListener('pointerdown', e => {
+          if (!e.isPrimary || e.button !== 0 || launchPress || springPullActive || !launchReady()) return;
+          launchButton.setPointerCapture(e.pointerId);
+          launchPress = { id:e.pointerId, x:e.clientX, y:e.clientY, moved:false };
+        });
+        launchButton.addEventListener('pointermove', e => {
+          if (launchPress?.id === e.pointerId && wander(e)) launchPress.moved = true;
+        });
+        launchButton.addEventListener('pointerup', e => {
+          if (launchPress?.id !== e.pointerId) return;
+          const fire = e.isPrimary && e.button === 0 && !launchPress.moved &&
+            !wander(e) && !springPullActive && launchReady();
+          launchPress = null;
+          if (fire) launchSmart();
+        });
+        launchButton.addEventListener('pointercancel', dropPress);
+        launchButton.addEventListener('lostpointercapture', dropPress);
+        launchButton.addEventListener('click', e => {
+          // A zero-detail non-pointer click is keyboard/assistive activation.
+          // Touch/pen/mouse compat clicks, including touch-origin detail zero,
+          // cannot be a second launch after the pointerup.
+          if (e.detail !== 0 || e.pointerType || e.sourceCapabilities?.firesTouchEvents ||
+              launchPress || springPullActive || !launchReady()) return;
+          launchSmart();
+        });
+      }
       const spring = bodyEl.querySelector('#gcSpring');
       if (spring) {
         let pull = null;
         const reset = () => {
           spring.firstElementChild.style.transform = '';
-          pull = null;
+          pull = null; springPullActive = false;
         };
         const drag = e => {
           if (pull?.id !== e.pointerId) return;
@@ -2935,9 +3072,9 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           power.dispatchEvent(new Event('input'));
         };
         spring.onpointerdown = e => {
-          if (!sbActive || !sbLeft || pull || e.button !== 0) return;
+          if (closed || tab !== 'smart' || !sbActive || !sbLeft || pull || launchPress || !e.isPrimary || e.button !== 0) return;
           spring.setPointerCapture(e.pointerId);
-          pull = { id: e.pointerId, x: e.clientX, before: power.value };
+          pull = { id: e.pointerId, x: e.clientX, before: power.value }; springPullActive = true;
         };
         spring.onpointermove = drag;
         spring.onpointerup = e => {
