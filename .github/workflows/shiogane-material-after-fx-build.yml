@@ -1,0 +1,45 @@
+# Diagnostic only; never merge. Frozen independent source and root GO required.
+name: Shiogane 2D cabinet material exact build on released FX
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/shiogane-material-after-fx-build-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-shiogane-material-after-fx-build
+  cancel-in-progress: false
+jobs:
+  product-bytes:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/shiogane-material-after-fx-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      SHIOGANE_EXACT_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      SHIOGANE_EXACT_BASE: ${{ github.workspace }}/base
+      SHIOGANE_BUILD_GO: root-approved-material-after-fx-build-only
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact official product build and reversible projection on released FX
+        working-directory: diagnostic
+        run: python3 diagnostics/shiogane-r2/after-fx-build-only.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shiogane-after-fx-exact-product-and-proof
+          path: ${{ runner.temp }}/shiogane-after-fx-build/evidence/
+          retention-days: 7
+          if-no-files-found: error
