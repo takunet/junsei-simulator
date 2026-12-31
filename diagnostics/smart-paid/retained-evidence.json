@@ -1,0 +1,388 @@
+{
+  "scope": "retain old originals; R1 paid4/16 complete, six idle FPS measurements independent, failed twelve mobile and twelve free not declared PASS",
+  "artifact": 18321019368,
+  "library": "libfile_fde3_f-5f62d2cc14088191914fd0c1ceb9dc91_c874afd2ba6c8191900a30be4f182e21",
+  "rawSHA": "b9a72aa79179cea5579146e65cf1b82002544ac036c4a43b249771fc61dc73d6",
+  "innerSHA": "0879fb54e040ae0577cbe2a4e3b8de93bba9361ca0fe7bed4b75f90e84d72bc8",
+  "productTree": "38975fc0c355d6fb0a2417f190f18a15c653aa4d",
+  "paidPC": [
+    {
+      "tag": "old-web-pc",
+      "member": "browser/paid/old-web-pc.json.gz",
+      "sha256": "0acafbe313f749e91c938bdba24c5a73a2977b1a8081ee50a12445e47ad08a21",
+      "score": 320,
+      "payout": 26,
+      "oldMedals": 100,
+      "newMedals": 106,
+      "naturalBells": 10,
+      "launches": 10,
+      "fullEightMirrorSHA": {
+        "ls": "3e680d1214ebfa410f376e4da14147955ef0367fb9d404a95804afc2468dff66",
+        "ss": "3e680d1214ebfa410f376e4da14147955ef0367fb9d404a95804afc2468dff66",
+        "window": "3e680d1214ebfa410f376e4da14147955ef0367fb9d404a95804afc2468dff66",
+        "idb": "3e680d1214ebfa410f376e4da14147955ef0367fb9d404a95804afc2468dff66",
+        "lsBackup": "6acf48464761d8b484d650c5873f336f128ef1e6dd3e31e3ef7883d10102ea09",
+        "ssBackup": "6acf48464761d8b484d650c5873f336f128ef1e6dd3e31e3ef7883d10102ea09",
+        "windowBackup": "6acf48464761d8b484d650c5873f336f128ef1e6dd3e31e3ef7883d10102ea09",
+        "idbBackup": "6acf48464761d8b484d650c5873f336f128ef1e6dd3e31e3ef7883d10102ea09"
+      }
+    },
+    {
+      "tag": "next-web-pc",
+      "member": "browser/paid/next-web-pc.json.gz",
+      "sha256": "09263e31800563ea175da1fe727bcf59bcf8ca0bfe1b947b50d8844892c33798",
+      "score": 540,
+      "payout": 45,
+      "oldMedals": 100,
+      "newMedals": 125,
+      "naturalBells": 10,
+      "launches": 10,
+      "fullEightMirrorSHA": {
+        "ls": "9b800c430328a9fd4d9b0565d32c86f12997d0880512ff6880ff95e42b320f39",
+        "ss": "9b800c430328a9fd4d9b0565d32c86f12997d0880512ff6880ff95e42b320f39",
+        "window": "9b800c430328a9fd4d9b0565d32c86f12997d0880512ff6880ff95e42b320f39",
+        "idb": "9b800c430328a9fd4d9b0565d32c86f12997d0880512ff6880ff95e42b320f39",
+        "lsBackup": "f161e2b224bbb0f4d977ec405926983a2b1e816d95d378ae74f2b09b216668eb",
+        "ssBackup": "f161e2b224bbb0f4d977ec405926983a2b1e816d95d378ae74f2b09b216668eb",
+        "windowBackup": "f161e2b224bbb0f4d977ec405926983a2b1e816d95d378ae74f2b09b216668eb",
+        "idbBackup": "f161e2b224bbb0f4d977ec405926983a2b1e816d95d378ae74f2b09b216668eb"
+      }
+    },
+    {
+      "tag": "old-single-pc",
+      "member": "browser/paid/old-single-pc.json.gz",
+      "sha256": "63217f45e421846a5a87acf67558216a34f40d4d3da81c05190959b8a647ff20",
+      "score": 385,
+      "payout": 32,
+      "oldMedals": 100,
+      "newMedals": 112,
+      "naturalBells": 10,
+      "launches": 10,
+      "fullEightMirrorSHA": {
+        "ls": "8905de84765c1441dceed16211a4451d282c527e7ce94b3db56efa4aea498e07",
+        "ss": "8905de84765c1441dceed16211a4451d282c527e7ce94b3db56efa4aea498e07",
+        "window": "8905de84765c1441dceed16211a4451d282c527e7ce94b3db56efa4aea498e07",
+        "idb": "8905de84765c1441dceed16211a4451d282c527e7ce94b3db56efa4aea498e07",
+        "lsBackup": "10966eabc6458fbaf109ba058c9423d545296777155699893d0d7f2018ce2ac3",
+        "ssBackup": "10966eabc6458fbaf109ba058c9423d545296777155699893d0d7f2018ce2ac3",
+        "windowBackup": "10966eabc6458fbaf109ba058c9423d545296777155699893d0d7f2018ce2ac3",
+        "idbBackup": "10966eabc6458fbaf109ba058c9423d545296777155699893d0d7f2018ce2ac3"
+      }
+    },
+    {
+      "tag": "next-single-pc",
+      "member": "browser/paid/next-single-pc.json.gz",
+      "sha256": "52f943311c65d714ec04728975b928f250eaf0c3404329a7e79e4e403fd30a9c",
+      "score": 290,
+      "payout": 24,
+      "oldMedals": 100,
+      "newMedals": 104,
+      "naturalBells": 10,
+      "launches": 10,
+      "fullEightMirrorSHA": {
+        "ls": "3cc82b29432ee996983c8edd70ea08078015ffdeec11a05811d78959d05b5519",
+        "ss": "3cc82b29432ee996983c8edd70ea08078015ffdeec11a05811d78959d05b5519",
+        "window": "3cc82b29432ee996983c8edd70ea08078015ffdeec11a05811d78959d05b5519",
+        "idb": "3cc82b29432ee996983c8edd70ea08078015ffdeec11a05811d78959d05b5519",
+        "lsBackup": "c65bd7efac3550c7f2646eed58b85b9d7a581fa3ecaabd4a2d2dad2699885875",
+        "ssBackup": "c65bd7efac3550c7f2646eed58b85b9d7a581fa3ecaabd4a2d2dad2699885875",
+        "windowBackup": "c65bd7efac3550c7f2646eed58b85b9d7a581fa3ecaabd4a2d2dad2699885875",
+        "idbBackup": "c65bd7efac3550c7f2646eed58b85b9d7a581fa3ecaabd4a2d2dad2699885875"
+      }
+    }
+  ],
+  "fps": [
+    {
+      "tag": "old-web-pc",
+      "member": "browser/paid/old-web-pc.json.gz",
+      "sha256": "0acafbe313f749e91c938bdba24c5a73a2977b1a8081ee50a12445e47ad08a21",
+      "fps": 60.00240009600383,
+      "p95ms": 16.700000000000728,
+      "elapsedMs": 30008.099999999977,
+      "samples": 1800,
+      "longtasks": 0
+    },
+    {
+      "tag": "next-web-pc",
+      "member": "browser/paid/next-web-pc.json.gz",
+      "sha256": "09263e31800563ea175da1fe727bcf59bcf8ca0bfe1b947b50d8844892c33798",
+      "fps": 60.00240009600383,
+      "p95ms": 16.799999999999272,
+      "elapsedMs": 30008.199999999953,
+      "samples": 1800,
+      "longtasks": 0
+    },
+    {
+      "tag": "old-web-320",
+      "member": "browser/paid/old-web-320-NG.json.gz",
+      "sha256": "d3e64e8d33739261d4e71954c6fb62b551c7aa68aaabe33d9b93199ef54b5273",
+      "fps": 60.002200080669624,
+      "p95ms": 16.700000000000728,
+      "elapsedMs": 30008.5,
+      "samples": 1800,
+      "longtasks": 0
+    },
+    {
+      "tag": "next-web-320",
+      "member": "browser/paid/next-web-320-NG.json.gz",
+      "sha256": "5d4d9192b52f6d58f4df0c726a2306cf21aaeac9dc7041c940f42b4cf593276f",
+      "fps": 60.00240009600384,
+      "p95ms": 16.700000000004366,
+      "elapsedMs": 30010.399999999994,
+      "samples": 1800,
+      "longtasks": 0
+    },
+    {
+      "tag": "old-web-390",
+      "member": "browser/paid/old-web-390-NG.json.gz",
+      "sha256": "92bdcc367638264a45e10a2df5f4cb8f1549abef340bcff6139cd152b658e357",
+      "fps": 60.002200080669624,
+      "p95ms": 16.700000000000728,
+      "elapsedMs": 30007.79999999999,
+      "samples": 1800,
+      "longtasks": 0
+    },
+    {
+      "tag": "next-web-390",
+      "member": "browser/paid/next-web-390-NG.json.gz",
+      "sha256": "e6c4d225ce2e62f891ecb2d9ce9911ea6417fb2f2c167113371e6b5cbad0b6b3",
+      "fps": 60.002200080669624,
+      "p95ms": 16.700000000000728,
+      "elapsedMs": 30007.899999999965,
+      "samples": 1800,
+      "longtasks": 0
+    }
+  ],
+  "mobileNG": [
+    {
+      "tag": "old-web-320",
+      "member": "browser/paid/old-web-320-NG.json.gz",
+      "sha256": "d3e64e8d33739261d4e71954c6fb62b551c7aa68aaabe33d9b93199ef54b5273",
+      "shot": "browser/paid/old-web-320-NG.png",
+      "shotSHA": "97a214e421ec11d0037f3cf3984190cacbeb8e0bc9428560f26b539dbf9095d9",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "next-web-320",
+      "member": "browser/paid/next-web-320-NG.json.gz",
+      "sha256": "5d4d9192b52f6d58f4df0c726a2306cf21aaeac9dc7041c940f42b4cf593276f",
+      "shot": "browser/paid/next-web-320-NG.png",
+      "shotSHA": "e9ff17ad7b645a4b3aaeaad5eacfc363ac6c749e332bc91fbc9a2924648c5867",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "old-single-320",
+      "member": "browser/paid/old-single-320-NG.json.gz",
+      "sha256": "09358b034b9b709ca71394c9b7ad87457b8c15cef16921c9fadf225d62a82b43",
+      "shot": "browser/paid/old-single-320-NG.png",
+      "shotSHA": "10f7388a0623a5cb8663f52d70dabff353edad62f70c5f348d99de982b0ff315",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "next-single-320",
+      "member": "browser/paid/next-single-320-NG.json.gz",
+      "sha256": "09358b034b9b709ca71394c9b7ad87457b8c15cef16921c9fadf225d62a82b43",
+      "shot": "browser/paid/next-single-320-NG.png",
+      "shotSHA": "eacc34eafc6d60115a66a97072aebbf9dcabb2acbe59908243ea2a880de62172",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "old-web-360",
+      "member": "browser/paid/old-web-360-NG.json.gz",
+      "sha256": "afbeb02efa3de604b35faf04d1177a89505f28e6b745720c312ccf200b4ad60e",
+      "shot": "browser/paid/old-web-360-NG.png",
+      "shotSHA": "f6338c4f1a6f739cf54f0d19b729d8b1e9fb18ccf48c327c4fbb8fb792fd9a61",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "next-web-360",
+      "member": "browser/paid/next-web-360-NG.json.gz",
+      "sha256": "afbeb02efa3de604b35faf04d1177a89505f28e6b745720c312ccf200b4ad60e",
+      "shot": "browser/paid/next-web-360-NG.png",
+      "shotSHA": "d6a18066f81f0f091a6da997a7fd865693da2e94f7fb840e8789064327d2d4e1",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "old-single-360",
+      "member": "browser/paid/old-single-360-NG.json.gz",
+      "sha256": "092e57adfe608fc464f442db3fa6c3333875723f3572b67b047b21be5d45c4fa",
+      "shot": "browser/paid/old-single-360-NG.png",
+      "shotSHA": "fb9e8b3e0fa792ab72ff8e581a930eed1c624f99369823d8160951f908cf62a8",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "next-single-360",
+      "member": "browser/paid/next-single-360-NG.json.gz",
+      "sha256": "afbeb02efa3de604b35faf04d1177a89505f28e6b745720c312ccf200b4ad60e",
+      "shot": "browser/paid/next-single-360-NG.png",
+      "shotSHA": "e9a84662fea656ddd9a0651d0b5660d7d00659322c87dbfdbb1415910ef601c3",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "old-web-390",
+      "member": "browser/paid/old-web-390-NG.json.gz",
+      "sha256": "92bdcc367638264a45e10a2df5f4cb8f1549abef340bcff6139cd152b658e357",
+      "shot": "browser/paid/old-web-390-NG.png",
+      "shotSHA": "8d0906f5bc5c30e731f00a61b880e34a9eb63454006c0894d003ccc5db2d6f42",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "next-web-390",
+      "member": "browser/paid/next-web-390-NG.json.gz",
+      "sha256": "e6c4d225ce2e62f891ecb2d9ce9911ea6417fb2f2c167113371e6b5cbad0b6b3",
+      "shot": "browser/paid/next-web-390-NG.png",
+      "shotSHA": "b57968471f4c20e4a8527b32407b5d80c52322363f2710186b22b45392b9a8f2",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "old-single-390",
+      "member": "browser/paid/old-single-390-NG.json.gz",
+      "sha256": "68db9d31ca418fa511245b1e3161d3945c9db626be8e8719902988a3cb92e31e",
+      "shot": "browser/paid/old-single-390-NG.png",
+      "shotSHA": "0004b29a91710083eb872b553cd6cf4813a76d6402ee180759c53083069bcb82",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    },
+    {
+      "tag": "next-single-390",
+      "member": "browser/paid/next-single-390-NG.json.gz",
+      "sha256": "68db9d31ca418fa511245b1e3161d3945c9db626be8e8719902988a3cb92e31e",
+      "shot": "browser/paid/next-single-390-NG.png",
+      "shotSHA": "281d3f878adcd2e3ab8cff642782f87ace95361ae118855df0521d1f14272cc2",
+      "classification": "old and next same mobile completion timeout; example actual screenshot visibly one remaining ball; no extra retry made; payout/V5 not accepted",
+      "charged": true,
+      "error": "TimeoutError: page.waitForFunction: Timeout 18000ms exceeded."
+    }
+  ],
+  "freeNG": [
+    {
+      "tag": "old-web-320",
+      "member": "browser/free/old-web-320-NG.json.gz",
+      "sha256": "dc197242e0d135d11aee662fbefef446f7b225d4b5c91fe6a5cc489591382d4a",
+      "shot": "browser/free/old-web-320-NG.png",
+      "shotSHA": "05bf80351b43139ac97896ea1436c0805533540c9a4a0a6639c5e03352042323",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "next-web-320",
+      "member": "browser/free/next-web-320-NG.json.gz",
+      "sha256": "dc197242e0d135d11aee662fbefef446f7b225d4b5c91fe6a5cc489591382d4a",
+      "shot": "browser/free/next-web-320-NG.png",
+      "shotSHA": "c05833aa4b4ce06c672d99e197fabe667d029417bf1a1fbd98b38bebbfa5603d",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "old-single-320",
+      "member": "browser/free/old-single-320-NG.json.gz",
+      "sha256": "dc197242e0d135d11aee662fbefef446f7b225d4b5c91fe6a5cc489591382d4a",
+      "shot": "browser/free/old-single-320-NG.png",
+      "shotSHA": "938abd9675fd28c323227ed48dee61fcd823dadec8afe2e85be0da2d6e5a1fa8",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "next-single-320",
+      "member": "browser/free/next-single-320-NG.json.gz",
+      "sha256": "dc197242e0d135d11aee662fbefef446f7b225d4b5c91fe6a5cc489591382d4a",
+      "shot": "browser/free/next-single-320-NG.png",
+      "shotSHA": "49bda1579199117f738ce8cce4f4d09685f11fb40c4343faad47a145e5ebbd8a",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "old-web-390",
+      "member": "browser/free/old-web-390-NG.json.gz",
+      "sha256": "534b5018cb5b4fad13d9c35d592f5f3090f6ce4f18dc8b3fe05cb9746fd16b39",
+      "shot": "browser/free/old-web-390-NG.png",
+      "shotSHA": "b0b66960176c2b9d56c2a1fa10197e6ebc6b4ff0606957f937eb5342ea633bd1",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "next-web-390",
+      "member": "browser/free/next-web-390-NG.json.gz",
+      "sha256": "9ca7bdd9835c1a1f36be964ddbab5da14a4e4d5bfa0a9af8535ea8da6b34ae84",
+      "shot": "browser/free/next-web-390-NG.png",
+      "shotSHA": "e00a7337092493ca72bc4f7acec79d8f88ac9a7d43fb3e3cbfc9ac0d3a230d0d",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "old-single-390",
+      "member": "browser/free/old-single-390-NG.json.gz",
+      "sha256": "9ca7bdd9835c1a1f36be964ddbab5da14a4e4d5bfa0a9af8535ea8da6b34ae84",
+      "shot": "browser/free/old-single-390-NG.png",
+      "shotSHA": "c1d2b91ff075ee2b9f96dbca1faaaa39c6392bfd3dbdfa729c4e7f5ebafbe61d",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "next-single-390",
+      "member": "browser/free/next-single-390-NG.json.gz",
+      "sha256": "9ca7bdd9835c1a1f36be964ddbab5da14a4e4d5bfa0a9af8535ea8da6b34ae84",
+      "shot": "browser/free/next-single-390-NG.png",
+      "shotSHA": "b0b66960176c2b9d56c2a1fa10197e6ebc6b4ff0606957f937eb5342ea633bd1",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "old-web-pc",
+      "member": "browser/free/old-web-pc-NG.json.gz",
+      "sha256": "c0342403096535bed89104967b939511d19c1bc6121a2f021e657071020dfefa",
+      "shot": "browser/free/old-web-pc-NG.png",
+      "shotSHA": "f538558a0bbe8f3c9a0f6ba7675c6a288ac22a86454f2ecc50583d8f5ebf7723",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "next-web-pc",
+      "member": "browser/free/next-web-pc-NG.json.gz",
+      "sha256": "c0342403096535bed89104967b939511d19c1bc6121a2f021e657071020dfefa",
+      "shot": "browser/free/next-web-pc-NG.png",
+      "shotSHA": "d2544c1289ce8950c539d0a087d4c616f25bce8dce666884d6b5a209937fe428",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "old-single-pc",
+      "member": "browser/free/old-single-pc-NG.json.gz",
+      "sha256": "c0342403096535bed89104967b939511d19c1bc6121a2f021e657071020dfefa",
+      "shot": "browser/free/old-single-pc-NG.png",
+      "shotSHA": "d2544c1289ce8950c539d0a087d4c616f25bce8dce666884d6b5a209937fe428",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    },
+    {
+      "tag": "next-single-pc",
+      "member": "browser/free/next-single-pc-NG.json.gz",
+      "sha256": "c0342403096535bed89104967b939511d19c1bc6121a2f021e657071020dfefa",
+      "shot": "browser/free/next-single-pc-NG.png",
+      "shotSHA": "6ceabdb0b2f861066c3d4601b172601429b4e54c7b8171fdf79d7bc762b927a3",
+      "classification": "DOM textContent is a property, erroneous call; actual route reached native finish, result inspection and V5 not accepted",
+      "error": "Error: page.waitForFunction: TypeError: document.querySelector(...).textContent is not a function"
+    }
+  ]
+}
