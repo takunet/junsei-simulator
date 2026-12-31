@@ -1,0 +1,6 @@
+[
+  "\n#compareOrderTarget{display:block;color:var(--ink);font-size:11px;font-weight:650;white-space:nowrap}",
+  "@media(min-width:1040px) and (min-height:650px){body.compare-on #deskTicket{position:sticky;top:8px;z-index:2}}\n",
+  " <strong id=\"compareOrderTarget\">注文対象 USD/JPY</strong>",
+  "set('compareOrderTarget','注文対象 '+pair());"
+]

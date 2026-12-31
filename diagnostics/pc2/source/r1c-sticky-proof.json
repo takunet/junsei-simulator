@@ -1,0 +1,424 @@
+{
+  "R1bActualGeometry": [
+    {
+      "outerWidth": 1040,
+      "actualInnerHeight": 631,
+      "ticketHeight": 380.15625,
+      "oldPosition": "static",
+      "newMediaMatches": true,
+      "actualR1bCanvasWidths": [
+        487.28125,
+        476.28125
+      ],
+      "actualR1bAll44": true
+    },
+    {
+      "outerWidth": 1280,
+      "actualInnerHeight": 663,
+      "ticketHeight": 380.15625,
+      "oldPosition": "sticky",
+      "newMediaMatches": true,
+      "actualR1bCanvasWidths": [
+        355.90625,
+        344.90625
+      ],
+      "actualR1bAll44": true
+    },
+    {
+      "outerWidth": 1365,
+      "actualInnerHeight": 631,
+      "ticketHeight": 380.15625,
+      "oldPosition": "static",
+      "newMediaMatches": true,
+      "actualR1bCanvasWidths": [
+        396.703125,
+        385.703125
+      ],
+      "actualR1bAll44": true
+    },
+    {
+      "outerWidth": 1920,
+      "actualInnerHeight": 943,
+      "ticketHeight": 380.15625,
+      "oldPosition": "sticky",
+      "newMediaMatches": true,
+      "actualR1bCanvasWidths": [
+        456.5,
+        445.5
+      ],
+      "actualR1bAll44": true
+    }
+  ],
+  "mediaBoundaryCases": [
+    {
+      "width": 390,
+      "height": 375,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 375,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 599,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 599,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 600,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 600,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 631,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 631,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 650,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 650,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 943,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 390,
+      "height": 943,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 375,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 375,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 599,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 599,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 600,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 600,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 631,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 631,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 650,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 650,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 943,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 667,
+      "height": 943,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 375,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 375,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 599,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 599,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 600,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 600,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 631,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 631,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 650,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 650,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 943,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1039,
+      "height": 943,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 375,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 375,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 599,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 599,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 600,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 600,
+      "compare": true,
+      "sticky": true
+    },
+    {
+      "width": 1040,
+      "height": 631,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 631,
+      "compare": true,
+      "sticky": true
+    },
+    {
+      "width": 1040,
+      "height": 650,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 650,
+      "compare": true,
+      "sticky": true
+    },
+    {
+      "width": 1040,
+      "height": 943,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1040,
+      "height": 943,
+      "compare": true,
+      "sticky": true
+    },
+    {
+      "width": 1365,
+      "height": 375,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 375,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 599,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 599,
+      "compare": true,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 600,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 600,
+      "compare": true,
+      "sticky": true
+    },
+    {
+      "width": 1365,
+      "height": 631,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 631,
+      "compare": true,
+      "sticky": true
+    },
+    {
+      "width": 1365,
+      "height": 650,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 650,
+      "compare": true,
+      "sticky": true
+    },
+    {
+      "width": 1365,
+      "height": 943,
+      "compare": false,
+      "sticky": false
+    },
+    {
+      "width": 1365,
+      "height": 943,
+      "compare": true,
+      "sticky": true
+    }
+  ],
+  "oneNumericLiteralExactReverse": true,
+  "allEightR1bScriptsByteExact": true,
+  "parentByteExact": true,
+  "R1bProductTree": "482d6ed3a2a3799fa0da5b26ae4ead07d8a82bc9",
+  "R1bRawManifestLibrary": "libfile_fde3_f-9d9204e4ec908191842912fb62d93985_c874afd2ba6c8191900a30be4f182e21",
+  "R1bRawPartLibrary": "libfile_fde3_f-db210cb1dd808191b8feb3e9b0c92669_c874afd2ba6c8191900a30be4f182e21",
+  "oldPC4geometryPassed": true,
+  "oldPC4LaterNG": true,
+  "oldPC4WrongRectField": "compareOrderTarget string (not compareOrderBadge rect)",
+  "actualBrowserR1c": false
+}
