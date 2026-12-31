@@ -1,0 +1,74 @@
+      // One deliberate primary press/release owns the shot even if the
+      // scrollable UI moves under the finger. Do not count its compat click.
+      const launchButton = bodyEl.querySelector('#gcSbLaunch');
+      let launchPress = null, springPullActive = false;
+      const launchReady = () => !closed && tab === 'smart' && sbActive && sbLeft > 0 &&
+        launchButton && !launchButton.disabled;
+      if (launchButton) {
+        const wander = e => launchPress && Math.hypot(e.clientX-launchPress.x,e.clientY-launchPress.y)>12;
+        const dropPress = e => {
+          if (launchPress?.id !== e.pointerId) return;
+          launchPress = null;
+        };
+        launchButton.addEventListener('pointerdown', e => {
+          if (!e.isPrimary || e.button !== 0 || launchPress || springPullActive || !launchReady()) return;
+          launchButton.setPointerCapture(e.pointerId);
+          launchPress = { id:e.pointerId, x:e.clientX, y:e.clientY, moved:false };
+        });
+        launchButton.addEventListener('pointermove', e => {
+          if (launchPress?.id === e.pointerId && wander(e)) launchPress.moved = true;
+        });
+        launchButton.addEventListener('pointerup', e => {
+          if (launchPress?.id !== e.pointerId) return;
+          const fire = e.isPrimary && e.button === 0 && !launchPress.moved &&
+            !wander(e) && !springPullActive && launchReady();
+          launchPress = null;
+          if (fire) launchSmart();
+        });
+        launchButton.addEventListener('pointercancel', dropPress);
+        launchButton.addEventListener('lostpointercapture', dropPress);
+        launchButton.addEventListener('click', e => {
+          // A zero-detail non-pointer click is keyboard/assistive activation.
+          // Touch/pen/mouse compat clicks, including touch-origin detail zero,
+          // cannot be a second launch after the pointerup.
+          if (e.detail !== 0 || e.pointerType || e.sourceCapabilities?.firesTouchEvents ||
+              launchPress || springPullActive || !launchReady()) return;
+          launchSmart();
+        });
+      }
+      const spring = bodyEl.querySelector('#gcSpring');
+      if (spring) {
+        let pull = null;
+        const reset = () => {
+          spring.firstElementChild.style.transform = '';
+          pull = null; springPullActive = false;
+        };
+        const drag = e => {
+          if (pull?.id !== e.pointerId) return;
+          const span = spring.clientWidth - 48;
+          const dx = clamp(e.clientX - pull.x, 0, span);
+          spring.firstElementChild.style.transform = 'translateX(' + dx + 'px)';
+          pull.ready = dx >= 8;
+          power.value = pull.ready ? Math.round(30 + 70 * dx / span) : pull.before;
+          power.dispatchEvent(new Event('input'));
+        };
+        spring.onpointerdown = e => {
+          if (closed || tab !== 'smart' || !sbActive || !sbLeft || pull || launchPress || !e.isPrimary || e.button !== 0) return;
+          spring.setPointerCapture(e.pointerId);
+          pull = { id: e.pointerId, x: e.clientX, before: power.value }; springPullActive = true;
+        };
+        spring.onpointermove = drag;
+        spring.onpointerup = e => {
+          if (pull?.id !== e.pointerId) return;
+          drag(e);
+          const fire = pull.ready;
+          reset();
+          if (fire) launchSmart();
+        };
+        spring.onlostpointercapture = spring.onpointercancel = e => {
+          if (pull?.id !== e.pointerId) return;
+          power.value = pull.before;
+          power.dispatchEvent(new Event('input'));
+          reset();
+        };
+      }

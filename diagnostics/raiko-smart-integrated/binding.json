@@ -1,0 +1,46 @@
+{
+  "officialCommit": "23560faa69133fd7e8e375b1d21c047f5d395329",
+  "officialTree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+  "sourceR7": {
+    "beforeSHA": "2045275477c565e61b0d99c5a47b4f241156e7b406254d35ecdbd1d3eb46d7c3",
+    "afterSHA": "f9715d1e4713d8f63e8a7d8e57b9c8a7e302f97df50d780da537bcb35903a817",
+    "afterBlob": "177157511458285c0cc9b2a51803a7bc5f45ea42",
+    "afterBytes": 548873
+  },
+  "sourceSmart": {
+    "beforeSHA": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+    "afterSHA": "a051f9b8f49e27ce266560a857df0553f0c19c16daff56b748103613f87f8363",
+    "afterBlob": "0c39c11d375d15a5e5c8de6082c88914b234f3e3",
+    "afterBytes": 348749
+  },
+  "runtime": {
+    "old": {
+      "sha": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+      "bytes": 7953965
+    },
+    "raiko": {
+      "sha": "d6c02e7ef7e7e75e2ecac9b4712a3f639955a8ece75b9effb0e8ea73744d730c",
+      "bytes": 7955606
+    },
+    "smart": {
+      "sha": "3b5d3cd930366e09c6d934494f5ae579f6d8c25b2ed5558464534a50cfb237aa",
+      "bytes": 7962227
+    },
+    "combined": {
+      "sha": "6d03022a81014dd36b7c412a8bb24a7e56bac628f144a7fb55e329ac652b339a",
+      "bytes": 7963868,
+      "blob": "fe947bc06421972218623f3646e65c4e141eb83b",
+      "path": "assets/jun-web/runtime-6d03022a81014dd36b7c.js"
+    }
+  },
+  "landscapeSHA": "33179a09268d6ad47defdf164cc340c61332efb0aca322c11eca4df6ac49218a",
+  "tideRegionSHA": "fd980ac8c8f76c4bc7a41dec4df06460e7a8ec25aae42e95cb3812993860c693",
+  "raikoSingletonTree": "fe0c7b1b3da3adcfc23a35ee45c18ff3fb26c1f0",
+  "smartSingletonTree": "652fc23c5fbd43f6f4108186905bbe80e3852484",
+  "singletonRaikoReleaseLibrary": "libfile_fde3_f-7dff71e7164c8191bc11b7d99ced8900_c874afd2ba6c8191900a30be4f182e21",
+  "singletonSmartReleaseLibrary": "libfile_fde3_f-6c573b17b86481919748509d243325f1_c874afd2ba6c8191900a30be4f182e21",
+  "raikoRaw336": "libfile_fde3_f-e36f8c7491908191b3b948a346653c0a_c874afd2ba6c8191900a30be4f182e21",
+  "smartRaw333": "libfile_fde3_f-4230883b287c81919c3cbe783e1de12d_c874afd2ba6c8191900a30be4f182e21",
+  "smartRaw337": "libfile_fde3_f-6aad4961969c819192071a896f4ed487_c874afd2ba6c8191900a30be4f182e21",
+  "noActualYet": true
+}

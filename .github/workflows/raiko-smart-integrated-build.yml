@@ -1,0 +1,48 @@
+name: Isolated Raiko R7 and Smart R3 clean integrated build-only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/raiko-smart-integrated-build-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-raiko-smart-integrated-build
+  cancel-in-progress: false
+jobs:
+  exact-build:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-smart-integrated-build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      INTEGRATED_BUILD_GO: parent-approved-raiko-smart-exact-build-only
+      INTEGRATED_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      INTEGRATED_HEAD: ${{ github.event.pull_request.head.sha }}
+      INTEGRATED_BASE: ${{ github.workspace }}/base
+      INTEGRATED_DIAG: ${{ github.workspace }}/diagnostic
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fresh ON and OFF old and two-source integrated exact builds
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-smart-integrated/build-integrated.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: raiko-smart-integrated-build-original
+          path: ${{ runner.temp }}/raiko-smart-integrated/evidence/
+          if-no-files-found: error
+          retention-days: 7
