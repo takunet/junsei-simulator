@@ -1,0 +1,53 @@
+name: Isolated Raiko R8 low story clean build-only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/raiko-r8-clean-v2-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-raiko-r8-clean-v2
+  cancel-in-progress: false
+jobs:
+  exact-build:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-r8-clean-v2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    env:
+      R8_BUILD_GO: parent-approved-r8-exact-build-only
+      R8_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      R8_HEAD: ${{ github.event.pull_request.head.sha }}
+      R8_BASE: ${{ github.workspace }}/base
+      R8_DIAG: ${{ github.workspace }}/diagnostic
+    steps:
+      - name: Exact current official main
+        run: |
+          set -eu
+          test "$R8_BASE_COMMIT" = a500437c3b6343ae4e69521eda26d26d03e46a72
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R8_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Fresh ON and OFF old and R8 exact builds, old 60 plus 9 new low cels
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 diagnostics/raiko-r8-clean-v2/build-r8.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: raiko-r8-clean-v2-build-original
+          path: ${{ runner.temp }}/raiko-r8-clean/evidence/
+          if-no-files-found: error
+          retention-days: 7

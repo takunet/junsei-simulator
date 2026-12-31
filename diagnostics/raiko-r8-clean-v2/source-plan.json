@@ -1,0 +1,131 @@
+{
+  "proof": {
+    "scope": "static candidate only; no Git, fresh build, actual browser or publication",
+    "base": "4196cea8c068089915cea3649849e129774c7e7a",
+    "baseTree": "59e7b5c04834dae61362ba940e251a215233a97b",
+    "sourceFiles": {
+      "src/pachinko_base.html": {
+        "beforeSHA": "f9715d1e4713d8f63e8a7d8e57b9c8a7e302f97df50d780da537bcb35903a817",
+        "afterSHA": "7a7f1a209b425d46969d5471bf3ea83dcacf62910620f4e5e39354cd7e33116f",
+        "beforeBytes": 548873,
+        "afterBytes": 551026,
+        "exactInverse": true,
+        "anchors": 4
+      },
+      "src/build.js": {
+        "beforeSHA": "a3a888abc8a42503c7e84f7a927030296c846b8feb2a7146ccb5f8342107d302",
+        "afterSHA": "bb5a113fb956352716b5f6125103ca6123fa207b189fe729b0cb61c5e5a3fe77",
+        "beforeBytes": 42897,
+        "afterBytes": 43383,
+        "exactInverse": true,
+        "anchors": 2
+      },
+      "src/raiko_asset_catalog.js": {
+        "beforeSHA": "8bffe71d9b76ad4a3bda75068a9d6c61892a02019aa0febe3fa65fc59d18081e",
+        "afterSHA": "7f93fd769f299c5c962cab3090192df92cdb59319364c5035bc1c7428e5b4f17",
+        "beforeBytes": 2950,
+        "afterBytes": 2981,
+        "exactInverse": true,
+        "anchors": 1
+      },
+      "scripts/raiko-asset-catalog.cjs": {
+        "beforeSHA": "a4172ee6d6a5a8ca317c469a517022dd8bac177ec749d5d40f25a42cc2b53f9f",
+        "afterSHA": "d5369e2552637138dbaaea0087168a7783671769bcb3a35a17215c200e7a8f5b",
+        "beforeBytes": 1723,
+        "afterBytes": 1854,
+        "exactInverse": true,
+        "anchors": 1
+      },
+      "src/art/raiko103-ordinary-followup/asset-catalog.json": {
+        "newSourceOnly": true,
+        "bytes": 1139567,
+        "sha256": "0ed408987ae95ff1d034c8385d19c0facde4da4ffd1513c6ad2530e078ff04f3",
+        "entries": 9
+      }
+    },
+    "sourceCountNew": 1,
+    "expectedLowArtEntries": 69,
+    "originalLowEntriesPreserved": 60,
+    "newFollowupIds": [
+      "RK001-B",
+      "RK013-C",
+      "RK055-C",
+      "RK011-B",
+      "RK024-C",
+      "RK045-C",
+      "RK031-B",
+      "RK033-C",
+      "RK035-C"
+    ],
+    "projectedRuntimeBytes": 7966192,
+    "projectedRuntimeSHA": "7db25dc73a3dcb2794836cb3f214a32de55c70fe0f8b4965b2e10345a77dda70",
+    "projectedRuntimeOldSHA": "6d03022a81014dd36b7c412a8bb24a7e56bac628f144a7fb55e329ac652b339a",
+    "projectedLowBankBytes": 4284585,
+    "projectedLowBankSHA": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459",
+    "noRNGClockPayAudioSourceChanges": true,
+    "separateActualObservationRequired": true,
+    "original9ArtLibrary": "libfile_fde3_f-855d2089936081919099c0c564e08f94_c874afd2ba6c8191900a30be4f182e21",
+    "runtimeSourceOnlyProjectionBytes": 7966021,
+    "runtimeSourceOnlyProjectionSHA": "0816944af0486a4c1e6b4753f57fb8ce8d6943995c544278506dc056d538fa48",
+    "projectedRuntimePath": "assets/jun-web/runtime-7db25dc73a3dcb279483.js",
+    "projectedLowBankPath": "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+    "runtimeGuardProjectionExact": true,
+    "projectedIndexBytes": 2807939,
+    "projectedIndexSHA": "ccb4bb475fb54b0f904ee4cbdb42309d3ca76f06ed81933a4f8905a8df50cded",
+    "projectedStandaloneBytes": 42013636,
+    "oldRuntimeFullInverseExact": true,
+    "resourceCounts": {
+      "bank": 29,
+      "strong": 60,
+      "low": 69,
+      "voice": 60
+    }
+  },
+  "anchors": {
+    "src/pachinko_base.html": [
+      {
+        "old": "  const raikoLowImages=new Map();",
+        "new": "  const raikoLowImages=new Map(), raikoLowFollowImages=new Map(), raikoLowFollowDecoded=new Set();"
+      },
+      {
+        "old": "  const raikoLowPaintedDots=new WeakMap();\n  let raikoLowRound=null,raikoLowCaption=null;",
+        "new": "  // Optional continuation art for already accepted low cels. It does not enter the router.\n  for(const id of Object.keys(raikoLowById)){\n    const data=raikoLowPacked[id+'-followup'];\n    if(!data)continue;\n    const image=new Image();\n    image.src='data:image/webp;base64,'+data;\n    raikoLowFollowImages.set(id,image);\n    if(typeof image.decode==='function')void image.decode().then(()=>{\n      if(raikoLowFollowImages.get(id)===image&&image.naturalWidth>0&&image.naturalHeight>0)raikoLowFollowDecoded.add(id);\n    }).catch(()=>{});\n  }\n  function raikoLowFollowup(round,now,windowMs,readingMs){\n    // A real first caption paint must have occurred. Never move the next side stop or cue.\n    if(round.captionAt===undefined||round.followBlocked)return null;\n    const age=now-round.captionAt;\n    if(!Number.isFinite(age)||age<160||age>=readingMs)return null;\n    if(round.followAt===undefined){\n      const id=round.card.id,image=raikoLowFollowImages.get(id),left=readingMs-age;\n      if(!raikoLowFollowDecoded.has(id)||!raikoNewPictureReady(raikoLowFollowImages,id)||\n         left<280||windowMs<left+55){round.followBlocked=true;return null;}\n      round.followAt=now;\n      round.followImage=image;\n    }\n    // Once a follow-up paint starts, never flash back if the speed changes; the existing\n    // phase/stock-voice/quiet/seat guard owns interruption on the next actual frame.\n    const u=Math.max(0,Math.min(1,(now-round.followAt)/90));\n    return {image:round.followImage,alpha:u*u*(3-2*u)};\n  }\n  const raikoLowPaintedDots=new WeakMap();\n  let raikoLowRound=null,raikoLowCaption=null;"
+      },
+      {
+        "old": "    return {card,offer:round.offer,color:round.color,img:image,elapsed,q:Math.min(1,elapsed/transitionMs),caption:canCaption,round};",
+        "new": "    const followup=canCaption?raikoLowFollowup(round,now,windowMs,readingMs):null;\n    return {card,offer:round.offer,color:round.color,img:image,elapsed,q:Math.min(1,elapsed/transitionMs),caption:canCaption,followup,round};"
+      },
+      {
+        "old": "    c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);\n    c.restore();\n    if(film.q>.01)raikoDisplayRouter.painted(film.offer);",
+        "new": "    c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);\n    if(film.followup?.alpha>0){\n      // Both are the same 260:297 framing; the first cel remains the live fallback.\n      const next=film.followup.image,s=Math.max(w/next.naturalWidth,h/next.naturalHeight);\n      c.save();\n      try{\n        c.globalAlpha*=film.followup.alpha;\n        c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);\n      }catch(_){film.round.followBlocked=true;}\n      finally{c.restore();}\n    }\n    c.restore();\n    if(film.q>.01)raikoDisplayRouter.painted(film.offer);"
+      }
+    ],
+    "src/build.js": [
+      {
+        "old": "const {createAssetReader}=require('./raiko_asset_catalog');\nconst readRaikoLow=createAssetReader(path.join(SRC,'art','raiko103-ordinary'),'webp');\nconst readRaikoStrong=createAssetReader(path.join(SRC,'art','raiko103-story'),'webp');\nconst readRaikoVoice=createAssetReader(path.join(SRC,'audio','raiko103-story'),'mp3');\n",
+        "new": "const {createAssetReader}=require('./raiko_asset_catalog');\nconst readRaikoLow=createAssetReader(path.join(SRC,'art','raiko103-ordinary'),'webp');\nconst readRaikoLowFollowup=createAssetReader(path.join(SRC,'art','raiko103-ordinary-followup'),'webp',9);\nconst readRaikoStrong=createAssetReader(path.join(SRC,'art','raiko103-story'),'webp');\nconst readRaikoVoice=createAssetReader(path.join(SRC,'audio','raiko103-story'),'mp3');\n"
+      },
+      {
+        "old": "  return data?[[id,data]]:[];\n}));\nhtml=html.replace('{}; // @RAIKO103_LOW_CELS',()=>JSON.stringify(raikoLowArt)+';');\nconst raikoStoryArt = Object.fromEntries([\"RK087-B\",\"RK087-C\",\"RK009-C\",\"RK067-B\",\"RK067-C\",\"RK099-C\",\"RK007-B\",\"RK007-C\",\"RK077-B\",\"RK077-C\",\"RK019-C\",\"RK080-C\",\"RK027-B\",\"RK027-C\",\"RK058-B\",\"RK058-C\",\"RK098-B\",\"RK098-C\",\"RK010-C\",\"RK039-C\",\"RK089-C\",\"RK018-B\",\"RK018-C\",\"RK047-B\",\"RK047-C\",\"RK097-B\",\"RK097-C\",\"RK030-C\",\"RK049-C\",\"RK060-C\",\"RK008-B\",\"RK008-C\",\"RK037-B\",\"RK037-C\",\"RK048-B\",\"RK048-C\",\"RK020-C\",\"RK059-C\",\"RK100-C\",\"RK028-B\",\"RK028-C\",\"RK057-B\",\"RK057-C\",\"RK088-B\",\"RK088-C\",\"RK029-C\",\"RK050-C\",\"RK070-C\",\"RK017-B\",\"RK017-C\",\"RK038-B\",\"RK038-C\",\"RK068-B\",\"RK068-C\",\"RK078-B\",\"RK078-C\",\"RK040-C\",\"RK069-C\",\"RK079-C\",\"RK090-C\"].flatMap(id => {\n",
+        "new": "  return data?[[id,data]]:[];\n}));\n// Append nine second cels after the unchanged sixty originals. No new family or RNG cue.\nfor(const id of [\"RK001-B\",\"RK013-C\",\"RK055-C\",\"RK011-B\",\"RK024-C\",\"RK045-C\",\"RK031-B\",\"RK033-C\",\"RK035-C\"]){\n  const data=readRaikoLowFollowup(id);\n  if(!data||!Object.hasOwn(raikoLowArt,id))throw new Error('missing follow-up or original scene '+id);\n  raikoLowArt[id+'-followup']=data;\n}\nhtml=html.replace('{}; // @RAIKO103_LOW_CELS',()=>JSON.stringify(raikoLowArt)+';');\nconst raikoStoryArt = Object.fromEntries([\"RK087-B\",\"RK087-C\",\"RK009-C\",\"RK067-B\",\"RK067-C\",\"RK099-C\",\"RK007-B\",\"RK007-C\",\"RK077-B\",\"RK077-C\",\"RK019-C\",\"RK080-C\",\"RK027-B\",\"RK027-C\",\"RK058-B\",\"RK058-C\",\"RK098-B\",\"RK098-C\",\"RK010-C\",\"RK039-C\",\"RK089-C\",\"RK018-B\",\"RK018-C\",\"RK047-B\",\"RK047-C\",\"RK097-B\",\"RK097-C\",\"RK030-C\",\"RK049-C\",\"RK060-C\",\"RK008-B\",\"RK008-C\",\"RK037-B\",\"RK037-C\",\"RK048-B\",\"RK048-C\",\"RK020-C\",\"RK059-C\",\"RK100-C\",\"RK028-B\",\"RK028-C\",\"RK057-B\",\"RK057-C\",\"RK088-B\",\"RK088-C\",\"RK029-C\",\"RK050-C\",\"RK070-C\",\"RK017-B\",\"RK017-C\",\"RK038-B\",\"RK038-C\",\"RK068-B\",\"RK068-C\",\"RK078-B\",\"RK078-C\",\"RK040-C\",\"RK069-C\",\"RK079-C\",\"RK090-C\"].flatMap(id => {\n"
+      }
+    ],
+    "src/raiko_asset_catalog.js": [
+      {
+        "old": "}\n\nfunction createAssetReader(dir,kind) {\n const catalogPath=path.join(dir,'asset-catalog.json');\n const catalog=fs.existsSync(catalogPath)?parseAssetCatalog(fs.readFileSync(catalogPath,'utf8'),kind):null;\n if(catalog)for(const id of catalog.keys())assert(!fs.existsSync(path.join(dir,id+'.'+kind)),'duplicate loose asset '+id);\n return id=>{\n",
+        "new": "}\n\nfunction createAssetReader(dir,kind,expectedCount=60) {\n const catalogPath=path.join(dir,'asset-catalog.json');\n const catalog=fs.existsSync(catalogPath)?parseAssetCatalog(fs.readFileSync(catalogPath,'utf8'),kind,expectedCount):null;\n if(catalog)for(const id of catalog.keys())assert(!fs.existsSync(path.join(dir,id+'.'+kind)),'duplicate loose asset '+id);\n return id=>{\n"
+      }
+    ],
+    "scripts/raiko-asset-catalog.cjs": [
+      {
+        "old": "'use strict';\nconst fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{parseAssetCatalog}=require('../src/raiko_asset_catalog');\nconst root=path.resolve(__dirname,'..','src'),groups=[['art/raiko103-ordinary','webp'],['art/raiko103-story','webp'],['audio/raiko103-story','mp3']];let count=0;\nfor(const [location,kind] of groups){\n const raw=fs.readFileSync(path.join(root,location,'asset-catalog.json'),'utf8'),obj=JSON.parse(raw),canonical=x=>JSON.stringify(x)+'\\n';\n const values=parseAssetCatalog(raw,kind);assert.equal(values.size,60);count+=values.size;\n const id=Object.keys(obj.entries)[0],item=obj.entries[id];\n const change=fn=>{const x=JSON.parse(raw);fn(x);return canonical(x);};\n assert.throws(()=>parseAssetCatalog(change(x=>delete x.entries[id]),kind),/missing or extra/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries['../escape']=x.entries[id];delete x.entries[id];}),kind),/invalid asset id/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries[id].bytes=999999;}),kind),/size/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries[id].sha256='0'.repeat(64);}),kind),/asset sha256/);\n assert.throws(()=>parseAssetCatalog(raw.replace('\"'+id+'\":','\"'+id+'\":'+JSON.stringify(item)+',\"'+id+'\":'),kind),/non-canonical or duplicate/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries[id].base64='!'+x.entries[id].base64.slice(1);}),kind),/decoded length|canonical base64/);\n assert.equal(crypto.createHash('sha256').update(Buffer.from(values.get(id),'base64')).digest('hex'),item.sha256);\n}\nassert.equal(count,180);console.log('RAIKO_ASSET_CATALOG_OK',count,'media entries; malformed/duplicate/missing rejected');\n",
+        "new": "'use strict';\nconst fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict'),crypto=require('node:crypto'),{parseAssetCatalog}=require('../src/raiko_asset_catalog');\nconst root=path.resolve(__dirname,'..','src'),groups=[['art/raiko103-ordinary','webp',60],['art/raiko103-story','webp',60],['audio/raiko103-story','mp3',60],['art/raiko103-ordinary-followup','webp',9]];let count=0;\nfor(const [location,kind,expected] of groups){\n const raw=fs.readFileSync(path.join(root,location,'asset-catalog.json'),'utf8'),obj=JSON.parse(raw),canonical=x=>JSON.stringify(x)+'\\n';\n const values=parseAssetCatalog(raw,kind,expected);assert.equal(values.size,expected);count+=values.size;\n const id=Object.keys(obj.entries)[0],item=obj.entries[id];\n const change=fn=>{const x=JSON.parse(raw);fn(x);return canonical(x);};\n assert.throws(()=>parseAssetCatalog(change(x=>delete x.entries[id]),kind,expected),/missing or extra/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries['../escape']=x.entries[id];delete x.entries[id];}),kind,expected),/invalid asset id/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries[id].bytes=999999;}),kind,expected),/size/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries[id].sha256='0'.repeat(64);}),kind,expected),/asset sha256/);\n assert.throws(()=>parseAssetCatalog(raw.replace('\"'+id+'\":','\"'+id+'\":'+JSON.stringify(item)+',\"'+id+'\":'),kind,expected),/non-canonical or duplicate/);\n assert.throws(()=>parseAssetCatalog(change(x=>{x.entries[id].base64='!'+x.entries[id].base64.slice(1);}),kind,expected),/decoded length|canonical base64/);\n assert.equal(crypto.createHash('sha256').update(Buffer.from(values.get(id),'base64')).digest('hex'),item.sha256);\n}\nassert.equal(count,189);console.log('RAIKO_ASSET_CATALOG_OK',count,'media entries; malformed/duplicate/missing rejected');\n"
+      }
+    ]
+  },
+  "runtimeGeneratedGuardAnchor": {
+    "old": "{\"bank\":[\"clink2\",\"smart-pocket-bell\",\"M01\",\"M03\",\"M04\",\"M07\",\"M08\",\"M09\",\"M10\",\"M19\",\"M20\",\"M21\",\"M25\",\"M29\",\"M30\",\"M31\",\"M32\",\"M33\",\"M40\",\"M41\",\"M42\",\"M43\",\"M44\",\"M45\",\"M46\",\"S100\",\"S57\",\"S61\",\"S76\"],\"strong\":[\"RK087-B\",\"RK087-C\",\"RK009-C\",\"RK067-B\",\"RK067-C\",\"RK099-C\",\"RK007-B\",\"RK007-C\",\"RK077-B\",\"RK077-C\",\"RK019-C\",\"RK080-C\",\"RK027-B\",\"RK027-C\",\"RK058-B\",\"RK058-C\",\"RK098-B\",\"RK098-C\",\"RK010-C\",\"RK039-C\",\"RK089-C\",\"RK018-B\",\"RK018-C\",\"RK047-B\",\"RK047-C\",\"RK097-B\",\"RK097-C\",\"RK030-C\",\"RK049-C\",\"RK060-C\",\"RK008-B\",\"RK008-C\",\"RK037-B\",\"RK037-C\",\"RK048-B\",\"RK048-C\",\"RK020-C\",\"RK059-C\",\"RK100-C\",\"RK028-B\",\"RK028-C\",\"RK057-B\",\"RK057-C\",\"RK088-B\",\"RK088-C\",\"RK029-C\",\"RK050-C\",\"RK070-C\",\"RK017-B\",\"RK017-C\",\"RK038-B\",\"RK038-C\",\"RK068-B\",\"RK068-C\",\"RK078-B\",\"RK078-C\",\"RK040-C\",\"RK069-C\",\"RK079-C\",\"RK090-C\"],\"low\":[\"RK001-B\",\"RK013-C\",\"RK055-C\",\"RK011-B\",\"RK024-C\",\"RK045-C\",\"RK031-B\",\"RK051-B\",\"RK033-C\",\"RK073-C\",\"RK035-C\",\"RK075-C\",\"RK021-C\",\"RK042-C\",\"RK061-C\",\"RK014-C\",\"RK043-C\",\"RK094-C\",\"RK025-C\",\"RK065-C\",\"RK095-C\",\"RK002-C\",\"RK032-C\",\"RK092-C\",\"RK003-C\",\"RK044-C\",\"RK083-C\",\"RK006-C\",\"RK036-C\",\"RK046-C\",\"RK012-C\",\"RK062-C\",\"RK091-C\",\"RK004-C\",\"RK034-C\",\"RK093-C\",\"RK016-C\",\"RK076-C\",\"RK085-C\",\"RK022-C\",\"RK052-C\",\"RK072-C\",\"RK023-C\",\"RK053-C\",\"RK054-C\",\"RK005-C\",\"RK056-C\",\"RK096-C\",\"RK041-C\",\"RK071-C\",\"RK081-C\",\"RK082-C\",\"RK063-C\",\"RK064-C\",\"RK074-C\",\"RK084-C\",\"RK015-C\",\"RK026-C\",\"RK066-C\",\"RK086-C\"],\"voice\":[\"RK087-B\",\"RK087-C\",\"RK009-C\",\"RK099-C\",\"RK067-B\",\"RK067-C\",\"RK007-B\",\"RK007-C\",\"RK077-B\",\"RK077-C\",\"RK019-C\",\"RK080-C\",\"RK027-B\",\"RK027-C\",\"RK058-B\",\"RK058-C\",\"RK098-B\",\"RK098-C\",\"RK010-C\",\"RK039-C\",\"RK089-C\",\"RK018-B\",\"RK018-C\",\"RK047-B\",\"RK047-C\",\"RK097-B\",\"RK097-C\",\"RK030-C\",\"RK049-C\",\"RK060-C\",\"RK008-B\",\"RK008-C\",\"RK037-B\",\"RK037-C\",\"RK048-B\",\"RK048-C\",\"RK020-C\",\"RK059-C\",\"RK100-C\",\"RK028-B\",\"RK028-C\",\"RK057-B\",\"RK057-C\",\"RK088-B\",\"RK088-C\",\"RK029-C\",\"RK050-C\",\"RK070-C\",\"RK017-B\",\"RK017-C\",\"RK038-B\",\"RK038-C\",\"RK068-B\",\"RK068-C\",\"RK078-B\",\"RK078-C\",\"RK040-C\",\"RK069-C\",\"RK079-C\",\"RK090-C\"]}",
+    "new": "{\"bank\":[\"clink2\",\"smart-pocket-bell\",\"M01\",\"M03\",\"M04\",\"M07\",\"M08\",\"M09\",\"M10\",\"M19\",\"M20\",\"M21\",\"M25\",\"M29\",\"M30\",\"M31\",\"M32\",\"M33\",\"M40\",\"M41\",\"M42\",\"M43\",\"M44\",\"M45\",\"M46\",\"S100\",\"S57\",\"S61\",\"S76\"],\"strong\":[\"RK087-B\",\"RK087-C\",\"RK009-C\",\"RK067-B\",\"RK067-C\",\"RK099-C\",\"RK007-B\",\"RK007-C\",\"RK077-B\",\"RK077-C\",\"RK019-C\",\"RK080-C\",\"RK027-B\",\"RK027-C\",\"RK058-B\",\"RK058-C\",\"RK098-B\",\"RK098-C\",\"RK010-C\",\"RK039-C\",\"RK089-C\",\"RK018-B\",\"RK018-C\",\"RK047-B\",\"RK047-C\",\"RK097-B\",\"RK097-C\",\"RK030-C\",\"RK049-C\",\"RK060-C\",\"RK008-B\",\"RK008-C\",\"RK037-B\",\"RK037-C\",\"RK048-B\",\"RK048-C\",\"RK020-C\",\"RK059-C\",\"RK100-C\",\"RK028-B\",\"RK028-C\",\"RK057-B\",\"RK057-C\",\"RK088-B\",\"RK088-C\",\"RK029-C\",\"RK050-C\",\"RK070-C\",\"RK017-B\",\"RK017-C\",\"RK038-B\",\"RK038-C\",\"RK068-B\",\"RK068-C\",\"RK078-B\",\"RK078-C\",\"RK040-C\",\"RK069-C\",\"RK079-C\",\"RK090-C\"],\"low\":[\"RK001-B\",\"RK013-C\",\"RK055-C\",\"RK011-B\",\"RK024-C\",\"RK045-C\",\"RK031-B\",\"RK051-B\",\"RK033-C\",\"RK073-C\",\"RK035-C\",\"RK075-C\",\"RK021-C\",\"RK042-C\",\"RK061-C\",\"RK014-C\",\"RK043-C\",\"RK094-C\",\"RK025-C\",\"RK065-C\",\"RK095-C\",\"RK002-C\",\"RK032-C\",\"RK092-C\",\"RK003-C\",\"RK044-C\",\"RK083-C\",\"RK006-C\",\"RK036-C\",\"RK046-C\",\"RK012-C\",\"RK062-C\",\"RK091-C\",\"RK004-C\",\"RK034-C\",\"RK093-C\",\"RK016-C\",\"RK076-C\",\"RK085-C\",\"RK022-C\",\"RK052-C\",\"RK072-C\",\"RK023-C\",\"RK053-C\",\"RK054-C\",\"RK005-C\",\"RK056-C\",\"RK096-C\",\"RK041-C\",\"RK071-C\",\"RK081-C\",\"RK082-C\",\"RK063-C\",\"RK064-C\",\"RK074-C\",\"RK084-C\",\"RK015-C\",\"RK026-C\",\"RK066-C\",\"RK086-C\",\"RK001-B-followup\",\"RK013-C-followup\",\"RK055-C-followup\",\"RK011-B-followup\",\"RK024-C-followup\",\"RK045-C-followup\",\"RK031-B-followup\",\"RK033-C-followup\",\"RK035-C-followup\"],\"voice\":[\"RK087-B\",\"RK087-C\",\"RK009-C\",\"RK099-C\",\"RK067-B\",\"RK067-C\",\"RK007-B\",\"RK007-C\",\"RK077-B\",\"RK077-C\",\"RK019-C\",\"RK080-C\",\"RK027-B\",\"RK027-C\",\"RK058-B\",\"RK058-C\",\"RK098-B\",\"RK098-C\",\"RK010-C\",\"RK039-C\",\"RK089-C\",\"RK018-B\",\"RK018-C\",\"RK047-B\",\"RK047-C\",\"RK097-B\",\"RK097-C\",\"RK030-C\",\"RK049-C\",\"RK060-C\",\"RK008-B\",\"RK008-C\",\"RK037-B\",\"RK037-C\",\"RK048-B\",\"RK048-C\",\"RK020-C\",\"RK059-C\",\"RK100-C\",\"RK028-B\",\"RK028-C\",\"RK057-B\",\"RK057-C\",\"RK088-B\",\"RK088-C\",\"RK029-C\",\"RK050-C\",\"RK070-C\",\"RK017-B\",\"RK017-C\",\"RK038-B\",\"RK038-C\",\"RK068-B\",\"RK068-C\",\"RK078-B\",\"RK078-C\",\"RK040-C\",\"RK069-C\",\"RK079-C\",\"RK090-C\"]}",
+    "scope": "generated projection, not source patch"
+  }
+}
