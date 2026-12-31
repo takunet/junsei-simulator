@@ -1,0 +1,6 @@
+{
+  "before": "@media(min-width:1040px) and (min-height:650px){body.compare-on #deskTicket{position:sticky;top:8px;z-index:2}}",
+  "after": "@media(min-width:1040px) and (min-height:600px){body.compare-on #deskTicket{position:sticky;top:8px;z-index:2}}",
+  "oldR1bChildSHA": "6c57e5d5e27e7113f91a0bd18823977d0a567231f6f5de045d174e83999a6993",
+  "newR1cChildSHA": "74ca5f79c6e0ec30f21152f97248292ae46ad2767cb74932720c8af4b140aad7"
+}

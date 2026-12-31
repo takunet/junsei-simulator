@@ -1,0 +1,24 @@
+{
+  "rawLibrary": "libfile_fde3_f-f3669332d7088191879c2f029777f124_c874afd2ba6c8191900a30be4f182e21",
+  "rawSHA": "9ba28bf5702d01628ebd409ce6c195e4d073a738a0194c32b97c1fed8e48d528",
+  "officialReleaseFinalLibrary": "libfile_fde3_f-f464cb19d2f88191a6d422fb02d92546_c874afd2ba6c8191900a30be4f182e21",
+  "releaseGatePending": false,
+  "latestCommit": "4196cea8c068089915cea3649849e129774c7e7a",
+  "latestTree": "59e7b5c04834dae61362ba940e251a215233a97b",
+  "latestOfficialTreeMetadataSHA": "4fbc7c6d4e8ee73f37a1ea812d434441796834a345c46863b3b9f86e2fc285c0",
+  "latestReleaseReceiptSHA": "5b38aa620094cd13ccc47bd5fa98df95e1443870fcdda8a2138262257e48d575",
+  "baseOldProduct6EvidenceLibrary": "libfile_fde3_f-6083fe2465e8819198256862a844e17a_c874afd2ba6c8191900a30be4f182e21",
+  "previousPassedPC2Product": "244b9e65126767ba5ce5a13302f65ec4310017b7",
+  "baseChangedOnlySmartR7AndGenerated": [
+    "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+    "assets/jun-web/runtime-6d03022a81014dd36b7c.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/game_center.js",
+    "src/pachinko_base.html",
+    "web-manifest.json"
+  ],
+  "oldOffManifestSHA": "06933a227c96ffcd19b0d548827659c48644a0353fad29cc5db97046954ade40",
+  "allOffCurrentWebBytesMustMatchFresh": true
+}
