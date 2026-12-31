@@ -1,0 +1,19 @@
+touch one pointer release, compat ignored 1 9
+long touch has no down/hold firing, one release 1 9
+mouse and pen 2 8
+keyboard and assistive zero detail no pointer 2 8
+zero-detail compat touch pointer, sourceCapabilities 1 9
+movement away and back cancels 0 10
+movement final cancel without pointermove 0 10
+small movement allowed 1 9
+pointercancel and capture lost 0 10
+disabled before or during press 0 10
+nonprimary and nonleft 0 10
+other pointer cannot steal capture 1 9
+keyboard cannot duplicate active pointer 1 9
+spring owns input; button/keyboard interlock 2 8
+button owns input; spring blocked 1 9
+spring cancel restores original power and unlocks 1 9
+closed/tab-changed before release blocks 0 10
+ten shots only and disabled after final 10 0
+LOCAL_INPUT_CONTRACT18_OK (event-unit fixtures, not actual browser)

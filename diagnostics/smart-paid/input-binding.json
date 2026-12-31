@@ -1,0 +1,48 @@
+{
+  "base": "23560faa69133fd7e8e375b1d21c047f5d395329",
+  "tree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+  "source": "src/game_center.js",
+  "officialSHA": "6959ad9db4fd6d386bd32db62ed3a1953e84946dc0e555d88633cdbc0ebb3166",
+  "officialBlob": "fd66b1e90cf7b7a443853e10486f03ade7f0078b",
+  "R1SourceSHA": "ec0b2e5667c75addecf6f643402ca8bf52bda69520721246492c1dec2a4c93e9",
+  "R1SourceBlob": "b80ba6965c2af1d742e0205ebb314b72e1437e04",
+  "R3SourceSHA": "a051f9b8f49e27ce266560a857df0553f0c19c16daff56b748103613f87f8363",
+  "R3SourceBlob": "0c39c11d375d15a5e5c8de6082c88914b234f3e3",
+  "R3SourceBytes": 348749,
+  "inputOffset": 283989,
+  "inputBeforeSHA": "e03b13d17d9da72f82e83a4708927499db98c3d0a886e036aad097d504217285",
+  "inputAfterSHA": "aa210e9d8032b313e69d999a37bd8efeb4bc1239f9df6a35b7836650a6c6fbac",
+  "inputBeforeBytes": 1425,
+  "inputAfterBytes": 3592,
+  "R1RuntimeSHA": "205b983ef3cf1043c718eee7af72988c3458c7fb9fe5ee9503c85b3213ec9cf3",
+  "R3RuntimeSHA": "3b5d3cd930366e09c6d934494f5ae579f6d8c25b2ed5558464534a50cfb237aa",
+  "R3RuntimePath": "assets/jun-web/runtime-3b5d3cd930366e09c6d9.js",
+  "R3RuntimeBytes": 7962227,
+  "R3RuntimeBlob": "e659e5affc780eeed651e5e9b97955b1affdbff7",
+  "reverseR1AndOfficial": true,
+  "unchangedSpans": {
+    "launchSmart": {
+      "bytes": 314,
+      "sha256": "34c1deb25e3342546ec8b47eef10e0960cf823ccc4d7b6bcffba4e06c92044be"
+    },
+    "free suffix": {
+      "bytes": 50603,
+      "sha256": "1d175eddc139ff251b56ab6dd0518a7777f1677761f12a351fd5364feb029534"
+    },
+    "paid physics": {
+      "bytes": 2224,
+      "sha256": "f9c78059dbd66114798c198727977c496753cb29c8788c0a1bff6669e797ecb1"
+    },
+    "drawSmart": {
+      "bytes": 8809,
+      "sha256": "a9be527a00270a90a176967dd55fe879d63b9d83dc1ca3a07b35d6a94fcfb434"
+    },
+    "tide drawMedal": {
+      "bytes": 23659,
+      "sha256": "fd980ac8c8f76c4bc7a41dec4df06460e7a8ec25aae42e95cb3812993860c693"
+    }
+  },
+  "localInputContract": 18,
+  "originalPaidNGPreserved": 10,
+  "freeCanonicalIndependent": 12
+}

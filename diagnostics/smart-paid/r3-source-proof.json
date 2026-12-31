@@ -1,0 +1,110 @@
+{
+ "startJST": "2026-12-31T19:46:51.866290+09:00",
+ "base": "23560faa69133fd7e8e375b1d21c047f5d395329",
+ "tree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+ "sourceOnlyDrawSmartAndNativeInput": true,
+ "modes": {
+  "on": {
+   "old": {
+    "standaloneSHA": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
+    "standaloneBytes": 40862890,
+    "runtimePath": "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+    "runtimeSHA": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+    "runtimeBytes": 7953965,
+    "manifestSHA": "8dc63462d81723613dde706fb1ea0ee05852b904367883f86ffedd013c8da2dc"
+   },
+   "next": {
+    "standaloneSHA": "f65958b1208f2aea648391ee22395faf1256840faaf8c239bbef5bcbba267b2f",
+    "standaloneBytes": 40871152,
+    "runtimePath": "assets/jun-web/runtime-3b5d3cd930366e09c6d9.js",
+    "runtimeSHA": "3b5d3cd930366e09c6d934494f5ae579f6d8c25b2ed5558464534a50cfb237aa",
+    "runtimeBytes": 7962227,
+    "manifestSHA": "eb92820002453311ada5b9986f9cd064567d4513da4a99592218d76c06558b1f"
+   }
+  },
+  "off": {
+   "old": {
+    "standaloneSHA": "aa45f41c3dd5155a39c70fdb78a790ac6b251ebb206899315a5e85480c59f4ef",
+    "standaloneBytes": 40377629,
+    "runtimePath": "assets/jun-web/runtime-7ec99c34a3d238fd092c.js",
+    "runtimeSHA": "7ec99c34a3d238fd092c3ec4f94474ddbdbdec1b4c2cc1a37d546320f1ebb9f1",
+    "runtimeBytes": 7468704,
+    "manifestSHA": "cc1fa69dde3a2de3979d375b60409855bf55aac3024968e1ff517c11579db0f4"
+   },
+   "next": {
+    "standaloneSHA": "37ae84ae02ce61ed17b75d86e853f6ac6ed8701d8c903730fc3dc9a76b98f266",
+    "standaloneBytes": 40385891,
+    "runtimePath": "assets/jun-web/runtime-fc2026fd685b1ca4ef7e.js",
+    "runtimeSHA": "fc2026fd685b1ca4ef7e0df701c10eef3b01bed9f179b2b7b24d3f3aabc36766",
+    "runtimeBytes": 7476966,
+    "manifestSHA": "1a2539a8411d6e4549ed8a464ddc349509e4683bc14273e2ef59b9949377481c"
+   }
+  }
+ },
+ "preserved": {
+  "src/jun-trade-connected.html": {
+   "mode": "100644",
+   "blob": "4fbe593b672b17f7134bdd53118a0eea0bb4ab43",
+   "sha256": "10a5f004e989bb98d798078c5fbe899794fb81ecd2dbe5e1c0427aa21413cd12",
+   "bytes": 355655
+  },
+  "src/pachinko_base.html": {
+   "mode": "100644",
+   "blob": "2da2e19cc75779b8fc0f5f6d2c034c54c19e26ce",
+   "sha256": "2045275477c565e61b0d99c5a47b4f241156e7b406254d35ecdbd1d3eb46d7c3",
+   "bytes": 547232
+  }
+ },
+ "tideDrawMedalSHA": "fd980ac8c8f76c4bc7a41dec4df06460e7a8ec25aae42e95cb3812993860c693",
+ "productTree": "652fc23c5fbd43f6f4108186905bbe80e3852484",
+ "R1ExactReverse": true,
+ "paths": {
+  "web-manifest.json": {
+   "mode": "100644",
+   "bytes": 11148,
+   "sha256": "eb92820002453311ada5b9986f9cd064567d4513da4a99592218d76c06558b1f",
+   "blob": "671e0b4fb5cc76627061807dba24ebe067882798",
+   "member": "product/web-manifest.json"
+  },
+  "service-worker.js": {
+   "mode": "100644",
+   "bytes": 5077,
+   "sha256": "56cebc004a8f184c4a46ab4b516f96ceb725862a614d02776da12e74aaf050ab",
+   "blob": "dcf4daf6c004e090fa04d8181504da1e0e0a510d",
+   "member": "product/service-worker.js"
+  },
+  "junsei-simulator.html": {
+   "mode": "100644",
+   "bytes": 2807939,
+   "sha256": "f8ef7e202aa711f6b83154aa47a5d478c2c812077a92d36da78ffe7d4e919bdb",
+   "blob": "6048d8f52af2253a91699bd9ad668dcc4119896c",
+   "member": "product/junsei-simulator.html"
+  },
+  "index.html": {
+   "mode": "100644",
+   "bytes": 2807939,
+   "sha256": "f8ef7e202aa711f6b83154aa47a5d478c2c812077a92d36da78ffe7d4e919bdb",
+   "blob": "6048d8f52af2253a91699bd9ad668dcc4119896c",
+   "member": "product/index.html"
+  },
+  "src/game_center.js": {
+   "mode": "100644",
+   "bytes": 348749,
+   "sha256": "a051f9b8f49e27ce266560a857df0553f0c19c16daff56b748103613f87f8363",
+   "blob": "0c39c11d375d15a5e5c8de6082c88914b234f3e3",
+   "member": "product/src/game_center.js"
+  },
+  "assets/jun-web/runtime-3b5d3cd930366e09c6d9.js": {
+   "mode": "100644",
+   "bytes": 7962227,
+   "sha256": "3b5d3cd930366e09c6d934494f5ae579f6d8c25b2ed5558464534a50cfb237aa",
+   "blob": "e659e5affc780eeed651e5e9b97955b1affdbff7",
+   "member": "product/assets/jun-web/runtime-3b5d3cd930366e09c6d9.js"
+  }
+ },
+ "removed": [
+  "assets/jun-web/runtime-19242a80ebda78ed0146.js"
+ ],
+ "endJST": "2026-12-31T19:47:16.513658+09:00",
+ "all46WebRuntimeAndReverseExact": true
+}

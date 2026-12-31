@@ -1,0 +1,109 @@
+{
+ "startJST": "2026-12-31T19:12:32.019763+09:00",
+ "base": "23560faa69133fd7e8e375b1d21c047f5d395329",
+ "tree": "ae4a6443a46f79a41d2f9a57ac95a1f6275c2866",
+ "sourceOnlyDrawSmart": true,
+ "modes": {
+  "on": {
+   "old": {
+    "standaloneSHA": "b8e1082434cd5091b52ee33281bcd7d47b4d0cd10e34856f788920cd15eace83",
+    "standaloneBytes": 40862890,
+    "runtimePath": "assets/jun-web/runtime-19242a80ebda78ed0146.js",
+    "runtimeSHA": "19242a80ebda78ed0146b29d0a7b74ff9610ff94c79c22dc45b2259cca3aca2f",
+    "runtimeBytes": 7953965,
+    "manifestSHA": "8dc63462d81723613dde706fb1ea0ee05852b904367883f86ffedd013c8da2dc"
+   },
+   "next": {
+    "standaloneSHA": "bcf924a2492984cdd2e3a764a477641b2cf8a31be90091151cdd79eeb454d597",
+    "standaloneBytes": 40868985,
+    "runtimePath": "assets/jun-web/runtime-205b983ef3cf1043c718.js",
+    "runtimeSHA": "205b983ef3cf1043c718eee7af72988c3458c7fb9fe5ee9503c85b3213ec9cf3",
+    "runtimeBytes": 7960060,
+    "manifestSHA": "6b8acee6b1f4c53e51d3d3efe74be77b3eae91d270dd1be7e98ac485cec9b56b"
+   }
+  },
+  "off": {
+   "old": {
+    "standaloneSHA": "aa45f41c3dd5155a39c70fdb78a790ac6b251ebb206899315a5e85480c59f4ef",
+    "standaloneBytes": 40377629,
+    "runtimePath": "assets/jun-web/runtime-7ec99c34a3d238fd092c.js",
+    "runtimeSHA": "7ec99c34a3d238fd092c3ec4f94474ddbdbdec1b4c2cc1a37d546320f1ebb9f1",
+    "runtimeBytes": 7468704,
+    "manifestSHA": "cc1fa69dde3a2de3979d375b60409855bf55aac3024968e1ff517c11579db0f4"
+   },
+   "next": {
+    "standaloneSHA": "d45e229adfb876dd7ae587a9d98f777ceb50db773477605a9d2216d26fbc9854",
+    "standaloneBytes": 40383724,
+    "runtimePath": "assets/jun-web/runtime-620db24b7ede3e7b35a1.js",
+    "runtimeSHA": "620db24b7ede3e7b35a15a22b08c13516a58151bac4e1bcf58f7da28a32250e7",
+    "runtimeBytes": 7474799,
+    "manifestSHA": "3e00ddf10bb21829a01a17165df58c4081d6119a2a77e30635b7caf7654feef7"
+   }
+  }
+ },
+ "preserved": {
+  "src/jun-trade-connected.html": {
+   "mode": "100644",
+   "blob": "4fbe593b672b17f7134bdd53118a0eea0bb4ab43",
+   "sha256": "10a5f004e989bb98d798078c5fbe899794fb81ecd2dbe5e1c0427aa21413cd12",
+   "bytes": 355655
+  },
+  "src/pachinko_base.html": {
+   "mode": "100644",
+   "blob": "2da2e19cc75779b8fc0f5f6d2c034c54c19e26ce",
+   "sha256": "2045275477c565e61b0d99c5a47b4f241156e7b406254d35ecdbd1d3eb46d7c3",
+   "bytes": 547232
+  }
+ },
+ "tideDrawMedalSHA": "fd980ac8c8f76c4bc7a41dec4df06460e7a8ec25aae42e95cb3812993860c693",
+ "productTree": "38975fc0c355d6fb0a2417f190f18a15c653aa4d",
+ "paths": {
+  "junsei-simulator.html": {
+   "mode": "100644",
+   "bytes": 2807939,
+   "sha256": "e6041d2a5e73cbc96fe4bf9aa5adead2f91865fcfa0b0c0c15d78f73d867a4ab",
+   "blob": "da22b54cca288cecc058a64618d7abbf7b022901",
+   "member": "product/junsei-simulator.html"
+  },
+  "service-worker.js": {
+   "mode": "100644",
+   "bytes": 5077,
+   "sha256": "84d84a7e8131b1940882e714d50b797c1c43495db38cea6bee7e0c4f150fe587",
+   "blob": "78feee6f53f057d57f2252ca4e62b71ab0c33e08",
+   "member": "product/service-worker.js"
+  },
+  "index.html": {
+   "mode": "100644",
+   "bytes": 2807939,
+   "sha256": "e6041d2a5e73cbc96fe4bf9aa5adead2f91865fcfa0b0c0c15d78f73d867a4ab",
+   "blob": "da22b54cca288cecc058a64618d7abbf7b022901",
+   "member": "product/index.html"
+  },
+  "web-manifest.json": {
+   "mode": "100644",
+   "bytes": 11148,
+   "sha256": "6b8acee6b1f4c53e51d3d3efe74be77b3eae91d270dd1be7e98ac485cec9b56b",
+   "blob": "b7f2207b295e7d273d2e16dad3cdd044ab9a4c3a",
+   "member": "product/web-manifest.json"
+  },
+  "assets/jun-web/runtime-205b983ef3cf1043c718.js": {
+   "mode": "100644",
+   "bytes": 7960060,
+   "sha256": "205b983ef3cf1043c718eee7af72988c3458c7fb9fe5ee9503c85b3213ec9cf3",
+   "blob": "4e30ee7764ed1eb75f76d9341fd0010e8edabb6f",
+   "member": "product/assets/jun-web/runtime-205b983ef3cf1043c718.js"
+  },
+  "src/game_center.js": {
+   "mode": "100644",
+   "bytes": 346582,
+   "sha256": "ec0b2e5667c75addecf6f643402ca8bf52bda69520721246492c1dec2a4c93e9",
+   "blob": "b80ba6965c2af1d742e0205ebb314b72e1437e04",
+   "member": "product/src/game_center.js"
+  }
+ },
+ "removed": [
+  "assets/jun-web/runtime-19242a80ebda78ed0146.js"
+ ],
+ "endJST": "2026-12-31T19:12:52.609334+09:00",
+ "all46WebRuntimeAndReverseExact": true
+}

@@ -1,0 +1,918 @@
+{
+  "artifact": 18323336601,
+  "rawSHA": "b900f5625dbba62e753429d2c8334e1d8a75d5c4f42d2abfc1b5aad611d159ec",
+  "innerSHA": "fd48fc44293be40cef5dbeaeb5a7b29cfa84126253e3dfe1ffc2ead3b541928f",
+  "productTree": "38975fc0c355d6fb0a2417f190f18a15c653aa4d",
+  "library": "libfile_fde3_f-c168fb9bf2448191b92245dc24aae13d_c874afd2ba6c8191900a30be4f182e21",
+  "free": [
+    {
+      "tag": "old-web-320",
+      "originalStatus": "PASS",
+      "member": "browser/free/old-web-320.json.gz",
+      "sha256": "9d945504232e9f2e10fb966d465b6adf1db5254d090c65e73707d2264dd8d3ef",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": true,
+      "preStamp": 1798713325945,
+      "postStamp": 1798713330961,
+      "post4head4backupExact": true,
+      "headSHA": "45998838febd7afe06ac57f0e13307e357ff195661928ed8878edc81fdd72b58",
+      "backupSHA": "88678f352c520a59611216b81322301a4c60e96e74ff13a9712ce52b8947a702",
+      "native": {
+        "fired": 1,
+        "hits": 1,
+        "won": 3,
+        "remaining": 27,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "old-web-390",
+      "originalStatus": "PASS",
+      "member": "browser/free/old-web-390.json.gz",
+      "sha256": "68c0f7371927abfeb7c03870125fb736e6fc04716123851f957763ba9281ba74",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": true,
+      "preStamp": 1798713359710,
+      "postStamp": 1798713369863,
+      "post4head4backupExact": true,
+      "headSHA": "569ff6e9ccfb7c5711a1ba82365214a8e19691c49065d57200c8ca52bf32c93e",
+      "backupSHA": "f5f825bf263abb18a9a1bc9e54da634132fcd94719f5c1c5769b540dd9b08b02",
+      "native": {
+        "fired": 3,
+        "hits": 1,
+        "won": 2,
+        "remaining": 24,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "next-web-390",
+      "originalStatus": "PASS",
+      "member": "browser/free/next-web-390.json.gz",
+      "sha256": "8f08a0f6e3d9a907b46cb11265c4fd40abb7e9bcabe12375a1a1887eeeae1fc1",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": true,
+      "preStamp": 1798713374176,
+      "postStamp": 1798713384245,
+      "post4head4backupExact": true,
+      "headSHA": "9a2281b86aeb138e5201750ece9bc3bb50fd77cddbe51386c24f383531eb111e",
+      "backupSHA": "b75f0e49404badc7aa72799a22ee0e0beb4b954833aa1da1f75efb3ee4ea9ced",
+      "native": {
+        "fired": 3,
+        "hits": 2,
+        "won": 5,
+        "remaining": 27,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "old-web-pc",
+      "originalStatus": "PASS",
+      "member": "browser/free/old-web-pc.json.gz",
+      "sha256": "110b58021491fc9137defb9d5b717f1e5069d3f33d9fdfb95051786336d68871",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": true,
+      "preStamp": 1798713419195,
+      "postStamp": 1798713421704,
+      "post4head4backupExact": true,
+      "headSHA": "6122b23186c32adc3156dd96d40e3ed2dcde5f40efe4e2336de4ea0138525eb2",
+      "backupSHA": "44f63122696220320a0d6fb08296f9ba80618f8122e55fb0f5b9f83d7f946a42",
+      "native": {
+        "fired": 1,
+        "hits": 1,
+        "won": 2,
+        "remaining": 26,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "next-web-pc",
+      "originalStatus": "PASS",
+      "member": "browser/free/next-web-pc.json.gz",
+      "sha256": "60ddba189bcac93f430636cf6f6170a52a1188e726d96b75e43101c8f96ec244",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": true,
+      "preStamp": 1798713427023,
+      "postStamp": 1798713437315,
+      "post4head4backupExact": true,
+      "headSHA": "8d9647a8e946c3f069f9417d39add026d1090d64387224a1084d507c2aeedc18",
+      "backupSHA": "8fea4875c6744bd13d9ce99fd315e574b9161e1995b0a592099e6ddaa5da8367",
+      "native": {
+        "fired": 3,
+        "hits": 1,
+        "won": 2,
+        "remaining": 24,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "next-web-320",
+      "originalStatus": "NG retained",
+      "member": "browser/free/next-web-320-NG.json.gz",
+      "sha256": "43365dc5f325d0eca4a13cfcf8bfd2f1c66486a0bb223a1a059deac52e06d2c9",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": false,
+      "preStamp": 2,
+      "postStamp": 1798713336771,
+      "post4head4backupExact": true,
+      "headSHA": "70dc7152ea4b26548e24257396272a17bb9ad5c222653243a948e851191c38af",
+      "backupSHA": "2e68a84a78492b3615bc22a04156ed98ce612b8b5072cc84af5fecf44f5e0b1e",
+      "native": {
+        "fired": 1,
+        "hits": 1,
+        "won": 3,
+        "remaining": 27,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "old-single-320",
+      "originalStatus": "NG retained",
+      "member": "browser/free/old-single-320-NG.json.gz",
+      "sha256": "91a378a2bb3227d8547e35eaca676ff6648775f761f2abf6b9fb96ed2280a82d",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": false,
+      "preStamp": 2,
+      "postStamp": 1798713345437,
+      "post4head4backupExact": true,
+      "headSHA": "5d1dcc0650d279028704421531cdb563f8f674d0fd91947085c88fecba25c21c",
+      "backupSHA": "0d1e97deb40e73c887f1d588a9b38b4ef20143a685038154230ad3a6b30a4ea8",
+      "native": {
+        "fired": 1,
+        "hits": 1,
+        "won": 3,
+        "remaining": 27,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "next-single-320",
+      "originalStatus": "NG retained",
+      "member": "browser/free/next-single-320-NG.json.gz",
+      "sha256": "6bcdfd428414773b57144c07ce63a10b4877d6c1ae80ac13db76e234914132d2",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": false,
+      "preStamp": 2,
+      "postStamp": 1798713354011,
+      "post4head4backupExact": true,
+      "headSHA": "035b473ebd85b0fd099aea3e961f64fa5793991e930abff826ef06dfe27bd07c",
+      "backupSHA": "d75b6643eb900f29838262e17f4fb142f6b5f70a4482d57f23e243770fcbb11f",
+      "native": {
+        "fired": 1,
+        "hits": 1,
+        "won": 3,
+        "remaining": 27,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "old-single-390",
+      "originalStatus": "NG retained",
+      "member": "browser/free/old-single-390-NG.json.gz",
+      "sha256": "8ed499d1bdf495ca6cc8007c5f5e97afdfa947cd827e73c3807da5610ebae29f",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": false,
+      "preStamp": 2,
+      "postStamp": 1798713399438,
+      "post4head4backupExact": true,
+      "headSHA": "b8b3d287eb49fbbde759e52ac07c1f1500cf3e6b9a8677aecd7f49b2b68de9cd",
+      "backupSHA": "9ef0072d1df6f16ede794000caccdb25d0acdaa44d43b99576c46e7f6c4b3ce3",
+      "native": {
+        "fired": 3,
+        "hits": 1,
+        "won": 2,
+        "remaining": 24,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "next-single-390",
+      "originalStatus": "NG retained",
+      "member": "browser/free/next-single-390-NG.json.gz",
+      "sha256": "143eacb79f7f00dafa3bbbf76e0c6444cfabe57bba8803d326713feebfb82b76",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": false,
+      "preStamp": 2,
+      "postStamp": 1798713414260,
+      "post4head4backupExact": true,
+      "headSHA": "2edd531fbb3a09d18d1910b8b251163b7a828c25bfa330dea299d63a7ce42401",
+      "backupSHA": "21a8c7ebf1769ef7c103c0a2ece82d645b52d2e50e812a04456aa33cf6fcbad8",
+      "native": {
+        "fired": 3,
+        "hits": 1,
+        "won": 2,
+        "remaining": 24,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "old-single-pc",
+      "originalStatus": "NG retained",
+      "member": "browser/free/old-single-pc-NG.json.gz",
+      "sha256": "b7e40e9f6ca57f9592c657d2f291e50395794978bd3778870f44cbc552049c9a",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": false,
+      "preStamp": 2,
+      "postStamp": 1798713449156,
+      "post4head4backupExact": true,
+      "headSHA": "b42b89735ff79f28c83f5ee0b90a638f90ecc1a77f0085da9625f2510484155c",
+      "backupSHA": "d838db815e4889c1bd9fe7538ed0353a2407cac3509f0acaa7f09eb0ef7bf4a7",
+      "native": {
+        "fired": 2,
+        "hits": 1,
+        "won": 2,
+        "remaining": 25,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    },
+    {
+      "tag": "next-single-pc",
+      "originalStatus": "NG retained",
+      "member": "browser/free/next-single-pc-NG.json.gz",
+      "sha256": "b33147e3728fb29a370ab673ce80c62f144ef3e503cb277d253a231625e42568",
+      "liveExact": true,
+      "initialSubsetOfCanonical": true,
+      "initialCanonEqual": false,
+      "preStamp": 2,
+      "postStamp": 1798713455435,
+      "post4head4backupExact": true,
+      "headSHA": "09545876bde06f8807b0362bd3ed348d0206b5c8fd37f84c9c873dc654aaeb84",
+      "backupSHA": "0e0a8ba67f00176efba72c3a1894ee6c0508b232019238427ca594b5c0b45c1c",
+      "native": {
+        "fired": 1,
+        "hits": 1,
+        "won": 2,
+        "remaining": 26,
+        "saved": 5,
+        "deposit": 5
+      },
+      "wallet": 130000,
+      "medals": 100,
+      "accountCash": 20000,
+      "classification": "complete natural free and canonical after equals live before; seven original NG raw-vs-sparse fixture comparisons retained"
+    }
+  ],
+  "paidPass": [
+    {
+      "tag": "next-web-390",
+      "member": "browser/paid/next-web-390.json.gz",
+      "sha256": "30ae87e332de959f0726f5bc43f9150a5cab75ad0e6541757a2f68fccec8d567",
+      "result": {
+        "text": "🏁 スマートボール終了 425点 → +35メダル！",
+        "score": 425,
+        "payout": 35
+      },
+      "taps": [
+        {
+          "ordinal": 2,
+          "beforeText": "🚀 発射！ (残9)",
+          "beforeCount": 1,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 4819.200000000186,
+          "upAt": 5000.600000000093,
+          "afterCount": 2,
+          "afterText": "🚀 発射！ (残8)"
+        },
+        {
+          "ordinal": 3,
+          "beforeText": "🚀 発射！ (残8)",
+          "beforeCount": 2,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 5638,
+          "upAt": 5816.700000000186,
+          "afterCount": 3,
+          "afterText": "🚀 発射！ (残7)"
+        },
+        {
+          "ordinal": 4,
+          "beforeText": "🚀 発射！ (残7)",
+          "beforeCount": 3,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 6452.200000000186,
+          "upAt": 6635.40000000014,
+          "afterCount": 4,
+          "afterText": "🚀 発射！ (残6)"
+        },
+        {
+          "ordinal": 5,
+          "beforeText": "🚀 発射！ (残6)",
+          "beforeCount": 4,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 7286.90000000014,
+          "upAt": 7466.90000000014,
+          "afterCount": 5,
+          "afterText": "🚀 発射！ (残5)"
+        },
+        {
+          "ordinal": 6,
+          "beforeText": "🚀 発射！ (残5)",
+          "beforeCount": 5,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 8102.90000000014,
+          "upAt": 8251.700000000186,
+          "afterCount": 6,
+          "afterText": "🚀 発射！ (残4)"
+        },
+        {
+          "ordinal": 7,
+          "beforeText": "🚀 発射！ (残4)",
+          "beforeCount": 6,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 8921.300000000047,
+          "upAt": 9084.800000000047,
+          "afterCount": 7,
+          "afterText": "🚀 発射！ (残3)"
+        },
+        {
+          "ordinal": 8,
+          "beforeText": "🚀 発射！ (残3)",
+          "beforeCount": 7,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 9737.40000000014,
+          "upAt": 9883.40000000014,
+          "afterCount": 8,
+          "afterText": "🚀 発射！ (残2)"
+        },
+        {
+          "ordinal": 9,
+          "beforeText": "🚀 発射！ (残2)",
+          "beforeCount": 8,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 10519.700000000186,
+          "upAt": 10668.300000000047,
+          "afterCount": 9,
+          "afterText": "🚀 発射！ (残1)"
+        },
+        {
+          "ordinal": 10,
+          "beforeText": "🚀 発射！ (残1)",
+          "beforeCount": 9,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 11320.40000000014,
+          "upAt": 11469.300000000047,
+          "afterCount": 10,
+          "afterText": "集計中…"
+        }
+      ],
+      "beforeMedals": 100,
+      "afterMedals": 115,
+      "V5SHA": {
+        "ls": "c886853a06ddeced65172d43b4754810641f38884ea7bc61ca592a50cfa10189",
+        "ss": "c886853a06ddeced65172d43b4754810641f38884ea7bc61ca592a50cfa10189",
+        "window": "c886853a06ddeced65172d43b4754810641f38884ea7bc61ca592a50cfa10189",
+        "idb": "c886853a06ddeced65172d43b4754810641f38884ea7bc61ca592a50cfa10189",
+        "lsBackup": "c0be5ccfbeaeb07dd96ece90893478174574c08fd53e1ab7b253ca78d3aa89c9",
+        "ssBackup": "c0be5ccfbeaeb07dd96ece90893478174574c08fd53e1ab7b253ca78d3aa89c9",
+        "windowBackup": "c0be5ccfbeaeb07dd96ece90893478174574c08fd53e1ab7b253ca78d3aa89c9",
+        "idbBackup": "c0be5ccfbeaeb07dd96ece90893478174574c08fd53e1ab7b253ca78d3aa89c9"
+      }
+    },
+    {
+      "tag": "next-single-390",
+      "member": "browser/paid/next-single-390.json.gz",
+      "sha256": "1f8ed40cd06c3868f903b7d9d851b78b19ce4e794a1ba74ac87b1d1f32319507",
+      "result": {
+        "text": "🏁 スマートボール終了 580点 → +48メダル！",
+        "score": 580,
+        "payout": 48
+      },
+      "taps": [
+        {
+          "ordinal": 2,
+          "beforeText": "🚀 発射！ (残9)",
+          "beforeCount": 1,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 4952.800000000047,
+          "upAt": 5132.300000000047,
+          "afterCount": 2,
+          "afterText": "🚀 発射！ (残8)"
+        },
+        {
+          "ordinal": 3,
+          "beforeText": "🚀 発射！ (残8)",
+          "beforeCount": 2,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 5769.700000000186,
+          "upAt": 5949.40000000014,
+          "afterCount": 3,
+          "afterText": "🚀 発射！ (残7)"
+        },
+        {
+          "ordinal": 4,
+          "beforeText": "🚀 発射！ (残7)",
+          "beforeCount": 3,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 6585,
+          "upAt": 6766.100000000093,
+          "afterCount": 4,
+          "afterText": "🚀 発射！ (残6)"
+        },
+        {
+          "ordinal": 5,
+          "beforeText": "🚀 発射！ (残6)",
+          "beforeCount": 4,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 7401.200000000186,
+          "upAt": 7582.90000000014,
+          "afterCount": 5,
+          "afterText": "🚀 発射！ (残5)"
+        },
+        {
+          "ordinal": 6,
+          "beforeText": "🚀 発射！ (残5)",
+          "beforeCount": 5,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 8218.100000000093,
+          "upAt": 8399.600000000093,
+          "afterCount": 6,
+          "afterText": "🚀 発射！ (残4)"
+        },
+        {
+          "ordinal": 7,
+          "beforeText": "🚀 発射！ (残4)",
+          "beforeCount": 6,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 9034.800000000047,
+          "upAt": 9183.300000000047,
+          "afterCount": 7,
+          "afterText": "🚀 発射！ (残3)"
+        },
+        {
+          "ordinal": 8,
+          "beforeText": "🚀 発射！ (残3)",
+          "beforeCount": 7,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 9818.700000000186,
+          "upAt": 9968.300000000047,
+          "afterCount": 8,
+          "afterText": "🚀 発射！ (残2)"
+        },
+        {
+          "ordinal": 9,
+          "beforeText": "🚀 発射！ (残2)",
+          "beforeCount": 8,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 10617.700000000186,
+          "upAt": 10766,
+          "afterCount": 9,
+          "afterText": "🚀 発射！ (残1)"
+        },
+        {
+          "ordinal": 10,
+          "beforeText": "🚀 発射！ (残1)",
+          "beforeCount": 9,
+          "point": {
+            "x": 288.25,
+            "y": 807.5
+          },
+          "downAt": 11401.40000000014,
+          "upAt": 11551.300000000047,
+          "afterCount": 10,
+          "afterText": "集計中…"
+        }
+      ],
+      "beforeMedals": 100,
+      "afterMedals": 128,
+      "V5SHA": {
+        "ls": "f264cb5bb7dfab2d631dddf376f6dff3ed129147ad26bb28883fab249478b6b4",
+        "ss": "f264cb5bb7dfab2d631dddf376f6dff3ed129147ad26bb28883fab249478b6b4",
+        "window": "f264cb5bb7dfab2d631dddf376f6dff3ed129147ad26bb28883fab249478b6b4",
+        "idb": "f264cb5bb7dfab2d631dddf376f6dff3ed129147ad26bb28883fab249478b6b4",
+        "lsBackup": "778abb2a4cd38bf7084e5fc2304e383d14ec1f2b65f3630e149c190e08d57cc4",
+        "ssBackup": "778abb2a4cd38bf7084e5fc2304e383d14ec1f2b65f3630e149c190e08d57cc4",
+        "windowBackup": "778abb2a4cd38bf7084e5fc2304e383d14ec1f2b65f3630e149c190e08d57cc4",
+        "idbBackup": "778abb2a4cd38bf7084e5fc2304e383d14ec1f2b65f3630e149c190e08d57cc4"
+      }
+    }
+  ],
+  "paidNG": [
+    {
+      "tag": "old-web-320",
+      "originalStatus": "NG",
+      "member": "browser/paid/old-web-320-NG.json.gz",
+      "sha256": "74f157066cec1e65cef5a74709129edb4ea390de5ee7e491b96b913105afe8e3",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 237.75,
+          "y": 533.078125
+        },
+        "downAt": 4478.600000000093,
+        "upAt": 4622
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 10点ポケット！ 合計10点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3457.100000000093,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 5949.300000000047,
+          "text": "🎯 10点ポケット！ 合計10点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "next-web-320",
+      "originalStatus": "NG",
+      "member": "browser/paid/next-web-320-NG.json.gz",
+      "sha256": "dc383c67972148f5b17a654c048adbe80065c09554ac4cbae5d996ac16351c53",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 237.75,
+          "y": 533.078125
+        },
+        "downAt": 4552.90000000014,
+        "upAt": 4697
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 5点ポケット！ 合計5点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3534.2000000001863,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 5993.200000000186,
+          "text": "🎯 5点ポケット！ 合計5点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "old-single-320",
+      "originalStatus": "NG",
+      "member": "browser/paid/old-single-320-NG.json.gz",
+      "sha256": "6eac3055888e22cc8d3fbb1ebbd0eb203c64c74f7c0d0a55276be8a260def979",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 237.75,
+          "y": 533.078125
+        },
+        "downAt": 4600.59999999986,
+        "upAt": 4745.899999999907
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 5点ポケット！ 合計5点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3581.399999999907,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 4823.299999999814,
+          "text": "🎯 5点ポケット！ 合計5点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "next-single-320",
+      "originalStatus": "NG",
+      "member": "browser/paid/next-single-320-NG.json.gz",
+      "sha256": "bbd6e7f98b6254caf8492f40b596e3de882774220f4c27c3c79ee47ddcfd405d",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 237.75,
+          "y": 533.078125
+        },
+        "downAt": 4618.399999999907,
+        "upAt": 4764.100000000093
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 10点ポケット！ 合計10点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3599.1999999999534,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 5559.100000000093,
+          "text": "🎯 10点ポケット！ 合計10点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "old-web-360",
+      "originalStatus": "NG",
+      "member": "browser/paid/old-web-360-NG.json.gz",
+      "sha256": "fe59c7b041c6330a32b8e0fe97df4f7a44289d78523d828dcdeead3eb9959ec0",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 267.75,
+          "y": 608.15625
+        },
+        "downAt": 4476.699999999953,
+        "upAt": 4621.299999999814
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 100点ポケット！ 合計100点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3441,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 7181.899999999907,
+          "text": "🎯 100点ポケット！ 合計100点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "next-web-360",
+      "originalStatus": "NG",
+      "member": "browser/paid/next-web-360-NG.json.gz",
+      "sha256": "7ec78dc0149dda8b2360e66ac6c654d054bc9d66a86252d925b69949217fd0e2",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 267.75,
+          "y": 608.15625
+        },
+        "downAt": 4475.600000000093,
+        "upAt": 4619.200000000186
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 5点ポケット！ 合計5点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3455.4000000001397,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 6380.800000000047,
+          "text": "🎯 5点ポケット！ 合計5点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "old-single-360",
+      "originalStatus": "NG",
+      "member": "browser/paid/old-single-360-NG.json.gz",
+      "sha256": "c2fd2dc16eecd67f8a9909a2108dffa46eed8b39fe6180f46fa8cee48f72844b",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 267.75,
+          "y": 608.15625
+        },
+        "downAt": 4675.300000000047,
+        "upAt": 4822.200000000186
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 30点ポケット！ 合計30点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3641.4000000001397,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 6998.100000000093,
+          "text": "🎯 30点ポケット！ 合計30点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "next-single-360",
+      "originalStatus": "NG",
+      "member": "browser/paid/next-single-360-NG.json.gz",
+      "sha256": "7f5243c0a58f7531782f5ae981edc04f2b2cb348afea00fee95a2e2e7ad91ad6",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 267.75,
+          "y": 608.15625
+        },
+        "downAt": 4689.5,
+        "upAt": 4835.600000000093
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 30点ポケット！ 合計30点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3671,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 6730.40000000014,
+          "text": "🎯 30点ポケット！ 合計30点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "old-web-390",
+      "originalStatus": "NG",
+      "member": "browser/paid/old-web-390-NG.json.gz",
+      "sha256": "54bca0b61f27ab6907a26558c625c710ced2e0e11a6618bda067b9cf7a95788b",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 288.25,
+          "y": 807.5
+        },
+        "downAt": 4742.600000000093,
+        "upAt": 4921.699999999953
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 10点ポケット！ 合計10点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3655.6999999999534,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 7128.5,
+          "text": "🎯 10点ポケット！ 合計10点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    },
+    {
+      "tag": "old-single-390",
+      "originalStatus": "NG",
+      "member": "browser/paid/old-single-390-NG.json.gz",
+      "sha256": "c3d0681c060737fd38a7890ec9ac105553c77e51e5216d7f733a3ad84a177b44",
+      "firstTap": {
+        "ordinal": 2,
+        "beforeText": "🚀 発射！ (残9)",
+        "beforeCount": 1,
+        "point": {
+          "x": 288.25,
+          "y": 807.5
+        },
+        "downAt": 4873.09999999986,
+        "upAt": 5018.800000000047
+      },
+      "launchCount": 1,
+      "remainingText": "🚀 発射！ (残9)",
+      "message": "🎯 30点ポケット！ 合計30点（残り9球）",
+      "statusTimes": [
+        {
+          "t": 3805.5999999998603,
+          "text": "🎯 強さを決めて発射！100点ポケットを狙え"
+        },
+        {
+          "t": 6311.59999999986,
+          "text": "🎯 30点ポケット！ 合計30点（残り9球）"
+        }
+      ],
+      "classification": "controlled native input after real spring drag did not cause another launch; exact pointer/click event chain not measured"
+    }
+  ],
+  "scope": "Original outcomes unchanged. Free independent canonical adjudication evidence only; Heiter approval required."
+}

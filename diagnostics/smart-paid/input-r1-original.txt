@@ -1,0 +1,37 @@
+      on('#gcSbLaunch', launchSmart);
+      const spring = bodyEl.querySelector('#gcSpring');
+      if (spring) {
+        let pull = null;
+        const reset = () => {
+          spring.firstElementChild.style.transform = '';
+          pull = null;
+        };
+        const drag = e => {
+          if (pull?.id !== e.pointerId) return;
+          const span = spring.clientWidth - 48;
+          const dx = clamp(e.clientX - pull.x, 0, span);
+          spring.firstElementChild.style.transform = 'translateX(' + dx + 'px)';
+          pull.ready = dx >= 8;
+          power.value = pull.ready ? Math.round(30 + 70 * dx / span) : pull.before;
+          power.dispatchEvent(new Event('input'));
+        };
+        spring.onpointerdown = e => {
+          if (!sbActive || !sbLeft || pull || e.button !== 0) return;
+          spring.setPointerCapture(e.pointerId);
+          pull = { id: e.pointerId, x: e.clientX, before: power.value };
+        };
+        spring.onpointermove = drag;
+        spring.onpointerup = e => {
+          if (pull?.id !== e.pointerId) return;
+          drag(e);
+          const fire = pull.ready;
+          reset();
+          if (fire) launchSmart();
+        };
+        spring.onlostpointercapture = spring.onpointercancel = e => {
+          if (pull?.id !== e.pointerId) return;
+          power.value = pull.before;
+          power.dispatchEvent(new Event('input'));
+          reset();
+        };
+      }
