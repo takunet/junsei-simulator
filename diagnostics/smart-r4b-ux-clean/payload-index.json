@@ -1,0 +1,127 @@
+{
+  "bytes": 1437112,
+  "sha256": "344788bdc0ba678192b028e0342f1ad819fd44f44d778b3f795cf47846406d87",
+  "bindingSHA": "8eac316a8da02be21367a3787b287479ecf7f351d5a9ae035e5bf19f1ee51eb1",
+  "pieces": [
+    {
+      "name": "payload.part000",
+      "bytes": 72000,
+      "sha256": "c067b35c5263e0ebebe90da134032499169a649cdcd2753f9234b1e748ea3f58",
+      "blob": "81800a815ea42560a55782a2c7f1fd0ed8f0f069"
+    },
+    {
+      "name": "payload.part001",
+      "bytes": 72000,
+      "sha256": "29e9fc16b56e517fe5ed41753e5b0be3a9851bb90d64209d70e8f5bc3c2693b8",
+      "blob": "b3e54ed6885deac331afade12908bb591939d379"
+    },
+    {
+      "name": "payload.part002",
+      "bytes": 72000,
+      "sha256": "df531c82b4fb5dd8540f5e4521f5373a01dd036693938ec20b0d1aedb8ec82a5",
+      "blob": "d9a8e54de726996ade69fc7729f9d861c4ac5279"
+    },
+    {
+      "name": "payload.part003",
+      "bytes": 72000,
+      "sha256": "821f0e1b3d9e59c1906766bd7aa2a05d84a4c6a650d0d01669377338f39a20b8",
+      "blob": "70ec92080bcca6ccdaaa615d4ad8a65cbcbcb133"
+    },
+    {
+      "name": "payload.part004",
+      "bytes": 72000,
+      "sha256": "0064cbfd5123fe23e7707384d060c9d53eaebe58a5a7f8dfe33620be72f19900",
+      "blob": "686b76c1251fb9adc7193f71be3a8d49349dcde6"
+    },
+    {
+      "name": "payload.part005",
+      "bytes": 72000,
+      "sha256": "0f23838ec1119d7c5d9968bcf7871087830d3d27a232fdd7185239f3e2705233",
+      "blob": "ee40355505cf328400a5d1f4d3127684ae2746bf"
+    },
+    {
+      "name": "payload.part006",
+      "bytes": 72000,
+      "sha256": "a02d2a33cb6d6377a11e5536150fa590a35323b20e5a64cd1ed5f85dca1e9916",
+      "blob": "9073249c9a0249392cfafa75f14524c4f38f6172"
+    },
+    {
+      "name": "payload.part007",
+      "bytes": 72000,
+      "sha256": "3c32913f9f88c335ec115d8ff4134afd062b678690e903c5d404b10da07d4cd0",
+      "blob": "af03051d6aef01e6faa308045120c60d2065a689"
+    },
+    {
+      "name": "payload.part008",
+      "bytes": 72000,
+      "sha256": "fbe405855773f6d7453bb593a5350586f6efa668322d2b26e71967c459027c35",
+      "blob": "4e17914d05c7843a9247266b274e770db58f9cd5"
+    },
+    {
+      "name": "payload.part009",
+      "bytes": 72000,
+      "sha256": "a736b9ce69b31278b940f1f2d92a06358f8c3e4bc6765975add846d4b949bda4",
+      "blob": "2881dc21593362585cd9ff84ece0cd9330fb586f"
+    },
+    {
+      "name": "payload.part010",
+      "bytes": 72000,
+      "sha256": "0f3197a4ec79cf279f66d072c3769833a6eb813b6169bbe8cbb3845a59357a43",
+      "blob": "711f6a5d37d7762fc481fcc94db4bf2b41c283bf"
+    },
+    {
+      "name": "payload.part011",
+      "bytes": 72000,
+      "sha256": "91e620d0397900ad7efdc0fb5cdfbd151814b0c97d9b65f3a12b753cf69157b9",
+      "blob": "19ded24403ba7755d4f04c0f18f6204eaf999670"
+    },
+    {
+      "name": "payload.part012",
+      "bytes": 72000,
+      "sha256": "fa5813e36d7d1faa88b3e3b483ff8820292f8a92f2e10225467f131b870e7ee6",
+      "blob": "c3684ba399a3a2463fabd96c32a62ae2e12f3677"
+    },
+    {
+      "name": "payload.part013",
+      "bytes": 72000,
+      "sha256": "863a8c2a20ff0225282a61255c9103813fdde5f4db6a095b80ca00c51505e5b6",
+      "blob": "88f74b47f537eef8a32eab913b842033dfcd365c"
+    },
+    {
+      "name": "payload.part014",
+      "bytes": 72000,
+      "sha256": "e76e4e119efbbed5605aa8de0ca29384eb0c1cd32660ac881d97af7130dbf7eb",
+      "blob": "94c010f109a203c081a44ef650a399820d3db1fc"
+    },
+    {
+      "name": "payload.part015",
+      "bytes": 72000,
+      "sha256": "94301a82343c4f412fa97d5299860652a5b402b51b7c60a21e53f365367f3606",
+      "blob": "beeeeabcdadaac668d360d671f5d3f0e4a4f5c5f"
+    },
+    {
+      "name": "payload.part016",
+      "bytes": 72000,
+      "sha256": "3703cbd4d2185648ef7d6b4d20d9af4f003d57cf94b8958ae0379a17611ad478",
+      "blob": "53507d1c4124f0dad2fc68e850336a146a44564e"
+    },
+    {
+      "name": "payload.part017",
+      "bytes": 72000,
+      "sha256": "7637df3b67afca96011ccd35b7a4b2a18e852dc78d83e2ea915009928ad21a00",
+      "blob": "12dea202a0fc081a4c2a9178e966e660924f9365"
+    },
+    {
+      "name": "payload.part018",
+      "bytes": 72000,
+      "sha256": "0665045f7babf7a9228dd436895cf7da5997a41ffbceda2ce90862a6080d7729",
+      "blob": "8bf79927689dff89fb501f216b8b9615de752cbb"
+    },
+    {
+      "name": "payload.part019",
+      "bytes": 69112,
+      "sha256": "85d5ff8d7e90ca95dc2588bd37c6c57379ef68cce1c891427dbcea4a7e6b4e32",
+      "blob": "d3fee740576432d5ef2e88d6b73b1c453dbf0548"
+    }
+  ]
+}
