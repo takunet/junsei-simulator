@@ -1,0 +1,547 @@
+{
+  "baseMain": "4196cea8c068089915cea3649849e129774c7e7a",
+  "baseTree": "59e7b5c04834dae61362ba940e251a215233a97b",
+  "sourcePaths": [
+    "src/jun-trade-connected.html",
+    "src/jun-finance-channel.js"
+  ],
+  "child": {
+    "oldSHA": "10a5f004e989bb98d798078c5fbe899794fb81ecd2dbe5e1c0427aa21413cd12",
+    "newSHA": "74ca5f79c6e0ec30f21152f97248292ae46ad2767cb74932720c8af4b140aad7",
+    "oldBytes": 355655,
+    "newBytes": 377305,
+    "patches": 14,
+    "forwardReverseExact": true
+  },
+  "parent": {
+    "oldSHA": "1967722bb4ba66f2b8b7aac52d415f4e0d59cd575166f7808127c9d18f1a1cec",
+    "newSHA": "1ad814b4fc74e366e93498353c90e77c8aea6c9eeccd74f2070b43360a80f56c",
+    "oldBytes": 10910,
+    "newBytes": 13797,
+    "patches": 4,
+    "forwardReverseExact": true
+  },
+  "runtimePredictedBytes": 7995623,
+  "actualBrowser": "prior exact same 2source on old base 6/6; current product browser pending",
+  "productBuild": "pending official clean rebind",
+  "GitWrite": false,
+  "timestampJST": "2026-12-31T20:43:57.762242+09:00",
+  "projectedRuntimeSHA256": "86987931c70d9bc7bf58830d0acbb66b9861d302f64c784708d410fa62b70d27",
+  "projectedSingleBytes": 40904548,
+  "runtimeBothInverseOrdersExact": true,
+  "scriptChangesOnlyTransportAndPresentation": [
+    1,
+    7
+  ],
+  "oldEngineIndicatorPaintHistoryCalendarScriptsExact": true,
+  "newIds": [
+    "compareChart",
+    "compareClock",
+    "compareControls",
+    "compareFrame",
+    "compareIndicator",
+    "compareOHLC",
+    "compareOrderTarget",
+    "comparePair",
+    "comparePane",
+    "comparePromote",
+    "compareQuote",
+    "compareReadout",
+    "compareState",
+    "compareToggle",
+    "orderTargetBadge"
+  ],
+  "externalResourceAttributesUnchanged": true,
+  "compareUIOneExplicitTargetHook": true,
+  "compareUINoFinancialCommitsOrStorageAccess": true,
+  "rpcProof": {
+    "pass": true,
+    "actualCandidateParentServe": true,
+    "actualCandidateChildTransport": true,
+    "nonceReplayAndSchemaChecks": 35,
+    "legacyV5AndOldIndicatorPreserved": true,
+    "onlyFixedCompareKey": true,
+    "presentationLoadCommitCalls": 0,
+    "financeLoadAfterDeniedAndTimeout": true,
+    "productBrowser": false
+  },
+  "uiContractProof": {
+    "pass": true,
+    "actualCandidateCompareUISegment": true,
+    "realCanonicalEngineAndIndicatorPainterWithMockCanvas": true,
+    "onlyExplicitOrderTargetTransfer": true,
+    "compareSettingsDidNotCommit": true,
+    "prefsNativeBoundaryMockRestoreNarrowWideAndDenial": true,
+    "indicatorsIndependentRSIMACDSMA": true,
+    "absoluteTickSyncBothDirectionsAndPast": true,
+    "firstSecondaryToPrimaryCaptureOrder": true,
+    "noSecondaryPaintOrHistoryWhenClosed": true,
+    "scope": "DOM/canvas contracts in local mock, no real browser/layout claim",
+    "financialBodyExact": true,
+    "storageRequests": 1,
+    "prefWrites": 5,
+    "explicitTargetTransfers": 1,
+    "paintCount": 13,
+    "actualBrowser": false
+  },
+  "exactCandidateViewProof": {
+    "scope": "exact candidate view contract against exact 500-event game engine and real pre-release Chromium account snapshot; not product/browser",
+    "engineSHA256": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9",
+    "pairs": 30,
+    "frames": 5,
+    "canonicalComparisonCases": 450,
+    "cursorChecks": 10875,
+    "incrementalCases": 150,
+    "preferenceNegativeCases": 12,
+    "viewportCases": 24,
+    "oneFixedPreferenceKey": true,
+    "financialV5AndOldIndicatorBytesUnchanged": true,
+    "storeDenialGraceful": true,
+    "actualBrowser": false,
+    "elapsedMs": 852
+  },
+  "endJST": "2026-12-31T20:43:57.762242+09:00",
+  "R1aPreviousChildSHA": "a782c3d1c166214c83f48852ee54c5373f44c2930c37ec3509ec18e5bacb8650",
+  "R1aFourInsertionReverseExact": true,
+  "R1aPreviousParentByteExact": true,
+  "R1aOnlyCompareOrderLabelAndSticky": true,
+  "R1bPreviousR1aChildSHA": "2cc1460263b8dd7d682da0fb13b37cf19296b3936d9c1db1039ed88059637fcc",
+  "R1bOneInsertionReverseExact": true,
+  "R1bPreviousParentByteExact": true,
+  "R1bPriorEventOrderNegative": {
+    "priorR1aFailedOnFirstPrimaryHover": true,
+    "sameTestR1bPass": true,
+    "failureExit": 1,
+    "rawSHA256": "08c745b3d7b0bf3fca955e43a4975aff177c05a51a251daf8a1e5faba6ae8749",
+    "raw": "AssertionError [ERR_ASSERTION]: first primary hover must not reuse secondary cursor\n\n40 !== 42\n\n    at /workspace/scratch/4984088a8017/fx-calendar/multi-chart-pc2-r1a-order-negative/test-ui.cjs:16:442 {\n  generatedMessage: false,\n  code: 'ERR_ASSERTION',\n  actual: 40,\n  expected: 42,\n  operator: 'strictEqual',\n  diff: 'simple'\n}\n"
+  },
+  "R1cPreviousR1bChildSHA": "6c57e5d5e27e7113f91a0bd18823977d0a567231f6f5de045d174e83999a6993",
+  "R1cOneLiteralReverseExact": true,
+  "R1cPreviousParentByteExact": true,
+  "R1cEightScriptsIdentical": true,
+  "R1cStickyProof": {
+    "R1bActualGeometry": [
+      {
+        "outerWidth": 1040,
+        "actualInnerHeight": 631,
+        "ticketHeight": 380.15625,
+        "oldPosition": "static",
+        "newMediaMatches": true,
+        "actualR1bCanvasWidths": [
+          487.28125,
+          476.28125
+        ],
+        "actualR1bAll44": true
+      },
+      {
+        "outerWidth": 1280,
+        "actualInnerHeight": 663,
+        "ticketHeight": 380.15625,
+        "oldPosition": "sticky",
+        "newMediaMatches": true,
+        "actualR1bCanvasWidths": [
+          355.90625,
+          344.90625
+        ],
+        "actualR1bAll44": true
+      },
+      {
+        "outerWidth": 1365,
+        "actualInnerHeight": 631,
+        "ticketHeight": 380.15625,
+        "oldPosition": "static",
+        "newMediaMatches": true,
+        "actualR1bCanvasWidths": [
+          396.703125,
+          385.703125
+        ],
+        "actualR1bAll44": true
+      },
+      {
+        "outerWidth": 1920,
+        "actualInnerHeight": 943,
+        "ticketHeight": 380.15625,
+        "oldPosition": "sticky",
+        "newMediaMatches": true,
+        "actualR1bCanvasWidths": [
+          456.5,
+          445.5
+        ],
+        "actualR1bAll44": true
+      }
+    ],
+    "mediaBoundaryCases": [
+      {
+        "width": 390,
+        "height": 375,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 375,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 599,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 599,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 600,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 600,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 631,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 631,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 650,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 650,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 943,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 390,
+        "height": 943,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 375,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 375,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 599,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 599,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 600,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 600,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 631,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 631,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 650,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 650,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 943,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 667,
+        "height": 943,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 375,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 375,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 599,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 599,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 600,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 600,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 631,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 631,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 650,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 650,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 943,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1039,
+        "height": 943,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 375,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 375,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 599,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 599,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 600,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 600,
+        "compare": true,
+        "sticky": true
+      },
+      {
+        "width": 1040,
+        "height": 631,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 631,
+        "compare": true,
+        "sticky": true
+      },
+      {
+        "width": 1040,
+        "height": 650,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 650,
+        "compare": true,
+        "sticky": true
+      },
+      {
+        "width": 1040,
+        "height": 943,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1040,
+        "height": 943,
+        "compare": true,
+        "sticky": true
+      },
+      {
+        "width": 1365,
+        "height": 375,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 375,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 599,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 599,
+        "compare": true,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 600,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 600,
+        "compare": true,
+        "sticky": true
+      },
+      {
+        "width": 1365,
+        "height": 631,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 631,
+        "compare": true,
+        "sticky": true
+      },
+      {
+        "width": 1365,
+        "height": 650,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 650,
+        "compare": true,
+        "sticky": true
+      },
+      {
+        "width": 1365,
+        "height": 943,
+        "compare": false,
+        "sticky": false
+      },
+      {
+        "width": 1365,
+        "height": 943,
+        "compare": true,
+        "sticky": true
+      }
+    ],
+    "oneNumericLiteralExactReverse": true,
+    "allEightR1bScriptsByteExact": true,
+    "parentByteExact": true,
+    "R1bProductTree": "482d6ed3a2a3799fa0da5b26ae4ead07d8a82bc9",
+    "R1bRawManifestLibrary": "libfile_fde3_f-9d9204e4ec908191842912fb62d93985_c874afd2ba6c8191900a30be4f182e21",
+    "R1bRawPartLibrary": "libfile_fde3_f-db210cb1dd808191b8feb3e9b0c92669_c874afd2ba6c8191900a30be4f182e21",
+    "oldPC4geometryPassed": true,
+    "oldPC4LaterNG": true,
+    "oldPC4WrongRectField": "compareOrderTarget string (not compareOrderBadge rect)",
+    "actualBrowserR1c": false
+  },
+  "latestSmartR7Preserved": true
+}

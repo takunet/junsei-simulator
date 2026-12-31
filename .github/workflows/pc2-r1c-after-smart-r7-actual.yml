@@ -1,0 +1,119 @@
+# Dedicated nonmerge actual diagnostic, no publication.
+name: Isolated PC2 R1c latest Smart/R7 native compatibility 3 widths (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/pc2-r1c-smart-r7-4196cea8-actual-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-pc2-r1c-smart-r7-4196cea8-actual
+  cancel-in-progress: false
+jobs:
+  actual:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/pc2-r1c-smart-r7-4196cea8-actual'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 42
+    env:
+      PC2_BASE: ${{ github.workspace }}/base
+      PC2_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      PYTHONDONTWRITEBYTECODE: 1
+    steps:
+      - name: Exact released base
+        run: |
+          test "$PC2_BASE_COMMIT" = 4196cea8c068089915cea3649849e129774c7e7a
+          printf 'PC2_BUILD=%s/pc2-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/pc2-control" "$RUNNER_TEMP/pc2-actual-evidence"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: fixed
+        name: Rebuild exact R1c product, compare fixed proof and 413 map
+        run: |
+          set -o pipefail
+          python3 diagnostic/diagnostics/pc2/build-only.py | tee "$RUNNER_TEMP/pc2-control/build.stdout.log"
+          python3 diagnostic/diagnostics/pc2/verify-artifact.py > "$RUNNER_TEMP/pc2-control/artifact-verified.json"
+          python3 diagnostic/diagnostics/pc2/actual/verify-fixed.py > "$RUNNER_TEMP/pc2-control/expected-product-matched.json"
+      - id: ready
+        name: Pinned actual Chromium runtime
+        working-directory: diagnostic
+        run: |
+          node --check diagnostics/pc2/actual/pc2-runner.cjs
+          node --check diagnostics/pc2/actual/verify-pc2.cjs
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: pc2
+        name: Native PC2 latest representative three widths and exact order target, preference, time, V5, PNG, FPS
+        continue-on-error: true
+        working-directory: diagnostic
+        run: |
+          timeout --signal=TERM --kill-after=10s 18m node diagnostics/pc2/actual/pc2-runner.cjs "$PC2_BUILD" "$RUNNER_TEMP/pc2-actual-evidence/pc2-six"
+          node diagnostics/pc2/actual/verify-pc2.cjs "$PC2_BUILD" "$RUNNER_TEMP/pc2-actual-evidence/pc2-six" > "$RUNNER_TEMP/pc2-control/verified-pc2-six.json"
+      - name: Final fixed product actual proof (raw NG preserved)
+        if: always() && steps.ready.outcome == 'success' && !cancelled()
+        env:
+          PC2_OUTCOME: ${{ steps.pc2.outcome }}
+        run: python3 diagnostic/diagnostics/pc2/actual/verify-actual-gate.py
+      - id: pack
+        name: Preserve all raw own and related tests, including NG
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/pc2/actual/pack-actual-evidence.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: pc2-actual-manifest
+          path: ${{ runner.temp }}/pc2-packed/manifest.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: pc2-actual-part01
+          path: ${{ runner.temp }}/pc2-packed/part01.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: pc2-actual-part02
+          path: ${{ runner.temp }}/pc2-packed/part02.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: pc2-actual-part03
+          path: ${{ runner.temp }}/pc2-packed/part03.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: pc2-actual-part04
+          path: ${{ runner.temp }}/pc2-packed/part04.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: pc2-actual-overflow-not-auto-download
+          path: ${{ runner.temp }}/pc2-packed/overflow/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
