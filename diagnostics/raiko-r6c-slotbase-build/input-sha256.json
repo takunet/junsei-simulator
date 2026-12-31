@@ -1,0 +1,13 @@
+{
+  "binding.json": "e9c794da22ed8be8eb6a373915cc3a4a7b17a5222a24bda4ca45af755c7748cf",
+  "base-all-blobs.json": "ba364c2a2f9933dfd74300e6552144992ce75f746d084ba8a667a4cfa6893d8e",
+  "base-web-manifest.json": "b6f74da2fe7ced1f4f56b3225cc0d63cf1fab35d88b9aadcd6ec5be781329dde",
+  "live-source-read.json": "9193b8d30faf39554497475e8ab584b368e66d46bbb4824e56622d41d3b56b6f",
+  "patch-layers.json": "0d93574fccd8ea29dbf1640729f5dd89d7a2979f2e800253f511b0cbc401fe63",
+  "pachinko_base.candidate.txt": "5f7d9ed2ede2d07ee3749aaaf48803799a763c8ad522cde9441a2def436c40ca",
+  "projected-runtime.json": "9acf0b186c3fddbf4c1697518f090a6cec3b67a38bd49535fcda6d94a3eeb08d",
+  "slot-rebind-proof.json": "d99d5e08d0495db64a10d40ee042c9464ce47c265c2c31c1970d27aa0d78f66d",
+  "exact_common.py": "870065b3c7c11e25f5c0903c94be493d66ddb9b76e17ceb64f909900f8ee2a9b",
+  "build-once.py": "f89208274c77d7ebf402a22dea9a8ba8a37be2f5e5322e319c0bb8ae01e66336",
+  "verify-artifact.py": "9b8fdad407a4f1579be375aec5a5047d8c1d821ffd05c9ee62d119cace6999b0"
+}
