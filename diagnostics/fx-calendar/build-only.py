@@ -1,0 +1,130 @@
+"""Isolated FX calendar A R2 diagnostic. No browser, publication, or Git writes."""
+from pathlib import Path
+import os,sys,hashlib,json,shutil,base64,datetime,subprocess as sp,runpy
+D=Path(__file__).resolve().parent
+G=runpy.run_path(str(D/'source-guard.py'));SOURCE=G['SOURCE'];sha=G['sha'];verify_source=G['verify_source']
+NOW=lambda:datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).isoformat()
+CAP=8*1024**2
+ACTIVATION=b';globalThis.__JUN_FREE_WRITER_V1=globalThis.__JUN_FREE_WRITER_V1.withFinance(s=>{JunTradeV5Host.validateIntegrated(JunTrade,s);return true});'
+CHANNEL='src/jun-finance-channel.js'; ENGINE='src/jun-finance-lifecycle-engine.js';HOST='src/v5-finance-host.js';CAMPUS='src/onomichi_campus.js';PARENT='src/design_system.css'
+REQUIRED={SOURCE,CHANNEL,ENGINE,HOST,CAMPUS,PARENT,'src/rpg_hub.js','src/rpg_styles.css','src/setouchi_card_pack.js','src/build.js','src/build_web.js','scripts/verify-web-release.cjs','docs/setouchi-legends/index.html','docs/setouchi-legends/ledger.test.cjs'}
+def obj(kind,b):return hashlib.sha1((kind+' '+str(len(b))+'\x00').encode()+b).hexdigest()
+def meta(file,mode):
+ b=file.read_bytes();return {'mode':mode,'blob':obj('blob',b),'sha256':sha(b),'bytes':len(b)}
+def tree(rows):
+ root={}
+ for path,row in rows.items():
+  parts=path.split('/');assert all(x not in ['','.','..'] for x in parts) and parts[0]!='.git';d=root
+  for p in parts[:-1]:d=d.setdefault(p,{})
+  assert parts[-1] not in d;d[parts[-1]]=(row['mode'],row['blob'])
+ def enc(d):
+  a=[(k+'/','40000',k,enc(v)) if isinstance(v,dict) else (k,v[0],k,v[1]) for k,v in d.items()]
+  return obj('tree',b''.join(m.encode()+b' '+k.encode()+b'\x00'+bytes.fromhex(s) for _,m,k,s in sorted(a,key=lambda r:r[0].encode())))
+ return enc(root)
+def cp(f,d):d.parent.mkdir(parents=True,exist_ok=True);shutil.copy2(f,d)
+def write(f,v):f.parent.mkdir(parents=True,exist_ok=True);f.write_text(json.dumps(v,ensure_ascii=False,indent=2)+'\n')
+def read(f):return json.loads(f.read_text())
+def web(w):
+ m=read(w/'web-manifest.json');names=set(m['generated'])|set(m['staticFiles'])|{'web-manifest.json'}
+ assert len(names)==46 and not(set(m['generated'])&set(m['staticFiles']))
+ return m,names
+def runtime_path(w):
+ m,names=web(w);r=[n for n in names if '/runtime-' in n and n.endswith('.js')];assert len(r)==1;return r[0]
+def verify_web(w,m,names):
+ hashes={}
+ for n,v in {**m['generated'],**m['staticFiles']}.items():
+  b=(w/n).read_bytes();assert len(b)==v['bytes'] and sha(b)==v['sha256'] and ('sri' not in v or v['sri']=='sha256-'+base64.b64encode(hashlib.sha256(b).digest()).decode()),n;hashes[n]=sha(b)
+ hashes['web-manifest.json']=sha((w/'web-manifest.json').read_bytes());assert set(hashes)==names;return dict(sorted(hashes.items()))
+def mode_report(b,w):
+ m,names=web(w);hashes=verify_web(w,m,names);t=runtime_path(w);runtime=(w/t).read_bytes();single=(b/'index.html').read_bytes()
+ assert len(runtime)<=CAP and single==(b/'junsei-simulator.html').read_bytes()
+ assert len(single)==m['bytes'] and sha(single)==m['offlineSha256']==m['roundTripSha256'] and obj('blob',single)==m['offlineGitBlobSha1']
+ return dict(runtimePath=t,runtimeBytes=len(runtime),runtimeSHA256=sha(runtime),singleBytes=len(single),singleSHA256=sha(single),webSHA256=hashes,runtimeSizeBelow8MiB=True,webCount=len(names)),runtime,single,m
+def main():
+ assert os.environ.get('GITHUB_ACTIONS')=='true' and '--local' not in sys.argv
+ binding=read(D/'binding.json');assert binding['bound'] is True and binding['officialCount']==413 and binding['webCount']==46
+ assert os.environ['FX_CAL_BASE_COMMIT']==binding['officialCommit']
+ assert len(binding['officialCommit'])==40 and len(binding['officialTree'])==40
+ for n,h in binding['diagnosticInputsSHA256'].items():assert sha((D/n).read_bytes())==h,n
+ old=read(D/'base-all-blobs.json');assert len(old)==binding['officialCount'] and tree(old)==binding['officialTree'] and REQUIRED<=set(old)
+ R=Path(os.environ['FX_CAL_BUILD']).resolve();B=Path(os.environ['FX_CAL_BASE']).resolve()
+ assert R!=B and B not in R.parents and R not in B.parents and not R.exists()
+ assert shutil.disk_usage(R.parent).free>=2*1024**3
+ oldfiles={n:B/n for n in old};assert all(f.is_file() and not f.is_symlink() and bool(f.stat().st_mode&0o111)==(old[n]['mode']=='100755') for n,f in oldfiles.items())
+ observed={n:meta(f,old[n]['mode']) for n,f in oldfiles.items()};assert observed==old and tree(observed)==binding['officialTree']
+ tracked=sp.check_output(['git','ls-files','-z'],cwd=B).decode().split('\x00');assert set(tracked)-{''}==set(old)
+ baseline,web0=web(B);old_hash=verify_web(B,baseline,web0);rt0=runtime_path(B);baseRt=(B/rt0).read_bytes()
+ assert old['web-manifest.json']['sha256']==binding['baseManifestSHA256']
+ assert baseline['offlineSha256']==baseline['roundTripSha256']==binding['baseStandaloneSHA256'] and baseline['bytes']==binding['baseStandaloneBytes']
+ assert sha(baseRt)==binding['baseRuntimeSHA256'] and len(baseRt)==binding['baseRuntimeBytes']
+ candidate=(D/'source/candidate.html').read_bytes();original=oldfiles[SOURCE].read_bytes();guard=verify_source(original,candidate)
+ assert guard['candidateHTMLSHA256']==binding['candidateHTMLSHA256']
+ assert len(baseRt)+guard['runtimeDelta']==binding['expectedRuntimeBytes']<=CAP
+ assert baseline['bytes']+guard['runtimeDelta']==binding['expectedSingleBytes']
+ for n in REQUIRED-{SOURCE}:assert old[n]['sha256']==binding['preservedSources'][n],n
+ R.mkdir();e=R/'evidence';e.mkdir();write(e/'verified-base-all-blobs.json',observed);write(e/'source-guard-proof.json',guard);cp(D/'binding.json',e/'binding.json')
+ result={'startJST':NOW(),'officialBaseCommit':binding['officialCommit'],'baseTree':binding['officialTree'],'officialFiles':len(old),'fullBaseByteSHAAndBlobExact':True,'sourceGuard':guard,'modes':{},'scope':'remote build-only, no browser, product publication or Git write','baseOffSource':'fresh fixed base OFF build'}
+ # Replay verified Node test cases with the exact official engine, separately.
+ testroot=R/'source-node';testdir=testroot/'fx-calendar/candidate-r2'
+ for n in ['calendar-bridge.js','calendar-contract-readonly.js','calendar-view-model.js','calendar.css','retained-wire-r1.js','test-calendar-actions.cjs','test-css-layout.cjs','test-live-projection.cjs','test-calendar-scroll.cjs']:
+  cp(D/'source'/n,testdir/n)
+ cp(oldfiles[ENGINE],testroot/'fx-resumption/verify-source/jun-finance-lifecycle-engine.js')
+ # The frozen Node test reads this relative name; the official full P1 parent stylesheet supplies the exact media contract.
+ cp(oldfiles[PARENT],testroot/'fx-resumption/verify-source/parent-insert.css')
+ expected=read(D/'source/proof.json')['testEvidence'];node={}
+ for n in expected:
+  raw=sp.check_output(['node',n],cwd=testdir,timeout=120);node[n]=json.loads(raw);assert node[n]==expected[n],n
+ write(e/'node-proof.json',node);result['nodeAssertionsExact']=True
+ report={};SOURCES={SOURCE}
+ for mode in ('off-original','on','off'):
+  target=mode!='off-original';b=R/mode;b.mkdir()
+  for n,f in oldfiles.items():cp(f,b/n)
+  if target:
+   (b/SOURCE).write_bytes(candidate);assert verify_source(original,(b/SOURCE).read_bytes())==guard
+  assert {f.relative_to(b).as_posix() for f in b.rglob('*') if f.is_file()}==set(old)
+  for n in old:
+   if target and n in SOURCES:assert (b/n).read_bytes()==candidate
+   else:assert meta(b/n,old[n]['mode'])==old[n],n
+  w=b/'web-verified';env=os.environ.copy();env.pop('JUN_FREE_FINANCE_PHASE2_TEST',None);env.pop('JUN_FREE_FINANCE',None)
+  if mode!='on':env['JUN_FREE_FINANCE']='0'
+  with (e/(mode+'-build.log')).open('w') as log:
+   for cmd in (['node','src/build.js'],['node','src/build_web.js','--out',str(w)],['node','scripts/verify-web-release.cjs','--offline-only','--committed-dir',str(w)]):
+    sp.run(cmd,cwd=b,env=env,stdout=log,stderr=sp.STDOUT,check=True,timeout=160)
+  v,raw,single,m=mode_report(b,w);assert m['resourceCounts']==baseline['resourceCounts'] and m['cardPack']==baseline['cardPack'] and m['staticFiles']==baseline['staticFiles']
+  stable=lambda q:{k:x for k,x in q['generated'].items() if '/runtime-' not in k and k not in ('index.html','junsei-simulator.html','service-worker.js')}
+  assert stable(m)==stable(baseline)
+  assert {f.relative_to(b).as_posix() for f in b.rglob('*') if f.is_file() and 'web-verified' not in f.relative_to(b).parts}==set(old)
+  for n in set(old)-SOURCES-{'index.html','junsei-simulator.html'}:assert meta(b/n,old[n]['mode'])==old[n],n
+  assert sha((b/SOURCE).read_bytes())==(binding['candidateHTMLSHA256'] if target else G['BASE'])
+  for data in (raw,single):
+   assert all(data.count(oldfiles[n].read_bytes())==1 for n in (ENGINE,HOST,CAMPUS))
+   assert data.count(ACTIVATION)==int(mode=='on')
+   if mode=='on':assert data.count(oldfiles[CHANNEL].read_bytes())==1 and data.count(base64.b64encode(candidate))==1
+   else:assert b"const junTradeConnectedDocument = '';" in data and oldfiles[CHANNEL].read_bytes() not in data and base64.b64encode(candidate) not in data and base64.b64encode(original) not in data
+  if mode=='on':
+   ob,cb=base64.b64encode(original),base64.b64encode(candidate)
+   ur=raw.replace(cb,ob,1);us=single.replace(cb,ob,1)
+   assert ur==baseRt and sha(us)==baseline['offlineSha256'] and len(us)==baseline['bytes'] and obj('blob',us)==baseline['offlineGitBlobSha1']
+   assert len(raw)==binding['expectedRuntimeBytes'] and sha(raw)==binding['expectedRuntimeSHA256'] and len(single)==binding['expectedSingleBytes']
+   new=dict(old);valid_web=set(v['webSHA256']);assert len(valid_web)==46
+   for n in web0-valid_web:new.pop(n)
+   for n in valid_web|SOURCES:new[n]=meta((w if n in valid_web else b)/n,old.get(n,{'mode':'100644'})['mode'])
+   changed={n for n in new.keys()|old.keys() if new.get(n)!=old.get(n)};new_rt=v['runtimePath']
+   assert len(new)==len(old)==413 and changed==SOURCES|{new_rt,rt0,'service-worker.js','web-manifest.json','index.html','junsei-simulator.html'}
+   assert sum(new.get(n)==old.get(n) for n in old)==407
+   paths={n:{'status':'removed','oldBlob':old[n]['blob']} if n not in new else {'status':'changed' if n in old else 'added','artifactPath':'product/'+n,**new[n]} for n in sorted(changed)}
+   for n,x in paths.items():
+    if x['status']!='removed':cp((w if n in valid_web else b)/n,e/x['artifactPath']);assert meta(e/x['artifactPath'],x['mode'])==new[n]
+   write(e/'candidate-all-blobs.json',new);write(e/'proposed-release-tree.json',{'officialBase':binding['officialCommit'],'officialTree':binding['officialTree'],'proposedOnlyTree':tree(new),'existingFiles':len(old),'proposedFiles':len(new),'paths':paths,'officialGitChanged':False})
+   result['productTree']=tree(new);result['sourceOnlyOne']=True;result['changedOnly']=sorted(changed);result['onInverseExact']=True;v['runtimeInverseSHA']=sha(ur);v['standaloneInverseSHA']=sha(us)
+  elif mode=='off':
+   q=report['off-original'];qbase=R/'off-original';assert raw==(qbase/'web-verified'/q['runtimePath']).read_bytes() and single==(qbase/'index.html').read_bytes() and v==q
+   for n in v['webSHA256']:assert (w/n).read_bytes()==(qbase/'web-verified'/n).read_bytes()
+   result['offExactReleasedAncestor']=True;result['offExcludesConnectedCandidate']=True
+  report[mode]=v;result['modes'][mode]=v;cp(w/'web-manifest.json',e/(mode+'-web-manifest.json'));print(mode,v['runtimeBytes'],v['singleSHA256'],flush=True)
+ assert all(meta(f,old[n]['mode'])==old[n] for n,f in oldfiles.items())
+ result['original413StillExact']=True;result['endJST']=NOW();write(e/'product-proof.json',result)
+ files={f.relative_to(e).as_posix():{'bytes':f.stat().st_size,'sha256':sha(f.read_bytes())} for f in sorted(e.rglob('*')) if f.is_file()}
+ write(e/'artifact-manifest.json',{'files':files,'productTree':result['productTree'],'officialBase':binding['officialCommit'],'buildOnly':True})
+ print('isolated calendar build only',result['productTree'],result['endJST'],flush=True)
+if __name__=='__main__':main()
