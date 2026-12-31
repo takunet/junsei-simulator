@@ -1,0 +1,30 @@
+{
+  "actual.cjs": {
+    "bytes": 17245,
+    "sha256": "8bd41be6b2cf872a78d2ae71e071ee064d0492d1114bdafd0ae36994bbbb9e0b"
+  },
+  "v5.cjs": {
+    "bytes": 7280,
+    "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+  },
+  "fence.cjs": {
+    "bytes": 1998,
+    "sha256": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e"
+  },
+  "natural.cjs": {
+    "bytes": 26544,
+    "sha256": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151"
+  },
+  "card-legacy-fixture.json": {
+    "bytes": 1794,
+    "sha256": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596"
+  },
+  "landscape-measure.cjs": {
+    "bytes": 6862,
+    "sha256": "0d804e8a0bd34fb5326ab61d342d634077114184a0330278828e0e377a26ade3"
+  },
+  "settlement.cjs": {
+    "bytes": 10590,
+    "sha256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701"
+  }
+}
