@@ -1,0 +1,193 @@
+{
+  "archiveBytes": 3443954,
+  "archiveSHA256": "058f118f823c80a344632f32ea26d96ff93fc99abb3e3f5cfe11f4aec96e7766",
+  "crcFiles": 44,
+  "files": {
+    "build/artifact-manifest.json": {
+      "bytes": 3085,
+      "sha256": "35dfa8156796c153fc02ea38d6a7efe4825e0baec691facbb43678de95f926ad"
+    },
+    "build/binding.json": {
+      "bytes": 14754,
+      "sha256": "18fe76adc9113eb78a14d2895ec9324e86b21536d8034198a807b21275bdd7f4"
+    },
+    "build/candidate-all-blobs.json": {
+      "bytes": 92171,
+      "sha256": "152654401aeb9a049106b8e8c3b18f45afd3c3eaa0f50ac48d0e6b28c2583c00"
+    },
+    "build/node-proof.json": {
+      "bytes": 2255,
+      "sha256": "a7720eb7fe136f8eb159cdd763e15b4f4b386e3aa28b4518abddd5238179f99d"
+    },
+    "build/off-build.log": {
+      "bytes": 808,
+      "sha256": "4cc6555bb7da5d8f457e6c7e28179ed9864ae96f09fd4823a54be549417767a6"
+    },
+    "build/off-original-build.log": {
+      "bytes": 835,
+      "sha256": "8c14534bcbca08eb0d0eb99423fc7d9143b0864882d4301a8d311661c28c475b"
+    },
+    "build/off-original-web-manifest.json": {
+      "bytes": 11148,
+      "sha256": "cc1fa69dde3a2de3979d375b60409855bf55aac3024968e1ff517c11579db0f4"
+    },
+    "build/off-web-manifest.json": {
+      "bytes": 11148,
+      "sha256": "cc1fa69dde3a2de3979d375b60409855bf55aac3024968e1ff517c11579db0f4"
+    },
+    "build/on-build.log": {
+      "bytes": 805,
+      "sha256": "10dd75e63c26b34de11e44ae80db67be758b661736acab9ca20086ab3cf30e42"
+    },
+    "build/on-web-manifest.json": {
+      "bytes": 11148,
+      "sha256": "83eeb31f75cf13ec82e4f5a198a6d8e227e1cb20a19dc03685b501c4381de1cc"
+    },
+    "build/product-proof.json": {
+      "bytes": 19842,
+      "sha256": "eec0344fca1b62b592ff948e9731113a801d9d96d127061b67ea79b95928f2c0"
+    },
+    "build/proposed-release-tree.json": {
+      "bytes": 2628,
+      "sha256": "567dabb3ffa9a4f140d20f8dc8fc1b34fb7d1a9184f0279ca23a8c38f200ac2c"
+    },
+    "build/source-guard-proof.json": {
+      "bytes": 479,
+      "sha256": "4de47e4d673c1afaeb73fff89065d4d66aefb9d0f9203b0b5dcf6811832986c5"
+    },
+    "build/verified-base-all-blobs.json": {
+      "bytes": 92171,
+      "sha256": "a9ef903ea2f8aca1ac430403435337df5b3220889ce1dfd0be206b1b926a7c40"
+    },
+    "control/artifact-verified.json": {
+      "bytes": 346,
+      "sha256": "d0c18e11273cf8c34c32ac103d09d5437a5569c2504a51494ab8f996de316e36"
+    },
+    "control/build.stdout.log": {
+      "bytes": 337,
+      "sha256": "703e0a4da433fe52d8b65973ba8785836303d029f261f2addb82bba9c36af3a2"
+    },
+    "control/expected-product-matched.json": {
+      "bytes": 222,
+      "sha256": "a165c1d91e79bf1c4375b3a907bf007ea2cc83fb48bc7632219271f2ba42a4ba"
+    },
+    "actual/pc2-six/attempts.json": {
+      "bytes": 2218,
+      "sha256": "2560fad9f3ae4765a930c83576dc05d31f1465cef9d1f66492cf8d91ce4c47b9"
+    },
+    "actual/pc2-six/mobile-390-narrow-restored.png": {
+      "bytes": 117788,
+      "sha256": "994caeb052b0684178089d43b8e98f601d1fa4afbacb18fd7ce95ef53614d42a"
+    },
+    "actual/pc2-six/mobile-390-narrow-single.png": {
+      "bytes": 117788,
+      "sha256": "994caeb052b0684178089d43b8e98f601d1fa4afbacb18fd7ce95ef53614d42a"
+    },
+    "actual/pc2-six/mobile-390.json": {
+      "bytes": 173244,
+      "sha256": "fb05b81e15d2ab6e167270a0797f65be9db0e2563c55eb7e8b5595111e86d54d"
+    },
+    "actual/pc2-six/mobile-667-narrow-restored.png": {
+      "bytes": 58722,
+      "sha256": "5643bad43ad8f822c18371d45924908376c3e82da761e9c46503136f012d5bcb"
+    },
+    "actual/pc2-six/mobile-667-narrow-single.png": {
+      "bytes": 59352,
+      "sha256": "7d97fc88db337f928840886ecb9c5a55d16e7d2b49dfe3261b99abdb697a0147"
+    },
+    "actual/pc2-six/mobile-667.json": {
+      "bytes": 219275,
+      "sha256": "b0c704acb0ee42b9e9376f65d3bd4098794e25338cb13d5fb2c4a7227a803a77"
+    },
+    "actual/pc2-six/pc-1040-compare-desktop.png": {
+      "bytes": 151654,
+      "sha256": "71f5b969b20e57974abeeb2ad45cce4a18ef8bb970fbb669ee9a60ed720a6ae2"
+    },
+    "actual/pc2-six/pc-1040-crosshair.png": {
+      "bytes": 165603,
+      "sha256": "7b27eabc332d5606c776ecc2c0b5855b11a5225a1459220517a74742002528bf"
+    },
+    "actual/pc2-six/pc-1040-failure.png": {
+      "bytes": 164033,
+      "sha256": "d3cdb1ab3f5750bb474a777f9ab80ae3df5dfec314582db4aa47a1606a84f94a"
+    },
+    "actual/pc2-six/pc-1040-independent-indicators.png": {
+      "bytes": 160447,
+      "sha256": "f05308e82e2a930904c20a949a96b252b1465f5e1d9d5e6581fd5e0e82d6ad4a"
+    },
+    "actual/pc2-six/pc-1040.json": {
+      "bytes": 138736,
+      "sha256": "ab977602c451aebd7edc8d0b4c86d56b8321038015c76e07df94854031967fc1"
+    },
+    "actual/pc2-six/pc-1280-compare-desktop.png": {
+      "bytes": 195338,
+      "sha256": "fb4e6e620af34d187e07ee2194391f8cac633abb86dc2647fe3eb36e0ad61e48"
+    },
+    "actual/pc2-six/pc-1280-crosshair.png": {
+      "bytes": 199419,
+      "sha256": "98c32a7454244813460b15704dd63c2375b56b7fda1ca123ac4e6e587b3affad"
+    },
+    "actual/pc2-six/pc-1280-failure.png": {
+      "bytes": 202696,
+      "sha256": "c551ade4f728bca2867c0d72b3d57ba386775a4a20039972b04600b33bb7adf0"
+    },
+    "actual/pc2-six/pc-1280-independent-indicators.png": {
+      "bytes": 197198,
+      "sha256": "a1243abfa040565fab98abe04a43508e87effae0643673f321c1c732035202c1"
+    },
+    "actual/pc2-six/pc-1280.json": {
+      "bytes": 160750,
+      "sha256": "80bbeea2dbddbfb54250514cc5d9fe691b571261f4b961ce9cf152ed00fa4391"
+    },
+    "actual/pc2-six/pc-1365-compare-desktop.png": {
+      "bytes": 189470,
+      "sha256": "14bfd4bf3bab9d0097ac2b280758033f05a17d5810a546a190eba6477e93876b"
+    },
+    "actual/pc2-six/pc-1365-crosshair.png": {
+      "bytes": 196190,
+      "sha256": "7e52d2ff1a7c4396f8233131a02c0ac966c5c7201f978dced7cc8a2bb345a526"
+    },
+    "actual/pc2-six/pc-1365-failure.png": {
+      "bytes": 198851,
+      "sha256": "436c656f4fc901e7cfcac298a189e2bce07c365db109338cf0f0de64d1074807"
+    },
+    "actual/pc2-six/pc-1365-independent-indicators.png": {
+      "bytes": 191754,
+      "sha256": "b1eabe8623bc1c7720b93197297f1cd8610c62a23b88d589494a15529ad8ec0b"
+    },
+    "actual/pc2-six/pc-1365.json": {
+      "bytes": 160786,
+      "sha256": "6e1dea496ff099983f37290a21129de3fd08ebedf77f28cba848b1e284d71b33"
+    },
+    "actual/pc2-six/pc-1920-compare-desktop.png": {
+      "bytes": 242989,
+      "sha256": "936831d28aeb7ac812616295af4c75831ffbe63bf76e4734f52ff5565f09710e"
+    },
+    "actual/pc2-six/pc-1920-crosshair.png": {
+      "bytes": 257589,
+      "sha256": "1c81376d1cf7c329aad0520e730ccddb73dcfcf2dcca8aeb56457e0c114965fb"
+    },
+    "actual/pc2-six/pc-1920-independent-indicators.png": {
+      "bytes": 253023,
+      "sha256": "e46778076ec4f2cf5ace24d59ea1130e9c1f1d7545072711d96624989e21bf02"
+    },
+    "actual/pc2-six/pc-1920.json": {
+      "bytes": 529630,
+      "sha256": "31cebddc4740d88ecea5da4081629c2a0ae2915634e7d5ff472c2321c6d2c5e8"
+    },
+    "actual/pc2-six/summary.json": {
+      "bytes": 2717,
+      "sha256": "023dd7da754e24f29d4872b288cebbdce9902db4495609b5b7276e1c8b86ecbb"
+    }
+  },
+  "parts": [
+    {
+      "file": "part01.bin",
+      "bytes": 3443954,
+      "sha256": "058f118f823c80a344632f32ea26d96ff93fc99abb3e3f5cfe11f4aec96e7766"
+    }
+  ],
+  "partsOverFour": false,
+  "summaryExists": false,
+  "scope": "PC2 six-width R1c diagnostic raw; old R1b related scope separate; build product bytes retained separately in matching build-only artifact; no Git write"
+}

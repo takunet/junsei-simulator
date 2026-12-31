@@ -1,0 +1,133 @@
+{
+  "pass": false,
+  "verified": 2,
+  "required": 6,
+  "productTree": "244b9e65126767ba5ce5a13302f65ec4310017b7",
+  "actualHardware": false,
+  "rows": [
+    {
+      "id": "pc-1040",
+      "pass": false,
+      "issues": [
+        {
+          "label": "identity and loopback only",
+          "error": "The expression evaluated to a falsy value:\n\n  A.ok(r.pass)\n"
+        },
+        {
+          "label": "old indicator preference and independent V5 mirror",
+          "error": "Cannot read properties of undefined (reading 'head')"
+        },
+        {
+          "label": "independent native pair, timeframe and indicator settings",
+          "error": "Cannot read properties of undefined (reading 'compare')"
+        },
+        {
+          "label": "three one-gesture crosshair transitions and canonical absolute time",
+          "error": "未到来の相場は参照できません"
+        },
+        {
+          "label": "common past and latest real time",
+          "error": "Cannot read properties of undefined (reading 'expectedPast')"
+        }
+      ],
+      "rawSHA": "ab977602c451aebd7edc8d0b4c86d56b8321038015c76e07df94854031967fc1",
+      "primaryCanvasWidth": 487.28125,
+      "comparisonCanvasWidth": 476.28125
+    },
+    {
+      "id": "pc-1280",
+      "pass": false,
+      "issues": [
+        {
+          "label": "identity and loopback only",
+          "error": "The expression evaluated to a falsy value:\n\n  A.ok(r.pass)\n"
+        },
+        {
+          "label": "old indicator preference and independent V5 mirror",
+          "error": "Cannot read properties of undefined (reading 'head')"
+        },
+        {
+          "label": "independent native pair, timeframe and indicator settings",
+          "error": "Cannot read properties of undefined (reading 'compare')"
+        },
+        {
+          "label": "three one-gesture crosshair transitions and canonical absolute time",
+          "error": "未到来の相場は参照できません"
+        },
+        {
+          "label": "common past and latest real time",
+          "error": "Cannot read properties of undefined (reading 'expectedPast')"
+        }
+      ],
+      "rawSHA": "80bbeea2dbddbfb54250514cc5d9fe691b571261f4b961ce9cf152ed00fa4391",
+      "primaryCanvasWidth": 355.90625,
+      "comparisonCanvasWidth": 344.90625
+    },
+    {
+      "id": "pc-1365",
+      "pass": false,
+      "issues": [
+        {
+          "label": "identity and loopback only",
+          "error": "The expression evaluated to a falsy value:\n\n  A.ok(r.pass)\n"
+        },
+        {
+          "label": "old indicator preference and independent V5 mirror",
+          "error": "Cannot read properties of undefined (reading 'head')"
+        },
+        {
+          "label": "independent native pair, timeframe and indicator settings",
+          "error": "Cannot read properties of undefined (reading 'compare')"
+        },
+        {
+          "label": "three one-gesture crosshair transitions and canonical absolute time",
+          "error": "未到来の相場は参照できません"
+        },
+        {
+          "label": "common past and latest real time",
+          "error": "Cannot read properties of undefined (reading 'expectedPast')"
+        },
+        {
+          "label": "actual FPS instrumentation",
+          "error": "Cannot read properties of undefined (reading 'count')"
+        },
+        {
+          "label": "target explicit, actual native game order exactly once each and scoped preference denial",
+          "error": "Cannot read properties of undefined (reading 'target')"
+        }
+      ],
+      "rawSHA": "6e1dea496ff099983f37290a21129de3fd08ebedf77f28cba848b1e284d71b33",
+      "primaryCanvasWidth": 396.703125,
+      "comparisonCanvasWidth": 385.703125
+    },
+    {
+      "id": "pc-1920",
+      "pass": false,
+      "issues": [
+        {
+          "label": "independent native pair, timeframe and indicator settings",
+          "error": "未到来の相場は参照できません"
+        },
+        {
+          "label": "three one-gesture crosshair transitions and canonical absolute time",
+          "error": "未到来の相場は参照できません"
+        }
+      ],
+      "rawSHA": "31cebddc4740d88ecea5da4081629c2a0ae2915634e7d5ff472c2321c6d2c5e8",
+      "primaryCanvasWidth": 456.5,
+      "comparisonCanvasWidth": 445.5
+    },
+    {
+      "id": "mobile-390",
+      "pass": true,
+      "issues": [],
+      "rawSHA": "fb05b81e15d2ab6e167270a0797f65be9db0e2563c55eb7e8b5595111e86d54d"
+    },
+    {
+      "id": "mobile-667",
+      "pass": true,
+      "issues": [],
+      "rawSHA": "b0c704acb0ee42b9e9376f65d3bd4098794e25338cb13d5fb2c4a7227a803a77"
+    }
+  ]
+}
