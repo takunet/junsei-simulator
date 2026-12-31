@@ -1,0 +1,22 @@
+{
+  "src/pachinko_base.html": {
+    "blob": "5eb9d803f5f12fe92f47f71b24aee679848625c4",
+    "sha256": "25feda6be0d0b4436393ebe97c4296d8e8989358679c0c21972b41a741e5643c",
+    "bytes": 536087
+  },
+  "src/cabinet_show_cast.js": {
+    "blob": "9239b4de581cbe7a37f640f181007dab8ebea6bb",
+    "sha256": "c02624af2c83123e26f397c8da30009713efbd16d17b631a5fc28fba14ff3c1b",
+    "bytes": 50964
+  },
+  "src/build_web.js": {
+    "blob": "40b169de74592cd8f751784530828be9d3b0f718",
+    "sha256": "e40f794b5ce13690f50b2c39c178a62ba3acd43a63cfc21229d8b3d18fb42d05",
+    "bytes": 12664
+  },
+  "src/build.js": {
+    "blob": "5336f6ad3eb0ab551d0a3a381c3d9ff7c298996e",
+    "sha256": "a3a888abc8a42503c7e84f7a927030296c846b8feb2a7146ccb5f8342107d302",
+    "bytes": 42897
+  }
+}
