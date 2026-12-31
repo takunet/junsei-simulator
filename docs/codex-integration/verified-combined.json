@@ -1,0 +1,99 @@
+{
+  "pass": true,
+  "required": 14,
+  "verified": 14,
+  "observed": 52,
+  "expectedValues": 136,
+  "ownerMirrorGenerations": 777,
+  "oldCatalogueNaturalCases": 3,
+  "peer": 1,
+  "actualNativeOrders": 2,
+  "productTree": "9a1f7f870d19b08227bdfc947f6b94b6a6f0b9b2",
+  "actualHardware": false,
+  "results": [
+    {
+      "id": "ui-390",
+      "pass": true,
+      "png": 3,
+      "actualTicks": 7
+    },
+    {
+      "id": "ui-667",
+      "pass": true,
+      "png": 3,
+      "actualTicks": 6
+    },
+    {
+      "id": "ui-780",
+      "pass": true,
+      "png": 3,
+      "actualTicks": 12
+    },
+    {
+      "id": "ui-1040",
+      "pass": true,
+      "png": 4,
+      "actualTicks": 10
+    },
+    {
+      "id": "ui-1365",
+      "pass": true,
+      "png": 5,
+      "actualTicks": 21
+    },
+    {
+      "id": "ui-1920",
+      "pass": true,
+      "png": 4,
+      "actualTicks": 14
+    },
+    {
+      "id": "legacy-2",
+      "pass": true,
+      "png": 2,
+      "actualTicks": 24
+    },
+    {
+      "id": "legacy-3",
+      "pass": true,
+      "png": 2,
+      "actualTicks": 23
+    },
+    {
+      "id": "legacy-4",
+      "pass": true,
+      "png": 3,
+      "actualTicks": 181
+    },
+    {
+      "id": "boundary-entry",
+      "pass": true,
+      "png": 2,
+      "actualTicks": 29
+    },
+    {
+      "id": "boundary-cut",
+      "pass": true,
+      "png": 2,
+      "actualTicks": 30
+    },
+    {
+      "id": "boundary-exit",
+      "pass": true,
+      "png": 2,
+      "actualTicks": 30
+    },
+    {
+      "id": "same-tick",
+      "pass": true,
+      "png": 1,
+      "actualTicks": 30
+    },
+    {
+      "id": "midnight",
+      "pass": true,
+      "png": 1,
+      "actualTicks": 29
+    }
+  ]
+}
