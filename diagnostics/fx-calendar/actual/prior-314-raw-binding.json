@@ -1,0 +1,68 @@
+{
+  "priorRun": 52934657134,
+  "priorHead": "cfb060e764d94129967b17f4002f36faaf057c78",
+  "priorProductTree": "3b20605c68ebd8d5d94e7c7dd38ac67cf2535324",
+  "priorBase": "b75c09b5334a4c2f33ac8242a4cec33d93cfbdab",
+  "priorInnerSHA256": "41a4540ed1ca6847faab4c67698f4b79c20f5d1746dc8fdad9e88ef09f393b2a",
+  "priorManifestLibrary": "libfile_fde3_f-761f1f1d07908191acd09af954dda780_c874afd2ba6c8191900a30be4f182e21",
+  "priorPartLibrary": "libfile_fde3_f-2143da30100481919263a66dc1de0462_c874afd2ba6c8191900a30be4f182e21",
+  "fullPassed": 0,
+  "cases": {
+    "tiny-320": {
+      "member": "prior-314-tiny-320.json.gz",
+      "rawSHA256": "9a2902d3fc2dbea8f2339f2dfa5e7e16d8dc30b1ce31fc777eaed31369c81d0f",
+      "rawBytes": 319432,
+      "gzipSHA256": "86763e20a5e01422432faa7d6ab5e453b12efbd600ba69f383ff360c2ce8c733",
+      "gzipBytes": 12533,
+      "oldFullPass": false
+    },
+    "portrait-390": {
+      "member": "prior-314-portrait-390.json.gz",
+      "rawSHA256": "8f15a60de8cdf567dc828862625331dc42748609d86c8547f1e06052df04919d",
+      "rawBytes": 341345,
+      "gzipSHA256": "fbc744b595a34bafbf5caa57e393e0b18f4f8ce7a24903e36d88b2c79c0d6b04",
+      "gzipBytes": 12816,
+      "oldFullPass": false
+    },
+    "narrow-667": {
+      "member": "prior-314-narrow-667.json.gz",
+      "rawSHA256": "433632b5911898fa426e064c12a4f1dfdefea436e25e55fabe58cc985eda792b",
+      "rawBytes": 369915,
+      "gzipSHA256": "704461f05caec0dda15ab8c6164537894585c9817d424f2b3c08ac1f4b8b4835",
+      "gzipBytes": 13122,
+      "oldFullPass": false
+    },
+    "land-780": {
+      "member": "prior-314-land-780.json.gz",
+      "rawSHA256": "5069845f21e95ea722facf2fceb2410df0cf0fb06e3ceb96423803cc4bc55b07",
+      "rawBytes": 320180,
+      "gzipSHA256": "e1c359b0ca0bb323a247effcc8b558d8d7eab6f0dff203e03213d98b2e574569",
+      "gzipBytes": 12232,
+      "oldFullPass": false
+    },
+    "wide-844": {
+      "member": "prior-314-wide-844.json.gz",
+      "rawSHA256": "2cf7eff657bbf78f2dce2cd84342d587128ac6abee82dbea005823b142f6bd9e",
+      "rawBytes": 320120,
+      "gzipSHA256": "c9da30ecfa6fc5c5da98b6b38e0c68ee3086f5d806d57f059f77776f29a303d2",
+      "gzipBytes": 12242,
+      "oldFullPass": false
+    },
+    "pc-1365": {
+      "member": "prior-314-pc-1365.json.gz",
+      "rawSHA256": "c69d50647f6562acaf0116b9fa579aafdd3c5bfcb3e8f217bb77af1b28be5953",
+      "rawBytes": 3776412,
+      "gzipSHA256": "21b5dd7cebb80cd63b5feee714164855e75eae89ef3f0b1ff4c796d34de96604",
+      "gzipBytes": 61121,
+      "oldFullPass": false
+    }
+  },
+  "retainedBoundaries": [
+    "pc cut before pending exit"
+  ],
+  "newBoundary": [
+    "portrait entry",
+    "narrow midnight"
+  ],
+  "sameProductRequired": true
+}
