@@ -7801,7 +7801,7 @@ function makeRaikoDisplayRouter(definition) {
     green:{id:'RK055-C',title:'列車が描く帯',line:'顔まで見えた',ms:280,ink:'#cbe0b0'}
   });
   const raikoLowPacked={}; // @RAIKO103_LOW_CELS
-  const raikoLowImages=new Map();
+  const raikoLowImages=new Map(), raikoLowFollowImages=new Map(), raikoLowFollowDecoded=new Set();
   const raikoLowById=Object.fromEntries(Object.values(raikoLowCels).map(row=>[row.id,row]));
   for (const tone of ['white','blue','green']) for (const row of raikoDisplayPools[tone]) {
     if(!raikoLowById[row.plate])raikoLowById[row.plate]={id:row.plate,...raikoNextCards[row.plate]};
@@ -7811,6 +7811,34 @@ function makeRaikoDisplayRouter(definition) {
     const img=new Image();
     img.src='data:image/webp;base64,'+raikoLowPacked[cel.id];
     raikoLowImages.set(cel.id,img);
+  }
+  // Optional continuation art for already accepted low cels. It does not enter the router.
+  for(const id of Object.keys(raikoLowById)){
+    const data=raikoLowPacked[id+'-followup'];
+    if(!data)continue;
+    const image=new Image();
+    image.src='data:image/webp;base64,'+data;
+    raikoLowFollowImages.set(id,image);
+    if(typeof image.decode==='function')void image.decode().then(()=>{
+      if(raikoLowFollowImages.get(id)===image&&image.naturalWidth>0&&image.naturalHeight>0)raikoLowFollowDecoded.add(id);
+    }).catch(()=>{});
+  }
+  function raikoLowFollowup(round,now,windowMs,readingMs){
+    // A real first caption paint must have occurred. Never move the next side stop or cue.
+    if(round.captionAt===undefined||round.followBlocked)return null;
+    const age=now-round.captionAt;
+    if(!Number.isFinite(age)||age<160||age>=readingMs)return null;
+    if(round.followAt===undefined){
+      const id=round.card.id,image=raikoLowFollowImages.get(id),left=readingMs-age;
+      if(!raikoLowFollowDecoded.has(id)||!raikoNewPictureReady(raikoLowFollowImages,id)||
+         left<280||windowMs<left+55){round.followBlocked=true;return null;}
+      round.followAt=now;
+      round.followImage=image;
+    }
+    // Once a follow-up paint starts, never flash back if the speed changes; the existing
+    // phase/stock-voice/quiet/seat guard owns interruption on the next actual frame.
+    const u=Math.max(0,Math.min(1,(now-round.followAt)/90));
+    return {image:round.followImage,alpha:u*u*(3-2*u)};
   }
   const raikoLowPaintedDots=new WeakMap();
   let raikoLowRound=null,raikoLowCaption=null;
@@ -7862,7 +7890,8 @@ function makeRaikoDisplayRouter(definition) {
     const canCaption=elapsed>=transitionMs,readingMs=readingFor(card.id);
     if(canCaption&&round.captionAt===undefined&&windowMs<readingMs+55){raikoLowRound=null;return null;}
     if(round.captionAt!==undefined&&now-round.captionAt>=readingMs){raikoLowRound=null;return null;}
-    return {card,offer:round.offer,color:round.color,img:image,elapsed,q:Math.min(1,elapsed/transitionMs),caption:canCaption,round};
+    const followup=canCaption?raikoLowFollowup(round,now,windowMs,readingMs):null;
+    return {card,offer:round.offer,color:round.color,img:image,elapsed,q:Math.min(1,elapsed/transitionMs),caption:canCaption,followup,round};
   }
   function raikoLowPaint(c,film,movie) {
     const {x,y,w,h}=movie,img=film.img,q=film.q*film.q*(3-2*film.q);
@@ -7880,6 +7909,16 @@ function makeRaikoDisplayRouter(definition) {
     }
     const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
     c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);
+    if(film.followup?.alpha>0){
+      // Both are the same 260:297 framing; the first cel remains the live fallback.
+      const next=film.followup.image,s=Math.max(w/next.naturalWidth,h/next.naturalHeight);
+      c.save();
+      try{
+        c.globalAlpha*=film.followup.alpha;
+        c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);
+      }catch(_){film.round.followBlocked=true;}
+      finally{c.restore();}
+    }
     c.restore();
     if(film.q>.01)raikoDisplayRouter.painted(film.offer);
     // Ordinary moving numerals use the original lower path. The caption stays above them.
