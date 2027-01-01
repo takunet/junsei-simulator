@@ -1,0 +1,83 @@
+{
+  "scope": "R70-S staged CI static only; no network/actual/build/Git; initial acquisition has no downloaded-code execution; current official main not bound",
+  "priorProvenanceBinderSHA256": "3015877062c7ca7ff806a47b0a76bf2907daf735620bfcb95b2ac30403bcb583",
+  "priorExperimentBinderSHA256": "4d6c5a02e4a513d287a74779052681ff8f172fe1cc3fa3d907f04e0e0182612c",
+  "officialBound": false,
+  "actualReady": false,
+  "source": [
+    {
+      "key": "wrapper",
+      "url": "https://codeload.github.com/jrouwe/JoltPhysics.js/tar.gz/4a180925b90660a19b75ae576bd8abca6673bf71",
+      "bytes": 477285,
+      "sha256": "d86bd17c55993a9747eb23587e32f7a8000658a9555f3260e842f0f4c98938ac",
+      "root": "JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71",
+      "tree": "be72e341f3ca4f3b7474547c2e9af13e69b6db33"
+    },
+    {
+      "key": "native",
+      "url": "https://codeload.github.com/jrouwe/JoltPhysics/tar.gz/1a14e5e68d25c425a70fd1f04dcad21339176615",
+      "bytes": 19480178,
+      "sha256": "f0508026d5310c0c91f89307a2531190b35fc4976cf2cc6b591b0ee894aaae8b",
+      "root": "JoltPhysics-1a14e5e68d25c425a70fd1f04dcad21339176615",
+      "tree": "e9094b5cfcb1af5297be00b0ddd512730aa5ea77"
+    }
+  ],
+  "sdk": [
+    {
+      "key": "sdk",
+      "url": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/eb132757325583b787fe9414b09afea9442b72ad/wasm-binaries.tar.xz?generation=1792430697191637",
+      "bytes": 311791988,
+      "generation": "1792430697191637",
+      "crc32cBase64": "KURiSg==",
+      "priorETag": "\"-CNWx9tfMxpcDEAE=\"",
+      "sha256": null,
+      "version": "6.0.13",
+      "releaseID": "eb132757325583b787fe9414b09afea9442b72ad"
+    },
+    {
+      "key": "node",
+      "url": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/deps/node-v24.19.0-linux-x64.tar.xz?generation=1785869421663551",
+      "bytes": 31633904,
+      "generation": "1785869421663551",
+      "crc32cBase64": "dP9t/Q==",
+      "md5Base64": "hn1c/v2nvVTr3ZIb8lgwBA==",
+      "priorETag": "\"867d5cfefda7bd54ebdd921bf2583004\"",
+      "sha256": null,
+      "version": "24.19.0"
+    }
+  ],
+  "lockInputs": {
+    "official-package-lock.json": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90",
+    "official-source-sha-map.json": "bdc3f2a944ee5e767c543318cdc7aa4664f57939fb843ea51f06446b6c7644ac",
+    "official-provenance-proof.json": "9a5da8e930a25fa3f80ef7a20b41fd0343041f222a9601ee48d159a5cdccc339",
+    "npm-closure.json": "5ff2bf81016ee30b9fcecfce07ed1257d980413e452562656eba344e8cc5b9ad"
+  },
+  "actionPins": {
+    "checkout": "3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "upload-artifact": "cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+  },
+  "knownOldOfficialCompatSHA256": "c2555fa7fdc09ab079f8cdbe6faf8f2a2fea0c7fa8d078fc486101aea6e06b7e",
+  "knownOldOfficialWasmSHA256": "13de99d6b111f8a9ed934d39bfa9093ea767e05a2cc1b30ff1025d5f175b5080",
+  "limits": {
+    "githubRunner": "ubuntu-24.04",
+    "minStartFreeGiB": 10,
+    "minDiskFloorGiB": 3,
+    "maxNpmTarBytesEach": 33554432,
+    "maxNpmTarBytesAll": 125829120,
+    "maxMembersPerArchive": 100000,
+    "maxUnpackedSDKBytes": 5368709120,
+    "maxUnpackedNodeBytes": 1073741824,
+    "maxUnpackedNpmBytesEach": 209715200,
+    "maxUnpackedNpmBytesAll": 1073741824,
+    "acquireTimeoutMinutes": 30,
+    "pairBuildTimeoutMinutes": 75,
+    "parallelPerVariant": 2,
+    "downloadsOnlyOfficialOrigin": true,
+    "noSDKBundleUploaded": true
+  },
+  "approvedAcquisitionReceiptSHA256": null,
+  "expectedHostToolHashes": null,
+  "approvedSDKMemberLayout": null,
+  "newArtifactSHA256": null,
+  "buildReady": false
+}
