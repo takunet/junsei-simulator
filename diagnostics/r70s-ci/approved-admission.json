@@ -1,0 +1,88 @@
+{
+  "phase": "acquire-only",
+  "scope": "future root-approved one diagnostic PR acquisition only, no SDK/node/npm/WASM execution; not current actual GO",
+  "officialBound": true,
+  "independentGO": true,
+  "product": false,
+  "independentGOFieldScope": "future runtime assertion; this candidate is not authorized for remote creation until separate bound independent audit and root remote GO have completed; see external plan receipt",
+  "officialMain": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+  "officialTree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+  "officialLeafCount": 436,
+  "priorFormalMainCI": 53133471758,
+  "priorFormalMainCIPass": 19,
+  "singleWorkflowPath": ".github/workflows/diagnostic-r70s-acquire-only.yml",
+  "diagnosticBaseRef": "diagnostic/r70s-acquire-base",
+  "diagnosticHeadRef": "diagnostic/r70s-acquire",
+  "addedPayload": {
+    ".github/workflows/diagnostic-r70s-acquire-only.yml": {
+      "mode": "100644",
+      "gitBlobSHA1": "6bc13012f5e5be3a1949c09724d4a576708cdf3d",
+      "bytes": 2727,
+      "sha256": "4fb8166db56eb9e09fd9f7749d582ac30dd81852745d16b095bc168defdad2e2"
+    },
+    "diagnostics/r70s-ci/admission-gate.py": {
+      "mode": "100644",
+      "gitBlobSHA1": "3d1a9f348af65f3e5dca7a63ee45ae71fdb0dcda",
+      "bytes": 4033,
+      "sha256": "7f6c6ebe3885e498a351db5ea1f4d78688182dfdcf71769db99308427fc77f4d"
+    },
+    "diagnostics/r70s-ci/pins.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "eb5b0acdf29fe39b600c42f7631d5ab38f362b5c",
+      "bytes": 3616,
+      "sha256": "71019a0f06c9fa2e832745248b463397346659c6c12aef9202fc2bbb56d36f1a"
+    },
+    "diagnostics/r70s-ci/scripts/acquire.py": {
+      "mode": "100644",
+      "gitBlobSHA1": "9bba3952cff6b1693661f233ef7f76b629e0de85",
+      "bytes": 14138,
+      "sha256": "5a91593ef213116dfb01b413d23df7a7f2a5e2d1c7bf931b9f762f84ac46c53c"
+    },
+    "diagnostics/r70s-ci/locks/official-package-lock.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "232b36c303451ebcf69ac6fd52d61bd240c77527",
+      "bytes": 52868,
+      "sha256": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90"
+    },
+    "diagnostics/r70s-ci/locks/official-source-sha-map.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "4afbcf978f4dc9d3f8c9303bc42e30ca8e114a9f",
+      "bytes": 361761,
+      "sha256": "bdc3f2a944ee5e767c543318cdc7aa4664f57939fb843ea51f06446b6c7644ac"
+    },
+    "diagnostics/r70s-ci/locks/official-provenance-proof.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "9ed7f09733d6cc51447db2e224bcc819eb4c1135",
+      "bytes": 14101,
+      "sha256": "9a5da8e930a25fa3f80ef7a20b41fd0343041f222a9601ee48d159a5cdccc339"
+    },
+    "diagnostics/r70s-ci/locks/npm-closure.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "56e689b035ccefca9904a3f98459e972b7ecdf3c",
+      "bytes": 102644,
+      "sha256": "5ff2bf81016ee30b9fcecfce07ed1257d980413e452562656eba344e8cc5b9ad"
+    }
+  },
+  "productChanges": 0,
+  "buildReady": false,
+  "buildPhaseIncluded": false,
+  "newSDKExecutionAllowed": false,
+  "expectedSourceArchiveCount": 2,
+  "expectedSDKMetadataArchiveCount": 2,
+  "expectedNpmArchiveCount": 131,
+  "expectedTotalArchives": 135,
+  "expectedArchiveManifestOnly": true,
+  "selfHashPolicy": "own blob cannot contain itself; externally predicted diagnostic tree covers exact admission bytes; verify head/tree before remote.",
+  "actualFreshMainGuard": {
+    "beforeCheckout": true,
+    "beforeOfficialArchiveAcquisition": true,
+    "expectedRef": "refs/heads/main",
+    "expectedCommit": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+    "officialPublicURL": "https://github.com/takunet/junsei-simulator.git",
+    "exactOneRow": true,
+    "rejectNoMultipleMismatch": true,
+    "cleanHomeAndEnv": true,
+    "noCredentialsOrRedirect": true,
+    "noGitWrite": true
+  }
+}
