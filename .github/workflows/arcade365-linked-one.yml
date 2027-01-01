@@ -1,0 +1,44 @@
+name: Arcade 365 one linked round trip (diagnostic only)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/arcade365-linked-base']
+permissions:
+  contents: read
+jobs:
+  one-linked-run:
+    if: github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/arcade365-linked-check' && github.event.pull_request.base.sha == '38cb5d1961586532842081e955247df7c5278b93'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - name: Read-only exact candidate
+        uses: actions/checkout@v7
+        with:
+          ref: 38cb5d1961586532842081e955247df7c5278b93
+          path: candidate
+          persist-credentials: false
+      - name: Isolated diagnostics only
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: harness
+          sparse-checkout: diagnostics/arcade365
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Pinned test browser 
+        working-directory: harness
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Linked saved game, two free cabinets, physical Smart, full real reload
+        run: node harness/diagnostics/arcade365/run.cjs candidate "$RUNNER_TEMP/arcade365-actual"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: arcade365-linked-actual
+          path: ${{ runner.temp }}/arcade365-actual
+          if-no-files-found: warn
+          retention-days: 7

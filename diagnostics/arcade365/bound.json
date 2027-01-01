@@ -1,0 +1,54 @@
+{
+  "head": "38cb5d1961586532842081e955247df7c5278b93",
+  "tree": "40add353ffc00660754cd8fb185ef9ec5b392fd8",
+  "files": {
+    "assets/jun-web/runtime-a25f6beac9d0a47384a9.js": [
+      "b7551389fcee31469c0c2b53b353112f970f216e",
+      8061335
+    ],
+    "scripts/arcade-roundtrip.cjs": [
+      "0892a3919fcf361cebefc77009ea4898cf31ab01",
+      4602
+    ],
+    "src/game_center.js": [
+      "332ea79543f912f386477b7a41e9b3da364a6842",
+      341966
+    ],
+    "src/harbor_pinball.js": [
+      "98e5472852fa20c8a6c12d71ae9feec2aa1f1b22",
+      10194
+    ],
+    "src/onomichi_crane_practice.js": [
+      "9585b29fbb154dc434e702278f09fe020cd28f94",
+      14645
+    ],
+    "src/jun-finance-lifecycle-engine.js": [
+      "d936f06a9c8f882de962e0e80b46116e3abbbf3e",
+      192918
+    ],
+    "src/v5-finance-host.js": [
+      "ba1c86dfeeec7bb4155c21ab4f0a5bc9d731cc0d",
+      10123
+    ],
+    "src/free-save-gate.js": [
+      "c04b51b80a12eca47dab71c9bdd1eaca56f836ef",
+      26076
+    ],
+    "index.html": [
+      "ae89470f76a810468a6d71077ea340a0935aac4f",
+      2811072
+    ],
+    "junsei-simulator.html": [
+      "ae89470f76a810468a6d71077ea340a0935aac4f",
+      2811072
+    ],
+    "service-worker.js": [
+      "512a7cb0429f703177db28138f4ccde304cdc938",
+      5077
+    ],
+    "web-manifest.json": [
+      "d080175f59317ca32ff11b1c745fc074c22d4a82",
+      11148
+    ]
+  }
+}
