@@ -1,0 +1,74 @@
+[
+  {
+    "id": "medal",
+    "sourceSHA256": "bf1e3f9ca00b3b6a6add52a8d34a11a51e7630d5adc5251262895b71a5317dfb",
+    "crop": [
+      62,
+      293,
+      660,
+      532
+    ],
+    "thumbSHA256": "75033c63496f78bdc7d2ad8f82159e47257f4c99fd17419f643518bdf31b5005",
+    "bytes": 5988
+  },
+  {
+    "id": "smart",
+    "sourceSHA256": "8e4344b6165a537fe06bf69d6f583eb04767cf27c18dbd4f55702e09aeb0ad01",
+    "crop": [
+      60,
+      74,
+      659,
+      313
+    ],
+    "thumbSHA256": "b907b244fd71ee34bdb2bdeccb24fd53c23c32bc06932e5ea0ad35c3394293fd",
+    "bytes": 1688
+  },
+  {
+    "id": "rhythm",
+    "sourceSHA256": "8fd76988616a10d032b93250585eac52fa56b2b4efcc04ad546f39cb6ee1727d",
+    "crop": [
+      116,
+      357,
+      602,
+      552
+    ],
+    "thumbSHA256": "d846a8ac44106807e2d9cafaabc2b0ecc95f86d80298f65f69b975b04df697f8",
+    "bytes": 1414
+  },
+  {
+    "id": "peak",
+    "sourceSHA256": "a409d6b1a020bcbe3fbbab4ab7d7caba6ca73126d33a5b073d23463dd8c34a76",
+    "crop": [
+      52,
+      182,
+      665,
+      427
+    ],
+    "thumbSHA256": "eea42780e03a05bc0cd72e854f24def4d1eff2585df57dbd04d34d503fd3e839",
+    "bytes": 3386
+  },
+  {
+    "id": "crane",
+    "sourceSHA256": "69f2926c800c7cb37ae9f3e29f68bfc69eda5f698d3ee1d651d36cfe86825577",
+    "crop": [
+      155,
+      33,
+      555,
+      193
+    ],
+    "thumbSHA256": "6b5f33c57af99e47e974c52b563d45cf9a864192225e05c5a875aa66352a5222",
+    "bytes": 1880
+  },
+  {
+    "id": "air",
+    "sourceSHA256": "64c508047a0a490e38f27f18e524d98ce792baa40009325e7f8dac5e03f2226f",
+    "crop": [
+      102,
+      209,
+      624,
+      418
+    ],
+    "thumbSHA256": "644ef5a530612fb0510939d17b2347f768077c630e98790aeaa1d67d08b02661",
+    "bytes": 1508
+  }
+]

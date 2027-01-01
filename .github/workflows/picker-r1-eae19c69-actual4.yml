@@ -1,0 +1,152 @@
+name: Isolated arcade Picker R1 actual4 (NONMERGE)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/picker-r1-eae19c69-actual-base']
+permissions:
+  contents: read
+concurrency:
+  group: picker-r1-eae19c69-actual4-nonmerge
+  cancel-in-progress: false
+jobs:
+  native-four:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/picker-r1-eae19c69-actual-check' && github.event.pull_request.base.sha == 'eae19c6947f980e93a50e75fc42f4f57ae0f24aa'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PICKER_BASE: ${{github.workspace}}/base
+      PICKER_BASE_COMMIT: 'eae19c6947f980e93a50e75fc42f4f57ae0f24aa'
+    steps:
+      - name: Fixed published M2 ancestor
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$PICKER_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: 'eae19c6947f980e93a50e75fc42f4f57ae0f24aa'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: diagnostic
+          sparse-checkout: diagnostics/picker-r1-actual4
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct exact locally verified product 2b7dcbf0
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/picker-r1-actual4/runner-prepare.py
+      - id: deps
+        name: Chromium and unmodified original Picker QA self-check
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          node --check diagnostics/picker-r1-actual4/verify-four.cjs
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r1-actual4/fresh-main.py --self-test
+          for f in diagnostics/picker-r1-actual4/qa/*.cjs; do node --check "$f"; done
+          node diagnostics/picker-r1-actual4/qa/run.cjs --self-check "$RUNNER_TEMP/picker-r1-products/new-on"
+      - id: actual
+        name: Original four native Picker lanes (trusted tap and keyboard)
+        working-directory: diagnostic
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r1-actual4/fresh-main.py --verify
+          timeout --signal=TERM --kill-after=10s 19m node diagnostics/picker-r1-actual4/qa/run.cjs --approved-run "$RUNNER_TEMP/picker-r1-products/final-bound.json" "$RUNNER_TEMP/picker-r1-products/new-on" "$RUNNER_TEMP/picker-r1-products/new-on/web-verified" "$RUNNER_TEMP/picker-r1-products/new-on/index.html" "$RUNNER_TEMP/picker-r1-raw"
+      - name: Independent original raw visual, account, eight mirrors and native result proof
+        if: always() && steps.deps.outcome == 'success' && !cancelled()
+        working-directory: diagnostic
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: |
+          set -o pipefail
+          node diagnostics/picker-r1-actual4/verify-four.cjs "$RUNNER_TEMP/picker-r1-products" "$RUNNER_TEMP/picker-r1-raw" | tee "$RUNNER_TEMP/picker-r1-verified.json"
+          test "$ACTUAL" = success
+      - id: pack
+        name: Preserve all bounded raw including any failure
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/picker-r1-actual4/pack.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome != 'success' && !cancelled()
+        with:
+          name: picker-r1-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{runner.temp}}/picker-r1-raw
+            ${{runner.temp}}/picker-r1-verified.json
+            ${{runner.temp}}/picker-r1-products/evidence/actual-reconstruction.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-manifest
+          path: ${{runner.temp}}/picker-r1-packed/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part01
+          path: ${{runner.temp}}/picker-r1-packed/part01.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part02
+          path: ${{runner.temp}}/picker-r1-packed/part02.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part03
+          path: ${{runner.temp}}/picker-r1-packed/part03.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part04
+          path: ${{runner.temp}}/picker-r1-packed/part04.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part05
+          path: ${{runner.temp}}/picker-r1-packed/part05.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part06
+          path: ${{runner.temp}}/picker-r1-packed/part06.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part07
+          path: ${{runner.temp}}/picker-r1-packed/part07.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r1-actual4-part08
+          path: ${{runner.temp}}/picker-r1-packed/part08.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
