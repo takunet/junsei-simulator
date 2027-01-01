@@ -1,0 +1,214 @@
+{
+  "status": "R10_REAL4CLEAN_EXACT_SUPPLEMENTAL_NATURAL2_DIAGNOSTIC_ONLY",
+  "startJST": "2027-01-01T21:20:12.173325+09:00",
+  "checkedJST": "2027-01-01T21:20:15.648581+09:00",
+  "baseCommit": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+  "baseTree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+  "productTree": "4d1f746b78a625e88827242e84943dc15997fe92",
+  "sourceOnlyTree": "d7972fcbcd2247197b13e2fef39c2d848ef32b8d",
+  "all436Exact": true,
+  "allWeb46BothOnOffExact": true,
+  "oldNewFullStandaloneInverse": true,
+  "7union430same": true,
+  "cameraSource2Anchors2302Bytes": true,
+  "R9HighResFullAlphaSeatAudioM2Unchanged": true,
+  "actualClean4RawIndexLibrary": "libfile_fde3_f-e5d104de64948191894c6225dac9d754_c874afd2ba6c8191900a30be4f182e21",
+  "rawPartLibraries": {
+    "R10-clean4-receipt-fresh": "libfile_fde3_f-d18e9c0078c88191b881e6c91593a8d6_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-shared-Web41": "libfile_fde3_f-fe423a06a07481919dbf035c21b90097_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-old-on": "libfile_fde3_f-8aba9dad37e48191a07bb7239fd73946_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-new-on": "libfile_fde3_f-ad810b9957108191afc4defb4d793981_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-old-off": "libfile_fde3_f-c663c52f81a481918a80f58835eb2b3c_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-new-off": "libfile_fde3_f-8350b59c24b88191a7759bb0d91a0914_c874afd2ba6c8191900a30be4f182e21"
+  },
+  "rawParts": {
+    "R10-clean4-shared-Web41": {
+      "bytes": 31387532,
+      "sha256": "e1760d9099f51340a1183e113d06895b4af69356daaff5e5ea94b836c325cdde",
+      "crc": 42,
+      "payloads": 41
+    },
+    "R10-clean4-old-on": {
+      "bytes": 38874381,
+      "sha256": "6f447225985a23607ffb7cf5c16705a7a1812c100cd36846051e1cc7a287e847",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-new-on": {
+      "bytes": 38876626,
+      "sha256": "5b4bcae8daa0cb11c58dc140cf57ee796388599e6a24946c939fa2d27ec4bf54",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-old-off": {
+      "bytes": 38486022,
+      "sha256": "6948d013ba1b4e951a037c27184b615b752cc85c5c818825baf14e4e6e5085c9",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-new-off": {
+      "bytes": 38488618,
+      "sha256": "f0d8758d42b398daf075279fc01a656a75ae34cea637c8778fc5d5adcac2fc07",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-receipt-fresh": {
+      "bytes": 216914,
+      "sha256": "eb36c4cf8c60d3ed847bb46c2156c57b11d009799c37d7c82f8d0db0158482e0",
+      "crc": 24,
+      "payloads": 23
+    }
+  },
+  "priorR9M2ActualRawAndFailuresPreserved": true,
+  "R10FixedNaturalObserverPreviousPinsExact": true,
+  "fourDiagnosticRequirePathAnchorsOnly": true,
+  "oldStaticBinderNGPreserved": true,
+  "dependencyClosureNoBrowser": true,
+  "M2R3RelatedOneNativeScopeExactSubset": {
+    "scope": "previously approved original M2 R3 mobile-667 route only, all that route assertions unchanged; not full10 rerun",
+    "originalRunnerSHA": "2674bccdc1c6b706da89758163d9d198a1d31e9f134cca68637a8663a664e58e",
+    "originalVerifierSHA": "262c8cc19e2c0359831b49cbc02a21877cf594e98c3cbcde1d4fc6a8b155e4dd",
+    "newRunnerSHA": "9008246f308b93a040df671f8dd042353750f48f6a520ee815f53ffe4527fadb",
+    "newVerifierSHA": "624565516ef97510016abebc9f351c4a92eb9710c37c58dc7113b18cb9e1e7bc",
+    "exactInverse": true,
+    "selected": [
+      "mobile-667"
+    ],
+    "required5Gestures": true,
+    "oldR3Native10Retained": true
+  },
+  "old390Actual5Fixed2Related1PassNatural2UNOBSERVEDPreserved": true,
+  "supplementalNatural2Only": true,
+  "observationExtension": {
+    "scope": "observation-extension only; same genuine natural selected normal reach and 500ms caption conditions, original fixed/related passes not retried",
+    "oldRun": 53136352790,
+    "oldNatural2Status": "UNOBSERVED_NOT_PASS",
+    "oldRawLibrary": "libfile_fde3_f-d0bd4ff821c08191901847e511f38b0d_c874afd2ba6c8191900a30be4f182e21",
+    "oldRawSHA": "c28cccbd9d6ab73aa6c881d57d226b65f97208359fe193d20ee5bb1c9df8b869",
+    "oldDiagTree": "451da785c9d73da4f492182fa353d7d3b86f435f",
+    "changes": [
+      {
+        "path": "driver/natural.cjs",
+        "originalSHA": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+        "newSHA": "1cbe436a2cc8bbebff38dd6117ab09c20e3d2a59efa1aabdb4d27684a6b72958",
+        "anchors": [
+          {
+            "old": "async function natural(r,E,inert,capture,{observed=false,firstSpeedMaxMs=45000}={}){",
+            "next": "async function natural(r,E,inert,capture,{observed=false,firstSpeedMaxMs=45000,extendObservation=null}={}){"
+          },
+          {
+            "old": " trace.secondLoan=secondLoan;trace.speeds=speeds.map(v=>({speed:v.speed,money:v.money,result:v.result,observedReserveMax:v.observedReserveMax}));",
+            "next": " trace.secondLoan=secondLoan;trace.speeds=speeds.map(v=>({speed:v.speed,money:v.money,result:v.result,observedReserveMax:v.observedReserveMax}));\n let extension=null;\n if(extendObservation){\n  const b=await G.snap(p),pre=preserveEconomy(E,secondLoan,b),bs=b.totalBallsShot-loan.totalBallsShot,bw=b.totalBallsWon-loan.totalBallsWon;\n  A.equal(b.balls,loan.balls+125-bs+bw);A.equal(b.walletYen,loan.walletYen);A.equal(b.sandCreditYen,0);\n  extension=await extendObservation(r,E,b,preserveEconomy);trace.extension=extension;A.deepEqual(extension.before,b);A.equal(extension.after.sandCreditYen,0);\n }"
+          },
+          {
+            "old": " const cabinet=await G.snap(p),afterSecond=preserveEconomy(E,secondLoan,cabinet),shot={shot:cabinet.totalBallsShot-loan.totalBallsShot,won:cabinet.totalBallsWon-loan.totalBallsWon,balls:cabinet.balls,afterSecond};\n A.ok(shot.shot>0);A.equal(cabinet.balls,loan.balls+125-shot.shot+shot.won);A.equal(cabinet.walletYen,loan.walletYen);A.equal(cabinet.sandCreditYen,0);",
+            "next": " const cabinet=await G.snap(p),afterSecond=preserveEconomy(E,extension?extension.after:secondLoan,cabinet),shot={shot:cabinet.totalBallsShot-loan.totalBallsShot,won:cabinet.totalBallsWon-loan.totalBallsWon,balls:cabinet.balls,afterSecond};\n A.ok(shot.shot>0);\n if(!extension){A.equal(cabinet.balls,loan.balls+125-shot.shot+shot.won);A.equal(cabinet.walletYen,loan.walletYen);}\n else {A.equal(cabinet.balls,loan.balls+125+extension.addedBalls-shot.shot+shot.won);A.equal(cabinet.walletYen,loan.walletYen-extension.paidYen);A.equal(cabinet.totalInvestedYen,loan.totalInvestedYen+extension.paidYen);A.deepEqual(cabinet.cashLedger,extension.after.cashLedger);}\n A.equal(cabinet.sandCreditYen,0);"
+          },
+          {
+            "old": "return {mode:observed?'observed QA':'untouched product',initial,entry,loan,beforeSecond,secondLoan,speeds,quiet,shot,cabinet,screenshot,end,saved,reloaded,exit:{boundary,exitImmediate,exitFinal},audio,trace};",
+            "next": "return {mode:observed?'observed QA':'untouched product',initial,entry,loan,beforeSecond,secondLoan,speeds,extension,quiet,shot,cabinet,screenshot,end,saved,reloaded,exit:{boundary,exitImmediate,exitFinal},audio,trace};"
+          }
+        ],
+        "inverseExact": true
+      },
+      {
+        "path": "driver/natural-r10.cjs",
+        "originalSHA": "b99c0c0596f02d9bc745e0423c75017b3b8628245d7c2e2fcf2b8400c49bfff7",
+        "newSHA": "4b0f358b8221ab87c1f70c5b79f32584afe71f9df0ba0840bb4ca278043ddb98",
+        "anchors": [
+          {
+            "old": "{cameraEligible,expectedPose}=require('./probe-r10.cjs');",
+            "next": "{cameraEligible,expectedPose}=require('./probe-r10.cjs'),{extend}=require('./natural-extension.cjs');"
+          },
+          {
+            "old": "actual=await N.natural(r,E,r.inert,capture,{firstSpeedMaxMs:90000});",
+            "next": "actual=await N.natural(r,E,r.inert,capture,{observed:true,firstSpeedMaxMs:90000,extendObservation:extend});"
+          },
+          {
+            "old": "eligibleFrames:eligible,changedFrames:changed,nonTargetFrames:nonTarget,",
+            "next": "eligibleFrames:eligible,changedFrames:changed,liveFrames:frames.filter(f=>f.view.live&&f.seated).length,liveNormalSignalFrames:frames.filter(f=>f.view.live&&f.seated&&f.f.stage==='signal'&&f.f.tier==='normal').length,nonTargetFrames:nonTarget,"
+          }
+        ],
+        "inverseExact": true
+      },
+      {
+        "path": "driver/probe-r10.cjs",
+        "originalSHA": "92f3a5d1464d079142861cfff6cd8699a8af5e517edb2179663103b895bab4cd",
+        "newSHA": "b35c2713061800e08aab6176cf5cd99bdd4ec8b1327c257a219dfe8724d09714",
+        "anchors": [
+          {
+            "old": "// Native Canvas crop only after actual film and subtitle paint; bounded 2\n   // images per speed and up to 8 captures. Not a fixture or synthetic image.",
+            "next": "// Native Canvas crop only after actual film and subtitle paint. Per-frame\n   // entry/focus/return, up to 24 native captures, same 8 MiB aggregate bound."
+          },
+          {
+            "old": "const k=row.speed+':'+reason;if(shots.has(k)||q.pngs.length>=8)return;",
+            "next": "const k=row.speed+':'+row.f.id+':'+reason;if(shots.has(k)||q.pngs.length>=24)return;"
+          }
+        ],
+        "inverseExact": true
+      },
+      {
+        "path": "driver/remote-r10.cjs",
+        "originalSHA": "43069fe5fb9b730f6e242a19ea410cf52765d9b9006244c19abd656a662e0b94",
+        "newSHA": "78473917f5d53043ce6d3e3c4e8c02380f09cb88c1918699577b3a953ac8139c",
+        "anchors": [
+          {
+            "old": "const scopes=['fixed-390-match3x','fixed-667-match3x','natural-390','natural-667','related'];",
+            "next": "const scopes=['natural-390','natural-667'];"
+          },
+          {
+            "old": "A.equal(a.nativeScope5.length,5);",
+            "next": "A.deepEqual(a.nativeScope5,scopes);"
+          },
+          {
+            "old": "eligibleFrames:x.observed.eligibleFrames,changedFrames:x.observed.changedFrames,threeXObservedCount:",
+            "next": "eligibleFrames:x.observed.eligibleFrames,changedFrames:x.observed.changedFrames,liveFrames:x.observed.liveFrames,liveNormalSignalFrames:x.observed.liveNormalSignalFrames,extendedNormalStarts:x.actual.extension?.normalStarts,extensionStopReason:x.actual.extension?.stopReason,threeXObservedCount:"
+          },
+          {
+            "old": "natural:r.naturalTrace??null,related:",
+            "next": "natural:r.naturalTrace??null,extension:r.naturalExtensionTrace??null,related:"
+          }
+        ],
+        "inverseExact": true
+      },
+      {
+        "path": "runner-prepare.py",
+        "originalSHA": "38b23aa6f4d195cf2fb4fadf2b0f1254e433832736208b957ab60c326ff6cd4b",
+        "newSHA": "496fcdc54aeb45391e0375c0a91be3dc128678d150ab08f7a4ac5c85051dcf29",
+        "anchors": [
+          {
+            "old": "scopes=['fixed-390-match3x','fixed-667-match3x','natural-390','natural-667','related']",
+            "next": "scopes=['natural-390','natural-667']"
+          }
+        ],
+        "inverseExact": true
+      }
+    ],
+    "maxWallMs": 180000,
+    "capNormalStarts": 40,
+    "minimumBallReserveForFinalQuietShots": 32,
+    "maxRealExtraLoanPairs": 3,
+    "extraVirtualYenLimit": 3000,
+    "sourceAndProductUnchanged": true,
+    "noForcedRNGorClockOrHold": true,
+    "fixedAndRelatedOriginalProofUnchanged": true,
+    "newExtensionHelperSHA": "b78d7b4eec746bb155e30079603ad9aeec99794a8fe749ef0193e5951afce446",
+    "captureBounds": {
+      "sameFrameIdBySpeedAndReason": true,
+      "maxPNG24": true,
+      "aggregatePNG8MiB": true,
+      "rawFinalSameOriginalGate": true,
+      "pollOnlyFilteredCandidateRowsPNGMetadata": true
+    },
+    "ballReserveGuard": {
+      "stopAutoAtBallFloorPlus8": 40,
+      "strictFinalMinimum32": true,
+      "actualProductLoansOnly": true
+    }
+  },
+  "strictOldNaturalQualifyingGateUnchanged": true,
+  "noForcingNatural": true,
+  "naturalUnobservedNotPass": true,
+  "remoteGORequired": true,
+  "published": false
+}

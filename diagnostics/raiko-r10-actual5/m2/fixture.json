@@ -1,0 +1,254 @@
+{
+  "card": {
+    "v": 1,
+    "cash": 2096,
+    "stock": [
+      8,
+      0,
+      3,
+      2,
+      6,
+      4,
+      7,
+      0,
+      9,
+      1,
+      1,
+      3,
+      4,
+      1,
+      0,
+      3,
+      5,
+      6,
+      5,
+      2
+    ],
+    "used": 0,
+    "owned": [
+      2,
+      0,
+      1,
+      4,
+      1,
+      2,
+      1,
+      1,
+      2,
+      1
+    ],
+    "pending": null,
+    "serial": 3,
+    "oripa": {
+      "legacyBatch": 1,
+      "harbor": {
+        "batch": 1,
+        "used": 1,
+        "stock": [
+          5,
+          0,
+          1,
+          0,
+          2,
+          3
+        ]
+      },
+      "brass": {
+        "batch": 1,
+        "used": 0,
+        "stock": [
+          2,
+          7,
+          8,
+          4
+        ]
+      },
+      "journal": [
+        {
+          "id": 3,
+          "type": "harbor",
+          "batch": 1,
+          "price": 100,
+          "card": 5
+        }
+      ]
+    },
+    "appraisal": {
+      "items": [
+        {
+          "id": "r-1-2",
+          "card": 8
+        },
+        {
+          "id": "r-1-3",
+          "card": 8
+        },
+        {
+          "id": "r-2-1",
+          "card": 0
+        },
+        {
+          "id": "r-2-2",
+          "card": 4
+        },
+        {
+          "id": "r-2-3",
+          "card": 3
+        },
+        {
+          "id": "r-2-4",
+          "card": 3
+        },
+        {
+          "id": "r-2-5",
+          "card": 6
+        },
+        {
+          "id": "r-2-6",
+          "card": 2
+        },
+        {
+          "id": "r-2-7",
+          "card": 5
+        },
+        {
+          "id": "r-2-8",
+          "card": 3
+        },
+        {
+          "id": "r-2-9",
+          "card": 3
+        },
+        {
+          "id": "r-2-10",
+          "card": 9
+        },
+        {
+          "id": "r-2-11",
+          "card": 7
+        },
+        {
+          "id": "r-2-12",
+          "card": 0
+        },
+        {
+          "id": "r-3-1",
+          "card": 5
+        }
+      ],
+      "receipts": [
+        {
+          "id": "r-1-1",
+          "card": 8,
+          "amount": 56
+        }
+      ]
+    }
+  },
+  "delivery": "3",
+  "scratch": {
+    "balance": 9800,
+    "ticket": {
+      "cards": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "win": 0,
+      "bits": [
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "paid": false
+    }
+  },
+  "periodic": {
+    "version": 1,
+    "rev": 1,
+    "day": 1,
+    "ticket": [
+      1,
+      2,
+      3
+    ],
+    "draw": null,
+    "receipt": null
+  },
+  "scope": "QA only; card/phase copied from actual preceding card report. scratch & periodic valid model records.",
+  "inactiveIDB": {
+    "story": [
+      [
+        "junchan_gamble_rpg_v7",
+        "{\"version\":5,\"day\":29,\"clockMin\":600,\"sanity\":100,\"addiction\":10,\"walletYen\":123456,\"sandCreditYen\":0,\"balls\":0,\"junDebt\":650000,\"todayBallsDelta\":0,\"heldPrizes\":{\"gold5000\":0,\"silver1000\":0,\"bronze200\":0},\"amariSnacks\":0,\"pawnedItems\":{},\"dayLaborCount\":0,\"consumer1Debt\":0,\"consumer2Debt\":0,\"yamikinDebt\":0,\"settledDebt\":0,\"rentArrears\":0,\"totalBorrowedLegal\":0,\"totalBorrowedYamikin\":0,\"debtsPaidOffCount\":0,\"settlementCount\":0,\"bankruptcyCount\":0,\"blacklistDaysLeft\":0,\"debtSpinAccYamikin\":0,\"totalInvestedYen\":1000,\"totalCashedOutYen\":0,\"currentSpinCount\":0,\"totalSpins\":0,\"totalNormalSpins\":0,\"totalBallsWon\":0,\"totalBallsShot\":0,\"totalJackpots\":0,\"totalFirstHits\":0,\"maxStreak\":0,\"maxRushBalls\":0,\"maxHamari\":0,\"netBallDelta\":0,\"slumpHistory\":[0],\"hitHistory\":[],\"settings\":{\"spec\":\"p319\",\"sakibare\":\"on\",\"revabullUp\":true,\"exchangeRate\":4,\"autoRightRush\":true,\"sound\":true,\"bgm\":true,\"ambience\":true,\"vibrate\":true,\"flashLevel\":\"max\"},\"seenEffects\":{},\"unlockedEndings\":{},\"lastSavedAt\":1798455928835,\"rpg\":{\"career\":\"student\",\"credits\":38,\"timeSlot\":0,\"prologueSeen\":true,\"gpa\":1.15,\"hp\":82,\"univAttended\":0,\"diary\":[],\"commu\":12,\"social\":15,\"momTrust\":75,\"pocketCooldown\":0,\"parentsBanDays\":0,\"parentLoansTaken\":0,\"parentLoanCooldown\":0,\"momFoodDays\":0,\"roomLootFound\":{},\"collectorVisits\":0,\"workDays\":0,\"interviewsFailed\":0,\"parlorHeat\":0,\"parlorBanUntilDay\":0,\"arrestCount\":0,\"expelledByCrime\":false,\"kobanPrayDay\":0,\"mirrorTrainDay\":0,\"mirrorTrainCount\":0,\"debtMilestones\":{}},\"cashLedger\":[],\"avatar\":{\"hairStyle\":\"messy\",\"hairColor\":\"#1b1828\",\"skinColor\":\"#fde2c4\",\"faceAcc\":\"bags\",\"hat\":\"none\",\"topStyle\":\"hoodie\",\"topColor\":\"#334155\",\"bottomColor\":\"#1e293b\",\"sockColor\":\"#ffffff\",\"shoeStyle\":\"sneaker\",\"shoeColor\":\"#e11d48\"}}"
+      ],
+      [
+        "junchan_gamble_rpg_v7::backup",
+        "{\"version\":5,\"day\":29,\"clockMin\":600,\"sanity\":100,\"addiction\":10,\"walletYen\":123456,\"sandCreditYen\":0,\"balls\":0,\"junDebt\":650000,\"todayBallsDelta\":0,\"heldPrizes\":{\"gold5000\":0,\"silver1000\":0,\"bronze200\":0},\"amariSnacks\":0,\"pawnedItems\":{},\"dayLaborCount\":0,\"consumer1Debt\":0,\"consumer2Debt\":0,\"yamikinDebt\":0,\"settledDebt\":0,\"rentArrears\":0,\"totalBorrowedLegal\":0,\"totalBorrowedYamikin\":0,\"debtsPaidOffCount\":0,\"settlementCount\":0,\"bankruptcyCount\":0,\"blacklistDaysLeft\":0,\"debtSpinAccYamikin\":0,\"totalInvestedYen\":1000,\"totalCashedOutYen\":0,\"currentSpinCount\":0,\"totalSpins\":0,\"totalNormalSpins\":0,\"totalBallsWon\":0,\"totalBallsShot\":0,\"totalJackpots\":0,\"totalFirstHits\":0,\"maxStreak\":0,\"maxRushBalls\":0,\"maxHamari\":0,\"netBallDelta\":0,\"slumpHistory\":[0],\"hitHistory\":[],\"settings\":{\"spec\":\"p319\",\"sakibare\":\"on\",\"revabullUp\":true,\"exchangeRate\":4,\"autoRightRush\":true,\"sound\":true,\"bgm\":true,\"ambience\":true,\"vibrate\":true,\"flashLevel\":\"max\"},\"seenEffects\":{},\"unlockedEndings\":{},\"lastSavedAt\":1798455926041,\"rpg\":{\"career\":\"student\",\"credits\":38,\"timeSlot\":0,\"prologueSeen\":true,\"gpa\":1.15,\"hp\":82,\"univAttended\":0,\"diary\":[],\"commu\":12,\"social\":15,\"momTrust\":75,\"pocketCooldown\":0,\"parentsBanDays\":0,\"parentLoansTaken\":0,\"parentLoanCooldown\":0,\"momFoodDays\":0,\"roomLootFound\":{},\"collectorVisits\":0,\"workDays\":0,\"interviewsFailed\":0,\"parlorHeat\":0,\"parlorBanUntilDay\":0,\"arrestCount\":0,\"expelledByCrime\":false,\"kobanPrayDay\":0,\"mirrorTrainDay\":0,\"mirrorTrainCount\":0,\"debtMilestones\":{}},\"cashLedger\":[],\"avatar\":{\"hairStyle\":\"messy\",\"hairColor\":\"#1b1828\",\"skinColor\":\"#fde2c4\",\"faceAcc\":\"bags\",\"hat\":\"none\",\"topStyle\":\"hoodie\",\"topColor\":\"#334155\",\"bottomColor\":\"#1e293b\",\"sockColor\":\"#ffffff\",\"shoeStyle\":\"sneaker\",\"shoeColor\":\"#e11d48\"}}"
+      ]
+    ],
+    "free": [
+      [
+        "junchan_gamble_rpg_v7::free_life_v1",
+        "{\"version\":5,\"day\":365,\"clockMin\":540,\"sanity\":100,\"addiction\":10,\"walletYen\":150000,\"sandCreditYen\":0,\"balls\":0,\"junDebt\":0,\"todayBallsDelta\":0,\"heldPrizes\":{\"gold5000\":0,\"silver1000\":0,\"bronze200\":0},\"amariSnacks\":0,\"pawnedItems\":{},\"dayLaborCount\":0,\"consumer1Debt\":0,\"consumer2Debt\":0,\"yamikinDebt\":0,\"settledDebt\":0,\"rentArrears\":0,\"totalBorrowedLegal\":0,\"totalBorrowedYamikin\":0,\"debtsPaidOffCount\":0,\"settlementCount\":0,\"bankruptcyCount\":0,\"blacklistDaysLeft\":0,\"debtSpinAccYamikin\":0,\"totalInvestedYen\":0,\"totalCashedOutYen\":0,\"currentSpinCount\":0,\"totalSpins\":0,\"totalNormalSpins\":0,\"totalBallsWon\":0,\"totalBallsShot\":0,\"totalJackpots\":0,\"totalFirstHits\":0,\"maxStreak\":0,\"maxRushBalls\":0,\"maxHamari\":0,\"netBallDelta\":0,\"slumpHistory\":[0],\"hitHistory\":[],\"settings\":{\"spec\":\"p319\",\"sakibare\":\"on\",\"revabullUp\":true,\"exchangeRate\":4,\"autoRightRush\":true,\"sound\":true,\"bgm\":false,\"ambience\":true,\"vibrate\":true,\"flashLevel\":\"max\"},\"seenEffects\":{},\"unlockedEndings\":{},\"lastSavedAt\":1798455776526,\"gameMode\":\"free\",\"startCareer\":\"student\",\"lifeSavings\":9500,\"rpg\":{\"career\":\"student\",\"credits\":48,\"hp\":93,\"timeSlot\":0,\"prologueSeen\":true,\"diary\":[\"以前の自由生活の日記\"],\"commu\":12,\"social\":15,\"momTrust\":75,\"pocketCooldown\":0,\"parentsBanDays\":0,\"parentLoansTaken\":0,\"parentLoanCooldown\":0,\"momFoodDays\":0,\"roomLootFound\":{},\"collectorVisits\":0,\"workDays\":0,\"interviewsFailed\":0,\"parlorHeat\":0,\"parlorBanUntilDay\":0,\"arrestCount\":0,\"expelledByCrime\":false,\"kobanPrayDay\":0,\"mirrorTrainDay\":0,\"mirrorTrainCount\":0,\"debtMilestones\":{}},\"cashLedger\":[],\"avatar\":{\"hairStyle\":\"messy\",\"hairColor\":\"#1b1828\",\"skinColor\":\"#fde2c4\",\"faceAcc\":\"bags\",\"hat\":\"none\",\"topStyle\":\"hoodie\",\"topColor\":\"#334155\",\"bottomColor\":\"#1e293b\",\"sockColor\":\"#ffffff\",\"shoeStyle\":\"sneaker\",\"shoeColor\":\"#e11d48\"}}"
+      ],
+      [
+        "junchan_gamble_rpg_v7::free_life_v1::backup",
+        "{\"version\":5,\"day\":365,\"clockMin\":540,\"sanity\":100,\"addiction\":10,\"walletYen\":150000,\"sandCreditYen\":0,\"balls\":0,\"junDebt\":0,\"todayBallsDelta\":0,\"heldPrizes\":{\"gold5000\":0,\"silver1000\":0,\"bronze200\":0},\"amariSnacks\":0,\"pawnedItems\":{},\"dayLaborCount\":0,\"consumer1Debt\":0,\"consumer2Debt\":0,\"yamikinDebt\":0,\"settledDebt\":0,\"rentArrears\":0,\"totalBorrowedLegal\":0,\"totalBorrowedYamikin\":0,\"debtsPaidOffCount\":0,\"settlementCount\":0,\"bankruptcyCount\":0,\"blacklistDaysLeft\":0,\"debtSpinAccYamikin\":0,\"totalInvestedYen\":0,\"totalCashedOutYen\":0,\"currentSpinCount\":0,\"totalSpins\":0,\"totalNormalSpins\":0,\"totalBallsWon\":0,\"totalBallsShot\":0,\"totalJackpots\":0,\"totalFirstHits\":0,\"maxStreak\":0,\"maxRushBalls\":0,\"maxHamari\":0,\"netBallDelta\":0,\"slumpHistory\":[0],\"hitHistory\":[],\"settings\":{\"spec\":\"p319\",\"sakibare\":\"on\",\"revabullUp\":true,\"exchangeRate\":4,\"autoRightRush\":true,\"sound\":true,\"bgm\":false,\"ambience\":true,\"vibrate\":true,\"flashLevel\":\"max\"},\"seenEffects\":{},\"unlockedEndings\":{},\"lastSavedAt\":1798455774056,\"gameMode\":\"free\",\"startCareer\":\"student\",\"lifeSavings\":9500,\"rpg\":{\"career\":\"student\",\"credits\":48,\"hp\":93,\"timeSlot\":0,\"prologueSeen\":true,\"diary\":[\"以前の自由生活の日記\"],\"commu\":12,\"social\":15,\"momTrust\":75,\"pocketCooldown\":0,\"parentsBanDays\":0,\"parentLoansTaken\":0,\"parentLoanCooldown\":0,\"momFoodDays\":0,\"roomLootFound\":{},\"collectorVisits\":0,\"workDays\":0,\"interviewsFailed\":0,\"parlorHeat\":0,\"parlorBanUntilDay\":0,\"arrestCount\":0,\"expelledByCrime\":false,\"kobanPrayDay\":0,\"mirrorTrainDay\":0,\"mirrorTrainCount\":0,\"debtMilestones\":{}},\"cashLedger\":[],\"avatar\":{\"hairStyle\":\"messy\",\"hairColor\":\"#1b1828\",\"skinColor\":\"#fde2c4\",\"faceAcc\":\"bags\",\"hat\":\"none\",\"topStyle\":\"hoodie\",\"topColor\":\"#334155\",\"bottomColor\":\"#1e293b\",\"sockColor\":\"#ffffff\",\"shoeStyle\":\"sneaker\",\"shoeColor\":\"#e11d48\"}}"
+      ]
+    ]
+  },
+  "inactiveSource": {
+    "story": "/tmp/card-final44/qa/web-320-story.json idbRawBefore (actual story route)",
+    "free": "/tmp/card-final44/qa/web-390-free.json idbBeforeRaw (actual free route)"
+  },
+  "fx": {
+    "version": 1,
+    "run": "d1ea4b6c493bf506453b3c066d65a2b8",
+    "rev": 10,
+    "events": [
+      {
+        "type": "open",
+        "direction": 1,
+        "quantity": 750
+      },
+      {
+        "type": "advance"
+      },
+      {
+        "type": "advance"
+      },
+      {
+        "type": "open",
+        "direction": 1,
+        "quantity": 100
+      },
+      {
+        "type": "close"
+      },
+      {
+        "type": "advance"
+      },
+      {
+        "type": "advance"
+      },
+      {
+        "type": "advance"
+      },
+      {
+        "type": "open",
+        "direction": 1,
+        "quantity": 100
+      },
+      {
+        "type": "advance"
+      }
+    ]
+  }
+}
