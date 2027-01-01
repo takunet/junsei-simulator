@@ -1,0 +1,67 @@
+{
+  "scope": "root separate diagnostic-only npm inventory; exact static head requires independent bound audit and explicit further remote GO; no merge/product/SDK execution",
+  "officialBound": true,
+  "independentGO": true,
+  "product": false,
+  "phase": "npm-inventory-only",
+  "repository": "takunet/junsei-simulator",
+  "event": "pull_request",
+  "action": "opened",
+  "job": "acquire",
+  "headRef": "diagnostic/r70s-npm-inventory",
+  "baseRef": "diagnostic/r70s-npm-inventory-base",
+  "officialMain": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+  "officialTree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+  "officialLeafCount": 436,
+  "singleWorkflowPath": ".github/workflows/diagnostic-r70s-npm-inventory-only.yml",
+  "addedPayload": {
+    ".github/workflows/diagnostic-r70s-npm-inventory-only.yml": {
+      "mode": "100644",
+      "gitBlobSHA1": "25640021b9854ff77f6361c91a2f4a6907b09fb0",
+      "bytes": 3360,
+      "sha256": "44c66b6ee6008e909dc8a107f31bca45be44ccf9aebdc19f328180025494a015"
+    },
+    "diagnostics/r70s-npm-inventory/admission-gate.py": {
+      "mode": "100644",
+      "gitBlobSHA1": "955fb14ed3a709f7aeafdd31359d3a8522c04cfc",
+      "bytes": 4928,
+      "sha256": "883cec203b1a5f182030030abdafd967e37345ce00368ae7ce41e2549b4bc66c"
+    },
+    "diagnostics/r70s-npm-inventory/inventory-pins.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "4a814bf77ec1168cb9473de0a1709a426343fdea",
+      "bytes": 1864,
+      "sha256": "266ebad3d8d1b90cb09c48d2df03952c3e1c3829b524bfe68e63a2537a8e8553"
+    },
+    "diagnostics/r70s-npm-inventory/locks/npm-closure.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "56e689b035ccefca9904a3f98459e972b7ecdf3c",
+      "bytes": 102644,
+      "sha256": "5ff2bf81016ee30b9fcecfce07ed1257d980413e452562656eba344e8cc5b9ad"
+    },
+    "diagnostics/r70s-npm-inventory/locks/official-package-lock.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "232b36c303451ebcf69ac6fd52d61bd240c77527",
+      "bytes": 52868,
+      "sha256": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90"
+    },
+    "diagnostics/r70s-npm-inventory/locks/prior-official4-evidence.json": {
+      "mode": "100644",
+      "gitBlobSHA1": "b2cefe2c9a993e7cebf6f82260e0efd8175a978b",
+      "bytes": 5342,
+      "sha256": "84ee01d01c55f66a0b02fc5e2937b97b4bb436a81c2c11f9c1f6cce8b251ffc2"
+    },
+    "diagnostics/r70s-npm-inventory/scripts/inventory.py": {
+      "mode": "100644",
+      "gitBlobSHA1": "14810ea32ea401c96fbf616c29c40afda30eeb23",
+      "bytes": 21416,
+      "sha256": "5ab34a95eef38a4a59452ce3e173309bde8acbc699304eeda045f1f4cac40a92"
+    },
+    "diagnostics/r70s-npm-inventory/scripts/strict_r2_snapshot.py": {
+      "mode": "100644",
+      "gitBlobSHA1": "27f0ec7840493b38e6cc9d536ccc89c719089c3c",
+      "bytes": 10268,
+      "sha256": "aad3569bce5ccfc6597ac5a971c2256034ab91b89bcf2369b5c527bb72512d9f"
+    }
+  }
+}
