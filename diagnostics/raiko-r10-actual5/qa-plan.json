@@ -1,0 +1,122 @@
+{
+  "status": "SHORT_R10_REAL_QA_PREPARED_NOT_EXECUTED",
+  "actualProductBindingPending": true,
+  "formalM2MustPublishFirst": true,
+  "expectedM2ProductTree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+  "expectedR10AfterM2ProductTree": "4d1f746b78a625e88827242e84943dc15997fe92",
+  "officialLocalExistingDriverExact": true,
+  "diagnosticPins": {
+    "verify-static-probes.cjs": "09115915a8e1add34059b0f965ac8ce3bf8fce2a29145998b0304de226cb0f99",
+    "probe-r10.cjs": "92f3a5d1464d079142861cfff6cd8699a8af5e517edb2179663103b895bab4cd",
+    "natural-r10.cjs": "7c3419879b026c89d474fbb4d75d4dbe3b9658d70235cd3524f5000bfbce7fd8",
+    "fixed-r10.cjs": "8045bb59c99e6f679f8c632c885da56ea4f8ca3658d81f274415d11d222b64be",
+    "official-driver/pinball-switch-gate.cjs": "bce9577f12d7fcf7177dd80a0dc8656375245b739be596e5192630ab798ae6f2",
+    "official-driver/other-cabinet.cjs": "bba5c271e5a1fdf7f23e863421f20998df6a2c65ec8012bc10e58feff68d1e28",
+    "official-driver/instrumentation.cjs": "6904a68a18a76420b2991d408556bca45050c5b525c50e355704ba205242e4d5",
+    "official-driver/v5.cjs": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+    "official-driver/fence.cjs": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e",
+    "official-driver/related.cjs": "3f7fc162719f2aee9d95bf34474307e2fe54f16a8dafbb5cd917338c7cbef61f",
+    "official-driver/natural.cjs": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+    "official-driver/pinball-switch-fenced.cjs": "c0725b90816516f1c85a9b0ba8d5846a5c5c7633d3b200b3126d1a1967bada45",
+    "official-driver/card-legacy-fixture.json": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+    "official-driver/collector-r7.cjs": "70939bfbde7180f945544a5f9cd7f17718aae584704cc3a2036225a969b301c3",
+    "official-driver/settlement.cjs": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701"
+  },
+  "scopes": [
+    {
+      "id": "fixed-390-match3x",
+      "nativeOldNext": true,
+      "width": 390,
+      "form": "web",
+      "machine": 103,
+      "fixedStories": 4,
+      "sampleAges": [
+        0,
+        70,
+        140,
+        330,
+        520
+      ],
+      "wholeFrame520Zero": true,
+      "nonNormalFullFrameZero": true
+    },
+    {
+      "id": "fixed-667-match3x",
+      "nativeOldNext": true,
+      "width": 667,
+      "form": "single",
+      "machine": 106,
+      "fixedStories": 4,
+      "sampleAges": [
+        0,
+        70,
+        140,
+        330,
+        520
+      ],
+      "wholeFrame520Zero": true,
+      "nonNormalFullFrameZero": true
+    },
+    {
+      "id": "natural-390",
+      "newActual": true,
+      "width": 390,
+      "form": "web",
+      "machine": 103,
+      "naturalSpeeds": [
+        1,
+        3
+      ],
+      "actualUnforcedTrueReachAndRead500Ms3x": true,
+      "oldV5LoanReserveStopQuietExitAudioGateInherited": true,
+      "UNOBSERVEDIsNotPass": true
+    },
+    {
+      "id": "natural-667",
+      "newActual": true,
+      "width": 667,
+      "form": "single",
+      "machine": 106,
+      "naturalSpeeds": [
+        1,
+        3
+      ],
+      "actualUnforcedTrueReachAndRead500Ms3x": true,
+      "oldV5LoanReserveStopQuietExitAudioGateInherited": true,
+      "UNOBSERVEDIsNotPass": true
+    },
+    {
+      "id": "related",
+      "newUntouchedActual": true,
+      "routes": [
+        "103 linked V5/cards/FX",
+        "106 linked V5/cards/FX",
+        "101 non-Raiko strict off-seat audio",
+        "102 non-Raiko strict off-seat audio",
+        "HarborPin switches existing six"
+      ],
+      "M2Native667Related": "after formal exact M2R3 publication use the final successfully verified native runner for the same 0ce6a322 child; if product changes stop/rebind. R1/R2 diagnostic variants forbidden. No fixture substitutes."
+    }
+  ],
+  "naturalNoFixtureNoRngForcing": true,
+  "fixedDetachedNativeActualCanvasNotNatural": true,
+  "redGoldNegativeFullFrameAndViewConditions": true,
+  "sourceObserverReversibleAndOutOfProduct": true,
+  "fullR9NineAndSeatFixPreserved": true,
+  "normalProductCINineteenRequired": true,
+  "hostRunnerFinalPinOnlyAfterActual4clean": true,
+  "build": false,
+  "browser": false,
+  "remote": false,
+  "staticProbeProofSHA": "7c3dac51e0d97169a833f356daabe3da2b97d5e6235de2e34bd9aac55e3de2c0",
+  "actualHostRequirements": [
+    "Use exact actual old/new 436 map + allWeb46 from approved 4clean; rebuild standalone by inverse and pin source/runtime/manifest.",
+    "Use the official read-only network fence, local product-only files and captured original seeds; no external asset request, no force/story outcome or game clock write.",
+    "addInitScript(installCollector) natural; fixed only addInitScript(()=>{window.__qaR10Geometry=v=>{if(!v.tuck)window.__qaR10LiveGeometry=v;}}), actual old/new fixed route; fixed API absent from natural and untouched.",
+    "Driver must preserve raw PNG and JSON on NG or UNOBSERVED; no artifact or product diagnostic paths merge.",
+    "R3 mobile compare touch and right canvas/CSS evidence from formal R3 actual run; retain old R1/R2 NG separately. R10 does not touch src/jun-trade-connected.html or R3 CSS/JS.",
+    "Keep original R9 first9 fullalpha and exit audio gate; actual post-exit source start zero required, 3x natural read 500ms actual subtitle + native frame, preserve natural storyVoice data. Zero natural eligible events remains UNOBSERVED, no forced seed substitution."
+  ],
+  "M2R3ExactActualFourCleanReceiptSHA": "350180ee5a9f8dd746c4788a1ab550948e23160663584fb0dccd42588c8e3ad0",
+  "M2OldR1PinRetiredNotReused": true
+}

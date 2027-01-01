@@ -1,0 +1,105 @@
+{
+  "scope": "same R10 product 667-only passive cause trace; old actual #390 3/5 and #392 390 PASS 503ms, 667 40 starts UNOBSERVED preserved; cause cannot satisfy acceptance",
+  "priorDiagTree": "3f3e04ec303e5f935bc5a72edf1acc6a82a1be35",
+  "priorActualRun": 53137959451,
+  "priorRawLibrary": "libfile_fde3_f-ca794d64f37c8191bb9c4c699257545b_c874afd2ba6c8191900a30be4f182e21",
+  "priorRawSHA": "dc2d8b9548ab5ee79432fffd1ff848709dd253008bc257744e060a1887100995",
+  "productTree": "4d1f746b78a625e88827242e84943dc15997fe92",
+  "changes": [
+    {
+      "path": "driver/r10-lib.cjs",
+      "originalSHA": "d4dc30b0720b4c60e0238aeaa4522e557c4fed8c1c04bb7f2b803c4ab10d34b3",
+      "newSHA": "a76ee26194e89943e7117257a880a7a9e5c2a6593f89df75d0576d6578c96f63",
+      "anchors": [
+        {
+          "old": "R10=require('./probe-r10.cjs');",
+          "next": "R10=require('./probe-r10.cjs'),Cause=require('./cause-probe.cjs');"
+        },
+        {
+          "old": "     const ri=R10.instrument(rb,{side,fixed}),si=R10.instrument(single,{side,fixed}),wi=qaWebIndex(index,rb,ri.bytes,manifest.generated[r].sri);\n     A.ok(ri.restoreExact&&si.restoreExact&&wi.restoreExact);A.equal(ri.patchCount,count);A.equal(si.patchCount,count);",
+          "next": "     let ri=R10.instrument(rb,{side,fixed}),si=R10.instrument(single,{side,fixed});\n     A.equal(ri.patchCount,count);A.equal(si.patchCount,count);A.ok(ri.restoreExact&&si.restoreExact);\n     if(side==='next'&&!fixed){const a=Cause.instrument(ri.bytes),b=Cause.instrument(si.bytes);A.equal(a.patchCount,13);A.equal(b.patchCount,13);A.ok(a.restoreExact&&b.restoreExact);ri={...ri,bytes:a.bytes,patchCount:ri.patchCount+a.patchCount};si={...si,bytes:b.bytes,patchCount:si.patchCount+b.patchCount};}\n     const wi=qaWebIndex(index,rb,ri.bytes,manifest.generated[r].sri);A.ok(wi.restoreExact);"
+        },
+        {
+          "old": " if(mode==='r10observe'||mode==='fixedr10')await context.addInitScript(R10.installCollector);",
+          "next": " if(mode==='r10observe'||mode==='fixedr10')await context.addInitScript(R10.installCollector);\n if(mode==='r10observe'&&side==='next')await context.addInitScript(Cause.installCollector);"
+        },
+        {
+          "old": "     const wi=qaWebIndex(index,rb,ri.bytes,manifest.generated[r].sri);A.ok(wi.restoreExact);",
+          "next": "     A.equal(ri.patchCount,si.patchCount);\n     const wi=qaWebIndex(index,rb,ri.bytes,manifest.generated[r].sri);A.ok(wi.restoreExact);"
+        },
+        {
+          "old": "patchCount:count,fixedOnly:fixed",
+          "next": "patchCount:ri.patchCount,fixedOnly:fixed"
+        }
+      ],
+      "inverseExact": true
+    },
+    {
+      "path": "driver/natural-r10.cjs",
+      "originalSHA": "4b0f358b8221ab87c1f70c5b79f32584afe71f9df0ba0840bb4ca278043ddb98",
+      "newSHA": "a601b27099df39f47518d9857e92c35d440380e3a07978020084836fe6ef77df",
+      "anchors": [
+        {
+          "old": " const reload=p.reload.bind(p);let raw=null;p.reload=async(...args)=>{raw=await p.evaluate(()=>window.__qaR10Raw());r.r10BeforeReload=raw;return reload(...args);};let actual;",
+          "next": " A.equal(await p.evaluate(()=>typeof window.__qaR10CauseRaw),'function');\n const reload=p.reload.bind(p);let raw=null,causal=null;p.reload=async(...args)=>{[raw,causal]=await p.evaluate(()=>[window.__qaR10Raw(),window.__qaR10CauseRaw()]);r.r10BeforeReload=raw;r.r10CausalBeforeReload=causal;return reload(...args);};let actual;"
+        },
+        {
+          "old": " A.ok(raw&&actual.exit.boundary.click.trusted);const observed=adjudicate(raw,actual,W,tag);\n return {status:'NATURAL_EXISTING_UI_SAFETY_PASS',actual,observed,releaseGate:observed.status};",
+          "next": " A.ok(raw&&causal&&actual.exit.boundary.click.trusted);const observed=adjudicate(raw,actual,W,tag);\n A.equal(causal.faults,0);A.equal(causal.overflow,false);A.equal(causal.eventCount,causal.events.length);A.equal(causal.drawCount,causal.draws.reduce((n,x)=>n+x.count,0));A.ok(causal.draws.length<=2500&&causal.events.length<=2500);\n const starts=causal.events.filter(x=>x.kind==='consumed-start'),opens=causal.events.filter(x=>x.kind==='open-entry'),reaches=causal.events.filter(x=>x.kind==='reach-enter'),plans=causal.events.filter(x=>x.kind==='plan-result');A.equal(starts.length,actual.end.totalSpins-actual.initial.totalSpins);A.ok(causal.draws.some(x=>x.kind==='board-route'&&x.count>0));\n const causalSummary={started:starts.length,startedSeated:starts.filter(x=>x.seated).length,reachEntered:reaches.length,reachEnteredSeated:reaches.filter(x=>x.seated).length,openCalls:opens.length,plans:plans.length,planNull:plans.filter(x=>!x.hasScene).length,planLiveNormal:plans.filter(x=>x.hasScene&&x.tier==='normal'&&x.seated&&!x.quiet&&!x.hidden).length,actualDrawCounts:causal.kindCounts,liveBoard:causal.draws.filter(x=>x.kind==='board-route').reduce((s,x)=>s+x.liveCount,0),liveLCD:causal.draws.filter(x=>x.kind==='lcd-route').reduce((s,x)=>s+x.liveCount,0)};\n return {status:'NATURAL_EXISTING_UI_SAFETY_PASS',actual,observed,causal,causalSummary,releaseGate:observed.status};"
+        }
+      ],
+      "inverseExact": true
+    },
+    {
+      "path": "driver/remote-r10.cjs",
+      "originalSHA": "78473917f5d53043ce6d3e3c4e8c02380f09cb88c1918699577b3a953ac8139c",
+      "newSHA": "e0b7323a0ca86a105579ab8e8a6a8232bebd82ffbe6e66c0abcb467e02f2e96e",
+      "anchors": [
+        {
+          "old": "const scopes=['natural-390','natural-667'];",
+          "next": "const scopes=['natural-667'];"
+        },
+        {
+          "old": "extensionStopReason:x.actual.extension?.stopReason,threeXObservedCount:",
+          "next": "extensionStopReason:x.actual.extension?.stopReason,causalSummary:x.causalSummary,threeXObservedCount:"
+        },
+        {
+          "old": "extension:r.naturalExtensionTrace??null,related:",
+          "next": "extension:r.naturalExtensionTrace??null,causal:r.r10CausalBeforeReload??await r.page.evaluate(()=>window.__qaR10CauseRaw?.()??null).catch(()=>null),related:"
+        }
+      ],
+      "inverseExact": true
+    },
+    {
+      "path": "runner-prepare.py",
+      "originalSHA": "496fcdc54aeb45391e0375c0a91be3dc128678d150ab08f7a4ac5c85051dcf29",
+      "newSHA": "b0d14e34135c28586061738d045e3780ab723d12b29e5b410675fc99a63680f9",
+      "anchors": [
+        {
+          "old": "scopes=['natural-390','natural-667']",
+          "next": "scopes=['natural-667']"
+        }
+      ],
+      "inverseExact": true
+    }
+  ],
+  "passiveRuntimeLayer13ExactReverse": true,
+  "maxEvents": 2500,
+  "maxDrawAggregateKeys": 2500,
+  "existingActualGateUnchanged": true,
+  "noNewRNGorTimeMutation": true,
+  "old667CauseUnknownNoOutcomeInference": true,
+  "old390NotRerun": true,
+  "causalEvidenceInterpretation": "require actual board-route count>0, but zero live route is a valid causal observation, never acceptance. Original R10 adjudicate unchanged; zero live cannot pass it. Overflow/fault and count divergence still NG.",
+  "causalR1StaticSTOPRepair": {
+    "oldDiagnosticTree": "18581e05367ed360511fe177c398951883b96854",
+    "oldLibrary": "libfile_fde3_f-bb9fbd50a25881919349026737b1df28_c874afd2ba6c8191900a30be4f182e21",
+    "oldLibrarySHA": "e9468235bb8cc8d41100db7f096d9c8ca2f0415bc8b70d1ed77877a28c4d8b80",
+    "oldReturnedPatchCount": 7,
+    "expectedForNextNatural": 20,
+    "fixTwoExactAnchorsOnly": true,
+    "oldDriverSHA": "d5bfdde2f8ab0c72cbf4e774946653cec9d64736e954adbf707497848428cc4a",
+    "newDriverSHA": "a76ee26194e89943e7117257a880a7a9e5c2a6593f89df75d0576d6578c96f63",
+    "noProductChange": true
+  }
+}

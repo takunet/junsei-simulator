@@ -1,0 +1,39 @@
+{
+  "scope": "Read-only exact #392 original and source decision mapping; no stochastic reconstruction or invented categories",
+  "sourceSHA": "6d06215f69b9fa94a5d5f68909c2417456cb6155ffb664df505572807ec55393",
+  "directorSHA": "126838ad6cab18db76d902f0de8af34338f2f864d6c9a4302bf88fb3972e4567",
+  "sourceConditionMapping": {
+    "startSelection": "startNextSpin consumes actual horyu ticket, increments totalSpins; non-rush increments totalNormalSpins",
+    "normalBait": "rollLottery has normal miss baitRoll < .095, but raw has no actual reachType series so probability not evidence",
+    "plan": "ordinary color white/blue without reach gives null; actual reach cue maps to normal if not red/gold/revabull, normal intro iris",
+    "reach": "actual transition to reach with side symbols stopped calls openPachiStory signal with actual reachType",
+    "draw": "renderBoard style===2 panorama; drawPanoramaLCD storyPlate vs frame/tail vs idle; storyPlate bypasses prior qaR10Cast; lowFilm overlay and visibility quiet etc may prevent live candidate",
+    "sameCabinet": "hasRaikoDisplay requires number103/106 and name suffix 超韋駄天; actual rendered branch and geometry trace required rather than assumed"
+  },
+  "actual667": {
+    "normalBeforeAfter": [
+      4,
+      44
+    ],
+    "40ExtensionStarts": true,
+    "originalFrameCount": 132,
+    "allFramesAfterTrustedExitQuietDetached": true,
+    "live0": true,
+    "seenEffectsBeforeAfter": [
+      {},
+      {
+        "shutter": 1
+      }
+    ],
+    "hitCount": 0,
+    "allExtensionPollLiveCount0": true,
+    "capturedNativeResultsDoNotSeparateDrawCategories": true,
+    "causeUnresolved": true
+  },
+  "traceLimits": {
+    "events": 2500,
+    "drawAggregateKeys": 2500,
+    "noRNGCallsOrMutation": true,
+    "separateOriginalGate": true
+  }
+}
