@@ -1,0 +1,165 @@
+name: Isolated H32 R1 viewport-sync exact recorded pose and GL A/B (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/h32-prefix-ab-r1-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-h32-prefix-ab-r1
+  cancel-in-progress: false
+jobs:
+  isolated-ab:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/h32-prefix-ab-r1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      FRONT24_EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+      FRONT24_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      FRONT24_BASE_CHECKOUT: ${{ github.workspace }}/front24-base
+    steps:
+      - name: Exact official current main
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/front24-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$FRONT24_EXPECTED_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: front24-base
+          persist-credentials: false
+      - name: Require previously observed host Node.js for syntax only; no download
+        shell: bash
+        run: |
+          set -euo pipefail
+          node_path="$(command -v node)"
+          test -x "$node_path" && test -f "$node_path"
+          node_version="$("$node_path" --version)"
+          printf '%s\n%s\n' "$node_path" "$node_version" > "$RUNNER_TEMP/front24-control/node-installed.txt"
+          test "$node_path" = /usr/local/bin/node && test "$node_version" = v22.23.5
+          sha256sum "$node_path" > "$RUNNER_TEMP/front24-control/node-installed-sha256.txt"
+          test "$(cut -d' ' -f1 "$RUNNER_TEMP/front24-control/node-installed-sha256.txt")" = 2f822d544601dfff107f57d945b649d15c5bf6302595735a6bd9cdc7ee9669bd
+      - name: Exact formal admission and reuse original R67 blob
+        working-directory: diagnostic
+        shell: bash
+        run: python3 diagnostics/h-front24-ab/prepare.py
+      - name: Hosted installed ELF Chrome, pinned utilities and isolated WebGL preflight
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/diagnostic/diagnostics/h-front24-ab/environment-preflight.sh"
+      - name: One isolated display-only recorded pose A/B, no physics
+        shell: bash
+        env:
+          FRONT24_ROOT_ACTUAL_GO: root-approved-H32-viewport-R1-one-isolated-display-study
+        run: bash "$GITHUB_WORKSPACE/diagnostic/diagnostics/h-front24-ab/run-isolated.sh"
+      - name: Preserve bounded original RGBA masks timing and failure prefixes
+        if: always()
+        id: pack
+        working-directory: diagnostic
+        run: python3 diagnostics/h-front24-ab/pack-artifacts.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-control
+          path: |
+            ${{ runner.temp }}/front24-control/*.json
+            ${{ runner.temp }}/front24-control/*.txt
+            ${{ runner.temp }}/front24-control/*.log
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-01
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-01.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-02
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-02.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-03
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-03.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-04
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-04.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-05
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-05.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-06
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-06.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-07
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-07.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-08
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-08.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-09
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-09.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-10
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-10.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-11
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-11.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: h32-prefix-ab-r1-raw-volume-12
+          path: ${{ runner.temp }}/front24-control/raw-volumes/raw-volume-12.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'failure'
+        with:
+          name: h32-prefix-ab-r1-emergency-original
+          path: ${{ runner.temp }}/front24-harness/actual-run1/**
+          if-no-files-found: warn
+          retention-days: 7
