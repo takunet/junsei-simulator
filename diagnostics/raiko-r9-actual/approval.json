@@ -1,0 +1,116 @@
+{
+  "status": "R9_ACTUAL9_BINDER_STATIC_FINALIZED_REMOTE_GO_REQUIRED",
+  "officialCommit": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+  "officialTree": "e11402fc446db4dedd9d73c774835a838afc6fd7",
+  "productTree": "336a1d3dacf131c981f3bdc116d718b2fa9ac81a",
+  "rawBuildVerified": true,
+  "releaseApproved": false,
+  "scope9": [
+    "fixed-390-1x",
+    "fixed-390-3x",
+    "fixed-667-1x",
+    "fixed-667-3x",
+    "natural-390",
+    "natural-667",
+    "control-390-3x",
+    "control-667-3x",
+    "related"
+  ],
+  "receiptSHA": "92d6a7383d6961dc9aa4e8863a79c7a64b8277cf058d2d6fb5716f1ee6959fc1",
+  "proofSHA": "0f2848fdf85b25379fb7675ed79e0c138d9462858e560bece10acf580b8e0321",
+  "pins": {
+    "exact_common.py": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4",
+    "candidate-all-blobs.json": "f3f497b361323f2617f2d713111ea4f54d0fbae717ab2c19abcb2700a29aa108",
+    "artifact-manifest.json": "22d8a252d976946e94ce8e29b797202054d3a80b541380920457e9efd7a9968a",
+    "verify-shards.py": "78ff789fed6f7e525bb6db9087f39cb09591b560a0ec977a715672afde4d4cc1",
+    "runner-prepare.py": "0d50431e5d8e98e77fd04eeecee800c68212d3833a03f4098207d864ff914d7c",
+    "base-all-blobs.json": "5eb2b8e2d5e79f0e2c56ca0a4efeaeb647cd8b410d8f41c3ef17ad512b6dc7f5",
+    "final-proof.json": "0f2848fdf85b25379fb7675ed79e0c138d9462858e560bece10acf580b8e0321",
+    "build-receipt.json": "92d6a7383d6961dc9aa4e8863a79c7a64b8277cf058d2d6fb5716f1ee6959fc1",
+    "split-raw.py": "c1bb906c793b3766947e572a47821e5ac689861c3d10b1597719224c8701bb0d",
+    "driver/pinball-switch-gate.cjs": "bce9577f12d7fcf7177dd80a0dc8656375245b739be596e5192630ab798ae6f2",
+    "driver/other-cabinet.cjs": "129127d4598cc29ce2b9a8c1fc99f4fbb14616d8398ce2c0246567130f0cacb9",
+    "driver/r8-images.json": "b1394293745cb8e190a3b27e5a6866cd1a4dbea3c4f3eaad3cca73d05063f70d",
+    "driver/instrumentation.cjs": "6904a68a18a76420b2991d408556bca45050c5b525c50e355704ba205242e4d5",
+    "driver/remote-r8.cjs": "6b9d16754faac740d71eeb8b32f9fb2ed49d34de9bc9729ea4bbe858e25cfaa6",
+    "driver/natural-low.cjs": "86f8a1ab195a4b531e122c379ee36cae73e30a1b9ea1110241685d99db89f0f5",
+    "driver/fixed-low.cjs": "5c9e4245fa7a85e2100dad12d8d77d9a9803878235802a852c076105c7515e64",
+    "driver/official-scripts.json": "608068c5eb63c5ed2fe30663188f50596b936d16e450f7cb39830d1bb0f97626",
+    "driver/v5.cjs": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+    "driver/pair-r9.cjs": "e972747d0f8476e0cd5e0f26f43b73fabeabf51e28b633e78e2503bebe6b5c1e",
+    "driver/probe-r8.cjs": "3b6957308f940da69694faecbf80d73dc95ea218427b25533fef2cdc2415fc2b",
+    "driver/fence.cjs": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e",
+    "driver/related.cjs": "3f7fc162719f2aee9d95bf34474307e2fe54f16a8dafbb5cd917338c7cbef61f",
+    "driver/natural.cjs": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+    "driver/pinball-switch-fenced.cjs": "c0725b90816516f1c85a9b0ba8d5846a5c5c7633d3b200b3126d1a1967bada45",
+    "driver/card-legacy-fixture.json": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+    "driver/collector-r7.cjs": "70939bfbde7180f945544a5f9cd7f17718aae584704cc3a2036225a969b301c3",
+    "driver/r8-lib.cjs": "1ae9ffd8d1f2c865c4af930005770e9689d2bec56ac0d13aa95b79c194f01e1c",
+    "driver/settlement.cjs": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701"
+  },
+  "oldRuntimeSHA": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+  "nextRuntimeSHA": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+  "qaProof": {
+    "old": {
+      "fixedlow": {
+        "qaRuntimeSHA": "16837c0068cdc05b63d7a1d8751cebd956c58682a51a13432f1204902eeaaf13",
+        "qaIndexSHA": "1acff54f003ec7620784263085938b992bf08fe64dca5bd17c5cba0de1091968",
+        "restoreExact": true,
+        "patchCount": 12,
+        "fixedOnly": true
+      }
+    },
+    "next": {
+      "r8observe": {
+        "qaRuntimeSHA": "10cf860bf5c79edfb52e6fc45e1eafecba23762afa9f9a1dc6cf52d3cdb8a953",
+        "qaIndexSHA": "d524d845c04765521205f9e30efff96d6a7f5ad65f396069c3b5142b97b893fb",
+        "restoreExact": true,
+        "patchCount": 10,
+        "fixedOnly": false
+      },
+      "fixedlow": {
+        "qaRuntimeSHA": "16837c0068cdc05b63d7a1d8751cebd956c58682a51a13432f1204902eeaaf13",
+        "qaIndexSHA": "ca37f3efb0c777fb229ba5960372977ffa320f20d249ddd26ac69add3b01c801",
+        "restoreExact": true,
+        "patchCount": 12,
+        "fixedOnly": true
+      }
+    }
+  },
+  "pinballSwitch": {
+    "scripts/harbor-pinball-switches.cjs": {
+      "mode": "100644",
+      "blob": "5cb1da26e01fd7728a562ce813030bac1be67c53",
+      "sha256": "07c2c681e6d803f453c9b14821692687b13c1ba05e500e58835296923174163c",
+      "bytes": 2752
+    },
+    "src/harbor_pinball.css": {
+      "mode": "100644",
+      "blob": "641db416d0488edd7c9f341c97ef33545026610f",
+      "sha256": "0f5190b311d82f6f98e289ff5d32e600814192ccc1dcb39b7a3054b7fc38267f",
+      "bytes": 3205
+    },
+    "src/harbor_pinball_core.js": {
+      "mode": "100644",
+      "blob": "01ebf63350c072888feb82fcf9bc13754c325738",
+      "sha256": "b6ffecd487a271285d83fe76ae540315f34df252811ee045b0390981fbae35c8",
+      "bytes": 6322
+    },
+    "src/harbor_pinball_art.js": {
+      "mode": "100644",
+      "blob": "72c08b51e273da9fc7c5a2c424fe3957eec770b0",
+      "sha256": "e3b859fc1348839c14db99498dfca6e638424ac423dedf5fc14ba79bda20aa1c",
+      "bytes": 12323
+    },
+    "src/harbor_pinball.js": {
+      "mode": "100644",
+      "blob": "98e5472852fa20c8a6c12d71ae9feec2aa1f1b22",
+      "sha256": "9e55d0a72a5c78e987527dd4dfb413cb2a8a6aacbab6f7e43dc7392e62fe5118",
+      "bytes": 10194
+    }
+  },
+  "rawLibrary": "libfile_fde3_f-f9b3fb513b68819192056dd0b1f9200f_c874afd2ba6c8191900a30be4f182e21",
+  "rawSHA": "48e7ab1de2d232dec510c76e12aab88f86a4d82c93f9bfd5b4cc9c15c1185736",
+  "rootRemoteGORequired": true,
+  "naturalUnobservedNotPass": true
+}
