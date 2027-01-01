@@ -1,0 +1,230 @@
+{
+  "status": "STAGED_REAL_DRIVER_REQUIRE_CLOSURE_PASS_NO_BROWSER",
+  "literalLocalDependencies": 36,
+  "resolved": [
+    {
+      "from": "driver/fixed-r10.cjs",
+      "name": "./v5.cjs",
+      "resolved": "driver/v5.cjs",
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    {
+      "from": "driver/fixed-r10.cjs",
+      "name": "./collector-r7.cjs",
+      "resolved": "driver/collector-r7.cjs",
+      "sha256": "70939bfbde7180f945544a5f9cd7f17718aae584704cc3a2036225a969b301c3"
+    },
+    {
+      "from": "driver/fixed-r10.cjs",
+      "name": "./probe-r10.cjs",
+      "resolved": "driver/probe-r10.cjs",
+      "sha256": "92f3a5d1464d079142861cfff6cd8699a8af5e517edb2179663103b895bab4cd"
+    },
+    {
+      "from": "driver/natural-r10.cjs",
+      "name": "./collector-r7.cjs",
+      "resolved": "driver/collector-r7.cjs",
+      "sha256": "70939bfbde7180f945544a5f9cd7f17718aae584704cc3a2036225a969b301c3"
+    },
+    {
+      "from": "driver/natural-r10.cjs",
+      "name": "./natural.cjs",
+      "resolved": "driver/natural.cjs",
+      "sha256": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151"
+    },
+    {
+      "from": "driver/natural-r10.cjs",
+      "name": "./probe-r10.cjs",
+      "resolved": "driver/probe-r10.cjs",
+      "sha256": "92f3a5d1464d079142861cfff6cd8699a8af5e517edb2179663103b895bab4cd"
+    },
+    {
+      "from": "driver/natural.cjs",
+      "name": "./v5.cjs",
+      "resolved": "driver/v5.cjs",
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    {
+      "from": "driver/natural.cjs",
+      "name": "./card-legacy-fixture.json",
+      "resolved": "driver/card-legacy-fixture.json",
+      "sha256": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596"
+    },
+    {
+      "from": "driver/natural.cjs",
+      "name": "./settlement.cjs",
+      "resolved": "driver/settlement.cjs",
+      "sha256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701"
+    },
+    {
+      "from": "driver/other-cabinet.cjs",
+      "name": "./v5.cjs",
+      "resolved": "driver/v5.cjs",
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    {
+      "from": "driver/other-cabinet.cjs",
+      "name": "./natural.cjs",
+      "resolved": "driver/natural.cjs",
+      "sha256": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151"
+    },
+    {
+      "from": "driver/other-cabinet.cjs",
+      "name": "./settlement.cjs",
+      "resolved": "driver/settlement.cjs",
+      "sha256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701"
+    },
+    {
+      "from": "driver/probe-r10.cjs",
+      "name": "../anchors.json",
+      "resolved": "anchors.json",
+      "sha256": "e004f4bbb9655caa9448bdcb7edffd90b2e26ded9126352252266d1eb586b9ae"
+    },
+    {
+      "from": "driver/r10-lib.cjs",
+      "name": "./instrumentation.cjs",
+      "resolved": "driver/instrumentation.cjs",
+      "sha256": "6904a68a18a76420b2991d408556bca45050c5b525c50e355704ba205242e4d5"
+    },
+    {
+      "from": "driver/r10-lib.cjs",
+      "name": "./natural.cjs",
+      "resolved": "driver/natural.cjs",
+      "sha256": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151"
+    },
+    {
+      "from": "driver/r10-lib.cjs",
+      "name": "./v5.cjs",
+      "resolved": "driver/v5.cjs",
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    {
+      "from": "driver/r10-lib.cjs",
+      "name": "./official-scripts.json",
+      "resolved": "driver/official-scripts.json",
+      "sha256": "608068c5eb63c5ed2fe30663188f50596b936d16e450f7cb39830d1bb0f97626"
+    },
+    {
+      "from": "driver/r10-lib.cjs",
+      "name": "./probe-r10.cjs",
+      "resolved": "driver/probe-r10.cjs",
+      "sha256": "92f3a5d1464d079142861cfff6cd8699a8af5e517edb2179663103b895bab4cd"
+    },
+    {
+      "from": "driver/related.cjs",
+      "name": "./v5.cjs",
+      "resolved": "driver/v5.cjs",
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./r10-lib.cjs",
+      "resolved": "driver/r10-lib.cjs",
+      "sha256": "d4dc30b0720b4c60e0238aeaa4522e557c4fed8c1c04bb7f2b803c4ab10d34b3"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./fixed-r10.cjs",
+      "resolved": "driver/fixed-r10.cjs",
+      "sha256": "2036d4ca941347749b934eedb777b70f1f142bab76f9afc12ecd210d8c9ae297"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./natural-r10.cjs",
+      "resolved": "driver/natural-r10.cjs",
+      "sha256": "b99c0c0596f02d9bc745e0423c75017b3b8628245d7c2e2fcf2b8400c49bfff7"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./fence.cjs",
+      "resolved": "driver/fence.cjs",
+      "sha256": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./pinball-switch-gate.cjs",
+      "resolved": "driver/pinball-switch-gate.cjs",
+      "sha256": "bce9577f12d7fcf7177dd80a0dc8656375245b739be596e5192630ab798ae6f2"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./other-cabinet.cjs",
+      "resolved": "driver/other-cabinet.cjs",
+      "sha256": "bba5c271e5a1fdf7f23e863421f20998df6a2c65ec8012bc10e58feff68d1e28"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./related.cjs",
+      "resolved": "driver/related.cjs",
+      "sha256": "3f7fc162719f2aee9d95bf34474307e2fe54f16a8dafbb5cd917338c7cbef61f"
+    },
+    {
+      "from": "driver/remote-r10.cjs",
+      "name": "./v5.cjs",
+      "resolved": "driver/v5.cjs",
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    {
+      "from": "driver/settlement.cjs",
+      "name": "./v5.cjs",
+      "resolved": "driver/v5.cjs",
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    {
+      "from": "m2/m2-runner.cjs",
+      "name": "./storage-browser.cjs",
+      "resolved": "m2/storage-browser.cjs",
+      "sha256": "565b8c776b7854a17eb70471927ddd5869bb63f7bea2c24c6b93a852fa658e88"
+    },
+    {
+      "from": "m2/m2-runner.cjs",
+      "name": "./owner-raw-proof.cjs",
+      "resolved": "m2/owner-raw-proof.cjs",
+      "sha256": "94138e980a8abc703eaae823ed5621580f9658bbc9068468203d7749d6bdbf5b"
+    },
+    {
+      "from": "m2/m2-runner.cjs",
+      "name": "./mirror-eight.cjs",
+      "resolved": "m2/mirror-eight.cjs",
+      "sha256": "d611b5ae52a667e549a4f8ed2a295168808b86d66a718a7decea682190632cad"
+    },
+    {
+      "from": "m2/mirror-eight.cjs",
+      "name": "./storage-browser.cjs",
+      "resolved": "m2/storage-browser.cjs",
+      "sha256": "565b8c776b7854a17eb70471927ddd5869bb63f7bea2c24c6b93a852fa658e88"
+    },
+    {
+      "from": "m2/owner-raw-proof.cjs",
+      "name": "./reload-proof.cjs",
+      "resolved": "m2/reload-proof.cjs",
+      "sha256": "34df262adb915c583626b4358d322fbe3fc29ad7e75a6babedca242fa97f9576"
+    },
+    {
+      "from": "m2/storage-browser.cjs",
+      "name": "./owner-raw-proof.cjs",
+      "resolved": "m2/owner-raw-proof.cjs",
+      "sha256": "94138e980a8abc703eaae823ed5621580f9658bbc9068468203d7749d6bdbf5b"
+    },
+    {
+      "from": "m2/verify-m2.cjs",
+      "name": "./owner-raw-proof.cjs",
+      "resolved": "m2/owner-raw-proof.cjs",
+      "sha256": "94138e980a8abc703eaae823ed5621580f9658bbc9068468203d7749d6bdbf5b"
+    },
+    {
+      "from": "m2/verify-m2.cjs",
+      "name": "./mirror-eight.cjs",
+      "resolved": "m2/mirror-eight.cjs",
+      "sha256": "d611b5ae52a667e549a4f8ed2a295168808b86d66a718a7decea682190632cad"
+    }
+  ],
+  "externalDependencyOfficialWorkflowPin": "playwright@1.62.1",
+  "pureModulesLoaded": [
+    "fixed-r10.cjs",
+    "natural-r10.cjs",
+    "r10-lib.cjs"
+  ],
+  "oldBrokenPathsExactAndNoBrowser": true,
+  "onlyFourRequirePathChanges": true
+}
