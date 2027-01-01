@@ -1,0 +1,29 @@
+{
+  "scope": "static only: one HTML change after #369 failed product, no actual rebuild/browser/Git",
+  "formalOfficialBase": "40add353ffc00660754cd8fb185ef9ec5b392fd8",
+  "officialLeaves": 436,
+  "priorProduct": "b7643a957aebd262690018932f17f96abb4ccc16",
+  "priorProductLeavesUnchangedSourceOnly": 435,
+  "newSourceOnlyTreeRelativePriorProduct": "e115e95642368a638491051b435f4afbee1be892",
+  "officialThreeSourceOnlyTree": "b2cc814e01882405430023987b5699c50a486169",
+  "originalGuard": "80715c49ec9c54f05939fa5266de6af2bde31756",
+  "newSourceBlob": "b1f522611f92672b77d92dbc355b42c77ba03031",
+  "embeddedScriptDeltaOnly": [
+    7
+  ],
+  "sameIds": true,
+  "inverseRuntimeExact": true,
+  "inverseSingleExact": true,
+  "predictedRuntimeSHA256": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+  "predictedRuntimeBytes": 8089467,
+  "predictedSingleSHA256": "f967d92e5725ba222add6a22c9034651db9add253ac51f80fbe95fec8e4cb1c6",
+  "predictedSingleBytes": 42140044,
+  "OFFRuntimeUnchanged": "271b69f808581525dc2bffdf4f2b572f70c0f943a976fecf955deb1ed6adc3b5",
+  "OFFSingleUnchanged": "1f79c92064b58eaa91a8bdb0494cdb9a3c07b5a076827146d8df20be7c2c4709",
+  "headroom8MiB": 299141,
+  "original369NGPreserved": true,
+  "naturalPrior": "13/14 NG",
+  "controlledRealParentPrior": "6/6 passed in #369, not new product",
+  "newActualPending": true,
+  "checkedJST": "2027-01-01T17:13:22.520164+09:00"
+}

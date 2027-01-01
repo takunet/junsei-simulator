@@ -1,0 +1,28 @@
+{
+  "officialRebindApproved": true,
+  "commit": "bea1034995aba3757af7536ba0ca4979b4f42c41",
+  "tree": "40add353ffc00660754cd8fb185ef9ec5b392fd8",
+  "leaves": 436,
+  "pages": {
+    "run": 53107499929,
+    "success": 3,
+    "independentlyChecked": true,
+    "completionJST": "2027-01-01T16:34:06+09:00"
+  },
+  "mainCI": {
+    "run": 53107501413,
+    "success": 19,
+    "independentlyChecked": true,
+    "completionJST": "2027-01-01T16:46:56+09:00"
+  },
+  "http46Exact": true,
+  "roots3Exact": true,
+  "singleInverseExact": true,
+  "receiptRawLibrary": "libfile_fde3_f-a8e0901cb0d88191b08e1c6fc208cc2a_c874afd2ba6c8191900a30be4f182e21",
+  "receiptBytes": 486647,
+  "receiptSHA256": "388ceeb69046476384ec9142cb9916f7d00eb5111e468effca2ab6b0bd5976e3",
+  "crcMembers": "3+13",
+  "scope": "Formal source-only rebind expressly approved by root; NO BUILD/BROWSER/MERGE",
+  "httpReceiptProvidedBy": "root independent release worker",
+  "verifiedByChildJST": "2027-01-01T16:47:50+09:00"
+}
