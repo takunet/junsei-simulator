@@ -3140,7 +3140,7 @@ return Object.freeze({TAG,serve,mount})
     return null;
   }
 
-  function pachiCabinetCueAudible() { return !hasRaikoDisplay() || !!sfx.seated; }
+  function pachiCabinetCueAudible() { return !!sfx.seated; }
   function cabinetReelStop(idx, event) {
     const audible = pachiCabinetCueAudible();
     sfx.reelStop(idx, audible);
@@ -8001,17 +8001,34 @@ function makeRaikoDisplayRouter(definition) {
       }
       c.clip();
     }
-    const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
-    c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);
-    if(film.followup?.alpha>0){
-      // Both are the same 260:297 framing; the first cel remains the live fallback.
-      const next=film.followup.image,s=Math.max(w/next.naturalWidth,h/next.naturalHeight);
-      c.save();
-      try{
-        c.globalAlpha*=film.followup.alpha;
-        c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);
-      }catch(_){film.round.followBlocked=true;}
-      finally{c.restore();}
+    const follow=film.followup;
+    let fullSecond=false;
+    // At full opacity the second cel replaces the first, rather than
+    // blending the fractional clip edge over a differing first picture.
+    // Before that moment the authored crossfade and its fallback stay intact.
+    if(follow?.alpha===1){
+      const next=follow.image,id=film.card.id;
+      if(next&&raikoLowFollowImages.get(id)===next&&raikoLowFollowDecoded.has(id)&&raikoNewPictureReady(raikoLowFollowImages,id)&&next.naturalHeight>0){
+        const s=Math.max(w/next.naturalWidth,h/next.naturalHeight);
+        try{
+          c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);
+          fullSecond=true;
+        }catch(_){film.round.followBlocked=true;}
+      }else film.round.followBlocked=true;
+    }
+    if(!fullSecond){
+      const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+      c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);
+      if(follow?.alpha>0&&follow.alpha<1){
+        // Both are the same 260:297 framing; the first cel remains the live fallback.
+        const next=follow.image,s=Math.max(w/next.naturalWidth,h/next.naturalHeight);
+        c.save();
+        try{
+          c.globalAlpha*=follow.alpha;
+          c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);
+        }catch(_){film.round.followBlocked=true;}
+        finally{c.restore();}
+      }
     }
     c.restore();
     if(film.q>.01)raikoDisplayRouter.painted(film.offer);
@@ -21682,7 +21699,6 @@ function makeRaikoDisplayRouter(definition) {
 
   function detachPachinkoSeatAudio() {
     core.sfx.seated = false;
-    if (!core.isRaikoSisterNumber?.()) return;
     core.sfx.stopPachinkoFoley?.();
     core.sfx.stopCabinetSamples();
   }

@@ -1,0 +1,137 @@
+[
+  {
+    "id": "RK001-B",
+    "color": "white",
+    "baseSHA": "24435e06312e17bf219f835334678b7e933554f9e2e166240c8d271a7dff4806",
+    "followSHA": "33821266bc254e905e3bb2a3a899443c65be9f5a6a5a2bd83adc3f6d1c6e6551",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "16e1c1afdb029c27b381d4f929e3efa17817831647863ed386d3c403cf1a9add"
+  },
+  {
+    "id": "RK013-C",
+    "color": "blue",
+    "baseSHA": "cb9c4aa047775879855ff5033c5d262c6b632dad6c3fcd1bc78a265605f49c98",
+    "followSHA": "215e51c5d44f07f50628ad9a8999fabed611e000c53eb9f1514216a9958ed8b7",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "a5e78f038b38cfb0e9624764b4fab896225ab1b00cc3d3a74c2d440db7dbe89d"
+  },
+  {
+    "id": "RK055-C",
+    "color": "green",
+    "baseSHA": "ea75d80fd616ec4890d2222612c06725e7fdb0cef90c647dddc180c11fb9ade7",
+    "followSHA": "a5989e8f86488e4d9e62ffbf22e22dda89c3969098a61e5835689d5b1540e437",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "f41ecb6867d9896ff7a28ccb123db14a43daa66476b171d2eff44da036ae0947"
+  },
+  {
+    "id": "RK011-B",
+    "color": "white",
+    "baseSHA": "5fe9728464ac620202dfd2e4e0200dd16bbe8e90cc4a86ad35db48b24530922c",
+    "followSHA": "65024cd3a7eeb57dfaf6e8cf625016b4fdae12bbbbdcde160c50a1d3f0f549d1",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "c9aac5b65a892789bc86823a5a3801ebaac7b9cff865e3eb7c0644eebf2d8f34"
+  },
+  {
+    "id": "RK024-C",
+    "color": "blue",
+    "baseSHA": "4bfdbcad14419ad19a8608ec5ea49c1e1dfa7dd54409ce0f2cce08b43d777c48",
+    "followSHA": "40d54f9f6eb82df858f40f73261b29f5cef6972a445b0f60482e79180ddab3ea",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "fe90403fd29e59b10ae5459fc82590a505ceea8ef36e24f25cdcf4c986711a02"
+  },
+  {
+    "id": "RK045-C",
+    "color": "green",
+    "baseSHA": "c7e38c5cd0a8c51ad54d1dda8719c693ff8bc5ce96923e47a161bc283972c717",
+    "followSHA": "771d21ee0171dbf05a95e4c8bd744ed68c201fb4d1ae7c8cd8aeb79758fddf1b",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "474c49ba5a7ca9377acf8e21e0ae8a460b84f88a932a037ed0eabd91fedaa2f6"
+  },
+  {
+    "id": "RK031-B",
+    "color": "white",
+    "baseSHA": "8ce5e59a043cac81f952b6abc8f1997c52a7e6c80cb93c7bf36c8c7951fb3fa6",
+    "followSHA": "91be807e8085244b9caa5e49b4ec5bcd9ea4aa62abb6b890d528cdfc8cb7a2f8",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "8665f12c27cd81dbad792dee81c63d388fc3e629d4c5fa81a907566ec4e6e93e"
+  },
+  {
+    "id": "RK033-C",
+    "color": "blue",
+    "baseSHA": "c28ba664cd0de43a75176b74aab93a10a05cab370c8e7720bfe530c99a1d0655",
+    "followSHA": "27fef1f667ae22eaf500ec2e74a243116f343167830be0b39cbd0b861e679109",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "eb7d6cd0844355a6f7ce374793728dbe7335cc789d74ca606f661eeabb810c3a"
+  },
+  {
+    "id": "RK035-C",
+    "color": "green",
+    "baseSHA": "6d20a22cf57f6577fc0fe54cd12f043bef3c692c59f74e0b4eb39e697b81a413",
+    "followSHA": "88f58e93272aea60f94a8e0f4ba18a13def8c602db3d2e6786342788bd136483",
+    "baseDimensions": [
+      520,
+      594
+    ],
+    "followDimensions": [
+      520,
+      594
+    ],
+    "oldBaseSHA": "dfeb7aa2e4c548554de19db38ae2c4185fd83594d57afe82b37024a877531a0a"
+  }
+]
