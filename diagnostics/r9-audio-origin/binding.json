@@ -1,0 +1,40 @@
+{
+  "originalDiagHead": "e5b83e8a953e17d5e1affe519d4198ae7af95115",
+  "originalDiagTree": "fc322a559ebd21f156c2093e78b044f04e9ff002",
+  "mainCommit": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+  "oldTree": "e11402fc446db4dedd9d73c774835a838afc6fd7",
+  "newTree": "336a1d3dacf131c981f3bdc116d718b2fa9ac81a",
+  "runtimeSHA": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+  "oldAssertSHA": "129127d4598cc29ce2b9a8c1fc99f4fbb14616d8398ce2c0246567130f0cacb9",
+  "oldAssertBlob": "564994961a2efa6c22180aa6d9d5ad3f6fd936a6",
+  "oldFailureRun": 53117965314,
+  "rawOldNGIndex": "libfile_fde3_f-f9f9e9ddf2cc8191a21ffd9273fc67d0_c874afd2ba6c8191900a30be4f182e21",
+  "actualAuthorized": false,
+  "releaseApproved": false,
+  "cases": [
+    [
+      "old",
+      390,
+      "web",
+      101
+    ],
+    [
+      "next",
+      390,
+      "web",
+      101
+    ],
+    [
+      "old",
+      667,
+      "single",
+      102
+    ],
+    [
+      "next",
+      667,
+      "single",
+      102
+    ]
+  ]
+}

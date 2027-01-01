@@ -1,0 +1,67 @@
+name: R9 non-Raiko sound origin diagnostic (NONMERGE)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r9-audio-origin-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r9-audio-origin
+  cancel-in-progress: false
+jobs:
+  four-matched:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r9-audio-origin-check' && github.event.pull_request.base.sha == 'e5b83e8a953e17d5e1affe519d4198ae7af95115'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      RAIKO_BASE_COMMIT: '78024da74aea5f40ab760c1ab421b2ca00e4e8bf'
+      RAIKO_DIAG_HEAD: 'e5b83e8a953e17d5e1affe519d4198ae7af95115'
+      RAIKO_BASE: ${{github.workspace}}/base
+      RAIKO_DIAG: ${{github.workspace}}/original
+      RAIKO_SCOPE: related
+    steps:
+      - name: Check current official release before running
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$RAIKO_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: '78024da74aea5f40ab760c1ab421b2ca00e4e8bf'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: 'e5b83e8a953e17d5e1affe519d4198ae7af95115'
+          path: original
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: observer
+          sparse-checkout: diagnostics/r9-audio-origin
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Re-use original exact source and asset-only 436 leaves, no code edits
+        working-directory: original
+        run: python3 diagnostics/raiko-r9-actual/runner-prepare.py
+      - name: Pinned native Chromium and observation unit checks
+        working-directory: observer
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          node --test diagnostics/r9-audio-origin/unit.cjs
+      - name: Original 101 and 102 route on both pinned versions; record all native source starts and ends
+        working-directory: observer
+        run: node diagnostics/r9-audio-origin/run.cjs "$RAIKO_DIAG" "$RUNNER_TEMP/raiko-r9-actual-control/qa-config.json" "$RUNNER_TEMP/r9-audio-origin-evidence"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r9-audio-origin-four-originals
+          path: |
+            ${{runner.temp}}/r9-audio-origin-evidence
+            ${{runner.temp}}/raiko-r9-actual-control/runner-proof.json
+          if-no-files-found: warn
+          retention-days: 7
