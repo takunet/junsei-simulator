@@ -1,0 +1,4 @@
+{
+  "old": "body.chart-focus #deskChart>:not(.pairbar):not(.pair-switch):not(.chartbar):not(.graph):not(#ohlc):not(.nav):not(#indicatorReadout){display:none!important}",
+  "new": "body.chart-focus #deskChart>:not(.pairbar):not(.pair-switch):not(.chartbar):not(.graph):not(#ohlc):not(.nav):not(#indicatorReadout):not(.mobile-compare-on #compareControls,.mobile-compare-on #comparePane){display:none!important}"
+}

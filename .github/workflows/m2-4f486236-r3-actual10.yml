@@ -1,0 +1,148 @@
+name: Isolated JUN TRADE M2 R3 actual10 (NONMERGE)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/m2-4f486236-r3-actual-base']
+permissions:
+  contents: read
+concurrency:
+  group: m2-4f486236-r3-actual10-nonmerge
+  cancel-in-progress: false
+jobs:
+  actual-ten:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/m2-4f486236-r3-actual-check' && github.event.pull_request.base.sha == '4f4862362a759499f5786048f3dc3cf8e15eb05f'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      M2_BASE: ${{github.workspace}}/base
+      M2_BASE_COMMIT: '4f4862362a759499f5786048f3dc3cf8e15eb05f'
+    steps:
+      - name: Fixed published R9 ancestor
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$M2_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: '4f4862362a759499f5786048f3dc3cf8e15eb05f'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: diagnostic
+          sparse-checkout: diagnostics/m2-actual10
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct same locally clean4-verified exact ON product bytes
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/m2-actual10/runner-prepare.py
+      - id: deps
+        name: Native Chromium and static eight mirror verifier
+        working-directory: diagnostic
+        run: |
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          node --check diagnostics/m2-actual10/m2-runner.cjs
+          node --check diagnostics/m2-actual10/verify-m2.cjs
+          node --test diagnostics/m2-actual10/mirror-eight.unit.cjs
+      - id: actual
+        name: Ten real browser cases with original contract plus full eight generation mirrors
+        working-directory: diagnostic
+        continue-on-error: true
+        run: timeout --signal=TERM --kill-after=10s 24m node diagnostics/m2-actual10/m2-runner.cjs "$RUNNER_TEMP/m2-actual10-products" "$RUNNER_TEMP/m2-actual10-raw"
+      - name: Independent original and expanded mirror/raw proof
+        if: always() && steps.deps.outcome == 'success' && !cancelled()
+        working-directory: diagnostic
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: |
+          set -o pipefail
+          node diagnostics/m2-actual10/verify-m2.cjs "$RUNNER_TEMP/m2-actual10-products" "$RUNNER_TEMP/m2-actual10-raw" | tee "$RUNNER_TEMP/m2-actual10-verified.json"
+          test "$ACTUAL" = success
+      - id: pack
+        name: Preserve all bounded raw including any failure
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/m2-actual10/pack.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome != 'success' && !cancelled()
+        with:
+          name: m2-actual10-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{runner.temp}}/m2-actual10-raw
+            ${{runner.temp}}/m2-actual10-verified.json
+            ${{runner.temp}}/m2-actual10-products/evidence/actual-reconstruction.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-manifest
+          path: ${{runner.temp}}/m2-actual10-packed/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part01
+          path: ${{runner.temp}}/m2-actual10-packed/part01.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part02
+          path: ${{runner.temp}}/m2-actual10-packed/part02.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part03
+          path: ${{runner.temp}}/m2-actual10-packed/part03.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part04
+          path: ${{runner.temp}}/m2-actual10-packed/part04.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part05
+          path: ${{runner.temp}}/m2-actual10-packed/part05.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part06
+          path: ${{runner.temp}}/m2-actual10-packed/part06.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part07
+          path: ${{runner.temp}}/m2-actual10-packed/part07.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: m2-actual10-part08
+          path: ${{runner.temp}}/m2-actual10-packed/part08.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
