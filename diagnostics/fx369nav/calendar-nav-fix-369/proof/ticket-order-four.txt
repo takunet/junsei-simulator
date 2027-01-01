@@ -1,0 +1,12 @@
+✔ open during a tick requires a fresh explicit approval (17.346974ms)
+✔ close during a tick requires a fresh explicit approval (1.186417ms)
+✔ cancel while refreshing stays cancelled (1.23542ms)
+✔ a replacement position cannot inherit a close ticket (0.840388ms)
+ℹ tests 4
+ℹ suites 0
+ℹ pass 4
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 111.582391

@@ -1,0 +1,250 @@
+{
+  "scope": "production source local only, real pure-engine natural ticks and explicit fixture, no browser/Git/real exchange",
+  "allPass": true,
+  "series": 16,
+  "weights": {
+    "us-payroll": 12,
+    "us-cpi": 12,
+    "us-pce": 12,
+    "us-gdp": 4,
+    "fomc": 8,
+    "eur-hicp": 12,
+    "ecb": 8,
+    "uk-cpi": 12,
+    "boe": 8,
+    "jp-cpi": 12,
+    "boj": 8,
+    "rba": 8,
+    "rbnz": 8,
+    "boc": 8,
+    "snb": 4,
+    "mas": 4
+  },
+  "seeds": [
+    {
+      "seed": 7,
+      "first": 17452,
+      "coexist": 280,
+      "simultaneous": 8,
+      "counts": [
+        {
+          "mas": 4,
+          "us-payroll": 12,
+          "us-cpi": 12,
+          "us-pce": 12,
+          "rba": 8,
+          "us-gdp": 4,
+          "jp-cpi": 12,
+          "boj": 8,
+          "fomc": 8,
+          "eur-hicp": 12,
+          "ecb": 8,
+          "snb": 4,
+          "boc": 8,
+          "uk-cpi": 12,
+          "boe": 8,
+          "rbnz": 8
+        },
+        {
+          "us-cpi": 12,
+          "us-pce": 12,
+          "jp-cpi": 12,
+          "eur-hicp": 12,
+          "boj": 8,
+          "ecb": 8,
+          "us-payroll": 12,
+          "snb": 4,
+          "boe": 8,
+          "rba": 8,
+          "boc": 8,
+          "uk-cpi": 12,
+          "rbnz": 8,
+          "us-gdp": 4,
+          "mas": 4,
+          "fomc": 8
+        }
+      ]
+    },
+    {
+      "seed": 14,
+      "first": 17452,
+      "coexist": 280,
+      "simultaneous": 6,
+      "counts": [
+        {
+          "us-pce": 12,
+          "fomc": 8,
+          "us-gdp": 4,
+          "jp-cpi": 12,
+          "boe": 8,
+          "eur-hicp": 12,
+          "us-cpi": 12,
+          "uk-cpi": 12,
+          "mas": 4,
+          "us-payroll": 12,
+          "boj": 8,
+          "snb": 4,
+          "boc": 8,
+          "ecb": 8,
+          "rbnz": 8,
+          "rba": 8
+        },
+        {
+          "us-pce": 12,
+          "jp-cpi": 12,
+          "eur-hicp": 12,
+          "boc": 8,
+          "snb": 4,
+          "us-cpi": 12,
+          "fomc": 8,
+          "ecb": 8,
+          "boe": 8,
+          "rbnz": 8,
+          "uk-cpi": 12,
+          "rba": 8,
+          "us-payroll": 12,
+          "boj": 8,
+          "us-gdp": 4,
+          "mas": 4
+        }
+      ]
+    },
+    {
+      "seed": 3735928559,
+      "first": 17452,
+      "coexist": 280,
+      "simultaneous": 1,
+      "counts": [
+        {
+          "fomc": 8,
+          "jp-cpi": 12,
+          "snb": 4,
+          "rbnz": 8,
+          "uk-cpi": 12,
+          "us-payroll": 12,
+          "mas": 4,
+          "ecb": 8,
+          "us-pce": 12,
+          "boe": 8,
+          "boc": 8,
+          "boj": 8,
+          "eur-hicp": 12,
+          "us-cpi": 12,
+          "us-gdp": 4,
+          "rba": 8
+        },
+        {
+          "us-payroll": 12,
+          "us-pce": 12,
+          "uk-cpi": 12,
+          "ecb": 8,
+          "eur-hicp": 12,
+          "mas": 4,
+          "rba": 8,
+          "us-gdp": 4,
+          "boc": 8,
+          "jp-cpi": 12,
+          "us-cpi": 12,
+          "boe": 8,
+          "snb": 4,
+          "fomc": 8,
+          "boj": 8,
+          "rbnz": 8
+        }
+      ]
+    }
+  ],
+  "records": 840,
+  "forecastChecks": 30240,
+  "quoteChecks": 50400,
+  "indexChecks": 13440,
+  "legacyQuotes": 20067,
+  "neutral": 329,
+  "positive": 261,
+  "negative": 250,
+  "coexisting": 840,
+  "simultaneous": 15,
+  "priorVersionChecks": 4,
+  "legacyRevisions": [
+    {
+      "version": 2,
+      "from": 2,
+      "transition": 17489,
+      "marker": 17611,
+      "firstNew": 17772,
+      "position": 2,
+      "pending": null
+    },
+    {
+      "version": 3,
+      "from": 3,
+      "transition": 17489,
+      "marker": 17611,
+      "firstNew": 17772,
+      "position": 2,
+      "pending": null
+    },
+    {
+      "version": 4,
+      "from": 4,
+      "transition": null,
+      "marker": 17291,
+      "firstNew": 17452,
+      "position": 2,
+      "pending": 3
+    },
+    {
+      "version": "2→3→4",
+      "secondExtension": 17697,
+      "regularMarker": 17771,
+      "firstNew": 17932
+    }
+  ],
+  "actualMoneyChecks": 3,
+  "financial": [
+    {
+      "kind": "entry",
+      "pair": "USD/JPY",
+      "due": 17612,
+      "regularKey": "scheduled-v2@17452:1:us-payroll",
+      "entry": 152410,
+      "wallet": 1000000,
+      "seqBefore": 2,
+      "seqAfter": 3
+    },
+    {
+      "kind": "cut-before-pending-exit",
+      "pair": "USD/JPY",
+      "due": 17612,
+      "regularKey": "scheduled-v2@17452:1:us-payroll",
+      "beforeCash": 61207,
+      "margin": 61117,
+      "beforeBP": 10000,
+      "actualPnl": -3810,
+      "seqBefore": 3,
+      "seqAfter": 4
+    },
+    {
+      "kind": "exit",
+      "pair": "USD/JPY",
+      "due": 17612,
+      "regularKey": "scheduled-v2@17452:1:us-payroll",
+      "actualPnl": -381,
+      "seqBefore": 3,
+      "seqAfter": 4
+    }
+  ],
+  "viewCells": 189,
+  "unknownViews": 1,
+  "rejected": 865,
+  "p2Cases": 450,
+  "hostChecks": 11,
+  "hostDenied": 12,
+  "commits": 2,
+  "pc2EpochCacheInvalidation": true,
+  "exactTradeSettlementSource": true,
+  "exactPC2InteractionSource": true,
+  "engineSHA": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+  "childSHA": "c8e13a0244ceb79abfd9d849d881bac7c956ae3d078355928d4f3c841942deb1",
+  "hostSHA": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947"
+}

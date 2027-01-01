@@ -1,0 +1,12 @@
+{
+  "baseline": {
+    "UIExit": 1,
+    "expectedOldFailure": true,
+    "newScopePass": false
+  },
+  "candidate": {
+    "UIExit": 0,
+    "expectedOldFailure": false,
+    "newScopePass": true
+  }
+}
