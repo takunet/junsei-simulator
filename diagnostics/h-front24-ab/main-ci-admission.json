@@ -1,0 +1,47 @@
+{
+  "bound": true,
+  "reason": "Formal Picker R1 #405 19/19 mainCI (209 steps), Pages3/3, HTTP50 web46/root/docs/inverse exact current main; independently approved; actual requires separate root GO",
+  "expectedHead": "10059c493de57c91f4e2fc8b56431f9ce53053de",
+  "expectedTree": "1712c91d3d2b9b4b46c9647e086ff9da0d65f4a6",
+  "expectedLeaves": 436,
+  "mainCI": {
+    "headSha": "10059c493de57c91f4e2fc8b56431f9ce53053de",
+    "passed": 19,
+    "total": 19,
+    "stepsPassed": 209,
+    "stepsTotal": 209,
+    "failure": 0,
+    "skip": 0,
+    "conclusion": "success",
+    "workflowRunId": 53149020494,
+    "proofSHA": "bbb6559890b4125ccc9b377a58ad795d329b24fa67fb9e56f9a64872c6fdcd91",
+    "verifiedJST": "2027-01-01T23:18:30.864174+09:00",
+    "completedJST": "2027-01-01T23:17:18+09:00"
+  },
+  "pages": {
+    "headSha": "10059c493de57c91f4e2fc8b56431f9ce53053de",
+    "passed": 3,
+    "total": 3,
+    "failure": 0,
+    "skip": 0,
+    "conclusion": "success",
+    "workflowRunId": 53149019557,
+    "proofSHA": "fffbcf1a4db1842857f1ab1ca71efc29bc13196ce957fa4e4849fed39b136aba",
+    "completedJST": "2027-01-01T23:04:26+09:00"
+  },
+  "http": {
+    "headSha": "10059c493de57c91f4e2fc8b56431f9ce53053de",
+    "exact": true,
+    "web46": 46,
+    "rootExact": true,
+    "reverseExact": true,
+    "docs": 3,
+    "proofSHA": "c54fb841f9db3397cfbbfdc0eaec52fde147c32d30582a78a0166a147d549c50",
+    "completedJST": "2027-01-01T23:06:38.428176+09:00"
+  },
+  "formalPublicationLibraryId": "libfile_fde3_f-97827455c3e481919440c14ab6bdafba_c874afd2ba6c8191900a30be4f182e21",
+  "formalPublicationLibrarySHA": "cc6f9feaf69110014a918c8577842f66afd1ec59d0ee919e772ecd2b7bd92a89",
+  "formalPublicationProofSHA": "2e43e3c7004a5045669658948bdecb654eb9a4ae264486537603c775149e6c65",
+  "independentFormalAdmission": true,
+  "actualRequiresRootSeparateGO": true
+}

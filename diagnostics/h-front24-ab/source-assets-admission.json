@@ -1,0 +1,58 @@
+{
+  "archiveBytes": 13061162,
+  "archiveSHA": "995a934cf4c33e261c68c735d5e9751884648dacc2707c27655bf5ad114ba8da",
+  "archiveGitBlobSHA": "0fb89c871f23648c9e4742b50a70b1bbfc6705e8",
+  "freezeSHA": "080b6737a886000e148ae9084a4cb271b3902d338cc3a7ff7aab53280183b6cb",
+  "selected": {
+    "r69r5-durable-stream-static/board/H/r66-renderer.mjs": {
+      "archiveMember": "r66-renderer.mjs",
+      "bytes": 16868,
+      "sha256": "bb1e9aaec43986f57d948ba585aed875c458a02a0a1d89798c5a4124433e5a6c"
+    },
+    "r69r5-durable-stream-static/board/H/renderer.mjs": {
+      "archiveMember": "renderer.mjs",
+      "bytes": 5816,
+      "sha256": "9b52a605ca7af44ace9ed3777358a618b5dd0de62b0009489a8642f2e1421fa4"
+    },
+    "r69r5-durable-stream-static/board/H/geometry.mjs": {
+      "archiveMember": "geometry.mjs",
+      "bytes": 5502,
+      "sha256": "892deafbe2d36b762b6420c0894ac03493f508f02e2155b84e9f9a3b98737aba"
+    },
+    "r69r5-durable-stream-static/board/H/looks.mjs": {
+      "archiveMember": "looks.mjs",
+      "bytes": 5939,
+      "sha256": "119c6d1e36e7a6d7c13cfe6ddf8b999e129e44b5703aee154bc14b483c5e7ccd"
+    },
+    "r69r5-durable-stream-static/board/H/vendor/three/three.module.min.js": {
+      "archiveMember": "vendor/three/three.module.min.js",
+      "bytes": 338908,
+      "sha256": "e2b5ee6bccd38fd6d8a2428546b83c5f2426d84b152ef82be8055556e3b40eb6"
+    },
+    "r69r5-durable-stream-static/board/H/vendor/three/three.core.min.js": {
+      "archiveMember": "vendor/three/three.core.min.js",
+      "bytes": 381124,
+      "sha256": "61ba0df005b05991361d040d8ff670e1aadfd0ce7aeebd1fdb0725957a8957de"
+    },
+    "r67-order-static/replay-r62-data.json": {
+      "archiveMember": "replay-r62-data.json",
+      "bytes": 31128264,
+      "sha256": "f78e8d37b81abd7eb18861e1d0ad73c11ab3f69182fa077d8f1f8237c85a8847"
+    },
+    "r69r5-durable-stream-static/board/H/vendor/three/LICENSE": {
+      "archiveMember": "vendor/three/LICENSE",
+      "bytes": 1081,
+      "sha256": "bfe119ea4fd413f5f7ca3fcd63adb0c4a073ed39daa2fe7d3e6b769e21272601"
+    },
+    "r69r5-durable-stream-static/board/H/vendor/three/provenance.json": {
+      "archiveMember": "vendor/three/provenance.json",
+      "bytes": 974,
+      "sha256": "fe1416debe971217d562924a470dba4e17fd05454f9ea31cb8ea15160fff873f"
+    },
+    "r67-order-static/prior-r62-manifest.json": {
+      "archiveMember": "prior-r62-manifest.json",
+      "bytes": 24130,
+      "sha256": "31713ef72978397b5881d9c4cf6013a066265507d31911dcc58be0005c5f2423"
+    }
+  }
+}
