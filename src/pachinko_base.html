@@ -8256,7 +8256,18 @@ function makeRaikoDisplayRouter(definition) {
         !game.blackoutActive&&!game.pushActive&&!game.turboRemainingBalls&&game.shutterClose<=.01&&game.shutterTarget<=.01&&
         game.countdownTimer===0&&game.reelState==='reach'&&frame?.stage==='signal'&&frame.story==='bridge'&&!frame.verdict&&
         !raikoStorySignal?.rainbow&&(frame.tier==='red'||frame.tier==='gold');
-      const castPainted=!freightBrakePainted&&paintPachiFilm(ctx,source,pachiStoryShot(source),movie.w,movie.h,crane,bridge)===true;
+      let castPainted=false;
+      if(!freightBrakePainted){
+        const ordinaryShot=pachiStoryShot(source);
+        const shot=source.stage==='signal'&&source.tier==='normal'&&game.reelState==='reach'?raikoReachLensPose(source,ordinaryShot,{
+        live:hasRaikoDisplay()&&sfx.seated&&!cabinetEjected&&!document.hidden&&source===frame,
+        quiet,tail:!!tail,stopped,rush:game.inRush,
+        blocked:!!(crane||bridge||lowFilm||game.pushActive||game.blackoutActive||
+          game.turboRemainingBalls||game.shutterClose>.01||game.shutterTarget>.01||game.countdownTimer!==0),
+        phase:game.reelState,turn:saveData.totalSpins,visualDuration:pachiVisualDuration,
+        sides:!game.reelSpinning[0]&&game.reelSpinning[1]&&!game.reelSpinning[2]&&game.reels[0]===game.reels[2]}):ordinaryShot;
+        castPainted=paintPachiFilm(ctx,source,shot,movie.w,movie.h,crane,bridge)===true;
+      }
       // A real cast (also used by mash) or the dedicated battle brake must
       // explicitly confirm painting. Generic fallback images do not qualify.
       freightFilmPainted=!!frame&&!tail&&!!battle&&source.story==='freight'&&(freightBrakePainted||castPainted);
@@ -9020,6 +9031,31 @@ function makeRaikoDisplayRouter(definition) {
       pulse:cut==='impact'?carry:0, drive, recoil:kick,
       flare:cut==='impact'?(1-shotEase(112,370,ms))*shotEase(69,111,ms):0
     };
+  }
+
+  // A live, normal-grade reach gets a continuous neutral-to-focus camera.
+  // It uses the existing director clock and already stopped side symbols only.
+  // No new director event, artwork, grade, voice, game timer or result.
+  function raikoReachLensEligible(frame,view) {
+    return view.live&&!view.quiet&&!view.tail&&!view.stopped&&!view.rush&&!view.blocked&&
+      view.phase==='reach'&&view.sides&&Number.isSafeInteger(view.turn)&&view.turn>=0&&
+      frame?.stage==='signal'&&frame.tier==='normal'&&frame.beat==='intro'&&
+      frame.verdict===null&&frame.motion==='iris'&&view.visualDuration===560&&
+      Number.isFinite(frame.duration)&&frame.duration>=560&&frame.duration<=3400&&
+      frame.id==='pachinko:'+view.turn+':signal:normal:'+frame.story&&
+      Number.isFinite(frame.elapsed)&&frame.elapsed===frame.beatElapsed&&
+      frame.elapsed>=0&&frame.elapsed<520;
+  }
+  function raikoReachLensPose(frame,motion,view) {
+    if(motion.reduced||!raikoReachLensEligible(frame,view))return motion;
+    const ms=frame.elapsed;
+    const focus=shotEase(0,140,ms)*(1-shotEase(330,520,ms));
+    const sign=frame.story==='rival'||frame.story==='freight'?-1:1;
+    // The original opening jumped to a close/tilted frame at 0ms. Start at
+    // the still lens, then approach the same actor and settle before the
+    // existing 560ms intro ends. The cast's own native action is unchanged.
+    return {...motion,scale:1+.080*focus,x:sign*(-5.2*focus)+Math.sin(ms*.0062)*.7,
+      y:2.1*focus,roll:focus===0?0:sign*.008*focus};
   }
 
   // Reusable film surfaces keep the tilt, lens transition and opacity local to
