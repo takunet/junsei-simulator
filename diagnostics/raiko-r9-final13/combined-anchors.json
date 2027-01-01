@@ -1,0 +1,14 @@
+[
+  {
+    "old": "    const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);\n    c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);\n    if(film.followup?.alpha>0){\n      // Both are the same 260:297 framing; the first cel remains the live fallback.\n      const next=film.followup.image,s=Math.max(w/next.naturalWidth,h/next.naturalHeight);\n      c.save();\n      try{\n        c.globalAlpha*=film.followup.alpha;\n        c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);\n      }catch(_){film.round.followBlocked=true;}\n      finally{c.restore();}\n    }\n",
+    "new": "    const follow=film.followup;\n    let fullSecond=false;\n    // At full opacity the second cel replaces the first, rather than\n    // blending the fractional clip edge over a differing first picture.\n    // Before that moment the authored crossfade and its fallback stay intact.\n    if(follow?.alpha===1){\n      const next=follow.image,id=film.card.id;\n      if(next&&raikoLowFollowImages.get(id)===next&&raikoLowFollowDecoded.has(id)&&raikoNewPictureReady(raikoLowFollowImages,id)&&next.naturalHeight>0){\n        const s=Math.max(w/next.naturalWidth,h/next.naturalHeight);\n        try{\n          c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);\n          fullSecond=true;\n        }catch(_){film.round.followBlocked=true;}\n      }else film.round.followBlocked=true;\n    }\n    if(!fullSecond){\n      const scale=Math.max(w/img.naturalWidth,h/img.naturalHeight);\n      c.drawImage(img,x+(w-img.naturalWidth*scale)/2,y+(h-img.naturalHeight*scale)/2,img.naturalWidth*scale,img.naturalHeight*scale);\n      if(follow?.alpha>0&&follow.alpha<1){\n        // Both are the same 260:297 framing; the first cel remains the live fallback.\n        const next=follow.image,s=Math.max(w/next.naturalWidth,h/next.naturalHeight);\n        c.save();\n        try{\n          c.globalAlpha*=follow.alpha;\n          c.drawImage(next,x+(w-next.naturalWidth*s)/2,y+(h-next.naturalHeight*s)/2,next.naturalWidth*s,next.naturalHeight*s);\n        }catch(_){film.round.followBlocked=true;}\n        finally{c.restore();}\n      }\n    }\n"
+  },
+  {
+    "old": "  function pachiCabinetCueAudible() { return !hasRaikoDisplay() || !!sfx.seated; }",
+    "new": "  function pachiCabinetCueAudible() { return !!sfx.seated; }"
+  },
+  {
+    "old": "  function detachPachinkoSeatAudio() {\n    core.sfx.seated = false;\n    if (!core.isRaikoSisterNumber?.()) return;\n    core.sfx.stopPachinkoFoley?.();\n    core.sfx.stopCabinetSamples();\n  }",
+    "new": "  function detachPachinkoSeatAudio() {\n    core.sfx.seated = false;\n    core.sfx.stopPachinkoFoley?.();\n    core.sfx.stopCabinetSamples();\n  }"
+  }
+]

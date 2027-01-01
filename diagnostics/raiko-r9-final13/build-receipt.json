@@ -1,0 +1,108 @@
+{
+  "status": "COMBINED_R9_LOCAL4CLEAN_PASS",
+  "scope": "corrected-old and corrected-R9 catalogs ON/OFF real clean builds, original old/R9 earlier four bytes exact compare; no browser",
+  "startJST": "2027-01-01T18:39:16.408725+09:00",
+  "endJST": "2027-01-01T18:40:21.475561+09:00",
+  "officialBaseCommit": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+  "officialBaseTree": "e11402fc446db4dedd9d73c774835a838afc6fd7",
+  "officialLeaves": 436,
+  "correctedOldProductTree": "356c5a22c7872c4f9d5946ee247dbb6d74896a8e",
+  "correctedR9ProductTree": "65524a0ca5b2ca3aa60d35a660b79a5449f6833e",
+  "combinedOldUnion8": [
+    "assets/jun-web/runtime-46fae45b9381c2801440.js",
+    "assets/jun-web/runtime-9a68d8f99b000f8bed3b.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/pachinko_base.html",
+    "src/rpg_hub.js",
+    "web-manifest.json"
+  ],
+  "combinedR9Union11": [
+    "assets/jun-web/raiko-low-238af240cff929cc1b19.js",
+    "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+    "assets/jun-web/runtime-46fae45b9381c2801440.js",
+    "assets/jun-web/runtime-9a68d8f99b000f8bed3b.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/art/raiko103-ordinary/asset-catalog.json",
+    "src/pachinko_base.html",
+    "src/rpg_hub.js",
+    "web-manifest.json"
+  ],
+  "matchedCorrectedOldR9Union7": [
+    "assets/jun-web/raiko-low-238af240cff929cc1b19.js",
+    "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/art/raiko103-ordinary/asset-catalog.json",
+    "web-manifest.json"
+  ],
+  "sourceDrawblockAndTwoAudioAnchorsOnlyPlusOptionalCatalog": true,
+  "originalPreviousR9Product": "336a1d3dacf131c981f3bdc116d718b2fa9ac81a",
+  "visualOnlyOldProduct": "794d3aec33f9031a1bb1776828c619941480e852",
+  "visualOnlyR9Product": "1553151801985522bc1fb4ce21c8f09f728a8b8c",
+  "oldFailuresPreserved": true,
+  "allFourActualBuildsEqualStaticProjection": true,
+  "allWeb46EachVerified": true,
+  "allStandaloneInverseExact": true,
+  "officialArchiveImmutable": true,
+  "RNGSaveOtherAudioUntouched": true,
+  "audioUnitExactSourcePass": true,
+  "actualBrowser": false,
+  "published": false,
+  "modes": {
+    "on": {
+      "old": {
+        "runtimeSHA": "9a68d8f99b000f8bed3b71af797ac11782effadd3dec30c339bf7a158275bd75",
+        "runtimePath": "assets/jun-web/runtime-9a68d8f99b000f8bed3b.js",
+        "runtimeBytes": 8090285,
+        "standaloneSHA": "84bab38353cee57710b3a92c285c83a21913657439ad1828d42b05cd0017b135",
+        "standaloneBytes": 42140862,
+        "manifestSHA": "1b891d9f2163767e22babdfff8d3987267ba43f6741f00134621e98eda772200"
+      },
+      "next": {
+        "runtimeSHA": "9a68d8f99b000f8bed3b71af797ac11782effadd3dec30c339bf7a158275bd75",
+        "runtimePath": "assets/jun-web/runtime-9a68d8f99b000f8bed3b.js",
+        "runtimeBytes": 8090285,
+        "standaloneSHA": "0ced732b4418b3f15fd8822c4cdd03a53f9d9c036a4475db5f63c90ba85c3ac4",
+        "standaloneBytes": 43072882,
+        "manifestSHA": "082d3c1cb001e91baf724a55e7e63b0c68bc2ea8dbd339f1b118789f5fbde474"
+      },
+      "inverse": {
+        "correctedRuntimeExactBetweenCatalogs": true,
+        "standaloneAssetOnlyReverseExact": true,
+        "oldNewEachComparedToOriginalAndVisualFourBuildBothOrdersForwardReverse": true,
+        "allWeb46Exact": true,
+        "cardPackStaticExact": true
+      }
+    },
+    "off": {
+      "old": {
+        "runtimeSHA": "b024b7b44efcc65b26075b7d0494a2c6a7d21cb5a8cc14b5933acf2fb9bffc3f",
+        "runtimePath": "assets/jun-web/runtime-b024b7b44efcc65b2607.js",
+        "runtimeBytes": 7556097,
+        "standaloneSHA": "8ab422a025236275d19007e5b95080a1c984613786b63851b1244ded91ab8d5d",
+        "standaloneBytes": 41606674,
+        "manifestSHA": "efc5e7495e197049292e09d71231c70ca3f372c744621a1a57efcf1a4abdd2d5"
+      },
+      "next": {
+        "runtimeSHA": "b024b7b44efcc65b26075b7d0494a2c6a7d21cb5a8cc14b5933acf2fb9bffc3f",
+        "runtimePath": "assets/jun-web/runtime-b024b7b44efcc65b2607.js",
+        "runtimeBytes": 7556097,
+        "standaloneSHA": "f1447fd5c5a91a497281db6e14715abe28caf8358df1237b0c42bdc3a55d2cc4",
+        "standaloneBytes": 42538694,
+        "manifestSHA": "066ad7a21ad001c12482247da8ea4a0b36e7885710581b0e53f995d196bd419d"
+      },
+      "inverse": {
+        "correctedRuntimeExactBetweenCatalogs": true,
+        "standaloneAssetOnlyReverseExact": true,
+        "oldNewEachComparedToOriginalAndVisualFourBuildBothOrdersForwardReverse": true,
+        "allWeb46Exact": true,
+        "cardPackStaticExact": true
+      }
+    }
+  }
+}
