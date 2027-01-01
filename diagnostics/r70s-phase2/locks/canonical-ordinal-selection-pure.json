@@ -1,0 +1,281 @@
+{
+  "actualExtraction": false,
+  "buildReady": false,
+  "negativeCases": {
+    "agent-base_hash": "manifest differs from frozen proposed exact canonical proof",
+    "agent-base_ordinal": "manifest differs from frozen proposed exact canonical proof",
+    "agent-base_rawpath": "manifest differs from frozen proposed exact canonical proof",
+    "agent-base_third": "manifest differs from frozen proposed exact canonical proof",
+    "http-proxy-agent_hash": "manifest differs from frozen proposed exact canonical proof",
+    "http-proxy-agent_ordinal": "manifest differs from frozen proposed exact canonical proof",
+    "http-proxy-agent_rawpath": "manifest differs from frozen proposed exact canonical proof",
+    "http-proxy-agent_third": "manifest differs from frozen proposed exact canonical proof",
+    "https-proxy-agent_hash": "manifest differs from frozen proposed exact canonical proof",
+    "https-proxy-agent_ordinal": "manifest differs from frozen proposed exact canonical proof",
+    "https-proxy-agent_rawpath": "manifest differs from frozen proposed exact canonical proof",
+    "https-proxy-agent_third": "manifest differs from frozen proposed exact canonical proof"
+  },
+  "plans": [
+    {
+      "archiveIntegrity": "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==",
+      "archiveSHA256": "7dd4a61668a9a4e8d4e903f1a254f94d53dafd3f316f2b9b597c5ad8c79cb57e",
+      "filesystemExtractionPerformed": false,
+      "package": {
+        "integrity": "sha512-MnA+YT8fwfJPgBx3m60MNqakm30XOkyIoH1y6huTQvC0PwZG7ki8NacLBcrPbNoo8vEZy7Jpuk7+jMO+CUovTQ==",
+        "key": "7a799f568a230f0853301906451ed1816fc47a53f67362542fb12ba70bd00238",
+        "name": "agent-base",
+        "resolved": "https://registry.npmjs.org/agent-base/-/agent-base-7.1.4.tgz",
+        "version": "7.1.4"
+      },
+      "rawManifestSHA256": "f12749c854b03bea9c396e7ea16046ee6ed9840cc54f3b1e1561b93aaec77e91",
+      "selected": [
+        {
+          "bytes": 1101,
+          "mode": 420,
+          "ordinal": 1,
+          "path": "package/LICENSE",
+          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
+        },
+        {
+          "bytes": 2314,
+          "mode": 420,
+          "ordinal": 2,
+          "path": "package/dist/helpers.js",
+          "sha256": "6043c5c1bb76491992f6c56f65895e2e9167ae10122fef4d58d6638ebac4ba05"
+        },
+        {
+          "bytes": 7324,
+          "mode": 420,
+          "ordinal": 4,
+          "path": "package/dist/index.js",
+          "sha256": "c6503bd5e007db8b73fedf07b6eaaf4a94d5541953f0d06c8a17d1644c29a0c5"
+        },
+        {
+          "bytes": 1059,
+          "mode": 420,
+          "ordinal": 5,
+          "path": "package/package.json",
+          "sha256": "7a08cb2fe1d2b788e0a7bf6a9b7597dbeeeae804698c2fbd15de786d284d327c"
+        },
+        {
+          "bytes": 585,
+          "mode": 420,
+          "ordinal": 6,
+          "path": "package/dist/helpers.d.ts.map",
+          "sha256": "314ccebf6dbf85ff055681fdc0291008afa38036f665c857578b2e47e17ad165"
+        },
+        {
+          "bytes": 1401,
+          "mode": 420,
+          "ordinal": 7,
+          "path": "package/dist/helpers.js.map",
+          "sha256": "232164f309b02945f8f49b1f0f6d04f546de10b6d5d0151f140892f4550a55c9"
+        },
+        {
+          "bytes": 1430,
+          "mode": 420,
+          "ordinal": 8,
+          "path": "package/dist/index.d.ts.map",
+          "sha256": "9cd18cdd433a41bd7b2151461db479f59f7823ee46a7ee123a3464981147a29c"
+        },
+        {
+          "bytes": 4146,
+          "mode": 420,
+          "ordinal": 9,
+          "path": "package/dist/index.js.map",
+          "sha256": "3ba2c1244801b32c7dfc0a71d50b2316a2d178c666287b5c43887539354aebcb"
+        },
+        {
+          "bytes": 2459,
+          "mode": 420,
+          "ordinal": 10,
+          "path": "package/README.md",
+          "sha256": "dc8148b1d0bbb80f812f1d8c00700e9242a010e7463aee2da415476a45f37a9e"
+        },
+        {
+          "bytes": 624,
+          "mode": 420,
+          "ordinal": 11,
+          "path": "package/dist/helpers.d.ts",
+          "sha256": "d159a1bf12aed961258abcb9bc26ceaa615db573662be64f7e9ce136db1fb265"
+        },
+        {
+          "bytes": 1519,
+          "mode": 420,
+          "ordinal": 12,
+          "path": "package/dist/index.d.ts",
+          "sha256": "86cc3effc64d89018e0615a7026f9298c17d162cde9bce65b9c4b5b2aebdb40a"
+        }
+      ],
+      "selectedBytes": 23962,
+      "selectedCanonicalPairOrdinal": 4,
+      "selectedCount": 11,
+      "skippedExactAliasOrdinal": 3
+    },
+    {
+      "archiveIntegrity": "sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==",
+      "archiveSHA256": "960f89e8e5240882f64249d04a538421dd39d62ffacc138544647cc3251bc0e0",
+      "filesystemExtractionPerformed": false,
+      "package": {
+        "integrity": "sha512-vK9P5/iUfdl95AI+JVyUuIcVtd4ofvtrOr3HNtM2yxC9bnMbEdp3x01OhQNnjb8IJYi38VlTE3mBXwcfvywuSw==",
+        "key": "da352a5aa4085c000236451eff390d9a1f737654053849b39c85784bde326703",
+        "name": "https-proxy-agent",
+        "resolved": "https://registry.npmjs.org/https-proxy-agent/-/https-proxy-agent-7.0.6.tgz",
+        "version": "7.0.6"
+      },
+      "rawManifestSHA256": "de815957145e20b9b1f46a35531ce810bc64e0c83a84e09782157cf494cefb99",
+      "selected": [
+        {
+          "bytes": 1101,
+          "mode": 420,
+          "ordinal": 1,
+          "path": "package/LICENSE",
+          "sha256": "8d8c55319c7729d57be811c747452636688d54f19701ee0752b6b15ad3771d9a"
+        },
+        {
+          "bytes": 7451,
+          "mode": 420,
+          "ordinal": 3,
+          "path": "package/dist/index.js",
+          "sha256": "30165586fac3becbc9dbf2b7b5bdaa802a77ac34af9926208f6e94a3bd87ef31"
+        },
+        {
+          "bytes": 3908,
+          "mode": 420,
+          "ordinal": 4,
+          "path": "package/dist/parse-proxy-response.js",
+          "sha256": "36a30ebcd66060fa8e3aba8295854757afbd60f2643d8992814727f249c5eba0"
+        },
+        {
+          "bytes": 1223,
+          "mode": 420,
+          "ordinal": 5,
+          "path": "package/package.json",
+          "sha256": "b08c1977d38f14f4be7fb5be33aab545e3e5a6e2e12100733a6ad97dec995206"
+        },
+        {
+          "bytes": 1393,
+          "mode": 420,
+          "ordinal": 6,
+          "path": "package/dist/index.d.ts.map",
+          "sha256": "78df96e77c748b4b4a5a00826f8f8541b488bd6ff1d087dfb2e0c8f729322ba4"
+        },
+        {
+          "bytes": 4591,
+          "mode": 420,
+          "ordinal": 7,
+          "path": "package/dist/index.js.map",
+          "sha256": "8c0c9b0f8b34966e0e8ad5158bba82a8a54901713516ab0ca77c9dd54f645c82"
+        },
+        {
+          "bytes": 448,
+          "mode": 420,
+          "ordinal": 8,
+          "path": "package/dist/parse-proxy-response.d.ts.map",
+          "sha256": "1267b18f3c8f2dc5306010da3d4124deba040f8118e92b04e791765a8b581db5"
+        },
+        {
+          "bytes": 2946,
+          "mode": 420,
+          "ordinal": 9,
+          "path": "package/dist/parse-proxy-response.js.map",
+          "sha256": "05da2a26a5ecca3c3f3e40b849467e096d747a5a317cfb1b9aa625ad29200747"
+        },
+        {
+          "bytes": 2172,
+          "mode": 420,
+          "ordinal": 10,
+          "path": "package/README.md",
+          "sha256": "462697a398c1bbbfd771bf58829aba65a1c620b072749a76a6ab1c25f62e9edc"
+        },
+        {
+          "bytes": 2004,
+          "mode": 420,
+          "ordinal": 11,
+          "path": "package/dist/index.d.ts",
+          "sha256": "00e87b6148eab98378cb1daf51383be23a0c9ad59f5ed4afdb859212773115d4"
+        },
+        {
+          "bytes": 469,
+          "mode": 420,
+          "ordinal": 12,
+          "path": "package/dist/parse-proxy-response.d.ts",
+          "sha256": "44e22bce546cb7d17dc205a8374d80d7c64e42883b87ef63621bae7485f26ca7"
+        }
+      ],
+      "selectedBytes": 27706,
+      "selectedCanonicalPairOrdinal": 3,
+      "selectedCount": 11,
+      "skippedExactAliasOrdinal": 2
+    },
+    {
+      "archiveIntegrity": "sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==",
+      "archiveSHA256": "785f73faa92bfba8d61da20bf59325ab2b3dca1bbc0bbac523406f404d8a6f02",
+      "filesystemExtractionPerformed": false,
+      "package": {
+        "integrity": "sha512-T1gkAiYYDWYx3V5Bmyu7HcfcvL7mUrTWiM6yOfa3PIphViJ/gFPbvidQ+veqSOHci/PxBcDabeUNCzpOODJZig==",
+        "key": "f09fb7c55cf94cd7549223198d0bad12565aa056698af665ef01a2a1d63dfae1",
+        "name": "http-proxy-agent",
+        "resolved": "https://registry.npmjs.org/http-proxy-agent/-/http-proxy-agent-7.0.2.tgz",
+        "version": "7.0.2"
+      },
+      "rawManifestSHA256": "2b2acf89d9d3b0ab16215ba085e5036177cdfe9d31a766b517fb722d7770b45b",
+      "selected": [
+        {
+          "bytes": 1102,
+          "mode": 420,
+          "ordinal": 1,
+          "path": "package/LICENSE",
+          "sha256": "71368fd0f5b4129191e9afcd1e1ef2dc89a9090d3e4d80bbab92dafd032b3bef"
+        },
+        {
+          "bytes": 6088,
+          "mode": 420,
+          "ordinal": 3,
+          "path": "package/dist/index.js",
+          "sha256": "fd33b43da34da60d4914780e13fae5d52a7faaa996d687eea5335128de148627"
+        },
+        {
+          "bytes": 1084,
+          "mode": 420,
+          "ordinal": 4,
+          "path": "package/package.json",
+          "sha256": "38b61961aa0ba3028f2e120b3d883179281f6ba25fe22ff2214bf9f363161b65"
+        },
+        {
+          "bytes": 1666,
+          "mode": 420,
+          "ordinal": 5,
+          "path": "package/dist/index.d.ts.map",
+          "sha256": "c24e15e36f381c316bbefa0fec612f93862a8b80dcc06539bfe6af2ae076f51c"
+        },
+        {
+          "bytes": 4131,
+          "mode": 420,
+          "ordinal": 6,
+          "path": "package/dist/index.js.map",
+          "sha256": "41a01b3ebea23285de436c64ae15bf3e6040ae17d20de638f2e1dd116327a489"
+        },
+        {
+          "bytes": 1365,
+          "mode": 420,
+          "ordinal": 7,
+          "path": "package/README.md",
+          "sha256": "c34be87fe9b9da003d53f739ea18192696a10c25b6d0f0b4173d75d9e621caa3"
+        },
+        {
+          "bytes": 1824,
+          "mode": 420,
+          "ordinal": 8,
+          "path": "package/dist/index.d.ts",
+          "sha256": "549f76596f8246ed1f027da416528405517d96103486577f38f59bcddddc3675"
+        }
+      ],
+      "selectedBytes": 17260,
+      "selectedCanonicalPairOrdinal": 3,
+      "selectedCount": 7,
+      "skippedExactAliasOrdinal": 2
+    }
+  ],
+  "scope": "pure future extraction plan only. Build input not approved, no files extracted."
+}
