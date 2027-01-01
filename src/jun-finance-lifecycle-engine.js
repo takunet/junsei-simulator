@@ -153,7 +153,73 @@ function chainTape(seed,activationTick,alg,stages=[]){
 function describe(id,alg=4){const p=catalogue(alg).find(p=>p.id===id);return p&&Object.freeze({id:p.id,name:p.name,year:p.year,source:p.src,via:p.via,attribution:p.base,indicators:p.obs?Object.freeze(p.obs.slice()):null,...(p.fact?{historicFact:p.fact,originDate:p.date,category:p.category,directFXUnconfirmed:p.directFXUnconfirmed,nontradeableChannel:p.nontradeableChannel,...(p.evidenceClass?{evidenceClass:p.evidenceClass,evidenceScope:p.evidenceScope}:{})}:{})})}
 return Object.freeze({createTape:tape,extendTape,chainTape,slotSpan:span,describe,version:4,count:profiles4.length,legacyCount:N,countForVersion,regionalCount:REG.length,scriptedCount:SP.length+EXPANSION.length+EXPANSION54.length});
 })();
-function makeCore(tape){
+
+// One regular-release owner. Schedule/forecast are public; outcome is only exposed
+// after its due tick through the account-scoped API. Values are game-generated,
+// never actual economic figures or live feeds. Weights reference real cadence.
+const regularAPI=(()=>{
+ const SPAN=160,FIRST=17292,HORIZON=5760,MAXT=10000000;
+ const freeze=Object.freeze;
+ const raw=[
+ ['us-payroll','米雇用統計（NFP）','USD','労働','月次',12,'千人（前月比）',150,90,25,-350,500,'https://www.bls.gov/schedule/news_release/empSit.htm','米雇用統計','米国'],
+ ['us-cpi','米消費者物価指数（CPI）','USD','物価','月次',12,'前年比0.1%単位',28,8,1,-20,120,'https://www.bls.gov/schedule/news_release/cpi.htm'],
+ ['us-pce','米PCE物価指数','USD','物価','月次',12,'前年比0.1%単位',25,6,1,-20,100,'https://www.bea.gov/data/personal-consumption-expenditures-price-index'],
+ ['us-gdp','米実質GDP速報','USD','成長','四半期',4,'前期比年率0.1%単位',22,12,2,-90,120,'https://www.bea.gov/news/schedule/next-year'],
+ ['fomc','FOMC政策決定','USD','金利政策','通常年8回の会合（議題は変動）',8,'政策金利変更幅bp',0,0,25,-50,50,'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm'],
+ ['eur-hicp','ユーロ圏HICP速報','EUR','物価','月次速報',12,'前年比0.1%単位',23,7,1,-30,120,'https://ec.europa.eu/eurostat/web/hicp/information-data','ユーロ圏物価','欧州'],
+ ['ecb','ECB政策決定','EUR','金利政策','約6週ごと',8,'政策金利変更幅bp',0,0,25,-50,50,'https://www.ecb.europa.eu/ecb/decisions/govc/html/index.en.html'],
+ ['uk-cpi','英国消費者物価指数（CPI）','GBP','物価','月次',12,'前年比0.1%単位',29,9,1,-20,150,'https://www.ons.gov.uk/economy/inflationandpriceindices/methodologies/howwepublishourconsumerpricesoutputs'],
+ ['boe','英中央銀行MPC','GBP','金利政策','通常年8回',8,'政策金利変更幅bp',0,0,25,-50,50,'https://www.bankofengland.co.uk/faq/inflation-and-interest-rates','英中銀会合','英国'],
+ ['jp-cpi','全国消費者物価指数（CPI）','JPY','物価','月次',12,'前年比0.1%単位',22,7,1,-30,100,'https://www.stat.go.jp/english/data/cpi/1582.html'],
+ ['boj','日銀金融政策決定会合','JPY','金利政策','通常年8回',8,'政策金利変更幅bp',0,0,10,-30,30,'https://www.boj.or.jp/en/about/education/oshiete/seisaku/b20.htm','日銀会合','日本'],
+ ['rba','豪RBA金融政策決定','AUD','金利政策','通常年8回',8,'キャッシュレート変更幅bp',0,0,25,-50,50,'https://www.rba.gov.au/monetary-policy/int-rate-decisions/index.html'],
+ ['rbnz','NZ RBNZ OCR政策決定','NZD','金利政策','2026年7回、2027年から8回予定',8,'OCR変更幅bp',0,0,25,-50,50,'https://www.rbnz.govt.nz/en/news-and-events/how-we-release-information/ocr-decision-dates-and-financial-stability-report-dates-to-feb-2028'],
+ ['boc','カナダ中銀政策決定','CAD','金利政策','通常年8回',8,'政策金利変更幅bp',0,0,25,-50,50,'https://www.bankofcanada.ca/core-functions/monetary-policy/decision-making-process/'],
+ ['snb','スイスSNB金融政策評価','CHF','金利政策','通常四半期',4,'政策金利変更幅bp',0,0,25,-50,50,'https://www.snb.ch/en/the-snb/mandates-goals/monetary-policy/decisions'],
+ ['mas','シンガポールMAS為替政策','SGD','為替政策','四半期',4,'S$NEER政策スタンス（−1緩和/0維持/+1引締め）',0,0,1,-1,1,'https://www.mas.gov.sg/monetary-policy/Singapores-Monetary-Policy-Framework/faqs/section-4']
+];
+const RELEASES=freeze(raw.map(([id,name,currency,kind,cadence,weight,unit,base,variation,step,min,max,source,legacyName,legacyArea])=>freeze({id,name,currency,kind,cadence,weight,unit,base,variation,step,min,max,source,legacyName:legacyName??null,legacyArea:legacyArea??null})));
+
+ const axes=['USD','EUR','GBP','JPY','AUD','NZD','CAD','CHF','SGD'];
+ const bagTemplate=RELEASES.flatMap((p,i)=>Array(p.weight).fill(i)),bags=new Map(),events=new Map();
+ const hash=(seed,i,axis)=>{let n=(seed^Math.imul(i+991,1597334677)^Math.imul(axis+5,3812015801))>>>0;n^=n>>>16;n=Math.imul(n,2246822507);n^=n>>>13;n=Math.imul(n,3266489909);return (n^n>>>16)>>>0};
+ const keep=(map,key,val,cap)=>{if(map.size>=cap)map.delete(map.keys().next().value);map.set(key,val);return val};
+ function profile(seed,slot){const cycle=Math.floor(slot/bagTemplate.length),key=seed+':'+cycle;
+  let b=bags.get(key);if(!b){b=bagTemplate.slice();for(let i=b.length-1;i>0;i--){const j=hash(seed,cycle*bagTemplate.length+i,913)% (i+1);[b[i],b[j]]=[b[j],b[i]]}keep(bags,key,b,24)}
+  return RELEASES[b[slot%bagTemplate.length]];
+ }
+ const quant=(p,n)=>Math.max(p.min,Math.min(p.max,Math.round(n/p.step)*p.step))||0;
+ function forecast(seed,slot,p){const h=hash(seed,slot,921);return p.variation?quant(p,p.base+(h% (2*p.variation+1)-p.variation)):quant(p,((h%9===0)?(h%2?1:-1):0)*p.step)}
+ function outcome(seed,slot,p){const pred=forecast(seed,slot,p),h=hash(seed,slot,923),offset=p.variation?(h% (2*p.variation+1)-p.variation):((h%5===0?1:0)*(h%2?1:-1))*p.step;return quant(p,pred+offset)}
+ const start=m=>m.since+1+SPAN; // preserve the one already announced old event.
+ const use=(m,d)=>!!m&&d>=start(m);
+ const slotAt=(m,d)=>(d-start(m))/SPAN;
+ const due=(m,slot)=>start(m)+slot*SPAN;
+ function event(seed,m,d){const slot=slotAt(m,d),key=seed+':'+m.since+':'+slot;let e=events.get(key);if(e)return e;
+  const p=profile(seed,slot),pred=forecast(seed,slot,p),actual=outcome(seed,slot,p),difference=actual-pred,direction=Math.sign(difference),amplitude=difference===0?0:Math.min(44,6+Math.round(30*Math.abs(difference)/Math.max(p.step,p.variation||p.step)));
+  e=freeze({key:'scheduled-v2@'+start(m)+':'+slot+':'+p.id,tick:d,area:p.currency,name:p.name,currency:p.currency,type:p.id,title:p.name+'：'+(direction===0?'予想と一致':direction>0?'予想を上回る':'予想を下回る'),axis:axes.indexOf(p.currency),direction,amplitude,forecast:pred,actual,kind:p.kind,difference});
+  return keep(events,key,e,1024)
+ }
+ function record(seed,m,d,asOf){if(!use(m,d)||asOf<=m.since||!Number.isSafeInteger(d)||d>MAXT||d>asOf+HORIZON||(d-FIRST)%SPAN!==0)return null;
+  const slot=slotAt(m,d),p=profile(seed,slot),known=d<=asOf;let previous=null;
+  // Each full 140-slot bag contains every series. No potentially unarrived
+  // value is read, including a previous scheduled but unreleased observation.
+  for(let i=Math.min(slot-1,Math.floor((asOf-start(m))/SPAN));i>=0&&i>=slot-2*bagTemplate.length;i--)if(profile(seed,i).id===p.id){previous=outcome(seed,i,p);break}
+  const e=known?event(seed,m,d):null;
+  return freeze({type:p.id,name:p.name,currency:p.currency,kind:p.kind,unit:p.unit,source:p.source,realCadence:p.cadence,referenceSourceOnly:true,key:'scheduled-v2@'+start(m)+':'+slot+':'+p.id,sourceKind:'scheduled',dueTick:d,gameSeconds:d*15,status:known?'published':'announced',publishedTick:known?d:null,headline:e?.title??null,forecast:forecast(seed,slot,p),actual:e?.actual??null,previous, resultKind:known?'numeric-game-generated':'not-yet-published',priceEffectOwner:'regular-v2-engine'});
+ }
+ function future(seed,m,asOf,lo,hi){if(!m||!Number.isSafeInteger(lo)||!Number.isSafeInteger(hi)||lo>hi)throw RangeError('定例の予定範囲');let d=start(m)+Math.max(0,Math.ceil((Math.max(asOf+1,lo)-start(m))/SPAN))*SPAN;const out=[];if(asOf<=m.since)return freeze(out);for(;d<=Math.min(hi,asOf+HORIZON,MAXT);d+=SPAN)out.push(record(seed,m,d,asOf));return freeze(out)}
+ // Relative simulated bps, decayed over the same single event window. No
+ // changes to tape levels, bulletin, price journal, order constraints or RNG.
+ function indices(seed,m,t,base){const d=FIRST+Math.floor((t-FIRST)/SPAN)*SPAN;if(!use(m,d))return base;const e=event(seed,m,d),age=t-d,scale=e.direction*e.amplitude*(SPAN-age)/SPAN;if(!scale)return base;
+  const policy=e.kind==='金利政策'||e.kind==='為替政策',risk=policy?-1:1;
+  const factors=[risk*1.1,e.currency==='JPY'?-1.2:risk*.3,-risk*.45,e.currency==='USD'?risk*.3:0,e.currency==='JPY'?-.4:.5,-risk*.7,e.currency==='USD'?-0.6:0,e.currency==='USD'?.25:0];
+  return freeze(base.map((x,i)=>freeze({...x,value:Math.round(x.value*100+Math.round(scale*factors[i]))/100})))
+ }
+ return freeze({RELEASES,SPAN,FIRST,HORIZON,start,use,event,record,future,indices})
+})();
+
+function makeCore(tape,regular){
 'use strict';
 const LEGACY_PAIRS=Object.freeze(['USD/JPY','EUR/USD','GBP/JPY']), PAIRS=Object.freeze(["USD/JPY","EUR/USD","GBP/JPY","GBP/USD","AUD/USD","NZD/USD","USD/CAD","USD/CHF","EUR/JPY","EUR/GBP","EUR/AUD","EUR/NZD","EUR/CAD","EUR/CHF","GBP/AUD","GBP/NZD","GBP/CAD","GBP/CHF","AUD/JPY","AUD/NZD","AUD/CAD","AUD/CHF","NZD/JPY","NZD/CAD","NZD/CHF","CAD/JPY","CAD/CHF","CHF/JPY","USD/SGD","SGD/JPY"]), LEVERAGE=Object.freeze([1,2,3,5,10,15,20,25]), SIZES=Object.freeze([100,1000,10000]);
 const LIMIT=1e12,START=17280,MAXT=10_000_000,STEP=15,EPOCH=Date.UTC(2026,0,5,0,0)/1000;
@@ -170,8 +236,8 @@ const STORIES=[
  ['日本','日銀会合','日銀が追加利上げを示唆','日銀が緩和継続を示唆',3]
 ];
 const span=160,first=START+12;
-function event(seed,k){const h=hash(seed,k,87),s=STORIES[h%4],dir=(h&8)?1:-1,shock=(h>>>12)%131===0;return {tick:first+k*span,area:s[0],name:s[1],title:(dir>0?s[2]:s[3])+(shock?'：流動性が急低下':''),axis:s[4],direction:dir,amplitude:shock?600+(h>>>8)%121:13+((h>>>8)%31)}}
-function news(seed,t){const k=Math.floor((t-first)/span);return {published:event(seed,k),nextName:event(seed,k+1).name,nextTick:first+(k+1)*span}}
+function event(seed,k){const d=first+k*span;if(regularAPI.use(regular,d))return regularAPI.event(seed,regular,d);const h=hash(seed,k,87),s=STORIES[h%4],dir=(h&8)?1:-1,shock=(h>>>12)%131===0;return {tick:first+k*span,area:s[0],name:s[1],title:(dir>0?s[2]:s[3])+(shock?'：流動性が急低下':''),axis:s[4],direction:dir,amplitude:shock?600+(h>>>8)%121:13+((h>>>8)%31)}}
+function news(seed,t){const k=Math.floor((t-first)/span),nextTick=first+(k+1)*span,next=regularAPI.use(regular,nextTick)?regularAPI.record(seed,regular,nextTick,t):null;return {published:event(seed,k),nextName:next?.name??(regularAPI.use(regular,nextTick)?"次の定例":event(seed,k+1).name),nextTick}}
 function fxImpulse(e,t,axis){const age=t-e.tick;if(age<0||age>=span)return 0;const exposure=e.axis===axis?1:e.axis===3?-1:0;return exposure*e.direction*e.amplitude*(span-age)/span}
 function bases(seed,t){
  const k=Math.floor((t-first)/span),e=event(seed,k);
@@ -364,7 +430,7 @@ function eligible(a){return !!a&&formats.includes(a.v)&&(!a.scenario||a.tick>=a.
 function marker(a){return {alg:4,since:a.tick,seq:a.seq,rev:a.rev,nativeAt:a.v,seed:a.seed,run:a.run}}
 function getContext(a){
  if(!a||a.v!==6)return null;
- const m=a.marketEpoch,extended=!!m&&has(m,'extension'),extended2=!!m&&has(m,'extension2');if(!keys(m,'alg since seq rev nativeAt seed run'+(extended?' extension':'')+(extended2?' extension2':''))||![2,3,4].includes(m.alg)||!nat(m.since,START,a.tick-1)||
+ const m=a.marketEpoch,extended=!!m&&has(m,'extension'),extended2=!!m&&has(m,'extension2'),regular=!!m&&has(m,'regular');if(!keys(m,'alg since seq rev nativeAt seed run'+(extended?' extension':'')+(extended2?' extension2':'')+(regular?' regular':''))||![2,3,4].includes(m.alg)||!nat(m.since,START,a.tick-1)||
   !nat(m.seq,0,a.seq)||!nat(m.rev,0,a.rev-1)||m.seed!==a.seed||m.run!==a.run||!formats.includes(m.nativeAt)||
   !formats.includes(a.nativeMarketVersion)||a.nativeMarketVersion<m.nativeAt||!eq(a.anchor?.marketWitness,m)||
   m.rev<m.since-START||m.rev>m.since-START+m.seq||a.tick>MAXT||
@@ -384,12 +450,20 @@ function getContext(a){
    prior=x
  }
  if(extended&&!m.extension||extended2&&!m.extension2)return fail();
+ if(regular){
+  const x=m.regular;
+  if(prior.alg!==4||!keys(x,'alg since seq rev')||x.alg!==2||!nat(x.since,prior.since+1,a.tick-1)||(x.since+1-regularAPI.FIRST)%regularAPI.SPAN!==0||regularAPI.start(x)>MAXT||!nat(x.seq,prior.seq,a.seq)||!nat(x.rev,prior.rev+x.since-prior.since,a.rev-1)||x.rev<x.since-START||x.rev>x.since-START+x.seq)return fail();
+  for(const j of a.journal||[]){if(j.id<=x.seq?(j.tick>x.since||j.rev>x.rev):(j.tick<=x.since||j.rev<=x.rev))return fail()}
+  if(a.anchor.seq<=x.seq?(a.anchor.tick>x.since||a.anchor.rev>x.rev):(a.anchor.tick<=x.since||a.anchor.rev<=x.rev))return fail()
+ }
  return m
 }
 const newest=m=>m.extension2??m.extension??m,stages=m=>[m.extension,m.extension2].filter(Boolean);
 function canExpandMarket(a){const m=getContext(a);if(!m)return false;const z=newest(m);return z.alg<4&&a.tick<MAXT&&a.tick>=z.since+tapeAPI.slotSpan&&(a.tick-z.since)%tapeAPI.slotSpan===0}
-const expandedMarker=(a,m)=>({...m,[m.extension?'extension2':'extension']:{alg:4,since:a.tick,seq:a.seq,rev:a.rev}}),copyMarker=m=>({...m,...(m.extension?{extension:{...m.extension}}:{}),...(m.extension2?{extension2:{...m.extension2}}:{})});
-function book(m){if(!m)return legacy;const k=[m.alg,m.seed,m.since,...stages(m).flatMap(x=>[x.alg,x.since])].join(':');let e=books.get(k);if(!e){const tape=tapeAPI.chainTape(m.seed,m.since,m.alg,stages(m)),core=makeCore(tape);e={...core,_tape:tape};
+function canExpandRegular(a,m){if(!m||m.regular)return false;const z=newest(m);return z.alg===4&&a.tick>z.since&&a.tick+1+regularAPI.SPAN<=MAXT&&(a.tick+1-regularAPI.FIRST)%regularAPI.SPAN===0}
+const regularMarker=(a,m)=>({...m,regular:{alg:2,since:a.tick,seq:a.seq,rev:a.rev}});
+const expandedMarker=(a,m)=>({...m,[m.extension?'extension2':'extension']:{alg:4,since:a.tick,seq:a.seq,rev:a.rev}}),copyMarker=m=>({...m,...(m.extension?{extension:{...m.extension}}:{}),...(m.extension2?{extension2:{...m.extension2}}:{}),...(m.regular?{regular:{...m.regular}}:{})});
+function book(m){if(!m)return legacy;const k=[m.alg,m.seed,m.since,...stages(m).flatMap(x=>[x.alg,x.since]),m.regular?.alg??0,m.regular?.since??-1].join(':');let e=books.get(k);if(!e){const tape=tapeAPI.chainTape(m.seed,m.since,m.alg,stages(m)),core=makeCore(tape,m.regular??null);e={...core,_tape:tape};
  if(books.size>=6)books.delete(books.keys().next().value);books.set(k,e)}return e}
 function clean(s){const a=s.junTradeV1;if(a?.v!==6)return s;
  const {marketEpoch,nativeMarketVersion,...bare}=a,{marketWitness,...anchor}=a.anchor;return {...s,junTradeV1:{...bare,v:nativeMarketVersion,anchor}}}
@@ -397,7 +471,7 @@ function wrap(s,m){if(!m)return s;const a=s.junTradeV1;return {...s,junTradeV1:{
 function validate(s){const a=s?.junTradeV1,m=getContext(a);book(m).validate(clean(s));return a}
 function process(s,token,c,ticket,reviewed){
  const a=validate(s);if(c?.type==='scenario')throw Error('相場イベントは通常の取引中に発生します');
- const prior=getContext(a),m=c?.type==='tick'?(eligible(a)?marker(a):canExpandMarket(a)?expandedMarker(a,prior):prior):prior,e=book(m),input=clean(s);
+ const prior=getContext(a),m=c?.type==='tick'?(eligible(a)?marker(a):canExpandMarket(a)?expandedMarker(a,prior):canExpandRegular(a,prior)?regularMarker(a,prior):prior):prior,e=book(m),input=clean(s);
  const next=reviewed?e.applyReviewed(input,token,c,ticket):e.apply(input,token,c);
  const out=wrap(next,m);validate(out);return out
 }
@@ -413,14 +487,18 @@ function forAccount(a){
  const at=(t)=>{if(!nat(t,0,a.tick))throw Error('未到来の相場は参照できません')};
  const validSeed=s=>{if(s!==a.seed)throw Error('別の市場です')};
  const scoped=(fn,idx)=>function(...args){validSeed(args[0]);at(args[idx]);return fn(...args)};
- function frame(t){at(t);if(!m)return null;const f=bound.frameAt(t);return Object.freeze({tick:f.tick,bulletin:f.bulletin,indices:f.indices})}
+ function frame(t){at(t);if(!m)return null;const f=bound.frameAt(t);return Object.freeze({tick:f.tick,bulletin:f.bulletin,indices:m.regular?regularAPI.indices(a.seed,m.regular,t,f.indices):f.indices})}
  function news(seed,t){validSeed(seed);at(t);const base=e.news(seed,t),f=frame(t),b=f?.bulletin;
-  if(!b)return {...base,bulletin:null,indices:f?.indices||[]};
-  const current=b.tick>=base.published.tick?{...base.published,tick:b.tick,name:b.phase,title:b.title,area:'市場速報'}:base.published;
-  return {...base,published:current,bulletin:b,indices:f.indices}}
- return Object.freeze({...api,tapeCatalogueCount:m?tapeAPI.countForVersion(newest(m).alg):tapeAPI.count,marketCatalogueVersion:m?(newest(m).alg):null,quote:scoped(e.quote,1),mid:e.mid,bases:(s,t)=>{validSeed(s);at(t);return e.marketBases(s,t,a.scenario).slice(0,3)},marketBases:scoped(e.marketBases,1),candles:scoped(e.candles,2),estimate:scoped(e.estimate,1),pnl:scoped(e.pnl,1),execPrice:scoped(e.execPrice,1),news,marketFrame:frame})
+  if(!m?.regular||t<regularAPI.start(m.regular)){if(!b)return {...base,bulletin:null,indices:f?.indices||[]};
+   const current=b.tick>=base.published.tick?{...base.published,tick:b.tick,name:b.phase,title:b.title,area:'市場速報'}:base.published;
+   return {...base,published:current,bulletin:b,indices:f.indices}}
+  return {...base,regular:regularAPI.record(seed,m.regular,base.published.tick,t),bulletin:b??null,indices:f?.indices||[]}
+ }
+ function regularRecord(d,asOf=a.tick){at(asOf);if(!Number.isSafeInteger(d)||d<0||d>MAXT)throw RangeError('定例時刻');return m?.regular?regularAPI.record(a.seed,m.regular,d,asOf):null}
+ function regularUpcoming(lo,hi,asOf=a.tick){at(asOf);return m?.regular?regularAPI.future(a.seed,m.regular,asOf,lo,hi):Object.freeze([])}
+ return Object.freeze({...api,tapeCatalogueCount:m?tapeAPI.countForVersion(newest(m).alg):tapeAPI.count,marketCatalogueVersion:m?(newest(m).alg):null,regularVersion:m?.regular?2:1,regularStart:m?.regular?regularAPI.start(m.regular):null,regularRecord,regularUpcoming,quote:scoped(e.quote,1),mid:e.mid,bases:(s,t)=>{validSeed(s);at(t);return e.marketBases(s,t,a.scenario).slice(0,3)},marketBases:scoped(e.marketBases,1),candles:scoped(e.candles,2),estimate:scoped(e.estimate,1),pnl:scoped(e.pnl,1),execPrice:scoped(e.execPrice,1),news,marketFrame:frame})
 }
-const api=Object.freeze({...legacy,canArm:()=>false,canMigrate:eligible,canExpandMarket,forAccount,validate,review,apply,applyReviewed,applyLife,metrics,withdrawal,tapeCatalogueCount:tapeAPI.count,marketCatalogueVersion:tapeAPI.version});
+const api=Object.freeze({...legacy,canArm:()=>false,canMigrate:eligible,canExpandMarket,forAccount,validate,review,apply,applyReviewed,applyLife,metrics,withdrawal,tapeCatalogueCount:tapeAPI.count,marketCatalogueVersion:tapeAPI.version,regularProfiles:regularAPI.RELEASES,regularHorizon:regularAPI.HORIZON});
 return api;
 
 });
