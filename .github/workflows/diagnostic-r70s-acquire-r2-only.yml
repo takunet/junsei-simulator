@@ -1,0 +1,51 @@
+name: R70-S R2 exact locked agent-base alias acquisition ONLY (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r70s-acquire-r2-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r70s-acquire-r2
+  cancel-in-progress: false
+jobs:
+  acquire:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r70s-acquire-r2'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Exact official main (read-only) before any checkout or acquisition
+        shell: bash
+        env:
+          R70S_EXPECTED_MAIN: eae19c6947f980e93a50e75fc42f4f57ae0f24aa
+          R70S_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$R70S_EVENT_BASE" = "$R70S_EXPECTED_MAIN"
+          clean_home="$(mktemp -d "$RUNNER_TEMP/r70s-fresh-main-XXXXXX")"
+          actual="$(cd "$clean_home" && env -i PATH=/usr/bin:/bin HOME="$clean_home" LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0 /usr/bin/git -c credential.helper= -c http.extraHeader= -c http.followRedirects=false ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main)"
+          test "$actual" = "$R70S_EXPECTED_MAIN"$'\trefs/heads/main'
+          printf 'Official main exact: %s\n' "$R70S_EXPECTED_MAIN"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diag
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Independent frozen admission (must be generated and verified separately before remote GO)
+        run: python3 diag/diagnostics/r70s-ci/admission-gate.py --phase acquire-only --head "$GITHUB_WORKSPACE/diag" --base "$GITHUB_WORKSPACE/base"
+      - name: Acquire and hash official archive bytes only, no downloaded executable
+        env:
+          R70S_REMOTE_GO: root-approved-r70s-acquire-r2-only
+        run: python3 diag/diagnostics/r70s-ci/scripts/acquire.py --phase acquire-only --out "$RUNNER_TEMP/r70s-input" --admission diag/diagnostics/r70s-ci/approved-admission.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r70s-acquire-r2-readonly-original-manifest
+          path: ${{ runner.temp }}/r70s-input/control/**
+          if-no-files-found: warn
+          retention-days: 7
