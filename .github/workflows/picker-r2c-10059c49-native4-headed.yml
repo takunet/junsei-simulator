@@ -1,0 +1,171 @@
+name: Isolated arcade R2c headed actual4 (NONMERGE)
+'on':
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/picker-r2c-10059c49-native-headed-base']
+permissions:
+  contents: read
+concurrency:
+  group: picker-r2c-10059c49-native4-headed-nonmerge
+  cancel-in-progress: false
+jobs:
+  native-four:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/picker-r2c-10059c49-native-headed-check' && github.event.pull_request.base.sha == '10059c493de57c91f4e2fc8b56431f9ce53053de' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PICKER_BASE: ${{github.workspace}}/base
+      PICKER_BASE_COMMIT: '10059c493de57c91f4e2fc8b56431f9ce53053de'
+      PICKER_R2C_NATIVE_GO: '10059c493de57c91f4e2fc8b56431f9ce53053de:756b4b8d60213f2f749d7bd14f64fc01bfed2991'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '10059c493de57c91f4e2fc8b56431f9ce53053de'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: diagnostic
+          sparse-checkout: diagnostics/picker-r2c-native4
+          persist-credentials: false
+      - name: Exact draft event and first fresh published R1 main
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2c-native4/admission.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2c-native4/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2c-native4/fresh-main.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2c-native4/fresh-main.py --verify
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct exact locally verified actual four-clean product 756b4b8d (no new build)
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/picker-r2c-native4/runner-prepare.py
+      - id: deps
+        name: Existing headed Chrome and Xvfb proof; strict R2c native4 self-check
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          # Use the existing hosted runner browser/display stack only; no browser or OS install.
+          command -v Xvfb
+          command -v xvfb-run
+          command -v xauth
+          chrome="$(command -v google-chrome || command -v google-chrome-stable || command -v chromium || command -v chromium-browser)"
+          test -x "$chrome"
+          "$chrome" --version
+          printf 'PICKER_R2C_EXISTING_CHROME=%s\n' "$chrome" >> "$GITHUB_ENV"
+          node -e "require.resolve('playwright'); console.log('PINNED_BROWSER_DEPENDENCY_OK')"
+          node --check diagnostics/picker-r2c-native4/verify-four.cjs
+          for f in diagnostics/picker-r2c-native4/qa/*.cjs; do node --check "$f"; done
+          node diagnostics/picker-r2c-native4/qa/run.cjs --self-check "$RUNNER_TEMP/picker-r2c-products/new-on"
+      - id: actual
+        name: Second fresh guard and four actual native viewport/account/observer lanes
+        working-directory: diagnostic
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2c-native4/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2c-native4/fresh-main.py --verify
+          test -x "$PICKER_R2C_EXISTING_CHROME"
+          command -v Xvfb
+          command -v xvfb-run
+          command -v xauth
+          timeout --signal=TERM --kill-after=10s 19m xvfb-run -a --server-args="-screen 0 1920x1080x24" node diagnostics/picker-r2c-native4/qa/run.cjs --approved-run "$RUNNER_TEMP/picker-r2c-products/final-bound.json" "$RUNNER_TEMP/picker-r2c-products/new-on" "$RUNNER_TEMP/picker-r2c-products/new-on/web-verified" "$RUNNER_TEMP/picker-r2c-products/new-on/index.html" "$RUNNER_TEMP/picker-r2c-raw"
+      - name: Independent raw observer, account, audio, eight mirrors and actual result proof
+        if: always() && steps.deps.outcome == 'success' && !cancelled()
+        working-directory: diagnostic
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: |
+          set -euo pipefail
+          node diagnostics/picker-r2c-native4/verify-four.cjs "$RUNNER_TEMP/picker-r2c-products" "$RUNNER_TEMP/picker-r2c-raw" | tee "$RUNNER_TEMP/picker-r2c-verified.json"
+          test "$ACTUAL" = success
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2c-native4/fresh-main.py --verify
+      - id: pack
+        name: Preserve all bounded native raw including failures
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/picker-r2c-native4/pack.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome != 'success' && !cancelled()
+        with:
+          name: picker-r2c-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{runner.temp}}/picker-r2c-raw
+            ${{runner.temp}}/picker-r2c-verified.json
+            ${{runner.temp}}/picker-r2c-products/evidence/actual-reconstruction.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-manifest
+          path: ${{runner.temp}}/picker-r2c-packed/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part01
+          path: ${{runner.temp}}/picker-r2c-packed/part01.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part02
+          path: ${{runner.temp}}/picker-r2c-packed/part02.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part03
+          path: ${{runner.temp}}/picker-r2c-packed/part03.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part04
+          path: ${{runner.temp}}/picker-r2c-packed/part04.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part05
+          path: ${{runner.temp}}/picker-r2c-packed/part05.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part06
+          path: ${{runner.temp}}/picker-r2c-packed/part06.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part07
+          path: ${{runner.temp}}/picker-r2c-packed/part07.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2c-actual4-part08
+          path: ${{runner.temp}}/picker-r2c-packed/part08.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
