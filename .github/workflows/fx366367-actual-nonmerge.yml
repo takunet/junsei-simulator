@@ -1,0 +1,163 @@
+# Nonmerge diagnostic: a single run, 14 natural + 6 actual parent supplement.
+name: Isolated JUN TRADE FX366367 actual 14 plus 6 nonmerge
+on:
+  pull_request:
+    types: [opened]
+    branches: ['dot-diagnostic/fx366367-actual-base-bea10349']
+permissions:
+  contents: read
+concurrency:
+  group: fx366367-actual-dd-bea10349
+  cancel-in-progress: false
+jobs:
+  actual-two-scopes:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'dot-diagnostic/fx366367-actual-head-20270101'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      B16_BASE: ${{ github.workspace }}/base
+      B16_BASE_COMMIT: ${{ github.event.pull_request.base.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Fixed ancestor and raw control
+        run: |
+          test "$B16_BASE_COMMIT" = bea1034995aba3757af7536ba0ca4979b4f42c41
+          printf 'B16_BUILD=%s/fx-build\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          mkdir -p "$RUNNER_TEMP/fx-control"
+          printf 'run=%s attempt=%s\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" > "$RUNNER_TEMP/fx-control/run-identity.txt"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: rebuilt
+        name: Four clean isolated builds fixed to the local product
+        run: |
+          set -o pipefail
+          test "$(git -C base rev-parse HEAD)" = bea1034995aba3757af7536ba0ca4979b4f42c41
+          test "$(git -C base rev-parse HEAD^{tree})" = 40add353ffc00660754cd8fb185ef9ec5b392fd8
+          export FX366367_BUILD_ONLY_GO=root-authorized-before-execution
+          python3 diagnostic/diagnostics/fx366367/tools/clean-four-after365.py "$B16_BASE" "$B16_BUILD" diagnostic/diagnostics/fx366367/evidence/official-release-receipt.json | tee "$RUNNER_TEMP/fx-control/build.stdout.log"
+          python3 diagnostic/diagnostics/fx366367/actual/verify-fixed-product.py "$B16_BUILD" > "$RUNNER_TEMP/fx-control/fixed-product.json"
+      - id: ready
+        name: Pinned real Chromium, both independent diagnostic scopes
+        working-directory: diagnostic
+        run: |
+          node --check diagnostics/fx366367/actual/b16-runner.cjs
+          node --check diagnostics/fx366367/actual/verify-b16.cjs
+          node --check diagnostics/fx366367/actual/ticket-real-parent-runner.cjs
+          node --check diagnostics/fx366367/actual/verify-ticket-real-parent.cjs
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - id: actual
+        name: One natural fourteen plus a distinct six true-parent race supplement
+        working-directory: diagnostic
+        run: |
+          # Run every scope once regardless of the other scope result. Preserve
+          # all exit codes; a failure in ANY is a failing CI job, never aggregated.
+          set +e
+          node diagnostics/fx366367/actual/b16-runner.cjs "$B16_BUILD" "$RUNNER_TEMP/fx-natural14" > "$RUNNER_TEMP/fx-control/natural14.log" 2>&1
+          a=$?
+          node diagnostics/fx366367/actual/verify-b16.cjs "$B16_BUILD" "$RUNNER_TEMP/fx-natural14" > "$RUNNER_TEMP/fx-control/natural14-verified.json" 2> "$RUNNER_TEMP/fx-control/natural14-verify.stderr"
+          av=$?
+          node diagnostics/fx366367/actual/ticket-real-parent-runner.cjs "$B16_BUILD" "$RUNNER_TEMP/fx-real-parent6" > "$RUNNER_TEMP/fx-control/real-parent6.log" 2>&1
+          b=$?
+          node diagnostics/fx366367/actual/verify-ticket-real-parent.cjs "$B16_BUILD" "$RUNNER_TEMP/fx-real-parent6" > "$RUNNER_TEMP/fx-control/real-parent6-verified.json" 2> "$RUNNER_TEMP/fx-control/real-parent6-verify.stderr"
+          bv=$?
+          set -e
+          printf '{"natural14":%d,"natural14Verifier":%d,"realParent6":%d,"realParent6Verifier":%d}\n' "$a" "$av" "$b" "$bv" > "$RUNNER_TEMP/fx-control/exit-codes.json"
+          cat "$RUNNER_TEMP/fx-control/exit-codes.json"
+          test "$a" = 0 && test "$av" = 0 && test "$b" = 0 && test "$bv" = 0
+      - id: pack
+        name: Keep lossless independent evidence even on failure
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/fx366367/actual/pack-two-scopes.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-manifest
+          path: ${{ runner.temp }}/fx-packed/manifest.json
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part01
+          path: ${{ runner.temp }}/fx-packed/part01.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part02
+          path: ${{ runner.temp }}/fx-packed/part02.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part03
+          path: ${{ runner.temp }}/fx-packed/part03.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part04
+          path: ${{ runner.temp }}/fx-packed/part04.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part05
+          path: ${{ runner.temp }}/fx-packed/part05.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part06
+          path: ${{ runner.temp }}/fx-packed/part06.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part07
+          path: ${{ runner.temp }}/fx-packed/part07.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-part08
+          path: ${{ runner.temp }}/fx-packed/part08.bin
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success'
+        with:
+          name: fx366367-actual-overflow
+          path: ${{ runner.temp }}/fx-packed/overflow/
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: ignore

@@ -1,0 +1,97 @@
+{
+  "bound": true,
+  "officialRebind": true,
+  "officialCommit": "bea1034995aba3757af7536ba0ca4979b4f42c41",
+  "officialTree": "40add353ffc00660754cd8fb185ef9ec5b392fd8",
+  "officialLeaves": 436,
+  "verifiedReleaseReceipt": {
+    "officialRebindApproved": true,
+    "commit": "bea1034995aba3757af7536ba0ca4979b4f42c41",
+    "tree": "40add353ffc00660754cd8fb185ef9ec5b392fd8",
+    "leaves": 436,
+    "pages": {
+      "run": 53107499929,
+      "success": 3,
+      "independentlyChecked": true,
+      "completionJST": "2027-01-01T16:34:06+09:00"
+    },
+    "mainCI": {
+      "run": 53107501413,
+      "success": 19,
+      "independentlyChecked": true,
+      "completionJST": "2027-01-01T16:46:56+09:00"
+    },
+    "http46Exact": true,
+    "roots3Exact": true,
+    "singleInverseExact": true,
+    "receiptRawLibrary": "libfile_fde3_f-a8e0901cb0d88191b08e1c6fc208cc2a_c874afd2ba6c8191900a30be4f182e21",
+    "receiptBytes": 486647,
+    "receiptSHA256": "388ceeb69046476384ec9142cb9916f7d00eb5111e468effca2ab6b0bd5976e3",
+    "crcMembers": "3+13",
+    "scope": "Formal source-only rebind expressly approved by root; NO BUILD/BROWSER/MERGE",
+    "httpReceiptProvidedBy": "root independent release worker",
+    "verifiedByChildJST": "2027-01-01T16:47:50+09:00"
+  },
+  "receiptSHA256": "103b31cb209a097292c13bb4d8a1c04da1b784f0e7ed91d32093691a341d712e",
+  "originalMapSHA256": "247abe31ec80e5802dfc2ee606fffd98489afe3a1f752261553ee0522c397bdf",
+  "sourceOnlyTreeNotProduct": "fbdee9357b9571b75fc5769cc13149f2d6ab5b50",
+  "unchangedLeaves": 433,
+  "sourceGuards": {
+    "src/jun-finance-lifecycle-engine.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "d936f06a9c8f882de962e0e80b46116e3abbbf3e",
+        "sha256": "55b747092993ba55eab091d0bba3cfdfb7561edeac10c51788cdd65d6176a5a9",
+        "bytes": 192918
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "b4e6a2d3ed853b4c38f47fc85dba830c756b849b",
+        "sha256": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+        "bytes": 203341
+      },
+      "inverseOps": 9,
+      "ledgerSHA256": "b7cccc958a3721c5c05095c8d00ecb9f6dc4840bb0b9d8cdd057e06cdd4d1a36"
+    },
+    "src/jun-trade-connected.html": {
+      "old": {
+        "mode": "100644",
+        "blob": "e94595482a7871960a3fae0505c05ad268198791",
+        "sha256": "74ca5f79c6e0ec30f21152f97248292ae46ad2767cb74932720c8af4b140aad7",
+        "bytes": 377305
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "80715c49ec9c54f05939fa5266de6af2bde31756",
+        "sha256": "52c7f0d6758ea95780f0c295b36b152a54600d814c635345b98db4a5093171f0",
+        "bytes": 390191
+      },
+      "inverseOps": 41,
+      "ledgerSHA256": "87ce1d677f4b5f77410eb9f1128f5fc3d72efece063d185955ea22ca959c035a"
+    },
+    "src/v5-finance-host.js": {
+      "old": {
+        "mode": "100644",
+        "blob": "ba1c86dfeeec7bb4155c21ab4f0a5bc9d731cc0d",
+        "sha256": "ef1d7c946e5b25033863aa50ca7069d7e6f324139bd6ee06c5e40f78b9762dd9",
+        "bytes": 10123
+      },
+      "new": {
+        "mode": "100644",
+        "blob": "25668860e02e804e73b85ec216ce95283bbeab75",
+        "sha256": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947",
+        "bytes": 10660
+      },
+      "inverseOps": 1,
+      "ledgerSHA256": "1c4bf7d46834c60668d912f9dae3a38133bc0bb1f60e1e33eba291013aa690e5"
+    }
+  },
+  "expectedRuntimeSHA256": "f18ea2a6f77c477a0aa057bfea31f7a7228c5c101652fb788352b97a830063a5",
+  "expectedRuntimeBytes": 8089475,
+  "expectedSingleBytes": 42140052,
+  "independentGoPending": true,
+  "buildOnlyGoPending": true,
+  "actualGoPending": true,
+  "publicationGoPending": true,
+  "formalBoundJST": "2027-01-01T16:48:12.268565+09:00"
+}

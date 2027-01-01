@@ -1,0 +1,3695 @@
+{
+  "sha": "92fd191241656ba7164f75449218efbb968e047c",
+  "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/92fd191241656ba7164f75449218efbb968e047c",
+  "tree": [
+    {
+      "path": ".github",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1fa5cf5bd559209f83c064267e71a8a820709797",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/1fa5cf5bd559209f83c064267e71a8a820709797"
+    },
+    {
+      "path": ".github/workflows",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a69458a24a096a082da2ccd8f37ab97a06692850",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/a69458a24a096a082da2ccd8f37ab97a06692850"
+    },
+    {
+      "path": ".github/workflows/quality.yml",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7dd7eb3ec9128bf31d465ea4990df8872a0871f0",
+      "size": 17916,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7dd7eb3ec9128bf31d465ea4990df8872a0871f0"
+    },
+    {
+      "path": ".nojekyll",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "size": 0,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+    },
+    {
+      "path": "AGENTS.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbccac1070040d876b64ddbe6032e25a5253d45b",
+      "size": 2361,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fbccac1070040d876b64ddbe6032e25a5253d45b"
+    },
+    {
+      "path": "ART_DIRECTION.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "766835002ac1c20eda192788b6babfa23c3604ea",
+      "size": 2607,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/766835002ac1c20eda192788b6babfa23c3604ea"
+    },
+    {
+      "path": "BACKLOG.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab5e7f5589c2908f76ee18e1f55060bdb73ef710",
+      "size": 2330,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ab5e7f5589c2908f76ee18e1f55060bdb73ef710"
+    },
+    {
+      "path": "DEVELOPMENT.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dff7021c4903daa50f75d4235ac2bc4b9ddbe302",
+      "size": 6564,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dff7021c4903daa50f75d4235ac2bc4b9ddbe302"
+    },
+    {
+      "path": "GAME_DESIGN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c230dfac5e50aa49a01bcef0f842374ca6521c7d",
+      "size": 1568,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c230dfac5e50aa49a01bcef0f842374ca6521c7d"
+    },
+    {
+      "path": "PHASE_1.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "15f8a5ec76c0b1732ac63b3e2d6e3e88c75c5f71",
+      "size": 3592,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/15f8a5ec76c0b1732ac63b3e2d6e3e88c75c5f71"
+    },
+    {
+      "path": "PHASE_2.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a218b0c1ccf3c8fac38b7e22abea5f9d0d2dc12c",
+      "size": 8728,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a218b0c1ccf3c8fac38b7e22abea5f9d0d2dc12c"
+    },
+    {
+      "path": "QUALITY_GATES.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6790a8dca7c39ed83c9f86cb3fa959b73bc74bdd",
+      "size": 2678,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6790a8dca7c39ed83c9f86cb3fa959b73bc74bdd"
+    },
+    {
+      "path": "README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aeeecbf6401bd0956d45733be29a6b16ca21fcfb",
+      "size": 4509,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/aeeecbf6401bd0956d45733be29a6b16ca21fcfb"
+    },
+    {
+      "path": "ROADMAP.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6fcfddd502e61d4528671a6f1f89459c2517cebb",
+      "size": 1285,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6fcfddd502e61d4528671a6f1f89459c2517cebb"
+    },
+    {
+      "path": "assets",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "56abe4deb60e8ab61f5e552be387228272990b86",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/56abe4deb60e8ab61f5e552be387228272990b86"
+    },
+    {
+      "path": "assets/jun-web",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "80740b9fc0d8da1058b12c96fbadefa750bf7f69",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/80740b9fc0d8da1058b12c96fbadefa750bf7f69"
+    },
+    {
+      "path": "assets/jun-web/audio-M01-5b9212097501e74dc9f4.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "821097771b84a70c0268942e071e15e75a3cdb87",
+      "size": 739780,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/821097771b84a70c0268942e071e15e75a3cdb87"
+    },
+    {
+      "path": "assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "97c204b47e444cc1513ae9ce08aa2157e9677b8e",
+      "size": 1262500,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/97c204b47e444cc1513ae9ce08aa2157e9677b8e"
+    },
+    {
+      "path": "assets/jun-web/audio-M04-eda86947ad71f257e731.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "436fec39ba741576c140e470c10538d1b5ecb52c",
+      "size": 884260,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/436fec39ba741576c140e470c10538d1b5ecb52c"
+    },
+    {
+      "path": "assets/jun-web/audio-M07-360bde681e416ae187a9.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8563de8b5e4298da65297015784c9b54d0d322aa",
+      "size": 732580,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8563de8b5e4298da65297015784c9b54d0d322aa"
+    },
+    {
+      "path": "assets/jun-web/audio-M08-61d2e23582dea4804285.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b89fd9303bda2e2bd8977949714a1fe60c718f17",
+      "size": 285700,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b89fd9303bda2e2bd8977949714a1fe60c718f17"
+    },
+    {
+      "path": "assets/jun-web/audio-M09-70352ec131860fdf9383.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cc877e4e9b7f5e3ecc4fb7458ac4594fd946dbfe",
+      "size": 2122180,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/cc877e4e9b7f5e3ecc4fb7458ac4594fd946dbfe"
+    },
+    {
+      "path": "assets/jun-web/audio-M10-840cb351140962bf9183.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0c4df6e7cbfa4438f263fc586d7165a5c1660898",
+      "size": 915460,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0c4df6e7cbfa4438f263fc586d7165a5c1660898"
+    },
+    {
+      "path": "assets/jun-web/audio-M19-945fea931c548b33b6da.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a46f688a1dbaaeb22b2eabba140e0473ed2fea3c",
+      "size": 736900,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a46f688a1dbaaeb22b2eabba140e0473ed2fea3c"
+    },
+    {
+      "path": "assets/jun-web/audio-M20-ae6daa6c4d4410f79736.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0750b5da445dd99fcb08bf7bcf2c2a4b26e542f2",
+      "size": 92740,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0750b5da445dd99fcb08bf7bcf2c2a4b26e542f2"
+    },
+    {
+      "path": "assets/jun-web/audio-M21-f2b01142f326b0b9fdc0.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "46d70d2241272c1c3b6446cfdb7ce726892499f3",
+      "size": 1515460,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/46d70d2241272c1c3b6446cfdb7ce726892499f3"
+    },
+    {
+      "path": "assets/jun-web/audio-M25-1a3990458c09e88c3a34.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b774cc73ad63457fc3e33d5278c3f3ff11b6e77a",
+      "size": 1182820,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b774cc73ad63457fc3e33d5278c3f3ff11b6e77a"
+    },
+    {
+      "path": "assets/jun-web/audio-M29-0c43bba925f8dfa28397.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3c0d6002c17a294858ba9d4beb1432dbf7a99e60",
+      "size": 712420,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3c0d6002c17a294858ba9d4beb1432dbf7a99e60"
+    },
+    {
+      "path": "assets/jun-web/audio-M30-5205cc41764d0abe2bcf.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "931aec794758b4b3cc4db3ca1279b14c48ccf47b",
+      "size": 1201060,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/931aec794758b4b3cc4db3ca1279b14c48ccf47b"
+    },
+    {
+      "path": "assets/jun-web/audio-M31-3e2c2ffb3eb0a214302c.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f14a4dfa0e83877d93d83b3b80aaccd242a92321",
+      "size": 1008100,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f14a4dfa0e83877d93d83b3b80aaccd242a92321"
+    },
+    {
+      "path": "assets/jun-web/audio-M32-6996da404273c9d708d7.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a0fc88e861ce984e5e8360cdd5a64e1fc89339da",
+      "size": 1499140,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a0fc88e861ce984e5e8360cdd5a64e1fc89339da"
+    },
+    {
+      "path": "assets/jun-web/audio-M33-d2cb2455c45550396d60.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "977215dfdc2be620af9f2d9fe01b53d41fbe9b03",
+      "size": 1472740,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/977215dfdc2be620af9f2d9fe01b53d41fbe9b03"
+    },
+    {
+      "path": "assets/jun-web/audio-M40-a1cb314b0d7b40aef9eb.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "098e669bcf66f98d59bbd89a9af86fa27316c487",
+      "size": 322660,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/098e669bcf66f98d59bbd89a9af86fa27316c487"
+    },
+    {
+      "path": "assets/jun-web/audio-M41-75739e8044394d502f5b.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bd40404c090e8a80c2efb57f7a964d1cd7233f11",
+      "size": 575332,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/bd40404c090e8a80c2efb57f7a964d1cd7233f11"
+    },
+    {
+      "path": "assets/jun-web/audio-M42-384cc42aab64d0b33c41.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8ae9b6d8657378b6f3df620e78b879bb3dfe9d6d",
+      "size": 788836,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8ae9b6d8657378b6f3df620e78b879bb3dfe9d6d"
+    },
+    {
+      "path": "assets/jun-web/audio-M43-71228ba65afe31d4cd19.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bfdb8f551d2694b1f6f6720b6faffeb27dcf0e23",
+      "size": 658660,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/bfdb8f551d2694b1f6f6720b6faffeb27dcf0e23"
+    },
+    {
+      "path": "assets/jun-web/audio-M44-0dcef73cae08d5cbc247.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2e67530c9a6ee0889906017f2710715ab14907d6",
+      "size": 939748,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2e67530c9a6ee0889906017f2710715ab14907d6"
+    },
+    {
+      "path": "assets/jun-web/audio-M45-ef70587c54a6fc43da66.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e358a93d90f421a8260d3a01ff1ac21bbe163524",
+      "size": 432868,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e358a93d90f421a8260d3a01ff1ac21bbe163524"
+    },
+    {
+      "path": "assets/jun-web/audio-M46-66bbfbfb80334feb83df.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a243d9e4ccf3228985b1c661ca4660d555ba5b79",
+      "size": 441492,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a243d9e4ccf3228985b1c661ca4660d555ba5b79"
+    },
+    {
+      "path": "assets/jun-web/audio-S100-c198e744a73453738d4e.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cb866be251aaaec111fb8c4c0786539a3b82f4c1",
+      "size": 4697,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/cb866be251aaaec111fb8c4c0786539a3b82f4c1"
+    },
+    {
+      "path": "assets/jun-web/audio-S57-662e8c2482ec54d88cfd.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d0439b9ff22fc7507af28fada61a2a4625bf661f",
+      "size": 8460,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d0439b9ff22fc7507af28fada61a2a4625bf661f"
+    },
+    {
+      "path": "assets/jun-web/audio-S61-8c4a364118a50c1991a9.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d04e17a1557bd54d121ec8000edddecdc6a4153d",
+      "size": 5952,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d04e17a1557bd54d121ec8000edddecdc6a4153d"
+    },
+    {
+      "path": "assets/jun-web/audio-S76-392f7b40e0ed13610c6f.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "48502106850a9435810d333912de30b5b39294a0",
+      "size": 25596,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/48502106850a9435810d333912de30b5b39294a0"
+    },
+    {
+      "path": "assets/jun-web/audio-clink2-ee2b533bf9b101d84482.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "10f7204d8a1548e65f6e5edfc2b83bd87060ee2d",
+      "size": 6787,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/10f7204d8a1548e65f6e5edfc2b83bd87060ee2d"
+    },
+    {
+      "path": "assets/jun-web/audio-smart-pocket-bell-73061f2a2fbf570bfb1b.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fb98af003b3d10607b3df8569e1f9368c5d0eb00",
+      "size": 4290,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fb98af003b3d10607b3df8569e1f9368c5d0eb00"
+    },
+    {
+      "path": "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "786ad984711cbadbe9acc6f1f357f9a0a4008eed",
+      "size": 1048576,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/786ad984711cbadbe9acc6f1f357f9a0a4008eed"
+    },
+    {
+      "path": "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5a85f4a9d2d2c5408d666a5b6543db5853b28aa9",
+      "size": 929635,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5a85f4a9d2d2c5408d666a5b6543db5853b28aa9"
+    },
+    {
+      "path": "assets/jun-web/data-init-1bf08e027547549feabd.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bc78dbb465ffa9f7750b34c4354f05f7f568841a",
+      "size": 74,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/bc78dbb465ffa9f7750b34c4354f05f7f568841a"
+    },
+    {
+      "path": "assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6a3772c71401a821caeeb8e47d4f15b94de1e95f",
+      "size": 273,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6a3772c71401a821caeeb8e47d4f15b94de1e95f"
+    },
+    {
+      "path": "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0ff2f2692536a97515e84ee1f326eaef510ef914",
+      "size": 4284585,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0ff2f2692536a97515e84ee1f326eaef510ef914"
+    },
+    {
+      "path": "assets/jun-web/raiko-strong-d1f40b946ea19041da61.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fe16ebc63d07e1e6e38fdc7995dad10b54e4b68a",
+      "size": 3322146,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fe16ebc63d07e1e6e38fdc7995dad10b54e4b68a"
+    },
+    {
+      "path": "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "751d9823f7c80a8873488467495c31694acc822a",
+      "size": 426885,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/751d9823f7c80a8873488467495c31694acc822a"
+    },
+    {
+      "path": "assets/jun-web/runtime-85fe1821ab42ce1c7b3e.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9fdede1b79e66f102f15d6771b113f12441c128e",
+      "size": 8054152,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9fdede1b79e66f102f15d6771b113f12441c128e"
+    },
+    {
+      "path": "docs",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1b450469b9bb62ffb0390665549b41be5e50b237",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/1b450469b9bb62ffb0390665549b41be5e50b237"
+    },
+    {
+      "path": "docs/cabinet-character-direction.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f95d4fe9849120be7768a79d8ec1cbbade0c2963",
+      "size": 2878,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f95d4fe9849120be7768a79d8ec1cbbade0c2963"
+    },
+    {
+      "path": "docs/cabinet-motion",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "8da64a7beec617ffd9192bae19b02b91471e6513",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/8da64a7beec617ffd9192bae19b02b91471e6513"
+    },
+    {
+      "path": "docs/cabinet-motion/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d2bd6ad53ee35f3edab8a0653b8c3c6a27b06a0c",
+      "size": 1562,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d2bd6ad53ee35f3edab8a0653b8c3c6a27b06a0c"
+    },
+    {
+      "path": "docs/cabinet-motion/cast-in-motion.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "cba9e07e6038f0ee0dd8d8a7fa2dd67d495c6345",
+      "size": 92829,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/cba9e07e6038f0ee0dd8d8a7fa2dd67d495c6345"
+    },
+    {
+      "path": "docs/cabinet-motion/pachinko-after.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "33fa39cdd0832dae9b454d0c0bca878c0ae01242",
+      "size": 28212,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/33fa39cdd0832dae9b454d0c0bca878c0ae01242"
+    },
+    {
+      "path": "docs/cabinet-motion/pachinko-before.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d32f349a31106c3c22604defad3d614e1e62ab9f",
+      "size": 25378,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d32f349a31106c3c22604defad3d614e1e62ab9f"
+    },
+    {
+      "path": "docs/cabinet-motion/slot-after.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "57cbd68d00cc8201159121de7e8375bab033218e",
+      "size": 50886,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/57cbd68d00cc8201159121de7e8375bab033218e"
+    },
+    {
+      "path": "docs/cabinet-motion/slot-before.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "782190583e96786641d7b4d9454fd5e0786db76c",
+      "size": 47431,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/782190583e96786641d7b4d9454fd5e0786db76c"
+    },
+    {
+      "path": "docs/cabinet-show",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "ccba6114c4ee30019bfc0ff6adc4865ee8e32fc7",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/ccba6114c4ee30019bfc0ff6adc4865ee8e32fc7"
+    },
+    {
+      "path": "docs/cabinet-show/DESIGN.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7f07bb4746fa1b985632ac36b4f7872f8cdc1f22",
+      "size": 1973,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7f07bb4746fa1b985632ac36b4f7872f8cdc1f22"
+    },
+    {
+      "path": "docs/cabinet-show/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "393199a2dcf69a74c2e2653d91e8a41b98042746",
+      "size": 2191,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/393199a2dcf69a74c2e2653d91e8a41b98042746"
+    },
+    {
+      "path": "docs/cabinet-show/pachinko-gate.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dc4dbede7068e5a4a9cd8a92eb316b47ce0e2dc6",
+      "size": 124352,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dc4dbede7068e5a4a9cd8a92eb316b47ce0e2dc6"
+    },
+    {
+      "path": "docs/cabinet-show/pachinko-red.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "83f641aebea673d87bb4be70dde4e08ceaf16eb5",
+      "size": 89130,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/83f641aebea673d87bb4be70dde4e08ceaf16eb5"
+    },
+    {
+      "path": "docs/cabinet-show/slot-reveal.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74d4dfda889494b827b6d3bdd4c97d75aae1722e",
+      "size": 95100,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/74d4dfda889494b827b6d3bdd4c97d75aae1722e"
+    },
+    {
+      "path": "docs/derby-performance",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "2f9074f7d5f5a19bbe652b22c02754b3725b9bfc",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/2f9074f7d5f5a19bbe652b22c02754b3725b9bfc"
+    },
+    {
+      "path": "docs/derby-performance/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "efe714b4bc31d0a50f679929a76cb2e2ff007d18",
+      "size": 2010,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/efe714b4bc31d0a50f679929a76cb2e2ff007d18"
+    },
+    {
+      "path": "docs/derby-performance/three-versions-342.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "361664fc378b53a62a4e5c4cfad4468f2654f521",
+      "size": 57960,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/361664fc378b53a62a4e5c4cfad4468f2654f521"
+    },
+    {
+      "path": "docs/derby-performance/three-versions-720.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ea7a03fac40b39e0a512161867cee927d248c71b",
+      "size": 52831,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ea7a03fac40b39e0a512161867cee927d248c71b"
+    },
+    {
+      "path": "docs/free-life-routine",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "3ba11b5f041be8a591b9a19c732ed63435213fe7",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/3ba11b5f041be8a591b9a19c732ed63435213fe7"
+    },
+    {
+      "path": "docs/free-life-routine/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "593b53ebede1745f4a85dba6df32662dd44db7de",
+      "size": 1828,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/593b53ebede1745f4a85dba6df32662dd44db7de"
+    },
+    {
+      "path": "docs/free-life-routine/dinner.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3ab4fc8e28d44811d2524f150db8342f6fd268f6",
+      "size": 60497,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3ab4fc8e28d44811d2524f150db8342f6fd268f6"
+    },
+    {
+      "path": "docs/free-life-routine/free-evening-ready.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a8522c6676936a074ab0d568c69a387cf855883e",
+      "size": 46003,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a8522c6676936a074ab0d568c69a387cf855883e"
+    },
+    {
+      "path": "docs/free-life-routine/free-evening-used.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d358efb7aeed01947edabb9275022c4ddea5e005",
+      "size": 45232,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d358efb7aeed01947edabb9275022c4ddea5e005"
+    },
+    {
+      "path": "docs/free-life-routine/free-morning-used.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c8985df998161208a28e8d0f29355ed95cc5bf33",
+      "size": 39315,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c8985df998161208a28e8d0f29355ed95cc5bf33"
+    },
+    {
+      "path": "docs/free-life-routine/home-morning.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec0e14ae481912f98b2f33c58248869134ce3242",
+      "size": 71137,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ec0e14ae481912f98b2f33c58248869134ce3242"
+    },
+    {
+      "path": "docs/free-life-routine/morning-before-after-kitchen.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "25ab3cef44948a511e1ca5cdaadef19722378974",
+      "size": 131745,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/25ab3cef44948a511e1ca5cdaadef19722378974"
+    },
+    {
+      "path": "docs/free-life-routine/payslip.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b06a9efcfdecfa8a129be8e38a76ce8012bede54",
+      "size": 34296,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b06a9efcfdecfa8a129be8e38a76ce8012bede54"
+    },
+    {
+      "path": "docs/free-life-routine/shift-ready.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3fc7f683511262928d567d3676044a15d1098efa",
+      "size": 48168,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3fc7f683511262928d567d3676044a15d1098efa"
+    },
+    {
+      "path": "docs/free-life",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "d3a030c1bdc5dde36a8a3316a0f2e14bb0afaaa3",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/d3a030c1bdc5dde36a8a3316a0f2e14bb0afaaa3"
+    },
+    {
+      "path": "docs/free-life/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8838b60793c29e31700fc133af1cd6171d1c377c",
+      "size": 1762,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8838b60793c29e31700fc133af1cd6171d1c377c"
+    },
+    {
+      "path": "docs/free-life/free-title.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "707600af6f20ec1274202527b166cd0d09816afa",
+      "size": 97405,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/707600af6f20ec1274202527b166cd0d09816afa"
+    },
+    {
+      "path": "docs/free-life/photo-album.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "35f3c467221b885da484ee69ab66316bf26740cb",
+      "size": 29407,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/35f3c467221b885da484ee69ab66316bf26740cb"
+    },
+    {
+      "path": "docs/free-life/savings.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "04c472f2af44de7ce51cb9a4097319d2efac51b9",
+      "size": 51310,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/04c472f2af44de7ce51cb9a4097319d2efac51b9"
+    },
+    {
+      "path": "docs/free-town-clock",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "7d41a0f484157fb9a0d3092fd722438a87ffd71c",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/7d41a0f484157fb9a0d3092fd722438a87ffd71c"
+    },
+    {
+      "path": "docs/free-town-clock/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "119b6f2975e38a981b02a89c4be312c9de7cb941",
+      "size": 2257,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/119b6f2975e38a981b02a89c4be312c9de7cb941"
+    },
+    {
+      "path": "docs/fx-ticket-guard",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1bce0af09065d18ceb7ab9a961c65b4cca3701b2",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/1bce0af09065d18ceb7ab9a961c65b4cca3701b2"
+    },
+    {
+      "path": "docs/fx-ticket-guard/1365-refresh.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b37224533c42ccb57627f032eef3abfd68ff28d8",
+      "size": 143733,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b37224533c42ccb57627f032eef3abfd68ff28d8"
+    },
+    {
+      "path": "docs/fx-ticket-guard/390-refresh.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "424fdc381b002fb1cce122e81f4a03ef438d46b8",
+      "size": 77251,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/424fdc381b002fb1cce122e81f4a03ef438d46b8"
+    },
+    {
+      "path": "docs/halows-price-layout",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "2bb6e89c2407e3c704bc5232ef64c0baea704ed1",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/2bb6e89c2407e3c704bc5232ef64c0baea704ed1"
+    },
+    {
+      "path": "docs/halows-price-layout/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2d828c7c2f12c480deccc0138e3a12c314672595",
+      "size": 771,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2d828c7c2f12c480deccc0138e3a12c314672595"
+    },
+    {
+      "path": "docs/island-market-lab",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0a232bfecdc9a5695c1ef3870a0e7f3d4805ec28",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/0a232bfecdc9a5695c1ef3870a0e7f3d4805ec28"
+    },
+    {
+      "path": "docs/island-market-lab/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8cf6cf4256037a47c67b13c98bdff3cbcdb59f11",
+      "size": 5483,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8cf6cf4256037a47c67b13c98bdff3cbcdb59f11"
+    },
+    {
+      "path": "docs/island-market-lab/island-market.test.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "67e06322712876d2218c3223868235a3b402fb60",
+      "size": 4332,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/67e06322712876d2218c3223868235a3b402fb60"
+    },
+    {
+      "path": "docs/island-market-lab/trade-runtime.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "223f8e845a591d5665c2acc0fd8e9a8d27251db3",
+      "size": 22856,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/223f8e845a591d5665c2acc0fd8e9a8d27251db3"
+    },
+    {
+      "path": "docs/life-world",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "5d5c8b18280a3a9d3311b787bedbfd6e2e15a7e6",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/5d5c8b18280a3a9d3311b787bedbfd6e2e15a7e6"
+    },
+    {
+      "path": "docs/life-world/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8896eaedb2bffc918ba6b82d6657488eb1186d30",
+      "size": 2291,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8896eaedb2bffc918ba6b82d6657488eb1186d30"
+    },
+    {
+      "path": "docs/life-world/apartment-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6267e8a215b2ffc699821b0481ba46685d10ea1b",
+      "size": 250526,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6267e8a215b2ffc699821b0481ba46685d10ea1b"
+    },
+    {
+      "path": "docs/life-world/apartment-window.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6a7c947d4a5837622d2e47c47a7ed081d617aacb",
+      "size": 36975,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6a7c947d4a5837622d2e47c47a7ed081d617aacb"
+    },
+    {
+      "path": "docs/life-world/avatar-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4724774116793faea9cb92d6f8290f06ddd4ce7",
+      "size": 16501,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e4724774116793faea9cb92d6f8290f06ddd4ce7"
+    },
+    {
+      "path": "docs/life-world/location-references.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d326f67715ff4fa92cea031f50c9ab49dcb238ae",
+      "size": 2078,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d326f67715ff4fa92cea031f50c9ab49dcb238ae"
+    },
+    {
+      "path": "docs/life-world/market-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "86d37cf199066be35871a67672fc27db394d1937",
+      "size": 167763,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/86d37cf199066be35871a67672fc27db394d1937"
+    },
+    {
+      "path": "docs/life-world/residents-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "74928f14257ae525a714a3860e835819679eefa1",
+      "size": 120083,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/74928f14257ae525a714a3860e835819679eefa1"
+    },
+    {
+      "path": "docs/life-world/town-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fe9be17cf3d2b01756dbf823f26579f683576455",
+      "size": 293529,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fe9be17cf3d2b01756dbf823f26579f683576455"
+    },
+    {
+      "path": "docs/onomichi-bicycle",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0f4626c8486785c51cf2f504877cf636bc56bd6e",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/0f4626c8486785c51cf2f504877cf636bc56bd6e"
+    },
+    {
+      "path": "docs/onomichi-bicycle/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c8f653248af3b32ac82fab05b55f1e5c218dd647",
+      "size": 955,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c8f653248af3b32ac82fab05b55f1e5c218dd647"
+    },
+    {
+      "path": "docs/onomichi-bicycle/bicycle-ride-1365.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "834799b0c7787aa1be13b692e0da2e7a78b2357a",
+      "size": 195725,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/834799b0c7787aa1be13b692e0da2e7a78b2357a"
+    },
+    {
+      "path": "docs/onomichi-bicycle/bicycle-touch-stop-390.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5c382573444de312e34a1139b44342685ee922a9",
+      "size": 59543,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5c382573444de312e34a1139b44342685ee922a9"
+    },
+    {
+      "path": "docs/onomichi-career",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6a8ce110809b75be904273e405454b9745a878ca",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/6a8ce110809b75be904273e405454b9745a878ca"
+    },
+    {
+      "path": "docs/onomichi-career/design.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bc4ed724c6d7fb922c2a89e3159e19ff33072eea",
+      "size": 3690,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/bc4ed724c6d7fb922c2a89e3159e19ff33072eea"
+    },
+    {
+      "path": "docs/onomichi-first-day",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f55e1bedbcd9b01004a388a6d6863baff1c9b1a2",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/f55e1bedbcd9b01004a388a6d6863baff1c9b1a2"
+    },
+    {
+      "path": "docs/onomichi-first-day/01-breakfast.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e7e11700b68922382ee7c0c4227c13c8660945c8",
+      "size": 56852,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e7e11700b68922382ee7c0c4227c13c8660945c8"
+    },
+    {
+      "path": "docs/onomichi-first-day/02-shore-result.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a3c23e1f5dba52819d87527d8cc5d2110345a2a7",
+      "size": 44933,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a3c23e1f5dba52819d87527d8cc5d2110345a2a7"
+    },
+    {
+      "path": "docs/onomichi-first-day/03-mail.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "30aa8c18e819627ccad8fcf283677077078b7fbd",
+      "size": 63028,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/30aa8c18e819627ccad8fcf283677077078b7fbd"
+    },
+    {
+      "path": "docs/onomichi-first-day/04-next-morning.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1cd7a419785f2d366889a66e6e319b63d359c577",
+      "size": 29359,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1cd7a419785f2d366889a66e6e319b63d359c577"
+    },
+    {
+      "path": "docs/onomichi-first-day/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "328927477dd7bf6c44e2acb61ddb406d652ec266",
+      "size": 1335,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/328927477dd7bf6c44e2acb61ddb406d652ec266"
+    },
+    {
+      "path": "docs/onomichi-first-day/after-390.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbbd95bd63598b254bcd27198edb7e0bb2037560",
+      "size": 71080,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fbbd95bd63598b254bcd27198edb7e0bb2037560"
+    },
+    {
+      "path": "docs/onomichi-first-day/before-390.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "53654644e4ba74839b02850b26fdf6a0723a3221",
+      "size": 70589,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/53654644e4ba74839b02850b26fdf6a0723a3221"
+    },
+    {
+      "path": "docs/onomichi-harbor",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "36a569a6d3272386a207cb244efe8108b7294f34",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/36a569a6d3272386a207cb244efe8108b7294f34"
+    },
+    {
+      "path": "docs/onomichi-harbor/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "53bce6811ab3d7722faa5c9da3844212355b512b",
+      "size": 1084,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/53bce6811ab3d7722faa5c9da3844212355b512b"
+    },
+    {
+      "path": "docs/onomichi-harbor/ferry-channel-1365.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "55ccda9473ce8a33b6594c3892ad4edc73f73f5c",
+      "size": 81569,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/55ccda9473ce8a33b6594c3892ad4edc73f73f5c"
+    },
+    {
+      "path": "docs/onomichi-harbor/ferry-mukaishima-pier-1365.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "efc299a7e3a939680a61c38b5228364ed25ee3f1",
+      "size": 106529,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/efc299a7e3a939680a61c38b5228364ed25ee3f1"
+    },
+    {
+      "path": "docs/onomichi-harbor/fireworks-390.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3942354929dcfe9e26701be74146ddab7fbfe24f",
+      "size": 38968,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3942354929dcfe9e26701be74146ddab7fbfe24f"
+    },
+    {
+      "path": "docs/onomichi-homes",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "469241bcb059c0504a8374e574b4d7e7dd1c92b6",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/469241bcb059c0504a8374e574b4d7e7dd1c92b6"
+    },
+    {
+      "path": "docs/onomichi-homes/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "59df12c5d24a354b631ca9ece96ac46ea25a287a",
+      "size": 2230,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/59df12c5d24a354b631ca9ece96ac46ea25a287a"
+    },
+    {
+      "path": "docs/onomichi-homes/furniture-layout.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "47a15a93b751a2aa552c6f249c51febc0a0aeab4",
+      "size": 45672,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/47a15a93b751a2aa552c6f249c51febc0a0aeab4"
+    },
+    {
+      "path": "docs/onomichi-homes/moving-actual.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8bb6d4c28a5d7316d52efed6b66490d19e0953f8",
+      "size": 46494,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8bb6d4c28a5d7316d52efed6b66490d19e0953f8"
+    },
+    {
+      "path": "docs/onomichi-homes/seven-residences.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c3e27c0c97a76429537154dc168c9c4a74c5e766",
+      "size": 116509,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c3e27c0c97a76429537154dc168c9c4a74c5e766"
+    },
+    {
+      "path": "docs/onomichi-homes/window-and-homes.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b915598529679045658b5aaba829f5148f8949c9",
+      "size": 32087,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b915598529679045658b5aaba829f5148f8949c9"
+    },
+    {
+      "path": "docs/onomichi-kitchen",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "5e1abafbe59fb45d9eb6877daaa39a67a6d1d2f4",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/5e1abafbe59fb45d9eb6877daaa39a67a6d1d2f4"
+    },
+    {
+      "path": "docs/onomichi-kitchen/design.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "89b97f5fae95155c07b411ed5d72553aef88a17a",
+      "size": 1813,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/89b97f5fae95155c07b411ed5d72553aef88a17a"
+    },
+    {
+      "path": "docs/onomichi-letters",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "25e5dc3fecf43a6e396b5266e47ed539b4705887",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/25e5dc3fecf43a6e396b5266e47ed539b4705887"
+    },
+    {
+      "path": "docs/onomichi-letters/design.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42fe49b0fb227be5ec473cc2969f815e96afa5e0",
+      "size": 1663,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/42fe49b0fb227be5ec473cc2969f815e96afa5e0"
+    },
+    {
+      "path": "docs/onomichi-living",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "65cd6571ac3367986af27bc13010bf9ab71f5370",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/65cd6571ac3367986af27bc13010bf9ab71f5370"
+    },
+    {
+      "path": "docs/onomichi-living/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ca0c3ff9b3e019454f42531eeaa098698b6d96fd",
+      "size": 2876,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ca0c3ff9b3e019454f42531eeaa098698b6d96fd"
+    },
+    {
+      "path": "docs/onomichi-living/after-phone.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "25b1912c41ea922002edc28ca4c746144d50b144",
+      "size": 159950,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/25b1912c41ea922002edc28ca4c746144d50b144"
+    },
+    {
+      "path": "docs/onomichi-living/after-street.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64a37cf4bc8b80bace1488adc416976376e7fab2",
+      "size": 279096,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/64a37cf4bc8b80bace1488adc416976376e7fab2"
+    },
+    {
+      "path": "docs/onomichi-living/before-street.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3f0cd222681db16dd0c9aea3f5b540564cb5e3e5",
+      "size": 217094,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3f0cd222681db16dd0c9aea3f5b540564cb5e3e5"
+    },
+    {
+      "path": "docs/onomichi-neighborhood",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "614705f209084294d0e0653d35883fd00bfe9f4d",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/614705f209084294d0e0653d35883fd00bfe9f4d"
+    },
+    {
+      "path": "docs/onomichi-neighborhood/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1a428220d9a1806f8a315922a54630a09574bf9d",
+      "size": 2007,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1a428220d9a1806f8a315922a54630a09574bf9d"
+    },
+    {
+      "path": "docs/onomichi-neighborhood/campus-hours.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "18f72dd233c68d87f6d5e1518fa4e06664982b2d",
+      "size": 51780,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/18f72dd233c68d87f6d5e1518fa4e06664982b2d"
+    },
+    {
+      "path": "docs/onomichi-neighborhood/local-mail.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fbea3d881ebb7a2ac7e28a155d4e49a6110d1514",
+      "size": 36387,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fbea3d881ebb7a2ac7e28a155d4e49a6110d1514"
+    },
+    {
+      "path": "docs/onomichi-neighborhood/nearby-employment.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3ab6ef06f7301ff7f9890577adcc3abb2af84dbd",
+      "size": 47691,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3ab6ef06f7301ff7f9890577adcc3abb2af84dbd"
+    },
+    {
+      "path": "docs/onomichi-year",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "9f96d98f692be3d902a71df1f9f76fc5cfd225c1",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/9f96d98f692be3d902a71df1f9f76fc5cfd225c1"
+    },
+    {
+      "path": "docs/onomichi-year/FIREWORKS.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4cf229354cd787b673d57bee237f2e4e5adeebd2",
+      "size": 1462,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4cf229354cd787b673d57bee237f2e4e5adeebd2"
+    },
+    {
+      "path": "docs/onomichi-year/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7db2da8074f20c9a898a8fd0f10fd5a54e48510c",
+      "size": 2899,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7db2da8074f20c9a898a8fd0f10fd5a54e48510c"
+    },
+    {
+      "path": "docs/onomichi-year/food-storage-320.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9ccaf5c953881df35e73b8ae85f142785acfc960",
+      "size": 53856,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9ccaf5c953881df35e73b8ae85f142785acfc960"
+    },
+    {
+      "path": "docs/onomichi-year/forecast-320.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1b0ce1aa3923420512a6acff89c94500d7d8152b",
+      "size": 34976,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1b0ce1aa3923420512a6acff89c94500d7d8152b"
+    },
+    {
+      "path": "docs/onomichi-year/winter-window-320.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3c4970defa3c08a1dcfc67accb05f124047e9945",
+      "size": 47010,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3c4970defa3c08a1dcfc67accb05f124047e9945"
+    },
+    {
+      "path": "docs/onomichi-year/year-calendar-320.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "66398048872a2d374fdd8d4c749b9b7192d1f54b",
+      "size": 40098,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/66398048872a2d374fdd8d4c749b9b7192d1f54b"
+    },
+    {
+      "path": "docs/onomichi.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "556bf810e8213675b15b10a9064d096ea7326981",
+      "size": 220299,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/556bf810e8213675b15b10a9064d096ea7326981"
+    },
+    {
+      "path": "docs/periodic-draw-lab",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c6c43558073c23e78a3d194665ffe63827e225ff",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/c6c43558073c23e78a3d194665ffe63827e225ff"
+    },
+    {
+      "path": "docs/periodic-draw-lab/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "98ae7cc145d811b48ec396643d37c7f100a177e7",
+      "size": 8192,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/98ae7cc145d811b48ec396643d37c7f100a177e7"
+    },
+    {
+      "path": "docs/periodic-draw-lab/periodic-draw.test.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "bdfcbd56abbcfed677dfd66c4a78f1e4bbc48384",
+      "size": 6994,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/bdfcbd56abbcfed677dfd66c4a78f1e4bbc48384"
+    },
+    {
+      "path": "docs/physical-cg",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "7c8c7190f9f4cae8946959b2247fe562e02c174f",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/7c8c7190f9f4cae8946959b2247fe562e02c174f"
+    },
+    {
+      "path": "docs/physical-cg/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0867f55f479dc5d8beccbaf579921ace4549c8f1",
+      "size": 2833,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0867f55f479dc5d8beccbaf579921ace4549c8f1"
+    },
+    {
+      "path": "docs/physical-cg/boat-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "94036b6df8a3ead4cd319c99b98d492beb43b2d4",
+      "size": 234342,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/94036b6df8a3ead4cd319c99b98d492beb43b2d4"
+    },
+    {
+      "path": "docs/physical-cg/horse-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "820886f8d21fe0bd0ad1ba7c3e588a0c5814d56a",
+      "size": 72729,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/820886f8d21fe0bd0ad1ba7c3e588a0c5814d56a"
+    },
+    {
+      "path": "docs/physical-cg/medal-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "959408f89d0f082bbb74c6c2ba9a93baf01eb523",
+      "size": 88627,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/959408f89d0f082bbb74c6c2ba9a93baf01eb523"
+    },
+    {
+      "path": "docs/physical-cg/pachinko-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "26b5af827d823c3bed22bcdecde6ec29ffb6b5d1",
+      "size": 188207,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/26b5af827d823c3bed22bcdecde6ec29ffb6b5d1"
+    },
+    {
+      "path": "docs/physical-cg/poker-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dfcd6a72518618a31dca30b2cdc18afeeba53d81",
+      "size": 105556,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dfcd6a72518618a31dca30b2cdc18afeeba53d81"
+    },
+    {
+      "path": "docs/physical-cg/slot-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8f72408192af25f113aad5e5c7e2da000fc0fb4a",
+      "size": 157678,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8f72408192af25f113aad5e5c7e2da000fc0fb4a"
+    },
+    {
+      "path": "docs/physical-cg/street-comparison.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6707fb51d87baf231168ea09ae6ba76d0f3fdf74",
+      "size": 147554,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6707fb51d87baf231168ea09ae6ba76d0f3fdf74"
+    },
+    {
+      "path": "docs/rail.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "06caa4b9e3fc165f0a3a76b747ab80e6cb02f56a",
+      "size": 255343,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/06caa4b9e3fc165f0a3a76b747ab80e6cb02f56a"
+    },
+    {
+      "path": "docs/retro-smart",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "6bb5a730f0084b30bc6c753748eb2e0766c320f8",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/6bb5a730f0084b30bc6c753748eb2e0766c320f8"
+    },
+    {
+      "path": "docs/retro-smart/s1365.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d81441d87a66c985195767426e085af88301dc5",
+      "size": 109696,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5d81441d87a66c985195767426e085af88301dc5"
+    },
+    {
+      "path": "docs/retro-smart/s320.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4b28da9f1d5a1cf742de61ead04f923dbdf6a5d4",
+      "size": 67227,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4b28da9f1d5a1cf742de61ead04f923dbdf6a5d4"
+    },
+    {
+      "path": "docs/retro-smart/s390.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0173fb23ef75e1f3d834a38e7011049e5bd0421c",
+      "size": 92018,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0173fb23ef75e1f3d834a38e7011049e5bd0421c"
+    },
+    {
+      "path": "docs/scratch-lab",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "9b1a19473209bba02f0d1e4478231859eb2a6741",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/9b1a19473209bba02f0d1e4478231859eb2a6741"
+    },
+    {
+      "path": "docs/scratch-lab/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9d3bed16c441290af281ba8a31bb1402eb4ce89c",
+      "size": 13786,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9d3bed16c441290af281ba8a31bb1402eb4ce89c"
+    },
+    {
+      "path": "docs/setouchi-legends",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "a4e212a091c8cb404afbfd9630b58b4861bf3a50",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/a4e212a091c8cb404afbfd9630b58b4861bf3a50"
+    },
+    {
+      "path": "docs/setouchi-legends/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fa89a2230f3a9ffede71374b241980c285f0157e",
+      "size": 15654,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fa89a2230f3a9ffede71374b241980c285f0157e"
+    },
+    {
+      "path": "docs/setouchi-legends/index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0b37e77a9267f2653825460a509a2c8364b4e665",
+      "size": 1978211,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0b37e77a9267f2653825460a509a2c8364b4e665"
+    },
+    {
+      "path": "docs/setouchi-legends/ledger.test.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d78563836735a8e814d3c46b8ccf2b649c3b6311",
+      "size": 15719,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d78563836735a8e814d3c46b8ccf2b649c3b6311"
+    },
+    {
+      "path": "docs/shiogane-real-physics",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "19333ff5a68e24db400415d7d503e72623457141",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/19333ff5a68e24db400415d7d503e72623457141"
+    },
+    {
+      "path": "docs/shiogane-real-physics/DEVELOPMENT_BRIEF.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "829dc7771f92b1476e40e427c794857c7c55afcc",
+      "size": 16194,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/829dc7771f92b1476e40e427c794857c7c55afcc"
+    },
+    {
+      "path": "docs/shore-fish-motion",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "c835ffc81f3199dcd9c101e324ae4cc6ce0b76ca",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/c835ffc81f3199dcd9c101e324ae4cc6ce0b76ca"
+    },
+    {
+      "path": "docs/shore-fish-motion/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f90a3fb2ab186e5637c5a478bb00fa959ed241ee",
+      "size": 890,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f90a3fb2ab186e5637c5a478bb00fa959ed241ee"
+    },
+    {
+      "path": "docs/shore-fish-motion/landed-540.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "33703543474a201132c0d990d67c92cad1a52ebe",
+      "size": 33143,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/33703543474a201132c0d990d67c92cad1a52ebe"
+    },
+    {
+      "path": "docs/shore-fish-motion/surface-540.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "26df1f0fae76ccad1a7c5cc800713b6b513b9dee",
+      "size": 32696,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/26df1f0fae76ccad1a7c5cc800713b6b513b9dee"
+    },
+    {
+      "path": "docs/shore-fishing",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "7debc0c58fa9cca4a9af969a6f1ccde0a2276535",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/7debc0c58fa9cca4a9af969a6f1ccde0a2276535"
+    },
+    {
+      "path": "docs/shore-fishing/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "424006aec253f00bd2c55141a740cc85709c4fb7",
+      "size": 2056,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/424006aec253f00bd2c55141a740cc85709c4fb7"
+    },
+    {
+      "path": "docs/shore-fishing/shoreline-fight.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0c6395b141d452cfb3d4dcbcc63fa5b730cf4422",
+      "size": 52818,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0c6395b141d452cfb3d4dcbcc63fa5b730cf4422"
+    },
+    {
+      "path": "docs/shore-fishing/shoreline-landed.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c9d8a2cd4e7c0a1e827de2cbbeddac4497956226",
+      "size": 42976,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c9d8a2cd4e7c0a1e827de2cbbeddac4497956226"
+    },
+    {
+      "path": "docs/shoreline-visibility",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "5b28237ce17cb959d37923a0f452691d1a0fe31f",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/5b28237ce17cb959d37923a0f452691d1a0fe31f"
+    },
+    {
+      "path": "docs/shoreline-visibility/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "af730d01a19e83219ba42128fada9af58accc5e1",
+      "size": 792,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/af730d01a19e83219ba42128fada9af58accc5e1"
+    },
+    {
+      "path": "docs/shoreline-visibility/roof-detail.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "67e6c2c1d977f421164cc7e7d464934daf1ebf74",
+      "size": 50690,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/67e6c2c1d977f421164cc7e7d464934daf1ebf74"
+    },
+    {
+      "path": "docs/visual-overhaul",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "0f826ee0a58c44d297ff587bec5b6deaa7047a14",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/0f826ee0a58c44d297ff587bec5b6deaa7047a14"
+    },
+    {
+      "path": "docs/visual-overhaul/README.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "99a8c71f2458a25686f63555cac1cf963e5d24b8",
+      "size": 1129,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/99a8c71f2458a25686f63555cac1cf963e5d24b8"
+    },
+    {
+      "path": "docs/visual-overhaul/apartment-before-ef63499.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8b0346d51bd32cd650dc01cec63457cee9a71971",
+      "size": 281245,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8b0346d51bd32cd650dc01cec63457cee9a71971"
+    },
+    {
+      "path": "docs/visual-overhaul/shiogane-tower",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "e8072bc6777161e6b9176403c15ff34868ddf3a0",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/e8072bc6777161e6b9176403c15ff34868ddf3a0"
+    },
+    {
+      "path": "docs/visual-overhaul/shiogane-tower/gameplay-contract.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "57f19571f8b7b592d0c74933c059fabf7196fa45",
+      "size": 10447,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/57f19571f8b7b592d0c74933c059fabf7196fa45"
+    },
+    {
+      "path": "docs/voices",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "d96416912fb96c50b2bf3a38ef4210fb656bbad4",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/d96416912fb96c50b2bf3a38ef4210fb656bbad4"
+    },
+    {
+      "path": "docs/voices/CREDITS.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "90a207f83c5f3e460f4f62cca6e6cf5256d58170",
+      "size": 10160,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/90a207f83c5f3e460f4f62cca6e6cf5256d58170"
+    },
+    {
+      "path": "icon-192.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1d5dc4a8171999ac664b52d089a4e7f37b90cb3f",
+      "size": 68042,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1d5dc4a8171999ac664b52d089a4e7f37b90cb3f"
+    },
+    {
+      "path": "icon-512.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "72b1c222d0194a95d808c5b68de9eb1072e0d6ae",
+      "size": 439201,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/72b1c222d0194a95d808c5b68de9eb1072e0d6ae"
+    },
+    {
+      "path": "index.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4325a6063eaa6f26097b85978fb287126f493182",
+      "size": 2807939,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4325a6063eaa6f26097b85978fb287126f493182"
+    },
+    {
+      "path": "junsei-simulator.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4325a6063eaa6f26097b85978fb287126f493182",
+      "size": 2807939,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4325a6063eaa6f26097b85978fb287126f493182"
+    },
+    {
+      "path": "manifest.webmanifest",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "237b9781c64cd17f3eb700c7ba73498c75596de2",
+      "size": 707,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/237b9781c64cd17f3eb700c7ba73498c75596de2"
+    },
+    {
+      "path": "og-card.png",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7ac4d63937ec1bbf5ff785347d3ab862628edfb3",
+      "size": 1490812,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7ac4d63937ec1bbf5ff785347d3ab862628edfb3"
+    },
+    {
+      "path": "scripts",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "f5e15ef401f3cafc3e93ac5de6fa205536d50540",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/f5e15ef401f3cafc3e93ac5de6fa205536d50540"
+    },
+    {
+      "path": "scripts/apartment-morning-light.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "458180821d03cc7218edbd6ffd8a0eff89b0c000",
+      "size": 3332,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/458180821d03cc7218edbd6ffd8a0eff89b0c000"
+    },
+    {
+      "path": "scripts/apartment-soft-bedding.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f3f6d938dd4f5abfe31a8bfa6d2975029e9d35f7",
+      "size": 5915,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f3f6d938dd4f5abfe31a8bfa6d2975029e9d35f7"
+    },
+    {
+      "path": "scripts/apartment-visual-comparison.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b284d03b96a4a28c38b13f9b46a9416517960a6d",
+      "size": 11313,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b284d03b96a4a28c38b13f9b46a9416517960a6d"
+    },
+    {
+      "path": "scripts/apartment-window-bedding-camera.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c41263d6aa41ff87953460a5832206095963bc5e",
+      "size": 4518,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c41263d6aa41ff87953460a5832206095963bc5e"
+    },
+    {
+      "path": "scripts/avatar-mesh.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8380b4fb1d906479ea8e2362859ec5df7156105d",
+      "size": 4729,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8380b4fb1d906479ea8e2362859ec5df7156105d"
+    },
+    {
+      "path": "scripts/bicycle-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7a220df25e4ee62c2736323ed9901e6a42ce9cdc",
+      "size": 7337,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7a220df25e4ee62c2736323ed9901e6a42ce9cdc"
+    },
+    {
+      "path": "scripts/bicycle-model.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "39bd22b187b452477b4cb3aaa5aa5a003d0e5ffd",
+      "size": 2799,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/39bd22b187b452477b4cb3aaa5aa5a003d0e5ffd"
+    },
+    {
+      "path": "scripts/browser-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "94976e8f0ec14662ad94e5c9e30c7d0e87d6cfb9",
+      "size": 47157,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/94976e8f0ec14662ad94e5c9e30c7d0e87d6cfb9"
+    },
+    {
+      "path": "scripts/cabinet-cast-motion.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "819b2e97cd1400bb0ecc4a99970fe90e3a01772f",
+      "size": 6133,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/819b2e97cd1400bb0ecc4a99970fe90e3a01772f"
+    },
+    {
+      "path": "scripts/cabinet-show-director.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "38ef80f2780fca224c1b5098c4d7b6e9628f15f8",
+      "size": 5740,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/38ef80f2780fca224c1b5098c4d7b6e9628f15f8"
+    },
+    {
+      "path": "scripts/cabinet-show-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b647b419f991af1bbd9f9fa60d087fffdbaa881c",
+      "size": 27924,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b647b419f991af1bbd9f9fa60d087fffdbaa881c"
+    },
+    {
+      "path": "scripts/cabinet-voice-motion.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "208d334a8e33a2591b6fa47d15f13a942d10c07e",
+      "size": 2688,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/208d334a8e33a2591b6fa47d15f13a942d10c07e"
+    },
+    {
+      "path": "scripts/cg-gameplay-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8d40df73cfc5ca75906fb5649d26244c52cfcac5",
+      "size": 13778,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8d40df73cfc5ca75906fb5649d26244c52cfcac5"
+    },
+    {
+      "path": "scripts/checker-mouth.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4cbe4fb5311b93880989f1380526d63c15672794",
+      "size": 8527,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4cbe4fb5311b93880989f1380526d63c15672794"
+    },
+    {
+      "path": "scripts/checker.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "239ebdc70c8cb0108d98dc7efe88c5319425bd99",
+      "size": 13182,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/239ebdc70c8cb0108d98dc7efe88c5319425bd99"
+    },
+    {
+      "path": "scripts/crane-physical-preview.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "899ba3fb54639a0d846626805eb178a7bc884ce6",
+      "size": 8404,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/899ba3fb54639a0d846626805eb178a7bc884ce6"
+    },
+    {
+      "path": "scripts/crane-practice-e514.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fcfd92a03abd0bddcef56761fedff2eb64cab958",
+      "size": 18024,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fcfd92a03abd0bddcef56761fedff2eb64cab958"
+    },
+    {
+      "path": "scripts/derby-visual-compare.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7af3a75addea1928aff28f7c88b324e1c69f4e58",
+      "size": 5081,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7af3a75addea1928aff28f7c88b324e1c69f4e58"
+    },
+    {
+      "path": "scripts/ferry-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8d3e0a6744a858b0e9d1c16c282a192ac64abe84",
+      "size": 16576,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8d3e0a6744a858b0e9d1c16c282a192ac64abe84"
+    },
+    {
+      "path": "scripts/ferry-soda-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3717f5a0677656a1f3c5472169e28fb2ba96fae2",
+      "size": 9175,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3717f5a0677656a1f3c5472169e28fb2ba96fae2"
+    },
+    {
+      "path": "scripts/ferry-trip.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22a4ce259db6b28608a51c99ca1ab8d033b05623",
+      "size": 9883,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/22a4ce259db6b28608a51c99ca1ab8d033b05623"
+    },
+    {
+      "path": "scripts/free-life-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab26e6a082a16db8b4a90607752c2c12ef73f202",
+      "size": 6626,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ab26e6a082a16db8b4a90607752c2c12ef73f202"
+    },
+    {
+      "path": "scripts/free-life-workday.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64f2af9e263fc0009f971816caafa356ad2274b8",
+      "size": 4440,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/64f2af9e263fc0009f971816caafa356ad2274b8"
+    },
+    {
+      "path": "scripts/fx-ticket-browser.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9dfc63604e79ee55071f78a1840de96d27976401",
+      "size": 2782,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9dfc63604e79ee55071f78a1840de96d27976401"
+    },
+    {
+      "path": "scripts/fx-ticket-race.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1f64b7a0b29e2d33f620f96da8fd814f883bbf1e",
+      "size": 2824,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1f64b7a0b29e2d33f620f96da8fd814f883bbf1e"
+    },
+    {
+      "path": "scripts/home-first-actions.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e50ef335c2d9050834b85bd923b7fe7e94efd4d8",
+      "size": 4452,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e50ef335c2d9050834b85bd923b7fe7e94efd4d8"
+    },
+    {
+      "path": "scripts/home-life-contracts.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "da5a8789ff696277162027b01f50c0a573f2f092",
+      "size": 11008,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/da5a8789ff696277162027b01f50c0a573f2f092"
+    },
+    {
+      "path": "scripts/home-life-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ff38961e943a7da24c15b2101c12e7a146e428f1",
+      "size": 25074,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ff38961e943a7da24c15b2101c12e7a146e428f1"
+    },
+    {
+      "path": "scripts/home-morning-return.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ed5d10088a3a3415c6cca64f71f34d0fa6875b73",
+      "size": 8371,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ed5d10088a3a3415c6cca64f71f34d0fa6875b73"
+    },
+    {
+      "path": "scripts/life-calendar-food.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2ba4cbde23880ccc78c4d5db0b46805de4813ac0",
+      "size": 21178,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2ba4cbde23880ccc78c4d5db0b46805de4813ac0"
+    },
+    {
+      "path": "scripts/life-climate-visual.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5d5384cef21b98bbc6f3ea2b757e536bce98cb68",
+      "size": 4700,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5d5384cef21b98bbc6f3ea2b757e536bce98cb68"
+    },
+    {
+      "path": "scripts/life-world-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "637b9e5083c04fc5918e76c273e2272dac298978",
+      "size": 3406,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/637b9e5083c04fc5918e76c273e2272dac298978"
+    },
+    {
+      "path": "scripts/market-price-layout.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8b2f801507684fb8761ca5e65e68b0c88107a451",
+      "size": 6674,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8b2f801507684fb8761ca5e65e68b0c88107a451"
+    },
+    {
+      "path": "scripts/onomichi-calendar-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9fb0ad79b863b015aae22b2330741d0746f0b440",
+      "size": 5824,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9fb0ad79b863b015aae22b2330741d0746f0b440"
+    },
+    {
+      "path": "scripts/onomichi-calendar.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "941685a49ac2d4ab5bc293af226f5ab4af847de5",
+      "size": 3472,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/941685a49ac2d4ab5bc293af226f5ab4af847de5"
+    },
+    {
+      "path": "scripts/onomichi-campus-agenda.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "432de646838df3c1793582a5dcaa0a2e035732d4",
+      "size": 7333,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/432de646838df3c1793582a5dcaa0a2e035732d4"
+    },
+    {
+      "path": "scripts/onomichi-campus-cafeteria.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "002bf31a703a01908faed7938028b20806df8ab4",
+      "size": 7916,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/002bf31a703a01908faed7938028b20806df8ab4"
+    },
+    {
+      "path": "scripts/onomichi-campus-descent.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d539da61ab452b162f39b96d90bdd234e5e1fc53",
+      "size": 5813,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d539da61ab452b162f39b96d90bdd234e5e1fc53"
+    },
+    {
+      "path": "scripts/onomichi-campus-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "087d575ce91533d878b7a5c64bbd4f7d5ea1a860",
+      "size": 11620,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/087d575ce91533d878b7a5c64bbd4f7d5ea1a860"
+    },
+    {
+      "path": "scripts/onomichi-campus-loan.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "af1b94043bcdd9b2f36fb16bb42c7106613ed1c1",
+      "size": 9128,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/af1b94043bcdd9b2f36fb16bb42c7106613ed1c1"
+    },
+    {
+      "path": "scripts/onomichi-campus-lunch-route.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21ab7889b0fa42caa7cea99c5b4a85a460d488ff",
+      "size": 7936,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/21ab7889b0fa42caa7cea99c5b4a85a460d488ff"
+    },
+    {
+      "path": "scripts/onomichi-campus-photo-club.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "22fb4fb5c12917c843947e3607f35020f37f9279",
+      "size": 7242,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/22fb4fb5c12917c843947e3607f35020f37f9279"
+    },
+    {
+      "path": "scripts/onomichi-campus-study.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4bb9451a75718f79b5946c0d1d85d08c4c8ba74c",
+      "size": 6973,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4bb9451a75718f79b5946c0d1d85d08c4c8ba74c"
+    },
+    {
+      "path": "scripts/onomichi-campus.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "530179dc4195d74b91c0c3ac78c959e6242697f9",
+      "size": 4864,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/530179dc4195d74b91c0c3ac78c959e6242697f9"
+    },
+    {
+      "path": "scripts/onomichi-career-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1275e95c0e42557df25ecf3808d1dfd077d45fa0",
+      "size": 8136,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1275e95c0e42557df25ecf3808d1dfd077d45fa0"
+    },
+    {
+      "path": "scripts/onomichi-career-wait.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba0611e8b3fb87aa70bba8a4426d4681cc529b4a",
+      "size": 2961,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ba0611e8b3fb87aa70bba8a4426d4681cc529b4a"
+    },
+    {
+      "path": "scripts/onomichi-cook-windows-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "29192ff80d5945f8def9f6df292b424300245503",
+      "size": 10904,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/29192ff80d5945f8def9f6df292b424300245503"
+    },
+    {
+      "path": "scripts/onomichi-dawn-ledger-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "91ac7c76a44f0f2f560da0ac412c459f4f0d8090",
+      "size": 1964,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/91ac7c76a44f0f2f560da0ac412c459f4f0d8090"
+    },
+    {
+      "path": "scripts/onomichi-economy.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b08cc1363b6faf7211255fc44983de6f239e6b24",
+      "size": 4247,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b08cc1363b6faf7211255fc44983de6f239e6b24"
+    },
+    {
+      "path": "scripts/onomichi-fireworks-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "168f8e74806e446143b287e6d1fc7eb64c79723e",
+      "size": 8982,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/168f8e74806e446143b287e6d1fc7eb64c79723e"
+    },
+    {
+      "path": "scripts/onomichi-fireworks.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "72e7adbd73960d64a0b0f299ffc1ff084d827469",
+      "size": 2587,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/72e7adbd73960d64a0b0f299ffc1ff084d827469"
+    },
+    {
+      "path": "scripts/onomichi-fishing.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f85bfa721284e17f7fbeda06308d7b378e9dbd97",
+      "size": 5337,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f85bfa721284e17f7fbeda06308d7b378e9dbd97"
+    },
+    {
+      "path": "scripts/onomichi-food-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c21693cbfd5ae68d24fc716dbf152e03527569ca",
+      "size": 9728,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c21693cbfd5ae68d24fc716dbf152e03527569ca"
+    },
+    {
+      "path": "scripts/onomichi-housing-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a17f6142fb490ad886c0d05a7e46b3c0a55a6ce8",
+      "size": 11036,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a17f6142fb490ad886c0d05a7e46b3c0a55a6ce8"
+    },
+    {
+      "path": "scripts/onomichi-journey.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21a93fe6c7537ad52eeabe2956528554402f8446",
+      "size": 6185,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/21a93fe6c7537ad52eeabe2956528554402f8446"
+    },
+    {
+      "path": "scripts/onomichi-kitchen-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "67f8c74190d5e092e3a543ce8a52b837f5de9c6d",
+      "size": 9226,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/67f8c74190d5e092e3a543ce8a52b837f5de9c6d"
+    },
+    {
+      "path": "scripts/onomichi-ledger-read.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "76dc3433a19dc7831a75517bf07adf96f7c9de07",
+      "size": 1044,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/76dc3433a19dc7831a75517bf07adf96f7c9de07"
+    },
+    {
+      "path": "scripts/onomichi-letters-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5574254f78d35048cede3c80f82aa93570b5764e",
+      "size": 11151,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5574254f78d35048cede3c80f82aa93570b5764e"
+    },
+    {
+      "path": "scripts/onomichi-living-outlook.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1cc2fb039537a34f0e67550d4c6e945025dfd39b",
+      "size": 5342,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1cc2fb039537a34f0e67550d4c6e945025dfd39b"
+    },
+    {
+      "path": "scripts/onomichi-map-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5645208fe7a0ec1a9ed3b7089d8cd717b8cd5c10",
+      "size": 3672,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5645208fe7a0ec1a9ed3b7089d8cd717b8cd5c10"
+    },
+    {
+      "path": "scripts/onomichi-phone-tools.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4425ee0f34db046e720e9f33425532b81205a5d4",
+      "size": 2408,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4425ee0f34db046e720e9f33425532b81205a5d4"
+    },
+    {
+      "path": "scripts/onomichi-ramen-shop.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "91eed4a89bd84c2b64ca7f4b8244a2a2e40e1676",
+      "size": 7421,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/91eed4a89bd84c2b64ca7f4b8244a2a2e40e1676"
+    },
+    {
+      "path": "scripts/onomichi-roof-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5790ad84b14d5060c11917f127e3aa806b4a7aa0",
+      "size": 7152,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5790ad84b14d5060c11917f127e3aa806b4a7aa0"
+    },
+    {
+      "path": "scripts/onomichi-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ce38c23cfdf1b20e7f8f572a30464bc67b0274ec",
+      "size": 2402,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ce38c23cfdf1b20e7f8f572a30464bc67b0274ec"
+    },
+    {
+      "path": "scripts/onomichi-town-clock-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e0b4ac08f853aca7a2c5b65b53b5245ad220416b",
+      "size": 4307,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e0b4ac08f853aca7a2c5b65b53b5245ad220416b"
+    },
+    {
+      "path": "scripts/onomichi-town-clock-integration.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5feb9fc30a7dfa563243c65cfda5360f04a2f3f7",
+      "size": 11163,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5feb9fc30a7dfa563243c65cfda5360f04a2f3f7"
+    },
+    {
+      "path": "scripts/onomichi-town-clock.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5714a4f92507df67d376c82f39e00118e9bc21f1",
+      "size": 5446,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5714a4f92507df67d376c82f39e00118e9bc21f1"
+    },
+    {
+      "path": "scripts/onomichi-ui-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4299fadfd7a7cd35cf1af64d221a3d56ac2d47fe",
+      "size": 5545,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4299fadfd7a7cd35cf1af64d221a3d56ac2d47fe"
+    },
+    {
+      "path": "scripts/onomichi-wait-exact-entry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "43eae86dba8fe2976b19dc21c283e17c8ec98a7c",
+      "size": 5756,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/43eae86dba8fe2976b19dc21c283e17c8ec98a7c"
+    },
+    {
+      "path": "scripts/onomichi-wait-exact-model.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ac6338aa320f1dfeab1d095621ff06fd8f97e959",
+      "size": 4164,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ac6338aa320f1dfeab1d095621ff06fd8f97e959"
+    },
+    {
+      "path": "scripts/pachinko-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "05741f1b101de959ed2c3c72aaf50b6645f24117",
+      "size": 13777,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/05741f1b101de959ed2c3c72aaf50b6645f24117"
+    },
+    {
+      "path": "scripts/playlist-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f51c5d234818e0069608609012167344050b4151",
+      "size": 2320,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f51c5d234818e0069608609012167344050b4151"
+    },
+    {
+      "path": "scripts/port-days-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8cf97e2fd9d00d012abe80e563bb7dabfbc88917",
+      "size": 10457,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8cf97e2fd9d00d012abe80e563bb7dabfbc88917"
+    },
+    {
+      "path": "scripts/port-residents-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a058aecf485970e292c38a126b5f72037074b2cb",
+      "size": 8842,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a058aecf485970e292c38a126b5f72037074b2cb"
+    },
+    {
+      "path": "scripts/raiko-asset-catalog.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e07eced8e10a792fd09c857fb375f5896e27966d",
+      "size": 1854,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e07eced8e10a792fd09c857fb375f5896e27966d"
+    },
+    {
+      "path": "scripts/rail-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "741a3a1bfbad1adb3e1572e5d6df22d6e99808f6",
+      "size": 2410,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/741a3a1bfbad1adb3e1572e5d6df22d6e99808f6"
+    },
+    {
+      "path": "scripts/retro-smart.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3b47ea869de64f3770b5290dbcb4fa23543b27ef",
+      "size": 2383,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3b47ea869de64f3770b5290dbcb4fa23543b27ef"
+    },
+    {
+      "path": "scripts/save-cross-tab.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4e289a96855c98ab67c78f99cde6add0af0712b0",
+      "size": 7051,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4e289a96855c98ab67c78f99cde6add0af0712b0"
+    },
+    {
+      "path": "scripts/save-mode-contract.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3d11f7fc03b04bd88b59ed65a5e8e07d838e4190",
+      "size": 3180,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3d11f7fc03b04bd88b59ed65a5e8e07d838e4190"
+    },
+    {
+      "path": "scripts/scratch-lab.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "48bc67800f14633ab18b5ca9864d0c632f7c46df",
+      "size": 35203,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/48bc67800f14633ab18b5ca9864d0c632f7c46df"
+    },
+    {
+      "path": "scripts/shiogane-build-clearance.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d322de7bbfab1fa062f717996646c64a3dfaa2d8",
+      "size": 2411,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d322de7bbfab1fa062f717996646c64a3dfaa2d8"
+    },
+    {
+      "path": "scripts/shiogane-checker-burst.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "71881046e1abc532598669b942c4d98840894426",
+      "size": 1815,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/71881046e1abc532598669b942c4d98840894426"
+    },
+    {
+      "path": "scripts/shiogane-physical-tower.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "97fd6f6ac2a9cd063bb0f53c89959bff11ccc1c0",
+      "size": 2885,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/97fd6f6ac2a9cd063bb0f53c89959bff11ccc1c0"
+    },
+    {
+      "path": "scripts/shiogane-pusher-flow.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "16a753041f6cbe10a16820bce00bcb5e8d28cea9",
+      "size": 2228,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/16a753041f6cbe10a16820bce00bcb5e8d28cea9"
+    },
+    {
+      "path": "scripts/shiogane-pusher-geometry.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "11924cf2e507f896256823bf6006e17659576b35",
+      "size": 2221,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/11924cf2e507f896256823bf6006e17659576b35"
+    },
+    {
+      "path": "scripts/shiogane-second-tower.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "48f2b72f9a4027a8cd367d5fd5e7ffc3f68dda1f",
+      "size": 11134,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/48f2b72f9a4027a8cd367d5fd5e7ffc3f68dda1f"
+    },
+    {
+      "path": "scripts/shiogane-trial-browser.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5f7421e36ada16868b0853c2277a58d2e24aa5fd",
+      "size": 26195,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5f7421e36ada16868b0853c2277a58d2e24aa5fd"
+    },
+    {
+      "path": "scripts/shore-fish-motion.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d9c5c7559951bc4d40013aa5a48d078720a866f3",
+      "size": 2752,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d9c5c7559951bc4d40013aa5a48d078720a866f3"
+    },
+    {
+      "path": "scripts/shore-fishing-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "06eb5a18727ea4d60a7d4929ed0a4a73ca21db2b",
+      "size": 19475,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/06eb5a18727ea4d60a7d4929ed0a4a73ca21db2b"
+    },
+    {
+      "path": "scripts/smart-ball-physical-browser.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "778697063f4552adeebaa3b668cfca4c4e121dfd",
+      "size": 5663,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/778697063f4552adeebaa3b668cfca4c4e121dfd"
+    },
+    {
+      "path": "scripts/smart-ball-physical.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ba4d28e04225843964b69080f1bab3a9f81d66c5",
+      "size": 2464,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ba4d28e04225843964b69080f1bab3a9f81d66c5"
+    },
+    {
+      "path": "scripts/sound-check-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "26eacc943f8d08a2fd8a4449a326c4669c5f025e",
+      "size": 2206,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/26eacc943f8d08a2fd8a4449a326c4669c5f025e"
+    },
+    {
+      "path": "scripts/soundscape-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "98c332a7386c329afa25808b3f0d45795c1914e0",
+      "size": 6991,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/98c332a7386c329afa25808b3f0d45795c1914e0"
+    },
+    {
+      "path": "scripts/town-render-quality.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "076036d58d40cc988825eed1fe3e96489b4cf884",
+      "size": 1564,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/076036d58d40cc988825eed1fe3e96489b4cf884"
+    },
+    {
+      "path": "scripts/town-shore-boundary.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ad00506eb38e34c1369d4bc2c9fd474681007451",
+      "size": 2006,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ad00506eb38e34c1369d4bc2c9fd474681007451"
+    },
+    {
+      "path": "scripts/verify-web-release.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9881ca948b8c034f84cc3c512d28b520c98aa7c5",
+      "size": 4024,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9881ca948b8c034f84cc3c512d28b520c98aa7c5"
+    },
+    {
+      "path": "scripts/verify.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6f623bbd3d71d062b45ac24c1a3de11bbeb5a6c4",
+      "size": 2888,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6f623bbd3d71d062b45ac24c1a3de11bbeb5a6c4"
+    },
+    {
+      "path": "scripts/wardrobe-return-static.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21c506af98de3b38b665ab1df5f1c727ba60259f",
+      "size": 4466,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/21c506af98de3b38b665ab1df5f1c727ba60259f"
+    },
+    {
+      "path": "scripts/web-release-smoke.cjs",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a06061c0f1ae788397f817bbd87dbd3eb6964b5a",
+      "size": 8079,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a06061c0f1ae788397f817bbd87dbd3eb6964b5a"
+    },
+    {
+      "path": "service-worker.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8ba02ca23978a6f37a7fa88c8284f7433c0ad035",
+      "size": 5077,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8ba02ca23978a6f37a7fa88c8284f7433c0ad035"
+    },
+    {
+      "path": "sound-check.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "8c40c0990a7d4d2f4b2bf2fcf88c85a9191ae1de",
+      "size": 7825348,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/8c40c0990a7d4d2f4b2bf2fcf88c85a9191ae1de"
+    },
+    {
+      "path": "src",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "aa3cfc20efef53978117f34f23781e2b8e6fc2ed",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/aa3cfc20efef53978117f34f23781e2b8e6fc2ed"
+    },
+    {
+      "path": "src/art",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "b5b8c8ba5b0e95f6ac7a90922d0b7f4d0a7d68de",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/b5b8c8ba5b0e95f6ac7a90922d0b7f4d0a7d68de"
+    },
+    {
+      "path": "src/art/cabinet_cast.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7590b68f7c837ac7da52154f7b20de5d362df80b",
+      "size": 868756,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7590b68f7c837ac7da52154f7b20de5d362df80b"
+    },
+    {
+      "path": "src/art/genzo_action_2d.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9a07a95b5faa40d8712eb36e519d165897b32bd1",
+      "size": 165740,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9a07a95b5faa40d8712eb36e519d165897b32bd1"
+    },
+    {
+      "path": "src/art/genzo_idle_2d.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "45ca1158d1a6916690d48aec25451fab589c9ade",
+      "size": 261820,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/45ca1158d1a6916690d48aec25451fab589c9ade"
+    },
+    {
+      "path": "src/art/genzo_wharf_hand.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "46c6e06c0a463e97da5be360d1886fce4a107d1a",
+      "size": 178848,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/46c6e06c0a463e97da5be360d1886fce4a107d1a"
+    },
+    {
+      "path": "src/art/nikko-tokaichi-sign.jpg",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e1b1ce42ae935b264a3249fe9e6aef3107ccdcc3",
+      "size": 25221,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e1b1ce42ae935b264a3249fe9e6aef3107ccdcc3"
+    },
+    {
+      "path": "src/art/raiko103-ordinary-followup",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1c1a0594827dc3393976fa3d158578ecdc41033a",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/1c1a0594827dc3393976fa3d158578ecdc41033a"
+    },
+    {
+      "path": "src/art/raiko103-ordinary-followup/asset-catalog.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "db90265db4a617c612cd4aa4532104fb7bf80603",
+      "size": 1139567,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/db90265db4a617c612cd4aa4532104fb7bf80603"
+    },
+    {
+      "path": "src/art/raiko103-ordinary",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "2258267e438640dab8bb4f706e89457b5732a7e6",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/2258267e438640dab8bb4f706e89457b5732a7e6"
+    },
+    {
+      "path": "src/art/raiko103-ordinary/asset-catalog.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "21348cc5876a7e640a250fe5d9ef0754b2a9c48a",
+      "size": 3151970,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/21348cc5876a7e640a250fe5d9ef0754b2a9c48a"
+    },
+    {
+      "path": "src/art/raiko103-story",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "af25e75a13ff3a25c724e60565c839c91004bc1f",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/af25e75a13ff3a25c724e60565c839c91004bc1f"
+    },
+    {
+      "path": "src/art/raiko103-story/asset-catalog.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b8efd1ba2eda848aac27c5505d7cbdbf0f047859",
+      "size": 3328218,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b8efd1ba2eda848aac27c5505d7cbdbf0f047859"
+    },
+    {
+      "path": "src/art/raiko103_bridge_2d.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "96afe50a991d4b4e018cd52f5801ef186fc18649",
+      "size": 316402,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/96afe50a991d4b4e018cd52f5801ef186fc18649"
+    },
+    {
+      "path": "src/art/raiko103_freight_gold_2d.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "94c6535a4f18bc0df9b3374c6e9cdbd04232c1f7",
+      "size": 255972,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/94c6535a4f18bc0df9b3374c6e9cdbd04232c1f7"
+    },
+    {
+      "path": "src/art/raiko103_ordinary_stages.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c0a599822f898231a992bfe8a3e6b22ec1f8ae16",
+      "size": 323840,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c0a599822f898231a992bfe8a3e6b22ec1f8ae16"
+    },
+    {
+      "path": "src/art/raiko103_rival_crane_2d.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1779e6029e9bc3c402ef5aa3a3073ae7ecac4ea4",
+      "size": 187886,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1779e6029e9bc3c402ef5aa3a3073ae7ecac4ea4"
+    },
+    {
+      "path": "src/art/raiko103_rush_crossing.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "565ae6a0e81c8fa3543d299c716625ef278b79bf",
+      "size": 106592,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/565ae6a0e81c8fa3543d299c716625ef278b79bf"
+    },
+    {
+      "path": "src/art/slot_cz_at_harbor.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d581ff302bbb9ca700acf9bc5edcbf1498bf3c2f",
+      "size": 79922,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d581ff302bbb9ca700acf9bc5edcbf1498bf3c2f"
+    },
+    {
+      "path": "src/audio",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "325b1e427fd2cfdb8925d9b45d957f89709f67f7",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/325b1e427fd2cfdb8925d9b45d957f89709f67f7"
+    },
+    {
+      "path": "src/audio/CREDITS.md",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c4a228667be038acab7f0d28a5496f09ed126b4e",
+      "size": 6866,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c4a228667be038acab7f0d28a5496f09ed126b4e"
+    },
+    {
+      "path": "src/audio/M01.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dae53a965fce2cb79fc8e253e70c2d47987d4881",
+      "size": 554804,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dae53a965fce2cb79fc8e253e70c2d47987d4881"
+    },
+    {
+      "path": "src/audio/M03.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f48195ec43d50c82219c123e0422dddcda44d452",
+      "size": 946844,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f48195ec43d50c82219c123e0422dddcda44d452"
+    },
+    {
+      "path": "src/audio/M04.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1c38abcaddeac22e06f39d7f4c3354250589c2e1",
+      "size": 663164,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1c38abcaddeac22e06f39d7f4c3354250589c2e1"
+    },
+    {
+      "path": "src/audio/M07.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5a96cdfef28a6f374cd35890e681cf11d47962f8",
+      "size": 549404,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5a96cdfef28a6f374cd35890e681cf11d47962f8"
+    },
+    {
+      "path": "src/audio/M08.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2d5e14eadd266718cf67d295ee3b1fa9b99b398b",
+      "size": 214244,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2d5e14eadd266718cf67d295ee3b1fa9b99b398b"
+    },
+    {
+      "path": "src/audio/M09.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a70d6bb23552e6fb58b7c9ebde1d0b71f5ec782b",
+      "size": 1591604,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a70d6bb23552e6fb58b7c9ebde1d0b71f5ec782b"
+    },
+    {
+      "path": "src/audio/M10.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "875bed4727d590d8bbb645b2338e1ec0113dba57",
+      "size": 686564,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/875bed4727d590d8bbb645b2338e1ec0113dba57"
+    },
+    {
+      "path": "src/audio/M19.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a9018afaf492e2ae2f568d71a161b58baa55fc6e",
+      "size": 552644,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a9018afaf492e2ae2f568d71a161b58baa55fc6e"
+    },
+    {
+      "path": "src/audio/M20.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d116e166ca5d140b5bdb93555362a4be7ba85134",
+      "size": 69524,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d116e166ca5d140b5bdb93555362a4be7ba85134"
+    },
+    {
+      "path": "src/audio/M21.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4653e82cec25fda57025c72062a6de0c135ebbb3",
+      "size": 1136564,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4653e82cec25fda57025c72062a6de0c135ebbb3"
+    },
+    {
+      "path": "src/audio/M25.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6b4931e62d7dade7bec437ca6a8988c64fd01075",
+      "size": 887084,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6b4931e62d7dade7bec437ca6a8988c64fd01075"
+    },
+    {
+      "path": "src/audio/M29.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c5b612d04e400278a5ff05754cb142dd5c4ad270",
+      "size": 534284,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c5b612d04e400278a5ff05754cb142dd5c4ad270"
+    },
+    {
+      "path": "src/audio/M30.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "470d63cf4ea72bc8d9a66974a7429207416ec04b",
+      "size": 900764,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/470d63cf4ea72bc8d9a66974a7429207416ec04b"
+    },
+    {
+      "path": "src/audio/M31.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "582523bcac7109997c8adaa15c514ec7cf8d8cd7",
+      "size": 756044,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/582523bcac7109997c8adaa15c514ec7cf8d8cd7"
+    },
+    {
+      "path": "src/audio/M32.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0ce15c835962eb9f635f7d24e05030bb60a82112",
+      "size": 1124324,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0ce15c835962eb9f635f7d24e05030bb60a82112"
+    },
+    {
+      "path": "src/audio/M33.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64d0b183baca489893c31dfca77050cec3282d0f",
+      "size": 1104524,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/64d0b183baca489893c31dfca77050cec3282d0f"
+    },
+    {
+      "path": "src/audio/M40.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "51a89004fee06b4d9ee3cbbe38c7d23fad91ad4d",
+      "size": 241964,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/51a89004fee06b4d9ee3cbbe38c7d23fad91ad4d"
+    },
+    {
+      "path": "src/audio/M41.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a035e29264406056ae749d418372d64735b45d7b",
+      "size": 431468,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a035e29264406056ae749d418372d64735b45d7b"
+    },
+    {
+      "path": "src/audio/M42.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "945b14b1202d332cfd7047320159595c5e25de0a",
+      "size": 591596,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/945b14b1202d332cfd7047320159595c5e25de0a"
+    },
+    {
+      "path": "src/audio/M43.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ede7c7f443050f6170e80a5aaae74c569c065e23",
+      "size": 493964,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ede7c7f443050f6170e80a5aaae74c569c065e23"
+    },
+    {
+      "path": "src/audio/M44.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "048dbcdcd0d5954324609b29685e79482e95ca14",
+      "size": 704780,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/048dbcdcd0d5954324609b29685e79482e95ca14"
+    },
+    {
+      "path": "src/audio/M45.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49b517ba22a34b891b0f710edacbcb020917fcf9",
+      "size": 324620,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/49b517ba22a34b891b0f710edacbcb020917fcf9"
+    },
+    {
+      "path": "src/audio/M46.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "226d3e59a6b08e3ad35c972be5da7d120b3f8122",
+      "size": 331087,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/226d3e59a6b08e3ad35c972be5da7d120b3f8122"
+    },
+    {
+      "path": "src/audio/S100.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f0fbb012f49c25c5820ee0b6e083d5b0cb912994",
+      "size": 3492,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f0fbb012f49c25c5820ee0b6e083d5b0cb912994"
+    },
+    {
+      "path": "src/audio/S57.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4220692f59226414e5854bbd2977de3a18dd7fab",
+      "size": 6313,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4220692f59226414e5854bbd2977de3a18dd7fab"
+    },
+    {
+      "path": "src/audio/S61.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6bda009c1071c4c22c859cd452f0a4d094ecac3f",
+      "size": 4432,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6bda009c1071c4c22c859cd452f0a4d094ecac3f"
+    },
+    {
+      "path": "src/audio/S76.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0d821e6f18decfb0c63d69de9878a4860efce015",
+      "size": 19165,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0d821e6f18decfb0c63d69de9878a4860efce015"
+    },
+    {
+      "path": "src/audio/battle.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b90b657a4c0e0c3115e0826215ae61925161cc9e",
+      "size": 1729290,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b90b657a4c0e0c3115e0826215ae61925161cc9e"
+    },
+    {
+      "path": "src/audio/bing1.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "fdb0699188948ea99a66f63e7bc9ae0ccf1b4b9c",
+      "size": 12581,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/fdb0699188948ea99a66f63e7bc9ae0ccf1b4b9c"
+    },
+    {
+      "path": "src/audio/bong1.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a14b895aa646b4a44e33f80e65ceef12248bbcab",
+      "size": 34733,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a14b895aa646b4a44e33f80e65ceef12248bbcab"
+    },
+    {
+      "path": "src/audio/clink2.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dd012e60daa6e6338e086060f996df6d8e577592",
+      "size": 5058,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dd012e60daa6e6338e086060f996df6d8e577592"
+    },
+    {
+      "path": "src/audio/raiko103-story",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "335a464719d99f65474335283749d936f08bd089",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/335a464719d99f65474335283749d936f08bd089"
+    },
+    {
+      "path": "src/audio/raiko103-story/asset-catalog.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e5ce0018373510d962f7078966d172db23779dd8",
+      "size": 431097,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e5ce0018373510d962f7078966d172db23779dd8"
+    },
+    {
+      "path": "src/audio/smart-pocket-bell.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "95847ec7ece72ca33839808bc30b0503ebe0c656",
+      "size": 3177,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/95847ec7ece72ca33839808bc30b0503ebe0c656"
+    },
+    {
+      "path": "src/audio/thud2.mp3",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2be6a5bc766275f25e7e8a60a3586d88b4020f1a",
+      "size": 10492,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2be6a5bc766275f25e7e8a60a3586d88b4020f1a"
+    },
+    {
+      "path": "src/audio_studio_v2.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e95d55fcebbd41f453d1865d675f5216dd82e2c2",
+      "size": 77225,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e95d55fcebbd41f453d1865d675f5216dd82e2c2"
+    },
+    {
+      "path": "src/avatar_studio.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f328a4aab117176af3150abd64ed18b2a78a8621",
+      "size": 28537,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f328a4aab117176af3150abd64ed18b2a78a8621"
+    },
+    {
+      "path": "src/build.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3da8d7c45186cf0d3b14d31946eca575f9822d7b",
+      "size": 43841,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3da8d7c45186cf0d3b14d31946eca575f9822d7b"
+    },
+    {
+      "path": "src/build_web.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "40b169de74592cd8f751784530828be9d3b0f718",
+      "size": 12664,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/40b169de74592cd8f751784530828be9d3b0f718"
+    },
+    {
+      "path": "src/cabinet_idle_2d.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7da0a0ac9b8ffc3f42ceb2e08b70f355c73f4138",
+      "size": 30108,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7da0a0ac9b8ffc3f42ceb2e08b70f355c73f4138"
+    },
+    {
+      "path": "src/cabinet_show_cast.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9239b4de581cbe7a37f640f181007dab8ebea6bb",
+      "size": 50964,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9239b4de581cbe7a37f640f181007dab8ebea6bb"
+    },
+    {
+      "path": "src/cabinet_show_director.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5ebb01e6618fecd20fd2bcbe5dfdef57df384a9b",
+      "size": 12253,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5ebb01e6618fecd20fd2bcbe5dfdef57df384a9b"
+    },
+    {
+      "path": "src/channel.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "499c14a4dbc70264b8b1a8f284ecb5e290764fc7",
+      "size": 291244,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/499c14a4dbc70264b8b1a8f284ecb5e290764fc7"
+    },
+    {
+      "path": "src/design_system.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e835503978c57f4b7950e4da9433340c91af412f",
+      "size": 73941,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e835503978c57f4b7950e4da9433340c91af412f"
+    },
+    {
+      "path": "src/engine_3d.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d2626e614d7e227cc34e019438dc6b892c356aa9",
+      "size": 249664,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d2626e614d7e227cc34e019438dc6b892c356aa9"
+    },
+    {
+      "path": "src/flat.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c754c9cdda8b729940904f94aac839257a21efaa",
+      "size": 329512,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c754c9cdda8b729940904f94aac839257a21efaa"
+    },
+    {
+      "path": "src/free-save-gate.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c04b51b80a12eca47dab71c9bdd1eaca56f836ef",
+      "size": 26076,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c04b51b80a12eca47dab71c9bdd1eaca56f836ef"
+    },
+    {
+      "path": "src/game_center.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "82e4da7384a0c1e9e2ac6e619b4acf312daf441f",
+      "size": 341464,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/82e4da7384a0c1e9e2ac6e619b4acf312daf441f"
+    },
+    {
+      "path": "src/game_gambling.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3e63b3be1b07cbfbdeb2077a5d9b1e5ca50e026b",
+      "size": 368700,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3e63b3be1b07cbfbdeb2077a5d9b1e5ca50e026b"
+    },
+    {
+      "path": "src/game_life.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6c3588fac6f9c3d434e200cd3200ba5df81f4811",
+      "size": 87368,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6c3588fac6f9c3d434e200cd3200ba5df81f4811"
+    },
+    {
+      "path": "src/gensan_stage.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "95b36920bbebb8d091655a27237fbdd89ae76218",
+      "size": 20688,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/95b36920bbebb8d091655a27237fbdd89ae76218"
+    },
+    {
+      "path": "src/jun-finance-channel.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dd51cadc25c8faddd69dec6f487dd1fe85a7dce4",
+      "size": 13797,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dd51cadc25c8faddd69dec6f487dd1fe85a7dce4"
+    },
+    {
+      "path": "src/jun-finance-lifecycle-engine.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b4e6a2d3ed853b4c38f47fc85dba830c756b849b",
+      "size": 203341,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b4e6a2d3ed853b4c38f47fc85dba830c756b849b"
+    },
+    {
+      "path": "src/jun-finance-r3-engine.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6b22987585aa2ab82a13c0d50857b120d0d22f0c",
+      "size": 13018,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6b22987585aa2ab82a13c0d50857b120d0d22f0c"
+    },
+    {
+      "path": "src/jun-trade-connected.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "80715c49ec9c54f05939fa5266de6af2bde31756",
+      "size": 390191,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/80715c49ec9c54f05939fa5266de6af2bde31756"
+    },
+    {
+      "path": "src/minami.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7ff63dfe1827462559a0c5ef57f10b925338caba",
+      "size": 223214,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7ff63dfe1827462559a0c5ef57f10b925338caba"
+    },
+    {
+      "path": "src/onomichi.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "58ebbf2b845e6698980cc9ae4cba0cf74e0645aa",
+      "size": 513464,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/58ebbf2b845e6698980cc9ae4cba0cf74e0645aa"
+    },
+    {
+      "path": "src/onomichi_apartment.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "903cb9d6f83ccffef879b012ede2173427307cb5",
+      "size": 3897,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/903cb9d6f83ccffef879b012ede2173427307cb5"
+    },
+    {
+      "path": "src/onomichi_apartment.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "29b142512b28f6a23165ad2215ffde9b8919f8b1",
+      "size": 93889,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/29b142512b28f6a23165ad2215ffde9b8919f8b1"
+    },
+    {
+      "path": "src/onomichi_avatar.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b8e32d81f317b393f4638b8c1b94e78e57f404d2",
+      "size": 36827,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b8e32d81f317b393f4638b8c1b94e78e57f404d2"
+    },
+    {
+      "path": "src/onomichi_bicycle.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "aa20037fe68e5037c26b242433f324f5500ed7a3",
+      "size": 1647,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/aa20037fe68e5037c26b242433f324f5500ed7a3"
+    },
+    {
+      "path": "src/onomichi_bicycle.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6b3f4133883e4e33fc6ae4f56b9b85b6c4d0cc55",
+      "size": 22666,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6b3f4133883e4e33fc6ae4f56b9b85b6c4d0cc55"
+    },
+    {
+      "path": "src/onomichi_cafeteria.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "72d57594cec844e8f5faa0a1e8d4bdabec6af8d9",
+      "size": 12859,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/72d57594cec844e8f5faa0a1e8d4bdabec6af8d9"
+    },
+    {
+      "path": "src/onomichi_calendar.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b09b30651c3d79a0cecaddf0c7514475ab5968e8",
+      "size": 9092,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b09b30651c3d79a0cecaddf0c7514475ab5968e8"
+    },
+    {
+      "path": "src/onomichi_campus.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ab0be1cd6beba56519701bc91bf38ab4ac2ccc65",
+      "size": 91698,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ab0be1cd6beba56519701bc91bf38ab4ac2ccc65"
+    },
+    {
+      "path": "src/onomichi_campus_photo_club.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b0e0685f8f1224fe3ea9fae18fc9290e51684ac3",
+      "size": 7013,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b0e0685f8f1224fe3ea9fae18fc9290e51684ac3"
+    },
+    {
+      "path": "src/onomichi_campus_study.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "496882cd04375daeec879ab0427b7ccf06c79911",
+      "size": 7781,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/496882cd04375daeec879ab0427b7ccf06c79911"
+    },
+    {
+      "path": "src/onomichi_career.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9f7d95a3999543b3ccd5ced79bd62f664210c789",
+      "size": 29364,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9f7d95a3999543b3ccd5ced79bd62f664210c789"
+    },
+    {
+      "path": "src/onomichi_crane_physics.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a71a6433a0107e0b824073bd0d2e2695865d7dab",
+      "size": 19458,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a71a6433a0107e0b824073bd0d2e2695865d7dab"
+    },
+    {
+      "path": "src/onomichi_crane_practice.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1dada0c8b815ab5f82b6e14755a63c52ba76c929",
+      "size": 4454,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1dada0c8b815ab5f82b6e14755a63c52ba76c929"
+    },
+    {
+      "path": "src/onomichi_crane_practice.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "938a585e20740f3f1cabc368c0319bfe02076eda",
+      "size": 13524,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/938a585e20740f3f1cabc368c0319bfe02076eda"
+    },
+    {
+      "path": "src/onomichi_crane_view.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "428a609e2c40bc5d85b743ee7f4b7e3075a0e023",
+      "size": 23838,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/428a609e2c40bc5d85b743ee7f4b7e3075a0e023"
+    },
+    {
+      "path": "src/onomichi_ferry.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "64ce8fae6f565b29ae6283289a66c4ef7dc462a9",
+      "size": 5641,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/64ce8fae6f565b29ae6283289a66c4ef7dc462a9"
+    },
+    {
+      "path": "src/onomichi_ferry.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "31ba425bd1e17ad2698e486de330eb8a7d7b8aae",
+      "size": 66267,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/31ba425bd1e17ad2698e486de330eb8a7d7b8aae"
+    },
+    {
+      "path": "src/onomichi_fireworks.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "36adc827539e528513a15202c864beb2a3561119",
+      "size": 1996,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/36adc827539e528513a15202c864beb2a3561119"
+    },
+    {
+      "path": "src/onomichi_fireworks.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d26fae35fb1d984b566a04b41c938e05a4c111a1",
+      "size": 22112,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d26fae35fb1d984b566a04b41c938e05a4c111a1"
+    },
+    {
+      "path": "src/onomichi_fishing.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d25cf3589860d735e7464027922758cdea843e06",
+      "size": 13402,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d25cf3589860d735e7464027922758cdea843e06"
+    },
+    {
+      "path": "src/onomichi_fishing_audio.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "245cc2ecdb5ca4554aec925bc701aa823f6c58d0",
+      "size": 9892,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/245cc2ecdb5ca4554aec925bc701aa823f6c58d0"
+    },
+    {
+      "path": "src/onomichi_fishing_scene.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "29aa3e219bd84833c5dc07de4f96a051e0e96bad",
+      "size": 46923,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/29aa3e219bd84833c5dc07de4f96a051e0e96bad"
+    },
+    {
+      "path": "src/onomichi_fishing_ui.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "539f8803df749690cfaacef76e9dde4be98c10d8",
+      "size": 8139,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/539f8803df749690cfaacef76e9dde4be98c10d8"
+    },
+    {
+      "path": "src/onomichi_fishing_ui.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "3a5775dcd7303cdc3f58cbd15d3f860b2172dedf",
+      "size": 14291,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/3a5775dcd7303cdc3f58cbd15d3f860b2172dedf"
+    },
+    {
+      "path": "src/onomichi_furniture.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dac176e2689e07cd6c231768723992f8ea46290f",
+      "size": 3751,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dac176e2689e07cd6c231768723992f8ea46290f"
+    },
+    {
+      "path": "src/onomichi_furniture.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e4ad0d3ec962eb2b9dd3b6406335607f4c114903",
+      "size": 40545,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e4ad0d3ec962eb2b9dd3b6406335607f4c114903"
+    },
+    {
+      "path": "src/onomichi_housing.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e000cd39c6d3a44413972d12d6cd19be6a930171",
+      "size": 19769,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e000cd39c6d3a44413972d12d6cd19be6a930171"
+    },
+    {
+      "path": "src/onomichi_ledger.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "0f9c8d3d1ed9de3a7bc87895c2bea0ffc4c68f63",
+      "size": 2049,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/0f9c8d3d1ed9de3a7bc87895c2bea0ffc4c68f63"
+    },
+    {
+      "path": "src/onomichi_letters.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "50d2ed10bdfa39a2ea6803506feac3fd2e04d2c6",
+      "size": 2101,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/50d2ed10bdfa39a2ea6803506feac3fd2e04d2c6"
+    },
+    {
+      "path": "src/onomichi_letters.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "391ce881be6bccf41e352d264888d27bccb6f6f5",
+      "size": 14382,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/391ce881be6bccf41e352d264888d27bccb6f6f5"
+    },
+    {
+      "path": "src/onomichi_map.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2039c67b6f1f5a6a9dfa14280083bfc78931846a",
+      "size": 5646,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2039c67b6f1f5a6a9dfa14280083bfc78931846a"
+    },
+    {
+      "path": "src/onomichi_map.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d0fed1763d7e7585f8fa01a69df9cdcc73cfecab",
+      "size": 17993,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d0fed1763d7e7585f8fa01a69df9cdcc73cfecab"
+    },
+    {
+      "path": "src/onomichi_market.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "99ccda86350acfdf65295d0a01e302d6fc219518",
+      "size": 5477,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/99ccda86350acfdf65295d0a01e302d6fc219518"
+    },
+    {
+      "path": "src/onomichi_market.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ffaad1fdf84cb25856159f6eea437631a2c0c329",
+      "size": 38210,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ffaad1fdf84cb25856159f6eea437631a2c0c329"
+    },
+    {
+      "path": "src/onomichi_pachi_mechanism.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7bd7d236d44fd9a6eb9426374b54133101c13d18",
+      "size": 19374,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7bd7d236d44fd9a6eb9426374b54133101c13d18"
+    },
+    {
+      "path": "src/onomichi_ramen_shop.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9036d374bf1f2026480add7bbb211ace2d2b19fe",
+      "size": 18676,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9036d374bf1f2026480add7bbb211ace2d2b19fe"
+    },
+    {
+      "path": "src/onomichi_recipes.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d887b8e1cde60eb5139d1a932118c600ce9c4c39",
+      "size": 2588,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d887b8e1cde60eb5139d1a932118c600ce9c4c39"
+    },
+    {
+      "path": "src/onomichi_recipes.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7efec5482d1b4612de70968f239d008bb4574163",
+      "size": 17720,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7efec5482d1b4612de70968f239d008bb4574163"
+    },
+    {
+      "path": "src/onomichi_shiogane_trial.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c1212f944c1f6dcedf4539674f9d2942cea809e4",
+      "size": 11930,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c1212f944c1f6dcedf4539674f9d2942cea809e4"
+    },
+    {
+      "path": "src/onomichi_shiogane_trial.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e51433ae62f521151cf9da0211c09cca9403b13f",
+      "size": 33971,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e51433ae62f521151cf9da0211c09cca9403b13f"
+    },
+    {
+      "path": "src/onomichi_soundscape.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c5f00df657a30049c53d6993ee8da4a120efd5bc",
+      "size": 17853,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c5f00df657a30049c53d6993ee8da4a120efd5bc"
+    },
+    {
+      "path": "src/onomichi_town_clock.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5f95d38aa0f7ef6f58f58e49e90aea3c8efb4fcd",
+      "size": 3889,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5f95d38aa0f7ef6f58f58e49e90aea3c8efb4fcd"
+    },
+    {
+      "path": "src/onomichi_ui.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e0540cd9c7a3912f82ac2740d9d79676bbf2a45a",
+      "size": 33806,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e0540cd9c7a3912f82ac2740d9d79676bbf2a45a"
+    },
+    {
+      "path": "src/onomichi_wharf_cafe.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1b84801afc72edf3f17ef36881c29005bd62bd0a",
+      "size": 13213,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1b84801afc72edf3f17ef36881c29005bd62bd0a"
+    },
+    {
+      "path": "src/pachinko_base.html",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "c9c86e1bc4c48b00db3e0807ac9eaf44a736544f",
+      "size": 555770,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/c9c86e1bc4c48b00db3e0807ac9eaf44a736544f"
+    },
+    {
+      "path": "src/platform.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "547472748700a95df08f41ace0645efb528b5b40",
+      "size": 230184,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/547472748700a95df08f41ace0645efb528b5b40"
+    },
+    {
+      "path": "src/port_days.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2e7ca83c366675788c4f3c2bd3140e836b9d6500",
+      "size": 7313,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2e7ca83c366675788c4f3c2bd3140e836b9d6500"
+    },
+    {
+      "path": "src/port_days.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ec335cb656cbeeee7a9db21fa34407071c2c99a6",
+      "size": 80650,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ec335cb656cbeeee7a9db21fa34407071c2c99a6"
+    },
+    {
+      "path": "src/raiko_asset_catalog.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "693b525be7e4fdf1ed3030f9bfbbcd5303709829",
+      "size": 2981,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/693b525be7e4fdf1ed3030f9bfbbcd5303709829"
+    },
+    {
+      "path": "src/reveal_voice.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "a249f98af0da73bbc3bcfed6619078f3bb09c928",
+      "size": 374115,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/a249f98af0da73bbc3bcfed6619078f3bb09c928"
+    },
+    {
+      "path": "src/rpg_hub.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ed2704792ae33e82fb52fbde7bdc9b5ffe240f4d",
+      "size": 192123,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ed2704792ae33e82fb52fbde7bdc9b5ffe240f4d"
+    },
+    {
+      "path": "src/rpg_styles.css",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2c1eb70ff2b3c977b24612c53c204af6565ab993",
+      "size": 82619,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2c1eb70ff2b3c977b24612c53c204af6565ab993"
+    },
+    {
+      "path": "src/sanyo.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "899ec5b13847c66ec7f12e7cfaa84d8d76e1115a",
+      "size": 255700,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/899ec5b13847c66ec7f12e7cfaa84d8d76e1115a"
+    },
+    {
+      "path": "src/setouchi_card_pack.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "211d5d4785a4a7cf50462af83c24d8d142e4ee4b",
+      "size": 3162,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/211d5d4785a4a7cf50462af83c24d8d142e4ee4b"
+    },
+    {
+      "path": "src/shiogane",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "7ccc30b10c0550df6e191e6672ee3c6e156e2e00",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/7ccc30b10c0550df6e191e6672ee3c6e156e2e00"
+    },
+    {
+      "path": "src/shiogane/same-width",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "1ac858ba8c64c0acf23924670050cd56ea4b960a",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/1ac858ba8c64c0acf23924670050cd56ea4b960a"
+    },
+    {
+      "path": "src/shiogane/same-width/center-lift-board.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "2a64251317de7cc64a84c4913c0986d4c78b1ec0",
+      "size": 16249,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/2a64251317de7cc64a84c4913c0986d4c78b1ec0"
+    },
+    {
+      "path": "src/shiogane/same-width/checker-slot.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1177e0654381957409f3b7c4fa5505b1ba102def",
+      "size": 8096,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1177e0654381957409f3b7c4fa5505b1ba102def"
+    },
+    {
+      "path": "src/shiogane/same-width/equal-core.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "f5e0c06212f393c0cc6a0521d29fd4639fa66ce4",
+      "size": 57129,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/f5e0c06212f393c0cc6a0521d29fd4639fa66ce4"
+    },
+    {
+      "path": "src/shiogane/same-width/equal-orbs.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "4c3943f122d5a0dda01a2648d777a3e61da46f89",
+      "size": 15317,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/4c3943f122d5a0dda01a2648d777a3e61da46f89"
+    },
+    {
+      "path": "src/shiogane/same-width/floor-rise.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "dfe825f4154c84f3323351fbfa756fca9a820adf",
+      "size": 12079,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/dfe825f4154c84f3323351fbfa756fca9a820adf"
+    },
+    {
+      "path": "src/shiogane/same-width/integrated-view.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e841022ad69c813ff270ef5f0ad29501031b967a",
+      "size": 10649,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e841022ad69c813ff270ef5f0ad29501031b967a"
+    },
+    {
+      "path": "src/shiogane/same-width/lift-space.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "39583511932f93186d3a3eb95097978434f000c5",
+      "size": 3147,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/39583511932f93186d3a3eb95097978434f000c5"
+    },
+    {
+      "path": "src/shiogane/same-width/onomichi_shiogane_checker_link.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b6baa4a4e774ddeeffa8b3e280a7d0fe61cc70f4",
+      "size": 4701,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b6baa4a4e774ddeeffa8b3e280a7d0fe61cc70f4"
+    },
+    {
+      "path": "src/shiogane/same-width/onomichi_shiogane_provider.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "1807eb4dc68ea981d62f349e553b89654d03f032",
+      "size": 27110,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/1807eb4dc68ea981d62f349e553b89654d03f032"
+    },
+    {
+      "path": "src/shiogane/same-width/onomichi_shiogane_rise_link.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "227fab845e13c5fdc1db6b5ddadd23cdaa7f9f51",
+      "size": 5470,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/227fab845e13c5fdc1db6b5ddadd23cdaa7f9f51"
+    },
+    {
+      "path": "src/shiogane/same-width/onomichi_shiogane_supply_link.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "93b224e743361d099b09c54752550c4a6ebe0830",
+      "size": 5152,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/93b224e743361d099b09c54752550c4a6ebe0830"
+    },
+    {
+      "path": "src/shiogane/same-width/render",
+      "mode": "040000",
+      "type": "tree",
+      "sha": "5b273b38c8fb9a4a5d9732f363ff63de9340f93c",
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/trees/5b273b38c8fb9a4a5d9732f363ff63de9340f93c"
+    },
+    {
+      "path": "src/shiogane/same-width/render/floor-lift-view.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e916907317456bfbe284fb8f73982f1fd1c8240c",
+      "size": 7996,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e916907317456bfbe284fb8f73982f1fd1c8240c"
+    },
+    {
+      "path": "src/shiogane/same-width/render/onomichi_tower_medal_art.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e3cbe1c80b7693323032430a70f980522777c076",
+      "size": 22073,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e3cbe1c80b7693323032430a70f980522777c076"
+    },
+    {
+      "path": "src/shiogane/same-width/render/shiogane_cabinet_frame.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "82a70a79ff4014aac3565ae5409c77df2a36298b",
+      "size": 26523,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/82a70a79ff4014aac3565ae5409c77df2a36298b"
+    },
+    {
+      "path": "src/shiogane/same-width/render/single-carriage-draw.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "49dde7a1b08d0a4af826250a0fe9cde631e73aa8",
+      "size": 21263,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/49dde7a1b08d0a4af826250a0fe9cde631e73aa8"
+    },
+    {
+      "path": "src/shiogane/same-width/render/tower-view.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "d58c170ad64b6a4803de39d7c031872f4457541c",
+      "size": 3620,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/d58c170ad64b6a4803de39d7c031872f4457541c"
+    },
+    {
+      "path": "src/shiogane/same-width/rising-award.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "9f2e38f026ef9d29416d56d37effae221d435897",
+      "size": 4223,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/9f2e38f026ef9d29416d56d37effae221d435897"
+    },
+    {
+      "path": "src/shiogane/same-width/scene-seed.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "e5ef54a549a135d19c65af137ab4ecf3182b415c",
+      "size": 2560,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/e5ef54a549a135d19c65af137ab4ecf3182b415c"
+    },
+    {
+      "path": "src/shiogane/same-width/shiogane-reel-show.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "b577a52a785a8d31ebeda3cf7df3bbe172a93ae4",
+      "size": 16254,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/b577a52a785a8d31ebeda3cf7df3bbe172a93ae4"
+    },
+    {
+      "path": "src/shiogane/same-width/strata-spill.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "7f06d981561941422e519ba1b88e947de6ae3b33",
+      "size": 9531,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/7f06d981561941422e519ba1b88e947de6ae3b33"
+    },
+    {
+      "path": "src/shiogane/same-width/supply-flap.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "5ca73ebc1fb19a85e04a2f6c6bb1d3f9dd205c4f",
+      "size": 8186,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/5ca73ebc1fb19a85e04a2f6c6bb1d3f9dd205c4f"
+    },
+    {
+      "path": "src/shiogane/same-width/tower-w-rules.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "6dc22d1a96d9da8735f3c49e82fc486ed4dc19f5",
+      "size": 20507,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/6dc22d1a96d9da8735f3c49e82fc486ed4dc19f5"
+    },
+    {
+      "path": "src/shiogane/same-width/trial-policy.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "42c634724a916835fea24199fc5d9bf519d99d19",
+      "size": 4420,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/42c634724a916835fea24199fc5d9bf519d99d19"
+    },
+    {
+      "path": "src/smart-physical-v1.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "38a72cc54a4fa9e577c404c3c7ca04ebcf7574b8",
+      "size": 28993,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/38a72cc54a4fa9e577c404c3c7ca04ebcf7574b8"
+    },
+    {
+      "path": "src/twilight.webp",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "ef491555b7348c319f7db504d99de315c5c9f333",
+      "size": 241538,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/ef491555b7348c319f7db504d99de315c5c9f333"
+    },
+    {
+      "path": "src/v5-finance-host.js",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "25668860e02e804e73b85ec216ce95283bbeab75",
+      "size": 10660,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/25668860e02e804e73b85ec216ce95283bbeab75"
+    },
+    {
+      "path": "web-manifest.json",
+      "mode": "100644",
+      "type": "blob",
+      "sha": "739b074060e296b3b9c111e0ba447441e719b406",
+      "size": 11148,
+      "url": "https://api.github.com/repos/takunet/junsei-simulator/git/blobs/739b074060e296b3b9c111e0ba447441e719b406"
+    }
+  ],
+  "truncated": false
+}
