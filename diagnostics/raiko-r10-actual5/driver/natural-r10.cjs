@@ -1,0 +1,39 @@
+'use strict';
+const A=require('node:assert/strict'),PNG=require('./collector-r7.cjs'),N=require('./natural.cjs'),{cameraEligible,expectedPose}=require('./probe-r10.cjs'),{extend}=require('./natural-extension.cjs');
+function adjudicate(q,actual,W,tag,side='next'){
+ A.equal(q.faults,0);A.equal(q.overflow,false);A.equal(q.events.length,q.total);A.ok(q.events.length<=18000&&q.bytes<=12*1024*1024&&q.pngBytes<=8*1024*1024);
+ const frames=q.events,pngs=new Map();
+ for(const p of q.pngs){const b=Buffer.from(p.base64,'base64');A.equal(b.length,p.bytes);A.equal(b.toString('base64'),p.base64);const d=PNG.verifyPNG(b);A.deepEqual([d.width,d.height],[p.width,p.height]);A.ok(!pngs.has(p.id));A.ok(frames.some(f=>f.f.id===p.frameId&&f.at===p.frameAt&&f.visible&&f.words.length&&f.f.elapsed===p.elapsed));pngs.set(p.id,{...W.save(tag+'-'+p.id+'.png',b,{image:true}),...Object.fromEntries(Object.entries(p).filter(([k])=>k!=='base64'))});}
+ A.equal([...pngs.values()].reduce((s,v)=>s+v.bytes,0),q.pngBytes);
+ let eligible=0,changed=0,nonTarget=0,high=0,returned=0;
+ for(const f of frames){
+  A.ok(Number.isFinite(f.at));A.ok(f.held>=0&&f.held<=10);A.ok(f.speed===1||f.speed===3);
+  if(!f.ordinary){A.equal(f.pose,null);A.equal(f.brake,true);continue;}
+  const e=cameraEligible(f.f,f.view,f.ordinary),expected=side==='next'?expectedPose(f.f,f.ordinary,f.view):f.ordinary;
+  A.deepEqual(f.pose,expected,'native actual camera vs exact independent formula');
+  if(e){eligible++;A.ok(f.view.phase==='reach'&&f.view.sides&&f.view.live&&!f.quiet&&f.seated);if(JSON.stringify(f.pose)!==JSON.stringify(f.ordinary))changed++;}
+  else{nonTarget++;A.deepEqual(f.pose,f.ordinary);if(['red','gold','crest'].includes(f.f.tier))high++;if(f.f.tier==='normal'&&f.f.elapsed>=520)returned++;}
+  if(f.at>=actual.exit.boundary.click.at)A.equal(e,false,'camera after trusted real exit');
+ }
+ const grouped=new Map();
+ for(const f of frames){if(!f.visible||!f.painted||!f.seated||f.speed!==3||!f.words.length||f.f.tier!=='normal'||f.f.stage!=='signal'||f.f.beat!=='intro'||f.f.verdict!==null||f.f.motion!=='iris'||!f.view.sides||f.view.phase!=='reach'||f.view.visualDuration!==560)continue;
+  const txt=f.words.map(x=>x.text).join(''),k=f.f.id+'|'+txt;let o=grouped.get(k);if(!o){o={id:f.f.id,txt,frames:[]};grouped.set(k,o);}o.frames.push(f);
+ }
+ const receipts=[];for(const o of grouped.values()){
+  const a=o.frames.sort((x,y)=>x.at-y.at);let longest=0,first=a[0].at,prev=first;
+  for(const f of a){if(f.at-prev>100)first=f.at;longest=Math.max(longest,f.at-first);prev=f.at;}
+  const images=[...pngs.values()].filter(x=>x.frameId===o.id&&x.speed===3),p1=images.find(x=>x.reason==='entry'),p2=images.find(x=>x.reason==='focus');
+  const genuine=a.some(f=>cameraEligible(f.f,f.view,f.ordinary)&&f.painted&&f.digits.length>=3);
+  receipts.push({id:o.id,text:o.txt,readableContinuousMs:longest,genuineTrueReach:genuine,actualNativeFrames:a.length,actualEntryAndFocusPNG:!!(p1&&p2),images:images.map(x=>x.id)});
+ }
+ const observed=receipts.filter(x=>x.genuineTrueReach&&x.readableContinuousMs>=500&&x.actualEntryAndFocusPNG);
+ return {status:observed.length?'NATURAL_R10_3X_TRUE_REACH_AND_500MS_SUBTITLE_OBSERVED':'NATURAL_R10_3X_TRUE_REACH_OR_READABLE_WINDOW_UNOBSERVED_NOT_PASS',eligibleFrames:eligible,changedFrames:changed,liveFrames:frames.filter(f=>f.view.live&&f.seated).length,liveNormalSignalFrames:frames.filter(f=>f.view.live&&f.seated&&f.f.stage==='signal'&&f.f.tier==='normal').length,nonTargetFrames:nonTarget,observedNonNormalFrames:high,observedReturnedFrames:returned,observed3XReceipts:observed,all3XReceipts:receipts,rawPNG:Object.fromEntries(pngs),rawObserver:q.events,oldNormalV5StopQuietAudioGatePreserved:true,naturalFixedAPINotPresent:true};
+}
+async function run(r,E,W,tag,capture){
+ const p=r.page;A.equal(await p.evaluate(()=>typeof window.__qaR10Fixed),'undefined');A.equal(await p.evaluate(()=>typeof window.__qaR10Raw),'function');
+ const reload=p.reload.bind(p);let raw=null;p.reload=async(...args)=>{raw=await p.evaluate(()=>window.__qaR10Raw());r.r10BeforeReload=raw;return reload(...args);};let actual;
+ try{actual=await N.natural(r,E,r.inert,capture,{observed:true,firstSpeedMaxMs:90000,extendObservation:extend});}finally{p.reload=reload;}
+ A.ok(raw&&actual.exit.boundary.click.trusted);const observed=adjudicate(raw,actual,W,tag);
+ return {status:'NATURAL_EXISTING_UI_SAFETY_PASS',actual,observed,releaseGate:observed.status};
+}
+module.exports={adjudicate,run};

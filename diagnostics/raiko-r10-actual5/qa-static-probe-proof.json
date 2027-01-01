@@ -1,0 +1,48 @@
+{
+  "status": "R10_M2R3_ACTUAL_BASE_AND_PROJECTED_NEXT_PROBE_STATIC_EXACT_NOT_BROWSER",
+  "formalBound": false,
+  "results": {
+    "old-natural": {
+      "runtime": "cc8419cf81a90f16f6c9ce52d28e71b43a21db6bb73eb2eeb034e50123e1c45c",
+      "single": "e786d15c868fdb07fece0b8659e6a1dde32a525f1bb4627565dffbad538c5a61",
+      "qaRuntimeSHA": "cae924fdab7e85c03d36a395dab33dc6e57119bc1d6f41a500fe081a284c9d91",
+      "qaIndexSHA": "4c0c8e3c1e208fe973451b3bbd9680eb583a5c99d857494342a83852b36e25f2",
+      "qaSingleSHA": "2c01f5f17de90ad9a3c3929665d5fdb7f2e2842d6c96ac1a7be3c4eae098d97b",
+      "patchCount": 7,
+      "reverseRuntimeSingleAndIndexExact": true,
+      "fixedAPI": false
+    },
+    "old-fixed": {
+      "runtime": "cc8419cf81a90f16f6c9ce52d28e71b43a21db6bb73eb2eeb034e50123e1c45c",
+      "single": "e786d15c868fdb07fece0b8659e6a1dde32a525f1bb4627565dffbad538c5a61",
+      "qaRuntimeSHA": "cbd29fdbb502ae2a99f4ea2f87c589cdbde4cfcf624ea05fd941c273a3a77618",
+      "qaIndexSHA": "bf58b0dba2b5c7e7d766b016cf21d0f88d0ac5f7cf76fd7381f584920c084f87",
+      "qaSingleSHA": "30126a1bf41b422586f36da8070ae8e33b88eb0afd8e41b06ee0c46449293ca0",
+      "patchCount": 7,
+      "reverseRuntimeSingleAndIndexExact": true,
+      "fixedAPI": true
+    },
+    "next-natural": {
+      "runtime": "b6002ff444bc3ac098220a45fce2b4be9cf209b29b030e5c57cba68d48b648f1",
+      "single": "ce8dec56a6d07e3f8e6ea98433fb1dde25c0d5079c418da1667b10f130a7f8d9",
+      "qaRuntimeSHA": "a80682ab355a8497cf25c88a67ef1b0af4ebf11f39adcfed36488bbabb59a1a1",
+      "qaIndexSHA": "d374e505879d5332ef35c781e820a87e8dbea73338012adb98f9b692778d4b59",
+      "qaSingleSHA": "c47c639bdb16f3900b646cffac2421d6add3578101f982353806c5a35f56d523",
+      "patchCount": 7,
+      "reverseRuntimeSingleAndIndexExact": true,
+      "fixedAPI": false
+    },
+    "next-fixed": {
+      "runtime": "b6002ff444bc3ac098220a45fce2b4be9cf209b29b030e5c57cba68d48b648f1",
+      "single": "ce8dec56a6d07e3f8e6ea98433fb1dde25c0d5079c418da1667b10f130a7f8d9",
+      "qaRuntimeSHA": "37c7981564d56482aca021589366c3ab3753efe27629bdc01f7b49836e945161",
+      "qaIndexSHA": "73836ef16785694f7bd9506f3a36328595e326d7e6aa420c44230a1d9d3d943c",
+      "qaSingleSHA": "77b03e980bf33e81abe36263187f5de93c0440441b5b9351c1b176de3ea535c2",
+      "patchCount": 7,
+      "reverseRuntimeSingleAndIndexExact": true,
+      "fixedAPI": true
+    }
+  },
+  "actualM2R3OldAndProjectedNextExact": true,
+  "actualBrowser": false
+}
