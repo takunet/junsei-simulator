@@ -1,0 +1,37 @@
+{
+  "scope": "R70-S separate npm-only read-only inventory. NOT phase1 all135 pass or build; source/SDK/Node GET forbidden",
+  "officialBound": false,
+  "actualReady": false,
+  "product": false,
+  "locks": {
+    "official-package-lock.json": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90",
+    "npm-closure.json": "5ff2bf81016ee30b9fcecfce07ed1257d980413e452562656eba344e8cc5b9ad",
+    "prior-official4-evidence.json": "84ee01d01c55f66a0b02fc5e2937b97b4bb436a81c2c11f9c1f6cce8b251ffc2"
+  },
+  "strictR2SourceSHA256": "cff2f3cc6fcf3ea8b0814318218b9fef9615c3ba9bb38a80d0063f546135674e",
+  "strictSnapshotSHA256": "aad3569bce5ccfc6597ac5a971c2256034ab91b89bcf2369b5c527bb72512d9f",
+  "lockPaths": 134,
+  "uniqueNpmTars": 131,
+  "registryAuthority": "registry.npmjs.org",
+  "archiveBodyUploadPolicy": "only already SHA512-verified safe ordinary duplicate rejected or hard-stop npm tars (<=120MiB total, exact raw bytes for independent inspection); no SDK/source/Node, accepted tar bodies or failed-integrity bodies",
+  "limits": {
+    "maxTarCompressedEach": 33554432,
+    "maxTarCompressedTotal": 125829120,
+    "maxTarRawDeclaredEach": 209715200,
+    "maxTarRawDeclaredTotal": 1073741824,
+    "maxTarMemberEach": 100000,
+    "maxTarMembersTotal": 250000,
+    "maxDuplicateFirstBytesInMemory": 67108864,
+    "maxPackageJsonBytes": 1048576,
+    "minStartFreeGiB": 3,
+    "minDiskFloorGiB": 1,
+    "timeoutMinutes": 25,
+    "maxTarZeroTailBytes": 1048576,
+    "maxTarParserReadBytes": 2097152,
+    "maxTarMetadataOverheadEach": 16777216
+  },
+  "officialPriorFourEvidence": "separate receipt only",
+  "actualExecutableAllowed": false,
+  "phase2BuildReady": false,
+  "continuationPolicy": "only unchanged strict duplicate member/cap on completed safe regular-only duplicate groups with unique matching package identity; every other fault hard-stops"
+}
