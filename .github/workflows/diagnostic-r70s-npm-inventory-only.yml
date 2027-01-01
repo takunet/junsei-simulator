@@ -1,0 +1,56 @@
+name: R70-S separate npm-only inventory (nonmerge, no SDK/build)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r70s-npm-inventory-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r70s-npm-inventory
+  cancel-in-progress: false
+jobs:
+  acquire:
+    if: github.repository == 'takunet/junsei-simulator' && github.event_name == 'pull_request' && github.event.action == 'opened' && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == 'takunet/junsei-simulator' && github.event.pull_request.base.repo.full_name == 'takunet/junsei-simulator' && github.event.pull_request.head.ref == 'diagnostic/r70s-npm-inventory' && github.event.pull_request.base.ref == 'diagnostic/r70s-npm-inventory-base'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Exact official main (read-only) before any checkout or acquisition
+        shell: bash
+        env:
+          R70S_EXPECTED_MAIN: eae19c6947f980e93a50e75fc42f4f57ae0f24aa
+          R70S_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = takunet/junsei-simulator
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$GITHUB_JOB" = acquire
+          test "$R70S_EVENT_BASE" = "$R70S_EXPECTED_MAIN"
+          clean_home="$(mktemp -d "$RUNNER_TEMP/r70s-fresh-main-XXXXXX")"
+          actual="$(cd "$clean_home" && env -i PATH=/usr/bin:/bin HOME="$clean_home" LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0 /usr/bin/git -c credential.helper= -c http.extraHeader= -c http.followRedirects=false ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main)"
+          test "$actual" = "$R70S_EXPECTED_MAIN"$'\trefs/heads/main'
+          printf 'Official main exact: %s\n' "$R70S_EXPECTED_MAIN"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: takunet/junsei-simulator
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diag
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: takunet/junsei-simulator
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: Independent frozen admission (must be generated and verified separately before remote GO)
+        run: python3 -B diag/diagnostics/r70s-npm-inventory/admission-gate.py --phase npm-inventory-only --head "$GITHUB_WORKSPACE/diag" --base "$GITHUB_WORKSPACE/base"
+      - name: Only 131 official locked npm tar inventory, no SDK/source fetch or executions
+        env:
+          R70S_REMOTE_GO: root-approved-r70s-npm-inventory-only
+        run: python3 -B diag/diagnostics/r70s-npm-inventory/scripts/inventory.py --out "$RUNNER_TEMP/r70s-npm-inventory" --admission diag/diagnostics/r70s-npm-inventory/approved-admission.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r70s-npm-inventory-readonly-reports-and-rejected-archives
+          path: ${{ runner.temp }}/r70s-npm-inventory/control/**
+          if-no-files-found: warn
+          retention-days: 7

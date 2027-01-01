@@ -1,0 +1,114 @@
+{
+  "scope": "historical official source2/SDK/Node actual verified independently before inventory; no single all135 pass; #393/#394 failures preserved",
+  "old393RawLibrary": "libfile_fde3_f-016335347f90819195115bca252e8c32_c874afd2ba6c8191900a30be4f182e21",
+  "old393BinderSHA256": "3f0bbf2bcf1701eff4d02f333633dbc9b58b3893c5a221639ab6a763d423989f",
+  "old394RawLibrary": "libfile_fde3_f-034c8d7c3d548191905942ba55b616f9_c874afd2ba6c8191900a30be4f182e21",
+  "old394BinderSHA256": "2e518a7a044dc6de554e96f49b891eb580ece4b48c009dda03538a5056232705",
+  "old394RawProofSHA256": "6a6f9283b374694f6ad66cb7d4b13304af7e668e80c5928e03af23689eeddf65",
+  "old393RawProofSHA256": "662cc93752b700ea8576f0ab75d3111cb67c3142986cdc82cb0dce84d9e99f3a",
+  "old393StrictNG": true,
+  "old394R2NG": true,
+  "oldR2AgentActualPass": true,
+  "official4ReceiptObjects": {
+    "wrapper": {
+      "archive": {
+        "GET": {
+          "content-length": null,
+          "etag": "\"7edfa317fca4b82db4416a113d434856a519bdf68ce01adc0380366fefc260a0\""
+        },
+        "HEAD": null,
+        "bytes": 477285,
+        "crc32cBase64": null,
+        "sha256": "d86bd17c55993a9747eb23587e32f7a8000658a9555f3260e842f0f4c98938ac",
+        "sha512Hex": "2ee767b24e3eb30aac75e1e1d795b739e4c3652a63b24286f78c8699158f3a2c4cfa89c1ad7943b62024bdf60cb68452f447771e668c8685aa8c4df5bd8c3e67",
+        "url": "https://codeload.github.com/jrouwe/JoltPhysics.js/tar.gz/4a180925b90660a19b75ae576bd8abca6673bf71"
+      },
+      "memberCount": 115,
+      "rawRegularBytes": 2165661,
+      "memberManifestSHA256": "a87d5e7b478c394b25d3445a4f4f0d284b74c8dac218447b10148a9e7d0d6c27",
+      "rawMemberJSONSHA256": "94e8e9c8c28e5fc650cc1cccf364c8b7d686c3bb1848d5aaa3113b9787a2fd62"
+    },
+    "native": {
+      "archive": {
+        "GET": {
+          "content-length": null,
+          "etag": "\"49686748df7c2e9e3437d09a39782476f2e63a2391c48298feb6e2daf86f26e6\""
+        },
+        "HEAD": null,
+        "bytes": 19480178,
+        "crc32cBase64": null,
+        "sha256": "f0508026d5310c0c91f89307a2531190b35fc4976cf2cc6b591b0ee894aaae8b",
+        "sha512Hex": "7940952d00334aaf2840034e423ef7e214d32a79705f11a89720688b1544553df9ea51f9c6c2de0b07964e800d3fa480de05e1c5c47db9113884ee82ede97e96",
+        "url": "https://codeload.github.com/jrouwe/JoltPhysics/tar.gz/1a14e5e68d25c425a70fd1f04dcad21339176615"
+      },
+      "memberCount": 1386,
+      "rawRegularBytes": 36477896,
+      "memberManifestSHA256": "1c72f25046c5113d1e6e27dcade84799ccba5f0d485d802f02e84d26273e726a",
+      "rawMemberJSONSHA256": "2741f44ef45df586995dfcbdeb860984c4456e94f50dc6b2fea0f62e90131947"
+    },
+    "sdk": {
+      "archive": {
+        "GET": {
+          "content-length": "311791988",
+          "etag": "\"-CNWx9tfMxpcDEAE=\"",
+          "generation": "1792430697191637",
+          "hashes": [
+            "crc32c=KURiSg=="
+          ]
+        },
+        "HEAD": {
+          "content-length": "311791988",
+          "etag": "\"-CNWx9tfMxpcDEAE=\"",
+          "generation": "1792430697191637",
+          "hashes": [
+            "crc32c=KURiSg=="
+          ]
+        },
+        "bytes": 311791988,
+        "crc32cBase64": "KURiSg==",
+        "sha256": "cda6801012ff3319a539111826ed02a9abd7eff135c2ef261c8941caf5a3763e",
+        "sha512Hex": "3c0ad281693a0765db561e0c8252da3bdd9eaad17dd127e215b8d0d0bb5f05fc59d5e66d072877f96cc3998cbcc75e4f06b59248727bb89d820de83006c310fa",
+        "url": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/eb132757325583b787fe9414b09afea9442b72ad/wasm-binaries.tar.xz?generation=1792430697191637"
+      },
+      "memberCount": 13647,
+      "rawRegularBytes": 1547585266,
+      "memberManifestSHA256": "ab00153aa8a8ad93b3c5a20d37b1c31e0d9ca75a25b3c9ea714d5c5f79d0999e",
+      "rawMemberJSONSHA256": "7b807c42e4bc22dd237cb80c540d80cd641eb1d6b8fabba90eedf14240824663"
+    },
+    "node": {
+      "archive": {
+        "GET": {
+          "content-length": "31633904",
+          "etag": "\"867d5cfefda7bd54ebdd921bf2583004\"",
+          "generation": "1785869421663551",
+          "hashes": [
+            "crc32c=dP9t/Q==",
+            "md5=hn1c/v2nvVTr3ZIb8lgwBA=="
+          ]
+        },
+        "HEAD": {
+          "content-length": "31633904",
+          "etag": "\"867d5cfefda7bd54ebdd921bf2583004\"",
+          "generation": "1785869421663551",
+          "hashes": [
+            "crc32c=dP9t/Q==",
+            "md5=hn1c/v2nvVTr3ZIb8lgwBA=="
+          ]
+        },
+        "bytes": 31633904,
+        "crc32cBase64": "dP9t/Q==",
+        "sha256": "14b342e71204f811bde6153be8e04b62aef63c236fef92b55f9c83154b409647",
+        "sha512Hex": "2ba59ca1bd8dc606f6058880e9b8a5601676cfe9f3695609c7331fe117713e1fb1d251d411bc5db8e34d18d8942fda77d5466de1248ea8bc1925ca9c9dd91f96",
+        "url": "https://storage.googleapis.com/webassembly/emscripten-releases-builds/deps/node-v24.19.0-linux-x64.tar.xz?generation=1785869421663551"
+      },
+      "memberCount": 5779,
+      "rawRegularBytes": 198524007,
+      "memberManifestSHA256": "3653a16a16a7866a95efd932a9b415c8cc9575ba59f093f3373d7646a0ed480a",
+      "rawMemberJSONSHA256": "4837aa17bc1e6b45b21889db58f39692719b94c265b7456266dfeddbcb1cc2c1"
+    }
+  },
+  "all4Exact393And394": true,
+  "inventoryWillNotReacquireAnyOfThem": true,
+  "sdkArchiveSHAObservedInPriorCI_NotLocalBody": true,
+  "futurePhase2Disabled": true
+}
