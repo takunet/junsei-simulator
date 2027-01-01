@@ -1,0 +1,85 @@
+{
+  "status": "R10_REAL4CLEAN_EXACT_ACTUAL5_DIAGNOSTIC_ONLY",
+  "startJST": "2027-01-01T21:04:15.579534+09:00",
+  "checkedJST": "2027-01-01T21:04:19.696908+09:00",
+  "baseCommit": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+  "baseTree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+  "productTree": "4d1f746b78a625e88827242e84943dc15997fe92",
+  "sourceOnlyTree": "d7972fcbcd2247197b13e2fef39c2d848ef32b8d",
+  "all436Exact": true,
+  "allWeb46BothOnOffExact": true,
+  "oldNewFullStandaloneInverse": true,
+  "7union430same": true,
+  "cameraSource2Anchors2302Bytes": true,
+  "R9HighResFullAlphaSeatAudioM2Unchanged": true,
+  "actualClean4RawIndexLibrary": "libfile_fde3_f-e5d104de64948191894c6225dac9d754_c874afd2ba6c8191900a30be4f182e21",
+  "rawPartLibraries": {
+    "R10-clean4-receipt-fresh": "libfile_fde3_f-d18e9c0078c88191b881e6c91593a8d6_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-shared-Web41": "libfile_fde3_f-fe423a06a07481919dbf035c21b90097_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-old-on": "libfile_fde3_f-8aba9dad37e48191a07bb7239fd73946_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-new-on": "libfile_fde3_f-ad810b9957108191afc4defb4d793981_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-old-off": "libfile_fde3_f-c663c52f81a481918a80f58835eb2b3c_c874afd2ba6c8191900a30be4f182e21",
+    "R10-clean4-new-off": "libfile_fde3_f-8350b59c24b88191a7759bb0d91a0914_c874afd2ba6c8191900a30be4f182e21"
+  },
+  "rawParts": {
+    "R10-clean4-shared-Web41": {
+      "bytes": 31387532,
+      "sha256": "e1760d9099f51340a1183e113d06895b4af69356daaff5e5ea94b836c325cdde",
+      "crc": 42,
+      "payloads": 41
+    },
+    "R10-clean4-old-on": {
+      "bytes": 38874381,
+      "sha256": "6f447225985a23607ffb7cf5c16705a7a1812c100cd36846051e1cc7a287e847",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-new-on": {
+      "bytes": 38876626,
+      "sha256": "5b4bcae8daa0cb11c58dc140cf57ee796388599e6a24946c939fa2d27ec4bf54",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-old-off": {
+      "bytes": 38486022,
+      "sha256": "6948d013ba1b4e951a037c27184b615b752cc85c5c818825baf14e4e6e5085c9",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-new-off": {
+      "bytes": 38488618,
+      "sha256": "f0d8758d42b398daf075279fc01a656a75ae34cea637c8778fc5d5adcac2fc07",
+      "crc": 8,
+      "payloads": 7
+    },
+    "R10-clean4-receipt-fresh": {
+      "bytes": 216914,
+      "sha256": "eb36c4cf8c60d3ed847bb46c2156c57b11d009799c37d7c82f8d0db0158482e0",
+      "crc": 24,
+      "payloads": 23
+    }
+  },
+  "priorR9M2ActualRawAndFailuresPreserved": true,
+  "R10FixedNaturalObserverPreviousPinsExact": true,
+  "fourDiagnosticRequirePathAnchorsOnly": true,
+  "oldStaticBinderNGPreserved": true,
+  "dependencyClosureNoBrowser": true,
+  "M2R3RelatedOneNativeScopeExactSubset": {
+    "scope": "previously approved original M2 R3 mobile-667 route only, all that route assertions unchanged; not full10 rerun",
+    "originalRunnerSHA": "2674bccdc1c6b706da89758163d9d198a1d31e9f134cca68637a8663a664e58e",
+    "originalVerifierSHA": "262c8cc19e2c0359831b49cbc02a21877cf594e98c3cbcde1d4fc6a8b155e4dd",
+    "newRunnerSHA": "9008246f308b93a040df671f8dd042353750f48f6a520ee815f53ffe4527fadb",
+    "newVerifierSHA": "624565516ef97510016abebc9f351c4a92eb9710c37c58dc7113b18cb9e1e7bc",
+    "exactInverse": true,
+    "selected": [
+      "mobile-667"
+    ],
+    "required5Gestures": true,
+    "oldR3Native10Retained": true
+  },
+  "fixedScope2NaturalScope2Related1": true,
+  "noForcingNatural": true,
+  "naturalUnobservedNotPass": true,
+  "remoteGORequired": true,
+  "published": false
+}

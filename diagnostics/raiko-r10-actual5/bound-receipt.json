@@ -1,0 +1,14 @@
+{
+  "scope": "Final official R10 source binding, candidate still unbuilt and unpublished, exact earlier 4clean planned script unchanged",
+  "formalBindingSHA": "0598589b59097ddde5f71bf61a6e530467ad5280dd7445ba0f3317e9b70e0b8d",
+  "pendingBinderSHA": "c57dacc0f0969e9d4eea8f5d66dd121921f7bc50623704a28d80c0dda64a6f9a",
+  "mainCIFinalRawSHA": "2e63c56af32a2ec9f3a7b1f6cebc7dfcd5912998670a1e0f2cb326fcde68dc9a",
+  "M2FinalPublicationArchiveSHA": "1c208b42a70b0b61d0d34f59d880a2fc3114d724164a7ac6fc49cf57fe345775",
+  "M2FinalPublisherReceiptSHA": "f64cdbccec5e97683210cc5540b27565fa1713d426e5c27b82ee2d261c061daf",
+  "formalBound": true,
+  "sourceOnlyTree": "d7972fcbcd2247197b13e2fef39c2d848ef32b8d",
+  "predictedUnbuiltTree": "4d1f746b78a625e88827242e84943dc15997fe92",
+  "scriptSHA": "5648cf9946d8a63e3efcc6aa51af65e1594906f8a36264d5e5cd55b636de6b08",
+  "QAPlanSHA": "d94f1a4ed2496194c97f824b22a8902377f1affdde53fd89b4c3698c3cd793df",
+  "build": false
+}
