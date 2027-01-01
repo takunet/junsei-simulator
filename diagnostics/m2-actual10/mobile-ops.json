@@ -1,0 +1,202 @@
+[
+  {
+    "old": "</style></head>",
+    "new": "\n/* M2 short-landscape comparison: only explicit mobile compare mode. */\n#mobileCompareToggle[hidden],#mobileCompareZoomOut[hidden],#mobileCompareZoomIn[hidden]{display:none!important}\n@media (orientation:landscape) and (min-width:667px) and (max-width:980px) and (min-height:300px) and (max-height:420px){\n body.chart-focus>header .headtools:has(#mobileCompareToggle:not([hidden])){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}\n body.chart-focus>header .headtools #chartFocusToggle,body.chart-focus>header .headtools #mobileCompareToggle{width:100%;min-width:44px;min-height:44px;height:44px;font-size:11px;padding:3px;white-space:nowrap}\n body.chart-focus.mobile-compare-on #deskChart{grid-template-areas:none;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:44px 34px minmax(155px,1fr) 44px;gap:3px;align-items:stretch}\n body.chart-focus.mobile-compare-on #deskChart>.pairbar,body.chart-focus.mobile-compare-on #deskChart>.chartbar,body.chart-focus.mobile-compare-on #deskChart .chartbar .controls,body.chart-focus.mobile-compare-on #deskChart>.nav,body.chart-focus.mobile-compare-on #deskChart>#compareControls:not([hidden]),body.chart-focus.mobile-compare-on #deskChart>#comparePane:not([hidden]){display:contents!important}\n body.chart-focus.mobile-compare-on #deskChart>.pair-switch,body.chart-focus.mobile-compare-on #deskChart>.pairbar>.bigquote,body.chart-focus.mobile-compare-on #deskChart .chartbar label:has(#color),body.chart-focus.mobile-compare-on #deskChart .chartbar>.eyebrow,body.chart-focus.mobile-compare-on #deskChart #compareToggle,body.chart-focus.mobile-compare-on #deskChart #past,body.chart-focus.mobile-compare-on #deskChart #newer{display:none!important}\n body.chart-focus.mobile-compare-on #deskChart>.pairbar>label{grid-column:1/4;grid-row:1}\n body.chart-focus.mobile-compare-on #deskChart .chartbar label:has(#frame){grid-column:4;grid-row:1}\n body.chart-focus.mobile-compare-on #deskChart #compareControls>label:has(#comparePair){grid-column:5/7;grid-row:1}\n body.chart-focus.mobile-compare-on #deskChart #compareControls>label:has(#compareFrame){grid-column:7;grid-row:1}\n body.chart-focus.mobile-compare-on #deskChart #compareControls>label:has(#compareIndicator){grid-column:8;grid-row:1}\n body.chart-focus.mobile-compare-on #deskChart #compareControls>label{font-size:0;gap:0;min-width:0;min-height:44px}\n body.chart-focus.mobile-compare-on #deskChart #compareControls select{width:100%;height:44px;min-height:44px;min-width:44px;font-size:11px;padding:2px}\n body.chart-focus.mobile-compare-on #deskChart #compareControls>h3,body.chart-focus.mobile-compare-on #deskChart #compareState,body.chart-focus.mobile-compare-on #deskChart #compareClock{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}\n body.chart-focus.mobile-compare-on #deskChart>.graph,body.chart-focus.mobile-compare-on #deskChart .compare-graph{grid-row:3;min-width:0;min-height:155px;height:100%;width:100%;margin:0;padding:0;align-self:stretch}\n body.chart-focus.mobile-compare-on #deskChart>.graph{grid-column:1/5}\n body.chart-focus.mobile-compare-on #deskChart .compare-graph{grid-column:5/9;border:1px solid var(--edge);border-left-color:var(--desk-gold)}\n body.chart-focus.mobile-compare-on #deskChart #chart,body.chart-focus.mobile-compare-on #deskChart #compareChart{display:block;width:100%;height:100%;min-width:0;min-height:0;touch-action:none}\n body.chart-focus.mobile-compare-on #deskChart>#ohlc,body.chart-focus.mobile-compare-on #deskChart #compareQuote,body.chart-focus.mobile-compare-on #deskChart #compareOHLC{grid-row:2;min-width:0;margin:0;font:10px/16px ui-monospace,SFMono-Regular,Consolas,monospace;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;text-overflow:clip;min-height:16px;max-height:16px}\n body.chart-focus.mobile-compare-on #deskChart>#ohlc{grid-column:1/5;align-self:start}\n body.chart-focus.mobile-compare-on #deskChart #compareQuote{grid-column:5/9;align-self:start;color:var(--ink)}\n body.chart-focus.mobile-compare-on #deskChart #compareOHLC{grid-column:5/9;align-self:end}\n body.chart-focus.mobile-compare-on #deskChart>#indicatorReadout:not([hidden]),body.chart-focus.mobile-compare-on #deskChart #compareReadout:not([hidden]){position:static!important;clip-path:none!important;width:auto!important;height:auto!important;min-width:0;max-height:16px;min-height:16px;margin:0;grid-row:2;align-self:end;font:10px/16px ui-monospace,monospace;white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;pointer-events:auto!important}\n body.chart-focus.mobile-compare-on #deskChart>#indicatorReadout:not([hidden]){grid-column:1/5}\n body.chart-focus.mobile-compare-on #deskChart #compareReadout:not([hidden]){grid-column:5/9}\n body.chart-focus.mobile-compare-on #deskChart:has(#compareReadout:not([hidden])) #compareOHLC{position:absolute!important;width:1px;height:1px;min-height:0;clip-path:inset(50%)}\n body.chart-focus.mobile-compare-on #deskChart #latest{grid-column:1;grid-row:4}\n body.chart-focus.mobile-compare-on #deskChart #zoomout{grid-column:2;grid-row:4}\n body.chart-focus.mobile-compare-on #deskChart #zoomin{grid-column:3;grid-row:4}\n body.chart-focus.mobile-compare-on #deskChart #indicatorSettings{grid-column:4;grid-row:4;display:block!important}\n body.chart-focus.mobile-compare-on #deskChart #mobileCompareZoomOut{grid-column:5;grid-row:4}\n body.chart-focus.mobile-compare-on #deskChart #mobileCompareZoomIn{grid-column:6;grid-row:4}\n body.chart-focus.mobile-compare-on #deskChart #comparePromote{grid-column:7/9;grid-row:4;font-size:10px;line-height:1.2}\n body.chart-focus.mobile-compare-on #deskChart #latest,body.chart-focus.mobile-compare-on #deskChart #zoomout,body.chart-focus.mobile-compare-on #deskChart #zoomin,body.chart-focus.mobile-compare-on #deskChart #indicatorSettings,body.chart-focus.mobile-compare-on #deskChart #mobileCompareZoomOut,body.chart-focus.mobile-compare-on #deskChart #mobileCompareZoomIn,body.chart-focus.mobile-compare-on #deskChart #comparePromote{min-width:44px;min-height:44px;width:100%;height:44px;margin:0;padding:2px;white-space:normal}\n body.chart-focus.mobile-compare-on>.dock #indicatorFocusSettings{display:none!important}\n body.chart-focus.mobile-compare-on>.dock{padding-bottom:54px}\n body.chart-focus.mobile-compare-on #heldDockJump{min-height:44px}\n}\n</style></head>",
+    "count": 1
+  },
+  {
+    "old": "<button type=\"button\" id=\"chartFocusToggle\" aria-pressed=\"false\" aria-label=\"横画面チャート全体表示の切替\" hidden>チャート全体</button>",
+    "new": "<button type=\"button\" id=\"chartFocusToggle\" aria-pressed=\"false\" aria-label=\"横画面チャート全体表示の切替\" hidden>チャート全体</button><button type=\"button\" id=\"mobileCompareToggle\" aria-pressed=\"false\" aria-label=\"横画面2チャート表示の切替\" hidden>2画面</button>",
+    "count": 1
+  },
+  {
+    "old": "<button id=\"comparePromote\" type=\"button\">この通貨を注文対象にする</button>",
+    "new": "<button type=\"button\" id=\"mobileCompareZoomOut\" aria-label=\"比較チャート縮小\" hidden>−</button><button type=\"button\" id=\"mobileCompareZoomIn\" aria-label=\"比較チャート拡大\" hidden>＋</button><button id=\"comparePromote\" type=\"button\">この通貨を注文対象にする</button>",
+    "count": 1
+  },
+  {
+    "old": "function calcBars(a){const p=pair(),f=tf(),size=f*60/E.STEP;",
+    "new": "function calcBars(a){if(mobileCompareActive())return mobilePrimaryRows(a);const p=pair(),f=tf(),size=f*60/E.STEP;",
+    "count": 1
+  },
+  {
+    "old": "if(key!==marketContextKey){cached=null;marketContextKey=key;off=0;hit=-1}",
+    "new": "if(key!==marketContextKey){cached=null;marketContextKey=key;off=0;hit=-1;mobileResetMarket()}",
+    "count": 1
+  },
+  {
+    "old": "if(!off)levels.push({value:q.bid",
+    "new": "if(chartAtLatest())levels.push({value:q.bid",
+    "count": 1
+  },
+  {
+    "old": "$('latest').disabled=!off;$('newer').disabled=!off;",
+    "new": "$('latest').disabled=chartAtLatest();$('newer').disabled=chartAtLatest();",
+    "count": 1
+  },
+  {
+    "old": "$('latest').disabled=!off;$('newer').disabled=!off}",
+    "new": "$('latest').disabled=chartAtLatest();$('newer').disabled=chartAtLatest()}",
+    "count": 1
+  },
+  {
+    "old": "let focusReturnScroll=null,suppressFocusPairClick=false;",
+    "new": "let focusReturnScroll=null,suppressFocusPairClick=false,mobileFocusUpdate=()=>{};",
+    "count": 1
+  },
+  {
+    "old": "focusToggle.setAttribute('aria-pressed',String(next));focusToggle.textContent=next?'通常へ戻る':'チャート全体';\n return next;",
+    "new": "focusToggle.setAttribute('aria-pressed',String(next));focusToggle.textContent=next?'通常へ戻る':'チャート全体';\n mobileFocusUpdate();return next;",
+    "count": 1
+  },
+  {
+    "old": "function move(n){off=Math.max(0,off+n);path()}function zoom(n){count=Math.max(12,Math.min(110,count+n));path()}",
+    "new": "function move(n){if(mobileCompareActive()){mobilePanBars(0,n);return}off=Math.max(0,off+n);path()}function zoom(n){if(mobileCompareActive()){mobileZoom(0,n);return}count=Math.max(12,Math.min(110,count+n));path()}",
+    "count": 1
+  },
+  {
+    "old": "bindChartButton($('latest'),()=>{off=0;path()});",
+    "new": "bindChartButton($('latest'),()=>{if(mobileCompareActive()){mobileSetEnd(save.junTradeV1.tick);return}off=0;path()});",
+    "count": 1
+  },
+  {
+    "old": "C.onpointerdown=e=>{pt={x:e.clientX,y:e.clientY,off};",
+    "new": "C.onpointerdown=e=>{if(mobileCompareActive())return;pt={x:e.clientX,y:e.clientY,off};",
+    "count": 1
+  },
+  {
+    "old": "C.onpointermove=e=>{const b=C.getBoundingClientRect();",
+    "new": "C.onpointermove=e=>{if(mobileCompareActive())return;const b=C.getBoundingClientRect();",
+    "count": 1
+  },
+  {
+    "old": "C.onpointerup=C.onpointercancel=()=>{pt=null};C.onpointerleave=()=>{if(!pt)",
+    "new": "C.onpointerup=C.onpointercancel=()=>{pt=null};C.onpointerleave=()=>{if(mobileCompareActive())return;if(!pt)",
+    "count": 1
+  },
+  {
+    "old": "C.addEventListener('touchstart',e=>{if(e.touches.length===2)",
+    "new": "C.addEventListener('touchstart',e=>{if(mobileCompareActive())return;if(e.touches.length===2)",
+    "count": 1
+  },
+  {
+    "old": "C.addEventListener('touchmove',e=>{if(!pinch||e.touches.length!==2)return;",
+    "new": "C.addEventListener('touchmove',e=>{if(mobileCompareActive()||!pinch||e.touches.length!==2)return;",
+    "count": 1
+  },
+  {
+    "old": "/* PC2: comparison display only; never sends a financial command. */",
+    "new": "\n/* M2 view-local geometry/time/gesture math: no finance or parent writes. */\nfunction makeJunTradeMobileTwoView(){\n 'use strict';\n const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),nat=x=>Number.isSafeInteger(x)&&x>=0;\n function geometry(width,height){if(!Number.isFinite(width)||!Number.isFinite(height))return {available:false};const dock=clamp(width*.23,152,190),panel=(width-dock-20)/2,graph=height-144,plot=panel-6-(panel<340?82:90);return {available:width>=667&&width<=980&&height>=300&&height<=420&&width>height&&panel>=240&&graph>=155&&plot>=145,dock,panel,graph,plot}}\n function end(now,t){if(!nat(now)||t!==null&&!nat(t))throw RangeError('chart tick');return t===null?now:Math.min(now,t)}\n function pan(now,start,dx,bars,minutes,plot,step){if(!nat(now)||!nat(start)||start>now||![1,5,15,30,60].includes(minutes)||!nat(bars)||bars<12||bars>110||!Number.isFinite(dx)||!Number.isFinite(plot)||plot<=0||!nat(step)||!step)throw RangeError('chart pan');return clamp(start-Math.round(dx*bars*minutes*60/(plot*step)),0,now)}\n function zoom(start,r0,r1){if(!nat(start)||start<12||start>110||!Number.isFinite(r0)||!Number.isFinite(r1)||r0<=0||r1<=0)throw RangeError('chart zoom');return clamp(Math.round(start*r0/r1),12,110)}\n function pointed(rows,x,left,plot){if(!Array.isArray(rows)||!rows.length||!Number.isFinite(x)||!Number.isFinite(left)||!Number.isFinite(plot)||plot<=0)return null;return rows[clamp(Math.floor((x-left)*rows.length/plot),0,rows.length-1)].tick}\n // One gesture owner. Cross-panel contacts consume both until release;\n // pinch zoom never changes end/other chart count or turns into a single drag.\n function gesture(report){\n  let g=null;const blocked=new Set();\n  const pos=e=>({x:e.x,y:e.y}),dist=(a,b)=>Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));\n  function blockAll(extra){if(g)for(const id of g.points.keys())blocked.add(id);if(extra!==undefined)blocked.add(extra);g=null}\n  function down(panel,id,x,y,current){if(blocked.size){blocked.add(id);return}if(g&&g.panel!==panel){blockAll(id);return}\n   if(!g){g={panel,points:new Map,mode:'tap',start:{x,y},snapshot:current};g.points.set(id,{x,y});return}\n   if(g.points.has(id))return;if(g.points.size!==1){blockAll(id);return}\n   g.points.set(id,{x,y});g.mode='pinch';g.initial=dist(...g.points.values());g.snapshot=current;\n  }\n  function move(panel,id,x,y){if(blocked.has(id)||!g||g.panel!==panel||!g.points.has(id))return;g.points.set(id,{x,y});if(g.mode==='pinch'){if(g.points.size===2)report({kind:'zoom',panel,count:zoom(g.snapshot.bars,g.initial,dist(...g.points.values()))});return}\n   if(g.mode==='consume')return;const dx=x-g.start.x,dy=y-g.start.y;\n   if(g.mode==='tap'&&Math.hypot(dx,dy)>10){if(Math.abs(dx)>Math.abs(dy)*1.25)g.mode='pan';else g.mode='consume'}\n   if(g.mode==='pan'){const q=g.snapshot;report({kind:'pan',panel,end:pan(q.now,q.end,dx,q.bars,q.minutes,q.plot,q.step)})}\n  }\n  function up(panel,id,x,y,cancel=false){if(blocked.delete(id))return;if(!g||g.panel!==panel||!g.points.has(id))return;if(cancel){blockAll();blocked.delete(id);return}\n   if(g.mode==='tap'&&g.points.size===1&&Math.hypot(x-g.start.x,y-g.start.y)<=10)report({kind:'tap',panel,x,y});\n   g.points.delete(id);if(!g.points.size)g=null;else g.mode='consume'\n  }\n  function cancel(){g=null;blocked.clear()}\n  return Object.freeze({down,move,up,cancel,active:()=>g!==null})\n }\n return Object.freeze({geometry,end,pan,zoom,pointed,gesture});\n}\n\n/* PC2: comparison display only; never sends a financial command. */",
+    "count": 1
+  },
+  {
+    "old": "const comparePREF=makeJunTradeComparePreferences(),compareView=makeJunTradeCompareView(comparePREF),compareCache=compareView.cache(),compareMedia=window.matchMedia('(min-width:1040px)');",
+    "new": "const comparePREF=makeJunTradeComparePreferences(),compareView=makeJunTradeCompareView(comparePREF),compareCache=compareView.cache(),compareMedia=window.matchMedia('(min-width:1040px)');\nconst mobileTwo=makeJunTradeMobileTwoView(),mobilePrimaryCache=compareView.cache(),mobileToggle=$('mobileCompareToggle');\nconst mobileTwoState={wanted:false,past:null,bars:[24,24],suspended:false};let mobileGuardRAF=0;",
+    "count": 1
+  },
+  {
+    "old": "function compareActive(){return compareReady&&comparePref.enabled&&compareMedia.matches&&!dead}",
+    "new": "function mobileAvailable(){return chartFocusActive()&&mobileTwo.geometry(innerWidth,innerHeight).available&&!mobileTwoState.suspended}\nfunction mobileCompareActive(){return compareReady&&mobileTwoState.wanted&&mobileAvailable()&&!dead}\nfunction compareActive(){return compareReady&&!dead&&(comparePref.enabled&&compareMedia.matches||mobileCompareActive())}\nfunction chartAtLatest(){return mobileCompareActive()?mobileTwoState.past===null:!off}\nfunction mobileMarkCanvas(canvas,rows){if(!mobileCompareActive()||!rows.length)return;canvas.dataset.viewEnd=String(rows.at(-1).last);canvas.dataset.viewBars=String(rows.length);canvas.dataset.viewCursor=Number.isSafeInteger(compareCursor)?String(compareCursor):''}\nfunction mobileClearCanvas(){for(const canvas of [C,compareCanvas]){delete canvas.dataset.viewEnd;delete canvas.dataset.viewBars;delete canvas.dataset.viewCursor}}\nfunction mobilePrimaryRows(a){return mobilePrimaryCache.read(E,a,{v:1,enabled:false,pair:pair(),minutes:tf(),indicator:'none'},mobileTwo.end(a.tick,mobileTwoState.past),mobileTwoState.bars[0])}\nfunction mobileClearCursor(){compareOwner=compareCursor=null;hit=-1}\nfunction mobileResetMarket(){mobileTwoState.past=null;mobilePrimaryCache.clear();mobileClearCursor();mobileGesture?.cancel()}\nfunction mobileSetEnd(t){if(!save||!mobileCompareActive())return;const now=save.junTradeV1.tick,end=Math.max(0,Math.min(now,t));const p=end===now?null:end;if(p===mobileTwoState.past)return;mobileTwoState.past=p;mobileClearCursor();renderChart()}\nfunction mobilePanBars(panel,n){if(!save)return;const now=save.junTradeV1.tick,minutes=panel===0?tf():comparePref.minutes;mobileSetEnd(mobileTwo.end(now,mobileTwoState.past)-n*minutes*60/E.STEP)}\nfunction mobileSetBars(panel,bars){const n=Math.min(110,Math.max(12,Math.round(bars)));if(n===mobileTwoState.bars[panel])return;mobileTwoState.bars[panel]=n;if(panel===0)mobilePrimaryCache.clear();else compareCache.clear();renderChart()}\nfunction mobileZoom(panel,n){mobileSetBars(panel,mobileTwoState.bars[panel]+n)}\nfunction mobileMeasure(){if(mobileGuardRAF)cancelAnimationFrame(mobileGuardRAF);mobileGuardRAF=requestAnimationFrame(()=>{mobileGuardRAF=requestAnimationFrame(()=>{mobileGuardRAF=0;if(!mobileCompareActive())return;const p=C.getBoundingClientRect(),r=compareCanvas.getBoundingClientRect();if(p.width<239.9||r.width<239.9||p.height<154.9||r.height<154.9||chartSpan(p.width)<145||chartSpan(r.width)<145){mobileTwoState.suspended=true;compareVisibility()}})})}\n",
+    "count": 1
+  },
+  {
+    "old": "function compareVisibility(){const on=compareActive(),was=document.body.classList.contains('compare-on'),oldFocus=document.activeElement;document.body.classList.toggle('compare-on',on);$('compareToggle').hidden=!compareMedia.matches;$('compareToggle').disabled=!compareReady||dead;$('compareToggle').setAttribute('aria-pressed',String(on));set('compareToggle',on?'1チャート':'2チャート');$('compareControls').hidden=$('comparePane').hidden=!on;\n if(!on){compareCancel();if(oldFocus===$('compareToggle')&&!compareMedia.matches||$('compareControls').contains(oldFocus)||$('comparePane').contains(oldFocus))$('pair').focus({preventScroll:true});if(was&&save&&!dead)renderChart()}else compareSchedule();}",
+    "new": "function compareVisibility(){const on=compareActive(),mobileOn=mobileCompareActive(),was=document.body.classList.contains('compare-on'),wasMobile=document.body.classList.contains('mobile-compare-on'),oldFocus=document.activeElement;document.body.classList.toggle('compare-on',on);document.body.classList.toggle('mobile-compare-on',mobileOn);$('compareToggle').hidden=!compareMedia.matches;$('compareToggle').disabled=!compareReady||dead;$('compareToggle').setAttribute('aria-pressed',String(on&&compareMedia.matches));set('compareToggle',on&&compareMedia.matches?'1チャート':'2チャート');$('compareControls').hidden=$('comparePane').hidden=!on;\n mobileToggle.hidden=!mobileAvailable();mobileToggle.disabled=!compareReady||dead;mobileToggle.setAttribute('aria-pressed',String(mobileOn));mobileToggle.textContent=mobileOn?'1画面':'2画面';$('mobileCompareZoomOut').hidden=$('mobileCompareZoomIn').hidden=!mobileOn;\n if(wasMobile!==mobileOn){if(!mobileOn)mobileClearCanvas();if(save){set('dockPair',mobileOn?'注文対象 '+pair():pair());if(mobileOn)$('dockSelect').setAttribute('aria-label','注文対象 '+pair()+' の注文票');else $('dockSelect').removeAttribute('aria-label')}compareCancel();mobilePrimaryCache.clear();mobileTwoState.past=null;mobileGesture.cancel();pt=null;pinch=null;cached=null;hit=-1;if(save&&!dead)renderChart();if(mobileOn)mobileMeasure()}\n if(oldFocus===mobileToggle&&mobileToggle.hidden){if(!focusToggle.hidden)focusToggle.focus({preventScroll:true});else if(compareMedia.matches)$('compareToggle').focus({preventScroll:true});else $('pair').focus({preventScroll:true})}\n if(!on){compareCancel();if(oldFocus===$('compareToggle')&&!compareMedia.matches||$('compareControls').contains(oldFocus)||$('comparePane').contains(oldFocus))$('pair').focus({preventScroll:true});if(was&&save&&!dead&&wasMobile===mobileOn)renderChart()}else compareSchedule();}",
+    "count": 1
+  },
+  {
+    "old": "function compareBeforePrimary(rows){if(!compareActive())return;if(compareOwner==='secondary')hit=compareView.locate(rows,compareCursor);compareSchedule()}",
+    "new": "function compareBeforePrimary(rows){if(!compareActive())return;if(compareOwner==='secondary'||mobileCompareActive()&&Number.isSafeInteger(compareCursor))hit=compareView.locate(rows,compareCursor);compareSchedule()}",
+    "count": 1
+  },
+  {
+    "old": "rows=compareRows=compareCache.read(E,a,comparePref,end,44)",
+    "new": "rows=compareRows=compareCache.read(E,a,comparePref,end,mobileCompareActive()?mobileTwoState.bars[1]:44)",
+    "count": 1
+  },
+  {
+    "old": "if(compareOwner==='primary')compareCursor=hit>=0&&chartBars[hit]?chartBars[hit].tick:null;",
+    "new": "if(compareOwner==='primary'&&!mobileCompareActive())compareCursor=hit>=0&&chartBars[hit]?chartBars[hit].tick:null;",
+    "count": 1
+  },
+  {
+    "old": "set('compareQuote',p+' · 現在 BID '+fmt(q.bid,p)+' / ASK '+fmt(q.ask,p));",
+    "new": "set('compareQuote',(mobileCompareActive()?when(end).slice(-5)+' 共通 ':p+' · 現在 ')+'BID '+fmt(q.bid,p)+' / ASK '+fmt(q.ask,p));",
+    "count": 1
+  },
+  {
+    "old": "set('comparePromote',p===pair()?p+' は注文対象':p+' を注文対象にする');",
+    "new": "set('comparePromote',mobileCompareActive()?(p===pair()?'注文対象 '+p:'主へ '+p):(p===pair()?p+' は注文対象':p+' を注文対象にする'));if(mobileCompareActive())$('comparePromote').setAttribute('aria-label',p+' を注文対象にする');else $('comparePromote').removeAttribute('aria-label');",
+    "count": 1
+  },
+  {
+    "old": "set('compareOHLC',when(r.tick)+'　始 '+fmt(r.open,p)",
+    "new": "set('compareOHLC',(mobileCompareActive()?when(r.tick).slice(-5):when(r.tick))+'　始 '+fmt(r.open,p)",
+    "count": 1
+  },
+  {
+    "old": "set('ohlc',when(r.tick)+'　始 '+fmt(r.open)",
+    "new": "set('ohlc',(mobileCompareActive()?when(r.tick).slice(-5):when(r.tick))+'　始 '+fmt(r.open)",
+    "count": 1
+  },
+  {
+    "old": "compareCanvas.addEventListener('pointermove',e=>{if(!compareActive()||!compareRows.length)return;",
+    "new": "compareCanvas.addEventListener('pointermove',e=>{if(mobileCompareActive()||!compareActive()||!compareRows.length)return;",
+    "count": 1
+  },
+  {
+    "old": "compareCanvas.addEventListener('pointerleave',()=>{if(compareOwner==='secondary')",
+    "new": "compareCanvas.addEventListener('pointerleave',()=>{if(mobileCompareActive())return;if(compareOwner==='secondary')",
+    "count": 1
+  },
+  {
+    "old": "compareCanvas.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'||!compareActive()||!compareRows.length)return;",
+    "new": "compareCanvas.addEventListener('keydown',e=>{if(mobileCompareActive()&&['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();mobileZoom(1,e.key==='ArrowUp'?-8:8);return}if(mobileCompareActive()&&e.shiftKey&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();mobilePanBars(1,e.key==='ArrowLeft'?4:-4);return}if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight'||!compareActive()||!compareRows.length)return;",
+    "count": 1
+  },
+  {
+    "old": "C.addEventListener('pointermove',()=>{if(compareActive())compareOwner='primary'},{capture:true});",
+    "new": "C.addEventListener('pointermove',()=>{if(compareActive()&&!mobileCompareActive())compareOwner='primary'},{capture:true});",
+    "count": 1
+  },
+  {
+    "old": "C.addEventListener('pointermove',()=>{if(!compareActive())return;compareOwner='primary';",
+    "new": "C.addEventListener('pointermove',()=>{if(!compareActive()||mobileCompareActive())return;compareOwner='primary';",
+    "count": 1
+  },
+  {
+    "old": "C.addEventListener('pointerleave',()=>{if(compareActive()&&compareOwner==='primary'&&!pt)",
+    "new": "C.addEventListener('pointerleave',()=>{if(compareActive()&&!mobileCompareActive()&&compareOwner==='primary'&&!pt)",
+    "count": 1
+  },
+  {
+    "old": "bindChartButton($('comparePromote'),()=>{if(!compareActive()||dead||busy)return;focusPair(comparePref.pair);deskJump('deskTicket')});",
+    "new": "bindChartButton($('comparePromote'),()=>{if(!compareActive()||dead||busy)return;focusPair(comparePref.pair);if(mobileCompareActive()){$('dockSelect').focus({preventScroll:true});$('dockSelect').scrollIntoView({block:'nearest',behavior:'instant'})}else deskJump('deskTicket')});",
+    "count": 1
+  },
+  {
+    "old": "if(e.key==='Escape'&&!e.defaultPrevented&&compareActive()&&!document.querySelector('dialog[open]')",
+    "new": "if(e.key==='Escape'&&!e.defaultPrevented&&compareActive()&&!mobileCompareActive()&&!document.querySelector('dialog[open]')",
+    "count": 1
+  },
+  {
+    "old": "if(compareMedia.addEventListener)compareMedia.addEventListener('change',compareVisibility);else compareMedia.addListener(compareVisibility);",
+    "new": "\nconst mobileCanvases=[C,compareCanvas];\nfunction mobilePoint(panel,t){if(t===null||!Number.isSafeInteger(t))return;compareOwner=panel===0?'primary':'secondary';compareCursor=t;hit=compareView.locate(chartBars,t);renderChart();compareSchedule()}\nconst mobileGesture=mobileTwo.gesture(action=>{if(!mobileCompareActive()||!save)return;if(action.kind==='pan'){mobileSetEnd(action.end);return}if(action.kind==='zoom'){mobileSetBars(action.panel,action.count);return}if(action.kind==='tap'){const canvas=mobileCanvases[action.panel],box=canvas.getBoundingClientRect(),rows=action.panel===0?chartBars:compareRows;mobilePoint(action.panel,mobileTwo.pointed(rows,action.x-box.left,chartLeft,chartSpan(box.width)))}});\nfor(const [panel,canvas] of mobileCanvases.entries()){\n canvas.addEventListener('pointerdown',e=>{if(!mobileCompareActive()||!save||e.pointerType==='mouse'&&e.button!==0)return;const now=save.junTradeV1.tick;mobileGesture.down(panel,e.pointerId,e.clientX,e.clientY,{now,end:mobileTwo.end(now,mobileTwoState.past),bars:mobileTwoState.bars[panel],minutes:panel===0?tf():comparePref.minutes,plot:chartSpan(canvas.clientWidth),step:E.STEP});try{canvas.setPointerCapture(e.pointerId)}catch{}});\n canvas.addEventListener('pointermove',e=>{if(mobileCompareActive())mobileGesture.move(panel,e.pointerId,e.clientX,e.clientY)});\n const up=(e,cancel)=>{if(!mobileCompareActive())return;mobileGesture.up(panel,e.pointerId,e.clientX,e.clientY,cancel);if(canvas.hasPointerCapture?.(e.pointerId))try{canvas.releasePointerCapture(e.pointerId)}catch{}};\n canvas.addEventListener('pointerup',e=>up(e,false));canvas.addEventListener('pointercancel',e=>up(e,true));canvas.addEventListener('lostpointercapture',e=>{if(mobileCompareActive())mobileGesture.up(panel,e.pointerId,e.clientX,e.clientY,true)});\n if(panel===1)canvas.addEventListener('wheel',e=>{if(mobileCompareActive()){e.preventDefault();mobileZoom(1,Math.sign(e.deltaY)*4)}},{passive:false});\n}\nbindChartButton(mobileToggle,()=>{if(!mobileAvailable()||!compareReady||dead)return;mobileTwoState.wanted=!mobileTwoState.wanted;compareVisibility()});\nbindChartButton($('mobileCompareZoomOut'),()=>{if(mobileCompareActive())mobileZoom(1,8)});bindChartButton($('mobileCompareZoomIn'),()=>{if(mobileCompareActive())mobileZoom(1,-8)});\nmobileFocusUpdate=()=>compareVisibility();window.addEventListener('resize',()=>{mobileTwoState.suspended=false;compareVisibility();if(mobileCompareActive())mobileMeasure()});\ndocument.addEventListener('visibilitychange',()=>{if(document.hidden)mobileGesture.cancel()});window.addEventListener('pagehide',()=>{mobileGesture.cancel();if(mobileGuardRAF)cancelAnimationFrame(mobileGuardRAF)});\n\nif(compareMedia.addEventListener)compareMedia.addEventListener('change',compareVisibility);else compareMedia.addListener(compareVisibility);",
+    "count": 1
+  },
+  {
+    "old": "set('dockPair',p);set('dockTerms',",
+    "new": "set('dockPair',mobileCompareActive()?'注文対象 '+p:p);if(mobileCompareActive())$('dockSelect').setAttribute('aria-label','注文対象 '+p+' の注文票');else $('dockSelect').removeAttribute('aria-label');set('dockTerms',",
+    "count": 1
+  },
+  {
+    "old": "compareBeforePrimary(rows);if(C.width",
+    "new": "compareBeforePrimary(rows);mobileMarkCanvas(C,rows);if(C.width",
+    "count": 1
+  },
+  {
+    "old": "const cfg=compareIndicatorConfig(light),frame=",
+    "new": "mobileMarkCanvas(compareCanvas,rows);const cfg=compareIndicatorConfig(light),frame=",
+    "count": 1
+  }
+]
