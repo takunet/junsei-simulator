@@ -1,0 +1,319 @@
+{
+  "scope": "official read-only source + SDK metadata provenance; no actual install/build/WASM/browser/Git mutation",
+  "startedJST": "2027-01-01T21:04:25+09:00",
+  "completedJST": "2027-01-01T21:09:35.515135+09:00",
+  "wrapper": {
+    "archive": "JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71.tar.gz",
+    "bytes": 477285,
+    "sha256": "d86bd17c55993a9747eb23587e32f7a8000658a9555f3260e842f0f4c98938ac",
+    "officialCommit": "4a180925b90660a19b75ae576bd8abca6673bf71",
+    "officialTree": "be72e341f3ca4f3b7474547c2e9af13e69b6db33",
+    "reconstructedTree": "be72e341f3ca4f3b7474547c2e9af13e69b6db33",
+    "recursiveGitTreeEntries": 114,
+    "allLeafBlobsAndModesExact": 94,
+    "allInteriorTreeHashesExact": 21,
+    "gitlinks": 0,
+    "allArchiveMemberFiles": 94,
+    "sourceUnpackedBytes": 2165661,
+    "selectedCopies": {
+      ".github/workflows/build-and-deploy.yml": {
+        "mode": "100644",
+        "gitBlobSHA1": "26b8dd975f560bdddc9c3d600a105f0fdc145669",
+        "sha256": "eee70dac5656e0d49da31f364e400a57efc1941494ca4a6742190d31da59265a",
+        "bytes": 760,
+        "copy": "official-selected/wrap_tree/.github/workflows/build-and-deploy.yml"
+      },
+      "CMakeLists.txt": {
+        "mode": "100644",
+        "gitBlobSHA1": "ed242302bb4e3400e6559448cf8464b675f4f57b",
+        "sha256": "6dd228841bff953caa674f0278b56e245d3bc517d57b602924acf08d69e66a8e",
+        "bytes": 9542,
+        "copy": "official-selected/wrap_tree/CMakeLists.txt"
+      },
+      "JoltJS.h": {
+        "mode": "100644",
+        "gitBlobSHA1": "dcee23e829fea455cf12ea59fe73f29e949a1f42",
+        "sha256": "6dacc24f1e86deb1957245d34c8c65523b7cb397d4ec63fa831889d4db79b84b",
+        "bytes": 43365,
+        "copy": "official-selected/wrap_tree/JoltJS.h"
+      },
+      "LICENSE": {
+        "mode": "100644",
+        "gitBlobSHA1": "fc2eded1031a0c0686573b6cfd6146b6a3c8e82a",
+        "sha256": "9907e3cd4976e88e7b4d8aee1a035ffa7d3ebe84993d00b6b273f716c74b794c",
+        "bytes": 1074,
+        "copy": "official-selected/wrap_tree/LICENSE"
+      },
+      "README.md": {
+        "mode": "100644",
+        "gitBlobSHA1": "a5fa55aa877f00661d21e2dff727a07569bb24ce",
+        "sha256": "3a70462963116080fd2f2440037bb2ad1b8f31b22942b01707076f896ec6c594",
+        "bytes": 8908,
+        "copy": "official-selected/wrap_tree/README.md"
+      },
+      "build.sh": {
+        "mode": "100755",
+        "gitBlobSHA1": "74b84ef6dade2fc9211ea2c3f7edda3f57fc846a",
+        "sha256": "c5e5c346f3838eeeac54a2ac505dcef768bfc69d1d1344897943132cec31c252",
+        "bytes": 2010,
+        "copy": "official-selected/wrap_tree/build.sh"
+      },
+      "ci/build-examples.sh": {
+        "mode": "100755",
+        "gitBlobSHA1": "d83c88a27e7d413b4d7921be34cdba67fc4df68f",
+        "sha256": "9ceddd7c86eec44e7b45f5176b0edba61a4e153648bf6a8d3fb040cba233a59f",
+        "bytes": 96,
+        "copy": "official-selected/wrap_tree/ci/build-examples.sh"
+      },
+      "ci/install-emsdk.sh": {
+        "mode": "100644",
+        "gitBlobSHA1": "627ec215e127e62e61ff84856695dd211e2e8244",
+        "sha256": "f399c7304d0969c1445fc5896d04cae3a1d85df49c4147dc89170fd079502c02",
+        "bytes": 164,
+        "copy": "official-selected/wrap_tree/ci/install-emsdk.sh"
+      },
+      "ci/npm-publish.sh": {
+        "mode": "100755",
+        "gitBlobSHA1": "31c651a63298049c7c48ab8c52d5284d0ecb5e05",
+        "sha256": "c39a7f53fcd45ccaffe71342566782bbaed5f08751ae0af80e31deaea5382942",
+        "bytes": 429,
+        "copy": "official-selected/wrap_tree/ci/npm-publish.sh"
+      },
+      "package-lock.json": {
+        "mode": "100644",
+        "gitBlobSHA1": "232b36c303451ebcf69ac6fd52d61bd240c77527",
+        "sha256": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90",
+        "bytes": 52868,
+        "copy": "official-selected/wrap_tree/package-lock.json"
+      },
+      "package.json": {
+        "mode": "100644",
+        "gitBlobSHA1": "d53d40d3d7fe9ebcfe95ac2f82a5c53890c2488f",
+        "sha256": "f62660f3f19de32f3164a8176aba8081a72243892589377fd77c09ddb9fa7f04",
+        "bytes": 3016,
+        "copy": "official-selected/wrap_tree/package.json"
+      }
+    }
+  },
+  "native": {
+    "archive": "JoltPhysics-1a14e5e68d25c425a70fd1f04dcad21339176615.tar.gz",
+    "bytes": 19480178,
+    "sha256": "f0508026d5310c0c91f89307a2531190b35fc4976cf2cc6b591b0ee894aaae8b",
+    "officialCommit": "1a14e5e68d25c425a70fd1f04dcad21339176615",
+    "officialTree": "e9094b5cfcb1af5297be00b0ddd512730aa5ea77",
+    "reconstructedTree": "e9094b5cfcb1af5297be00b0ddd512730aa5ea77",
+    "recursiveGitTreeEntries": 1385,
+    "allLeafBlobsAndModesExact": 1281,
+    "allInteriorTreeHashesExact": 105,
+    "gitlinks": 0,
+    "allArchiveMemberFiles": 1281,
+    "sourceUnpackedBytes": 36477896,
+    "selectedCopies": {
+      "Build/CMakeLists.txt": {
+        "mode": "100644",
+        "gitBlobSHA1": "22951f2bfa01f4faed3a76b59498032f0668406a",
+        "sha256": "a21aec20b0914e0c69b09146e2e85d5634b365a8f3db951eb7da118f4325fbf9",
+        "bytes": 24857,
+        "copy": "official-selected/native_tree/Build/CMakeLists.txt"
+      },
+      "Jolt/Jolt.cmake": {
+        "mode": "100644",
+        "gitBlobSHA1": "fe18b560cac91edf5080448d679dcc0ea5a74246",
+        "sha256": "8bc6cd25432ff5a7b40f6981ca41dd4ad4d11281d2cea2f85e0f2d647abe72be",
+        "bytes": 49613,
+        "copy": "official-selected/native_tree/Jolt/Jolt.cmake"
+      },
+      "LICENSE": {
+        "mode": "100644",
+        "gitBlobSHA1": "4f0976848529e8243687918193e0742032aef7dc",
+        "sha256": "800abe35d64ad9defd636ff1ee8c961e06f0ebca3ef8d10083e8aa0e8ef86ac3",
+        "bytes": 1052,
+        "copy": "official-selected/native_tree/LICENSE"
+      }
+    }
+  },
+  "nativeDependencyKind": "FetchContent GIT_TAG exact, no submodule/gitlink; full tar verified",
+  "priorPinnedReadmeHeaderLicenseExact": true,
+  "officialRelease": {
+    "npmArchive": {
+      "bytes": 12690947,
+      "sha256": "83a16ad7cee7ff29f9ffc41bc1b036716a3025a738fbdb3fafe364cb05517d19"
+    },
+    "npmSHA1": "2b350d0f9ccc8dd87701348be2c7fe59c527f121",
+    "npmSHA512Hex": "ae4c086326a0bb53bb2a5e0b6de51c7e86032801d770197a2ae2445e318b70f593ad63bcd6c081e4838c9cc922223a60afe1e756a700c9200a9d89555b998a5e",
+    "officialWorkflowRun": 44914217040,
+    "officialWorkflowJob": 136876266827,
+    "attempt": 1,
+    "head": "4a180925b90660a19b75ae576bd8abca6673bf71",
+    "success": true,
+    "created": "2026-11-21T14:29:52Z",
+    "completed": "2026-11-21T14:34:23Z",
+    "log": {
+      "bytes": 120283,
+      "sha256": "de7c273223336aeca7f469b8a95112dc37048ad0492c98bb0be600861b8529b3"
+    },
+    "relevantLogLines": [
+      "2026-11-21T14:30:02.7327560Z Resolving SDK version '6.0.13' to 'sdk-releases-eb132757325583b787fe9414b09afea9442b72ad-64bit'",
+      "2026-11-21T14:30:02.7332782Z Downloading: /home/runner/work/JoltPhysics.js/JoltPhysics.js/emsdk/downloads/node-v24.19.0-linux-x64.tar.xz from https://storage.googleapis.com/webassembly/emscripten-releases-builds/deps/node-v24.19.0-linux-x64.tar.xz, 31633904 Bytes",
+      "2026-11-21T14:30:04.4913006Z Downloading: /home/runner/work/JoltPhysics.js/JoltPhysics.js/emsdk/downloads/eb132757325583b787fe9414b09afea9442b72ad-wasm-binaries.tar.xz from https://storage.googleapis.com/webassembly/emscripten-releases-builds/linux/eb132757325583b787fe9414b09afea9442b72ad/wasm-binaries.tar.xz, 311791988 Bytes",
+      "2026-11-21T14:30:11.2135977Z Done installing SDK 'sdk-releases-eb132757325583b787fe9414b09afea9442b72ad-64bit'.",
+      "2026-11-21T14:30:11.3298720Z Resolving SDK version '6.0.13' to 'sdk-releases-eb132757325583b787fe9414b09afea9442b72ad-64bit'",
+      "2026-11-21T14:30:12.1961890Z > jolt-physics@1.1.2 build",
+      "2026-11-21T14:30:16.2971699Z -- Build files have been written to: /home/runner/work/JoltPhysics.js/JoltPhysics.js/Build/Debug/ST",
+      "2026-11-21T14:31:01.7988698Z -- Build files have been written to: /home/runner/work/JoltPhysics.js/JoltPhysics.js/Build/Debug/MT",
+      "2026-11-21T14:31:46.6972692Z -- Build files have been written to: /home/runner/work/JoltPhysics.js/JoltPhysics.js/Build/Distribution/ST",
+      "2026-11-21T14:33:11.8340213Z -- Build files have been written to: /home/runner/work/JoltPhysics.js/JoltPhysics.js/Build/Distribution/MT",
+      "2026-11-21T14:34:11.0976548Z Version 1.1.2 has not been published yet, publishing to npm now...",
+      "2026-11-21T14:34:14.6500102Z npm notice shasum: 2b350d0f9ccc8dd87701348be2c7fe59c527f121",
+      "2026-11-21T14:34:14.6501065Z npm notice integrity: sha512-rkwIYyagu1O7K[...]SAKnYlVW5mKXg==",
+      "2026-11-21T14:34:20.1168692Z Published version 1.1.2 to npm."
+    ],
+    "npmAttestationReceipt": {
+      "bytes": 14403,
+      "sha256": "3bf0b41bed43a156a88abbf6e9ae31c8c9c28f096454d906ae7bc24266b0482a"
+    },
+    "attestationPayloads": [
+      {
+        "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+        "payloadSHA256": "bd94e0308537ac371ecaf4b8e28041502eaee7c97570e070841878e03d8f4c41",
+        "decodedPayload": {
+          "_type": "https://in-toto.io/Statement/v0.1",
+          "subject": [
+            {
+              "name": "pkg:npm/jolt-physics@1.1.2",
+              "digest": {
+                "sha512": "ae4c086326a0bb53bb2a5e0b6de51c7e86032801d770197a2ae2445e318b70f593ad63bcd6c081e4838c9cc922223a60afe1e756a700c9200a9d89555b998a5e"
+              }
+            }
+          ],
+          "predicateType": "https://github.com/npm/attestation/tree/main/specs/publish/v0.1",
+          "predicate": {
+            "name": "jolt-physics",
+            "version": "1.1.2",
+            "registry": "https://registry.npmjs.org"
+          }
+        },
+        "subjectSHA512MatchesOfficialArchive": true
+      },
+      {
+        "predicateType": "https://slsa.dev/provenance/v1",
+        "payloadSHA256": "ceb02cd5ef6625679511265466b93e94d94100129b827934ed49a1c08feec9a1",
+        "decodedPayload": {
+          "_type": "https://in-toto.io/Statement/v1",
+          "subject": [
+            {
+              "name": "pkg:npm/jolt-physics@1.1.2",
+              "digest": {
+                "sha512": "ae4c086326a0bb53bb2a5e0b6de51c7e86032801d770197a2ae2445e318b70f593ad63bcd6c081e4838c9cc922223a60afe1e756a700c9200a9d89555b998a5e"
+              }
+            }
+          ],
+          "predicateType": "https://slsa.dev/provenance/v1",
+          "predicate": {
+            "buildDefinition": {
+              "buildType": "https://slsa-framework.github.io/github-actions-buildtypes/workflow/v1",
+              "externalParameters": {
+                "workflow": {
+                  "ref": "refs/heads/main",
+                  "repository": "https://github.com/jrouwe/JoltPhysics.js",
+                  "path": ".github/workflows/build-and-deploy.yml"
+                }
+              },
+              "internalParameters": {
+                "github": {
+                  "event_name": "push",
+                  "repository_id": "531934950",
+                  "repository_owner_id": "1621693"
+                }
+              },
+              "resolvedDependencies": [
+                {
+                  "uri": "git+https://github.com/jrouwe/JoltPhysics.js@refs/heads/main",
+                  "digest": {
+                    "gitCommit": "4a180925b90660a19b75ae576bd8abca6673bf71"
+                  }
+                }
+              ]
+            },
+            "runDetails": {
+              "builder": {
+                "id": "https://github.com/actions/runner/github-hosted"
+              },
+              "metadata": {
+                "invocationId": "https://github.com/jrouwe/JoltPhysics.js/actions/runs/44914217040/attempts/1"
+              }
+            }
+          }
+        },
+        "subjectSHA512MatchesOfficialArchive": true
+      }
+    ],
+    "attestationCryptographicSignatureVerificationPerformed": false,
+    "subjectRunAndSourcePinMatch": true
+  },
+  "releaseToolchainPin": {
+    "documentedEMSDKVersion": "6.0.13",
+    "officialSDKReleaseArtifactId": "eb132757325583b787fe9414b09afea9442b72ad",
+    "releaseSDKTagCommit": "35659964bc2762fffec0d257997fb61475f765b7",
+    "releaseSDKTagMetadata": {
+      "emsdk-emscripten-releases-tags.json": {
+        "bytes": 20292,
+        "sha256": "b4a6c147e4ee4d8044ae403328d43928708f2f2e589837074299a94c63c17b2f",
+        "gitBlobSHA1": "e1218700b8c748ad0b7fddfefca49b3a3cb18a2a"
+      },
+      "emsdk-emsdk_manifest.json": {
+        "bytes": 33012,
+        "sha256": "d163881207ed0131ee456c6b41cf96634a9c15aafb5d13b6260f5da5b204f71c",
+        "gitBlobSHA1": "9992e7dc32895408104d3f69408dab389b9ae78f"
+      },
+      "emsdk-LICENSE": {
+        "bytes": 1326,
+        "sha256": "99d9a9616fbde3f5ee22a71d8645799a8522d48526130c5ba6dc27ad15ce01f1",
+        "gitBlobSHA1": "1b8cf86be7fc7cd6871a35ca520426921b7a4a78"
+      }
+    },
+    "originalJobResolvesSamePin": true,
+    "originalSDKManagerCheckoutExactCommitUnknown": true,
+    "officialNodeRuntimeSdk": "24.19.0",
+    "originalHostedNode": "24.22.3",
+    "originalPython": "3.14.4",
+    "linuxSDKBody": {
+      "headerReceipt": {
+        "bytes": 785,
+        "sha256": "5791da27e42c4ae07e6013f0397b9c1927f34560292c8fe6d2b4c3dbc2f02778"
+      },
+      "bytesAdvertised": 311791988,
+      "generation": "1792430697191637",
+      "xGoogHash": [
+        "crc32c=KURiSg=="
+      ],
+      "etag": "\"-CNWx9tfMxpcDEAE=\"",
+      "bodyDownloaded": false,
+      "sha256": null
+    },
+    "nodeSDKBody": {
+      "headerReceipt": {
+        "bytes": 819,
+        "sha256": "a7e5fc7d18714f0d820630ef3d1f4f811877e9d93b44d7faea514c42297d38ab"
+      },
+      "bytesAdvertised": 31633904,
+      "generation": "1785869421663551",
+      "xGoogHash": [
+        "crc32c=dP9t/Q==",
+        "md5=hn1c/v2nvVTr3ZIb8lgwBA=="
+      ],
+      "etag": "\"867d5cfefda7bd54ebdd921bf2583004\"",
+      "bodyDownloaded": false,
+      "sha256": null
+    },
+    "toolchainInstalled": false,
+    "toolchainSHA256": null,
+    "completeToolchainFileSHA256Manifest": null,
+    "historicalExactRebuildClaim": false
+  },
+  "buildReady": false,
+  "actualBuild": false,
+  "noSDKDownload": true,
+  "noToolInstall": true,
+  "noMainChange": true
+}
