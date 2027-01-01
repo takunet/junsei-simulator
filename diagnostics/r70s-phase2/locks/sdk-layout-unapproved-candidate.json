@@ -1,0 +1,103 @@
+{
+  "actualExtractedLayoutExists": false,
+  "approved": false,
+  "cachePolicy": "same-verified-sdk-initial-cache-copy-per-variant",
+  "emConfigAssignmentsApproved": false,
+  "emConfigAssignmentsCandidate": {
+    "BINARYEN_ROOT": "@SDK@",
+    "EMSCRIPTEN_ROOT": "@SDK@/emscripten",
+    "LLVM_ROOT": "@SDK@/bin",
+    "NODE_JS": "@NODE@",
+    "PYTHON": "@PYTHON@"
+  },
+  "executionAllowed": false,
+  "nodeExec": "bin/node",
+  "nodePrefix": "node-v24.19.0-linux-x64",
+  "pinnedLayoutMembers": {
+    "cacheCanonicalManifestSHA256": "0675f997a0d01935a32317835214009ccc92740ef07ef583f58e39375e5a438a",
+    "cacheMemberCount": 2175,
+    "install": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/bin": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/bin/clang": {
+      "kind": "symlink",
+      "link": "clang-24",
+      "mode": 511,
+      "resolved": "install/bin/clang-24"
+    },
+    "install/bin/clang-24": {
+      "bytes": 147656928,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "34e40f7033074b19c6c9ea5f4571097d948b4bb33e5a4c3a51fc6b73815baa1e"
+    },
+    "install/bin/wasm-dis": {
+      "bytes": 15850136,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "27b7036b8de716199648853df06848c638b54649a1a70fe80927a9279280b541"
+    },
+    "install/bin/wasm-opt": {
+      "bytes": 17345248,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "36dbedfdbea6141751e0263825231f715fe293fa5ee6ae6b8747bab13e3b2230"
+    },
+    "install/emscripten": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/emscripten/cache": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/emscripten/cache/sysroot": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/emscripten/cmake/Modules/Platform/Emscripten.cmake": {
+      "bytes": 22179,
+      "kind": "file",
+      "mode": 420,
+      "sha256": "3f6dde5de7ef1fe83cba9fa168f33578d8f2a12ea5ea13beb696de2a0328e569"
+    },
+    "install/emscripten/em++": {
+      "bytes": 1029,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "33857101ce8e022ca9c427422154a11c21f03e03439ab2baa1690cbbcc829343"
+    },
+    "install/emscripten/emcc": {
+      "bytes": 1029,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "33857101ce8e022ca9c427422154a11c21f03e03439ab2baa1690cbbcc829343"
+    },
+    "install/emscripten/tools/webidl_binder.py": {
+      "bytes": 31789,
+      "kind": "file",
+      "mode": 420,
+      "sha256": "825dbd30caf117acf6807417ff10f3caf06f82e4a1d5202e149bb26ccb3a41ea"
+    },
+    "node-v24.19.0-linux-x64/bin/node": {
+      "bytes": 125989464,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "bc17c508ffeed0ec622934f9b7fa72f8e78da65350e63c3eceb56fa688aa5e12"
+    }
+  },
+  "scope": "static candidate SDK layout derived from old verified member manifests; NOT approved runnable configuration",
+  "sdkBinder": "emscripten/tools/webidl_binder.py",
+  "sdkCMakeToolchain": "emscripten/cmake/Modules/Platform/Emscripten.cmake",
+  "sdkCacheRel": "emscripten/cache",
+  "sdkEmcc": "emscripten/emcc",
+  "sdkEmpp": "emscripten/em++",
+  "sdkPrefix": "install",
+  "sdkWasmDis": "bin/wasm-dis",
+  "verifyLiteralConfigAgainstOfficialInputsBeforeAdmission": true
+}
