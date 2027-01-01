@@ -1,0 +1,95 @@
+name: Isolated R67 I opaque coin depth-order heavy R62 replay profile (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r67-coin-order-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r67-coin-order
+  cancel-in-progress: false
+jobs:
+  replay:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r67-coin-order'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 24
+    env:
+      R54_EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+      R54_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      R54_BASE_CHECKOUT: ${{ github.workspace }}/r54-base
+    steps:
+      - name: Exact official main ancestor
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: r54-base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify exact source and zero product changes
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 diagnostics/r67-coin-order/prepare.py
+      - name: Complete hosted environment preflight (runner only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash "$GITHUB_WORKSPACE/diagnostic/diagnostics/r67-coin-order/environment-preflight.sh"
+      - name: Execute frozen R67 I profile exactly once
+        shell: bash
+        run: |
+          set -euo pipefail
+          c="$RUNNER_TEMP/r54-render-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R54_EXPECTED_BASE"
+          export PATH="$RUNNER_TEMP/r54-bin:$PATH"
+          export FONTCONFIG_FILE="$RUNNER_TEMP/r54-fonts/fonts.conf"
+          test -s "$c/font-preflight.json" && test -s "$FONTCONFIG_FILE"
+          python3 -c 'import json,sys; r=json.load(open(sys.argv[1])); assert r["readyForFrozenR54"] and r["allSmokesPassed"] and not r["browserDownload"] and not r["actualStarted"]' "$c/environment.json"
+          export SHIOGANE_R67_GO=root-approved-r67-opaque-coin-order-only
+          export SHIOGANE_R67_FREEZE_SHA=080b6737a886000e148ae9084a4cb271b3902d338cc3a7ff7aab53280183b6cb
+          set +e
+          timeout --signal=TERM --kill-after=10s 600s "$RUNNER_TEMP/r54-python/bin/python" "$RUNNER_TEMP/r54-replay-source/run-r67-render.py" actual-r67-render-profile > "$c/driver.log" 2>&1
+          rc=$?
+          after="$(git ls-remote https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)"
+          printf '{"exitCode":%s,"endUTC":"%s","afterOfficialMain":"%s"}\n' "$rc" "$(date -u +%FT%TZ)" "$after" > "$c/driver-exit.json"
+          cat "$c/driver.log"
+          test "$after" = "$R54_EXPECTED_BASE" || exit 75
+          exit "$rc"
+      - name: Preserve bounded raw per independent artifact
+        id: pack
+        if: always()
+        working-directory: diagnostic
+        shell: bash
+        run: python3 diagnostics/r67-coin-order/pack-artifacts.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r67-coin-order-manifest-and-records
+          path: |
+            ${{ runner.temp }}/r54-render-control/*.json
+            ${{ runner.temp }}/r54-render-control/*.txt
+            ${{ runner.temp }}/r54-render-control/*.log
+            ${{ runner.temp }}/r54-render-control/records/**
+          retention-days: 7
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r67-coin-order-stills
+          path: ${{ runner.temp }}/r54-render-control/stills/**
+          retention-days: 7
+          if-no-files-found: warn
