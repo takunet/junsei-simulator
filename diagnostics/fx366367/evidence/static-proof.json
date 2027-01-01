@@ -1,0 +1,86 @@
+{
+  "scope": "DRY STATIC ONLY; #365 head, not official main; product not rebuilt",
+  "startedJST": "2027-01-01T16:25:58+09:00",
+  "checkedJST": "2027-01-01T16:30:19.557731+09:00",
+  "input": [
+    {
+      "label": "base",
+      "commit": "2474c370552c807e6cc313b2b8856a685ee0c236",
+      "tree": "23444faafaaed1844730ee2d44a8273ffbc9322b",
+      "leaves": 415
+    },
+    {
+      "label": "arc",
+      "commit": "38cb5d1961586532842081e955247df7c5278b93",
+      "tree": "40add353ffc00660754cd8fb185ef9ec5b392fd8",
+      "leaves": 436
+    },
+    {
+      "label": "p366",
+      "commit": "38e4f211546e567041c5382b83d7221882e8460b",
+      "tree": "9a1f7f870d19b08227bdfc947f6b94b6a6f0b9b2",
+      "leaves": 415
+    },
+    {
+      "label": "p367",
+      "commit": "92fd191241656ba7164f75449218efbb968e047c",
+      "tree": "d702c7361db380f078e07e81d038e9d59d81fe43",
+      "leaves": 419
+    }
+  ],
+  "sourceOnlyTreeNotProduct": "fbdee9357b9571b75fc5769cc13149f2d6ab5b50",
+  "unmodifiedArcadeLeaves": 433,
+  "sourceGuard": {
+    "src/jun-finance-lifecycle-engine.js": {
+      "old": "d936f06a9c8f882de962e0e80b46116e3abbbf3e",
+      "new": "b4e6a2d3ed853b4c38f47fc85dba830c756b849b",
+      "oldBytes": 192918,
+      "newBytes": 203341,
+      "prefix": 154416,
+      "suffix": 21,
+      "inverseExact": true
+    },
+    "src/jun-trade-connected.html": {
+      "old": "e94595482a7871960a3fae0505c05ad268198791",
+      "new": "80715c49ec9c54f05939fa5266de6af2bde31756",
+      "oldBytes": 377305,
+      "newBytes": 390191,
+      "prefix": 26582,
+      "suffix": 540,
+      "inverseExact": true
+    },
+    "src/v5-finance-host.js": {
+      "old": "ba1c86dfeeec7bb4155c21ab4f0a5bc9d731cc0d",
+      "new": "25668860e02e804e73b85ec216ce95283bbeab75",
+      "oldBytes": 10123,
+      "newBytes": 10660,
+      "prefix": 4168,
+      "suffix": 5674,
+      "inverseExact": true
+    }
+  },
+  "arcRuntime": {
+    "file": "assets/jun-web/runtime-a25f6beac9d0a47384a9.js",
+    "blob": "b7551389fcee31469c0c2b53b353112f970f216e",
+    "bytes": 8061335,
+    "sha256": "a25f6beac9d0a47384a9f34f9246f788774f33a1f42f93eb5e92c5fc95e80cdb"
+  },
+  "predictedRuntimeOnly": {
+    "sixPermutationsInversePass": true,
+    "bytes": 8089475,
+    "sha256": "f18ea2a6f77c477a0aa057bfea31f7a7228c5c101652fb788352b97a830063a5",
+    "blob": "b9e65b7b129680a21b9c28fbecd23c5b05301f57",
+    "growthBytes": 28140,
+    "headroom8MiB": 299133,
+    "oldStandaloneDecodedBytes": 42111912,
+    "predictedStandaloneDecodedBytes": 42140052
+  },
+  "child367ChangedByteDelta": 888,
+  "old366SingleRunPass": false,
+  "officialRebind": false,
+  "cleanBuild": false,
+  "actual14Run": false,
+  "realChrome": false,
+  "merged": false,
+  "published": false
+}
