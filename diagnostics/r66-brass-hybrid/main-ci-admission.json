@@ -1,0 +1,22 @@
+{
+  "bound": true,
+  "reason": "Final exact official main Quality Gate 19/19 and published Pages receipt verified against independent fresh read-only connector and all 436 leaves.",
+  "expectedHead": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+  "expectedTree": "e11402fc446db4dedd9d73c774835a838afc6fd7",
+  "expectedLeaves": 436,
+  "requiredGateCount": 19,
+  "mainCI": {
+    "headSha": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+    "passed": 19,
+    "total": 19,
+    "failure": 0,
+    "skip": 0,
+    "conclusion": "success",
+    "workflowRunId": 53115323078,
+    "completedJST": "2027-01-01T18:00:06+09:00",
+    "proofSHA": "3e52a0755e06b49076b663330b2bf406606e8bb19cfbf4550ab1a43d92c8fd05",
+    "verifiedJST": "2027-01-01T18:01:59.629000+09:00",
+    "formalPublicationZIP_SHA256": "69dd21b80b5cc765c84a177cfd340f08fdb5a63463de2e80781d68e82dbee49d",
+    "formalPublicationLibrary": "libfile_fde3_f-41b3c0f25c9081918dc58f76df5251a7_c874afd2ba6c8191900a30be4f182e21"
+  }
+}
