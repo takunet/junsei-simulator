@@ -1,0 +1,122 @@
+{
+  "on-old-web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "1b891d9f2163767e22babdfff8d3987267ba43f6741f00134621e98eda772200"
+  },
+  "audio-source-unit.log": {
+    "bytes": 464,
+    "sha256": "484ca7dbab7fa1ced33c1b7575893089cc43e21690e531a34e18ccefbafecd87"
+  },
+  "official-base-all-blobs.json": {
+    "bytes": 97307,
+    "sha256": "5eb2b8e2d5e79f0e2c56ca0a4efeaeb647cd8b410d8f41c3ef17ad512b6dc7f5"
+  },
+  "off-old-build.log": {
+    "bytes": 5181,
+    "sha256": "1dc20f6e432755cafbd9aea15ac532cb069576c799c8c66520540f327b838fa3"
+  },
+  "on-old-build.log": {
+    "bytes": 5178,
+    "sha256": "15d42b6d8da19ea3e85fb27779cd895686b058311fb2520bf2085e27c5bddb7a"
+  },
+  "on-next-web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "082d3c1cb001e91baf724a55e7e63b0c68bc2ea8dbd339f1b118789f5fbde474"
+  },
+  "static-projection-pins.json": {
+    "bytes": 1651,
+    "sha256": "237ff7d94ca787f3f1fa2cc79033c71cd67698889c1703fc016ae348b37f696d"
+  },
+  "off-next-build.log": {
+    "bytes": 5184,
+    "sha256": "a1b3bda32a08bbf72ed56642aff8f5b18c6e839b89aa4a8b913402855820b0eb"
+  },
+  "off-old-web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "efc5e7495e197049292e09d71231c70ca3f372c744621a1a57efcf1a4abdd2d5"
+  },
+  "corrected-next-all-blobs.json": {
+    "bytes": 97307,
+    "sha256": "7103d1b8b625e29214984c41f4a2dae472bb10b3073444d014eb066de23be975"
+  },
+  "off-next-web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "066ad7a21ad001c12482247da8ea4a0b36e7885710581b0e53f995d196bd419d"
+  },
+  "build-receipt.json": {
+    "bytes": 4607,
+    "sha256": "b2b689fede3d43144286119c58ad2b7a7c96cccc5b1cd5b0f1f2e836a7335f7c"
+  },
+  "on-next-build.log": {
+    "bytes": 5181,
+    "sha256": "42ff410d17d664e1807835f71b825b3b66299600a368409e76ad03e5869a9e9b"
+  },
+  "corrected-old-all-blobs.json": {
+    "bytes": 97307,
+    "sha256": "f074ec2798b494dea1666485f37118b676ddd2ebe09d25fc132717286c2a9135"
+  },
+  "product-old/service-worker.js": {
+    "bytes": 5077,
+    "sha256": "63a09f7d3baab8dc9932acf3a7553640f089e8f69f63fe3fe5a66b63feacdc6f"
+  },
+  "product-old/junsei-simulator.html": {
+    "bytes": 2811072,
+    "sha256": "0c4a4f46386c2bed53dbd878a3b1236025f08387a6905f8b2d372c1f50bf021c"
+  },
+  "product-old/index.html": {
+    "bytes": 2811072,
+    "sha256": "0c4a4f46386c2bed53dbd878a3b1236025f08387a6905f8b2d372c1f50bf021c"
+  },
+  "product-old/web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "1b891d9f2163767e22babdfff8d3987267ba43f6741f00134621e98eda772200"
+  },
+  "product-next/service-worker.js": {
+    "bytes": 5077,
+    "sha256": "9ca54157a2e57151c50b9755e6e8223ff15e3a8573458a4cf182b34e579b606a"
+  },
+  "product-next/junsei-simulator.html": {
+    "bytes": 2811072,
+    "sha256": "ba403e773b23610a8b7d80db0303af3776a1b391f4747627947f9e63f8987e31"
+  },
+  "product-next/index.html": {
+    "bytes": 2811072,
+    "sha256": "ba403e773b23610a8b7d80db0303af3776a1b391f4747627947f9e63f8987e31"
+  },
+  "product-next/web-manifest.json": {
+    "bytes": 11148,
+    "sha256": "082d3c1cb001e91baf724a55e7e63b0c68bc2ea8dbd339f1b118789f5fbde474"
+  },
+  "product-old/src/rpg_hub.js": {
+    "bytes": 192076,
+    "sha256": "bfcfffa1f51cc50a66305339bb68832700cd0415cf02bb6416797a8cda40d6be"
+  },
+  "product-old/src/pachinko_base.html": {
+    "bytes": 556635,
+    "sha256": "044567c8e73eb183d0a368e1a832c0483bf52d51f962a58933916b52e803ce41"
+  },
+  "product-old/assets/jun-web/runtime-9a68d8f99b000f8bed3b.js": {
+    "bytes": 8090285,
+    "sha256": "9a68d8f99b000f8bed3b71af797ac11782effadd3dec30c339bf7a158275bd75"
+  },
+  "product-next/src/rpg_hub.js": {
+    "bytes": 192076,
+    "sha256": "bfcfffa1f51cc50a66305339bb68832700cd0415cf02bb6416797a8cda40d6be"
+  },
+  "product-next/src/pachinko_base.html": {
+    "bytes": 556635,
+    "sha256": "044567c8e73eb183d0a368e1a832c0483bf52d51f962a58933916b52e803ce41"
+  },
+  "product-next/src/art/raiko103-ordinary/asset-catalog.json": {
+    "bytes": 4083995,
+    "sha256": "c7d361d43c35d6b9466c76275bef88bb49973a8317060d197102d463da7c4387"
+  },
+  "product-next/assets/jun-web/runtime-9a68d8f99b000f8bed3b.js": {
+    "bytes": 8090285,
+    "sha256": "9a68d8f99b000f8bed3b71af797ac11782effadd3dec30c339bf7a158275bd75"
+  },
+  "product-next/assets/jun-web/raiko-low-238af240cff929cc1b19.js": {
+    "bytes": 5216605,
+    "sha256": "238af240cff929cc1b191598b21e2c41e59bbd06bfa8e2ed0b802adc0a7663aa"
+  }
+}
