@@ -1574,7 +1574,6 @@
 
   function detachPachinkoSeatAudio() {
     core.sfx.seated = false;
-    if (!core.isRaikoSisterNumber?.()) return;
     core.sfx.stopPachinkoFoley?.();
     core.sfx.stopCabinetSamples();
   }
