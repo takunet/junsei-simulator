@@ -1,0 +1,165 @@
+name: Isolated R69R5 live native physical and H render browser diagnostic (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r69r5-native-h-browser-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r69r5-native-h-browser
+  cancel-in-progress: false
+jobs:
+  isolated-live:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r69r5-native-h-browser'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      R69_EXPECTED_BASE: ${{ github.event.pull_request.base.sha }}
+      R69_EXPECTED_HEAD: ${{ github.event.pull_request.head.sha }}
+      R69_BASE_CHECKOUT: ${{ github.workspace }}/r69-base
+    steps:
+      - name: Exact current official main ancestor
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/r69-control"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$R69_EXPECTED_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: r69-base
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Official formal admission and exact diagnostic-only delta
+        working-directory: diagnostic
+        shell: bash
+        run: python3 diagnostics/r69r5-native-h-browser/prepare.py
+      - name: Hosted real ELF browser, pinned dependencies, isolated namespace synthetic preflight
+        shell: bash
+        run: bash "$GITHUB_WORKSPACE/diagnostic/diagnostics/r69r5-native-h-browser/environment-preflight.sh"
+      - name: One nonisolated PC fallback then one isolated PC B2 H live run
+        shell: bash
+        env:
+          R69_ROOT_ACTUAL_GO: root-approved-r69-isolated-browser-trial
+        run: bash "$GITHUB_WORKSPACE/diagnostic/diagnostics/r69r5-native-h-browser/run-isolated.sh"
+      - name: Preserve bounded original output CRC and SHA
+        if: always()
+        id: pack
+        working-directory: diagnostic
+        run: python3 diagnostics/r69r5-native-h-browser/pack-artifacts.py
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-control
+          path: |
+            ${{ runner.temp }}/r69-control/*.json
+            ${{ runner.temp }}/r69-control/*.txt
+            ${{ runner.temp }}/r69-control/*.log
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-original-stills
+          path: ${{ runner.temp }}/r69-control/stills/**
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-01
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-01.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-02
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-02.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-03
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-03.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-04
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-04.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-05
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-05.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-06
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-06.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-07
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-07.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-08
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-08.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-09
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-09.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-10
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-10.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-11
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-11.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: r69r5-native-h-raw-volume-12
+          path: ${{ runner.temp }}/r69-control/raw-volumes/raw-volume-12.zip
+          if-no-files-found: ignore
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'failure'
+        with:
+          name: r69r5-native-h-emergency-original
+          path: ${{ runner.temp }}/r69-source/actual-r69-*/**
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,45 @@
+{
+  "bound": true,
+  "reason": "Formal M2 #388 final native10, main19/19, Pages3/3, HTTP50 incl web46/roots/docs/inverse; all436 exact current main; actual requires separate root GO",
+  "expectedHead": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+  "expectedTree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+  "expectedLeaves": 436,
+  "mainCI": {
+    "headSha": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+    "passed": 19,
+    "total": 19,
+    "failure": 0,
+    "skip": 0,
+    "conclusion": "success",
+    "workflowRunId": 53133471758,
+    "proofSHA": "2e63c56af32a2ec9f3a7b1f6cebc7dfcd5912998670a1e0f2cb326fcde68dc9a",
+    "verifiedJST": "2027-01-01T20:53:41.626542+09:00",
+    "completedJST": "2027-01-01T20:51:27+09:00"
+  },
+  "pages": {
+    "headSha": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+    "passed": 3,
+    "total": 3,
+    "failure": 0,
+    "skip": 0,
+    "conclusion": "success",
+    "workflowRunId": 53133470425,
+    "proofSHA": "a5be386028411eaf58492b36f3a8771c8d4481d14429b0af754252696688b27c",
+    "completedJST": "2027-01-01T20:42:31+09:00"
+  },
+  "http": {
+    "headSha": "eae19c6947f980e93a50e75fc42f4f57ae0f24aa",
+    "exact": true,
+    "web46": 46,
+    "rootExact": true,
+    "reverseExact": true,
+    "docs": 3,
+    "proofSHA": "d21439eb4bb940e66736d266381f523d69e38a216aa5a41f009218d940fc6d6e",
+    "completedJST": "2027-01-01T20:44:18.984420+09:00"
+  },
+  "formalPublicationLibraryId": "libfile_fde3_f-2b2348f903148191bf2e90579921c165_c874afd2ba6c8191900a30be4f182e21",
+  "formalPublicationLibrarySHA": "1c208b42a70b0b61d0d34f59d880a2fc3114d724164a7ac6fc49cf57fe345775",
+  "formalPublicationProofSHA": "f64cdbccec5e97683210cc5540b27565fa1713d426e5c27b82ee2d261c061daf",
+  "independentFormalAdmission": true,
+  "actualRequiresRootSeparateGO": true
+}
