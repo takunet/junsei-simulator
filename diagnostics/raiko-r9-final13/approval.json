@@ -1,0 +1,177 @@
+{
+  "status": "R9_NATIVE2_MENU_DIAGNOSTIC_ONLY_REMOTE_GO_REQUIRED",
+  "officialCommit": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+  "officialTree": "e11402fc446db4dedd9d73c774835a838afc6fd7",
+  "correctedOldTree": "356c5a22c7872c4f9d5946ee247dbb6d74896a8e",
+  "productTree": "65524a0ca5b2ca3aa60d35a660b79a5449f6833e",
+  "rawBuildVerified": true,
+  "releaseApproved": false,
+  "scope13": [
+    "fixed-390-1x",
+    "fixed-390-3x",
+    "fixed-667-1x",
+    "fixed-667-3x",
+    "natural-390",
+    "natural-667",
+    "control-390-3x",
+    "control-667-3x",
+    "related",
+    "audio-old-101",
+    "audio-old-102",
+    "audio-next-101",
+    "audio-next-102"
+  ],
+  "receiptSHA": "b2b689fede3d43144286119c58ad2b7a7c96cccc5b1cd5b0f1f2e836a7335f7c",
+  "proofSHA": "40af88162991d242a3c44db58c22b2f675c1f69160005a69a34995f88534d273",
+  "pins": {
+    "artifact-manifest.json": "07c7e811abd1b4ad70feb4b64322dc00613d25d0ff0243f6c9f22d0698b1bb54",
+    "audio/audio-origin.cjs": "0ab3a466e8cbff3bae1d0b3685ca626d76d4df9056b99a02a4013f0f849409c6",
+    "audio/run-final.cjs": "9948390d8fc95ceb1bafe66b39591c338a5ab4e143209c4504008b3f23f3bdc5",
+    "audio/unit.cjs": "acc5edf8013c6eecb3de6ed959f33caac18073ca62b13d32b8e18831d39308f7",
+    "audio/verify-trace.cjs": "55c69b12ca0bb56a7f2fe2472843c1aae5d324e961c3386d55a7f4b825936e80",
+    "build-receipt.json": "b2b689fede3d43144286119c58ad2b7a7c96cccc5b1cd5b0f1f2e836a7335f7c",
+    "combined-anchors.json": "5d14cf91570d7ed8ffb39e86ecf02513ea2ee48040709b43ea57f97610c318ae",
+    "corrected-next-all-blobs.json": "7103d1b8b625e29214984c41f4a2dae472bb10b3073444d014eb066de23be975",
+    "corrected-old-all-blobs.json": "f074ec2798b494dea1666485f37118b676ddd2ebe09d25fc132717286c2a9135",
+    "corrected-old-shell/index.html": "0c4a4f46386c2bed53dbd878a3b1236025f08387a6905f8b2d372c1f50bf021c",
+    "corrected-old-shell/junsei-simulator.html": "0c4a4f46386c2bed53dbd878a3b1236025f08387a6905f8b2d372c1f50bf021c",
+    "corrected-old-shell/service-worker.js": "63a09f7d3baab8dc9932acf3a7553640f089e8f69f63fe3fe5a66b63feacdc6f",
+    "corrected-old-shell/web-manifest.json": "1b891d9f2163767e22babdfff8d3987267ba43f6741f00134621e98eda772200",
+    "driver/card-legacy-fixture.json": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+    "driver/collector-r7.cjs": "70939bfbde7180f945544a5f9cd7f17718aae584704cc3a2036225a969b301c3",
+    "driver/fence.cjs": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e",
+    "driver/fixed-low.cjs": "5f2b8566ec8ed41e2b9a1bb4345e6faedc1424c79fc3bc7a205d2407705c344e",
+    "driver/instrumentation.cjs": "6904a68a18a76420b2991d408556bca45050c5b525c50e355704ba205242e4d5",
+    "driver/natural-low.cjs": "cdc7550936d075979bebe263684d99c7e4ca39982daf7d699b31a00009fd630b",
+    "driver/natural.cjs": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+    "driver/official-scripts.json": "608068c5eb63c5ed2fe30663188f50596b936d16e450f7cb39830d1bb0f97626",
+    "driver/other-cabinet.cjs": "bba5c271e5a1fdf7f23e863421f20998df6a2c65ec8012bc10e58feff68d1e28",
+    "driver/pair-r9.cjs": "e972747d0f8476e0cd5e0f26f43b73fabeabf51e28b633e78e2503bebe6b5c1e",
+    "driver/pinball-switch-fenced.cjs": "c0725b90816516f1c85a9b0ba8d5846a5c5c7633d3b200b3126d1a1967bada45",
+    "driver/pinball-switch-gate.cjs": "bce9577f12d7fcf7177dd80a0dc8656375245b739be596e5192630ab798ae6f2",
+    "driver/probe-r8.cjs": "927d876e5c1031ceb10df48a7e3836c5b1d98451ef1fffcf63284393279d5d59",
+    "driver/r8-images.json": "b1394293745cb8e190a3b27e5a6866cd1a4dbea3c4f3eaad3cca73d05063f70d",
+    "driver/r8-lib.cjs": "c2fa02a97c5de0a6b7e286828a17abebb9c2d6e829b16897184619399a7e09b8",
+    "driver/related.cjs": "3f7fc162719f2aee9d95bf34474307e2fe54f16a8dafbb5cd917338c7cbef61f",
+    "driver/remote-r8.cjs": "3b48cdf69c342a13b1b37c9b8cfefcfbe9eab57156ddefffea72e1fff26f3f81",
+    "driver/settlement.cjs": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701",
+    "driver/v5.cjs": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+    "driver/visual-before-after.cjs": "27e41acd3dbf3efeac76fbf7be8269ed7b864a0306dd9a0a0724b0d9f2b184c8",
+    "driver-original/card-legacy-fixture.json": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+    "driver-original/collector-r7.cjs": "70939bfbde7180f945544a5f9cd7f17718aae584704cc3a2036225a969b301c3",
+    "driver-original/fence.cjs": "989965b2aef5078e32194edb368e1ffe69e5bdf809fb2ca7082d8604d5ebab0e",
+    "driver-original/fixed-low.cjs": "5c9e4245fa7a85e2100dad12d8d77d9a9803878235802a852c076105c7515e64",
+    "driver-original/instrumentation.cjs": "6904a68a18a76420b2991d408556bca45050c5b525c50e355704ba205242e4d5",
+    "driver-original/natural-low.cjs": "86f8a1ab195a4b531e122c379ee36cae73e30a1b9ea1110241685d99db89f0f5",
+    "driver-original/natural.cjs": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+    "driver-original/official-scripts.json": "608068c5eb63c5ed2fe30663188f50596b936d16e450f7cb39830d1bb0f97626",
+    "driver-original/other-cabinet.cjs": "129127d4598cc29ce2b9a8c1fc99f4fbb14616d8398ce2c0246567130f0cacb9",
+    "driver-original/pair-r9.cjs": "e972747d0f8476e0cd5e0f26f43b73fabeabf51e28b633e78e2503bebe6b5c1e",
+    "driver-original/probe-r8.cjs": "3b6957308f940da69694faecbf80d73dc95ea218427b25533fef2cdc2415fc2b",
+    "driver-original/r8-images.json": "b1394293745cb8e190a3b27e5a6866cd1a4dbea3c4f3eaad3cca73d05063f70d",
+    "driver-original/r8-lib.cjs": "1ae9ffd8d1f2c865c4af930005770e9689d2bec56ac0d13aa95b79c194f01e1c",
+    "driver-original/related.cjs": "3f7fc162719f2aee9d95bf34474307e2fe54f16a8dafbb5cd917338c7cbef61f",
+    "driver-original/remote-r8.cjs": "cd0934b875060eb7d714a244ce6efc2cfce82ca29e5a57624206a64ce89745ba",
+    "driver-original/settlement.cjs": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701",
+    "driver-original/v5.cjs": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+    "exact_common.py": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4",
+    "final-proof.json": "40af88162991d242a3c44db58c22b2f675c1f69160005a69a34995f88534d273",
+    "official-base-all-blobs.json": "5eb2b8e2d5e79f0e2c56ca0a4efeaeb647cd8b410d8f41c3ef17ad512b6dc7f5",
+    "runner-prepare.py": "b92e27e7e2a6207e15a52c12514fc0d16bc3470f3d3babcdf81c3bb074236197",
+    "split-raw.py": "2449c41eb341aab14c7f867d101c27a27f764a75925ec0893fa4336fb3aff443",
+    "verify-shards.py": "91e075f58c70c0ff8b18a4432f17ce19dccbde866dcf0a29d52bcbd489f37927"
+  },
+  "originalRuntimeSHA": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+  "originalModeON": {
+    "runtimeSHA": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+    "runtimePath": "assets/jun-web/runtime-46fae45b9381c2801440.js",
+    "runtimeBytes": 8089467,
+    "standaloneSHA": "f967d92e5725ba222add6a22c9034651db9add253ac51f80fbe95fec8e4cb1c6",
+    "standaloneBytes": 42140044,
+    "manifestSHA": "41a18892b5c083edb2cd5070c87ab5387634360748c05c2810685a7a5cccce8b"
+  },
+  "oldRuntimeSHA": "9a68d8f99b000f8bed3b71af797ac11782effadd3dec30c339bf7a158275bd75",
+  "nextRuntimeSHA": "9a68d8f99b000f8bed3b71af797ac11782effadd3dec30c339bf7a158275bd75",
+  "qaProof": {
+    "original": {
+      "fixedlow": {
+        "qaRuntimeSHA": "16837c0068cdc05b63d7a1d8751cebd956c58682a51a13432f1204902eeaaf13",
+        "qaIndexSHA": "1acff54f003ec7620784263085938b992bf08fe64dca5bd17c5cba0de1091968",
+        "restoreExact": true,
+        "patchCount": 12,
+        "fixedOnly": true
+      }
+    },
+    "old": {
+      "fixedlow": {
+        "qaRuntimeSHA": "f7507357bf6aaf690e313792c6a70b9062e0209a4d5a6ddb6b0d8e98afb9706f",
+        "qaIndexSHA": "fb21d6bbea9a3f504e452fece39b3545ab2aa6d66a85d18cc7b01edf9cf75f20",
+        "restoreExact": true,
+        "patchCount": 13,
+        "fixedOnly": true
+      }
+    },
+    "next": {
+      "r8observe": {
+        "qaRuntimeSHA": "483efe7aef7abbabdabe8daba8f2665c05dfba3cd31bbf11f2fc45c06fdfffa6",
+        "qaIndexSHA": "fa65de3118c23315e4dbc2142cf4addcd8d112040084e3dd91c9961ab2673643",
+        "restoreExact": true,
+        "patchCount": 11,
+        "fixedOnly": false
+      },
+      "fixedlow": {
+        "qaRuntimeSHA": "f7507357bf6aaf690e313792c6a70b9062e0209a4d5a6ddb6b0d8e98afb9706f",
+        "qaIndexSHA": "4cb2c14917965693b81c42d3c866698d88764cb60aacbf2b73eac89c1d65f1fe",
+        "restoreExact": true,
+        "patchCount": 13,
+        "fixedOnly": true
+      }
+    }
+  },
+  "pinballSwitch": {
+    "scripts/harbor-pinball-switches.cjs": {
+      "mode": "100644",
+      "blob": "5cb1da26e01fd7728a562ce813030bac1be67c53",
+      "sha256": "07c2c681e6d803f453c9b14821692687b13c1ba05e500e58835296923174163c",
+      "bytes": 2752
+    },
+    "src/harbor_pinball.css": {
+      "mode": "100644",
+      "blob": "641db416d0488edd7c9f341c97ef33545026610f",
+      "sha256": "0f5190b311d82f6f98e289ff5d32e600814192ccc1dcb39b7a3054b7fc38267f",
+      "bytes": 3205
+    },
+    "src/harbor_pinball_core.js": {
+      "mode": "100644",
+      "blob": "01ebf63350c072888feb82fcf9bc13754c325738",
+      "sha256": "b6ffecd487a271285d83fe76ae540315f34df252811ee045b0390981fbae35c8",
+      "bytes": 6322
+    },
+    "src/harbor_pinball_art.js": {
+      "mode": "100644",
+      "blob": "72c08b51e273da9fc7c5a2c424fe3957eec770b0",
+      "sha256": "e3b859fc1348839c14db99498dfca6e638424ac423dedf5fc14ba79bda20aa1c",
+      "bytes": 12323
+    },
+    "src/harbor_pinball.js": {
+      "mode": "100644",
+      "blob": "98e5472852fa20c8a6c12d71ae9feec2aa1f1b22",
+      "sha256": "9e55d0a72a5c78e987527dd4dfb413cb2a8a6aacbab6f7e43dc7392e62fe5118",
+      "bytes": 10194
+    }
+  },
+  "rawLibrary": "libfile_fde3_f-8f70d3eb7c6481918d4b1b47a8d7714e_c874afd2ba6c8191900a30be4f182e21",
+  "rootRemoteGORequired": true,
+  "naturalUnobservedNotPass": true,
+  "originalAudioExpectedNGNotNewPass": true,
+  "scope2": [
+    "audio-next-101",
+    "audio-next-102"
+  ],
+  "previousDiagnosticRun": 53121819367,
+  "previousDiagnosticHead": "6c144f53dd2ca591a92cab67410165c3c2905292",
+  "previousDiagnosticTree": "6ab97c7302b6ef5b6d8512b17660d517aba0f87e",
+  "priorRawIndexLibrary": "libfile_fde3_f-926bf05572e081919016fd4b931240a1_c874afd2ba6c8191900a30be4f182e21",
+  "priorAudioRawLibrary": "libfile_fde3_f-7e2e1adbfe208191b5b5adab499dc43e_c874afd2ba6c8191900a30be4f182e21",
+  "priorNew2NGNeverOverwritten": true
+}
