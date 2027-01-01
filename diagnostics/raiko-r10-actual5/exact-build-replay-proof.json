@@ -1,0 +1,171 @@
+{
+  "status": "R10_CAUSAL_R2_ACTUAL_EXACTBUILD_PREFLIGHT_REAL_RAW4_MODES8_QA_PASS_NO_BROWSER",
+  "startUTC": "2027-01-01T12:42:54.080Z",
+  "endUTC": "2027-01-01T12:43:42.173Z",
+  "previousStaticSTOP": {
+    "status": "ORIGINAL_CASUAL_R1_PREFLIGHT_STOP_REPRODUCED",
+    "failure": {
+      "name": "AssertionError",
+      "code": "ERR_ASSERTION",
+      "actual": 7,
+      "expected": 20
+    },
+    "originalDriverSHA": "d5bfdde2f8ab0c72cbf4e774946653cec9d64736e954adbf707497848428cc4a",
+    "exactQAPayloadSHAUnchanged": {
+      "qaRuntimeSHA": "b66af341417ac49c202d31d2f8707258ed57b110dad7c5085654a80a15323f1e",
+      "qaIndexSHA": "7dd266b2ab1127e32812b5485ee47696d4a3f727f69f1bb96f925396826aab9d",
+      "qaSingleSHA": "5661b2cd98c499530a992da20d9c7b54c9cd850d0e0d99a241c1851664188ad9"
+    }
+  },
+  "previousApprovalSHA": "e71315fe6dd1b9c1f54f8cb972abdb17c5b294432af98d2fd235cf39f69a7140",
+  "productTree": "4d1f746b78a625e88827242e84943dc15997fe92",
+  "officialTree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+  "actualExactBuildFunctionExecuted": true,
+  "actualRawBuildModes": 4,
+  "qaProofs": 8,
+  "allONApprovalProofs4Match": true,
+  "OFFIndependentInstrumentHashes4Match": true,
+  "rawWeb46EveryMode": true,
+  "allCausalPayloadsUnchanged": true,
+  "driverSHA": "a76ee26194e89943e7117257a880a7a9e5c2a6593f89df75d0576d6578c96f63",
+  "result": {
+    "old-on": {
+      "rawMode": {
+        "tree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+        "runtimeSHA": "cc8419cf81a90f16f6c9ce52d28e71b43a21db6bb73eb2eeb034e50123e1c45c",
+        "singleSHA": "e786d15c868fdb07fece0b8659e6a1dde32a525f1bb4627565dffbad538c5a61",
+        "manifestSHA": "83ded1554653fea17d0dba24fc860611dbc8c91615b85715d9097f80bb383b02",
+        "webFiles": 46,
+        "engineSHA": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+        "writerSHA": "df07ae07a0ea4fd38c135d8c3eb0be5fa33b2a6f14c7af50f143ba960e84b187",
+        "hostSHA": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947"
+      },
+      "proof": {
+        "fixed": {
+          "qaRuntimeSHA": "cbd29fdbb502ae2a99f4ea2f87c589cdbde4cfcf624ea05fd941c273a3a77618",
+          "qaSingleSHA": "30126a1bf41b422586f36da8070ae8e33b88eb0afd8e41b06ee0c46449293ca0",
+          "qaIndexSHA": "bf58b0dba2b5c7e7d766b016cf21d0f88d0ac5f7cf76fd7381f584920c084f87",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": true,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": true
+        },
+        "natural": {
+          "qaRuntimeSHA": "cae924fdab7e85c03d36a395dab33dc6e57119bc1d6f41a500fe081a284c9d91",
+          "qaSingleSHA": "2c01f5f17de90ad9a3c3929665d5fdb7f2e2842d6c96ac1a7be3c4eae098d97b",
+          "qaIndexSHA": "4c0c8e3c1e208fe973451b3bbd9680eb583a5c99d857494342a83852b36e25f2",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": false,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": true
+        }
+      }
+    },
+    "new-on": {
+      "rawMode": {
+        "tree": "4d1f746b78a625e88827242e84943dc15997fe92",
+        "runtimeSHA": "b6002ff444bc3ac098220a45fce2b4be9cf209b29b030e5c57cba68d48b648f1",
+        "singleSHA": "ce8dec56a6d07e3f8e6ea98433fb1dde25c0d5079c418da1667b10f130a7f8d9",
+        "manifestSHA": "460a4ff94c076d0da662c833c49444bf3de4d9d3b277bbb261b9ea95acc3427c",
+        "webFiles": 46,
+        "engineSHA": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+        "writerSHA": "df07ae07a0ea4fd38c135d8c3eb0be5fa33b2a6f14c7af50f143ba960e84b187",
+        "hostSHA": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947"
+      },
+      "proof": {
+        "fixed": {
+          "qaRuntimeSHA": "37c7981564d56482aca021589366c3ab3753efe27629bdc01f7b49836e945161",
+          "qaSingleSHA": "77b03e980bf33e81abe36263187f5de93c0440441b5b9351c1b176de3ea535c2",
+          "qaIndexSHA": "73836ef16785694f7bd9506f3a36328595e326d7e6aa420c44230a1d9d3d943c",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": true,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": true
+        },
+        "natural": {
+          "qaRuntimeSHA": "b66af341417ac49c202d31d2f8707258ed57b110dad7c5085654a80a15323f1e",
+          "qaSingleSHA": "5661b2cd98c499530a992da20d9c7b54c9cd850d0e0d99a241c1851664188ad9",
+          "qaIndexSHA": "7dd266b2ab1127e32812b5485ee47696d4a3f727f69f1bb96f925396826aab9d",
+          "restoreExact": true,
+          "patchCount": 20,
+          "fixedOnly": false,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": true
+        }
+      }
+    },
+    "old-off": {
+      "rawMode": {
+        "tree": "0ce6a3220be99e31a22f911e16f0d7644b118b5e",
+        "runtimeSHA": "b024b7b44efcc65b26075b7d0494a2c6a7d21cb5a8cc14b5933acf2fb9bffc3f",
+        "singleSHA": "f1447fd5c5a91a497281db6e14715abe28caf8358df1237b0c42bdc3a55d2cc4",
+        "manifestSHA": "066ad7a21ad001c12482247da8ea4a0b36e7885710581b0e53f995d196bd419d",
+        "webFiles": 46,
+        "engineSHA": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+        "writerSHA": "df07ae07a0ea4fd38c135d8c3eb0be5fa33b2a6f14c7af50f143ba960e84b187",
+        "hostSHA": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947"
+      },
+      "proof": {
+        "fixed": {
+          "qaRuntimeSHA": "985acff53665ac324a5920b9fa76fdd37a683a14186d240c3c6c236affa3526c",
+          "qaSingleSHA": "0756ebe0b09b20d5bbe643884c54f103deb051b602abac041ba36845fbdbe16a",
+          "qaIndexSHA": "cfef90d09d615b57f2a863d53a830ee488ce3f513d0f2cdbf222875e0dd29e09",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": true,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": false
+        },
+        "natural": {
+          "qaRuntimeSHA": "f63428cccc3af685a0ee226162a824c29d013f71d1ba66a83cd65580d6df32fa",
+          "qaSingleSHA": "4f6977f54b1fc2dec22707d583ae2dbd6f9720bcefbbf32a0d18710a3281878a",
+          "qaIndexSHA": "9168bc26e240a62bd51de77d7914b8ad9060893715bcee899ee7ccfcfac66704",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": false,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": false
+        }
+      }
+    },
+    "new-off": {
+      "rawMode": {
+        "tree": "4d1f746b78a625e88827242e84943dc15997fe92",
+        "runtimeSHA": "5de10450326f2ef3a14ed1072dd35b08988ec94f588d4ad0d0858833f50c66e4",
+        "singleSHA": "c89405aec4f3d36d1426694274634dc6eb2c1ee5d2b25d836cbcb8b714c2d62a",
+        "manifestSHA": "f4d4bab1ad28aa53f572c0f50747d365ad904beba28a4c7523915ccd635c7e2c",
+        "webFiles": 46,
+        "engineSHA": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+        "writerSHA": "df07ae07a0ea4fd38c135d8c3eb0be5fa33b2a6f14c7af50f143ba960e84b187",
+        "hostSHA": "ca5d364d80efaf626ac6fa2d6079d80882d28f163f4e14dbcf26f962bb505947"
+      },
+      "proof": {
+        "fixed": {
+          "qaRuntimeSHA": "9275465ca1775192cc8ceba490a6fd6a667c4bf73e49137207ad9324a80507c0",
+          "qaSingleSHA": "7074ff6dec32f893023dc63da4d08a21ad5787e6b4edf478d3996007106da586",
+          "qaIndexSHA": "d2c236c88f0b7bb60268d4b2d501ead3e225a6e23deb27c987aad5d0c1f2cdc0",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": true,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": false
+        },
+        "natural": {
+          "qaRuntimeSHA": "8f76f744a4bba21a0dea3bcc402b79dbe1578006601580ecfd3f2d28bc24953a",
+          "qaSingleSHA": "41bb9d3193df0f76828e5f16ec18286467b6d304883b6f11bf8a3bbce532d13a",
+          "qaIndexSHA": "ffd27d9b1ddff0d6d436f44b1f504aa3f83f5a1ce3784b7e871dd65612b561a9",
+          "restoreExact": true,
+          "patchCount": 20,
+          "fixedOnly": false,
+          "independentRuntimeSingleAndIndexBytesExact": true,
+          "originalApprovalMatch": false
+        }
+      }
+    }
+  },
+  "actualBrowser": false,
+  "productChanged": false
+}

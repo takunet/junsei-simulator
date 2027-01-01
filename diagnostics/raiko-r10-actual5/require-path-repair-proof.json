@@ -1,0 +1,53 @@
+{
+  "scope": "four diagnostic require path literals only; no product/source/fixture/assertion change",
+  "originalStaticNG": {
+    "tree": "346a1f9f456f3b23c45404f432ea86cd449668f6",
+    "approvalSHA": "3094f8d6444dd18e3315937a2c1a81c86ba05b5e8558bae83918a971964049e0",
+    "library": "libfile_fde3_f-60cb86f7d8ac819198df849b8619ac4c_c874afd2ba6c8191900a30be4f182e21",
+    "reason": "Heiter static module resolution: staged official driver siblings were addressed through absent official-driver subdirectory",
+    "remoteExecuted": false
+  },
+  "changes": {
+    "fixed-r10.cjs": {
+      "originalSHA": "8045bb59c99e6f679f8c632c885da56ea4f8ca3658d81f274415d11d222b64be",
+      "newSHA": "2036d4ca941347749b934eedb777b70f1f142bab76f9afc12ecd210d8c9ae297",
+      "exactRequirePathAnchors": [
+        [
+          "./official-driver/v5.cjs",
+          "./v5.cjs"
+        ],
+        [
+          "./official-driver/collector-r7.cjs",
+          "./collector-r7.cjs"
+        ]
+      ],
+      "inverseExact": true
+    },
+    "natural-r10.cjs": {
+      "originalSHA": "7c3419879b026c89d474fbb4d75d4dbe3b9658d70235cd3524f5000bfbce7fd8",
+      "newSHA": "b99c0c0596f02d9bc745e0423c75017b3b8628245d7c2e2fcf2b8400c49bfff7",
+      "exactRequirePathAnchors": [
+        [
+          "./official-driver/collector-r7.cjs",
+          "./collector-r7.cjs"
+        ],
+        [
+          "./official-driver/natural.cjs",
+          "./natural.cjs"
+        ]
+      ],
+      "inverseExact": true
+    }
+  },
+  "same4DependenciesCopiedByteExact": true,
+  "additionalMissingM2ExactOriginalRunnerDependency": {
+    "path": "m2/reload-proof.cjs",
+    "mode": "100644",
+    "blob": "3d3c07a88e5a245aea8454f97a1dcdfaa728dcd6",
+    "sha256": "34df262adb915c583626b4358d322fbe3fc29ad7e75a6babedca242fa97f9576",
+    "bytes": 7626,
+    "originalSHAConfirmed": true,
+    "staticRequireResolveNGObservedBeforeAdd": true,
+    "noProductChange": true
+  }
+}
