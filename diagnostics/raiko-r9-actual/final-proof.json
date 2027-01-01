@@ -1,0 +1,32 @@
+{
+  "status": "R9_BUILD_ONLY_ARTIFACT_EXACT",
+  "base": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+  "tree": "336a1d3dacf131c981f3bdc116d718b2fa9ac81a",
+  "baseTree": "e11402fc446db4dedd9d73c774835a838afc6fd7",
+  "leafCount": 436,
+  "sevenChangedPaths": [
+    "assets/jun-web/raiko-low-238af240cff929cc1b19.js",
+    "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/art/raiko103-ordinary/asset-catalog.json",
+    "web-manifest.json"
+  ],
+  "unchanged430": true,
+  "allWeb46": true,
+  "fullInverseExact": true,
+  "onlyNineFirstChanged": true,
+  "other51Second9Exact": true,
+  "independentReviewer": "Heiter",
+  "reviewConfirmedByRoot": "2027-01-01T18:09:57+09:00",
+  "independentFinding": "4mode Web46/SRI+inverse exact; 7 union/430 same; old NG kept; raw 27 CRC",
+  "rawLibrary": "libfile_fde3_f-f9b3fb513b68819192056dd0b1f9200f_c874afd2ba6c8191900a30be4f182e21",
+  "rawBytes": 11098582,
+  "rawSHA256": "48e7ab1de2d232dec510c76e12aab88f86a4d82c93f9bfd5b4cc9c15c1185736",
+  "rawCRC27": true,
+  "buildReceiptSHA": "92d6a7383d6961dc9aa4e8863a79c7a64b8277cf058d2d6fb5716f1ee6959fc1",
+  "oldNGPreserved": true,
+  "actual9Run": false,
+  "releaseApproved": false
+}

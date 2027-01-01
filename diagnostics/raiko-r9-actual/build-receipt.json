@@ -1,0 +1,124 @@
+{
+  "scope": "R9 clean build only, no browser or release",
+  "startJST": "2027-01-01T18:06:03.933076+09:00",
+  "endJST": "2027-01-01T18:06:54.627952+09:00",
+  "baseCommit": "78024da74aea5f40ab760c1ab421b2ca00e4e8bf",
+  "baseTree": "e11402fc446db4dedd9d73c774835a838afc6fd7",
+  "productTree": "336a1d3dacf131c981f3bdc116d718b2fa9ac81a",
+  "paths": {
+    "assets/jun-web/raiko-low-238af240cff929cc1b19.js": {
+      "status": "added",
+      "mode": "100644",
+      "blob": "70244d02599f42f23ae51dc875155107754c1162",
+      "sha256": "238af240cff929cc1b191598b21e2c41e59bbd06bfa8e2ed0b802adc0a7663aa",
+      "bytes": 5216605
+    },
+    "assets/jun-web/raiko-low-584de0b2b420d7045972.js": {
+      "status": "removed",
+      "oldBlob": "0ff2f2692536a97515e84ee1f326eaef510ef914"
+    },
+    "index.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "0b1a070ac580186cd28e4580a3f332ec4355cc21",
+      "sha256": "31e99ef0f3636d7552d17a3121a196416f6089e0b1e2df4b303d5fa229de5ab2",
+      "bytes": 2811072
+    },
+    "junsei-simulator.html": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "0b1a070ac580186cd28e4580a3f332ec4355cc21",
+      "sha256": "31e99ef0f3636d7552d17a3121a196416f6089e0b1e2df4b303d5fa229de5ab2",
+      "bytes": 2811072
+    },
+    "service-worker.js": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "d2173ad8b4b54a840851844756fc14bcb676c425",
+      "sha256": "0c809b15d91e7c6f1a1eae0b86be5e79f14423411ac13b3dc7ce0b297a9a0c54",
+      "bytes": 5077
+    },
+    "src/art/raiko103-ordinary/asset-catalog.json": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "56b3caa38d3d58460e501a3a3050169878183d7d",
+      "sha256": "c7d361d43c35d6b9466c76275bef88bb49973a8317060d197102d463da7c4387",
+      "bytes": 4083995
+    },
+    "web-manifest.json": {
+      "status": "changed",
+      "mode": "100644",
+      "blob": "5c32dcefcdaa5ce056b32a259484da7bdeaf5f36",
+      "sha256": "b7df882ecf9b1739afb76100106356ff48c96ae13e7987e00b1966501037dbaa",
+      "bytes": 11148
+    }
+  },
+  "sourceOneOnly": true,
+  "onlyNineFirstChanged": true,
+  "other51Second9Exact": true,
+  "allWeb46Exact": true,
+  "fullInverseExact": true,
+  "leafCount": 436,
+  "unchangedLeaves": 430,
+  "modes": {
+    "on": {
+      "old": {
+        "runtimeSHA": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+        "runtimePath": "assets/jun-web/runtime-46fae45b9381c2801440.js",
+        "runtimeBytes": 8089467,
+        "standaloneSHA": "f967d92e5725ba222add6a22c9034651db9add253ac51f80fbe95fec8e4cb1c6",
+        "standaloneBytes": 42140044,
+        "manifestSHA": "41a18892b5c083edb2cd5070c87ab5387634360748c05c2810685a7a5cccce8b"
+      },
+      "next": {
+        "runtimeSHA": "46fae45b9381c280144015c3e297135da7022c963676602aa0205a31866f4aad",
+        "runtimePath": "assets/jun-web/runtime-46fae45b9381c2801440.js",
+        "runtimeBytes": 8089467,
+        "standaloneSHA": "050e22a89d0a159d9dcda39b0b69edc753e7da46aa94dcf9c066dc1ba0f280df",
+        "standaloneBytes": 43072064,
+        "manifestSHA": "b7df882ecf9b1739afb76100106356ff48c96ae13e7987e00b1966501037dbaa"
+      },
+      "inverse": {
+        "runtimeExact": true,
+        "standaloneExact": true,
+        "old51AndFollowup9Exact": true,
+        "onlyNineFirstChanged": true,
+        "oldLowSHA": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459",
+        "newLowSHA": "238af240cff929cc1b191598b21e2c41e59bbd06bfa8e2ed0b802adc0a7663aa",
+        "oldLowPath": "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+        "newLowPath": "assets/jun-web/raiko-low-238af240cff929cc1b19.js",
+        "Web46CardPackStaticExact": true
+      }
+    },
+    "off": {
+      "old": {
+        "runtimeSHA": "271b69f808581525dc2bffdf4f2b572f70c0f943a976fecf955deb1ed6adc3b5",
+        "runtimePath": "assets/jun-web/runtime-271b69f808581525dc2b.js",
+        "runtimeBytes": 7555279,
+        "standaloneSHA": "1f79c92064b58eaa91a8bdb0494cdb9a3c07b5a076827146d8df20be7c2c4709",
+        "standaloneBytes": 41605856,
+        "manifestSHA": "362c0ee66567fac589b3da9d95c8de6d54352282c091ab9e1fbac993ee9d1bbd"
+      },
+      "next": {
+        "runtimeSHA": "271b69f808581525dc2bffdf4f2b572f70c0f943a976fecf955deb1ed6adc3b5",
+        "runtimePath": "assets/jun-web/runtime-271b69f808581525dc2b.js",
+        "runtimeBytes": 7555279,
+        "standaloneSHA": "c43a11f275c482ed0cd39ac6317bd97abc2d7de2254dc3fcc703551050a7a425",
+        "standaloneBytes": 42537876,
+        "manifestSHA": "07c187eefff720ff77872c7830bd6b00faa5ef5d5aa0ebb59fbe02da549d78f3"
+      },
+      "inverse": {
+        "runtimeExact": true,
+        "standaloneExact": true,
+        "old51AndFollowup9Exact": true,
+        "onlyNineFirstChanged": true,
+        "oldLowSHA": "584de0b2b420d7045972dfdc8585741ff48b7e0b4971a00fe7a14eac75b47459",
+        "newLowSHA": "238af240cff929cc1b191598b21e2c41e59bbd06bfa8e2ed0b802adc0a7663aa",
+        "oldLowPath": "assets/jun-web/raiko-low-584de0b2b420d7045972.js",
+        "newLowPath": "assets/jun-web/raiko-low-238af240cff929cc1b19.js",
+        "Web46CardPackStaticExact": true
+      }
+    }
+  },
+  "actualRun": false
+}
