@@ -1,0 +1,75 @@
+name: Guard R3c separate complete housing diagnostic
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/guard-r3c-housing-full-214b5829-base']
+permissions:
+  contents: read
+concurrency:
+  group: guard-r3c-housing-full-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  housing-complete:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/guard-r3c-housing-full-214b5829-check' && github.event.pull_request.base.sha == '214b5829a455bee6fe786fda422f807f45c08986' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HOUSING_FULL_GO: '214b5829a455bee6fe786fda422f807f45c08986:92a3db8b3a4603b0587394788b2709f6d6466d71:5628ebebc7fc0737e450447d63ce73a62a683d62'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '92a3db8b3a4603b0587394788b2709f6d6466d71'
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          sparse-checkout: |
+            diagnostics/guard-r3c-housing-full
+            .github/workflows/guard-r3c-housing-full.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact original and candidate admission before any execution
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/housing-full-raw"
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-housing-full/admission.py --verify | tee "$RUNNER_TEMP/housing-full-raw/admission.stdout.log"
+      - name: Original build, contracts and pre-housing comparison fixture
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-housing-full/run_all.py --prepare-approved
+      - name: Original standard playwright dependency
+        working-directory: product
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright 2>&1 | tee "$RUNNER_TEMP/housing-full-raw/npm-install.log"
+      - name: Original standard Chromium setup
+        working-directory: product
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium 2>&1 | tee "$RUNNER_TEMP/housing-full-raw/chromium-install.log"
+      - name: All original commands and independently isolated full housing suite
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-housing-full/run_all.py --run-approved
+      - name: Seal all original output even if a prerequisite failed
+        if: always()
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-housing-full/run_all.py --seal-existing
+      - name: Independently verify original captured result (failure retained)
+        if: always()
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-housing-full/verify_raw.py "$RUNNER_TEMP/housing-full-raw"
+      - name: Preserve all original diagnostic output including failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guard-r3c-housing-full-original
+          path: ${{ runner.temp }}/housing-full-raw
+          if-no-files-found: error
+          retention-days: 7
