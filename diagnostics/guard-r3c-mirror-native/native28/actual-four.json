@@ -1,0 +1,90 @@
+{
+  "officialMain": "214b5829a455bee6fe786fda422f807f45c08986",
+  "officialTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "allFourActualCleanIndependent": true,
+  "allFourLocalV0ReadbackExact": true,
+  "all482PerModeExact": true,
+  "oldOriginalTestSHA": "b3f0f24a5f24228d920404fbf561aeac6d08b4eaa25213082ba59224daf2b065",
+  "actualBrowser": false,
+  "publication": false,
+  "modes": {
+    "old-on": {
+      "productTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+      "runtimePath": "assets/jun-web/runtime-4b181346cf521f21ab8c.js",
+      "runtimeSHA": "4b181346cf521f21ab8cb63783d811057bc090e5833688dbf2cea7dd50319d93",
+      "runtimeBytes": 8204404,
+      "standaloneSHA": "a1ba63d6f82cce24f71512901d1e6b70b18c3a8fc87a4bc9a588f171bc001ef4",
+      "standaloneBytes": 43187001,
+      "manifestSHA": "79675692f9eeac3f744b8bf931f2e91f7e5c492d27a4e113e14e796f70548e66",
+      "compactSHA": "5c5219fbbf01dc07e9440d7b763346ebfa76f3448bb5b5e733161afcc9387186",
+      "shared41": 41,
+      "unique5": 5
+    },
+    "old-off": {
+      "productTree": "a3103af161bf0a84a0248e4f6e1d0c07f34b092b",
+      "runtimePath": "assets/jun-web/runtime-7f0f609a628606179117.js",
+      "runtimeSHA": "7f0f609a628606179117327f166b3303f17b2dae5646db9958bb6dc80fe3fb26",
+      "runtimeBytes": 7644208,
+      "standaloneSHA": "3cef2ec302fb5aee167e94cfa18695f21a6da38a07cfc9a1621bbc88c433b68c",
+      "standaloneBytes": 42626805,
+      "manifestSHA": "439f1c8310f6d610bc3f8ed4feea28cf08076d05cec2ff0dfa7eae2cb332b407",
+      "compactSHA": "630af6e1a20f521f75a0f5d46985173b35e200d3422054aa4a21ccf60b709fea",
+      "shared41": 41,
+      "unique5": 5
+    },
+    "new-on": {
+      "productTree": "9657769d525cbad263f246ea7254c3ccd95018c1",
+      "runtimePath": "assets/jun-web/runtime-85ffa0321acb66dd08fb.js",
+      "runtimeSHA": "85ffa0321acb66dd08fbd5e1300ca9cfe73049fa6a646f285eb60c651bf3b36f",
+      "runtimeBytes": 8226756,
+      "standaloneSHA": "9427bec5ee9ec94b8a8834dd7fafe3a25e607ccb5328b84487c791489ecab98e",
+      "standaloneBytes": 43209353,
+      "manifestSHA": "b286dc6646871fddbf94d58440672889c62730116a579e4345e1627dd11c2b13",
+      "compactSHA": "e0bf39df66583d4eadc817ec4928f6d7f8ca3679fd1ece36f69557a799991b1f",
+      "shared41": 41,
+      "unique5": 5,
+      "actualSource": "#434 build-only independently verified"
+    },
+    "new-off": {
+      "productTree": "929e1e94011b2bafbc3dc4ddcf9e5f89ec90acce",
+      "runtimePath": "assets/jun-web/runtime-13ec4539b4028c731a6b.js",
+      "runtimeSHA": "13ec4539b4028c731a6b8e154826ac0cb363cbbf60a22df89539efad85a16974",
+      "runtimeBytes": 7666560,
+      "standaloneSHA": "1fc44f27984b15ef666ab6065f2beb141bdd44a9afe23110416d7d6d92a31559",
+      "standaloneBytes": 42649157,
+      "manifestSHA": "c5aca9db7998668465a394d40d2f1ae2139cb6ca55fcec5c00cb3b73f31d3163",
+      "compactSHA": "993d5772d6d9ae4f64a888a947ed745d7b77ac7843f93ccf5e41dd30ae31eb16",
+      "shared41": 41,
+      "unique5": 5,
+      "actualSource": "#434 build-only independently verified"
+    },
+    "prior-on": {
+      "productTree": "0e97e892d2319e31c762a740b5d0a44ec634e720",
+      "runtimePath": "assets/jun-web/runtime-2421106a8f867e896325.js",
+      "runtimeSHA": "2421106a8f867e896325b40e2cde96931782ae4c2e23d969da5f3978bdd0ebfe",
+      "runtimeBytes": 8226177,
+      "standaloneSHA": "36a6c8fd2fc0550f20e805f75dab19d000000076719bcd23f192a6b2a8da48a4",
+      "standaloneBytes": 43208774,
+      "manifestSHA": "6b2f77737790a8801c62a9433e190e9673924bdf231c32b1b563f6f155b3bcdb",
+      "compactSHA": "da78302efd4db8a2f8052eae0af0aea33b8f65e8eee5b14d644d2cccd8d815d8",
+      "shared41": 41,
+      "unique5": 5
+    },
+    "prior-off": {
+      "productTree": "35f2a3b0069999d6b59ddab9c4de43dcbcc6e9fe",
+      "runtimePath": "assets/jun-web/runtime-676dc69c651912232d67.js",
+      "runtimeSHA": "676dc69c651912232d67e62ca8addecf31e37c15f1e4677267fb33565e842a7f",
+      "runtimeBytes": 7665981,
+      "standaloneSHA": "700b2a55c74d62758b56243aab2f0d6c158bdb3ef175eda80b2c5cc0a2677375",
+      "standaloneBytes": 42648578,
+      "manifestSHA": "85f7213654db059945948dcfec2e67a25644fe67583da668a0faa319c09f1488",
+      "compactSHA": "0a94fe99c382b1db6750b05ee64793644b8e4cd74349b2c56ea084d2620b4d48",
+      "shared41": 41,
+      "unique5": 5
+    }
+  },
+  "newActualRun": 53310390988,
+  "newActualJob": 165096003557,
+  "newActualHead": "b98208be1df5a3933bb806160e08ef552fa7285b",
+  "newActualIndependent": true
+}
