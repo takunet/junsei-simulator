@@ -1,0 +1,101 @@
+name: R3c mirror fault14 native journal only (NONMERGE)
+'on':
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/guard-r3c-mirror-fault-journal-214b5829-base']
+permissions:
+  contents: read
+concurrency:
+  group: guard-r3c-mirror-fault-journal-214b5829-nonmerge
+  cancel-in-progress: false
+env:
+  GUARD_R3C_NATIVE_GO: '214b5829a455bee6fe786fda422f807f45c08986:9657769d525cbad263f246ea7254c3ccd95018c1'
+  GUARD_R3C_MIXED_GO: '214b5829a455bee6fe786fda422f807f45c08986:9657769d525cbad263f246ea7254c3ccd95018c1'
+jobs:
+  fault14-only:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/guard-r3c-mirror-fault-journal-214b5829-check' && github.event.pull_request.base.sha == '214b5829a455bee6fe786fda422f807f45c08986' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '214b5829a455bee6fe786fda422f807f45c08986'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          sparse-checkout: |
+            diagnostics/guard-r3c-mirror-native
+            .github/workflows/guard-r3c-mirror-fault-journal.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact frozen diagnostic and official main/formal admission
+        run: |
+          set -euo pipefail
+          d=diagnostic/diagnostics/guard-r3c-mirror-native
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --verify fault | tee "$RUNNER_TEMP/admission-native.json"
+      - name: Exact prior and mirror actual product reconstruction
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-native/native28/prepare.py
+      - name: Pinned Playwright and static source-independent raw checks
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          d=diagnostics/guard-r3c-mirror-native
+          node "$d/native28/run.cjs" --self-check "$RUNNER_TEMP/guard-r3c-products/new-on/scripts/save-cross-tab.cjs"
+          node "$d/fault/run.cjs" --self-check
+          node "$d/fault/verify-raw.cjs" --self-check
+      - name: Fault14 native actual only once, prior negative preserved
+        id: actual
+        continue-on-error: true
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          d=diagnostics/guard-r3c-mirror-native
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --verify fault
+          timeout --signal=TERM --kill-after=15s 28m node "$d/fault/run.cjs" --actual "$RUNNER_TEMP/guard-r3c-products" "$RUNNER_TEMP/guard-r3c-mirror-fault-raw"
+      - name: Preserve original raw and independent strict journal verdict
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          d=diagnostic/diagnostics/guard-r3c-mirror-native
+          r="$RUNNER_TEMP/guard-r3c-mirror-fault-raw"
+          test -d "$r"
+          fresh=0; check=0
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --verify fault > "$r/post-main-formal.txt" 2>&1 || fresh=$?
+          cat "$r/post-main-formal.txt"
+          test -f "$r/summary.json"
+          node "$d/fault/verify-raw.cjs" "$r" > "$r/raw-independent-verifier.json" || check=$?
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/fault/pack.py"
+          test "$check" = 0 && test "$fresh" = 0
+      - name: Retain original packed raw
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guard-r3c-mirror-fault-journal-original
+          path: |
+            ${{runner.temp}}/guard-r3c-mirror-fault-packed.zip
+            ${{runner.temp}}/guard-r3c-products/bound.json
+            ${{runner.temp}}/admission-native.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: guard-r3c-mirror-fault-journal-fallback
+          path: ${{runner.temp}}/guard-r3c-mirror-fault-raw
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Original actual outcome required (no retry or conversion)
+        if: always() && !cancelled()
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: test "$ACTUAL" = success

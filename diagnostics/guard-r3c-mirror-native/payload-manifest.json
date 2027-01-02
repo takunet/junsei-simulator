@@ -1,0 +1,254 @@
+{
+  ".github/workflows/guard-r3c-mirror-fault-journal.yml": {
+    "mode": "100644",
+    "blob": "429f50ae1678f80329d86f3a043704f7cd41c1d1",
+    "sha256": "62a0080f1e906d2b5931d2a4f4e30db3441e2e31204029ea69c43d1cfada07d4",
+    "bytes": 4814
+  },
+  "diagnostics/guard-r3c-mirror-native/admission.py": {
+    "mode": "100644",
+    "blob": "97674cbd9278f0ec10abef8c41ad5d0fbb8c899a",
+    "sha256": "ae1b530633268301eeee7a54c2f279e1f34e394d3d88e882b6d1e28602d1bd9c",
+    "bytes": 5521
+  },
+  "diagnostics/guard-r3c-mirror-native/fault/journal-model.cjs": {
+    "mode": "100644",
+    "blob": "75726268eea91ecdeef35ea0e2c3659fc7b18f5b",
+    "sha256": "a03180bb563d5ebd836b554fbfef439e505b1d32cd1c97e15f5bb9944fb5c06f",
+    "bytes": 4488
+  },
+  "diagnostics/guard-r3c-mirror-native/fault/journal-oracle.cjs": {
+    "mode": "100644",
+    "blob": "e3fcfaa6425ba172362d631904223ba023011b47",
+    "sha256": "098bdcf7c3fc0da03f75e936eaf94299ebd2a20aa87c36a6392c22f4155afd30",
+    "bytes": 8210
+  },
+  "diagnostics/guard-r3c-mirror-native/fault/native-hook.cjs": {
+    "mode": "100644",
+    "blob": "ddda902d8ab6ef543c841e32febc75d801052b62",
+    "sha256": "933170388646bc6ac5f71dcda594745b29f2ddb4589ea9a6e4ab75f8836789f6",
+    "bytes": 11003
+  },
+  "diagnostics/guard-r3c-mirror-native/fault/pack.py": {
+    "mode": "100644",
+    "blob": "086d431d3fc7dad930df5c54f16c14f81e98e986",
+    "sha256": "8d1368b8a907b61eb8089f33952987dce62e49dd5e2afb94430470eafce3d6a7",
+    "bytes": 1064
+  },
+  "diagnostics/guard-r3c-mirror-native/fault/run.cjs": {
+    "mode": "100644",
+    "blob": "0d27ecd50ac4d675b133ea01c6698ef5b245df75",
+    "sha256": "a54d0d9c06c144b35a9d9b885f7b9ea90b28a76392ca8b1b1ab4ff42ba8410eb",
+    "bytes": 13713
+  },
+  "diagnostics/guard-r3c-mirror-native/fault/verify-raw.cjs": {
+    "mode": "100644",
+    "blob": "88e4479ef90a4108ca52ea0abde8b0fe8abaafb2",
+    "sha256": "6d5ead3a846a4bf99c0dc16d71cf0755d6825ae85195056e382e094fd83ea23e",
+    "bytes": 15341
+  },
+  "diagnostics/guard-r3c-mirror-native/formal-map438.json": {
+    "mode": "100644",
+    "blob": "49420d65e9f15a3c8f586f4af8471522d63454ee",
+    "sha256": "42d0afe38ae58ab7d40b4bd8c4dbd1eaf8cd4478438e4907dbcc0de11e8d8582",
+    "bytes": 97754
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/actual-four.json": {
+    "mode": "100644",
+    "blob": "fe248940e9f678dd0e0e5037d8eedfa0c299136e",
+    "sha256": "8a3661dca40b66248acd6462303a39fd4066ab1ab0d08d9a715dc0fedd7e25f7",
+    "bytes": 4421
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/exact_common.py": {
+    "mode": "100644",
+    "blob": "e11887e8ba6b8f671e256b0a8a066bfc910f59a9",
+    "sha256": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4",
+    "bytes": 4784
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/legacy-faults.cjs": {
+    "mode": "100644",
+    "blob": "59c9c5a5128b1b617abd98c2be096358eb03fb04",
+    "sha256": "de61d8181989817175e86247b0261adca2906b3d60db096143bfd1d70864d466",
+    "bytes": 20760
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/mirror-free-save-gate.js": {
+    "mode": "100644",
+    "blob": "fd6e3edabf3caf40b37802c459d407c8c71ef762",
+    "sha256": "0797ad59f19abf84947d7870987fff2966b8f65582153f033f3462d21b6cb94b",
+    "bytes": 31387
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/mirror-off-map436.json": {
+    "mode": "100644",
+    "blob": "2715dc74cd6f16d6f8b036eedba21ce3ade10647",
+    "sha256": "82d261232eac1df1caadc0faab532e319760204aa123641342ef451a8cf933e9",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/mirror-off-web46.json": {
+    "mode": "100644",
+    "blob": "a6bf5c6cb464b28a305c67a953fcc22a4873b357",
+    "sha256": "16bf3dde9f5a29649138e526afda89e71d97fdb4e6498efe960866b7cdf2b594",
+    "bytes": 10819
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/mirror-on-map436.json": {
+    "mode": "100644",
+    "blob": "41541ca64c9ee73e903db2543c2d6f9c56f8a201",
+    "sha256": "230257441bb19b356b9842ae72c421a9c19c3e82c65f786e8f766384eb19de4e",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/mirror-on-web46.json": {
+    "mode": "100644",
+    "blob": "b2a9aa141ab17d0b625aca76d1eaa750e9c59554",
+    "sha256": "b71654c6dfb5a77cb0cbb419977c446195fb54500eecfb357430d9cbb07d5f36",
+    "bytes": 10819
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/new-off-map.json": {
+    "mode": "100644",
+    "blob": "ca4950afef8bb2f98612b6e05a47ad106471b3e8",
+    "sha256": "d277f4ca17bfa4c86d774481892ef391af30e3b506c769bc9d78d0b57e3a7668",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/new-off-web46-map.json": {
+    "mode": "100644",
+    "blob": "ff2b556a789ef1e2fb98894d12afb051825ad715",
+    "sha256": "6ddcb893a990d4df4f88703de95e857b802e4677b6c9fd0e70aa7c976b8cc31a",
+    "bytes": 10819
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/new-on-map.json": {
+    "mode": "100644",
+    "blob": "7b9271c8b30025e9295e633df0fca55af54586dc",
+    "sha256": "b052c443d609ee1e172edd990775c4196879b30f56a86bfbf9f9bc9dd36feb6a",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/new-on-web46-map.json": {
+    "mode": "100644",
+    "blob": "2aba8cf0ceab212572ea4c04278ec7f44fc5a18d",
+    "sha256": "a78635f1ffb896897cd7c0a77e359aa242919ba74359bd01883f90fc4c47bc40",
+    "bytes": 10819
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/old-off-map.json": {
+    "mode": "100644",
+    "blob": "47c790c9d2733d4967e4e90802a68bdf53db8555",
+    "sha256": "d8732cde0e5633a1accec4bc87d2c4bf3e0b22f99bdc86950edd2ec551f59988",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/old-off-web46-map.json": {
+    "mode": "100644",
+    "blob": "638c659ba1516000e3c5df952ffaef1f2eefa797",
+    "sha256": "19914ec8cab4dc5770719720063124b1d435489b0ca950c003381bee5d69b214",
+    "bytes": 10819
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/old-on-map.json": {
+    "mode": "100644",
+    "blob": "7dea5ab36279973bfa0cf3fa750da93dc848a2aa",
+    "sha256": "7ab63e70002b3c3ff18ef8fa2932d031d3da12fe77ed9983e63f6174b7fac9f2",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/old-on-web46-map.json": {
+    "mode": "100644",
+    "blob": "09ed804b333d49438e382ee4bd6707f475fba2bf",
+    "sha256": "6149d387fc27c3afdede3524e3b54fa6ba922bf9a1cf0a35c2892f415104b2b4",
+    "bytes": 10819
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/pack.py": {
+    "mode": "100644",
+    "blob": "fc97c7403eef67be3010b1cfc6af292c63c71abe",
+    "sha256": "e0c41bbffb07814fce8239c76eb5959f0dc08df3da6fbd34c9e649e8166a861b",
+    "bytes": 1052
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/prepare.py": {
+    "mode": "100644",
+    "blob": "d89f76f7551166cd8a69ca8d9330f0557fc8815d",
+    "sha256": "92e442657320a15eb7e4056e8351268029f1a154162c3ac06e5bad238284118c",
+    "bytes": 9400
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/prior-four.json": {
+    "mode": "100644",
+    "blob": "de1bad38d5714829432f4f565a763d6a1dc3b87c",
+    "sha256": "6594660a4f28b4eaafaac67af4550ae60e48c5e9753416a269658461f365fc19",
+    "bytes": 2886
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/prior-free-save-gate.js": {
+    "mode": "100644",
+    "blob": "e94e636ded8204c37e3fa2ec4c75a051caea4ac4",
+    "sha256": "79c7ecaea42799a15d8e269be9e99aa323ca7674bb9150d919e8428985a9c9bb",
+    "bytes": 30808
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/product-ops.json": {
+    "mode": "100644",
+    "blob": "6bb8b1d4681fa4f43095cb8058b838567c989dca",
+    "sha256": "58d916993667602e7e37079fc01ea771a8b58c3538fbf8906e056d9f6be970c9",
+    "bytes": 736615
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/qa/card-legacy-fixture.json": {
+    "mode": "100644",
+    "blob": "62ee8530e819f0a90358899dbc8e11e95555f260",
+    "sha256": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+    "bytes": 1794
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/qa/natural.cjs": {
+    "mode": "100644",
+    "blob": "c19f92ee0f09685f5428dd02d7ddbe126513845e",
+    "sha256": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+    "bytes": 26544
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/qa/settlement.cjs": {
+    "mode": "100644",
+    "blob": "a61846710640f8fa54beced32700fc21d39e505e",
+    "sha256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701",
+    "bytes": 10590
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/qa/v5.cjs": {
+    "mode": "100644",
+    "blob": "7174542d2258a38bf298f25f22ee7db6ce77e482",
+    "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+    "bytes": 7280
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/rebound-source-anchors.json": {
+    "mode": "100644",
+    "blob": "83c8c8c2154ab9dc6c71688227173b2f03f21c83",
+    "sha256": "a746294b48d83e05fe48a5ee78b33ae4424a12f611dd0e19412e0dfe9f4a66ff",
+    "bytes": 110550
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/run.cjs": {
+    "mode": "100644",
+    "blob": "49176c420e9b18f3b507ec3f6bbd8891566b41f3",
+    "sha256": "05d656768f94fed9a569be6dbffbd9d4c93bbd3b8db92813d80f8324bca651f7",
+    "bytes": 37622
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/source-off-map436.json": {
+    "mode": "100644",
+    "blob": "4e5cf15bc670d58add773524d75ff4d27758d0d5",
+    "sha256": "b096b58237f35f0096d68d9dcffb33ef90a0575089c97d991796cdd48ee41b67",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/source-on-map436.json": {
+    "mode": "100644",
+    "blob": "338d56303b4d3b1da665589795f036803e5baa56",
+    "sha256": "cd5c004760f4073f4ceecdf3f7688b373ae5ae189192ee70569971ae9048317c",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/support.cjs": {
+    "mode": "100644",
+    "blob": "3497061d77b5237bc0ba665adced6bf20889c5d8",
+    "sha256": "eec41f0819df75ee90fe7d484f642ec3ae69759b4c4398033b973f095fc9d046",
+    "bytes": 22591
+  },
+  "diagnostics/guard-r3c-mirror-native/native28/verify-native.cjs": {
+    "mode": "100644",
+    "blob": "1dd70e4a0ab22d4aa434abdfeb92dfe3e152e083",
+    "sha256": "a4d8ba7d8cdc22c9e28274215cccb6a543e77be62a0757b3d661c51800f5594d",
+    "bytes": 32839
+  },
+  "diagnostics/guard-r3c-mirror-native/official-map436.json": {
+    "mode": "100644",
+    "blob": "7dea5ab36279973bfa0cf3fa750da93dc848a2aa",
+    "sha256": "7ab63e70002b3c3ff18ef8fa2932d031d3da12fe77ed9983e63f6174b7fac9f2",
+    "bytes": 97307
+  },
+  "diagnostics/guard-r3c-mirror-native/pins.json": {
+    "mode": "100644",
+    "blob": "10caad57ed8ecaf2ad4fd05ac650105532ecd64a",
+    "sha256": "e3b62d0d25dbe18badf0460a4929f8cc850cbe939502a328918d1a38280d6c2e",
+    "bytes": 849
+  }
+}
