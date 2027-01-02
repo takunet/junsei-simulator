@@ -1,0 +1,95 @@
+name: Isolated guard R3c real controlled storage validation (NONMERGE)
+'on':
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/guard-r3c-native28c-214b5829-base']
+permissions:
+  contents: read
+concurrency:
+  group: guard-r3c-native28c-214b5829-nonmerge
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/guard-r3c-native28c-214b5829-check' && github.event.pull_request.base.sha == '214b5829a455bee6fe786fda422f807f45c08986' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 48
+    env:
+      GUARD_R3C_BASE_COMMIT: '214b5829a455bee6fe786fda422f807f45c08986'
+      GUARD_R3C_NATIVE_GO: '214b5829a455bee6fe786fda422f807f45c08986:0e97e892d2319e31c762a740b5d0a44ec634e720'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '214b5829a455bee6fe786fda422f807f45c08986'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: diagnostic
+          sparse-checkout: diagnostics/guard-r3c-native
+          persist-credentials: false
+      - name: Exact event/ref and fresh official main
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-native/admission.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-native/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-native/fresh-main.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-native/fresh-main.py --verify
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct exact 4 products matching sealed prior local clean builds
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-native/prepare.py
+      - name: Existing pinned Playwright and static original-line self-check
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          node diagnostics/guard-r3c-native/run.cjs --self-check "$RUNNER_TEMP/guard-r3c-products/new-on/scripts/save-cross-tab.cjs"
+          node diagnostics/guard-r3c-native/verify-native.cjs --self-check
+      - id: actual
+        name: Fresh main then actual exclusive owner, original NG, real fault and recovery lanes
+        continue-on-error: true
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/guard-r3c-native/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/guard-r3c-native/fresh-main.py --verify
+          timeout --signal=TERM --kill-after=15s 40m node diagnostics/guard-r3c-native/run.cjs --actual "$RUNNER_TEMP/guard-r3c-products" "${{github.workspace}}/base" "$RUNNER_TEMP/guard-r3c-native-raw"
+      - name: Retain raw verdict and exact post-main
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          fresh=0
+          test -d "$RUNNER_TEMP/guard-r3c-native-raw"
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-native/fresh-main.py --verify > "$RUNNER_TEMP/guard-r3c-native-raw/post-main.txt" 2>&1 || fresh=$?
+          cat "$RUNNER_TEMP/guard-r3c-native-raw/post-main.txt"
+          test -f "$RUNNER_TEMP/guard-r3c-native-raw/summary.json"
+          check=0
+          node diagnostic/diagnostics/guard-r3c-native/verify-native.cjs "$RUNNER_TEMP/guard-r3c-native-raw" > "$RUNNER_TEMP/guard-r3c-native-raw/raw-independent-verifier.json" || check=$?
+          python3 diagnostic/diagnostics/guard-r3c-native/pack.py
+          test "$check" = 0 && test "$fresh" = 0
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: guard-r3c-native-original
+          path: |
+            ${{runner.temp}}/guard-r3c-native-packed.zip
+            ${{runner.temp}}/guard-r3c-products/bound.json
+            ${{runner.temp}}/guard-r3c-native-raw/summary.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: guard-r3c-native-fallback-json
+          path: ${{runner.temp}}/guard-r3c-native-raw
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve original actual verdict, no pass conversion
+        if: always() && !cancelled()
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: test "$ACTUAL" = success
