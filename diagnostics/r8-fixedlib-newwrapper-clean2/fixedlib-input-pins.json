@@ -1,0 +1,46 @@
+{
+  "artifact": 18461409570,
+  "attempt": 1,
+  "frozenLib": {
+    "bytes": 3194030,
+    "sha256": "f677316c14b68363614690fb1fe98a630a2b28342db88c75df1751509b972ebe"
+  },
+  "head": "196919cb00f50d69bb709750ff8f8551238e7287",
+  "headBranch": "diagnostic/r8-oldb-clean2",
+  "inputRows135SHA256": "cc7d2b72bd15e5cbde7da6164cd2bfe1b7eba97592e9ec9b06978c1b1e993e6c",
+  "job": 165031747659,
+  "nativeJoltCMakeSHA256": "8bc6cd25432ff5a7b40f6981ca41dd4ad4d11281d2cea2f85e0f2d647abe72be",
+  "newWrapperAllowed": false,
+  "oldFiles4": {
+    "B.types.d.ts": {
+      "bytes": 207227,
+      "sha256": "dc528aa47d9b62bdad5d0243c80573d0df981ab1b2c667c10cdd3fd5b4895ab7"
+    },
+    "B.wasm": {
+      "bytes": 2427419,
+      "sha256": "01b369c94757c4fa771c3af4bccda3e233b5288d5e72cee66ed5d16200224ce3"
+    },
+    "B.wasm-compat.js": {
+      "bytes": 3774102,
+      "sha256": "fc65a6609ee221691fc52e12b46e3296acc221fdf1c5af1c82efc1a25e798228"
+    },
+    "B.wat": {
+      "bytes": 25588848,
+      "sha256": "41e31b2155329942fffc0746f1dd14e1820735ad30e2655cba9e94c01a99ab14"
+    }
+  },
+  "oneReceiptSHA256": "7cf8d037ab8cd3570e2f2164c1a9503abb2d67d1ec188a3fa71072467275e7fa",
+  "originalNGSHA256": "7df6d4ae6e4160b9324d1339ac45e8e0d3b2b9051b938e26c854b8ae8fe5e049",
+  "originalOverallNG": true,
+  "pchNeedNotReproducedInNewExperiment": true,
+  "rawManifestSHA256": "6bed29e0b96379ad300e134b035b8bbb912804f2eadc1189848d31465b33b9e1",
+  "rawMembers": 1134,
+  "rawTotalUncompressedBytes": 126109807,
+  "rawZIP": "2632e9ac04eb0013adf140e02dcfd8f232c3c9b67a7cb11f30ab757baa9f5292",
+  "rawZIPBytes": 33645644,
+  "repository": "takunet/junsei-simulator",
+  "run": 53289903885,
+  "scope": "fixedlib-oldwrapper-clean2",
+  "twoReceiptSHA256": "cb0e0c7729f547cf3b07f5deb73ec05d0169bf1bfae28fa264faba721120ce84",
+  "wrapperSourceCMakeSHA256": "6dd228841bff953caa674f0278b56e245d3bc517d57b602924acf08d69e66a8e"
+}

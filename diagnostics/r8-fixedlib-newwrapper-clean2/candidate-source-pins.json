@@ -1,0 +1,57 @@
+{
+  "CMakeUnchanged": true,
+  "candidateOriginalBinderSHA256": "fcfb9ba218804a6a1bcf2f394a0195d5624f972f2a0003a6c79ede1108af0930",
+  "changes": {
+    "JoltJS.h": {
+      "candidate": {
+        "bytes": 52228,
+        "sha256": "752a2b0c57dc703a5ada5bfc26d74975a483b3888f8fffcaa000bc595c80e47f"
+      },
+      "insertions": [
+        {
+          "insertBytes": 173,
+          "insertSHA256": "c8a6f3f4b6d51c7e10ebe705fb4864445bd3ce359b10765ee3ccdc554d8c42d0",
+          "newByteOffset": 3956,
+          "oldByteOffset": 3956
+        },
+        {
+          "insertBytes": 8690,
+          "insertSHA256": "6601ddc41a10ffddbf8556af342cb59eeff1cbbd221c7f1df86e629ccebf1798",
+          "newByteOffset": 28194,
+          "oldByteOffset": 28021
+        }
+      ],
+      "inverseExact": true,
+      "original": {
+        "bytes": 43365,
+        "sha256": "6dacc24f1e86deb1957245d34c8c65523b7cb397d4ec63fa831889d4db79b84b"
+      },
+      "originalMode": 436
+    },
+    "JoltJS.idl": {
+      "candidate": {
+        "bytes": 147386,
+        "sha256": "fef9b1f6d715308c042ed3ac84b0f81b8679e1c6cd00b9474cfc264933113f5d"
+      },
+      "insertions": [
+        {
+          "insertBytes": 303,
+          "insertSHA256": "43b9b8280aac2b2d3f9f2e0db0016df71afaa9ae79311bb414602ad71b0c4929",
+          "newByteOffset": 147083,
+          "oldByteOffset": 147083
+        }
+      ],
+      "inverseExact": true,
+      "original": {
+        "bytes": 147083,
+        "sha256": "c1b33f25af3021194960351cc2d180771e8d321812b7fadfba5aa8eca9a5dbf6"
+      },
+      "originalMode": 436
+    }
+  },
+  "nativeOrCompileExecuted": false,
+  "onlyTwoWrapperLeaves": true,
+  "originalNativeSourceUnchanged": true,
+  "sourceArchiveSHA": "d86bd17c55993a9747eb23587e32f7a8000658a9555f3260e842f0f4c98938ac",
+  "staticABIProofSHA256": "8e4ddaa36e7ab0e812e1a378f36eaf99f3ce0db23636aab22ba7a6fb010be4df"
+}

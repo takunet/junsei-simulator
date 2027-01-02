@@ -1,0 +1,92 @@
+{
+  "artifact": 18464046821,
+  "attempt": 1,
+  "firstArmReceiptSHA256": "63e2a96bbd28e5efeb7f200ef9b43e600401c5e1ac7ef66482b8a93463de0d58",
+  "head": "9cba8e64e3ff36a6ea27bb3b9127691c418463ab",
+  "headBranch": "diagnostic/r8-fixedlib-oldwrapper-clean2",
+  "job": 165042542522,
+  "oldFour": {
+    "B.types.d.ts": {
+      "bytes": 207227,
+      "sha256": "dc528aa47d9b62bdad5d0243c80573d0df981ab1b2c667c10cdd3fd5b4895ab7"
+    },
+    "B.wasm": {
+      "bytes": 2427419,
+      "sha256": "01b369c94757c4fa771c3af4bccda3e233b5288d5e72cee66ed5d16200224ce3"
+    },
+    "B.wasm-compat.js": {
+      "bytes": 3774102,
+      "sha256": "fc65a6609ee221691fc52e12b46e3296acc221fdf1c5af1c82efc1a25e798228"
+    },
+    "B.wat": {
+      "bytes": 25588848,
+      "sha256": "41e31b2155329942fffc0746f1dd14e1820735ad30e2655cba9e94c01a99ab14"
+    }
+  },
+  "oldGenerated7": {
+    "build/glue.cpp": {
+      "bytes": 895472,
+      "sha256": "2447362bf94ab667a42c971f9e786f4a91fa232590635e7468868acda566495b"
+    },
+    "build/glue.cpp.bak": {
+      "bytes": 902552,
+      "sha256": "6fdcd0a3bda9b1efff82a3cae8f747451ed0d5c6b774c91ecb1270b2746852e5"
+    },
+    "build/glue.js": {
+      "bytes": 1896514,
+      "sha256": "36ddd369d8bd697f6c2e76d63980b3ab424a95dc9bbd53b55c9d927f04cdf97d"
+    },
+    "build/glue.o": {
+      "bytes": 2504043,
+      "sha256": "a8f57af7972262a672124f537d179ce3780b00ca07033b86b6505df8543c99d3"
+    },
+    "build/jolt.idl": {
+      "bytes": 147083,
+      "sha256": "c1b33f25af3021194960351cc2d180771e8d321812b7fadfba5aa8eca9a5dbf6"
+    },
+    "dist/jolt-physics.wasm-compat.js": {
+      "bytes": 3774102,
+      "sha256": "fc65a6609ee221691fc52e12b46e3296acc221fdf1c5af1c82efc1a25e798228"
+    },
+    "dist/types.d.ts": {
+      "bytes": 207227,
+      "sha256": "dc528aa47d9b62bdad5d0243c80573d0df981ab1b2c667c10cdd3fd5b4895ab7"
+    }
+  },
+  "oldLib": {
+    "bytes": 3194030,
+    "sha256": "f677316c14b68363614690fb1fe98a630a2b28342db88c75df1751509b972ebe"
+  },
+  "oldLinkClosure": {
+    "front-matter.js": {
+      "bytes": 177,
+      "sha256": "c4a0081c50df06aaac12a54ea93c224d6ce6e6f5d3e684cb5cccea9e9e783625"
+    },
+    "glue.js": {
+      "bytes": 1896514,
+      "sha256": "36ddd369d8bd697f6c2e76d63980b3ab424a95dc9bbd53b55c9d927f04cdf97d"
+    },
+    "glue.o": {
+      "bytes": 2504043,
+      "sha256": "a8f57af7972262a672124f537d179ce3780b00ca07033b86b6505df8543c99d3"
+    },
+    "helpers.js": {
+      "bytes": 1170,
+      "sha256": "8beeeb6934af901fafcf00e666e9c5ebacff13276756f66bdfd5675dddebd2b3"
+    },
+    "libJolt.a": {
+      "bytes": 3194030,
+      "sha256": "f677316c14b68363614690fb1fe98a630a2b28342db88c75df1751509b972ebe"
+    }
+  },
+  "priorFullNativeNGPreserved": true,
+  "rawManifestSHA256": "8197a0a651578e4c74eb9a67c78e0b978f4815e9009f5ae112deb50c39f16837",
+  "rawMembers": 882,
+  "rawTotalUncompressedBytes": 98882375,
+  "rawZIP": "8a9584caab7fc69d90d918bb0d1a33f2b743157351b431976cf09e415d8e52b9",
+  "rawZIPBytes": 14122465,
+  "repository": "takunet/junsei-simulator",
+  "resultSHA256": "1dab895c974fc954e7dfe4befc0125ef7ead34684e0cf1d13bfe721fab291519",
+  "run": 53293344603,
+  "secondArmReceiptSHA256": "097e2803d21dac45e0a89a2aefd3292f5ea41385324fa16c35ffee8da591fde6"
+}

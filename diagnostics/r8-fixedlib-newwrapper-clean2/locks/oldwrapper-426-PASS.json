@@ -1,0 +1,19 @@
+{
+  "compiledPCHProduced": false,
+  "firstGeneratedDifference": null,
+  "frozenNativeArchiveExactBoth": true,
+  "generatedRawByteExact": true,
+  "generatedRawCountOne": 7,
+  "generatedRawCountTwo": 7,
+  "linkInputClosureExact": true,
+  "nativeEngineRecompiled": false,
+  "nativeWorldExecuted": false,
+  "newWrapper": false,
+  "oldFourActualBothExact": true,
+  "originalFullNativeClean2NGPreserved": true,
+  "pass": true,
+  "product": false,
+  "timestampNormalizationExecuted": false,
+  "toolArgvExact": true,
+  "wrapperEnvironmentExact": true
+}
