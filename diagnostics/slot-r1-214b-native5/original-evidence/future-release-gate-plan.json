@@ -1,0 +1,49 @@
+{
+  "status": "STATIC_ONLY_DEFERRED_UNTIL_R2C_R11_R12_LATEST_OFFICIAL",
+  "selection": "existing Slot reel substrate R1; do not modify graphics/odds/operation further before actual QA",
+  "baseSnapshot": "10059c493de57c91f4e2fc8b56431f9ce53053de",
+  "baseProjection": "f0e59c7c99dc34042fda3b6923ae0ab3c575daf6",
+  "noChangeToRecoveredCandidateBytes": true,
+  "before": "黄色味が強い紙調の横筋、暖色が細かい図柄に干渉。",
+  "after": "乳白色の透過印刷、軽い反射肩と細粒。赤7、ベル、スイカなど7図柄・枠・速度・制動は同じ。旧26固定純Canvasで停止面平均+9.50/255、黄味平均差21.53低下、枠外差0。実機/ブラウザでは未検証。",
+  "futureSequence": [
+    "R2c→雷光R11/R12の正式化を優先。次の正式mainCI19+Pages/HTTP全原本受領後のみrebind＋新しい8MiB実余裕を確認",
+    "latest official ON/OFF full source map+Web46/単体から+372B anchorを前後逆、別4clean old/new、既会計/抽選/音/素材/保存不変",
+    "最新product actual8: 320 Web, 390 standalone DPR3, 667横Web reduced motion, 1365 standalone PC を旧新対で自然1G。実native lever/3STOP/制動・登録/画面readout・44px hitと退出",
+    "既関連V5実8鏡/P1・FX予約/履歴/ゲーム内メダル/料金/既settlement exactly once, 退出後音start0、旧音二重なし、実reload。原判定、自然結果と固定描画別",
+    "14固定図柄×2/3 scaleを既純Canvas26証拠と実ブラウザ見た目・レール/停止域/quiet/blackout/赤金cueの監査。自然抽選結果の同一・固定と混同しない",
+    "60本実rAFのFPS/p95と量を測定し30fps未達・相対悪化を開示、既137 NG保持・実端末未確認。標準CI19合格後のみ通常PR/公開"
+  ],
+  "priorActual8QA": "qa/ original 8 files unchanged; identity binding and full dependency closure recheck required for newest generation; no current approval",
+  "noNewSourceChange": true,
+  "noBuildNoBrowserNoGitNoRemoteNoMusicFetch": true,
+  "designMatrix": {
+    "rows": [
+      "FR1リール質感",
+      "FR2抽選/操作/保存保持",
+      "FR3正式配布/既機種保持"
+    ],
+    "columns": [
+      "DP1単一素材anchor",
+      "DP2純状態・native/会計検証",
+      "DP3生成/CI/公開検証"
+    ],
+    "values": [
+      [
+        "X",
+        "0",
+        "0"
+      ],
+      [
+        "0",
+        "X",
+        "0"
+      ],
+      [
+        "0",
+        "0",
+        "X"
+      ]
+    ]
+  }
+}

@@ -1,0 +1,82 @@
+{
+  "bind.json": {
+    "sha256": "7ff42a4110e8c859b503b77afa9e9ad42c64304a134e1bf4ff9fb0d46a709f3b",
+    "bytes": 3259
+  },
+  "seal.template.json": {
+    "sha256": "d998d1e326ab65f69bc26f56577aa74893e434922ec3fe797509826561c23050",
+    "bytes": 312
+  },
+  "static-proof.json": {
+    "sha256": "bc363cce5768c1709089f2f952a0a8fa0cb45b36bb8485885bb40e9dbf822cb5",
+    "bytes": 1848
+  },
+  "film-anchor.json": {
+    "sha256": "e75fa96ea21d78e901d9febca06fb5b0283d58115ad65b09768883c535af1325",
+    "bytes": 1563
+  },
+  "maps/next-on.json": {
+    "sha256": "7687404d30691c1f91f5500980013c491859d91582bad4e59cf676056834e0c1",
+    "bytes": 336567
+  },
+  "maps/next-off.json": {
+    "sha256": "34c75ff2368df471e7e0d809d9020d842315fd95a6059c2fa0f417354ae9ae51",
+    "bytes": 336568
+  },
+  "maps/old-off.json": {
+    "sha256": "63fd1fa7dea1e00c4cf9cccc329b731730958a177b11352f4b37a01c2c995b68",
+    "bytes": 336685
+  },
+  "maps/old-on.json": {
+    "sha256": "242acc9aba705e2d9ef7fb6075ef9b07617b71bc1855d3ab2e0e9a70be781c1f",
+    "bytes": 336683
+  },
+  "qa/slot-stop-probe-hooks.cjs": {
+    "sha256": "f95b84b3bb45feec6b5b7afa2cb5a7af61b72a64bc1998d17962d90e1471e5ea",
+    "bytes": 3103
+  },
+  "qa/fixed.cjs": {
+    "sha256": "5720d3b782fabb4889be994e55de29f4a794651f364bcabc4b7c6e385a1d595a",
+    "bytes": 2480
+  },
+  "qa/run.cjs": {
+    "sha256": "6049e7d8978ce38acd34febe4cec2968e5f8c9dd25f0dbea1ac382b3091a8a78",
+    "bytes": 8737
+  },
+  "qa/case.cjs": {
+    "sha256": "e2703f836f6ec7343264f0d4d9089cc336ab4f01ee9d9ae508c066474a79f7ab",
+    "bytes": 9991
+  },
+  "qa/v5.cjs": {
+    "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+    "bytes": 7280
+  },
+  "qa/natural.cjs": {
+    "sha256": "6b3ae12e9ed9e0f7dc64e2031dfda2137f62d2c3eee05d567d98acb5b6c1e08b",
+    "bytes": 27775
+  },
+  "qa/card-legacy-fixture.json": {
+    "sha256": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+    "bytes": 1794
+  },
+  "qa/settlement.cjs": {
+    "sha256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701",
+    "bytes": 10590
+  },
+  "qa/fast10.cjs": {
+    "sha256": "a3032ea0f30e0d0db6d72aee58a96a587728075f074f29e694baaeb16c0df300",
+    "bytes": 6073
+  },
+  "verify-raw.py": {
+    "sha256": "e422e3f46f507162161e1042ff0935bd7c415492bacc198d1a04fd258bed6023",
+    "bytes": 14437
+  },
+  "collect-scopes.py": {
+    "sha256": "49db0bd0f896c005378bd499be1d518934ba568ea6ffa3ac970df56668fd5a98",
+    "bytes": 5106
+  },
+  "seed-standard-rpg.json": {
+    "sha256": "a10b299a15d4eddb65407ae0e9333d6731473b08dce27a7e62b8d892d4e3f096",
+    "bytes": 1004
+  }
+}

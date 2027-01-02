@@ -1,0 +1,145 @@
+{
+  "officialMain": "214b5829a455bee6fe786fda422f807f45c08986",
+  "v0ActualSTOPSHA": "a1c8df2cddba01649b9fd9782251081f817c22e93d39442073c65d42f7d3efc9",
+  "v2r1ActualSTOPSHA": "c01d24d71c3cc9063123176a0fc77f8f9326d75ddd80a46d6eca2312000ee2c6",
+  "pins": {
+    "approval.json": {
+      "bytes": 154,
+      "sha256": "2f064c52a61c4d56a46adb16ff9557ad5ee5e533cf53c6d3aab147a64363e710"
+    },
+    "bind.json": {
+      "bytes": 3259,
+      "sha256": "7ff42a4110e8c859b503b77afa9e9ad42c64304a134e1bf4ff9fb0d46a709f3b"
+    },
+    "raw-reconstruction-pins.json": {
+      "bytes": 848,
+      "sha256": "29d0ce4d997a23050fae6019f60fa782270ad5e838218082c7c86a6765d06e08"
+    },
+    "seal.template.json": {
+      "bytes": 312,
+      "sha256": "d998d1e326ab65f69bc26f56577aa74893e434922ec3fe797509826561c23050"
+    },
+    "workflow-disabled.yml": {
+      "bytes": 1286,
+      "sha256": "0a43d9f1436441aac2280dda5550df56ece63f1b69271b710b9ace57d594512a"
+    },
+    "admission.py": {
+      "bytes": 1119,
+      "sha256": "4f4e67161bb5349e082ed08fe3692d1124594964b550fc312011ceab9f4f72c3"
+    },
+    "static-proof.json": {
+      "bytes": 1848,
+      "sha256": "bc363cce5768c1709089f2f952a0a8fa0cb45b36bb8485885bb40e9dbf822cb5"
+    },
+    "ACTIVATION-NOT-APPROVED.md": {
+      "bytes": 1933,
+      "sha256": "8ed9208d4f48b13f90012c5e57f570f7abb8bf768e85fcf2dc4abc5b0bae4f83"
+    },
+    "manifest.json": {
+      "bytes": 2202,
+      "sha256": "36baac2c41e9065419cedf10f0e79ca83e55018962193eb1c90992669f20f437"
+    },
+    "test-negative.py": {
+      "bytes": 6461,
+      "sha256": "7e02c195d6aff8e4954bfcd928f916fe13b4044771f452836e5010d3bc7c9252"
+    },
+    "fresh-main.json": {
+      "bytes": 257,
+      "sha256": "624e760ad6451c472b4ea77b026082b03e9903e4f0b08dc66ea386b7eaa9b2c7"
+    },
+    "verify-raw.py": {
+      "bytes": 13746,
+      "sha256": "931eacf2024286dd95d7ca983bd9fdb37b20c77a4db67b25ea2c59f4ab87afda"
+    },
+    "film-anchor.json": {
+      "bytes": 1563,
+      "sha256": "e75fa96ea21d78e901d9febca06fb5b0283d58115ad65b09768883c535af1325"
+    },
+    "maps/next-on.json": {
+      "bytes": 336567,
+      "sha256": "7687404d30691c1f91f5500980013c491859d91582bad4e59cf676056834e0c1"
+    },
+    "maps/next-off.json": {
+      "bytes": 336568,
+      "sha256": "34c75ff2368df471e7e0d809d9020d842315fd95a6059c2fa0f417354ae9ae51"
+    },
+    "maps/old-off.json": {
+      "bytes": 336685,
+      "sha256": "63fd1fa7dea1e00c4cf9cccc329b731730958a177b11352f4b37a01c2c995b68"
+    },
+    "maps/old-on.json": {
+      "bytes": 336683,
+      "sha256": "242acc9aba705e2d9ef7fb6075ef9b07617b71bc1855d3ab2e0e9a70be781c1f"
+    },
+    "qa/slot-stop-probe-hooks.cjs": {
+      "bytes": 3103,
+      "sha256": "f95b84b3bb45feec6b5b7afa2cb5a7af61b72a64bc1998d17962d90e1471e5ea"
+    },
+    "qa/fixed.cjs": {
+      "bytes": 2480,
+      "sha256": "5720d3b782fabb4889be994e55de29f4a794651f364bcabc4b7c6e385a1d595a"
+    },
+    "qa/run.cjs": {
+      "bytes": 8737,
+      "sha256": "6049e7d8978ce38acd34febe4cec2968e5f8c9dd25f0dbea1ac382b3091a8a78"
+    },
+    "qa/case.cjs": {
+      "bytes": 9776,
+      "sha256": "73a9fb5d87a89fa4762f7c888d1d2663541d9d1d027300179c010c4fefe3c424"
+    },
+    "qa/v5.cjs": {
+      "bytes": 7280,
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9"
+    },
+    "qa/natural.cjs": {
+      "bytes": 27061,
+      "sha256": "812977e4ade145872040437eca5823ec66683132d4a6059c09aba78031176867"
+    },
+    "qa/card-legacy-fixture.json": {
+      "bytes": 1794,
+      "sha256": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596"
+    },
+    "qa/settlement.cjs": {
+      "bytes": 10590,
+      "sha256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701"
+    },
+    "qa/fast10.cjs": {
+      "bytes": 5745,
+      "sha256": "5cf25f3f55249bd2185ccc0ca73b72919e6d678886edf2199032648253b6663c"
+    },
+    "original-evidence/raster-result-s2.json": {
+      "bytes": 12950,
+      "sha256": "cffe1a1ea5ae31c80ee79e9777d96a5730d7116775ee2dc055cad3a28aeaad77"
+    },
+    "original-evidence/v2r1-independent-STOP.json": {
+      "bytes": 463,
+      "sha256": "a4323ad9becdbef5d389d2198a5aeb70a02b0de1f67ab1f2ec82277b99c2c554"
+    },
+    "original-evidence/v0-independent-STOP.json": {
+      "bytes": 669,
+      "sha256": "695514d5e8552c7a7f2029653e3158948a69747cb50775d6d80003e14b462198"
+    },
+    "original-evidence/qa-first-NG.txt": {
+      "bytes": 390,
+      "sha256": "46daa2f477d1c97d48c2d657ee47c77fba7457d6f1d75ece316bb4797a14b017"
+    },
+    "original-evidence/slot-recovery-proof-final.json": {
+      "bytes": 5347,
+      "sha256": "f528b63bfab4ddafefbd3fa225f410d7a4806139f21a8a4c1384a438746d3ab1"
+    },
+    "original-evidence/state-parity-result.json": {
+      "bytes": 1784,
+      "sha256": "8b489003737fee16cdb446e29b39012a5b5680d7f77ee399051f3238635e10fe"
+    },
+    "original-evidence/future-release-gate-plan.json": {
+      "bytes": 2520,
+      "sha256": "6106aadaf7f8d81d3c29aeebb8a2d3c77df9ef65e180dadf78e85345d87419c3"
+    },
+    "original-evidence/raster-result-s3-fixed.json": {
+      "bytes": 6083,
+      "sha256": "bd13a281a4d426e5197577ebbc90b2358f3c1c63a51d2efef359ecf99c782188"
+    }
+  },
+  "mustRebindAfterSave": true,
+  "actualApproved": false
+}
