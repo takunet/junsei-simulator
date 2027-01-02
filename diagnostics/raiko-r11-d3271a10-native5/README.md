@@ -1,0 +1,7 @@
+# 雷光R11 実native5の静的診断束縛・未起動
+公式 d3271a102e5af299964fca2a31aa93a22f686788 /216c31d65c960d791eb761074185ab8a60c5f75b の実4 clean原票と実R11 ON7fd9168a2bd9bef29e769016bc5126ac4e4a9938 を結ぶ。
+旧R2s actual2 + 新R11 actual2 のWeb46×4/全436・standalone逆変換、8計器差分、旧/新ON exactBuild、M2最小evidenceを実データ静的照合済み。原driver, strict raw verifier, 旧NG記録は独立維持。R12別。ブラウザ/remote/公開なし。
+rootの別GOと独立監査前にapproval.jsonを作らない。templateはactualScopeAuthorization=false、independentStaticBinderGO=false。正式GOでは承認scopeだけ列挙し、承認ファイルSHAをworkflowに渡す。診断draft PRのbase/head refsはadmission.pyの値と一致。base/head repo同じ、headはevent SHAを実checkoutで照合。approval内に自身のcommit SHAを埋め込まない。
+pre-checkとbefore-driverで現在mainを**別々に**読み、相違時STOP。前者はcheckout/承認/独立利用条件の直後で準備前、後者は実driver直前。新オン商品436と診断以外の混入禁止。new-off unique5は実compactの元経路とSHAのまま診断専用領域に配置し全検証。復元runnerはGitHub checkout旧/新の全商品を照合し、standalone逆とM2を生成する。現段階でfuture runner-prepareは構文審査のみ、実データ復元はactual-native5-static-proofのローカル別検証を参照する。
+native5 scope: fixed-390-match3x / fixed-667-match3x / natural-390 / natural-667 / related。固定6物語×2実UI寸法（通常の抽選ではない）。自然は同一役者・字幕矩形内・左右停止＋中変動・3倍速連続500ms以上と実frame3 PNG。stock未発生は未観測、未成立はexit3/原票保持、旧quiet/離席/音/V5/会計/カード/FX/slot/pinball/M2独立検証必須。native5での実NG/未観測は旧合格で代用しない。実セーブの初回mainCI NGは未修正、別修正がmainへ入れば本binder禁止・fresh rebind。
+GitHubへの将来の診断配置は実OFF原票のunique5のみを、商品とは別のoff-unique5ディレクトリに置く。rawと再現可能なM2 layoutは別領域。初期ステップの参照確認と実driver直前確認、run_attempt=1のイベント/ref一致、実後のmain再照合、旧NG/UNOBSERVEDを削除せず厳格raw verifier後に分割・独立再構成を行う。承認ファイル未作成。

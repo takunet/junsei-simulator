@@ -1,0 +1,10 @@
+'use strict';
+// In-memory preflight of exact raw actual R2c bytes and source-only R11
+// projections. No browser, host, build or Git. All diagnostic inverses exact.
+const fs=require('node:fs'),A=require('node:assert/strict'),crypto=require('node:crypto'),vm=require('node:vm'),R=require('./driver/probe-r10.cjs'),Cause=require('./driver/cause-probe.cjs'),{qaWebIndex}=require('./driver/instrumentation.cjs');
+const sha=b=>crypto.createHash('sha256').update(b).digest('hex');const all=fs.readFileSync(0),nl=all.indexOf(10),p=JSON.parse(all.subarray(0,nl));let pos=nl+1;const read=n=>{const b=all.subarray(pos,pos+n);pos+=n;return b},runtime=read(p.runtimeBytes),single=read(p.singleBytes),index=read(p.indexBytes);A.equal(pos,all.length);A.equal(sha(runtime),p.runtimeSHA);A.equal(sha(single),p.singleSHA);A.equal(sha(index),p.indexSHA);
+let rows={};for(const fixed of [true,false]){let r=R.instrument(runtime,{side:p.side,fixed}),s=R.instrument(single,{side:p.side,fixed});A.equal(r.patchCount,7);A.equal(s.patchCount,7);A.ok(r.restoreExact&&s.restoreExact);
+ if(!fixed&&p.side==='next'){const x=Cause.instrument(r.bytes),y=Cause.instrument(s.bytes);A.equal(x.patchCount,13);A.equal(y.patchCount,13);A.ok(x.restoreExact&&y.restoreExact);r={...r,bytes:x.bytes,patchCount:r.patchCount+x.patchCount};s={...s,bytes:y.bytes,patchCount:s.patchCount+y.patchCount};}
+ A.equal(r.patchCount,s.patchCount);A.equal(r.bytes.includes(Buffer.from('window.__qaR10Fixed=Object.freeze')),fixed);A.equal(s.bytes.includes(Buffer.from('window.__qaR10Fixed=Object.freeze')),fixed);const wi=qaWebIndex(index,runtime,r.bytes,p.sri);A.ok(wi.restoreExact);new vm.Script(r.bytes.toString('utf8'),{filename:'isolated-QA-source-'+p.side+'.js'});
+ rows[fixed?'fixed':'natural']={qaRuntimeSHA:sha(r.bytes),qaSingleSHA:sha(s.bytes),qaIndexSHA:sha(wi.bytes),patchCount:r.patchCount,reverseRuntimeSingleAndIndexExact:true,fixedAPI:fixed,syntax:true};}
+console.log(JSON.stringify({side:p.side,mode:p.mode,sourceIdentical:true,webIndexRuntimeAnchorExact:true,proof:rows}));
