@@ -1,0 +1,23 @@
+{
+  "officialMain": "214b5829a455bee6fe786fda422f807f45c08986",
+  "officialTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "formalHead": "92a3db8b3a4603b0587394788b2709f6d6466d71",
+  "formalTree": "22d1fff4b2bda3dda5d71592f3a5d9424505783f",
+  "formalBranch": "save-guard-r3c-formal-214b5829",
+  "newProduct": "9657769d525cbad263f246ea7254c3ccd95018c1",
+  "baseRef": "diagnostic/guard-r3c-mirror-fault-journal-214b5829-base",
+  "headRef": "diagnostic/guard-r3c-mirror-fault-journal-214b5829-check",
+  "workflow": ".github/workflows/guard-r3c-mirror-fault-journal.yml",
+  "actualClean2Run": 53310390988,
+  "priorTests": {
+    "native28": 53294875991,
+    "mixed5": 53295923879,
+    "housing14NG": 53307393677
+  },
+  "priorFailedRun": 53313059553,
+  "priorPassedSameProductScopes": {
+    "native28": 28,
+    "mixed5": 5,
+    "housing14": 14
+  }
+}
