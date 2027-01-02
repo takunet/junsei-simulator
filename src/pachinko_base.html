@@ -9048,13 +9048,35 @@ function makeRaikoDisplayRouter(definition) {
   }
   function raikoReachLensPose(frame,motion,view) {
     if(motion.reduced||!raikoReachLensEligible(frame,view))return motion;
-    const ms=frame.elapsed;
+    const ms=frame.elapsed,story=frame.story,slip=Math.sin(ms*.0062)*.7;
+    if(ms===0)return {...motion,scale:1,x:0,y:0,roll:0};
+    // Follow the action already drawn in each original 2D storyboard.
+    // The equipment reveal, character reaction and vertical haul have
+    // different camera paths and move the composition, not the reel clock.
+    // Composition settles at 480ms (a native 30ms cache boundary),
+    // before the lens returns at 520ms to keep the original final frame.
+    if(story==='beacon'||story==='signal'||story==='echo'){
+      const focus=shotEase(0,190,ms)*(1-shotEase(300,520,ms));
+      const track=shotEase(20,250,ms)*(1-shotEase(330,520,ms));
+      return {...motion,scale:1+.055*focus,x:slip-7.4*track,y:1.2*focus,roll:0,
+        normalFraming:-.125*shotEase(0,190,ms)*(1-shotEase(300,480,ms))};
+    }
+    if(story==='bridge'||story==='rival'){
+      const focus=shotEase(0,115,ms)*(1-shotEase(330,520,ms));
+      const glance=shotEase(30,155,ms)*(1-shotEase(285,520,ms));
+      return {...motion,scale:1+.105*focus,x:slip+8.0*glance,y:2.4*focus,
+        roll:(story==='rival'?.007:-.004)*glance,normalFraming:.075*shotEase(0,115,ms)*(1-shotEase(330,480,ms))};
+    }
+    if(story==='freight'){
+      const focus=shotEase(0,155,ms)*(1-shotEase(340,520,ms));
+      const haul=shotEase(65,265,ms)*(1-shotEase(335,520,ms));
+      return {...motion,scale:1+.095*focus,x:slip-2.5*haul,y:-9.5*haul,
+        roll:-.006*haul,normalFraming:-.070*shotEase(0,155,ms)*(1-shotEase(340,480,ms))};
+    }
+    // A future or unknown family keeps the established R10 lens.
     const focus=shotEase(0,140,ms)*(1-shotEase(330,520,ms));
-    const sign=frame.story==='rival'||frame.story==='freight'?-1:1;
-    // The original opening jumped to a close/tilted frame at 0ms. Start at
-    // the still lens, then approach the same actor and settle before the
-    // existing 560ms intro ends. The cast's own native action is unchanged.
-    return {...motion,scale:1+.080*focus,x:sign*(-5.2*focus)+Math.sin(ms*.0062)*.7,
+    const sign=story==='rival'||story==='freight'?-1:1;
+    return {...motion,scale:1+.080*focus,x:sign*(-5.2*focus)+slip,
       y:2.1*focus,roll:focus===0?0:sign*.008*focus};
   }
 
@@ -9095,6 +9117,7 @@ function makeRaikoDisplayRouter(definition) {
         const castResult=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
           progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
           motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice,
+          normalFraming:motion.normalFraming,
           // A previous cue can still speak across the silent impact boundary.
           // The cel cut must not blink in and out with that voice's waveform.
           voicedCarry:!!pachiSpokenLine&&pachiSpokenLine.startsWith(cast.cast?.[a.actor]?.name+'｜'),

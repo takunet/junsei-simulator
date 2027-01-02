@@ -1,0 +1,137 @@
+# FUTURE TEMPLATE ONLY. Do not install until independently approved and root sets exact approval SHA.
+name: R11 isolated actual native 5 (nonmerge)
+on:
+  pull_request:
+    types: [opened]
+    branches: ["diagnostic/raiko-r11-d3271a10-native5-r2-base"]
+permissions:
+  contents: read
+concurrency:
+  group: r11-d3271a10-isolated-native5-r2
+  cancel-in-progress: false
+jobs:
+  actual:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/raiko-r11-d3271a10-native5-r2' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        scope: [fixed-390-match3x, fixed-667-match3x, natural-390, natural-667, related]
+    name: actual (${{ matrix.scope }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      RAIKO_BASE_COMMIT: d3271a102e5af299964fca2a31aa93a22f686788
+      RAIKO_SCOPE: ${{ matrix.scope }}
+      APPROVAL_SHA: "c00a955e013f5e162eafba1be25536020cc06e754378b58201ed28a90ee73f07"
+      BASE_DIR: ${{ github.workspace }}/base
+      NEXT_DIR: ${{ github.workspace }}/diagnostic
+      BIND_DIR: ${{ github.workspace }}/diagnostic/diagnostics/raiko-r11-d3271a10-native5
+    steps:
+      - name: Stop before checkout on stale official ref
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${RUNNER_TEMP:?missing runner temp}" "${GITHUB_ENV:?missing GitHub env file}"
+          case "$RUNNER_TEMP" in /*) ;; *) exit 2 ;; esac
+          RAW_DIR="$RUNNER_TEMP/raiko-r11-raw"
+          LAYOUT_DIR="$RUNNER_TEMP/raiko-r11-m2-layout"
+          SHARDS_DIR="$RUNNER_TEMP/raiko-r11-shards"
+          printf 'RAW_DIR=%s\nLAYOUT_DIR=%s\nSHARDS_DIR=%s\n' "$RAW_DIR" "$LAYOUT_DIR" "$SHARDS_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$RAW_DIR"
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "${{ github.event.pull_request.base.sha }}" = "$RAIKO_BASE_COMMIT"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$RAIKO_BASE_COMMIT"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact admission and reconstruct from committed product and OFF unique5
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$BIND_DIR/admission.py" --phase pre-check --scope "$RAIKO_SCOPE" --approval "$BIND_DIR/approval.json" --pin "$APPROVAL_SHA"
+          python3 "$BIND_DIR/runner-prepare.py" --base "$BASE_DIR" --next "$NEXT_DIR" --off-unique "$BIND_DIR/off-unique5" --layout "$LAYOUT_DIR" --raw-dir "$RAW_DIR" --approval "$BIND_DIR/approval.json" --scope "$RAIKO_SCOPE"
+      - name: Existing approved browser dependency only
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          python3 -c 'from PIL import Image'
+      - name: Fresh admission immediately before native browser and raw verifier
+        shell: bash
+        working-directory: diagnostic
+        run: |
+          set -eu
+          if ! python3 "$BIND_DIR/admission.py" --phase before-driver --scope "$RAIKO_SCOPE" --approval "$BIND_DIR/approval.json" --pin "$APPROVAL_SHA" --base-checkout "$BASE_DIR" --diag-checkout "$NEXT_DIR"; then
+            printf '{"exitCode":2,"scope":"%s","reason":"pre-driver admission STOP","actualBrowser":false}\n' "$RAIKO_SCOPE" > "$RAW_DIR/driver-exit.json"
+            exit 2
+          fi
+          set +e
+          timeout --signal=TERM --kill-after=5s 12m node "$BIND_DIR/driver/remote-r10.cjs" "$RAW_DIR/qa-config.json" "$APPROVAL_SHA" "$RAIKO_SCOPE"
+          code=$?
+          mkdir -p "$RAW_DIR/actual"
+          python3 "$BIND_DIR/verify-r11-output.py" "$RAW_DIR/actual" "$BIND_DIR/approval.json" "$RAIKO_SCOPE" > "$RAW_DIR/actual/r11-raw-verifier.json" 2> "$RAW_DIR/actual/r11-raw-verifier.stderr"
+          ver=$?
+          m2=0
+          m2ver=0
+          if [[ "$RAIKO_SCOPE" == related ]]; then
+            timeout --signal=TERM --kill-after=5s 3m node "$BIND_DIR/m2/m2-runner.cjs" "$LAYOUT_DIR" "$RAW_DIR/actual/m2-native-667" > "$RAW_DIR/actual/m2-native-667-driver.log" 2>&1
+            m2=$?
+            timeout --signal=TERM --kill-after=5s 1m node "$BIND_DIR/m2/verify-m2.cjs" "$LAYOUT_DIR" "$RAW_DIR/actual/m2-native-667" > "$RAW_DIR/actual/m2-native-667-verifier.json" 2> "$RAW_DIR/actual/m2-native-667-verifier.stderr"
+            m2ver=$?
+          fi
+          live="$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)"
+          post=0
+          [[ "$live" == "$RAIKO_BASE_COMMIT" ]] || post=1
+          rc=$code
+          if [[ "$rc" == 0 && ( "$ver" != 0 || "$m2" != 0 || "$m2ver" != 0 || "$post" != 0 ) ]]; then rc=1; fi
+          printf '{"exitCode":%s,"scope":"%s","nativeDriverExit":%s,"rawVerifierExit":%s,"m2RunnerExit":%s,"m2VerifierExit":%s,"postMainMismatch":%s,"releaseApproved":false}\n' "$rc" "$RAIKO_SCOPE" "$code" "$ver" "$m2" "$m2ver" "$post" > "$RAW_DIR/driver-exit.json"
+          exit "$rc"
+      - name: Preserve STOP even when earlier setup did not finish
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p "$RAW_DIR"
+          if test ! -e "$RAW_DIR/driver-exit.json"; then
+            printf '{"exitCode":2,"scope":"%s","reason":"setup or driver terminal record absent; outcome unverified","releaseApproved":false}\n' "$RAIKO_SCOPE" > "$RAW_DIR/driver-exit.json"
+          fi
+      - name: Lossless bounded raw recovery shards
+        id: partition
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$BIND_DIR/split-raw.py" "$RAW_DIR" "$SHARDS_DIR"
+      - name: Read every shard CRC and reconstruct every original SHA
+        id: recovery
+        if: always() && steps.partition.outcome == 'success'
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$BIND_DIR/verify-shards.py" "$SHARDS_DIR" "$RAW_DIR"
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.recovery.outcome == 'success'
+        with:
+          name: r11-native5-${{ matrix.scope }}-verified-shards
+          path: ${{ runner.temp }}/raiko-r11-shards/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.recovery.outcome != 'success'
+        with:
+          name: r11-native5-${{ matrix.scope }}-raw-NOT-VERIFIED
+          path: ${{ runner.temp }}/raiko-r11-raw/
+          if-no-files-found: warn
+
