@@ -1165,7 +1165,42 @@ function mirrors(win,key,{gate,raw,previous,track}){
  try{const s=win.sessionStorage;if(gate.current(raw)&&safe(s,key)&&safe(s,key+back)){if(previous!==null)s.setItem(key+back,previous);s.setItem(key,raw)}}catch{}
  try{let p={story:{},free:{}};if(win.name.startsWith(prefix)){const obj=JSON.parse(win.name.slice(prefix.length));if(!plain(obj)||!plain(obj.free)||!plain(obj.story))throw Error('profile');p=obj}else if(win.name.startsWith('__JUN_SAVE__:'))p.story.latest=win.name.slice('__JUN_SAVE__:'.length);else if(win.name.startsWith('__JUN_SAVE_BACKUP__:'))p.story.backup=win.name.slice('__JUN_SAVE_BACKUP__:'.length);else if(win.name)throw Error('profile');
  if(gate.current(raw)&&['latest','backup'].every(k=>!own(p.free,k)||['ok','missing'].includes((k==='backup'?backupInfo:inspect)(p.free[k],true).kind))){if(previous!==null)p.free.backup=previous;p.free.latest=raw;win.name=prefix+JSON.stringify(p)}}catch{}
- try{if(!win.indexedDB||!gate.current(raw))return;const q=win.indexedDB.open('JunchanAutoSaveDB',1);q.onupgradeneeded=()=>{if(!gate.current(raw)||!q.transaction||!track(q.transaction)){try{q.transaction?.abort()}catch{}return}if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves')};q.onsuccess=()=>{const db=q.result;if(!gate.current(raw)){db.close();return}const tx=db.transaction('saves','readwrite');if(!track(tx)){db.close();return}const store=tx.objectStore('saves'),rs=[store.openCursor(win.IDBKeyRange.only(key)),store.openCursor(win.IDBKeyRange.only(key+back))];let read=0;function stage(){if(++read!==2)return;if(!gate.current(raw)||rs.some((r,i)=>!['ok','missing'].includes((i?backupInfo:inspect)(r.result?.value,!!r.result).kind))){tx.abort();return}const h=inspect(rs[0].result?.value,!!rs[0].result);if(h.kind==='ok'&&(h.stamp>inspect(raw,true).stamp||h.stamp===inspect(raw,true).stamp&&!sameBody(h,inspect(raw,true)))){tx.abort();return}if(previous!==null)store.put(previous,key+back);store.put(raw,key)}rs.forEach(r=>r.onsuccess=stage);tx.addEventListener('complete',()=>db.close());tx.addEventListener('abort',()=>db.close());tx.addEventListener('error',()=>db.close())}}catch{}
+ // IndexedDB is only a secondary mirror on this strict shared-LS path.
+ // Its asynchronous callbacks can throw after the surrounding open() try
+ // has returned. Stop/abort this mirror alone; do not undo a committed head
+ // or change the authoritative receipt/lease-terminal contract.
+ try{
+  if(!win.indexedDB||!gate.current(raw))return;
+  const q=win.indexedDB.open('JunchanAutoSaveDB',1);
+  q.onupgradeneeded=()=>{
+   try{
+    if(!gate.current(raw)||!q.transaction||!track(q.transaction)){try{q.transaction?.abort()}catch{}return}
+    if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves');
+   }catch(_){try{q.transaction?.abort()}catch{}}
+  };
+  q.onsuccess=()=>{
+   let db,tx;
+   const close=()=>{try{db?.close()}catch{}};
+   const abort=()=>{try{tx?.abort()}catch{}close()};
+   try{
+    db=q.result;if(!gate.current(raw)){close();return}
+    tx=db.transaction('saves','readwrite');
+    if(!track(tx)){close();return}
+    tx.addEventListener('complete',close);tx.addEventListener('abort',close);tx.addEventListener('error',close);
+    const store=tx.objectStore('saves'),rs=[store.openCursor(win.IDBKeyRange.only(key)),store.openCursor(win.IDBKeyRange.only(key+back))];let read=0;
+    function stage(){
+     if(++read!==2)return;
+     try{
+      if(!gate.current(raw)||rs.some((r,i)=>!['ok','missing'].includes((i?backupInfo:inspect)(r.result?.value,!!r.result).kind))){abort();return}
+      const h=inspect(rs[0].result?.value,!!rs[0].result);
+      if(h.kind==='ok'&&(h.stamp>inspect(raw,true).stamp||h.stamp===inspect(raw,true).stamp&&!sameBody(h,inspect(raw,true)))){abort();return}
+      if(previous!==null)store.put(previous,key+back);store.put(raw,key);
+     }catch(_){abort()}
+    }
+    rs.forEach(r=>r.onsuccess=stage);
+   }catch(_){abort()}
+  };
+ }catch{}
 }
 function slotsProtected(raw,strict=false){if(raw===null)return false;try{const x=JSON.parse(raw);if(!plain(x)||x.version!==1||!Array.isArray(x.slots)||x.slots.length!==3)return strict||Number(x?.version)>1;return x.slots.some(e=>e!==null&&(!plain(e)||protectedRoot(e.data)||strict&&inspect(JSON.stringify(e.data),true).kind!=='ok'))}catch{return strict}}
 function slotsAllowed(win,key,strict){try{const s=win.localStorage;return !slotsProtected(s.getItem(key),strict)&&!slotsProtected(s.getItem(key+back),strict)}catch{return false}}

@@ -375,6 +375,38 @@ async function story(browser,file=html){
 async function furniture(browser){
   const w=await world(browser);
   const {p,hit,sel,show,state,openHome,openHousing,closeSub,doubleConfirm,shot}=w;
+  // Each actual furniture mutation adopts its body before the bounded R3c
+  // receipt. Keep every original state/action assertion, but require that
+  // mutation's own visible success and exact authoritative state before the
+  // next input. Read-only observations; no action replay or fixed delay.
+  const confirmFurnitureReceipt=async(label,success,expected)=>{
+    const previous=await p.evaluate(k=>{
+      window.__furnitureBoundaryObservation=()=>{
+        const c=__JUN_CORE;return {at:performance.now(),busy:document.querySelector('.furn-ui')?.getAttribute('aria-busy'),status:document.getElementById('furn-status')?.textContent,writable:c.canReplaceSave(),needsReload:c.saveNeedsReload(),raw:localStorage.getItem(k),live:JSON.parse(JSON.stringify(c.getSave()))};
+      };
+      return window.__furnitureBoundaryObservation();
+    },freeKey);
+    const body=v=>{const x=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete x.lastSavedAt;return x};
+    assert.equal(previous.needsReload,false,label);assert.ok(typeof previous.raw==='string');
+    assert.ok(previous.busy==='true'||previous.busy==='false');
+    if(previous.busy==='true'){assert.equal(previous.status,'保存を確認しています…',label);assert.equal(previous.writable,false,label)}
+    else {assert.equal(previous.status,success,label);assert.equal(previous.writable,true,label)}
+    const stamp=JSON.parse(previous.raw).lastSavedAt;assert.ok(Number.isSafeInteger(stamp)&&stamp>0);assert.equal(previous.live.lastSavedAt,stamp);
+    assert.deepEqual(body(previous.raw),body(previous.live),label+' authoritative body');
+    assert.equal(previous.live.walletYen,expected.cash);assert.equal(previous.live.day,expected.day);assert.equal(previous.live.rpg.timeSlot,expected.slot);assert.deepEqual(previous.live.rpg.furnishingV1.items,expected.furniture);
+    const ready=await p.waitForFunction(({raw,success,cash,items,day,slot})=>{
+      const x=window.__furnitureBoundaryObservation();
+      if(x.needsReload||x.busy!=='false'||x.status!==success||!x.writable||typeof x.raw!=='string')return false;
+      const norm=v=>{const y=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete y.lastSavedAt;return JSON.stringify(y,(_k,z)=>z&&typeof z==='object'&&!Array.isArray(z)?Object.fromEntries(Object.keys(z).sort().map(k=>[k,z[k]])):z)};
+      const h=JSON.parse(x.raw),prior=JSON.parse(raw);
+      if(norm(x.raw)!==norm(raw)||norm(x.live)!==norm(raw)||!Number.isSafeInteger(h.lastSavedAt)||h.lastSavedAt<prior.lastSavedAt||h.lastSavedAt!==x.live.lastSavedAt||h.walletYen!==cash||h.day!==day||h.rpg.timeSlot!==slot||JSON.stringify(h.rpg.furnishingV1.items)!==JSON.stringify(items))return false;
+      return x;
+    },{raw:previous.raw,success,cash:expected.cash,items:expected.furniture,day:expected.day,slot:expected.slot},{timeout:16000});
+    const confirmed=await ready.jsonValue();await ready.dispose();
+    assert.equal(confirmed.status,success,label);assert.equal(confirmed.busy,'false');assert.equal(confirmed.writable,true);assert.equal(confirmed.needsReload,false);assert.ok(confirmed.at>=previous.at);
+    assert.deepEqual(body(confirmed.raw),body(previous.raw));assert.deepEqual(body(confirmed.live),body(previous.live));assert.deepEqual(await state(),expected,label+' actual confirmed state');
+    console.log('FURNITURE_RECEIPT_BOUNDARY',JSON.stringify({label,before:{at:previous.at,busy:previous.busy,status:previous.status,writable:previous.writable,raw:previous.raw},confirmed:{at:confirmed.at,busy:confirmed.busy,status:confirmed.status,writable:confirmed.writable,raw:confirmed.raw},elapsedMs:confirmed.at-previous.at,pendingObserved:previous.busy==='true',exactRawUnchanged:previous.raw===confirmed.raw}));
+  };
   const find=uid=>sel('[data-furn-item="'+uid+'"]');
   const choose=async uid=>{await hit('[data-furn-item="'+uid+'"]')};
   const placeAt=async(x,z)=>{
@@ -422,6 +454,7 @@ async function furniture(browser){
     await p.waitForFunction(()=>__JUN_CORE.getSave().rpg.furnishingV1?.items.length===1);
     const one=await state();
     assert.equal(one.cash,before.cash-meta.price);
+    await confirmFurnitureReceipt('purchase-1',meta.name+'を収納に入れました。配置画面から取り出せます。',one);
     await inspectProduct();await doubleConfirm('furn-confirm');
     await p.waitForFunction(()=>__JUN_CORE.getSave().rpg.furnishingV1?.items.length===2);
     const two=await state();
@@ -429,6 +462,7 @@ async function furniture(browser){
     assert.notEqual(a,b,'separate explicit purchases each get exactly one unique item');
     assert.equal(two.cash,before.cash-2*meta.price);
     assert.equal(two.day,before.day);assert.equal(two.slot,before.slot);
+    await confirmFurnitureReceipt('purchase-2',meta.name+'を収納に入れました。配置画面から取り出せます。',two);
     await hit('furn-tab-layout');await choose(a);await hit('furn-edit');
     assert.equal(await sel('furn-place').isEnabled(),true,'a small rug can fit in the starter room');
     const door=await p.evaluate(()=>{
@@ -446,6 +480,7 @@ async function furniture(browser){
     assert.ok(at,'confirmed placement records a position');
     assert.equal(at.roomId,'original');
     assert.deepEqual(snap.furniture.map(x=>x.uid),[a,b]);
+    await confirmFurnitureReceipt('first-placement','配置を保存しました。',snap);
     await choose(b);await hit('furn-edit');
     await placeAt(at.x,at.z);
     assert.equal(await sel('furn-place').isDisabled(),true,'cannot overlap another item');
@@ -500,16 +535,20 @@ async function furniture(browser){
     if(await sel('furn-place').isEnabled()){
       await hit('furn-place');
       assert.notDeepEqual((await state()).furniture[0].where,at);
+      await confirmFurnitureReceipt('rotate-placement','配置を保存しました。',await state());
       await hit('furn-restore');assert.deepEqual((await state()).furniture[0].where,at);
+      await confirmFurnitureReceipt('restore-placement','配置を保存しました。',await state());
     }else await hit('furn-discard');
     await hit('furn-store');
     assert.equal((await state()).furniture[0].where,null);
+    await confirmFurnitureReceipt('storage','収納しました。空きがあれば元の位置に戻せます。',await state());
     await move('harbor-studio');await find(a).waitFor();
     await choose(a);await hit('furn-edit');await hit('furn-place');
     const moved=await state();
     assert.equal(moved.furniture.find(x=>x.uid===a).where.roomId,'harbor-studio');
     assert.equal(moved.furniture.find(x=>x.uid===b).where.roomId,'original');
     assert.deepEqual(await p.evaluate(()=>__JUN_FURNITURE.scene(__JUN_CORE.getSave()).map(x=>x.uid)),[a]);
+    await confirmFurnitureReceipt('after-move-placement','配置を保存しました。',moved);
     await move('original');
     assert.deepEqual(await p.evaluate(()=>__JUN_FURNITURE.scene(__JUN_CORE.getSave()).map(x=>x.uid)),[b]);
     await closeSub();
