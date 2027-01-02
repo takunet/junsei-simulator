@@ -1,0 +1,456 @@
+{
+  "status": "R11_NATIVE5_ACTUAL4_BOUND_STATIC_DIAGNOSTIC_PREP_NO_ACTUAL",
+  "startJST": "2027-01-02T18:12:27+09:00",
+  "endJST": "2027-01-02T18:15:02.032735+09:00",
+  "officialMain": "d3271a102e5af299964fca2a31aa93a22f686788",
+  "officialTree": "216c31d65c960d791eb761074185ab8a60c5f75b",
+  "actualProduct": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "formalBinderSHA": "82cf3efaa468343c72e64987495c69ef025e28bd9df80423eff37230a7fdfdf3",
+  "rawActual4": {
+    "old-on": {
+      "productTree": "216c31d65c960d791eb761074185ab8a60c5f75b",
+      "sourceOnlyTree": "1d859d9671647ed6414915da11fe75d8176fd962",
+      "compactBytes": 38988086,
+      "compactSHA": "cbc007f69b6bcb8042576ffb2b31e0f0127eb99a438821d2ecc2b0e7ca9114b3",
+      "CRC": 11,
+      "payloadSHA": 10,
+      "common41Reconstructed": true,
+      "web46Exact": true,
+      "fullProduct436Exact": true,
+      "standaloneAliasInverseExact": true,
+      "proofSHA": "6a731f16b46c0dabcf56c9834a9c374bd2aa26c669213b85a5303dec9cfc9278",
+      "unique5": [
+        "assets/jun-web/runtime-f7b19f214f257ad38d37.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "web-manifest.json"
+      ],
+      "unique5Pins": {
+        "assets/jun-web/runtime-f7b19f214f257ad38d37.js": {
+          "mode": "100644",
+          "blob": "8d0da176f3f2aa0fdf8a33c33f3f777e43cdbc4d",
+          "sha256": "f7b19f214f257ad38d37f7c2222aa5b8662e327331efcc4b384ddb952422dfb6",
+          "bytes": 8202637
+        },
+        "index.html": {
+          "mode": "100644",
+          "blob": "1660ea371226c2bd021ba3bedec67955133135fb",
+          "sha256": "bb8158ae7dd8ffb481a8c07fe72c1cbca8ce1637bc23d22374e8cb3c0c4d0a07",
+          "bytes": 2811072
+        },
+        "junsei-simulator.html": {
+          "mode": "100644",
+          "blob": "1660ea371226c2bd021ba3bedec67955133135fb",
+          "sha256": "bb8158ae7dd8ffb481a8c07fe72c1cbca8ce1637bc23d22374e8cb3c0c4d0a07",
+          "bytes": 2811072
+        },
+        "service-worker.js": {
+          "mode": "100644",
+          "blob": "d4c9fc2a7138842e71fed4562a8d40ca4a5ace93",
+          "sha256": "3385a9365cfb78877ba29dc9107c1b0b354dac1c56262cf4e7210ad21fbb601a",
+          "bytes": 5077
+        },
+        "web-manifest.json": {
+          "mode": "100644",
+          "blob": "593b8fd5b16e0837b7c92d3cc8382883f7dbc65b",
+          "sha256": "76aabcd8bde2e7756bdfc700a32df610d6a995524f1b1a4dfa4fd5e2d27e7b27",
+          "bytes": 11148
+        }
+      }
+    },
+    "old-off": {
+      "productTree": "783db870b0681d7975ed1b76ca6a92950685c3ad",
+      "sourceOnlyTree": "1d859d9671647ed6414915da11fe75d8176fd962",
+      "compactBytes": 38605048,
+      "compactSHA": "f3a3d7b5bfc88306157c5133b0e5b73192d1afd1629c8ddd397ba872ba59a249",
+      "CRC": 11,
+      "payloadSHA": 10,
+      "common41Reconstructed": true,
+      "web46Exact": true,
+      "fullProduct436Exact": true,
+      "standaloneAliasInverseExact": true,
+      "proofSHA": "bf06abd8b5e0ba88d74cebc5323e26399bd8234faf3766f86eb37307142bc165",
+      "unique5": [
+        "assets/jun-web/runtime-2587b4d70895ec217e70.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "web-manifest.json"
+      ],
+      "unique5Pins": {
+        "assets/jun-web/runtime-2587b4d70895ec217e70.js": {
+          "mode": "100644",
+          "blob": "c36b1a878c6f99fd5e0e4c0ad226282e30e00fb8",
+          "sha256": "2587b4d70895ec217e708b68ea539e71e9826e64310dc77b6de801a4c8ed3022",
+          "bytes": 7642441
+        },
+        "index.html": {
+          "mode": "100644",
+          "blob": "ba3c152e3c4c27e43d62fed1acabf7853ef4124e",
+          "sha256": "2b4b200fafefeed624dcf9cbd2081d99c2b9cd19347d2ec77f2c9bdbdb6fe739",
+          "bytes": 2811072
+        },
+        "junsei-simulator.html": {
+          "mode": "100644",
+          "blob": "ba3c152e3c4c27e43d62fed1acabf7853ef4124e",
+          "sha256": "2b4b200fafefeed624dcf9cbd2081d99c2b9cd19347d2ec77f2c9bdbdb6fe739",
+          "bytes": 2811072
+        },
+        "service-worker.js": {
+          "mode": "100644",
+          "blob": "c7a3eb447d05d57426b6f2b45f3a87a475f2894d",
+          "sha256": "a8ca0f0e25a0661759c83b772430dc0d0abd0ee9f27473b14dc80bb4d6eba0a3",
+          "bytes": 5077
+        },
+        "web-manifest.json": {
+          "mode": "100644",
+          "blob": "5e090ef9f5977b553b80a14fff52b3e4589711ce",
+          "sha256": "05602b8120281f6dbbdf0b3cd097491da09d465bc224d96e709a9518f2b81092",
+          "bytes": 11148
+        }
+      }
+    },
+    "new-on": {
+      "productTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+      "sourceOnlyTree": "3f432ce54d870fb2df9fcc3e0284dd9c773bdf0e",
+      "compactBytes": 39027114,
+      "compactSHA": "5c5219fbbf01dc07e9440d7b763346ebfa76f3448bb5b5e733161afcc9387186",
+      "CRC": 12,
+      "payloadSHA": 11,
+      "common41Reconstructed": true,
+      "web46Exact": true,
+      "fullProduct436Exact": true,
+      "standaloneAliasInverseExact": true,
+      "proofSHA": "242acc9aba705e2d9ef7fb6075ef9b07617b71bc1855d3ab2e0e9a70be781c1f",
+      "unique5": [
+        "assets/jun-web/runtime-4b181346cf521f21ab8c.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "web-manifest.json"
+      ],
+      "unique5Pins": {
+        "assets/jun-web/runtime-4b181346cf521f21ab8c.js": {
+          "mode": "100644",
+          "blob": "7bf7901d4b544822f1f93a611e47ca756108f696",
+          "sha256": "4b181346cf521f21ab8cb63783d811057bc090e5833688dbf2cea7dd50319d93",
+          "bytes": 8204404
+        },
+        "index.html": {
+          "mode": "100644",
+          "blob": "5a5d091181d81c9f055b9ad966d346b797ca28e3",
+          "sha256": "efabac40510881873c6981b150953caf4ce0c3395eff06ddd5504b4bb6c00c3b",
+          "bytes": 2811072
+        },
+        "junsei-simulator.html": {
+          "mode": "100644",
+          "blob": "5a5d091181d81c9f055b9ad966d346b797ca28e3",
+          "sha256": "efabac40510881873c6981b150953caf4ce0c3395eff06ddd5504b4bb6c00c3b",
+          "bytes": 2811072
+        },
+        "service-worker.js": {
+          "mode": "100644",
+          "blob": "104ac3124fa294f8fe4dc6c08cde9e565d7c6f65",
+          "sha256": "9ec730d16645e2ed771079bae541ed75082e14ada78cdaf614e45045df39219d",
+          "bytes": 5077
+        },
+        "web-manifest.json": {
+          "mode": "100644",
+          "blob": "a6988512dd312c2e34c2cf8ab1cd648908f39f1d",
+          "sha256": "79675692f9eeac3f744b8bf931f2e91f7e5c492d27a4e113e14e796f70548e66",
+          "bytes": 11148
+        }
+      }
+    },
+    "new-off": {
+      "productTree": "a3103af161bf0a84a0248e4f6e1d0c07f34b092b",
+      "sourceOnlyTree": "3f432ce54d870fb2df9fcc3e0284dd9c773bdf0e",
+      "compactBytes": 38646360,
+      "compactSHA": "630af6e1a20f521f75a0f5d46985173b35e200d3422054aa4a21ccf60b709fea",
+      "CRC": 12,
+      "payloadSHA": 11,
+      "common41Reconstructed": true,
+      "web46Exact": true,
+      "fullProduct436Exact": true,
+      "standaloneAliasInverseExact": true,
+      "proofSHA": "63fd1fa7dea1e00c4cf9cccc329b731730958a177b11352f4b37a01c2c995b68",
+      "unique5": [
+        "assets/jun-web/runtime-7f0f609a628606179117.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "web-manifest.json"
+      ],
+      "unique5Pins": {
+        "assets/jun-web/runtime-7f0f609a628606179117.js": {
+          "mode": "100644",
+          "blob": "3e9e4b8122b839ea92d70ad1cf4bcff5c4bf5dcd",
+          "sha256": "7f0f609a628606179117327f166b3303f17b2dae5646db9958bb6dc80fe3fb26",
+          "bytes": 7644208
+        },
+        "index.html": {
+          "mode": "100644",
+          "blob": "76f3ef75e9b6d20c0a296bf862551daa1f153034",
+          "sha256": "4b79485fe0ec73d820fb656782596a1d93bbc28202a184623860406cf4fa7b3a",
+          "bytes": 2811072
+        },
+        "junsei-simulator.html": {
+          "mode": "100644",
+          "blob": "76f3ef75e9b6d20c0a296bf862551daa1f153034",
+          "sha256": "4b79485fe0ec73d820fb656782596a1d93bbc28202a184623860406cf4fa7b3a",
+          "bytes": 2811072
+        },
+        "service-worker.js": {
+          "mode": "100644",
+          "blob": "05cd9cd331b0bd3f4d0a5b400ba63ec2d2427195",
+          "sha256": "82e7265ce6faf39ee58f9776da32bef082e714fc0a43cd2c8d4fe890bef7670a",
+          "bytes": 5077
+        },
+        "web-manifest.json": {
+          "mode": "100644",
+          "blob": "d33bfb4959d9519698a8622a39a6da0d3e6c50be",
+          "sha256": "439f1c8310f6d610bc3f8ed4feea28cf08076d05cec2ff0dfa7eae2cb332b407",
+          "bytes": 11148
+        }
+      }
+    }
+  },
+  "allActual46x4Shared41ReconstructAndInverse": true,
+  "fullProduct436x4Exact": true,
+  "actualEightInstrumentationTransforms": {
+    "old-on": {
+      "fixed": {
+        "qaRuntimeSHA": "94caa58c6e79e987cd44f0bf01c5fa677d3dd91748b0463f128bb4f1ae53dfa3",
+        "qaSingleSHA": "5c47c02cfddab562eb4a51712b66a8bc546fcd30af4f8fb70057b1fb3931b6bc",
+        "qaIndexSHA": "0baec8a2f6469f9886c6fb12ef7db389968db228cf9f11690dd3d76381812feb",
+        "patchCount": 7,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": true,
+        "syntax": true
+      },
+      "natural": {
+        "qaRuntimeSHA": "78f189c5163aba495070880f82d77a4f2bc3273dc048b5a70fa3327d566431d2",
+        "qaSingleSHA": "62cf42f8186a4aa2d30f2d5581c761fb54715d53219b1b4b992a3d56a483a67c",
+        "qaIndexSHA": "ec16d699d2511f8c55eed6494866e588f7c474968d1b3280e96eae7b8768b15e",
+        "patchCount": 7,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": false,
+        "syntax": true
+      }
+    },
+    "old-off": {
+      "fixed": {
+        "qaRuntimeSHA": "f44b8bba6698118c9ced2d2b51efc63750e0c9b9cfb3493d8b6767da5143c0dc",
+        "qaSingleSHA": "54ab8918575f26d7c07bdf5b7370e80e2d529d925556bbac3269f0fd30c5837a",
+        "qaIndexSHA": "a806d9e110d681859da7c72a156b7ebf553dcae551e283dd9742f2eccb5d1888",
+        "patchCount": 7,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": true,
+        "syntax": true
+      },
+      "natural": {
+        "qaRuntimeSHA": "2c0fff583b8c9ef725999d72b581525ad08dec32e7e2c417c0dc119a5333d112",
+        "qaSingleSHA": "92356c7fa61fc3f1fe74617682871ec7dafbc296767ba5ba3b0b01cb76f7ffa6",
+        "qaIndexSHA": "9b29be1faedf0f1d59092d4c3e891c69eee411eb3fa65da815f08d6c38e08c2c",
+        "patchCount": 7,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": false,
+        "syntax": true
+      }
+    },
+    "next-on": {
+      "fixed": {
+        "qaRuntimeSHA": "c5d66240f282969be63acba702a233ce1288af000ef6c0b163cff154bc2fab60",
+        "qaSingleSHA": "5b3dfc853a64d021e0c7defa6dad09f52d2405f90f011953c84fad4fa03d2d6b",
+        "qaIndexSHA": "824b707fe2e49d265986351022cc5bad8716f48c213399e8a629dcd6e6ecbec8",
+        "patchCount": 7,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": true,
+        "syntax": true
+      },
+      "natural": {
+        "qaRuntimeSHA": "314350fa905111c12b329c70a06c4128cab844b47751b66ca604ba31b24a33c0",
+        "qaSingleSHA": "722d0cedb67b12063da46ed9756b79613b42650e4b184b7e789c7f4068e6c9d4",
+        "qaIndexSHA": "764c4fb7a4c997e49d870a2f64f0f2408fd1ccc61d68fbd7d88a6f93ca7de503",
+        "patchCount": 20,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": false,
+        "syntax": true
+      }
+    },
+    "next-off": {
+      "fixed": {
+        "qaRuntimeSHA": "664bade6cbe28ebc42ad842d442b09793560f3d8821947d4f1d45c8466cd76b6",
+        "qaSingleSHA": "544e338808553ae6c7b93545798de5b1cd5dc8dce74ed23394b555384b1b8161",
+        "qaIndexSHA": "65d49c140dfd89c116189ce3b89fb9763cf531bebd4c61838c0d383736d8d2df",
+        "patchCount": 7,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": true,
+        "syntax": true
+      },
+      "natural": {
+        "qaRuntimeSHA": "18c914f00a6fae293da900d42aec96eedd40accf628a9813984789f710a193ac",
+        "qaSingleSHA": "bbed1009ee82b0c04891fa46d343d1b0b77ccbf6cece3655baabd3690573e03f",
+        "qaIndexSHA": "ed7aadd362580a3f734fd7d4c7ee3206bfab23d753461322b6af85c860c6a01c",
+        "patchCount": 20,
+        "reverseRuntimeSingleAndIndexExact": true,
+        "fixedAPI": false,
+        "syntax": true
+      }
+    }
+  },
+  "actualExactBuildOldNewON": {
+    "old": {
+      "tree": "216c31d65c960d791eb761074185ab8a60c5f75b",
+      "source": "6d06215f69b9fa94a5d5f68909c2417456cb6155ffb664df505572807ec55393",
+      "castSource": "c02624af2c83123e26f397c8da30009713efbd16d17b631a5fc28fba14ff3c1b",
+      "runtimeSHA": "f7b19f214f257ad38d37f7c2222aa5b8662e327331efcc4b384ddb952422dfb6",
+      "singleSHA": "b99d0909e7753227283f2a391f6ef4c13ce5f809a3b8a6e40425b0fbfae16889",
+      "manifestSHA": "76aabcd8bde2e7756bdfc700a32df610d6a995524f1b1a4dfa4fd5e2d27e7b27",
+      "files": 46,
+      "qa": {
+        "r10observe": {
+          "qaRuntimeSHA": "78f189c5163aba495070880f82d77a4f2bc3273dc048b5a70fa3327d566431d2",
+          "qaSingleSHA": "62cf42f8186a4aa2d30f2d5581c761fb54715d53219b1b4b992a3d56a483a67c",
+          "qaIndexSHA": "ec16d699d2511f8c55eed6494866e588f7c474968d1b3280e96eae7b8768b15e",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": false
+        },
+        "fixedr10": {
+          "qaRuntimeSHA": "94caa58c6e79e987cd44f0bf01c5fa677d3dd91748b0463f128bb4f1ae53dfa3",
+          "qaSingleSHA": "5c47c02cfddab562eb4a51712b66a8bc546fcd30af4f8fb70057b1fb3931b6bc",
+          "qaIndexSHA": "0baec8a2f6469f9886c6fb12ef7db389968db228cf9f11690dd3d76381812feb",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": true
+        }
+      },
+      "engineSHA": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f"
+    },
+    "next": {
+      "tree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+      "source": "6006796204e19a01108d74474560e5c2433d53b7e726b6836248d173cf06c2c3",
+      "castSource": "848013f2f69c085d2e033f1e5995a728f44fe7681c4813bcbe54887666dea130",
+      "runtimeSHA": "4b181346cf521f21ab8cb63783d811057bc090e5833688dbf2cea7dd50319d93",
+      "singleSHA": "a1ba63d6f82cce24f71512901d1e6b70b18c3a8fc87a4bc9a588f171bc001ef4",
+      "manifestSHA": "79675692f9eeac3f744b8bf931f2e91f7e5c492d27a4e113e14e796f70548e66",
+      "files": 46,
+      "qa": {
+        "r10observe": {
+          "qaRuntimeSHA": "314350fa905111c12b329c70a06c4128cab844b47751b66ca604ba31b24a33c0",
+          "qaSingleSHA": "722d0cedb67b12063da46ed9756b79613b42650e4b184b7e789c7f4068e6c9d4",
+          "qaIndexSHA": "764c4fb7a4c997e49d870a2f64f0f2408fd1ccc61d68fbd7d88a6f93ca7de503",
+          "restoreExact": true,
+          "patchCount": 20,
+          "fixedOnly": false
+        },
+        "fixedr10": {
+          "qaRuntimeSHA": "c5d66240f282969be63acba702a233ce1288af000ef6c0b163cff154bc2fab60",
+          "qaSingleSHA": "5b3dfc853a64d021e0c7defa6dad09f52d2405f90f011953c84fad4fa03d2d6b",
+          "qaIndexSHA": "824b707fe2e49d265986351022cc5bad8716f48c213399e8a629dcd6e6ecbec8",
+          "restoreExact": true,
+          "patchCount": 7,
+          "fixedOnly": true
+        }
+      },
+      "engineSHA": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f"
+    }
+  },
+  "originalRunnerSHA": "41097ebd6131815a1801fa2c5737a42c5666239293c7fccd2525f9033b4b1473",
+  "allOriginalDriverAndVerifierUnmodified": true,
+  "M2EvidenceMinimalActualReconstruction": true,
+  "nativeScope5": [
+    "fixed-390-match3x",
+    "fixed-667-match3x",
+    "natural-390",
+    "natural-667",
+    "related"
+  ],
+  "oldNGPreservedSeparate": true,
+  "R12Separate": true,
+  "rootActualRequired": true,
+  "mainCIinitialNGStillNotFixed": true,
+  "actualBrowser": false,
+  "remoteWrite": false,
+  "publication": false,
+  "freshAfter": {
+    "sha": "d3271a102e5af299964fca2a31aa93a22f686788",
+    "checkedUTC": "2027-01-02T09:15:32.190Z"
+  },
+  "admissionSyntheticOnly": {
+    "pass": 1,
+    "rejected": 13,
+    "includesAttemptAndBothRefs": true,
+    "noNetwork": true
+  },
+  "staticCompletedJST": "2027-01-02T18:16:38.078272+09:00",
+  "oldOnPin": {
+    "runtimePath": "assets/jun-web/runtime-f7b19f214f257ad38d37.js",
+    "runtimeSHA": "f7b19f214f257ad38d37f7c2222aa5b8662e327331efcc4b384ddb952422dfb6",
+    "runtimeBytes": 8202637,
+    "standaloneSHA": "b99d0909e7753227283f2a391f6ef4c13ce5f809a3b8a6e40425b0fbfae16889",
+    "standaloneBytes": 43185234,
+    "manifestSHA": "76aabcd8bde2e7756bdfc700a32df610d6a995524f1b1a4dfa4fd5e2d27e7b27",
+    "web46SHA": {
+      "assets/jun-web/audio-M01-5b9212097501e74dc9f4.js": "5b9212097501e74dc9f4be2020aa1dc19054be772b043f8126929a190a394dfd",
+      "assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js": "4f1774d21701eaf01f4d0036c6e02d918652bdc8fb0aa004ac5b72ef1844df37",
+      "assets/jun-web/audio-M04-eda86947ad71f257e731.js": "eda86947ad71f257e7312f44d19df8a0db8fa9e51ee0e31ae4273654bd6aa54b",
+      "assets/jun-web/audio-M07-360bde681e416ae187a9.js": "360bde681e416ae187a9fbf121bb24562e80101aa1138db96c6f36a7ec5e144d",
+      "assets/jun-web/audio-M08-61d2e23582dea4804285.js": "61d2e23582dea48042852787db5b3cdd30832eb53c4d54079aea03952d21045e",
+      "assets/jun-web/audio-M09-70352ec131860fdf9383.js": "70352ec131860fdf9383d61d45360da759e798ec2c20c6e6c217b60801d30225",
+      "assets/jun-web/audio-M10-840cb351140962bf9183.js": "840cb351140962bf91834d8f9bdfe775b7fca713207e9ab92917e3ceb1504ab2",
+      "assets/jun-web/audio-M19-945fea931c548b33b6da.js": "945fea931c548b33b6da96b0f8c071041549fff302463fd69eaf1e5148f01411",
+      "assets/jun-web/audio-M20-ae6daa6c4d4410f79736.js": "ae6daa6c4d4410f7973642e4cfcae8c77584896f34fdc0871a354534228bd0a2",
+      "assets/jun-web/audio-M21-f2b01142f326b0b9fdc0.js": "f2b01142f326b0b9fdc0693e29de9f07edfe715f7f86447de396180b79def2ca",
+      "assets/jun-web/audio-M25-1a3990458c09e88c3a34.js": "1a3990458c09e88c3a34d203615b3c4289bccec9ea6896db46e17b4d7ea20e5c",
+      "assets/jun-web/audio-M29-0c43bba925f8dfa28397.js": "0c43bba925f8dfa28397a2497a51541006870dcbaee866915321081f24e97244",
+      "assets/jun-web/audio-M30-5205cc41764d0abe2bcf.js": "5205cc41764d0abe2bcf786c1061d09d877994650d199c3f3505c7f9ea9c9770",
+      "assets/jun-web/audio-M31-3e2c2ffb3eb0a214302c.js": "3e2c2ffb3eb0a214302cccfb7e8468cc7cd6d4d6057c1f5cbe32365c9d7633a7",
+      "assets/jun-web/audio-M32-6996da404273c9d708d7.js": "6996da404273c9d708d74cf6efdffae2846ff6f83d5480da232f87c9571b5b90",
+      "assets/jun-web/audio-M33-d2cb2455c45550396d60.js": "d2cb2455c45550396d60a7b9b87931375f7f46c264c9741da9d497e9c93e8ec1",
+      "assets/jun-web/audio-M40-a1cb314b0d7b40aef9eb.js": "a1cb314b0d7b40aef9eb968b2e3355e57967c9b2aa7bf343d06c35f6f2924969",
+      "assets/jun-web/audio-M41-75739e8044394d502f5b.js": "75739e8044394d502f5bda483905ab33b5ce75a0be8779002d8cfd13d5713498",
+      "assets/jun-web/audio-M42-384cc42aab64d0b33c41.js": "384cc42aab64d0b33c4130d718aa54fbd01645dbe8454b92941cf6d584e682a6",
+      "assets/jun-web/audio-M43-71228ba65afe31d4cd19.js": "71228ba65afe31d4cd19175c3acccca77f502209176cd1810a4e3d0be2c1c418",
+      "assets/jun-web/audio-M44-0dcef73cae08d5cbc247.js": "0dcef73cae08d5cbc247bc06c526800ae257344e5eb2aa6ad167bf229a5f48db",
+      "assets/jun-web/audio-M45-ef70587c54a6fc43da66.js": "ef70587c54a6fc43da666b5f96cf787ee493aecf865c880177f4824cb18d8f9d",
+      "assets/jun-web/audio-M46-66bbfbfb80334feb83df.js": "66bbfbfb80334feb83dfc83096f9e967e614241b0b7f984d215aeafdcad5ff02",
+      "assets/jun-web/audio-S100-c198e744a73453738d4e.js": "c198e744a73453738d4e70c7e605f50cc7fe27003a3b9370f9d0552c78d2522a",
+      "assets/jun-web/audio-S57-662e8c2482ec54d88cfd.js": "662e8c2482ec54d88cfdc70db9dd78e3fd9222e5c10cfffa3764767dcb3d7326",
+      "assets/jun-web/audio-S61-8c4a364118a50c1991a9.js": "8c4a364118a50c1991a97b786126da7e48f9e1c5ecfc13157e6eba839e14f5b1",
+      "assets/jun-web/audio-S76-392f7b40e0ed13610c6f.js": "392f7b40e0ed13610c6f46ba58847f4155b116505ba804a75d88c58351f149f4",
+      "assets/jun-web/audio-clink2-ee2b533bf9b101d84482.js": "ee2b533bf9b101d844828a7979e400caad8de93a46addb5c48a52df46e0652c0",
+      "assets/jun-web/audio-smart-pocket-bell-73061f2a2fbf570bfb1b.js": "73061f2a2fbf570bfb1b66b5e85065e8a78017c6a1ef7c1d9348b8ca741abb7b",
+      "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin": "6c69a0af543f330107964fd94f713b2f8a650ba154f706c82037bf59ba244e34",
+      "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin": "af5dfb85ccaf46e15e83a2901f7406196d23b8026aaac6a1d36342fffeea5368",
+      "assets/jun-web/data-init-1bf08e027547549feabd.js": "1bf08e027547549feabdf31c06c240002af408e04a62ad91487697cc530f1ec5",
+      "assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js": "eed7a4b95be9dcf86adc71e2709b392c276bc56ccecd2f488752aef1f5a7450e",
+      "assets/jun-web/raiko-low-238af240cff929cc1b19.js": "238af240cff929cc1b191598b21e2c41e59bbd06bfa8e2ed0b802adc0a7663aa",
+      "assets/jun-web/raiko-strong-d1f40b946ea19041da61.js": "d1f40b946ea19041da616c85ca13a8b04faa380c9bb4df9f7422adae67d7b5b4",
+      "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js": "9a219f0bd38219bdaa3cd6ddc732af799e8b4d6975681640cd234e915023e98e",
+      "assets/jun-web/runtime-f7b19f214f257ad38d37.js": "f7b19f214f257ad38d37f7c2222aa5b8662e327331efcc4b384ddb952422dfb6",
+      "icon-192.png": "9eb27d5afa63db6e4f623ab2fb8184f198dd99ee3dc2a9cf84b04b8b2824fff1",
+      "icon-512.png": "a59375914561f42f8fea32348629160b9a80ea0f452ca548fb2df56e3b7694b1",
+      "index.html": "bb8158ae7dd8ffb481a8c07fe72c1cbca8ce1637bc23d22374e8cb3c0c4d0a07",
+      "junsei-simulator.html": "bb8158ae7dd8ffb481a8c07fe72c1cbca8ce1637bc23d22374e8cb3c0c4d0a07",
+      "manifest.webmanifest": "5beb4297cfbc63a4f76413bb2fd17f994eabcd596f44228411e8e0390c3d7c8b",
+      "og-card.png": "92f740ac6f96a8b8af2333f69535fba4b3910d8e25caa989d403dee58f73bb12",
+      "service-worker.js": "3385a9365cfb78877ba29dc9107c1b0b354dac1c56262cf4e7210ad21fbb601a",
+      "sound-check.html": "5a2bdb8969f88e206c59dabc49d86cdd4121b4118696bd01c643bf45aea793dc",
+      "web-manifest.json": "76aabcd8bde2e7756bdfc700a32df610d6a995524f1b1a4dfa4fd5e2d27e7b27"
+    }
+  },
+  "actualReadyStatic": true,
+  "actualReadyNoGitNoRemoteNoBrowser": true,
+  "rawSeparateFromLayouts": true,
+  "staticWorkflowParsed": true,
+  "finalFreshAfter": {
+    "sha": "d3271a102e5af299964fca2a31aa93a22f686788",
+    "utc": "2027-01-02T09:17:39.744Z"
+  },
+  "actualReadyCompletedJST": "2027-01-02T18:18:30.451403+09:00",
+  "workflowAlwaysRetainsUnknownTerminal": true,
+  "finalStaticCompletedJST": "2027-01-02T18:19:10.266366+09:00"
+}
