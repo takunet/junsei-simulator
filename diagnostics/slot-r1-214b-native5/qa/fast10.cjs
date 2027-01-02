@@ -1,0 +1,31 @@
+'use strict';
+const A=require('node:assert/strict'),G=require('./v5.cjs'),N=require('./natural.cjs'),S=require('./settlement.cjs'),C=require('./case.cjs'),{installAudioObserver}=require('./slot-stop-probe-hooks.cjs');
+async function run({p,origin,E,W,F,lane,side,record,capture}){
+ const fixture=N.makeSeed(E,W,F),seed=await N.seed(p,origin,fixture,W,F,E);record('seed',seed.proof);
+ const at=id=>p.locator('#'+id),reel=at('slot3dCanvas'),tap=async id=>{const l=at(id);await l.waitFor({state:'visible'});A.ok(await l.isEnabled());await(lane.touch?l.tap():l.click())};
+ const snap=()=>G.snap(p),save=async(n,v)=>record(n,await G.strictSave(p,n,v,seed.inert));
+ await p.goto(origin+'/?mode=free',{waitUntil:'domcontentloaded'});await tap('titleContinueBtn');for(const id of ['wakeUpStartBtn','morningRiseBtn','leaveRoomToTownBtn'])if(await at(id).isVisible())await tap(id);if(await p.locator('#rpgSubView.open').isVisible())await tap('subViewBackBtn');
+ await tap('navWarpBtn');await tap('locPachinko');await tap('tabSlotFloor');const tile=p.locator('#parlorGrid .parlor-mach-card').nth(lane.card);const no=Number(await tile.getAttribute('data-no'));await(lane.touch?tile.tap():tile.click());A.ok((await at('sitMachineBtn').innerText()).includes(no+'番台'));await tap('sitMachineBtn');await reel.waitFor();
+ const base=await snap();A.equal(base.walletYen,130000);await tap('sBuy50Btn');const bought=await snap();A.equal(bought.walletYen,base.walletYen-1000);
+ await p.waitForFunction(()=>window.__JUN_CORE.sfx.ctx?.state==='running');await p.evaluate(installAudioObserver);
+ const rect=await at('sFast10Btn').evaluate(e=>{e.scrollIntoView({block:'center'});const r=e.getBoundingClientRect();return{w:r.width,h:r.height,hit:e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}});A.ok(rect.w>=44&&rect.h>=44&&rect.hit);
+ await tap('sFast10Btn');await p.waitForFunction(()=>/^⚡ \d+G消化:/.test(document.getElementById('slotMsg')?.textContent||''));
+ const result=await snap(),msg=await at('slotMsg').innerText(),ran=Number(msg.match(/^⚡ (\d+)G消化:/)?.[1]);
+ record('00-before-fast-counter-gate',{side,no,base,bought,result,msg,ran,rect,aria:await reel.getAttribute('aria-label'),credit:await at('slotCreditSeg').innerText(),pay:await at('slotPaySeg').innerText()});
+ A.ok(Number.isSafeInteger(ran)&&ran>=1&&ran<=10&&Number.isSafeInteger(bought.rpg.slotSpins)&&Number.isSafeInteger(result.rpg.slotSpins));
+ const machine=s=>s.rpg.parlorFloor.slot.find(x=>x.no===no);A.equal(result.rpg.slotSpins-bought.rpg.slotSpins,ran);A.equal(machine(result).totalG-machine(bought).totalG,ran);A.equal(result.walletYen,bought.walletYen);A.deepEqual(E.validate(result),E.validate(fixture.head));
+ const delta=machine(result).netMedals-machine(bought).netMedals,award=delta+3*ran,total=46+delta;A.ok(Number.isSafeInteger(award)&&award>=0&&total>=0);
+ await p.waitForFunction(total=>Number(document.getElementById('slotCreditSeg').textContent)+document.querySelectorAll('.slot-bet-led.on').length===total,total);
+ await p.waitForFunction(()=>{const s=document.getElementById('slot3dCanvas')?.getAttribute('aria-label')||'';return s.includes('リール左から')&&!s.split('。')[0].includes('回転中')&&!s.split('。')[0].includes('制動中')});
+ const labels=C.labels(await reel.getAttribute('aria-label'));A.ok(labels.every(x=>!['回転中','制動中'].includes(x)));A.ok(await at('sLeverBtn').isEnabled());for(let i=0;i<3;i++)A.ok(await at('sStop'+i).isDisabled());
+ const readFinal=()=>p.evaluate(()=>({aria:document.getElementById('slot3dCanvas').getAttribute('aria-label'),paid:Number(document.getElementById('slotPaySeg').textContent),credit:Number(document.getElementById('slotCreditSeg').textContent),bet:document.querySelectorAll('.slot-bet-led.on').length,leverEnabled:!document.getElementById('sLeverBtn').disabled,stopsDisabled:[0,1,2].map(i=>document.getElementById('sStop'+i).disabled)}));
+ const readout=await readFinal();await p.evaluate(()=>new Promise(requestAnimationFrame));const repeatReadout=await readFinal();A.deepEqual(readout,repeatReadout);const paid=readout.paid;A.ok(Number.isSafeInteger(paid)&&paid>=0&&paid<=award);A.deepEqual(C.labels(readout.aria),labels);A.equal(readout.credit+readout.bet,total);
+ await capture('01-fast-final',at('slotCabEl'));record('fast10',{msg,ran,no,base,bought,result,award,total,paid,labels,rect,readout,repeatReadout});
+ const keep=(s,key)=>s.rpg.parlorFloor[key].filter(x=>x.no!==no);A.deepEqual(keep(result,'slot'),keep(bought,'slot'));A.deepEqual(result.rpg.parlorFloor.pachi,bought.rpg.parlorFloor.pachi);
+ await p.evaluate(()=>{const r=window.__JUN_RPG,c=window.__JUN_CORE,old=r.advanceTimeSlot,a=[],read=()=>JSON.parse(JSON.stringify(c.getSave()));r.advanceTimeSlot=function(...x){const before=read();try{return old.apply(this,x)}finally{a.push({steps:x[0]??1,before,after:read()})}};window.__qaFilmCashout=()=>{r.advanceTimeSlot=old;return a.slice()}});
+ await tap('sCashoutBtn');await p.locator('#rpgSubView.open').waitFor({state:'hidden'});const boundary=await p.evaluate(()=>__qaFilmCashout()),end=await snap(),gain=Math.round(total*17.85);
+ A.equal(boundary.length,1);const q=boundary[0];A.equal(q.steps,1);A.equal(q.before.walletYen-bought.walletYen,gain);A.equal(q.before.rpg.slotProfit-base.rpg.slotProfit,gain-1000);A.equal(q.before.rpg.slotSpins-bought.rpg.slotSpins,ran);A.equal(q.after.clockMin,780);A.equal(q.after.walletYen,end.walletYen);A.deepEqual(E.validate(end),E.validate(fixture.head));
+ await p.waitForTimeout(350);const audio=await p.evaluate(()=>__slotAudioQA.read());A.equal(audio.activeCount,0);A.ok(!audio.events.some(e=>e.kind==='bufferStart'&&e.type==='new'));record('cashout',{boundary,end,gain,audio});
+ await save('linked-after-fast-cashout',end);const restored=S.expectedReload(end);await p.reload({waitUntil:'domcontentloaded'});await at('titleContinueBtn').waitFor();A.deepEqual(await snap(),restored);await save('real-reload',restored);return {pass:true,side,width:lane.width,ran,early:ran<10,total,award,no,labels,simulationOnly:true};
+}
+module.exports={run};

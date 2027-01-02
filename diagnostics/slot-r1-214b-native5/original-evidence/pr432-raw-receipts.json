@@ -1,0 +1,125 @@
+{
+  "pr": 432,
+  "run": 53307792330,
+  "allGitDigestSHAExact": true,
+  "allInnerOuterSHAExact": true,
+  "records": [
+    {
+      "artifact": 18470290126,
+      "scope": "native667",
+      "bytes": 3996508,
+      "digest": "sha256:9213e3f8dd706fb5ade36051f24ddf47bc62cb9a8611c1e0c93349a594766f83",
+      "file_name": "Slot-R1-native5-432-native667-original.zip",
+      "CRC": 36,
+      "outerSHAEntries": 35,
+      "rawSHAEntries": 28,
+      "driver": {
+        "scope": "native667",
+        "base": "214b5829a455bee6fe786fda422f807f45c08986",
+        "diagnosticTree": "93468436bbebb788a3883e2527178b53fdab935c",
+        "exitCode": 1,
+        "nativeDriverExit": 1,
+        "postMainMismatch": false,
+        "rawVerifierStatus": "PENDING_NOT_PASS",
+        "releaseApproved": false
+      },
+      "actualRawStatus": "failed",
+      "naturalRows": 4,
+      "naturalPass": 0
+    },
+    {
+      "artifact": 18469975814,
+      "scope": "native1365",
+      "bytes": 3874660,
+      "digest": "sha256:1c74ca5eca2210cea45c8b9667f3464b4fb0e660172fb864a9fada700ee34a24",
+      "file_name": "Slot-R1-native5-432-native1365-original.zip",
+      "CRC": 36,
+      "outerSHAEntries": 35,
+      "rawSHAEntries": 28,
+      "driver": {
+        "scope": "native1365",
+        "base": "214b5829a455bee6fe786fda422f807f45c08986",
+        "diagnosticTree": "93468436bbebb788a3883e2527178b53fdab935c",
+        "exitCode": 1,
+        "nativeDriverExit": 1,
+        "postMainMismatch": false,
+        "rawVerifierStatus": "PENDING_NOT_PASS",
+        "releaseApproved": false
+      },
+      "actualRawStatus": "failed",
+      "naturalRows": 4,
+      "naturalPass": 0
+    },
+    {
+      "artifact": 18469567374,
+      "scope": "native390",
+      "bytes": 9836308,
+      "digest": "sha256:cbe8d780f46f9f031b2f314985e7d96d163144fc1199d1ed72e0f4cb7a73f949",
+      "file_name": "Slot-R1-native5-432-native390-original.zip",
+      "CRC": 36,
+      "outerSHAEntries": 35,
+      "rawSHAEntries": 28,
+      "driver": {
+        "scope": "native390",
+        "base": "214b5829a455bee6fe786fda422f807f45c08986",
+        "diagnosticTree": "93468436bbebb788a3883e2527178b53fdab935c",
+        "exitCode": 1,
+        "nativeDriverExit": 1,
+        "postMainMismatch": false,
+        "rawVerifierStatus": "PENDING_NOT_PASS",
+        "releaseApproved": false
+      },
+      "actualRawStatus": "failed",
+      "naturalRows": 4,
+      "naturalPass": 0
+    },
+    {
+      "artifact": 18469397338,
+      "scope": "native320",
+      "bytes": 2830811,
+      "digest": "sha256:00729eba276f809995294f33f0f5d9f06c214e391b1a5f2085357f30145379ec",
+      "file_name": "Slot-R1-native5-432-native320-original.zip",
+      "CRC": 36,
+      "outerSHAEntries": 35,
+      "rawSHAEntries": 28,
+      "driver": {
+        "scope": "native320",
+        "base": "214b5829a455bee6fe786fda422f807f45c08986",
+        "diagnosticTree": "93468436bbebb788a3883e2527178b53fdab935c",
+        "exitCode": 1,
+        "nativeDriverExit": 1,
+        "postMainMismatch": false,
+        "rawVerifierStatus": "PENDING_NOT_PASS",
+        "releaseApproved": false
+      },
+      "actualRawStatus": "failed",
+      "naturalRows": 4,
+      "naturalPass": 0
+    },
+    {
+      "artifact": 18469362927,
+      "scope": "fixed",
+      "bytes": 12086938,
+      "digest": "sha256:2ddfab3399275ec54d89410932d2fcd21931b66902cd526e68eab5b63e799afe",
+      "file_name": "Slot-R1-native5-432-fixed-original.zip",
+      "CRC": 42,
+      "outerSHAEntries": 41,
+      "rawSHAEntries": 34,
+      "driver": {
+        "scope": "fixed",
+        "base": "214b5829a455bee6fe786fda422f807f45c08986",
+        "diagnosticTree": "93468436bbebb788a3883e2527178b53fdab935c",
+        "exitCode": 0,
+        "nativeDriverExit": 0,
+        "postMainMismatch": false,
+        "rawVerifierStatus": "PENDING_NOT_PASS",
+        "releaseApproved": false
+      },
+      "actualRawStatus": "completed",
+      "naturalRows": 0,
+      "naturalPass": 0
+    }
+  ],
+  "checkedJST": "2027-01-02T23:08:30.692525+09:00",
+  "publication": false
+}

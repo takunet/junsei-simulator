@@ -1,0 +1,117 @@
+{
+  "status": "SLOT_FILM_R1_RECOVERED_EXACT_CURRENT_STATIC_NO_BUILD_NO_BROWSER_NO_REMOTE",
+  "officialSnapshotMain": "10059c493de57c91f4e2fc8b56431f9ce53053de",
+  "officialSnapshotTree": "1712c91d3d2b9b4b46c9647e086ff9da0d65f4a6",
+  "officialFinalReceiptSHA": "2e43e3c7004a5045669658948bdecb654eb9a4ae264486537603c775149e6c65",
+  "officialSnapshot436Exact": true,
+  "formalBoundForFutureRelease": false,
+  "selectedSingleMajorItem": "existing S大工の順源 reel print film quality, not new gameplay",
+  "sourcePath": "src/game_gambling.js",
+  "sourceBefore": {
+    "mode": "100644",
+    "blob": "3e63b3be1b07cbfbdeb2077a5d9b1e5ca50e026b",
+    "sha256": "f04f7ee672370c106f3300683e319eb2cca83b6d2af4803bc27e038486d4b332",
+    "bytes": 368700
+  },
+  "sourceAfter": {
+    "mode": "100644",
+    "blob": "ddf7b49eaf562eab8cf687be4e45ea716a550857",
+    "sha256": "7b09fa8259d40fc746b2e1dca44b3dcb651bc0723f86ed7e7eaefa567d5966c5",
+    "bytes": 369072
+  },
+  "sourceDelta": 372,
+  "oneAnchorReverseExact": true,
+  "other435SourceLeavesUnchanged": true,
+  "sourceOnlyProjectionTree": "460ed640303b51b6e3696e9e6a66a1a7d6ae222e",
+  "currentONProjection": {
+    "oldRuntimeBytes": 8142955,
+    "newRuntimeBytes": 8143327,
+    "oldRuntimeSHA": "0f5c41fe8851df42319d0a908b2cb5e89b43e718df6a86890ac92c87e9ac5624",
+    "newRuntimeSHA": "6d502d10129b4700ba3b1e4567f5b38c6c9cd2e0a11e238c4b5a8e9dadc94d74",
+    "oldStandaloneBytes": 43125552,
+    "newStandaloneBytes": 43125924,
+    "oldStandaloneSHA": "c8154a2f13f65fcd4089956a4802037a4328ada347227ee68cb02a8799fd55c6",
+    "newStandaloneSHA": "4813d817996b86f74776d6a3647daf70ee08046dd36008eea7c982c02a4d801f",
+    "oldManifestSHA": "2002693126e51b67efd4c9adffe009728db5f31febefd621fac64701a6dda4bb",
+    "newManifestSHA": "bf3c67afef170945cc15aaf6f777268449aaa4e7e329ba3b25a1314607ee736d",
+    "headroom8MiB": 245281,
+    "web46InverseAndSRIExact": true,
+    "sharedAssetsUnchanged": true,
+    "productProjectionTreeNotBuilt": "f0e59c7c99dc34042fda3b6923ae0ab3c575daf6",
+    "union7": [
+      "assets/jun-web/runtime-0f5c41fe8851df42319d.js",
+      "assets/jun-web/runtime-6d502d10129b4700ba3b.js",
+      "index.html",
+      "junsei-simulator.html",
+      "service-worker.js",
+      "src/game_gambling.js",
+      "web-manifest.json"
+    ]
+  },
+  "currentOFFProjection": {
+    "oldRuntimeBytes": 7582759,
+    "newRuntimeBytes": 7583131,
+    "oldRuntimeSHA": "a6da2f032b274bbd4fdfeb926d0af48d07c45ee712aeef9b9d3b4894f201442f",
+    "newRuntimeSHA": "655172f04d7cf43b4e91b270d03f7f81721d47783e1ff2403c41a7bd01be69f8",
+    "oldStandaloneBytes": 42565356,
+    "newStandaloneBytes": 42565728,
+    "oldStandaloneSHA": "5715dcda901b3ac30deb30eb1ca9eb01178007073c3aa7c10086a144667ef5e0",
+    "newStandaloneSHA": "9c3d82db7320b1964eb117da1986d75c7e749c8fb8d0c63e588c0beb082e44f1",
+    "oldManifestSHA": "59ed67e2fc9344984011d3bc1c313f95996ab0a2fa645a4e18cb5e946fb7692d",
+    "newManifestSHA": "eda8e7782b634f1dda5ad729ce79e6ff9b8e0cc0c9594a3c175f16aea58f51dc",
+    "headroom8MiB": 805477,
+    "web46InverseAndSRIExact": true,
+    "sharedAssetsUnchanged": true
+  },
+  "fixed26PriorExactReused": true,
+  "meanStoppedSubstrateLightIncrease": 9.498287622354658,
+  "meanStoppedWarmBiasDecrease": 21.53215939153439,
+  "pureState208RerunExactOriginalResult": true,
+  "oldNativeLong3xOOM137NotPass": true,
+  "oldWrapperSyntaxNGKept": true,
+  "oldStatusPanel302PublishedNotReopened": true,
+  "R2cPendingProductProjection": "756b4b8d60213f2f749d7bd14f64fc01bfed2991",
+  "R2cSourceGameGamblingExact": true,
+  "R11SourceGameGamblingExact": true,
+  "R12FutureSourceGameGamblingExact": true,
+  "futureR2cR11R12SourceProjectionWithSlotTree": "c673af46295553c9bc99b8127d10fc213e13b79a",
+  "futureModesProjectionNotBuilt": {
+    "old-on": {
+      "priorProjectedRuntime": 8255720,
+      "slotDelta": 372,
+      "futureProjectedRuntime": 8256092,
+      "remaining8MiB": 132516
+    },
+    "new-on": {
+      "priorProjectedRuntime": 8354483,
+      "slotDelta": 372,
+      "futureProjectedRuntime": 8354855,
+      "remaining8MiB": 33753
+    },
+    "old-off": {
+      "priorProjectedRuntime": 7695524,
+      "slotDelta": 372,
+      "futureProjectedRuntime": 7695896,
+      "remaining8MiB": 692712
+    },
+    "new-off": {
+      "priorProjectedRuntime": 7794287,
+      "slotDelta": 372,
+      "futureProjectedRuntime": 7794659,
+      "remaining8MiB": 593949
+    }
+  },
+  "futureR2cProofSHA": "29add722301ebd41616b0dfc5600e5b36d9654e2dc62a534de686489cb5af8f1",
+  "futureR11SourceMapSHA": "816d3e82991f230a2c5fffe67776a62daa14ae17b7605eca3b70974979dd5c17",
+  "futureR12SourceMapSHA": "6c5c68f762da88e7cc441ac2574c90b7cb53db4325fcaa640bec9a451f443e20",
+  "oldBinderSHA": "97e5fd44d9051a76a02fdbef9f098179d1a3998c9584e3698852d4d0478fea48",
+  "originalOldBinderLibrary": "libfile_fde3_f-279b9ad0dc188191ba45a965756ea27b_c874afd2ba6c8191900a30be4f182e21",
+  "oldPrebindSHA": "0ca8b1054be2e6731406ab4c517718d8a5f557e4bd625fc8ac8e84d25ddd11a5",
+  "checkedJST": "2027-01-02T00:44:28.614998+09:00",
+  "oldBinderRoundTripAndCRCExact": true,
+  "oldPrebindCRCExact": true,
+  "priorComparisonSHA": "6348cb003c8f3bc55dada868bc92b1ef60f76ba6bde046d2ae2c8a1ff0a31506",
+  "priorQA8UnchangedSyntaxChecked": true,
+  "noRemote": true,
+  "scopeNote": "R2c remains pending and R11/R12 source projections are not official. This does not move the publication order."
+}

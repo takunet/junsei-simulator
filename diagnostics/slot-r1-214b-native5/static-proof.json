@@ -1,0 +1,56 @@
+{
+  "status": "STATIC_BINDER_DISABLED_NO_NATIVE_GO",
+  "syntaxChecked": [
+    {
+      "file": "slot-stop-probe-hooks.cjs",
+      "SHA256": "f95b84b3bb45feec6b5b7afa2cb5a7af61b72a64bc1998d17962d90e1471e5ea",
+      "syntaxOnly": true
+    },
+    {
+      "file": "fixed.cjs",
+      "SHA256": "9e87fe0b2b72575cbbc837d0ed8c1b621b6618a7ac3912ab6694ff68f659dc7c",
+      "syntaxOnly": true
+    },
+    {
+      "file": "run.cjs",
+      "SHA256": "28165beb3553de9172ff489d1025455d358fcf0dc84f722c0ec917f9745904f9",
+      "syntaxOnly": true
+    },
+    {
+      "file": "case.cjs",
+      "SHA256": "60fe09d0b79cf0a123b758258d63a43a14a793a30009deed9c11e6da33fb79e0",
+      "syntaxOnly": true
+    },
+    {
+      "file": "v5.cjs",
+      "SHA256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+      "syntaxOnly": true
+    },
+    {
+      "file": "natural.cjs",
+      "SHA256": "a6ad7132258651d5734874c21438095f2b258e39111719ede8ff08a0f643c151",
+      "syntaxOnly": true
+    },
+    {
+      "file": "settlement.cjs",
+      "SHA256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701",
+      "syntaxOnly": true
+    },
+    {
+      "file": "fast10.cjs",
+      "SHA256": "1be5bdc337b525213ef857766bdfedc1e202c9dd944d84581f5fa634daf5df21",
+      "syntaxOnly": true
+    }
+  ],
+  "startJST": "2027-01-02T20:58+09:00",
+  "endJST": "2027-01-02T20:59:56.818951+09:00",
+  "actualBrowserExecuted": false,
+  "buildExecutedInBinder": false,
+  "GitOperations": false,
+  "release": false,
+  "currentMainBeforeRunRequired": true,
+  "priorOld137NGRetained": true,
+  "sourceFilesModified": 0,
+  "nativeActual4Existing": true,
+  "scope": "Actual linked ON 4 widths old/new normal and fast10 in independent contexts; OFF verified clean identity only. Prior fixed26 retained; new isolated browser 16 pairs for visibility, no forced natural outcomes."
+}

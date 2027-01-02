@@ -1,0 +1,74 @@
+{
+  "status": "PASS_NON_RASTER_PURE_208_FRAMES",
+  "count": 208,
+  "results": [
+    {
+      "scale": 2,
+      "finalState": [
+        {
+          "phase": 2.0244284523274736,
+          "speed": 2.931414279296952,
+          "turning": true,
+          "brake": null,
+          "registered": false,
+          "seat": 0
+        },
+        {
+          "phase": 5.024307060225652,
+          "speed": 2.9168472270783354,
+          "turning": true,
+          "brake": null,
+          "registered": false,
+          "seat": 0
+        },
+        {
+          "phase": 1.0237957206940536,
+          "speed": 2.855486483286313,
+          "turning": true,
+          "brake": null,
+          "registered": false,
+          "seat": 0
+        }
+      ],
+      "frames": 104,
+      "allOperationsExact": true,
+      "allProjectionExact": true,
+      "allARIALabelsExact": true
+    },
+    {
+      "scale": 3,
+      "finalState": [
+        {
+          "phase": 2.0244284523274736,
+          "speed": 2.931414279296952,
+          "turning": true,
+          "brake": null,
+          "registered": false,
+          "seat": 0
+        },
+        {
+          "phase": 5.024307060225652,
+          "speed": 2.9168472270783354,
+          "turning": true,
+          "brake": null,
+          "registered": false,
+          "seat": 0
+        },
+        {
+          "phase": 1.0237957206940536,
+          "speed": 2.855486483286313,
+          "turning": true,
+          "brake": null,
+          "registered": false,
+          "seat": 0
+        }
+      ],
+      "frames": 104,
+      "allOperationsExact": true,
+      "allProjectionExact": true,
+      "allARIALabelsExact": true
+    }
+  ],
+  "actualBrowser": false,
+  "drawingOperations": "live Canvas output calls exactly identical, setup cached film only differs"
+}

@@ -1,0 +1,35 @@
+name: Slot R1 Native16 (DISABLED static template)
+on:
+  workflow_dispatch:
+    inputs:
+      start:
+        description: Separate actual authorization required; this template cannot run
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  native:
+    if: ${{ false && inputs.start }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Explicit disabled admission
+        run: python diagnostics/slot-r1/admission.py
+      # For a separately approved active stage, reconstruct the exact 4 dirs
+      # using authorized raw products and pin all QA/source/helper bytes; rebind
+      # current official main after Save. No dynamic audio/network loading.
+      - name: Run sealed native evidence
+        run: node diagnostics/slot-r1/qa/run.cjs --approved-native diagnostics/slot-r1/activation-seal.json
+      - name: Independently verify raw measurements
+        if: always()
+        run: python diagnostics/slot-r1/verify-raw.py --review-raw slot-native-raw
+      - name: Preserve raw even on failure
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: slot-r1-native-raw-do-not-replace
+          path: |
+            slot-native-raw/
+            admission.log
+            runner.log
+          if-no-files-found: error

@@ -1,0 +1,14 @@
+{
+  "actualApproved": false,
+  "latestRebound": false,
+  "independentClean4": false,
+  "freshOfficialMain": null,
+  "bindSHA": "7ff42a4110e8c859b503b77afa9e9ad42c64304a134e1bf4ff9fb0d46a709f3b",
+  "roots": {
+    "old-on": null,
+    "old-off": null,
+    "next-on": null,
+    "next-off": null
+  },
+  "out": null
+}
