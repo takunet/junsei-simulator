@@ -455,7 +455,44 @@ async function furniture(browser){
     assert.notDeepEqual(snap.furniture[1].where,snap.furniture[0].where);
     assert.equal(await p.evaluate(()=>__JUN_FURNITURE.scene(__JUN_CORE.getSave()).length),2);
     await shot('two-furnishings-placed');
+    // A placement is adopted before R3c's bounded authoritative-readback
+    // receipt finishes. The player cannot issue another action while this
+    // receipt is pending. Observe the actual UI/guard and the exact shared
+    // raw without writing or trying the slot early; then require the real
+    // confirmed same-placement receipt before the original first slot call.
+    await p.evaluate(k=>{
+      window.__furnitureReceiptObservation=()=>{
+        const c=__JUN_CORE,raw=localStorage.getItem(k),live=JSON.parse(JSON.stringify(c.getSave()));
+        return {at:performance.now(),busy:document.querySelector('.furn-ui')?.getAttribute('aria-busy'),status:document.getElementById('furn-status')?.textContent,writable:c.canReplaceSave(),needsReload:c.saveNeedsReload(),raw,live};
+      };
+    },freeKey);
+    const receiptBefore=await p.evaluate(()=>window.__furnitureReceiptObservation());
+    assert.equal(receiptBefore.needsReload,false);assert.ok(typeof receiptBefore.raw==='string');
+    assert.ok(receiptBefore.busy==='true'||receiptBefore.busy==='false');
+    if(receiptBefore.busy==='true'){assert.equal(receiptBefore.status,'保存を確認しています…');assert.equal(receiptBefore.writable,false)}
+    else {assert.equal(receiptBefore.status,'配置を保存しました。');assert.equal(receiptBefore.writable,true)}
+    const bodyWithoutStamp=v=>{const x=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete x.lastSavedAt;return x};
+    assert.deepEqual(bodyWithoutStamp(receiptBefore.raw),bodyWithoutStamp(receiptBefore.live));
+    const beforeStamp=JSON.parse(receiptBefore.raw).lastSavedAt;assert.ok(Number.isSafeInteger(beforeStamp)&&beforeStamp>0);assert.equal(receiptBefore.live.lastSavedAt,beforeStamp);
+    assert.equal(receiptBefore.live.walletYen,snap.cash);assert.deepEqual(receiptBefore.live.rpg.furnishingV1.items,snap.furniture);
+    const confirmed=await p.waitForFunction(({expected,cash,items})=>{
+      const x=window.__furnitureReceiptObservation();
+      if(x.needsReload||x.busy!=='false'||x.status!=='配置を保存しました。'||!x.writable||typeof x.raw!=='string')return false;
+      const norm=v=>{const y=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete y.lastSavedAt;return JSON.stringify(y,(_k,z)=>z&&typeof z==='object'&&!Array.isArray(z)?Object.fromEntries(Object.keys(z).sort().map(k=>[k,z[k]])):z)};
+      const h=JSON.parse(x.raw),initial=JSON.parse(expected);
+      // An ordinary heartbeat may update only the root stamp; every other
+      // field must be exactly the already-observed authoritative body.
+      if(norm(x.raw)!==norm(expected)||norm(x.live)!==norm(expected)||!Number.isSafeInteger(h.lastSavedAt)||h.lastSavedAt<initial.lastSavedAt||h.lastSavedAt!==x.live.lastSavedAt||h.walletYen!==cash||JSON.stringify(h.rpg.furnishingV1.items)!==JSON.stringify(items))return false;
+      return x;
+    },{expected:receiptBefore.raw,cash:snap.cash,items:snap.furniture},{timeout:16000});
+    const receiptAfter=await confirmed.jsonValue();await confirmed.dispose();
+    assert.equal(receiptAfter.status,'配置を保存しました。');assert.equal(receiptAfter.busy,'false');assert.equal(receiptAfter.writable,true);assert.equal(receiptAfter.needsReload,false);assert.ok(receiptAfter.at>=receiptBefore.at);
+    assert.deepEqual(bodyWithoutStamp(receiptAfter.raw),bodyWithoutStamp(receiptBefore.raw));assert.deepEqual(bodyWithoutStamp(receiptAfter.live),bodyWithoutStamp(receiptBefore.live));
+    assert.deepEqual(await state(),snap,'same two placements and account after actual confirmed receipt');
+    console.log('FURNITURE_RECEIPT_PRE_SLOT',JSON.stringify({before:{at:receiptBefore.at,busy:receiptBefore.busy,status:receiptBefore.status,writable:receiptBefore.writable,raw:receiptBefore.raw},confirmed:{at:receiptAfter.at,busy:receiptAfter.busy,status:receiptAfter.status,writable:receiptAfter.writable,raw:receiptAfter.raw},elapsedMs:receiptAfter.at-receiptBefore.at,pendingObserved:receiptBefore.busy==='true',exactRawUnchanged:receiptBefore.raw===receiptAfter.raw}));
     assert.ok(await p.evaluate(()=>__JUN_CORE.saveToSlot(3)));
+    const slot3=await p.evaluate(()=>JSON.parse(localStorage.getItem('junsei_manual_save_slots_v1::free_life')).slots[2].data);
+    assert.equal(slot3.gameMode,'free');assert.equal(slot3.walletYen,snap.cash);assert.deepEqual(slot3.rpg.furnishingV1.items,snap.furniture);
     await choose(a);await hit('furn-edit');
     // Try an actual rotate operation. If the changed footprint would
     // intersect anything, the reason remains visible instead of saving it.
