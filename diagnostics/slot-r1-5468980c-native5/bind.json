@@ -1,0 +1,51 @@
+{
+  "status": "R1_POSTSAVE_NATIVE5_DISABLED_STATIC_ONLY",
+  "officialMain": "5468980c61c90644bd49199e1187ecce1850e228",
+  "actualFourFreshIndependentGO": true,
+  "actualClean4Run": 53322952202,
+  "nativeUsesOnLinkedFinanceOffStaticOnly": true,
+  "old3x137NGSeparateRetained": true,
+  "old432NGFrozen": true,
+  "old433PriorOnly": true,
+  "seed47Unchanged": true,
+  "saveOwnerReadouts48Required": true,
+  "noExecutionOrPublication": true,
+  "modes": {
+    "old-on": {
+      "modeProofSHA": "ff92a162d11cc0e2cb9f7d22b967d97c6c3f659625aefb3cd40c6a5489787256",
+      "productTree": "fd96c4a2de6d4ef65903b716c8367a0b3fa8cd04",
+      "runtimeBytes": 8226756,
+      "runtimeSHA": "85ffa0321acb66dd08fbd5e1300ca9cfe73049fa6a646f285eb60c651bf3b36f",
+      "standaloneSHA": "9427bec5ee9ec94b8a8834dd7fafe3a25e607ccb5328b84487c791489ecab98e",
+      "compactSHA": "362f85d008a792d749ba4542e93fe85e128e1d50d131c1af5223fc19ad06c052",
+      "compactBytes": 38956223
+    },
+    "old-off": {
+      "modeProofSHA": "860b0d18f15dfa271b813aef5d26ad6157d28259579a6dead3dd9336052e7c1f",
+      "productTree": "4e3f1e089a1d2350698ab9b73c10145223511f45",
+      "runtimeBytes": 7666560,
+      "runtimeSHA": "13ec4539b4028c731a6b8e154826ac0cb363cbbf60a22df89539efad85a16974",
+      "standaloneSHA": "1fc44f27984b15ef666ab6065f2beb141bdd44a9afe23110416d7d6d92a31559",
+      "compactSHA": "3b599b519eb9e9768efd82d2c813774e4cf78523a0119c5d7d201b0ec1e1ef5c",
+      "compactBytes": 38575541
+    },
+    "next-on": {
+      "modeProofSHA": "2c48b33b5086bc0c6d457d19ac5341320bb4a890e6b7f4cbdf428c641c13f1e5",
+      "productTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+      "runtimeBytes": 8227128,
+      "runtimeSHA": "cd5a74bc62b6715d29eb73c4961456b279ce74e17f06436ee1c0ac02f513a68d",
+      "standaloneSHA": "de7c6f10006f707ef10081b55bf4ca0a46a1900f5dd5225fa4767575bf485bc4",
+      "compactSHA": "6b035feb67b32a135900da9423416ee2f511e8176ea88604b18562e05eff13e4",
+      "compactBytes": 38957099
+    },
+    "next-off": {
+      "modeProofSHA": "dfd8782ce27cfc0910b7ff431e9012df82d2ea88a8a71f05f4227e80dd455ceb",
+      "productTree": "8dc143f357ac8a8c1f52f2eb050f51eea1cfa835",
+      "runtimeBytes": 7666932,
+      "runtimeSHA": "1901bc65f92d9e013f6e4fa16803c7a4bddc6c0b1fc0257795f76c897761765e",
+      "standaloneSHA": "6a159aadf09810f87f3b5133d8d2bf105e868cd312f2074ef7901d0f06a32d90",
+      "compactSHA": "6fb7ed71c431aa97e0e8bd27cf57725dcc5a6ddae4c21ff159d4584202043af2",
+      "compactBytes": 38576222
+    }
+  }
+}

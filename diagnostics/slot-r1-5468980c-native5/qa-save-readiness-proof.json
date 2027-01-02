@@ -1,0 +1,46 @@
+{
+  "status": "STATIC_SAVE_OWNER_READINESS_QA_ONLY",
+  "changes": {
+    "qa/case.cjs": {
+      "before": "e2703f836f6ec7343264f0d4d9089cc336ab4f01ee9d9ae508c066474a79f7ab",
+      "after": "23b6a636568cfedae9b0cf54ea8f69d691900b6c5cb57ed787dc019a1154f145"
+    },
+    "qa/save-owner-readout.cjs": {
+      "before": null,
+      "after": "cace99023325b2c5953d7132bad76d78faf720025a581e43e140d61a0ea189e7"
+    },
+    "qa/remote-run.cjs": {
+      "before": "2430f428eecbd41dc8cba8afbd3dbe11482db9aa26cbea3df925d90133354b61",
+      "after": "4183c6dee92993be409cc111f10c8140233d7332e8172c57452ef19e7709d6ac"
+    },
+    "qa/save-admission-ready.cjs": {
+      "before": null,
+      "after": "3a928723ceb30868e93a1873bbdf62316e165121d89d987ba8fa7065c56f216e"
+    },
+    "qa/fast10.cjs": {
+      "before": "a3032ea0f30e0d0db6d72aee58a96a587728075f074f29e694baaeb16c0df300",
+      "after": "a150ce0bf9d302638c0d7d04b670b341b4792179f3cdb3ba867f7e90e72e5c74"
+    },
+    "verify-raw.py": {
+      "before": "e422e3f46f507162161e1042ff0935bd7c415492bacc198d1a04fd258bed6023",
+      "after": "97134eeb92e6276ade76217a8518a98dfe933e91e69842066b6e0f52d412aa54"
+    },
+    "collect-scopes.py": {
+      "before": "49db0bd0f896c005378bd499be1d518934ba568ea6ffa3ac970df56668fd5a98",
+      "after": "b6fc4cf39fe2c3497b47e51fa198086760ac6fdf2f0ce0dd673311df5ad9018d"
+    }
+  },
+  "actualRpgInitializerFunctionExact": true,
+  "pureActualNewSaveWriterSeed47Pass": true,
+  "previousV3Synthetic24Pass": true,
+  "newOwnerNegativeJS10Pass": true,
+  "newOwnerNegativePython10Pass": true,
+  "officialHelperSHA": "3a928723ceb30868e93a1873bbdf62316e165121d89d987ba8fa7065c56f216e",
+  "ownerReadouts48": true,
+  "sameDocumentInitialExitOwnerRawEqual": true,
+  "noActualBrowser": true,
+  "noForcedLockOrSave": true,
+  "old432NGPreserved": true,
+  "old433PriorOnly": true,
+  "fresh437Actual4IndependentGO": true
+}

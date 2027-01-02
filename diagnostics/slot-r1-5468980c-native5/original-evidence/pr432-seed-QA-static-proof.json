@@ -1,0 +1,444 @@
+{
+  "status": "PR432_NATURAL_NG_SEED_FIXTURE_ONLY_STATIC_CANDIDATE_NO_ACTUAL_GO",
+  "startJST": "2027-01-02T23:10+09:00",
+  "endJST": "2027-01-02T23:11:14.822828+09:00",
+  "officialMain": "214b5829a455bee6fe786fda422f807f45c08986",
+  "oldRun53307792330FailedNatural16Retained": true,
+  "rootSourceRpgHubSHA": "bfcfffa1f51cc50a66305339bb68832700cd0415cf02bb6416797a8cda40d6be",
+  "rootSourceGameSHA": "f04f7ee672370c106f3300683e319eb2cca83b6d2af4803bc27e038486d4b332",
+  "actualOldSeed16AllSamePartial": true,
+  "actualSeedRecords": [
+    {
+      "path": "actual/1365-fast10-next/seed.json",
+      "scope": "Slot-R1-native5-432-native1365-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/1365-fast10-old/seed.json",
+      "scope": "Slot-R1-native5-432-native1365-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/1365-normal-next/seed.json",
+      "scope": "Slot-R1-native5-432-native1365-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/1365-normal-old/seed.json",
+      "scope": "Slot-R1-native5-432-native1365-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/320-fast10-next/seed.json",
+      "scope": "Slot-R1-native5-432-native320-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/320-fast10-old/seed.json",
+      "scope": "Slot-R1-native5-432-native320-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/320-normal-next/seed.json",
+      "scope": "Slot-R1-native5-432-native320-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/320-normal-old/seed.json",
+      "scope": "Slot-R1-native5-432-native320-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/390-fast10-next/seed.json",
+      "scope": "Slot-R1-native5-432-native390-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/390-fast10-old/seed.json",
+      "scope": "Slot-R1-native5-432-native390-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/390-normal-next/seed.json",
+      "scope": "Slot-R1-native5-432-native390-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/390-normal-old/seed.json",
+      "scope": "Slot-R1-native5-432-native390-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/667-fast10-next/seed.json",
+      "scope": "Slot-R1-native5-432-native667-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/667-fast10-old/seed.json",
+      "scope": "Slot-R1-native5-432-native667-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/667-normal-next/seed.json",
+      "scope": "Slot-R1-native5-432-native667-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    },
+    {
+      "path": "actual/667-normal-old/seed.json",
+      "scope": "Slot-R1-native5-432-native667-original.zip",
+      "sha256": "7f2ed34c35843cad2de39eafadf900af452008d193081571b5d99f1d24295569",
+      "rpg": {
+        "career": "student",
+        "hp": 90,
+        "prologueSeen": true,
+        "credits": 8,
+        "timeSlot": 0,
+        "diary": [
+          "隔離遊技検証"
+        ]
+      }
+    }
+  ],
+  "actualDefaultInitializerModel": {
+    "defaultRpg": {
+      "prologueSeen": false,
+      "timeSlot": 0,
+      "hp": 82,
+      "commu": 12,
+      "social": 15,
+      "career": "student",
+      "credits": 38,
+      "gpa": 1.15,
+      "univAttended": 0,
+      "halowsShifts": 0,
+      "halowsScoreSum": 0,
+      "halowsRank": 1,
+      "workDays": 0,
+      "interviewsFailed": 0,
+      "momTrust": 75,
+      "pocketCooldown": 0,
+      "parentsBanDays": 0,
+      "parentLoansTaken": 0,
+      "parentLoanCooldown": 0,
+      "momFoodDays": 0,
+      "roomLootFound": {},
+      "collectorVisits": 0,
+      "royaleTrophies": 1200,
+      "royaleWins": 0,
+      "royaleLosses": 0,
+      "royaleDeckLevel": 1,
+      "tissues": 4,
+      "selfReliefCount": 0,
+      "mirrorTrainDay": 0,
+      "mirrorTrainCount": 0,
+      "debtMilestones": {},
+      "slotSpins": 0,
+      "slotProfit": 0,
+      "horseRaces": 0,
+      "horseProfit": 0,
+      "boatRaces": 0,
+      "boatProfit": 0,
+      "casinoHands": 0,
+      "casinoProfit": 0,
+      "kenjiTip": "",
+      "parlorHeat": 0,
+      "parlorBanUntilDay": 0,
+      "arrestCount": 0,
+      "expelledByCrime": false,
+      "kobanPrayDay": 0,
+      "parlorFloor": null,
+      "diary": [
+        "DAY 1: 尾道で期限のない暮らしが始まった。朝ごはんのあと、海辺を歩いてみよう。"
+      ]
+    },
+    "fixture": {
+      "prologueSeen": true,
+      "timeSlot": 0,
+      "hp": 90,
+      "commu": 12,
+      "social": 15,
+      "career": "student",
+      "credits": 8,
+      "gpa": 1.15,
+      "univAttended": 0,
+      "halowsShifts": 0,
+      "halowsScoreSum": 0,
+      "halowsRank": 1,
+      "workDays": 0,
+      "interviewsFailed": 0,
+      "momTrust": 75,
+      "pocketCooldown": 0,
+      "parentsBanDays": 0,
+      "parentLoansTaken": 0,
+      "parentLoanCooldown": 0,
+      "momFoodDays": 0,
+      "roomLootFound": {},
+      "collectorVisits": 0,
+      "royaleTrophies": 1200,
+      "royaleWins": 0,
+      "royaleLosses": 0,
+      "royaleDeckLevel": 1,
+      "tissues": 4,
+      "selfReliefCount": 0,
+      "mirrorTrainDay": 0,
+      "mirrorTrainCount": 0,
+      "debtMilestones": {},
+      "slotSpins": 0,
+      "slotProfit": 0,
+      "horseRaces": 0,
+      "horseProfit": 0,
+      "boatRaces": 0,
+      "boatProfit": 0,
+      "casinoHands": 0,
+      "casinoProfit": 0,
+      "kenjiTip": "",
+      "parlorHeat": 0,
+      "parlorBanUntilDay": 0,
+      "arrestCount": 0,
+      "expelledByCrime": false,
+      "kobanPrayDay": 0,
+      "parlorFloor": null,
+      "diary": [
+        "隔離遊技検証"
+      ]
+    },
+    "sourceInitializerSHA": "02c09d8af01c3bab59fc7daaaaa3407993646c2215fd1f9067b73b5923497152",
+    "partialLegacyCounterNaN": true,
+    "validInitialCounterIncrement": true,
+    "modelOnly": true
+  },
+  "completeFixtureFinanceWriterPure": {
+    "fields": 47,
+    "slotSpins": 0,
+    "slotProfit": 0,
+    "allEightSHA": {
+      "ls": "6caf4f55dd8277badebe19cb3c01360d18fbde86cbb3e73d7cfb2c32d9a56674",
+      "backup": "35b80cf440c1a3daf6c75157c37ae5f3fc53e4f7ef0caf6e4b02afa68a3820bd",
+      "ss": "6caf4f55dd8277badebe19cb3c01360d18fbde86cbb3e73d7cfb2c32d9a56674",
+      "ssBackup": "35b80cf440c1a3daf6c75157c37ae5f3fc53e4f7ef0caf6e4b02afa68a3820bd",
+      "window": "6caf4f55dd8277badebe19cb3c01360d18fbde86cbb3e73d7cfb2c32d9a56674",
+      "windowBackup": "35b80cf440c1a3daf6c75157c37ae5f3fc53e4f7ef0caf6e4b02afa68a3820bd",
+      "idb": "6caf4f55dd8277badebe19cb3c01360d18fbde86cbb3e73d7cfb2c32d9a56674",
+      "idbBackup": "35b80cf440c1a3daf6c75157c37ae5f3fc53e4f7ef0caf6e4b02afa68a3820bd"
+    },
+    "actualBrowser": false
+  },
+  "changedQAOnly": {
+    "qa/natural.cjs": {
+      "before": "812977e4ade145872040437eca5823ec66683132d4a6059c09aba78031176867",
+      "after": "6b3ae12e9ed9e0f7dc64e2031dfda2137f62d2c3eee05d567d98acb5b6c1e08b"
+    },
+    "qa/case.cjs": {
+      "before": "73a9fb5d87a89fa4762f7c888d1d2663541d9d1d027300179c010c4fefe3c424",
+      "after": "e2703f836f6ec7343264f0d4d9089cc336ab4f01ee9d9ae508c066474a79f7ab"
+    },
+    "qa/fast10.cjs": {
+      "before": "5cf25f3f55249bd2185ccc0ca73b72919e6d678886edf2199032648253b6663c",
+      "after": "a3032ea0f30e0d0db6d72aee58a96a587728075f074f29e694baaeb16c0df300"
+    },
+    "verify-raw.py": {
+      "before": "931eacf2024286dd95d7ca983bd9fdb37b20c77a4db67b25ea2c59f4ab87afda",
+      "after": "e422e3f46f507162161e1042ff0935bd7c415492bacc198d1a04fd258bed6023"
+    },
+    "collect-scopes.py": {
+      "before": "da67337a15581ad24aa1c65e1e184cce61847434460a56470bd57fb37668e8bb",
+      "after": "49db0bd0f896c005378bd499be1d518934ba568ea6ffa3ac970df56668fd5a98"
+    }
+  },
+  "oldStrict24SyntheticRejectsUnchanged": {
+    "status": "NEGATIVE_SYNTHETIC_CONTRADICTIONS_REJECTED",
+    "cases": [
+      "whole_body_nonwallet_change",
+      "independent_reload_wrong_sanity",
+      "full_mirror_body_mismatch",
+      "inert_card_raw_mismatch",
+      "story_idb_raw_mismatch",
+      "duplicate_width_scope",
+      "prior_stop_label_changes",
+      "frame_trace_disagrees",
+      "fast10_second_readout_changes",
+      "fast10_invalid_symbol",
+      "artifact_sha_mismatch",
+      "artifact_scope_missing_lanes",
+      "fixed_png_wrong_dimensions",
+      "fixed_png_wrong_hash",
+      "fixed_missing_png_not_pass",
+      "town_post_end_wallet_contradiction",
+      "town_post_end_clock_contradiction",
+      "town_transition_repeats_spin",
+      "town_transition_duplicate_profit",
+      "ledger_purchase_prefix_rewritten",
+      "ledger_running_balance_wrong",
+      "ledger_final_balance_wrong",
+      "other_slot_changed",
+      "other_pachinko_changed"
+    ],
+    "count": 24,
+    "syntheticOnly": true,
+    "actualBrowser": false,
+    "visualPass": false
+  },
+  "noGameSourceChanges": true,
+  "legacyPartialRpgProductRiskSeparate": "existing ensureRpgState skips slot counters for existing partial rpg, not caused by film. Do not merge a compatibility fix into R1. Valid seeded initial profile contains full source defaults. Future actual legacy case separate.",
+  "notProven": [
+    "cashout",
+    "exit",
+    "save",
+    "audio final",
+    "full natural PASS"
+  ],
+  "actualBrowser": false,
+  "git": false,
+  "publication": false,
+  "futureRebindAfterSave": true
+}

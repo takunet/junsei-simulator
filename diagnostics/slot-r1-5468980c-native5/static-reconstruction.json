@@ -1,0 +1,34 @@
+{
+  "old-on": {
+    "actualProductTree": "fd96c4a2de6d4ef65903b716c8367a0b3fa8cd04",
+    "root438Exact": true,
+    "web46SRIExact": true,
+    "standaloneInverseSHA": "9427bec5ee9ec94b8a8834dd7fafe3a25e607ccb5328b84487c791489ecab98e",
+    "runtimeSHA": "85ffa0321acb66dd08fbd5e1300ca9cfe73049fa6a646f285eb60c651bf3b36f",
+    "shared41Exact": true
+  },
+  "old-off": {
+    "actualProductTree": "4e3f1e089a1d2350698ab9b73c10145223511f45",
+    "root438Exact": true,
+    "web46SRIExact": true,
+    "standaloneInverseSHA": "1fc44f27984b15ef666ab6065f2beb141bdd44a9afe23110416d7d6d92a31559",
+    "runtimeSHA": "13ec4539b4028c731a6b8e154826ac0cb363cbbf60a22df89539efad85a16974",
+    "shared41Exact": true
+  },
+  "next-on": {
+    "actualProductTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+    "root438Exact": true,
+    "web46SRIExact": true,
+    "standaloneInverseSHA": "de7c6f10006f707ef10081b55bf4ca0a46a1900f5dd5225fa4767575bf485bc4",
+    "runtimeSHA": "cd5a74bc62b6715d29eb73c4961456b279ce74e17f06436ee1c0ac02f513a68d",
+    "shared41Exact": true
+  },
+  "next-off": {
+    "actualProductTree": "8dc143f357ac8a8c1f52f2eb050f51eea1cfa835",
+    "root438Exact": true,
+    "web46SRIExact": true,
+    "standaloneInverseSHA": "6a159aadf09810f87f3b5133d8d2bf105e868cd312f2074ef7901d0f06a32d90",
+    "runtimeSHA": "1901bc65f92d9e013f6e4fa16803c7a4bddc6c0b1fc0257795f76c897761765e",
+    "shared41Exact": true
+  }
+}

@@ -1,0 +1,46 @@
+'use strict';
+const fs=require('node:fs'),P=require('node:path'),A=require('node:assert/strict'),C=require('./case.cjs'),Fast=require('./fast10.cjs'),Fixed=require('./fixed.cjs'),crypto=require('node:crypto');
+const read=p=>fs.readFileSync(p),j=p=>JSON.parse(read(p)),sha=b=>crypto.createHash('sha256').update(b).digest('hex'),blob=b=>crypto.createHash('sha1').update('blob '+b.length+'\0').update(b).digest('hex'),safe=n=>!n.startsWith('/')&&!n.split('/').some(x=>!x||x==='.'||x==='..');
+const bpath=P.join(__dirname,'../bind.json'),B=j(bpath),A0=B.officialMain;
+A.ok(process.argv[2]==='--approved-native'&&process.argv[3]);const H=j(P.resolve(process.argv[3]));
+A.ok(H.actualApproved===true&&H.latestRebound===true&&H.independentClean4===true&&H.freshOfficialMain===A0&&H.bindSHA===sha(read(bpath)));
+A.equal(process.env.SLOT_R1_NATIVE_GO,A0+':'+H.bindSHA+':native');A.ok(H.out&&H.roots);
+const treehash=rows=>{const root={};for(const [f,r] of Object.entries(rows)){A.ok(safe(f));let d=root;const s=f.split('/');for(const k of s.slice(0,-1))d=d[k]||=Object.create(null);d[s.at(-1)]=[r.mode,r.blob]}function walk(d){const pairs=Object.entries(d).sort(([a,x],[b,y])=>Buffer.compare(Buffer.from(a+(Array.isArray(x)?'':'/')),Buffer.from(b+(Array.isArray(y)?'':'/'))));const bytes=Buffer.concat(pairs.map(([k,v])=>{const [m,h]=Array.isArray(v)?v:['40000',walk(v)];return Buffer.concat([Buffer.from(m+' '+k+'\0'),Buffer.from(h,'hex')])}));return crypto.createHash('sha1').update('tree '+bytes.length+'\0').update(bytes).digest('hex')}return walk(root)};
+const ck=(p,v)=>{const x=read(p);A.equal(x.length,v.bytes,p);A.equal(sha(x),v.sha256,p);A.equal(blob(x),v.blob,p);return x};
+const same=(a,b)=>A.ok(a.equals(b));
+const film=j(P.join(__dirname,'../film-anchor.json')),src='src/game_gambling.js',old=Buffer.from(film.old),next=Buffer.from(film.new);
+function change(b,a,n){const i=b.indexOf(a);A.ok(i>=0&&b.indexOf(a,i+1)<0&&!b.includes(n));return Buffer.concat([b.subarray(0,i),n,b.subarray(i+a.length)])}
+const builds={};for(const [name,v]of Object.entries(B.modes)){
+ const root=P.resolve(H.roots[name]),dir=P.join(root,'web-verified'),file=P.join(__dirname,'../maps/'+name+'.json'),m=j(file);
+ A.equal(sha(read(file)),v.modeProofSHA);A.equal(treehash(m.actualProductMap),v.productTree);A.equal(Object.keys(m.actualProductMap).length,438);A.equal(Object.keys(m.actualRootMap).length,438);A.equal(Object.keys(m.actualWeb46Map).length,46);
+ for(const [n,x]of Object.entries(m.actualRootMap))ck(P.join(root,n),x);
+ for(const [n,x]of Object.entries(m.actualWeb46Map))ck(P.join(dir,n),x);
+ const wm=j(P.join(dir,'web-manifest.json')),rt=m.pin.runtimePath,single=P.join(root,'index.html'),html=read(single),buffer=read(P.join(dir,rt));
+ A.equal(wm.offlineSha256,sha(html));A.equal(wm.roundTripSha256,sha(html));A.equal(wm.offlineGitBlobSha1,blob(html));A.equal(wm.bytes,html.length);same(html,read(P.join(root,'junsei-simulator.html')));
+ const map={...wm.generated,...wm.staticFiles,'web-manifest.json':m.actualWeb46Map['web-manifest.json']};A.equal(Object.keys(map).length,46);for(const [n,x]of Object.entries(map)){A.ok(safe(n));const b=read(P.join(dir,n));if(x.sri)A.equal(x.sri,'sha256-'+crypto.createHash('sha256').update(b).digest('base64'));}
+ A.equal(buffer.length,v.runtimeBytes);A.ok(buffer.length<=8388608);A.equal(sha(buffer),v.runtimeSHA);
+ const names=new Set(Object.keys(map)),rec={...Object.fromEntries(Object.entries(m.actualRootMap).filter(([n])=>!n.includes('/runtime-')||names.has(n))),...m.actualWeb46Map};A.equal(treehash(rec),v.productTree);A.deepEqual(rec,m.actualProductMap);
+ builds[name]={root,dir,single,html,map,rt,buffer,module:read(P.join(root,src)),src:{E:require(P.join(root,'src/jun-finance-lifecycle-engine.js')),W:require(P.join(root,'src/free-save-gate.js')),F:require(P.join(root,'src/v5-finance-host.js'))}};
+}
+for(const m of ['on','off']){const x=builds['old-'+m],y=builds['next-'+m];for(const k of ['module','buffer','html']){same(change(x[k],old,next),y[k]);same(change(y[k],next,old),x[k]);}
+ const uniq=new Set([x.rt,y.rt,'index.html','junsei-simulator.html','service-worker.js','web-manifest.json']);for(const n of new Set([...Object.keys(x.map),...Object.keys(y.map)]))if(!uniq.has(n))A.deepEqual(x.map[n],y.map[n],n);}
+const lanes=[{width:320,h:568,touch:true,form:'web',dpr:2,order:[0,1,2],card:1},{width:390,h:844,touch:true,form:'single',dpr:3,order:[2,0,1],card:2},{width:667,h:375,touch:true,form:'web',dpr:2,reduce:true,order:[1,2,0],card:3},{width:1365,h:768,touch:false,form:'single',dpr:1,order:[0,1,2],card:4}];
+const scope=H.scope;A.ok(['native320','native390','native667','native1365','fixed'].includes(scope));A.equal(process.env.SLOT_R1_SCOPE,scope);const selected=lanes.filter(lane=>scope==='native'+lane.width);A.equal(selected.length,scope==='fixed'?0:1);
+const out=P.resolve(H.out);A.ok(!fs.existsSync(out));fs.mkdirSync(out,{recursive:true});const origin='http://localhost/junsei-simulator',mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.png':'image/png','.bin':'application/octet-stream','.json':'application/json','.svg':'image/svg+xml','.webmanifest':'application/manifest+json'};
+(async()=>{const browser=await require('playwright').chromium.launch({args:['--enable-unsafe-swiftshader']});const rows=[],pairs=[];let fixed;
+ try{for(const lane of selected)for(const kind of ['normal','fast10'])for(const side of ['old','next']){
+  const b=builds[side+'-on'],dir=P.join(out,lane.width+'-'+kind+'-'+side);fs.mkdirSync(dir);const trace={side,kind,lane,errors:[],external:[],failed:[],start:new Date().toISOString()};const ctx=await browser.newContext({viewport:{width:lane.width,height:lane.h},hasTouch:lane.touch,isMobile:lane.touch,deviceScaleFactor:lane.dpr,reducedMotion:lane.reduce?'reduce':'no-preference',offline:true,serviceWorkers:'block'}),p=await ctx.newPage();p.setDefaultTimeout(18000);p.on('pageerror',e=>trace.errors.push(e.message));p.on('requestfailed',r=>trace.failed.push([r.url(),r.failure()?.errorText]));
+  const record=(n,v)=>fs.writeFileSync(P.join(dir,n+'.json'),JSON.stringify(v,null,2),{flag:'wx'}),capture=async(n,l)=>{await (l?l.screenshot({path:P.join(dir,n+'.png')}):p.screenshot({path:P.join(dir,n+'.png')}))};
+  await p.route('**/*',async r=>{const u=new URL(r.request().url());if(u.origin!=='http://localhost'||!u.pathname.startsWith('/junsei-simulator/')){trace.external.push(u.href);return r.abort()}let rel=u.pathname.slice('/junsei-simulator/'.length)||'index.html';if(rel==='__qa-seed/')return r.fulfill({contentType:'text/html',body:'<!doctype html><title>Isolated fixture</title>'});if(!Object.hasOwn(b.map,rel))return r.abort();if(lane.form==='single'&&['index.html','junsei-simulator.html'].includes(rel))return r.fulfill({path:b.single,contentType:mime['.html']});return r.fulfill({path:P.join(b.dir,rel),contentType:mime[P.extname(rel)]||'application/octet-stream'})});
+  try{trace.result=await (kind==='normal'?C.run:Fast.run)({p,origin,...b.src,lane,side,record,capture});A.deepEqual(trace.errors,[]);A.deepEqual(trace.external,[]);A.deepEqual(trace.failed,[]);}
+  catch(e){trace.result={pass:false,side,width:lane.width,error:e.stack};try{await capture('NG-original')}catch{}}
+  finally{trace.end=new Date().toISOString();record('trace',trace);rows.push({kind,...trace.result});await ctx.close();fs.writeFileSync(P.join(out,'summary.json'),JSON.stringify(rows,null,2))}
+ }
+ for(const lane of selected){const [x,y]=rows.filter(q=>q.kind==='normal'&&q.width===lane.width);if(x?.pass&&y?.pass)pairs.push({width:lane.width,oldFPS:x.perf.fps,nextFPS:y.perf.fps,oldP95:x.perf.p95,nextP95:y.perf.p95,relativeOkay:y.perf.p95<=Math.max(33.4,x.perf.p95*1.5),nextAtLeast30fps:y.perf.fps>=30,naturalStopsNotPixelMatched:true});}
+ fixed=scope==='fixed'?await Fixed.compare(browser,builds['old-on'].module.toString(),builds['next-on'].module.toString(),out):[];
+ }finally{await browser.close()}
+ fs.writeFileSync(P.join(out,'summary.json'),JSON.stringify(rows,null,2)); // fixed-only scope has no natural rows
+ fs.writeFileSync(P.join(out,'pair-results.json'),JSON.stringify({pairs,fixed,naturalFastEarlyObserved:rows.filter(x=>x.kind==='fast10'&&x.pass&&x.ran<10).length,actualHardware:false,pachinko3x137NGSeparate:true},null,2));
+ A.equal(rows.length,scope==='fixed'?0:4);A.equal(rows.filter(x=>x.pass).length,rows.length);A.equal(pairs.length,scope==='fixed'?0:1);A.ok(pairs.every(x=>x.relativeOkay&&x.nextAtLeast30fps));A.equal(fixed.length,scope==='fixed'?16:0);A.ok(fixed.every(x=>x.pass),'fixed visualization review required');
+ console.log('SLOT_SCOPE_RAW_ONLY_REVIEW_REQUIRED');})().then(()=>writeRawManifest('completed',null),e=>{console.error(e);writeRawManifest('failed',String(e.stack||e));process.exitCode=1});
+ function writeRawManifest(status,failure){const files={};const walk=d=>{for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=P.join(d,e.name);A.ok(!e.isSymbolicLink());if(e.isDirectory())walk(p);else{A.ok(e.isFile());const b=read(p),n=P.relative(out,p).split(P.sep).join('/');A.ok(safe(n)&&n!=='raw-manifest.json');files[n]={bytes:b.length,sha256:sha(b)};}}};walk(out);fs.writeFileSync(P.join(out,'raw-manifest.json'),JSON.stringify({scope,status,failure,files},null,2),{flag:'wx'});}
