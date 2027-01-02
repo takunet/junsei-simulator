@@ -1,0 +1,62 @@
+{
+  ".github/workflows/guard-r3c-housing-full.yml": {
+    "blob": "09e35394d049c7cc23331561dc1d087b4a3791c2",
+    "bytes": 3594,
+    "mode": "100644",
+    "sha256": "61cb1ae75bd83fc5bc25a19a99f6d1cfdf14c4c81813e8042c1369a6aca94ec3"
+  },
+  "diagnostics/guard-r3c-housing-full/admission.py": {
+    "blob": "a17c8acbfffd9d6a34ebd09c1639e66eaf9493de",
+    "bytes": 4632,
+    "mode": "100644",
+    "sha256": "e39ff492830da14d486a7289d2cb47a9121c2765c4a7f444ba9fe6c49a2ce4f0"
+  },
+  "diagnostics/guard-r3c-housing-full/contract.json": {
+    "blob": "3eefff5bb86cc0b707500976f6077c4382a3ff9c",
+    "bytes": 3081,
+    "mode": "100644",
+    "sha256": "f1955f3a9cb5be35bc8196a22b2cc7ade393eac487750efd7a62be1fe25b1de2"
+  },
+  "diagnostics/guard-r3c-housing-full/exact_common.py": {
+    "blob": "e11887e8ba6b8f671e256b0a8a066bfc910f59a9",
+    "bytes": 4784,
+    "mode": "100644",
+    "sha256": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4"
+  },
+  "diagnostics/guard-r3c-housing-full/expected-candidate-map438.json": {
+    "blob": "cd05d3308fe0692d7a024b2c619e73ba88aff82b",
+    "bytes": 97754,
+    "mode": "100644",
+    "sha256": "14999f5e5aa2274dfabcb953bd5f003e3d51de6846420488c6f6c011f463c29c"
+  },
+  "diagnostics/guard-r3c-housing-full/expected-formal-map438.json": {
+    "blob": "49420d65e9f15a3c8f586f4af8471522d63454ee",
+    "bytes": 97754,
+    "mode": "100644",
+    "sha256": "42d0afe38ae58ab7d40b4bd8c4dbd1eaf8cd4478438e4907dbcc0de11e8d8582"
+  },
+  "diagnostics/guard-r3c-housing-full/expected-main-map436.json": {
+    "blob": "7dea5ab36279973bfa0cf3fa750da93dc848a2aa",
+    "bytes": 97307,
+    "mode": "100644",
+    "sha256": "7ab63e70002b3c3ff18ef8fa2932d031d3da12fe77ed9983e63f6174b7fac9f2"
+  },
+  "diagnostics/guard-r3c-housing-full/home-life-entry.cjs": {
+    "blob": "2b201edb1da49f9c91fba09fe57fa28a2aebd1c5",
+    "bytes": 39805,
+    "mode": "100644",
+    "sha256": "68bd73e6e44ec4989e41fa94d93bf305c546600c8029eaadca6a0ea4f412ffa5"
+  },
+  "diagnostics/guard-r3c-housing-full/run_all.py": {
+    "blob": "df5bdb3b75f13c69b940b8f5d57aaa164dd8447e",
+    "bytes": 7133,
+    "mode": "100644",
+    "sha256": "353072a59b253c0ba8f0c4e3a9764d7054dd3f786234edec582d9e3ffa1be825"
+  },
+  "diagnostics/guard-r3c-housing-full/verify_raw.py": {
+    "blob": "452030de8b5b70a8741612b16eeedd200ba50a25",
+    "bytes": 9903,
+    "mode": "100644",
+    "sha256": "4c9f49717d2aaf67af77cb108eadafcd7566b1b8fb670fd435d997271d126a07"
+  }
+}
