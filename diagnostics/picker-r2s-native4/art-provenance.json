@@ -1,0 +1,194 @@
+[
+  {
+    "id": "medal",
+    "title": "潮鋼",
+    "fee": "1枚／投入",
+    "hint": "狙いを決めて投入",
+    "sourceShellSHA": "43cc4857379559e895b125b821f7af452e76ba09c7be42c7ac099489c9275d97",
+    "sourceSpriteSHA": "4e25e4d066fdab0c1805c5d98c3c13320ab9e7bdf57a6b16b5165dab1aadc245",
+    "frameIndex": 0,
+    "framePx": [
+      146,
+      68
+    ],
+    "xy": [
+      37,
+      42
+    ],
+    "staticCompositeSHA": "786ad50d8fd2117f3a14178fd9eff0e549d4019c4c7c5d772a4f0e19773de7e6",
+    "staticCompositeBytes": 31468,
+    "dimensions": [
+      220,
+      160
+    ],
+    "decodedPixelsExact": true,
+    "oneStillImageNoSprites": true,
+    "losslessCompositeSHA": "786ad50d8fd2117f3a14178fd9eff0e549d4019c4c7c5d772a4f0e19773de7e6",
+    "losslessCompositeBytes": 31468,
+    "gameStaticImageSHA": "87805a0a69a955708157e6d5f7789f1754225d3b5375042240680e1fc7d5c1c8",
+    "gameStaticImageBytes": 12572,
+    "RGBPSNRdB": 38.041,
+    "alphaExact": true,
+    "encoding": "WebP Q96 original rendered still, lossless master retained"
+  },
+  {
+    "id": "smart",
+    "title": "玉あそび",
+    "fee": "20枚／10球",
+    "hint": "強さを決めて弾く",
+    "sourceShellSHA": "d38fd525951965c16921957cb40709c9980d0db23e90f020ebf12c4889cc48c5",
+    "sourceSpriteSHA": "4eae0eeac2980e21385bb42c0541ca32f7dbbe509ded5bb2922936a40def017d",
+    "frameIndex": 0,
+    "framePx": [
+      96,
+      82
+    ],
+    "xy": [
+      64,
+      39
+    ],
+    "staticCompositeSHA": "f43ee93028b32327d2d4fce97f3d5dc224f2fedc9f9714a394fb78a873182819",
+    "staticCompositeBytes": 24896,
+    "dimensions": [
+      220,
+      160
+    ],
+    "decodedPixelsExact": true,
+    "oneStillImageNoSprites": true,
+    "losslessCompositeSHA": "f43ee93028b32327d2d4fce97f3d5dc224f2fedc9f9714a394fb78a873182819",
+    "losslessCompositeBytes": 24896,
+    "gameStaticImageSHA": "ab681d025566cfb9e9421eb7a77c5611cac585bad9b2367ef6dbfe05f274d2d1",
+    "gameStaticImageBytes": 9392,
+    "RGBPSNRdB": 38.215,
+    "alphaExact": true,
+    "encoding": "WebP Q96 original rendered still, lossless master retained"
+  },
+  {
+    "id": "rhythm",
+    "title": "DOPA BEAT",
+    "fee": "20枚／32秒",
+    "hint": "判定線でタップ",
+    "sourceShellSHA": "7fbdbebda3d6f31af1d00376cdc89ba486ad4ad08552cd283cc71ebb85db1c92",
+    "sourceSpriteSHA": "6fbdfc6bdfd6bbd78eb111a53cb5cdd2db6c3e7b1c7124f2b328229835bc0afb",
+    "frameIndex": 0,
+    "framePx": [
+      117,
+      72
+    ],
+    "xy": [
+      52,
+      36
+    ],
+    "staticCompositeSHA": "2e5c18b13133b997225723d22606dfd74c217cbd14824639cd74b35e3033d5af",
+    "staticCompositeBytes": 23082,
+    "dimensions": [
+      220,
+      160
+    ],
+    "decodedPixelsExact": true,
+    "oneStillImageNoSprites": true,
+    "losslessCompositeSHA": "2e5c18b13133b997225723d22606dfd74c217cbd14824639cd74b35e3033d5af",
+    "losslessCompositeBytes": 23082,
+    "gameStaticImageSHA": "087bb570f8658f3f758f31e63eb354dcf099f155910c34c48ed7f3a688ee6d16",
+    "gameStaticImageBytes": 7768,
+    "RGBPSNRdB": 40.314,
+    "alphaExact": true,
+    "encoding": "WebP Q96 original rendered still, lossless master retained"
+  },
+  {
+    "id": "peak",
+    "title": "噴火峰",
+    "fee": "1〜20枚／発",
+    "hint": "金の穴を狙う",
+    "sourceShellSHA": "8b713f044c1cf41361493495a9f3df06bffed43797477493cd93c8770cbd7856",
+    "sourceSpriteSHA": "30a19da9c38878b5b53d0f50b4e6fa6bd7113bc11d95f3941e52f15018e22072",
+    "frameIndex": 0,
+    "framePx": [
+      154,
+      57
+    ],
+    "xy": [
+      34,
+      49
+    ],
+    "staticCompositeSHA": "18011331cb1db92f7dbc1538cefc5c1875534ad8d71aba6ae718d5dc490c62c3",
+    "staticCompositeBytes": 35234,
+    "dimensions": [
+      220,
+      160
+    ],
+    "decodedPixelsExact": true,
+    "oneStillImageNoSprites": true,
+    "losslessCompositeSHA": "18011331cb1db92f7dbc1538cefc5c1875534ad8d71aba6ae718d5dc490c62c3",
+    "losslessCompositeBytes": 35234,
+    "gameStaticImageSHA": "f2bdf01bf7c4b957c0891868d1a35fcac19a2327512765b9dab7d2e966231d1c",
+    "gameStaticImageBytes": 13486,
+    "RGBPSNRdB": 37.917,
+    "alphaExact": true,
+    "encoding": "WebP Q96 original rendered still, lossless master retained"
+  },
+  {
+    "id": "crane",
+    "title": "クレーン",
+    "fee": "15枚／回",
+    "hint": "左右で爪を合わす",
+    "sourceShellSHA": "3cde2d63b0e0afe8c130b18803d96073e2a706f88fd7f362b4f40ba5c3b8c152",
+    "sourceSpriteSHA": "56d0699000e5454fcd52194f684cf849d2f77b68328d102cd64b14a3ab5d51a9",
+    "frameIndex": 0,
+    "framePx": [
+      116,
+      75
+    ],
+    "xy": [
+      52,
+      36
+    ],
+    "staticCompositeSHA": "b76f7fce9aac03ba56566b233dad33394bc3ae23c508d94f179676cf040e98c4",
+    "staticCompositeBytes": 17234,
+    "dimensions": [
+      220,
+      160
+    ],
+    "decodedPixelsExact": true,
+    "oneStillImageNoSprites": true,
+    "losslessCompositeSHA": "b76f7fce9aac03ba56566b233dad33394bc3ae23c508d94f179676cf040e98c4",
+    "losslessCompositeBytes": 17234,
+    "gameStaticImageSHA": "90b7f2108c0da50b751c604a00c519d7efd203da81d45bf5174623c4be810577",
+    "gameStaticImageBytes": 6394,
+    "RGBPSNRdB": 41.965,
+    "alphaExact": true,
+    "encoding": "WebP Q96 original rendered still, lossless master retained"
+  },
+  {
+    "id": "air",
+    "title": "ホッケー",
+    "fee": "20枚／対戦",
+    "hint": "赤いパドルを動かす",
+    "sourceShellSHA": "10774996775a4f689afa0b95438526a0f30723564e070c030e822efebdcff5a7",
+    "sourceSpriteSHA": "da1818ecf81679218632733c386c7cfce5e8dae7756d15dfcdb523242b0a6664",
+    "frameIndex": 0,
+    "framePx": [
+      172,
+      54
+    ],
+    "xy": [
+      24,
+      50
+    ],
+    "staticCompositeSHA": "1c32d26cf354b71daff114e79a015f1e553d24cbbebac2816e2f6d794fffd547",
+    "staticCompositeBytes": 24090,
+    "dimensions": [
+      220,
+      160
+    ],
+    "decodedPixelsExact": true,
+    "oneStillImageNoSprites": true,
+    "losslessCompositeSHA": "1c32d26cf354b71daff114e79a015f1e553d24cbbebac2816e2f6d794fffd547",
+    "losslessCompositeBytes": 24090,
+    "gameStaticImageSHA": "9f28723db6898ab90d7c85c12b720830cfd105fad4c60a4ce0696f935bdefcd0",
+    "gameStaticImageBytes": 9876,
+    "RGBPSNRdB": 40.826,
+    "alphaExact": true,
+    "encoding": "WebP Q96 original rendered still, lossless master retained"
+  }
+]
