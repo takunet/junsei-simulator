@@ -9127,13 +9127,35 @@ function makeRaikoDisplayRouter(definition) {
   }
   function raikoReachLensPose(frame,motion,view) {
     if(motion.reduced||!raikoReachLensEligible(frame,view))return motion;
-    const ms=frame.elapsed;
+    const ms=frame.elapsed,story=frame.story,slip=Math.sin(ms*.0062)*.7;
+    if(ms===0)return {...motion,scale:1,x:0,y:0,roll:0};
+    // Follow the action already drawn in each original 2D storyboard.
+    // The equipment reveal, character reaction and vertical haul have
+    // different camera paths and move the composition, not the reel clock.
+    // Composition settles at 480ms (a native 30ms cache boundary),
+    // before the lens returns at 520ms to keep the original final frame.
+    if(story==='beacon'||story==='signal'||story==='echo'){
+      const focus=shotEase(0,190,ms)*(1-shotEase(300,520,ms));
+      const track=shotEase(20,250,ms)*(1-shotEase(330,520,ms));
+      return {...motion,scale:1+.055*focus,x:slip-7.4*track,y:1.2*focus,roll:0,
+        normalFraming:-.125*shotEase(0,190,ms)*(1-shotEase(300,480,ms))};
+    }
+    if(story==='bridge'||story==='rival'){
+      const focus=shotEase(0,115,ms)*(1-shotEase(330,520,ms));
+      const glance=shotEase(30,155,ms)*(1-shotEase(285,520,ms));
+      return {...motion,scale:1+.105*focus,x:slip+8.0*glance,y:2.4*focus,
+        roll:(story==='rival'?.007:-.004)*glance,normalFraming:.075*shotEase(0,115,ms)*(1-shotEase(330,480,ms))};
+    }
+    if(story==='freight'){
+      const focus=shotEase(0,155,ms)*(1-shotEase(340,520,ms));
+      const haul=shotEase(65,265,ms)*(1-shotEase(335,520,ms));
+      return {...motion,scale:1+.095*focus,x:slip-2.5*haul,y:-9.5*haul,
+        roll:-.006*haul,normalFraming:-.070*shotEase(0,155,ms)*(1-shotEase(340,480,ms))};
+    }
+    // A future or unknown family keeps the established R10 lens.
     const focus=shotEase(0,140,ms)*(1-shotEase(330,520,ms));
-    const sign=frame.story==='rival'||frame.story==='freight'?-1:1;
-    // The original opening jumped to a close/tilted frame at 0ms. Start at
-    // the still lens, then approach the same actor and settle before the
-    // existing 560ms intro ends. The cast's own native action is unchanged.
-    return {...motion,scale:1+.080*focus,x:sign*(-5.2*focus)+Math.sin(ms*.0062)*.7,
+    const sign=story==='rival'||story==='freight'?-1:1;
+    return {...motion,scale:1+.080*focus,x:sign*(-5.2*focus)+slip,
       y:2.1*focus,roll:focus===0?0:sign*.008*focus};
   }
 
@@ -9174,6 +9196,7 @@ function makeRaikoDisplayRouter(definition) {
         const castResult=cast.draw(c,{x:0,y:0,w,h,actor:a.actor,opponent:a.opponent,screenRight:a.screenRight,tier:a.tier,beat:a.beat,
           progress:motion.reduced?1:a.progress,story:a.story,reduced:motion.reduced,variant:'pachinko',
           motion:a.motion,beatElapsed:motion.age,elapsed:a.elapsed,gimmick:a.gimmick,voice:a.voice,
+          normalFraming:motion.normalFraming,
           // A previous cue can still speak across the silent impact boundary.
           // The cel cut must not blink in and out with that voice's waveform.
           voicedCarry:!!pachiSpokenLine&&pachiSpokenLine.startsWith(cast.cast?.[a.actor]?.name+'｜'),
@@ -53639,7 +53662,11 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       opt.variant==='pachinko'&&actor===cast.akari&&level===3&&
       (story===stories.freight||story===stories.beacon)&&
       actionCel?.complete&&actionCel.naturalWidth>0&&actionCel.naturalWidth===4*actionCel.naturalHeight;
-    const breadth=isDuo?(level>=3?.55:.52):(isPanoramic?.64:.64);
+    // Optional R11 camera composition is only for a live normal iris
+    // supplied by the owning pachinko painter. No caption, grade or clock.
+    const framing=opt.variant==='pachinko'&&opt.tier==='normal'&&phase==='intro'&&opt.motion==='iris'&&!reduced&&
+      Number.isFinite(opt.normalFraming)?clamp(opt.normalFraming,-.125,.075):0;
+    const breadth=isDuo?(level>=3?.55:.52):.64+framing;
     const boundary=w*breadth, strip=Math.max(3,Math.min(11,h*.059));
     const motion=reduced?0:Math.sin(progress*Math.PI*.86);
     const offset=(motion-.25)*(isDuo?.028:.018)*(style?-1:1);
@@ -53688,7 +53715,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
           portrait(c,actor,0,0,boundary+2,h,{close,left:true,accent:rank.color,offset,light:level>1,overview:level===1,action:actorMove});
         }
         if(working)workingShot(c,actor,0,0,boundary-1,h,{time,accent:rank.color,action:actorMove,cel:useActionCel});
-        const right=Math.max(w*.62,boundary-2);
+        const right=Math.max(w*(framing<0?.48:.62),boundary-2);
         const rightW=w-right;
         machine(c,[right-w*.006,h*(level===1?.245:.288)],rightW*.94,h*.73,{...story,color:rank.color},progress,reduced);
         const rightShade=grad(c,right,0,w,h,[[0,'#0b182526'],[.6,'#10182210'],[1,'#101925a7']]);
@@ -53743,7 +53770,8 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     // event change so a line or result can never inherit a previous frame.
     const bucket=quiet?0:Math.floor(Math.max(0,beat>=0?beat:p*1200)/30);
     const key=[opt.actor,opt.opponent,opt.screenRight,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
-      opt.gimmick,quiet,bucket,opt.reduced===true?0:Math.round(clamp(num(opt.mouth))*13),w,h,pixelsW,pixelsH,photo?.naturalWidth||0].join('|');
+      opt.gimmick,quiet,bucket,opt.reduced===true?0:Math.round(clamp(num(opt.mouth))*13),w,h,pixelsW,pixelsH,photo?.naturalWidth||0,
+      opt.normalFraming<0?'equipment':opt.normalFraming>0?'actor':''].join('|');
     if(pass.key!==key){
       const {buffer,context}=pass;
       if(buffer.width!==pixelsW||buffer.height!==pixelsH){buffer.width=pixelsW;buffer.height=pixelsH;}
