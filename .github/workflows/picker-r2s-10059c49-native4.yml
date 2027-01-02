@@ -1,0 +1,160 @@
+name: Isolated arcade R2s actual4 (NONMERGE)
+'on':
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/picker-r2s-10059c49-native-base']
+permissions:
+  contents: read
+concurrency:
+  group: picker-r2s-10059c49-native4-nonmerge
+  cancel-in-progress: false
+jobs:
+  native-four:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/picker-r2s-10059c49-native-check' && github.event.pull_request.base.sha == '10059c493de57c91f4e2fc8b56431f9ce53053de' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PICKER_BASE: ${{github.workspace}}/base
+      PICKER_BASE_COMMIT: '10059c493de57c91f4e2fc8b56431f9ce53053de'
+      PICKER_R2S_NATIVE_GO: '10059c493de57c91f4e2fc8b56431f9ce53053de:216c31d65c960d791eb761074185ab8a60c5f75b'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '10059c493de57c91f4e2fc8b56431f9ce53053de'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: diagnostic
+          sparse-checkout: diagnostics/picker-r2s-native4
+          persist-credentials: false
+      - name: Exact draft event and first fresh published R1 main
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2s-native4/admission.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2s-native4/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2s-native4/fresh-main.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2s-native4/fresh-main.py --verify
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct exact locally verified actual four-clean product 216c31d6 (no new build)
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/picker-r2s-native4/runner-prepare.py
+      - id: deps
+        name: Pinned Chromium and strict R2s native4 self-check
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          node -e "require.resolve('playwright'); console.log('PINNED_BROWSER_DEPENDENCY_OK')"
+          node --check diagnostics/picker-r2s-native4/verify-four.cjs
+          for f in diagnostics/picker-r2s-native4/qa/*.cjs; do node --check "$f"; done
+          node diagnostics/picker-r2s-native4/qa/run.cjs --self-check "$RUNNER_TEMP/picker-r2s-products/new-on"
+      - id: actual
+        name: Second fresh guard and four actual native viewport/account/static-art lanes
+        working-directory: diagnostic
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2s-native4/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2s-native4/fresh-main.py --verify
+          timeout --signal=TERM --kill-after=10s 19m node diagnostics/picker-r2s-native4/qa/run.cjs --approved-run "$RUNNER_TEMP/picker-r2s-products/final-bound.json" "$RUNNER_TEMP/picker-r2s-products/new-on" "$RUNNER_TEMP/picker-r2s-products/new-on/web-verified" "$RUNNER_TEMP/picker-r2s-products/new-on/index.html" "$RUNNER_TEMP/picker-r2s-raw"
+      - name: Independent static image, account, audio, eight mirrors and actual result proof
+        if: always() && steps.deps.outcome == 'success' && !cancelled()
+        working-directory: diagnostic
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: |
+          set -euo pipefail
+          node diagnostics/picker-r2s-native4/verify-four.cjs "$RUNNER_TEMP/picker-r2s-products" "$RUNNER_TEMP/picker-r2s-raw" | tee "$RUNNER_TEMP/picker-r2s-verified.json"
+          test "$ACTUAL" = success
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/picker-r2s-native4/fresh-main.py --verify
+      - id: pack
+        name: Preserve all bounded native raw including failures
+        if: always() && !cancelled()
+        run: python3 diagnostic/diagnostics/picker-r2s-native4/pack.py
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome != 'success' && !cancelled()
+        with:
+          name: picker-r2s-raw-fallback-DO-NOT-AUTO-DOWNLOAD
+          path: |
+            ${{runner.temp}}/picker-r2s-raw
+            ${{runner.temp}}/picker-r2s-verified.json
+            ${{runner.temp}}/picker-r2s-products/evidence/actual-reconstruction.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-manifest
+          path: ${{runner.temp}}/picker-r2s-packed/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part01
+          path: ${{runner.temp}}/picker-r2s-packed/part01.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part02
+          path: ${{runner.temp}}/picker-r2s-packed/part02.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part03
+          path: ${{runner.temp}}/picker-r2s-packed/part03.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part04
+          path: ${{runner.temp}}/picker-r2s-packed/part04.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part05
+          path: ${{runner.temp}}/picker-r2s-packed/part05.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part06
+          path: ${{runner.temp}}/picker-r2s-packed/part06.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part07
+          path: ${{runner.temp}}/picker-r2s-packed/part07.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.pack.outcome == 'success' && !cancelled()
+        with:
+          name: picker-r2s-actual4-part08
+          path: ${{runner.temp}}/picker-r2s-packed/part08.zip
+          if-no-files-found: ignore
+          retention-days: 7
+          compression-level: 0

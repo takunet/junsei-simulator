@@ -1,0 +1,12 @@
+{
+  "actualApproved": false,
+  "cleanBuildPassed": false,
+  "webInverseExact": false,
+  "reboundToLatest": false,
+  "officialMain": "10059c493de57c91f4e2fc8b56431f9ce53053de",
+  "productTree": "216c31d65c960d791eb761074185ab8a60c5f75b",
+  "sourceOnlyTree": "1d859d9671647ed6414915da11fe75d8176fd962",
+  "sourceMapFile": "source-only-map.json",
+  "status": "STATIC_QA_TEMPLATE_DO_NOT_RUN",
+  "allFourActualIndependent": false
+}
