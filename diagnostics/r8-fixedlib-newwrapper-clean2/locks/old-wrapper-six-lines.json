@@ -1,0 +1,16 @@
+{
+  "actualOriginalThreeWayExact": true,
+  "lines": [
+    "cat /home/runner/work/_temp/r70s-build/extracted/B-root/JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71/JoltJS.idl > jolt.idl",
+    "/usr/bin/python3.12 /home/runner/work/_temp/r70s-build/emsdk/upstream/emscripten/tools/webidl_binder.py jolt.idl glue",
+    "sed -i.bak -e s:thread_local::g glue.cpp",
+    "em++ glue.cpp -c -I/home/runner/work/_temp/r70s-build/extracted/native-root/JoltPhysics-1a14e5e68d25c425a70fd1f04dcad21339176615/Build/.. -Wall -std=c++17 -fno-rtti -fno-exceptions -DJPH_OBJECT_LAYER_BITS=32 -DJPH_DISABLE_CUSTOM_ALLOCATOR -include /home/runner/work/_temp/r70s-build/extracted/B-root/JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71/JoltJS.h -msimd128 -msse4.2 -o glue.o",
+    "npx webidl-dts-gen -e -d -i jolt.idl -o /home/runner/work/_temp/r70s-build/extracted/B-root/JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71/dist//types.d.ts -n Jolt",
+    "em++ glue.o /home/runner/work/_temp/r70s-build/extracted/B-root/JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71/Build/R70S/_deps/joltphysics-build/libJolt.a -fno-rtti -fno-exceptions --extern-pre-js /home/runner/work/_temp/r70s-build/extracted/B-root/JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71/front-matter.js --post-js glue.js --closure=1 --post-js /home/runner/work/_temp/r70s-build/extracted/B-root/JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71/helpers.js -s ALLOW_TABLE_GROWTH=1 -s ENVIRONMENT=web,node,worker -s EXPORT_ES6=1 -s EXPORT_NAME=\\\"Jolt\\\" -s MODULARIZE=1 -s NO_EXIT_RUNTIME=1 -s NO_FILESYSTEM=1 -s STACK_SIZE=1048576 -s INITIAL_MEMORY=134217728 -s EXPORTED_RUNTIME_METHODS=HEAP8,HEAPU8,HEAP16,HEAPU16,HEAP32,HEAPU32,HEAPF32,HEAPF64,UTF8ToString -msimd128 -msse4.2 -O3 -s BINARYEN_IGNORE_IMPLICIT_TRAPS=1 -s WASM=1 -s SINGLE_FILE=1 -o /home/runner/work/_temp/r70s-build/extracted/B-root/JoltPhysics.js-4a180925b90660a19b75ae576bd8abca6673bf71/dist/jolt-physics.wasm-compat.js"
+  ],
+  "source": "actual #407, #424 oldB1/B2 build-B.log",
+  "sourceLogSHA256": {
+    "control": "397b35876498f41d62548c99f7d510c876125df474094a16e580a6d09c4ffbaf",
+    "control-oldB1": "7465f388d8670c5d01de907c4bbe1fa38aff7b0113aa3593e36e8af4f8e54b14"
+  }
+}

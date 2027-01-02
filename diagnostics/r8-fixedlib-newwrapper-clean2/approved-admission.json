@@ -1,0 +1,326 @@
+{
+  "acquisitionGO": true,
+  "action": "opened",
+  "addedPayload": {
+    ".github/workflows/diagnostic-r8-fixedlib-newwrapper-clean2.yml": {
+      "bytes": 9276,
+      "gitBlobSHA1": "07f7af182ae157f206c24d52ff627dd89104afe6",
+      "mode": "100644",
+      "sha256": "eaa3623dd0ad4c3260510ed3e06b3e5dc620d6ad20bd150f03c9d37c5d465fff"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/admission-gate.py": {
+      "bytes": 6083,
+      "gitBlobSHA1": "42796539fdf209bcfdfa0df789e4eb26a114115c",
+      "mode": "100644",
+      "sha256": "be3f54d22c967d3797858d1c65188e9154e45a616d2cd5889dc241263aa83718"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/approved-sdk-layout.json": {
+      "bytes": 5649,
+      "gitBlobSHA1": "9b7050890608ca3dd181906df238d36ce9de0640",
+      "mode": "100644",
+      "sha256": "bc893d9567d78d947d6b2d0933c03d1b68e536d917c9d19629feb6f3de14b6be"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/candidate-source-pins.json": {
+      "bytes": 1857,
+      "gitBlobSHA1": "128f5d057fb9a2c00c84bca91b7ab29b22018058",
+      "mode": "100644",
+      "sha256": "bc780826903715ac06d8048ef30a45a596f5261d2440908fdb38947474f25f7d"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/candidate/JoltJS.h": {
+      "bytes": 52228,
+      "gitBlobSHA1": "2bb242dfb54e9aa01695fd87318c1c4c5926ce6b",
+      "mode": "100644",
+      "sha256": "752a2b0c57dc703a5ada5bfc26d74975a483b3888f8fffcaa000bc595c80e47f"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/candidate/JoltJS.idl": {
+      "bytes": 147386,
+      "gitBlobSHA1": "315902934592f54853eb9d8eb319ca12dadeb5eb",
+      "mode": "100644",
+      "sha256": "fef9b1f6d715308c042ed3ac84b0f81b8679e1c6cd00b9474cfc264933113f5d"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/fixedlib-input-pins.json": {
+      "bytes": 1879,
+      "gitBlobSHA1": "79c03f3dfa47151af42fc82782ff4600c0027ba5",
+      "mode": "100644",
+      "sha256": "1ee6e7a3f2e230bc8463949df42a09704324eb0b34b2f4fa4a7614027676a65d"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/actual-404-layout-receipt-original.json": {
+      "bytes": 3362,
+      "gitBlobSHA1": "6c062700663bfd4963cbf6ab7154b57f62b7a326",
+      "mode": "100644",
+      "sha256": "d813b6d3f7eeed739a7c95f4cf45827ab61b4936429e62502169a58025a1709e"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/canonical-ordinal-selection-pure.json": {
+      "bytes": 10610,
+      "gitBlobSHA1": "bc6d54ac47cc684da8d9f87a25264131b1b2be72",
+      "mode": "100644",
+      "sha256": "4f6a0eab44de05e78ec68b89d9ee8d5bfd6f2df0b18b43d09649c0894c3be898"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/composite-build-input-expectations-UNAPPROVED.json": {
+      "bytes": 376142,
+      "gitBlobSHA1": "09355b66027394d9d758cf72829e7516d0edcdb8",
+      "mode": "100644",
+      "sha256": "0b29396e2bab801a858389d9ba3ca1fdaa24ea643c0e883db2c84782f325f012"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/exact-three-canonical-manifests.json": {
+      "bytes": 33017,
+      "gitBlobSHA1": "7347a51577ad02a1635f69cab33cb9a5492b34a7",
+      "mode": "100644",
+      "sha256": "de39f2705350c6fa440d8a806955f074268fcdb50fe27b8bf8bad92f0f722222"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/frozen-424-raw-members.json": {
+      "bytes": 258647,
+      "gitBlobSHA1": "731d40604cef76ddfd9199c6eaf8788eed61b827",
+      "mode": "100644",
+      "sha256": "6bed29e0b96379ad300e134b035b8bbb912804f2eadc1189848d31465b33b9e1"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/npm-closure.json": {
+      "bytes": 102644,
+      "gitBlobSHA1": "56e689b035ccefca9904a3f98459e972b7ecdf3c",
+      "mode": "100644",
+      "sha256": "5ff2bf81016ee30b9fcecfce07ed1257d980413e452562656eba344e8cc5b9ad"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/npm-inventory-pins.json": {
+      "bytes": 1864,
+      "gitBlobSHA1": "4a814bf77ec1168cb9473de0a1709a426343fdea",
+      "mode": "100644",
+      "sha256": "266ebad3d8d1b90cb09c48d2df03952c3e1c3829b524bfe68e63a2537a8e8553"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/official-package-lock.json": {
+      "bytes": 52868,
+      "gitBlobSHA1": "232b36c303451ebcf69ac6fd52d61bd240c77527",
+      "mode": "100644",
+      "sha256": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/official-provenance-proof.json": {
+      "bytes": 14101,
+      "gitBlobSHA1": "9ed7f09733d6cc51447db2e224bcc819eb4c1135",
+      "mode": "100644",
+      "sha256": "9a5da8e930a25fa3f80ef7a20b41fd0343041f222a9601ee48d159a5cdccc339"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/official-source-sha-map.json": {
+      "bytes": 361761,
+      "gitBlobSHA1": "4afbcf978f4dc9d3f8c9303bc42e30ca8e114a9f",
+      "mode": "100644",
+      "sha256": "bdc3f2a944ee5e767c543318cdc7aa4664f57939fb843ea51f06446b6c7644ac"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/old-wrapper-six-lines.json": {
+      "bytes": 2239,
+      "gitBlobSHA1": "addc4c232dfacce3157b30f4c34331a54e8be84d",
+      "mode": "100644",
+      "sha256": "afcf4c053e321bb660596f435d3706f2b75d4dbb9d9eb0227d6cf752ab1cd5af"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/oldwrapper-426-PASS.json": {
+      "bytes": 544,
+      "gitBlobSHA1": "a9548afcb804ea0e8b59243462b495895a4e32af",
+      "mode": "100644",
+      "sha256": "1dab895c974fc954e7dfe4befc0125ef7ead34684e0cf1d13bfe721fab291519"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/oldwrapper-426-raw-members.json": {
+      "bytes": 214907,
+      "gitBlobSHA1": "0597cfd3c2edf7843b0f36b054743ecd7f5d5ab5",
+      "mode": "100644",
+      "sha256": "8197a0a651578e4c74eb9a67c78e0b978f4815e9009f5ae112deb50c39f16837"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/original-424-NG.json": {
+      "bytes": 1034,
+      "gitBlobSHA1": "316d120df0a1a46fa644c0ed8b6c5a2dbf15f0f8",
+      "mode": "100644",
+      "sha256": "7df6d4ae6e4160b9324d1339ac45e8e0d3b2b9051b938e26c854b8ae8fe5e049"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/locks/sdk-layout-unapproved-candidate.json": {
+      "bytes": 3177,
+      "gitBlobSHA1": "b186ae59f5ac3e99407b029749f609c8c5e216e8",
+      "mode": "100644",
+      "sha256": "c027d200b7ef90dc1f951c7bb128a7945973db33e306ac03951bd7bfe2f973aa"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/oldb-original-pins.json": {
+      "bytes": 6221,
+      "gitBlobSHA1": "e4cc1b5b0aecb553a87001d3264a7a045f65e20f",
+      "mode": "100644",
+      "sha256": "05bce4f8af2d6697d600ddb2692d90a70d8094f7b1ef21b144817453f3742531"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/oldwrapper-baseline-pins.json": {
+      "bytes": 3193,
+      "gitBlobSHA1": "f2cce9fb099007bda7b1e1b6404261ae241d61c2",
+      "mode": "100644",
+      "sha256": "bdcc800424953bcf52cec5bdc9e10fce10425780f76a90c263fbec5cfb670b24"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/pins.json": {
+      "bytes": 3616,
+      "gitBlobSHA1": "eb5b0acdf29fe39b600c42f7631d5ab38f362b5c",
+      "mode": "100644",
+      "sha256": "71019a0f06c9fa2e832745248b463397346659c6c12aef9202fc2bbb56d36f1a"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/acquire-fixedlib.py": {
+      "bytes": 6749,
+      "gitBlobSHA1": "b77c26a40e5f8fdb8a5aa92693607cd190d8711c",
+      "mode": "100644",
+      "sha256": "66f2de07d21ad265c173ecf776fdc28b3b528b08ac072305084437d1ce86a60b"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/acquire-old-baseline.py": {
+      "bytes": 6570,
+      "gitBlobSHA1": "27b0ba4488ec6551c94bdd7a1a0eb0aa5431eb84",
+      "mode": "100644",
+      "sha256": "553edc75cfe3233ac3960a8310669b0dce968a9c5d3e1b8eafa25ae1dc6a0a1f"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/acquire.py": {
+      "bytes": 14959,
+      "gitBlobSHA1": "1135182d77a9f5c47fe579a3605e967342b8d0b0",
+      "mode": "100644",
+      "sha256": "70f8ccaf14c460ed2fd26ea1b94f713f62c6d767eb4fc19fa474add7125c4e46"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/build-inner.sh": {
+      "bytes": 5516,
+      "gitBlobSHA1": "e520c3fbf31923c3e22f12d8fe0c7e00efe8bbd8",
+      "mode": "100644",
+      "sha256": "3394000a729d5d82fd109e9b72ddaa86f32d6a1b00b1dc49c2c109a64a3e0c3b"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/candidate_source.py": {
+      "bytes": 2968,
+      "gitBlobSHA1": "ed1c2b824ca76f8d495bb4ac093dc71327a8b492",
+      "mode": "100644",
+      "sha256": "0ae5e742494ddd22605073283ad6d5e8db72926bcb926e782ca41c9289dd9cf9"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/compare-new-wrapper-clean2.py": {
+      "bytes": 6465,
+      "gitBlobSHA1": "4fc55d0c9bb85bfeec93aa73a581b4267a00971a",
+      "mode": "100644",
+      "sha256": "55bf5c3afc9854596eb86d7a355da970e2a131ae5a6a4adb8bf023d400758afd"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/compare_argv.py": {
+      "bytes": 14401,
+      "gitBlobSHA1": "2c8b94c1b953fec90f344948d4b024c0da80e468",
+      "mode": "100644",
+      "sha256": "887e86bfa9e980c814fcb9518ea7dadc60c8df5b3d1ba201127b4e8f4c9be6dd"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/frozen_archive.py": {
+      "bytes": 7422,
+      "gitBlobSHA1": "382021ec50dafef616a975cbb6021d8f5f15a343",
+      "mode": "100644",
+      "sha256": "0d47f41f74c6b3956d5810d6f7ca0e5a2d0fc41439834b6553372d19cc0bf5e0"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/inspect_wasm.py": {
+      "bytes": 6888,
+      "gitBlobSHA1": "d59c33a3a01f0ce38246a487b724e9f6e3cc003d",
+      "mode": "100644",
+      "sha256": "1f29cdc5130d219856a3701e4d70c8c9946987f29bc9ddd6b3f3bbd4216805fa"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/isolated-build.sh": {
+      "bytes": 1087,
+      "gitBlobSHA1": "5975f961ef338beb5acb69e0622f4547356b4eed",
+      "mode": "100644",
+      "sha256": "8c36cc06a71804df1f64444135794203fc22b60e22e432b7f3e5f30a6033b4bc"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/namespace-entry.sh": {
+      "bytes": 1390,
+      "gitBlobSHA1": "f971a8ee137e2888b4948092971356a6c389b459",
+      "mode": "100644",
+      "sha256": "444645f0372f578f261ebedcf6ff6dc4f47df0abb2e9f43ae074a7591e99a016"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/new_abi_gate.py": {
+      "bytes": 7499,
+      "gitBlobSHA1": "7d8ed306d2dc27b7027859c3bdf1555d5f9e4aac",
+      "mode": "100644",
+      "sha256": "67e06636fd295e6dfe1ecbee8c8f79485662b7e986e158b53fae343d37c139ee"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/npmraw.py": {
+      "bytes": 10126,
+      "gitBlobSHA1": "67a113e0295bb1f52271b2c98e6225435649b2e6",
+      "mode": "100644",
+      "sha256": "afadf532577468c08ce572e027b57914a5c5053335d36907d8ab8aa51ad32d4d"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/old_baseline.py": {
+      "bytes": 4711,
+      "gitBlobSHA1": "1a3ba98cb8a6c37212842bf32d6adbc3262d77b3",
+      "mode": "100644",
+      "sha256": "a136444223dc202d3b972b0e41d49290f67c1857e7b1d05e4bf384a4fa0edad3"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/phase2_contract.py": {
+      "bytes": 9164,
+      "gitBlobSHA1": "705a470a0b28c0a204f24a93a39ec22b937e5a07",
+      "mode": "100644",
+      "sha256": "383073508e6c20f06ece1b6c35db5dc2fa9b7bd7955b5db2d27b4f45c9c3f0fb"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/prepare_offline.py": {
+      "bytes": 14725,
+      "gitBlobSHA1": "2455da15e0db1958bc4884761557d49a39786af8",
+      "mode": "100644",
+      "sha256": "36b38d8bf6932ff4022396a055ccf02433bb570f651f6456fd2408e722fa512a"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/retained-arm-rotation.py": {
+      "bytes": 3924,
+      "gitBlobSHA1": "13ddfcce3b0e1e46e4b4319561776a7d7327b65c",
+      "mode": "100644",
+      "sha256": "17afd276fb1cfd0a1401f9b55b092e83ebf7cbae87ee66751c967f229630dc6a"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/safe_unpack.py": {
+      "bytes": 7366,
+      "gitBlobSHA1": "6eb9f12a0132d5b06f023336b552d09d02b6f36f",
+      "mode": "100644",
+      "sha256": "5d4bbe9709c97c4c66f8cc3bb1dbeee52b3588fb25a85c74a78a950db374e554"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/strict_r2_snapshot.py": {
+      "bytes": 10268,
+      "gitBlobSHA1": "27f0ec7840493b38e6cc9d536ccc89c719089c3c",
+      "mode": "100644",
+      "sha256": "aad3569bce5ccfc6597ac5a971c2256034ab91b89bcf2369b5c527bb72512d9f"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/strict_three_exact.py": {
+      "bytes": 26746,
+      "gitBlobSHA1": "5edef9f84a57b655030855f0144d07f3eda313af",
+      "mode": "100644",
+      "sha256": "0d3530d693000ca38d82ab1ea52d556c487302b55827bacd5bb6dfe96b8562b2"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/verify_source_cache.py": {
+      "bytes": 2154,
+      "gitBlobSHA1": "95fc08abfcfef34c4cfcd1fffbbc72ac68809adc",
+      "mode": "100644",
+      "sha256": "3172a143c9aaa0c3babe66d1f15936a326a119ea035712717b2bfe4efd19590f"
+    },
+    "diagnostics/r8-fixedlib-newwrapper-clean2/scripts/wrapper-only.py": {
+      "bytes": 12207,
+      "gitBlobSHA1": "5da311bf51180329fe5160ef98b86bf7a4350a44",
+      "mode": "100644",
+      "sha256": "b4cf0c3365ca1c9d4dc3524a119974b5f15f9c0950ed602dfd587384bb405bc0"
+    }
+  },
+  "approvedActualLayoutReceiptSHA256": "d813b6d3f7eeed739a7c95f4cf45827ab61b4936429e62502169a58025a1709e",
+  "approvedCompositeSHA256": "0b29396e2bab801a858389d9ba3ca1fdaa24ea643c0e883db2c84782f325f012",
+  "approvedHostCMake": "/usr/local/bin/cmake",
+  "approvedHostClosureSHA256": "184f89069d64b9acae86d7ebf1f23c3d07e821a40f7e98270eb5e4072df3e406",
+  "approvedHostPython": "/usr/bin/python3.12",
+  "approvedLayoutCandidateSHA256": "c027d200b7ef90dc1f951c7bb128a7945973db33e306ac03951bd7bfe2f973aa",
+  "approvedNpmRawSHA256": "afadf532577468c08ce572e027b57914a5c5053335d36907d8ab8aa51ad32d4d",
+  "approvedRawPinsSHA256": "266ebad3d8d1b90cb09c48d2df03952c3e1c3829b524bfe68e63a2537a8e8553",
+  "approvedSDKLayoutSHA256": "bc893d9567d78d947d6b2d0933c03d1b68e536d917c9d19629feb6f3de14b6be",
+  "approvedStrictPolicySHA256": "0d3530d693000ca38d82ab1ea52d556c487302b55827bacd5bb6dfe96b8562b2",
+  "authorizationScope": "r8-fixedlib-newwrapper-clean2-input-and-isolated-v1",
+  "baseRef": "diagnostic/r8-fixedlib-newwrapper-clean2-base",
+  "candidateSourcePinsSHA256": "bc780826903715ac06d8048ef30a45a596f5261d2440908fdb38947474f25f7d",
+  "compositeApproval": true,
+  "downloadedExecutablesApproved": true,
+  "event": "pull_request",
+  "executionScope": "fixedlib-newwrapper-clean2",
+  "fixedLibAcquisitionGO": true,
+  "fixedLibInputPinsSHA256": "1ee6e7a3f2e230bc8463949df42a09704324eb0b34b2f4fa4a7614027676a65d",
+  "frozenRawManifestSHA256": "6bed29e0b96379ad300e134b035b8bbb912804f2eadc1189848d31465b33b9e1",
+  "headRef": "diagnostic/r8-fixedlib-newwrapper-clean2",
+  "independentGO": true,
+  "isolatedGO": true,
+  "job": "fixedlib_newwrapper_clean2",
+  "newWrapperBuildGO": true,
+  "officialBound": true,
+  "officialLeafCount": 436,
+  "officialMain": "214b5829a455bee6fe786fda422f807f45c08986",
+  "officialTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "oldBaselineAcquisitionGO": true,
+  "oldBaselineManifestSHA256": "8197a0a651578e4c74eb9a67c78e0b978f4815e9009f5ae112deb50c39f16837",
+  "oldBaselinePinsSHA256": "bdcc800424953bcf52cec5bdc9e10fce10425780f76a90c263fbec5cfb670b24",
+  "oldWrapperSixLinesSHA256": "afcf4c053e321bb660596f435d3706f2b75d4dbb9d9eb0227d6cf752ab1cd5af",
+  "phase": "phase2-r8-fixedlib-newwrapper-clean2",
+  "product": false,
+  "repository": "takunet/junsei-simulator",
+  "scope": "R8 new wrapper-only exact two-source-leaf change clean2 UNBOUND, preserve #424 NG and #426 unchanged wrapper PASS",
+  "singleWorkflowPath": ".github/workflows/diagnostic-r8-fixedlib-newwrapper-clean2.yml"
+}

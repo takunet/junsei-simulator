@@ -1,0 +1,28 @@
+{
+  "archiveOrderAndAllMembersExact": true,
+  "armOneReceiptSHA": "7cf8d037ab8cd3570e2f2164c1a9503abb2d67d1ec188a3fa71072467275e7fa",
+  "armTwoReceiptSHA": "cb0e0c7729f547cf3b07f5deb73ec05d0169bf1bfae28fa264faba721120ce84",
+  "firstDifferentObject": {
+    "one": {
+      "bytes": 17152084,
+      "path": "_deps/joltphysics-build/CMakeFiles/Jolt.dir/cmake_pch.hxx.pch",
+      "role": "pch",
+      "sha256": "23dbc5ed786332bbca35fb729d5c101289a126a55004485755ee0e37f4c0de66"
+    },
+    "two": {
+      "bytes": 17152116,
+      "path": "_deps/joltphysics-build/CMakeFiles/Jolt.dir/cmake_pch.hxx.pch",
+      "role": "pch",
+      "sha256": "2fbb2e4086a9e84a2f80adbe546fcab802f7cf66bcc6f527252bc46ca9ca0224"
+    }
+  },
+  "libJoltArchiveWholeExact": true,
+  "nativeObjectAndCompiledPCHExact": false,
+  "nativeWorldExecuted": false,
+  "oldOriginalArtifactExact": true,
+  "originalCompiledNativePayloadNotAvailable": true,
+  "pass": false,
+  "product": false,
+  "sourceMtimeMetadataDifferent": true,
+  "timestampNormalizationExecuted": false
+}
