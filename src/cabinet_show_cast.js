@@ -755,7 +755,11 @@
       opt.variant==='pachinko'&&actor===cast.akari&&level===3&&
       (story===stories.freight||story===stories.beacon)&&
       actionCel?.complete&&actionCel.naturalWidth>0&&actionCel.naturalWidth===4*actionCel.naturalHeight;
-    const breadth=isDuo?(level>=3?.55:.52):(isPanoramic?.64:.64);
+    // Optional R11 camera composition is only for a live normal iris
+    // supplied by the owning pachinko painter. No caption, grade or clock.
+    const framing=opt.variant==='pachinko'&&opt.tier==='normal'&&phase==='intro'&&opt.motion==='iris'&&!reduced&&
+      Number.isFinite(opt.normalFraming)?clamp(opt.normalFraming,-.125,.075):0;
+    const breadth=isDuo?(level>=3?.55:.52):.64+framing;
     const boundary=w*breadth, strip=Math.max(3,Math.min(11,h*.059));
     const motion=reduced?0:Math.sin(progress*Math.PI*.86);
     const offset=(motion-.25)*(isDuo?.028:.018)*(style?-1:1);
@@ -804,7 +808,7 @@
           portrait(c,actor,0,0,boundary+2,h,{close,left:true,accent:rank.color,offset,light:level>1,overview:level===1,action:actorMove});
         }
         if(working)workingShot(c,actor,0,0,boundary-1,h,{time,accent:rank.color,action:actorMove,cel:useActionCel});
-        const right=Math.max(w*.62,boundary-2);
+        const right=Math.max(w*(framing<0?.48:.62),boundary-2);
         const rightW=w-right;
         machine(c,[right-w*.006,h*(level===1?.245:.288)],rightW*.94,h*.73,{...story,color:rank.color},progress,reduced);
         const rightShade=grad(c,right,0,w,h,[[0,'#0b182526'],[.6,'#10182210'],[1,'#101925a7']]);
@@ -859,7 +863,8 @@
     // event change so a line or result can never inherit a previous frame.
     const bucket=quiet?0:Math.floor(Math.max(0,beat>=0?beat:p*1200)/30);
     const key=[opt.actor,opt.opponent,opt.screenRight,opt.tier,opt.beat,opt.story,opt.variant,opt.motion,opt.voice,
-      opt.gimmick,quiet,bucket,opt.reduced===true?0:Math.round(clamp(num(opt.mouth))*13),w,h,pixelsW,pixelsH,photo?.naturalWidth||0].join('|');
+      opt.gimmick,quiet,bucket,opt.reduced===true?0:Math.round(clamp(num(opt.mouth))*13),w,h,pixelsW,pixelsH,photo?.naturalWidth||0,
+      opt.normalFraming<0?'equipment':opt.normalFraming>0?'actor':''].join('|');
     if(pass.key!==key){
       const {buffer,context}=pass;
       if(buffer.width!==pixelsW||buffer.height!==pixelsH){buffer.width=pixelsW;buffer.height=pixelsH;}
