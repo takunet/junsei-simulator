@@ -1276,7 +1276,7 @@
       ? '時間割を確認して講義に2回出席し、課題に合格すると2単位。50単位で卒業を申請できます。自由生活の除籍期限はありません。'
       : legacyGuide;
     let seen = {};
-    try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
+    if(core.canUseSharedStorage?.()!==false)try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
     const first = !seen[id];
     slot.innerHTML = `<details class="soft-guide" ${first ? 'open' : ''} data-guide="${id}">
       <summary>${head}${first ? '<span class="soft-guide-new">はじめての方へ</span>' : ''}</summary>
@@ -1284,7 +1284,7 @@
     </details>`;
     const det = slot.querySelector('details');
     det.addEventListener('toggle', () => {
-      if (!det.open) {
+      if (!det.open&&core.canUseSharedStorage?.()!==false) {
         try {
           const s2 = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}');
           s2[id] = 1; localStorage.setItem('jun_guide_seen', JSON.stringify(s2));

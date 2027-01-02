@@ -1078,7 +1078,18 @@ const backupInfo=(raw,present)=>{const u=unpackBackup(raw);return u?inspect(u.pr
 function get(storage,key){try{const raw=storage.getItem(key);return {available:true,present:raw!==null,raw}}catch{return {available:false,present:false,raw:undefined}}}
 function fromProfiles(win){try{if(!win.name.startsWith(prefix))return [];const p=JSON.parse(win.name.slice(prefix.length)),f=p.free;if(!f)return [];return ['latest','backup'].filter(k=>own(f,k)).map(k=>({source:'window.'+k,present:true,raw:f[k]}))}catch{return []}}
 function storageRecords(win,key){const rows=[];for(const [prop,tag] of [['localStorage','local'],['sessionStorage','session']])try{for(const suffix of ['',back]){const x=get(win[prop],key+suffix);rows.push({...x,source:tag+suffix})}}catch{}return rows.concat(fromProfiles(win))}
-function readIDB(win,key){return new Promise(resolve=>{try{if(!win.indexedDB)return resolve({available:false,rows:[]});const q=win.indexedDB.open('JunchanAutoSaveDB',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves')};q.onerror=q.onblocked=()=>resolve({available:false,rows:[]});q.onsuccess=()=>{const db=q.result;let tx;try{tx=db.transaction('saves','readonly');const store=tx.objectStore('saves'),rows=[];for(const suffix of ['',back]){const req=store.openCursor(win.IDBKeyRange.only(key+suffix));req.onsuccess=()=>rows.push({source:'IDB'+suffix,present:!!req.result,raw:req.result?.value})}tx.oncomplete=()=>{db.close();resolve({available:true,rows})};tx.onerror=tx.onabort=()=>{db.close();resolve({available:false,rows:[]})}}catch{db.close();resolve({available:false,rows:[]})}}}catch{resolve({available:false,rows:[]})}})}
+function readIDB(win,key,allowed=()=>true,track=null){return new Promise(resolve=>{
+ let finished=false,pendingTx=null;const timer=win.setTimeout(()=>{try{pendingTx?.abort()}catch{}unavailable()},3000);const done=x=>{if(!finished){finished=true;clearTimeout(timer);resolve(x)}},unavailable=()=>done({available:false,rows:[]});
+ try{if(!allowed()||!win.indexedDB)return unavailable();const q=win.indexedDB.open('JunchanAutoSaveDB',1);
+  q.onupgradeneeded=()=>{pendingTx=q.transaction;if(finished||!allowed()||(track&&!track(q.transaction))){try{q.transaction?.abort()}catch{}return unavailable()}if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves')};
+  q.onerror=q.onblocked=unavailable;
+  q.onsuccess=()=>{const db=q.result;if(finished||!allowed()){db.close();return unavailable()}let tx;try{
+   tx=db.transaction('saves','readonly');pendingTx=tx;if(track&&!track(tx)){db.close();return unavailable()}
+   const store=tx.objectStore('saves'),rows=[];for(const suffix of ['',back]){const req=store.openCursor(win.IDBKeyRange.only(key+suffix));req.onsuccess=()=>rows.push({source:'IDB'+suffix,present:!!req.result,raw:req.result?.value})}
+   tx.oncomplete=()=>{db.close();if(allowed()&&rows.length===2&&new Set(rows.map(r=>r.source)).size===2)done({available:true,rows});else unavailable()};tx.onabort=()=>{db.close();unavailable()};tx.onerror=()=>{try{tx.abort()}catch{}};
+  }catch{db.close();unavailable()}}
+ }catch{unavailable()}
+})}
 function plan(rows,strict,dbUnconfirmed=false){const data=rows.map(row=>{const u=/backup$/.test(row.source)?unpackBackup(row.raw):null;return u?{...row,raw:u.prior,guard:true,info:inspect(u.prior,u.prior!==null)}:{...row,info:inspect(row.raw,row.present)}}),head=data.find(x=>x.source==='local'),good=data.filter(x=>x.info.kind==='ok').sort((a,b)=>b.info.stamp-a.info.stamp),bad=data.filter(x=>x.info.kind==='broken'),marked=good.some(x=>x.info.marked);
  const mentionsProtected=x=>typeof x.raw==='string'&&(/"junTradeV1"|"junTradeLinkV1"|"junTradeTickWall"|"freeSaveHeadVersion"|"smartPhysicalV1"/.test(x.raw));
  if(data.some(x=>x.info.kind==='protected')||bad.some(mentionsProtected))return {ok:false,why:'金融または新形式の保存を保護中'};
@@ -1096,21 +1107,57 @@ function plan(rows,strict,dbUnconfirmed=false){const data=rows.map(row=>{const u
  return {ok:true,raw:good[0]?.raw??null,head:head.present?head.raw:null}}
 function preserveLegacy(win,key,rows){if(!rows?.length)return true;try{const s=win.localStorage,k=key+'::legacy-recovery-v1',raw=JSON.stringify({version:1,records:rows}),old=s.getItem(k);if(old!==null)return old===raw;s.setItem(k,raw);return s.getItem(k)===raw}catch{return false}}
 function createGate(win,key,head,initialRaw,options={}){
- let alive=true,reason='',seq=0,release=options.release||(()=>{}),pending=new Set(),last=head;
- const read=()=>{try{return win.localStorage.getItem(key)}catch{return undefined}};
- const stop=why=>{if(!alive)return;alive=false;reason=why;for(const t of pending)try{t.abort()}catch{}pending.clear();if(options.onStop)options.onStop(why)};
- const same=()=>{if(!alive)return false;if(read()!==last){stop('別の保存を検出したため停止');return false}return true};
+ let alive=true,reason='',seq=0,release=options.release||(()=>{}),pending=new Set(),last=head,beforeLeave=null,onFreeze=null,suspendRequested=false,released=false;
+ const read=k=>{try{return get(win.localStorage,k)}catch{return {available:false,raw:undefined}}};
+ let lastBackup=read(key+back).raw;
+ if(own(options,'initialBackup'))lastBackup=options.initialBackup;
+ const stop=why=>{if(!alive)return;alive=false;reason=why;for(const t of pending)try{t.abort()}catch{}try{onFreeze?.()}catch{}if(options.onStop)options.onStop(why)};
+ const releaseWhenTerminal=()=>{if(suspendRequested&&!pending.size&&!released){released=true;release()}};
+ const track=t=>{
+  if(!alive||!same()||(options.trackLease&&!options.trackLease(t))){try{t?.abort()}catch{}return false}
+  if(pending.has(t))return true;
+  pending.add(t);const done=()=>{pending.delete(t);releaseWhenTerminal()};
+  t.addEventListener('complete',done,{once:true});t.addEventListener('abort',done,{once:true});return true;
+ };
+ const exact=(k,raw)=>{const r=read(k);return r.available&&r.raw===raw};
+ const same=()=>{if(!alive)return false;if(!exact(key,last)||!exact(key+back,lastBackup)){stop('別の共有保存またはバックアップを検出しました。再読み込みしてください');return false}return true};
  const gate={strict:true,initialRaw,
-  get reason(){return reason},get alive(){return alive},get head(){return last},get revision(){return seq},get canTrade(){return alive&&!!financeValidator&&options.finance===true},get canPhysical(){return alive&&!!physicalValidator&&options.physical===true},
-  canWrite:()=>same(),
-  commit:(raw,mode)=>{if(!same())return false;const n=inspect(raw,true),o=inspect(last),old=get(win.localStorage,key+back);
+  get reason(){return reason},get alive(){return alive},get head(){return last},get backup(){return lastBackup},get revision(){return seq},get canTrade(){return alive&&!!financeValidator&&options.finance===true},get canPhysical(){return alive&&!!physicalValidator&&options.physical===true},
+  canWrite:()=>same(),trackIDB:track,bindBeforeLeave:fn=>{beforeLeave=fn},bindOnStop:fn=>{onFreeze=fn},flushBeforeLeave:()=>{if(same())beforeLeave?.()},
+  observe:e=>{try{if(e.isTrusted!==false&&e.storageArea===win.localStorage&&(e.key===null||e.key===key||e.key===key+back))stop('別の画面で共有保存が更新されました。再読み込みしてください')}catch{stop('共有保存の確定結果を再読み込みしてください')}},
+  commit:(raw,mode)=>{if(!same())return false;const n=inspect(raw,true),o=inspect(last),old=read(key+back);
    if(n.kind!=='ok'||!n.marked||!physicalTransition(o.kind==='ok'?o.body:null,n.body,mode)||(linked(n.body)&&!gate.canTrade)||!finite(n.stamp,1,Number.MAX_SAFE_INTEGER)||o.kind==='ok'&&n.stamp<=o.stamp||!old.available||!['ok','missing'].includes(backupInfo(old.raw,old.present).kind))return false;
-   const prev=last,guarded=linked(n.body)||o.marked===true||!!unpackBackup(old.raw),previous=guarded?packPrevious(prev):prev;if(guarded&&(previous.length>MAX||packPrevious(raw).length>MAX))return false;let backed=false;try{if(previous!==null){win.localStorage.setItem(key+back,previous);backed=true;if(win.localStorage.getItem(key+back)!==previous)throw Error('backup-readback')}if(!same())return false;win.localStorage.setItem(key,raw)}catch{if(read()!==last)stop('保存結果を再確認してください');else if(backed){try{const store=win.localStorage;if(store.getItem(key+back)!==previous)throw Error();if(old.present)store.setItem(key+back,old.raw);else store.removeItem(key+back);if(store.getItem(key+back)!==(old.present?old.raw:null))throw Error()}catch{stop('元のバックアップを再確認してください')}}return false}
-   if(read()!==raw){stop('確定結果が不明です。再読み込みしてください');return false}last=raw;seq++;
-   if(options.mirror)try{options.mirror({gate,raw,previous,track:t=>{pending.add(t);const done=()=>pending.delete(t);t.addEventListener('complete',done,{once:true});t.addEventListener('abort',done,{once:true});t.addEventListener('error',done,{once:true})}})}catch{}
-   return true},
+   // The lifetime exclusive lease covers all cooperating app writers. Keep the
+   // selected committed recovery candidate on first ordinary migration.
+   const prev=seq===0&&!o.marked&&typeof initialRaw==='string'?initialRaw:last;
+   const previous=prev===null?null:packPrevious(prev);
+   if(previous!==null&&(previous.length>MAX||packPrevious(raw).length>MAX))return false;
+   // On the ordinary unmarked -> marked transition, commit the authoritative
+   // head before the guarded backup. A failed first head write must not leave
+   // a V6 envelope over an unmarked head (which could also denote a finance
+   // rollback). Existing marked/financial commits retain backup-first order.
+   const firstOrdinary=!o.marked&&n.body[MARK]===1&&!linked(n.body);
+   const writeBackup=expectedHead=>{
+    if(previous===null)return true;
+    if(!exact(key,expectedHead)||!exact(key+back,lastBackup))return false;
+    try{win.localStorage.setItem(key+back,previous)}catch{}
+    if(!exact(key+back,previous)||!exact(key,expectedHead))return false;
+    lastBackup=previous;return true;
+   };
+   if(!firstOrdinary&&!writeBackup(last)){stop('バックアップの確定結果を再読み込みしてください');return false}
+   if(!same())return false;
+   try{win.localStorage.setItem(key,raw)}catch{}
+   // No compensating shared write: even an unexpected direct/old writer's
+   // head or backup must never be overwritten by an uncertain rollback.
+   if(!exact(key,raw)||!exact(key+back,lastBackup)){stop('共有保存の確定結果を再読み込みしてください');return false}
+   if(firstOrdinary&&!writeBackup(raw)){stop('バックアップの確定結果を再読み込みしてください');return false}
+   if(!exact(key,raw)||!exact(key+back,lastBackup)){stop('共有保存の確定結果を再読み込みしてください');return false}
+   last=raw;seq++;
+   if(options.mirror)try{options.mirror({gate,raw,previous,track})}catch{}
+   return same()},
   current:raw=>same()&&last===raw,
-  stop,suspend:()=>{stop('画面を再読み込みして再開してください');release()}
+  receiptCurrent:(raw,backup,revision)=>same()&&last===raw&&lastBackup===backup&&seq===revision,
+  stop,suspend:()=>{suspendRequested=true;stop('画面を再読み込みして再開してください');releaseWhenTerminal()}
  };return Object.freeze(gate)}
 function readLegacyProtection(win,key){return storageRecords(win,key).some(x=>(inspect(x.raw,x.present).kind==='protected'||inspect(x.raw,x.present).marked))}
 function mirrors(win,key,{gate,raw,previous,track}){
@@ -1118,95 +1165,164 @@ function mirrors(win,key,{gate,raw,previous,track}){
  try{const s=win.sessionStorage;if(gate.current(raw)&&safe(s,key)&&safe(s,key+back)){if(previous!==null)s.setItem(key+back,previous);s.setItem(key,raw)}}catch{}
  try{let p={story:{},free:{}};if(win.name.startsWith(prefix)){const obj=JSON.parse(win.name.slice(prefix.length));if(!plain(obj)||!plain(obj.free)||!plain(obj.story))throw Error('profile');p=obj}else if(win.name.startsWith('__JUN_SAVE__:'))p.story.latest=win.name.slice('__JUN_SAVE__:'.length);else if(win.name.startsWith('__JUN_SAVE_BACKUP__:'))p.story.backup=win.name.slice('__JUN_SAVE_BACKUP__:'.length);else if(win.name)throw Error('profile');
  if(gate.current(raw)&&['latest','backup'].every(k=>!own(p.free,k)||['ok','missing'].includes((k==='backup'?backupInfo:inspect)(p.free[k],true).kind))){if(previous!==null)p.free.backup=previous;p.free.latest=raw;win.name=prefix+JSON.stringify(p)}}catch{}
- try{if(!win.indexedDB||!gate.current(raw))return;const q=win.indexedDB.open('JunchanAutoSaveDB',1);q.onupgradeneeded=()=>{if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves')};q.onsuccess=()=>{const db=q.result;if(!gate.current(raw)){db.close();return}const tx=db.transaction('saves','readwrite');track(tx);const store=tx.objectStore('saves'),rs=[store.openCursor(win.IDBKeyRange.only(key)),store.openCursor(win.IDBKeyRange.only(key+back))];let read=0;function stage(){if(++read!==2)return;if(!gate.current(raw)||rs.some((r,i)=>!['ok','missing'].includes((i?backupInfo:inspect)(r.result?.value,!!r.result).kind))){tx.abort();return}const h=inspect(rs[0].result?.value,!!rs[0].result);if(h.kind==='ok'&&(h.stamp>inspect(raw,true).stamp||h.stamp===inspect(raw,true).stamp&&!sameBody(h,inspect(raw,true)))){tx.abort();return}if(previous!==null)store.put(previous,key+back);store.put(raw,key)}rs.forEach(r=>r.onsuccess=stage);tx.addEventListener('complete',()=>db.close());tx.addEventListener('abort',()=>db.close());tx.addEventListener('error',()=>db.close())}}catch{}
+ // IndexedDB is only a secondary mirror on this strict shared-LS path.
+ // Its asynchronous callbacks can throw after the surrounding open() try
+ // has returned. Stop/abort this mirror alone; do not undo a committed head
+ // or change the authoritative receipt/lease-terminal contract.
+ try{
+  if(!win.indexedDB||!gate.current(raw))return;
+  const q=win.indexedDB.open('JunchanAutoSaveDB',1);
+  q.onupgradeneeded=()=>{
+   try{
+    if(!gate.current(raw)||!q.transaction||!track(q.transaction)){try{q.transaction?.abort()}catch{}return}
+    if(!q.result.objectStoreNames.contains('saves'))q.result.createObjectStore('saves');
+   }catch(_){try{q.transaction?.abort()}catch{}}
+  };
+  q.onsuccess=()=>{
+   let db,tx;
+   const close=()=>{try{db?.close()}catch{}};
+   const abort=()=>{try{tx?.abort()}catch{}close()};
+   try{
+    db=q.result;if(!gate.current(raw)){close();return}
+    tx=db.transaction('saves','readwrite');
+    if(!track(tx)){close();return}
+    tx.addEventListener('complete',close);tx.addEventListener('abort',close);tx.addEventListener('error',close);
+    const store=tx.objectStore('saves'),rs=[store.openCursor(win.IDBKeyRange.only(key)),store.openCursor(win.IDBKeyRange.only(key+back))];let read=0;
+    function stage(){
+     if(++read!==2)return;
+     try{
+      if(!gate.current(raw)||rs.some((r,i)=>!['ok','missing'].includes((i?backupInfo:inspect)(r.result?.value,!!r.result).kind))){abort();return}
+      const h=inspect(rs[0].result?.value,!!rs[0].result);
+      if(h.kind==='ok'&&(h.stamp>inspect(raw,true).stamp||h.stamp===inspect(raw,true).stamp&&!sameBody(h,inspect(raw,true)))){abort();return}
+      if(previous!==null)store.put(previous,key+back);store.put(raw,key);
+     }catch(_){abort()}
+    }
+    rs.forEach(r=>r.onsuccess=stage);
+   }catch(_){abort()}
+  };
+ }catch{}
 }
 function slotsProtected(raw,strict=false){if(raw===null)return false;try{const x=JSON.parse(raw);if(!plain(x)||x.version!==1||!Array.isArray(x.slots)||x.slots.length!==3)return strict||Number(x?.version)>1;return x.slots.some(e=>e!==null&&(!plain(e)||protectedRoot(e.data)||strict&&inspect(JSON.stringify(e.data),true).kind!=='ok'))}catch{return strict}}
 function slotsAllowed(win,key,strict){try{const s=win.localStorage;return !slotsProtected(s.getItem(key),strict)&&!slotsProtected(s.getItem(key+back),strict)}catch{return false}}
-function blockedPage(win,why,hasFinance=false,records=[]){const d=win.document,wrap=d.createElement('div');wrap.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#101d28;color:#e5eded;display:grid;place-content:center;padding:24px;font:16px/1.65 system-ui';const h=d.createElement('h2');h.textContent=why;const p=d.createElement('p');p.textContent=why.includes('確定結果')||why.includes('保存結果')?'共有保存の実際の確定状態を再読み込みして確認するまでは操作できません。':'この画面から追加保存は行いません。他のタブを閉じてから再読み込みできます。';const b=d.createElement('button');b.textContent='再読み込み';b.style.cssText='padding:12px;font:inherit';b.onclick=()=>win.location.reload();wrap.append(h,p,b);if(hasFinance){const exportBtn=d.createElement('button');exportBtn.textContent='共有保存の原文をエクスポート';exportBtn.onclick=()=>{const x=records.length?records.filter(r=>r.present):storageRecords(win,'junchan_gamble_rpg_v7::free_life_v1').filter(r=>r.present);if(!x.length)return;const body=JSON.stringify({format:'junsei-protected-raw-v1',records:x.map(r=>({source:r.source,present:r.present,valuePresent:r.raw!==undefined,raw:r.raw===undefined?null:r.raw}))});const href=win.URL.createObjectURL(new Blob([body],{type:'application/json'}));const a=d.createElement('a');a.href=href;a.download='junsei-free-protected.json';a.click();win.setTimeout(()=>win.URL.revokeObjectURL(href),1000)};wrap.append(exportBtn);const prev=records.filter(r=>r.present&&/backup$/.test(r.source)).map(r=>unpackBackup(r.raw)?.prior).find(r=>typeof r==='string');if(prev){const b=d.createElement('button');b.textContent='直前の自由生活V5を書き出す';b.onclick=()=>{const href=win.URL.createObjectURL(new Blob([prev],{type:'application/json'}));const a=d.createElement('a');a.href=href;a.download='junsei-previous-free-v5.json';a.click();win.setTimeout(()=>win.URL.revokeObjectURL(href),1000)};wrap.append(b)}}for(const node of Array.from(d.body.children))node.inert=true;d.body.append(wrap);b.focus();return wrap}
+function blockedPage(win,why,hasFinance=false,records=[],spectator=null){const d=win.document,wrap=d.createElement('div');wrap.id='junFreeSaveBlocked';wrap.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#101d28;color:#e5eded;display:grid;place-content:center;padding:24px;font:16px/1.65 system-ui';const h=d.createElement('h2');h.textContent=why;const p=d.createElement('p');p.textContent=why.includes('確定結果')||why.includes('保存結果')?'共有保存の実際の確定状態を再読み込みして確認するまでは操作できません。':'この画面から追加保存は行いません。他のタブを閉じてから再読み込みできます。';const b=d.createElement('button');b.textContent=spectator?'操作を引き継ぐ（再読み込み）':'再読み込み';b.style.cssText='padding:12px;font:inherit';b.onclick=()=>win.location.reload();wrap.append(h,p);if(spectator){const snapshot=d.createElement('p');snapshot.id='junFreeReadOnlySnapshot';snapshot.textContent=spectator;wrap.append(snapshot)}wrap.append(b);if(hasFinance){const exportBtn=d.createElement('button');exportBtn.textContent='共有保存の原文をエクスポート';exportBtn.onclick=()=>{const x=records.length?records.filter(r=>r.present):storageRecords(win,'junchan_gamble_rpg_v7::free_life_v1').filter(r=>r.present);if(!x.length)return;const body=JSON.stringify({format:'junsei-protected-raw-v1',records:x.map(r=>({source:r.source,present:r.present,valuePresent:r.raw!==undefined,raw:r.raw===undefined?null:r.raw}))});const href=win.URL.createObjectURL(new Blob([body],{type:'application/json'}));const a=d.createElement('a');a.href=href;a.download='junsei-free-protected.json';a.click();win.setTimeout(()=>win.URL.revokeObjectURL(href),1000)};wrap.append(exportBtn);const prev=records.filter(r=>r.present&&/backup$/.test(r.source)).map(r=>unpackBackup(r.raw)?.prior).find(r=>typeof r==='string');if(prev){const b=d.createElement('button');b.textContent='直前の自由生活V5を書き出す';b.onclick=()=>{const href=win.URL.createObjectURL(new Blob([prev],{type:'application/json'}));const a=d.createElement('a');a.href=href;a.download='junsei-previous-free-v5.json';a.click();win.setTimeout(()=>win.URL.revokeObjectURL(href),1000)};wrap.append(b)}}for(const node of Array.from(d.body.children))node.inert=true;d.body.append(wrap);for(const type of ['keydown','keyup','pointerdown','pointerup','click','input','change'])win.addEventListener(type,e=>{if(!wrap.contains(e.target)){e.preventDefault();e.stopImmediatePropagation()}else if(type==='keydown'||type==='keyup')e.stopImmediatePropagation()},{capture:true});b.focus();return wrap}
 function bootstrap(win,key,boot){
- // Old unlinked Free screens expose the real game core before window.load. No saves
- // may run through this gate until all mirrors and the ordinary-tab lease are checked.
- const rows=storageRecords(win,key),local=rows.find(x=>x.source==='local'),seen=plan(rows,true);
- const clean=local?.present&&inspect(local.raw,true).kind==='ok'&&seen.ok&&!seen.legacy&&inspect(seen.raw,seen.raw!==null).marked!==true&&!readLegacyProtection(win,key);
- let future=false;try{future=rows.some(r=>r.present&&Number(JSON.parse(r.raw).version)>VER)&&rows.every(r=>{if(!r.present)return true;const s=JSON.parse(r.raw);return plain(s)&&!linked(s)&&!own(s,MARK)&&!own(s,'previousFreeV5')&&s.format!==GUARD})}catch{}
- if(future){boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>false,slotsAllowed:()=>false}));return Promise.resolve()}
- let readableProfile=false;try{const name=win.name;if(typeof name==='string'){
-  if(!name.startsWith(prefix))readableProfile=true;
-  else {const profile=JSON.parse(name.slice(prefix.length));readableProfile=plain(profile)&&plain(profile.free)&&!own(profile.free,'latest')&&!own(profile.free,'backup');}
- }}catch{}
- const blank=readableProfile&&['local','local'+back,'session','session'+back].every(k=>rows.some(r=>r.source===k&&r.available===true&&!r.present))&&rows.every(r=>!r.present);
- if(!clean&&!blank)return afterAdmission(win,key,boot);
- let adoptInitial=null;
- let owner=null,checking=true,finish,soon=false,soonPhysical=false;const ready=new Promise(resolve=>finish=resolve);try{const supported=!!win.navigator.locks?.request&&!!win.indexedDB;soon=!!financeValidator&&supported;soonPhysical=!!physicalValidator&&supported}catch{}
- const view=Object.freeze({
-  get initializing(){return checking},whenReady:()=>ready,
-  bindEmptyView:blank?fn=>{adoptInitial=fn}:null,
-  get strict(){return !!owner?.strict},get canTrade(){return !!owner?.canTrade},
-  get canOfferFinance(){return checking?soon:!!owner?.canOfferFinance},get canOfferPhysical(){return checking?soonPhysical:!!owner?.canOfferPhysical},get canPhysical(){return !!owner?.canPhysical},
-  get switching(){return checking||!!owner?.switching},get alive(){return !!owner?.alive},
-  get head(){return owner?.head??null},get initialRaw(){return owner?.initialRaw??null},get revision(){return owner?.revision||0},get reason(){return owner?.reason||''},
-  canWrite:()=>!checking&&!!owner?.canWrite(),commit:(x,mode)=>!checking&&!!owner?.commit(x,mode),slotsAllowed:k=>!!owner?.slotsAllowed(k),
-  canQuoteHousing:()=>checking&&!readLegacyProtection(win,key),
-  stop:x=>owner?.stop(x),promote:start=>owner?.promote?owner.promote(start):Promise.reject(Error('保存状態を再確認してください')),promotePhysical:start=>owner?.promotePhysical?owner.promotePhysical(start):Promise.reject(Error('保存状態を再確認してください'))
- });
- boot(view);
- return afterAdmission(win,key,(actual,recovered,unreadable)=>{
-  if(blank&&unreadable){blockedPage(win,unreadable,true,storageRecords(win,key));return}
-  if(!blank&&actual.strict){blockedPage(win,'金融連携済み保存を再読み込みしてください。',true,storageRecords(win,key));return}
-  owner=actual;
-  const raw=actual.strict?actual.initialRaw:recovered;
-  if(blank&&typeof raw==='string'&&(!adoptInitial||!adoptInitial(raw))){
-   owner=null;const why='端末に残った自由生活を読み込めません。元の保存は変更していません。';
-   if(actual.strict)actual.stop(why);else blockedPage(win,why,true,storageRecords(win,key));
-  }
- }).finally(()=>{checking=false;finish(!!owner)});
+ // No game script, timers, bridges or mutable UI exist before admission.
+ const d=win.document,old=Array.from(d.body.children).map(node=>[node,node.inert]);
+ const loading=d.createElement('div');loading.id='junFreeSaveAdmission';loading.setAttribute('role','status');loading.textContent='自由生活の保存を確認しています…';
+ loading.style.cssText='position:fixed;inset:0;z-index:2147483647;background:#101d28;color:#e5eded;display:grid;place-content:center;font:16px system-ui';
+ old.forEach(([node])=>{node.inert=true});d.body.append(loading);
+ let finished=false;const finish=restore=>{if(finished)return;finished=true;loading.remove();if(restore)old.forEach(([node,inert])=>{node.inert=inert})};
+ return afterAdmission(win,key,boot,finish).catch(()=>{finish(false);if(!d.getElementById('junFreeSaveBlocked'))blockedPage(win,'保存候補を確認できません。再読み込みしてください',true,storageRecords(win,key))});
 }
-async function afterAdmission(win,key,boot){
- const local=()=>storageRecords(win,key),dbExists=()=>{try{return !!win.indexedDB}catch{return true}},state=async strict=>{const db=await readIDB(win,key),records=local().concat(db.rows);return {db,records,d:plan(records,strict,dbExists()&&!db.available)}};
- const marker=(p)=>inspect(p.raw,p.raw!==null).marked===true;
- function futureOnly(v){let found=false;for(const row of v.records){if(!row.present)continue;try{const s=JSON.parse(row.raw);if(!plain(s)||linked(s)||own(s,MARK)||s.format===GUARD||own(s,'previousFreeV5'))return false;if(Number(s.version)>VER)found=true;else if(inspect(row.raw,true).kind!=='ok')return false}catch{return false}}return found}
- function lockedLegacy(){boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>false,slotsAllowed:()=>false}),null,'端末の新しい形式の保存を保護中です。')}
- function legacy(v){
-  if(!v.d.ok&&futureOnly(v)){lockedLegacy();return}
-  if(!v.d.ok){blockedPage(win,v.d.why,true,v.records);return}
-  let kept=!v.d.preserve?.length;boot(Object.freeze({strict:false,canTrade:false,canWrite:()=>{if(readLegacyProtection(win,key))return false;if(!kept)kept=preserveLegacy(win,key,v.d.preserve);return kept},slotsAllowed:k=>slotsAllowed(win,k,false)}),v.records.map(r=>/backup$/.test(r.source)?backupInfo(r.raw,r.present):inspect(r.raw,r.present)).filter(x=>x.kind==='ok'&&!x.marked).sort((a,b)=>b.stamp-a.stamp)[0]?.raw)
+async function afterAdmission(win,key,boot,finish){
+ const local=()=>storageRecords(win,key),dbExists=()=>{try{return !!win.indexedDB}catch{return true}};
+ const state=async strict=>{const db=await readIDB(win,key,()=>alive&&!!lease&&!faulted,trackLeaseTxn),records=local().concat(db.rows);return {db,records,d:plan(records,strict,dbExists()&&!db.available)}};
+ const localState=()=>{const rows=local();return ['local','local'+back].map(k=>rows.find(r=>r.source===k))};
+ const localAbsent=()=>localState().every(r=>!r?.available);
+ const localReady=()=>localState().every(r=>r?.available);
+ // Partial key denial is not a private-storage environment. Include every
+ // direct shared local persistence key used by the Free build.
+ const sharedKeys=[key,key+back,'junsei_manual_save_slots_v1::free_life','junsei_manual_save_slots_v1::free_life'+back,key+'::legacy-recovery-v1','junsei_local_diagnostics_v1','jun_guide_seen','om.harborPin.best.v1'];
+ const allSharedAbsent=()=>sharedKeys.every(k=>{try{return !get(win.localStorage,k).available}catch{return true}});
+ const privateAccess=rows=>{
+  const s=['session','session'+back].map(k=>rows.find(r=>r.source===k)?.available===true);
+  let partial=s[0]!==s[1],winAvailable=false;
+  try{const name=win.name;if(typeof name!=='string')partial=true;else if(name.startsWith(prefix)){
+   const obj=JSON.parse(name.slice(prefix.length));
+   if(!plain(obj)||['free','story'].some(k=>own(obj,k)&&(!plain(obj[k])||['latest','backup'].some(n=>own(obj[k],n)&&(typeof obj[k][n]!=='string'||obj[k][n].length>MAX)))))partial=true;
+   else winAvailable=true;
+  }else if(!name||name.startsWith('__JUN_SAVE__:')||name.startsWith('__JUN_SAVE_BACKUP__:'))winAvailable=true;
+  else partial=true;
+  }catch{try{if(typeof win.name==='string')partial=true}catch{}}
+  return {partial,available:s.every(Boolean)||winAvailable};
+ };
+
+
+ let locks;try{locks=win.navigator.locks}catch{}
+ const name='junsei.free.save.v1:'+key;
+ let alive=true,lease=null,gate=null,faulted=false,offline=false,offlinePrivate=false,offlineBeforeLeave=null,offlineOnStop=null;
+ const leaseTransactions=new Map();
+ function trackLeaseTxn(tx){
+  if(!tx||!alive||!lease||faulted){try{tx?.abort()}catch{}return false}
+  if(leaseTransactions.has(tx))return true;
+  let terminal;const donePromise=new Promise(r=>terminal=r);leaseTransactions.set(tx,donePromise);
+  const done=()=>{if(leaseTransactions.delete(tx))terminal()};
+  for(const e of ['complete','abort'])tx.addEventListener(e,done,{once:true});return true
  }
- let locks,canLock=false;try{locks=win.navigator.locks;canLock=!!locks?.request&&get(win.localStorage,key).available}catch{}if(!canLock){legacy(await state(false));return}
- const name='junsei.free.save.v1:'+key,other='ほかの自由生活の画面を閉じてから、この画面を再読み込みし、金融取引を開いてください。';
- function claim(mode){return new Promise((yes,no)=>{let done;try{done=locks.request(name,{mode,ifAvailable:true},lock=>{if(!lock){yes(null);return}let release;const hold=new Promise(r=>release=r);yes({end:()=>{release();return done}});return hold});done.catch(no)}catch(e){no(e)}})}
- let alive=true,moving=false,lease=null,gate=null,faulted=false;
- const blocked=(why,records)=>{if(!faulted&&alive){faulted=true;blockedPage(win,why,!!records,records||[])}};
- const leave=async()=>{const l=lease;lease=null;if(l)await l.end()};
- const take=async mode=>{const l=await claim(mode);if(!alive){if(l)await l.end();return false}lease=l;return !!l};
- win.addEventListener('pagehide',()=>{alive=false;if(gate)gate.suspend();void leave()},{once:true});
+ function abortLeaseTransactions(){for(const tx of leaseTransactions.keys())try{tx.abort()}catch{}}
+ function drainLeaseTransactions(){
+  if(!leaseTransactions.size)return Promise.resolve(true);
+  const waiting=[...leaseTransactions.values()];
+  return new Promise(resolve=>{let finished=false;const timer=win.setTimeout(()=>{finished=true;resolve(false)},3000);
+   Promise.all(waiting).then(()=>{if(!finished){finished=true;clearTimeout(timer);resolve(leaseTransactions.size===0)}})
+  });
+ }
+
+ const blocked=(why,records,spectator)=>{if(!faulted&&alive){faulted=true;abortLeaseTransactions();if(offline)try{offlineOnStop?.()}catch{}finish(false);blockedPage(win,why,!!records,records||[],spectator)}};
+ function spectate(){
+  const row=local().find(x=>x.source==='local'),info=inspect(row?.raw,row?.present);
+  const snap=info.kind==='ok'?'閲覧のみ · 保存時点 DAY '+info.body.day+(Number.isFinite(info.body.walletYen)?' ／ 財布 ¥'+info.body.walletYen.toLocaleString('ja-JP'):''):'閲覧のみ · 現在の保存を確認できません';
+  blocked('別のタブで自由生活をプレイ中',null,snap);
+ }
+ function claim(){return new Promise((yes,no)=>{let done;try{done=locks.request(name,{mode:'exclusive',ifAvailable:true},lock=>{if(!lock){yes(null);return}let release;const hold=new Promise(r=>release=r);yes({end:()=>{release();return done}});return hold});done.catch(no)}catch(e){no(e)}})}
+ const leave=async()=>{
+  const l=lease;if(!l)return true;
+  abortLeaseTransactions();
+  // abort() can throw once committing; an error event is not terminal.
+  // Hold the lease rather than permit another live page to become owner
+  // while the actual transaction has not finished. UA document disposal
+  // may release it independently; admission still reads the actual IDB.
+  if(!await drainLeaseTransactions())return false;
+  if(lease===l){lease=null;await l.end()}return true;
+ };
+ win.addEventListener('pagehide',()=>{try{if(gate)gate.flushBeforeLeave();else if(offline&&!faulted)offlineBeforeLeave?.()}finally{alive=false;abortLeaseTransactions();if(gate)gate.suspend();void leave()}},{once:true});
  win.addEventListener('pageshow',e=>{if(e.persisted)win.location.reload()});
- win.addEventListener('storage',e=>{if(gate&&(e.key===null||e.key===key))gate.canWrite()});
- const newGate=v=>createGate(win,key,v.d.head,v.d.raw,{finance:!!financeValidator&&(!dbExists()||v.db.available),physical:!!physicalValidator&&v.db.available,release:()=>{},mirror:x=>mirrors(win,key,x),onStop:why=>blocked(why,why.includes('バックアップ')?local():undefined)});
- let v;try{if(!await take('shared')){blocked('別のタブで自由生活をプレイ中');return}v=await state(true)}catch{await leave();if(alive)legacy(await state(false));return}
- if(!alive)return;if(!v.d.ok&&futureOnly(v)){lockedLegacy();return}if(!v.d.ok){blocked(v.d.why,v.records);await leave();return}
- if(marker(v.d)){
-  // A finance-linked or already marked V5 must not fall back to a legacy writer.
-  await leave();if(!await take('exclusive')){blocked('別のタブで自由生活をプレイ中');return}
-  v=await state(true);if(!alive)return;if(!v.d.ok||!marker(v.d)){blocked(v.d.why||'共有保存の変更を確認してください',v.records);await leave();return}
-  gate=newGate(v);boot(gate);return
+ win.addEventListener('storage',e=>{if(gate)gate.observe(e);else if(offline&&(!allSharedAbsent()||(offlinePrivate&&dbExists())))blocked('共有保存が利用可能になりました。再読み込みしてください',local())});
+ async function legacyOffline(){
+  const privateOnly=!lease;
+  // No lease means absolutely no shared IndexedDB read/transaction, even
+  // if its first open would fail. Only a structurally missing API is private.
+  if(!allSharedAbsent()||(privateOnly&&dbExists())){blocked('共有保存の排他を確認できません。再読み込みしてください',local());await leave();return}
+  const records=privateOnly?local():null;
+  const v=privateOnly?{records,d:plan(records,false,false)}:await state(false);
+  if(!alive)return;
+  if(!allSharedAbsent()||!v.d.ok||(privateOnly&&dbExists())){blocked(v.d.why||'共有保存の排他を確認できません。再読み込みしてください',v.records);await leave();return}
+  // Only genuine localStorage inaccessibility keeps the previous private/IDB
+  // fallback. Never silently downgrade an accessible shared profile.
+  if(v.d.preserve?.length){blocked('破損した保存を保護中。復旧操作が必要です',v.records);await leave();return}
+  // plan(false) keeps the legacy private contract, but admission must
+  // select one complete candidate across every available mirror first.
+  const good=v.records.map(r=>/backup$/.test(r.source)?backupInfo(r.raw,r.present):inspect(r.raw,r.present)).filter(x=>x.kind==='ok'&&!x.marked).sort((a,b)=>b.stamp-a.stamp);
+  if(good.length&&good.some(x=>x.stamp===good[0].stamp&&!sameBody(x,good[0]))){blocked('同時保存の異なる候補を保護中。再読み込みしてください',v.records);await leave();return}
+  const initialRaw=good[0]?.raw??null,idbShared=!privateOnly&&v.db?.available===true;
+  const access=privateAccess(v.records);if(access.partial||(!idbShared&&!access.available)){blocked('保存候補の一部を確認できません。再読み込みしてください',v.records);await leave();return}
+  const idbValue=source=>{const row=v.records.find(r=>r.source===source);return row?.present?row.raw:null};
+  const idbSnapshot=idbShared?Object.freeze({head:idbValue('IDB'),backup:idbValue('IDB'+back)}):null;
+  offline=true;offlinePrivate=!idbShared;
+  const badge=win.document.createElement('div');badge.id='junFreeOfflineSave';badge.setAttribute('role','status');badge.textContent=privateOnly?'単独保存モード：このタブ内のみ（共有保存・手動スロット不可）':'単独保存モード：共有localStorageは利用できません';
+  badge.style.cssText='position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:100000;background:#3f2b16;color:#fff;padding:4px 10px;font:12px system-ui;pointer-events:none';
+  const view=Object.freeze({strict:false,offline:true,privateOnly,initialRaw,idbShared,idbSnapshot,canTrade:false,canPhysical:false,get alive(){return alive&&!faulted},
+   canWrite:()=>{if(!alive||faulted)return false;const access=privateAccess(local());if(!allSharedAbsent()||(dbExists()!==idbShared)||access.partial||(!idbShared&&!access.available)||readLegacyProtection(win,key)){blocked('共有保存が変更されました。再読み込みしてください',local());return false}return true},
+   bindBeforeLeave:fn=>{offlineBeforeLeave=fn},bindOnStop:fn=>{offlineOnStop=fn},trackIDB:tx=>{if(privateOnly||!idbShared){try{tx?.abort()}catch{}return false}return trackLeaseTxn(tx)},stop:why=>blocked(why,local()),slotsAllowed:k=>!privateOnly&&slotsAllowed(win,k,false)});
+  finish(true);boot(view);win.document.body.append(badge);
  }
- if(v.d.legacy){legacy(v);return}
- // Concurrent ordinary Free-life windows retain the original optimistic writer and its storage fallbacks.
- // An exclusive lease is only acquired when someone actually asks for an account. No save is written while waiting.
- const offer=!!financeValidator&&v.db.available,offerPhysical=!!physicalValidator&&v.db.available;
- async function backToShared(){gate=null;await leave();if(!alive)return;if(!await take('shared')){blocked('別のタブで自由生活をプレイ中');return}if(readLegacyProtection(win,key))blocked('他の画面で金融連携が確定しました。再読み込みしてください。')}
- async function promote(start,physical=false){if(!alive||faulted||moving||gate||!(physical?offerPhysical:offer))throw Error(other);const prior=get(win.localStorage,key);if(!prior.available||readLegacyProtection(win,key))throw Error('元の自由生活を再読み込みしてください');
-  moving=true;try{
-   await leave();if(!await take('exclusive'))throw Error(other);
-   const cur=await state(true);if(!alive||!cur.db.available||!cur.d.ok||cur.d.legacy||marker(cur.d)||cur.d.head!==prior.raw||cur.d.raw!==prior.raw)throw Error('保存状態が変わりました。元の自由生活を再読み込みしてください');
-   gate=newGate(cur);const session=start(),body=inspect(gate.head,true).body;if(!gate.current(get(win.localStorage,key).raw)||!(physical?physicalMark(body):linked(body)))throw Error('共有保存の確定状態を再確認してください');return session
-  }catch(e){
-   const head=get(win.localStorage,key);if(gate&&(!gate.alive||!head.available||head.raw!==prior.raw)){blocked('共有保存の確定結果を再読み込みしてください');}
-   else await backToShared();throw e
-  }finally{moving=false}
- }
- const facade={get strict(){return !!gate},get canTrade(){return !!gate?.canTrade},get canOfferFinance(){return offer&&alive&&!faulted&&!moving&&!gate},get canOfferPhysical(){return offerPhysical&&alive&&!faulted&&!moving&&!gate},get canPhysical(){return !!gate?.canPhysical},get switching(){return moving&&!gate},get alive(){return gate?gate.alive:alive&&!faulted},get head(){return gate?.head??null},get initialRaw(){return gate?.initialRaw??null},get reason(){return gate?.reason||''},get revision(){return gate?.revision||0},canWrite:()=>gate?gate.canWrite():alive&&!faulted&&!moving&&!readLegacyProtection(win,key),commit:(raw,mode)=>!!gate?.commit(raw,mode),stop:why=>gate?gate.stop(why):blocked(why),slotsAllowed:k=>slotsAllowed(win,k,!!gate),promote:start=>promote(start,false),promotePhysical:start=>promote(start,true)};
- boot(Object.freeze(facade),v.d.raw)
+ if(!locks?.request){if(localAbsent())return legacyOffline();blocked('安全な共有保存のロックを利用できません。再読み込みしてください',local());return}
+ try{lease=await claim()}catch{if(localAbsent())return legacyOffline();blocked('安全な共有保存のロックを利用できません。再読み込みしてください',local());return}
+ if(!alive){await leave();return}
+ if(!lease){spectate();return}
+ if(localAbsent())return legacyOffline();
+ if(!localReady()){blocked('共有保存の一部を確認できません。再読み込みしてください',local());await leave();return}
+ let v;try{v=await state(true)}catch{blocked('保存候補を確認できません。再読み込みしてください',local());await leave();return}
+ if(!alive)return;
+ if(!v.d.ok||v.d.legacy||!localReady()){blocked(v.d.why||'保存候補の復旧が必要です。再読み込みまたは書き出しで確認してください',v.records);await leave();return}
+ const backup=v.records.find(r=>r.source==='local'+back);
+ let h,bb;try{h=get(win.localStorage,key);bb=get(win.localStorage,key+back)}catch{blocked('共有保存が利用できません。再読み込みしてください',v.records);await leave();return}
+ if(!h.available||!backup?.available||!bb.available||h.raw!==v.d.head||bb.raw!==backup.raw){blocked('共有保存が変わりました。再読み込みしてください',v.records);await leave();return}
+ gate=createGate(win,key,v.d.head,v.d.raw,{initialBackup:backup.raw,trackLease:trackLeaseTxn,finance:!!financeValidator&&(!dbExists()||v.db.available),physical:!!physicalValidator&&v.db.available,release:()=>{},mirror:x=>mirrors(win,key,x),onStop:why=>blocked(why,local())});
+ if(!gate.canWrite())return;
+ // The core normalizes old V5 using its original reader, then commits the
+ // existing ordinary marker before exposing any interactive gameplay.
+ finish(true);try{boot(gate)}catch{gate.stop('保存状態の画面反映を確認できません。再読み込みしてください')}
 }
 return Object.freeze({inspect,plan,createGate,bootstrap,slotsAllowed,slotsProtected,protectedRoot,hasFinancialRecord:linked,withFinance:validator=>{if(typeof validator!=='function')throw Error('validator');return make(validator,physicalValidator)},withPhysical:validator=>{if(typeof validator?.head!=='function'||typeof validator?.transition!=='function')throw Error('validator');return make(financeValidator,validator)},mirrors,readIDB,preserveLegacy})
 });
@@ -1563,6 +1679,8 @@ return Object.freeze({TAG,serve,mount})
   const IDB_NAME = 'JunchanAutoSaveDB';
   const IDB_STORE = 'saves';
   let idbPromise = null;
+  let offlineIDBKnown=freeGate?.idbShared?{...freeGate.idbSnapshot}:null;
+  const offlineIDBJobs=new Set();let offlineIDBWriteTail=Promise.resolve();
   let futureSaveBlocked = false;
   let hasLoadedSave = false;
   let saveRecoveryMessage = '';
@@ -1572,6 +1690,7 @@ return Object.freeze({TAG,serve,mount})
   const SAVE_TAB_CONFLICT = '別のタブで保存が進みました。このタブの変更は保存されません。再読み込みで最新に戻ります。';
 
   function readSharedSave() {
+    if(FREE_LIFE&&freeGate?.offline)return undefined;
     try { return localStorage.getItem(ACTIVE_SAVE_KEY); }
     catch (_) { return undefined; }
   }
@@ -1620,8 +1739,8 @@ return Object.freeze({TAG,serve,mount})
 
   // The shared local head is a compare-before-write guard, not a cross-process CAS.
   // Ignore heartbeat-only timestamps, but never adopt another tab's changed state as our parent.
-  function canSaveAgainstShared() {
-    if (saveTabConflict || freeGate?.switching) return false;
+  function canSaveAgainstShared(receipt=null) {
+    if (saveTabConflict || freeGate?.switching || (strictPendingReceipt&&strictPendingReceipt!==receipt)) return false;
     if (freeGate && !freeGate.canWrite()) { noteSaveTabConflict(); return false; }
     if (freeGate?.strict) return true;
     const current = readSharedSave();
@@ -1692,7 +1811,7 @@ return Object.freeze({TAG,serve,mount})
     if(!financeHost)financeHost=JunTradeV5Host.create(JunTrade,{
       read:()=>saveData,
       prepare:s=>({...s,cashLedger:stagedCashLedger(s)}),
-      capability:()=>({exclusive:!!freeGate?.strict,writable:!!freeGate?.alive&&!futureSaveBlocked,finance:!!freeGate?.canTrade}),
+      capability:()=>({exclusive:!!freeGate?.strict,writable:!!freeGate?.alive&&!futureSaveBlocked&&!strictPendingReceipt&&!saveTabConflict,finance:!!freeGate?.canTrade}),
       seed:()=>{const x=new Uint32Array(4);crypto.getRandomValues(x);return {seed:x[0]||1,run:Array.from(x.slice(1),n=>n.toString(16).padStart(8,'0')).join('')}},
       clock:()=>Date.now(),
       block:why=>{futureSaveBlocked=true;freeGate.stop(why)},
@@ -1836,16 +1955,18 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function openAutoSaveDB() {
+    if(FREE_LIFE&&freeGate?.offline&&(!freeGate.canWrite()||freeGate.privateOnly))return Promise.resolve(null);
     if (idbPromise) return idbPromise;
     idbPromise = new Promise((resolve) => {
       try {
         if (!window.indexedDB) { resolve(null); return; }
         const req = indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
+          if(freeGate?.offline&&(!freeGate.canWrite()||!freeGate.trackIDB(req.transaction))){try{req.transaction?.abort()}catch{}return;}
           const db = req.result;
           if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {if(freeGate?.offline&&!freeGate.canWrite()){req.result.close();idbPromise=null;resolve(null);}else resolve(req.result);};
         req.onerror = () => { idbPromise = null; resolve(null); };
         req.onblocked = () => { idbPromise = null; resolve(null); };
       } catch (_) { idbPromise = null; resolve(null); }
@@ -1854,25 +1975,57 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function writeIDB(jsonStr, acceptedAt) {
+    if(freeGate?.privateOnly){freeGate.canWrite();return;}
     if (freeGate?.strict) return;
-    openAutoSaveDB().then((db) => {
-      if (!db || !canSaveAgainstShared()) return;
-      try {
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        const store = tx.objectStore(IDB_STORE);
-        const req = store.get(ACTIVE_SAVE_KEY);
-        req.onsuccess = () => {
-          const previous = req.result;
-          if (!canSaveAgainstShared() || rawFutureSave(previous) || ((freeWriter?.inspect(previous,previous!==undefined).kind==='protected'||freeWriter?.inspect(previous,previous!==undefined).marked)) || stopStaleWrite(previous, acceptedAt)) return;
-          const backup = store.get(ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
-          backup.onsuccess = () => {
-            if (!canSaveAgainstShared() || rawFutureSave(backup.result) || ((freeWriter?.inspect(backup.result,backup.result!==undefined).kind==='protected'||freeWriter?.inspect(backup.result,backup.result!==undefined).marked))) return;
-            if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
-            store.put(jsonStr, ACTIVE_SAVE_KEY);
-          };
+    const shared=freeGate?.idbShared===true;
+    const execute=()=>openAutoSaveDB().then((db) => {
+      if(!db){if(shared&&freeGate.alive)freeGate.stop('共有IDBの確定結果を再読み込みしてください');return;}
+      if(!canSaveAgainstShared())return;
+      return new Promise(resolve=>{
+        let tx,staged=null,finished=false,errorSeen=false;
+        const stop=()=>{if(shared&&freeGate.alive)freeGate.stop('共有IDBの確定結果を再読み込みしてください');};
+        const finish=status=>{
+          if(finished)return;finished=true;if(timer!==null)clearTimeout(timer);
+          if(status==='complete'&&!errorSeen&&staged&&shared)offlineIDBKnown=staged;
+          if(shared&&(errorSeen||status!=='complete'))stop();resolve();
         };
-      } catch (_) {}
-    });
+        const timer=shared?setTimeout(()=>{try{tx?.abort()}catch{}finish('timeout')},3000):null;
+        const drift=()=>{stop();try{tx.abort()}catch{}};
+        try {
+          tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.oncomplete=()=>finish('complete');tx.onabort=()=>finish('abort');
+          tx.onerror=()=>{if(shared){errorSeen=true;try{tx.abort()}catch{}}else finish('error');};
+          if(freeGate?.offline&&!freeGate.trackIDB(tx)){if(!shared)finish('blocked');return;}
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get(ACTIVE_SAVE_KEY);
+          req.onsuccess = () => {
+            const previous = req.result;
+            if(!canSaveAgainstShared())return;
+            if(shared&&(!offlineIDBKnown||(previous??null)!==offlineIDBKnown.head)){drift();return;}
+            if (rawFutureSave(previous) || ((freeWriter?.inspect(previous,previous!==undefined).kind==='protected'||freeWriter?.inspect(previous,previous!==undefined).marked)))return;
+            const backup = store.get(ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+            backup.onsuccess = () => {
+              if(!canSaveAgainstShared())return;
+              const priorBackup=backup.result??null;
+              // A timestamp is not a predecessor. Both exact committed raw
+              // values must still be the admitted/last terminal pair.
+              if(shared&&(!offlineIDBKnown||(previous??null)!==offlineIDBKnown.head||priorBackup!==offlineIDBKnown.backup)){drift();return;}
+              if(stopStaleWrite(previous,acceptedAt)||rawFutureSave(backup.result)||((freeWriter?.inspect(backup.result,backup.result!==undefined).kind==='protected'||freeWriter?.inspect(backup.result,backup.result!==undefined).marked)))return;
+              try {
+                if(isValidStoredSave(previous))store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+                store.put(jsonStr, ACTIVE_SAVE_KEY);
+                staged={head:jsonStr,backup:isValidStoredSave(previous)?previous:priorBackup};
+              }catch(_){errorSeen=true;try{tx.abort()}catch{}if(!shared)finish('error');}
+            };
+          };
+        }catch(_){errorSeen=true;try{tx?.abort()}catch{}if(!shared||!tx)finish('error');}
+      });
+    }).catch(()=>{if(shared&&freeGate.alive)freeGate.stop('共有IDBの確定結果を再読み込みしてください');});
+    // Preserve synchronous private-save Boolean; serialize only the shared
+    // offline mirror jobs so a new predecessor is installed after terminal
+    // completion, never after an error or a requested abort.
+    const job=shared?offlineIDBWriteTail.then(execute):execute();
+    if(shared){offlineIDBWriteTail=job;offlineIDBJobs.add(job);job.finally(()=>offlineIDBJobs.delete(job));}
   }
 
   const WINDOW_PROFILES_PREFIX = '__JUN_PROFILES_V1__:';
@@ -1904,8 +2057,10 @@ return Object.freeze({TAG,serve,mount})
       candidates.push({ raw, source, key, backup });
     };
     for (const key of SAVE_KEYS) {
-      try { add(localStorage.getItem(key), 'localStorage', key, false); } catch (_) { storageAvailable = false; }
-      try { add(localStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'localStorage', key, true); } catch (_) { storageAvailable = false; }
+      if(!FREE_LIFE||!freeGate?.offline){
+        try { add(localStorage.getItem(key), 'localStorage', key, false); } catch (_) { storageAvailable = false; }
+        try { add(localStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'localStorage', key, true); } catch (_) { storageAvailable = false; }
+      }
       try { add(sessionStorage.getItem(key), 'sessionStorage', key, false); } catch (_) {}
       try { add(sessionStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'sessionStorage', key, true); } catch (_) {}
     }
@@ -1916,6 +2071,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function hydrateFromIDB() {
+    if(freeGate?.offline){freeGate.canWrite();return;}
     if (freeGate?.strict) return;
     openAutoSaveDB().then(async (db) => {
       if (!db) return;
@@ -1951,6 +2107,16 @@ return Object.freeze({TAG,serve,mount})
 
   function loadLocalSave() {
     observedSharedSave = readSharedSave();
+    freeGate?.bindBeforeLeave?.(()=>persistSave(false));
+    if(freeGate?.offline){
+      // Recovery was completely admitted under the lease (or genuinely
+      // private-only). Never stamp a stale private candidate before reading
+      // a newer IndexedDB head, nor hydrate again after exposing the UI.
+      if(freeGate.initialRaw!==null&&!mergeSaveData(parseStoredSave(freeGate.initialRaw))){
+        futureSaveBlocked=true;freeGate.stop('保存候補の画面反映を確認できません。再読み込みしてください');
+      }
+      return;
+    }
     if(freeGate?.bindEmptyView){
       // Nothing in synchronous storage. Show the real new-game screen now,
       // but accept an IDB-only recovery before the gate admits any write.
@@ -1961,7 +2127,12 @@ return Object.freeze({TAG,serve,mount})
       return;
     }
     if (freeGate?.strict) {
-      if (freeGate.initialRaw!==null && !mergeSaveData(parseStoredSave(freeGate.initialRaw))) { futureSaveBlocked=true;freeGate.stop('共有保存を検証できません');return; }
+      if (freeGate.initialRaw!==null) {
+        if(!mergeSaveData(parseStoredSave(freeGate.initialRaw))){futureSaveBlocked=true;freeGate.stop('共有保存を検証できません');return;}
+        // Admission already owns the exclusive profile lease. Migrate via the
+        // original normalizer and writer before any interactive bridge is exposed.
+        if(![1,2].includes(saveData.freeSaveHeadVersion)&&!persistSave(false)){futureSaveBlocked=true;freeGate.stop('共有保存の確定結果を再読み込みしてください');return;}
+      }
       return;
     }
     const candidates = collectSaveCandidates();
@@ -2021,6 +2192,33 @@ return Object.freeze({TAG,serve,mount})
   // saves keep their existing path; only an outstanding IDB-only commit
   // holds off autosaves until its success or rollback.
   let housingSaveInFlight = false;
+  let strictPendingReceipt=null,receiptSerial=0;
+  const saveNeedsReload=()=>!!(FREE_LIFE&&(futureSaveBlocked||saveTabConflict||freeGate?.alive===false));
+  const freeActionAllowed=()=>!FREE_LIFE||(!strictPendingReceipt&&!saveNeedsReload());
+  const audioIDBAllowed=()=>!FREE_LIFE||(freeActionAllowed()&&!freeGate?.privateOnly&&!!freeGate?.canWrite());
+  const trackAudioIDB=tx=>{
+    if(!FREE_LIFE)return true;
+    if(!audioIDBAllowed()||!freeGate?.trackIDB?.(tx)){try{tx?.abort()}catch{}return false;}
+    return true;
+  };
+  const waitAudioTxn=tx=>new Promise(resolve=>{
+    let done=false,error=false;
+    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);resolve(ok)};
+    const timer=setTimeout(()=>{try{tx.abort()}catch{}finish(false)},3000);
+    tx.addEventListener('complete',()=>finish(!error),{once:true});
+    tx.addEventListener('abort',()=>finish(false),{once:true});
+    tx.addEventListener('error',()=>{error=true;try{tx.abort()}catch{}},{once:true});
+  });
+  const stopAudioSave=()=>{if(FREE_LIFE&&freeGate?.alive)freeGate.stop('音源の保存結果を再読み込みしてください');return Error('音源の保存結果を確認できません。再読み込みしてください')};
+
+  // Block ordinary input during the bounded confirmation phase; the read-only
+  // takeover/error overlay has its own controls and must remain operable.
+  for(const type of ['keydown','keyup','pointerdown','pointerup','click','input','change'])window.addEventListener(type,e=>{
+    if(strictPendingReceipt&&!document.getElementById('junFreeSaveBlocked')?.contains(e.target)){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },{capture:true});
+
   const housingMatch = (expected,verify) => {
     try { return FREE_LIFE && !futureSaveBlocked && saveData===expected && verify(); }
     catch (_) { return false; }
@@ -2037,8 +2235,8 @@ return Object.freeze({TAG,serve,mount})
     if (Number.isFinite(ledgerBaseline)&&ledgerBaseline!==s.walletYen) rows.push({day:s.day,delta:s.walletYen-ledgerBaseline,balance:s.walletYen});
     return rows.slice(-24);
   }
-  function commitFreeAggregate(next,adopt,writeMode=null) {
-    if (!freeGate?.strict||!canSaveAgainstShared()||futureSaveBlocked) return false;
+  function commitFreeAggregate(next,adopt,writeMode=null,receipt=null) {
+    if (!freeGate?.strict||!canSaveAgainstShared(receipt)||futureSaveBlocked) return false;
     let committed=false;
     try {
       const stamp=Math.max(Date.now(),latestAcceptedSaveAt+1,rawSaveStamp(freeGate.head)+1);
@@ -2054,13 +2252,13 @@ return Object.freeze({TAG,serve,mount})
   function smartRecord(s=saveData){return SmartPhysical?.record(s)||null;}
   function smartPhysicalStatus(){const d=smartRecord(),balance=saveData.rpg?.medals;return {available:FREE_LIFE&&!!SmartPhysical&&(!!freeGate?.canPhysical||!!freeGate?.canOfferPhysical),active:d?.active?SmartPhysical.clone(d.active):null,last:d?.last?SmartPhysical.clone(d.last):null,balance:Number.isSafeInteger(balance)&&balance>=0?balance:0};}
   function adoptSmart(staged){const prior=saveData.rpg;if(prior&&staged.rpg){Object.assign(prior,staged.rpg);staged.rpg=prior;}Object.assign(saveData,staged);}
-  function smartOp(op){if(!op?.ok)return null;if(op.duplicate)return op.receipt||true;const n={...op.next,freeSaveHeadVersion:2};if(!commitFreeAggregate(n,adoptSmart))return null;return op.receipt||true;}
+  function smartOp(op){if(!canSaveAgainstShared()||!op?.ok)return null;if(op.duplicate)return op.receipt||true;const n={...op.next,freeSaveHeadVersion:2};if(!commitFreeAggregate(n,adoptSmart))return null;return op.receipt||true;}
   const smartBody=()=>({...saveData,freeSaveHeadVersion:1});
   function smartBeginStrict(){if(!freeGate?.canPhysical||!canSaveAgainstShared()||futureSaveBlocked)return null;const d=smartRecord();if(d?.active)return smartPhysicalStatus();if(!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20)return null;if(!persistSave(false))return null;const profile=d?.profile||Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');if(!smartOp(SmartPhysical.authority.begin(smartBody(),profile)))return null;return smartPhysicalStatus();}
-  async function startSmartPhysical(stillHere=()=>true){if(!FREE_LIFE||!SmartPhysical||!stillHere())return null;if(freeGate?.initializing&&!(await freeGate.whenReady()))return null;if(!stillHere()||futureSaveBlocked)return null;if(smartRecord()?.active)return smartPhysicalStatus();if(freeGate?.strict)return smartBeginStrict();if(!freeGate?.canOfferPhysical||!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20||!persistSave(false))return null;const root=saveData,raw=JSON.stringify(root);try{return await freeGate.promotePhysical(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活を再確認してください');if(!commitFreeAggregate({...root,cashLedger:stagedCashLedger(root)},adoptSmart))throw Error('共有保存を確定できません');const active=smartBeginStrict();if(!active?.active)throw Error('遊技開始を確認できません');return active;});}catch(_){return null;}}
+  async function startSmartPhysical(stillHere=()=>true){if(!FREE_LIFE||!SmartPhysical||!stillHere()||!freeActionAllowed())return null;if(freeGate?.initializing&&!(await freeGate.whenReady()))return null;if(!stillHere()||futureSaveBlocked)return null;if(smartRecord()?.active)return smartPhysicalStatus();if(freeGate?.strict)return smartBeginStrict();if(!freeGate?.canOfferPhysical||!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20||!persistSave(false))return null;const root=saveData,raw=JSON.stringify(root);try{return await freeGate.promotePhysical(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活を再確認してください');if(!commitFreeAggregate({...root,cashLedger:stagedCashLedger(root)},adoptSmart))throw Error('共有保存を確定できません');const active=smartBeginStrict();if(!active?.active)throw Error('遊技開始を確認できません');return active;});}catch(_){return null;}}
   function checkpointSmartPhysical(id,cp){if(!FREE_LIFE||!freeGate?.canPhysical||!smartRecord()?.active)return false;try{return !!smartOp(SmartPhysical.authority.checkpoint(smartBody(),id,cp));}catch(_){return false;}}
   function settleSmartPhysical(id){if(!FREE_LIFE||!freeGate?.canPhysical)return null;try{return smartOp(SmartPhysical.authority.settle(smartBody(),id))||null;}catch(_){return null;}}
-  function persistFreeReplacement(expected,next,verify=()=>true,mode='replace') {
+  function persistFreeReplacement(expected,next,verify=()=>true,mode='replace',receipt=null) {
     if (!next||next.gameMode!=='free'||!housingMatch(expected,verify)) return false;
     let writeMode=null;if(mode==='restore'||mode==='reset'){if(smartRecord(expected)||smartRecord(next)){if(!next.rpg||typeof next.rpg.medals!=='number'){window.__JUN_RPG?.ensureRpgState(next);if(!next.rpg)next.rpg={};if(typeof next.rpg.medals!=='number')next.rpg.medals=100;}}const p=SmartPhysical?.planRestore(expected,next,true);if(!p?.ok)return false;next=p.next;writeMode=p.mode;}
     if (mode==='housing'||mode==='in-place') {
@@ -2075,11 +2273,34 @@ return Object.freeze({TAG,serve,mount})
         Object.assign(prior,desired);staged.rpg=prior;
       }
       Object.assign(expected,staged);
-    }else {saveData=staged;financeHost?.invalidate();}},writeMode);
+    }else {saveData=staged;financeHost?.invalidate();}},writeMode,receipt);
   }
   async function persistHousingReplacement(expected,next,verify) {
     if(freeGate?.initializing&&!(await freeGate.whenReady()))return false;
-    if (freeGate?.strict) return persistFreeReplacement(expected,next,verify,'housing');
+    if (freeGate?.strict) {
+      if(strictPendingReceipt||!canSaveAgainstShared()||!housingMatch(expected,verify))return false;
+      const receipt={id:++receiptSerial,phase:'commit'};
+      strictPendingReceipt=receipt;
+      let committed=false;
+      try{
+        if(!persistFreeReplacement(expected,next,verify,'housing',receipt))return false;
+        committed=true;receipt.phase='observe';
+        const raw=freeGate.head,backup=freeGate.backup,revision=freeGate.revision;
+        const exact=()=>strictPendingReceipt===receipt&&freeGate.receiptCurrent(raw,backup,revision)&&JSON.stringify(saveData)===raw;
+        if(!exact())throw Error('receipt-head');
+        // A synchronous Storage read may lag a different browser process.
+        // Recheck in separate finite tasks; any observed conflict stops the
+        // gate even if an external writer later restores its old value.
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(!exact())throw Error('receipt-turn');
+        await new Promise(resolve=>setTimeout(resolve,50));
+        if(!exact())throw Error('receipt-confirm');
+        return true;
+      }catch(_){
+        if(committed){futureSaveBlocked=true;freeGate.stop('共有保存の確定結果を再読み込みしてください');}
+        return false;
+      }finally{if(strictPendingReceipt===receipt)strictPendingReceipt=null;}
+    }
     if (housingSaveInFlight || !canSaveAgainstShared() || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
     function snapshot(s,stamp) {
       const raw=JSON.stringify({...storedWalletView(s),version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
@@ -2100,13 +2321,14 @@ return Object.freeze({TAG,serve,mount})
       ledgerBaseline=Number(saveData.walletYen);
       latestAcceptedSaveAt=stamp;
     };
-    const walletStable=()=>{
-      if (!canSaveAgainstShared() || !housingMatch(expected,verify)) return false;
+    const walletStable=(receipt=null)=>{
+      if (!canSaveAgainstShared(receipt) || !housingMatch(expected,verify)) return false;
       try { return JSON.stringify(saveData)===before; }
       catch (_) { return false; }
     };
     const putSync=[];
     for (const [get,shared] of [[()=>localStorage,true],[()=>sessionStorage,false]]) {
+      if(shared&&freeGate?.offline)continue;
       try {
         const store=get(), previous=store.getItem(ACTIVE_SAVE_KEY);
         if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)) || [previous,store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked))) return false;
@@ -2129,12 +2351,69 @@ return Object.freeze({TAG,serve,mount})
         return window.name===value;
       });
     } catch (_) {}
+    if(freeGate?.idbShared){
+      // An admitted shared IDB is authoritative for this asynchronous payment;
+      // never debit private mirrors before its real transaction is confirmed.
+      if(!walletStable()||strictPendingReceipt)return false;
+      const receipt={id:++receiptSerial,phase:'commit'};
+      strictPendingReceipt=receipt;housingSaveInFlight=true;
+      const uncertain=()=>{freeGate.stop('共有保存の確定結果を再読み込みしてください');return false};
+      const bounded=p=>new Promise(resolve=>{
+        let settled=false;const timer=setTimeout(()=>{settled=true;resolve(false)},3000);
+        p.then(v=>{if(!settled){settled=true;clearTimeout(timer);resolve(v)}},()=>{if(!settled){settled=true;clearTimeout(timer);resolve(false)}});
+      });
+      try{
+        // Join already scheduled ordinary mirror writes without changing their
+        // synchronous Boolean callers. No competing app write can start now.
+        if(!await bounded(Promise.allSettled([...offlineIDBJobs]).then(()=>true))||!walletStable(receipt))return uncertain();
+        const db=await bounded(openAutoSaveDB());if(!db||!walletStable(receipt)||!offlineIDBKnown)return uncertain();
+        const run=(mode,stage)=>new Promise(resolve=>{
+          let tx,value=null,finished=false,errorSeen=false;
+          const finish=status=>{if(finished)return;finished=true;clearTimeout(timer);resolve({status,value})};
+          const timer=setTimeout(()=>{finish('timeout');try{tx?.abort()}catch{}},3000);
+          try{
+            if(!walletStable(receipt)){finish('blocked');return}
+            tx=db.transaction(IDB_STORE,mode);
+            tx.oncomplete=()=>finish(errorSeen?'error-completed':'complete');tx.onabort=()=>finish('abort');tx.onerror=()=>{errorSeen=true;try{tx.abort()}catch{}};
+            if(!freeGate.trackIDB(tx))return;
+            const store=tx.objectStore(IDB_STORE),h=store.get(ACTIVE_SAVE_KEY),b=store.get(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+            let reads=0;
+            h.onsuccess=b.onsuccess=()=>{
+              if(++reads!==2)return;
+              try{if(!walletStable(receipt)){tx.abort();return}
+                value=stage(h.result??null,b.result??null,store);
+                if(value===null)tx.abort();
+              }catch(_){errorSeen=true;try{tx.abort()}catch{}}
+            };
+          }catch(_){errorSeen=true;try{tx?.abort()}catch{}if(!tx)finish('error')}
+        });
+        const expectedPair={...offlineIDBKnown},protectedRaw=x=>rawFutureSave(x)||freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked;
+        const written=await run('readwrite',(head,backup,store)=>{
+          if(head!==expectedPair.head||backup!==expectedPair.backup||protectedRaw(head)||protectedRaw(backup)||stopStaleWrite(head,acceptedAt))return null;
+          const rotated=isValidStoredSave(head)?head:backup;
+          if(isValidStoredSave(head))store.put(head,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+          store.put(raw,ACTIVE_SAVE_KEY);
+          return {head:raw,backup:rotated};
+        });
+        if(written.status!=='complete'||!written.value)return uncertain();
+        const check=()=>run('readonly',(head,backup)=>head===written.value.head&&backup===written.value.backup?true:null);
+        const first=await check();if(first.status!=='complete'||first.value!==true||!walletStable(receipt))return uncertain();
+        offlineIDBKnown=written.value;
+        // Only after confirmed shared commit may private mirrors record it.
+        for(const put of putSync)try{put()}catch(_){}
+        const final=await check();if(final.status!=='complete'||final.value!==true||!walletStable(receipt))return uncertain();
+        adopt();if(snapshot(saveData,stamp)!==raw)return uncertain();storageAvailable=true;return true;
+      }catch(_){return uncertain();}
+      finally{housingSaveInFlight=false;if(strictPendingReceipt===receipt)strictPendingReceipt=null;}
+    }
+
     if (!walletStable()) return false;
     let stored=false;
     for (const put of putSync) {
       try { if(put()) stored=true; } catch (_) {}
     }
     if (stored) {
+      if(freeGate?.offline&&!freeGate.canWrite())return false;
       adopt();
       // A backup must never overwrite a newer-format save.
       writeIDB(raw,acceptedAt);
@@ -2142,6 +2421,9 @@ return Object.freeze({TAG,serve,mount})
       return true;
     }
 
+    // The admitted Free lease-held IDB route was already handled above.
+    // A private-only/structurally absent IDB cannot fall through to the old transaction.
+    if(freeGate?.offline){freeGate.canWrite();return false;}
     const db=await openAutoSaveDB();
     if (!db || housingSaveInFlight || !walletStable()) return false;
     housingSaveInFlight=true;
@@ -2150,6 +2432,7 @@ return Object.freeze({TAG,serve,mount})
         let tx;
         try {
           tx=db.transaction(IDB_STORE,'readwrite');
+          if(freeGate?.offline&&!freeGate.trackIDB(tx)){resolve(false);return;}
           const store=tx.objectStore(IDB_STORE);
           const req=store.get(ACTIVE_SAVE_KEY);
           const backup=store.get(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
@@ -2177,6 +2460,7 @@ return Object.freeze({TAG,serve,mount})
         return true;
       }
 
+      if(freeGate?.offline){freeGate.stop('保存結果を確認できません。再読み込みしてください');return false;}
       // Wallet/date or the form changed during the durable transaction.
       // Keep the live state and repair our record only if it still matches
       // the provisional replacement; don't overwrite a separate save.
@@ -2197,7 +2481,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function persistSave(showIndicator = false) {
-    if (housingSaveInFlight || !canSaveAgainstShared()) return false;
+    if (housingSaveInFlight || strictPendingReceipt || !canSaveAgainstShared()) return false;
     if (futureSaveBlocked) {
       if (showIndicator) {
         const warning = document.getElementById('saveToast');
@@ -2227,7 +2511,7 @@ return Object.freeze({TAG,serve,mount})
     } catch (_) { return false; }
 
     let ok = false;
-    try {
+    if(!FREE_LIFE||!freeGate?.offline)try {
       rotateStorageBackup(localStorage, ACTIVE_SAVE_KEY);
       localStorage.setItem(ACTIVE_SAVE_KEY, jsonStr);
       observeSharedWrite(jsonStr);
@@ -2246,13 +2530,15 @@ return Object.freeze({TAG,serve,mount})
       window.name = WINDOW_PROFILES_PREFIX + JSON.stringify(profiles);
       ok = true;
     } catch (_) {}
+    if(freeGate?.offline&&!freeGate.canWrite())return false;
     writeIDB(jsonStr, acceptedAt);
+    if(freeGate?.offline&&!freeGate.canWrite())return false;
     if (ok) latestAcceptedSaveAt = saveData.lastSavedAt;
     storageAvailable = ok;
     if (showIndicator) {
       const el = document.getElementById('saveToast');
       if (el) {
-        el.textContent = ok ? '💾 セーブしました' : '⚠ 保存先を利用できません';
+        el.textContent = ok ? (freeGate?.idbShared?'💾 このタブに保存（共有反映を確認中）':'💾 セーブしました') : '⚠ 保存先を利用できません';
         el.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
@@ -2291,6 +2577,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function readSaveSlots() {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return {version:1,slots:[null,null,null]};}
     let raw = null;
     try { raw = localStorage.getItem(SAVE_SLOTS_KEY); } catch (_) {}
     let parsed = parseSaveSlots(raw);
@@ -2301,6 +2588,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function writeSaveSlots(container) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     if (FREE_LIFE && freeWriter && (!canSaveAgainstShared()||!freeWriter.slotsAllowed(window,SAVE_SLOTS_KEY,!!freeGate?.strict))) return false;
     try {
       const raw = JSON.stringify({...container,slots:container.slots.map(e=>e&&({...e,data:storedWalletView(e.data)}))});
@@ -2325,6 +2613,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function saveToSlot(slotId) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     if(!financialLifecycleAllowed('save-slot'))return false;
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3 || futureSaveBlocked) return false;
@@ -2362,6 +2651,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function loadFromSlot(slotId) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const entry = readSaveSlots().slots[index];
@@ -2380,6 +2670,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function deleteSaveSlot(slotId) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     if(smartRecord()?.active)return false;
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
@@ -2390,6 +2681,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function readDiagnostics() {
+    if(FREE_LIFE&&freeGate?.offline)return [];
     try {
       const raw = localStorage.getItem(DIAGNOSTICS_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -2398,6 +2690,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function recordDiagnostic(kind, message, details = {}) {
+    if(FREE_LIFE&&freeGate?.offline)return;
     try {
       const text = String(message == null ? 'Unknown error' : message).slice(0, 500);
       const items = readDiagnostics();
@@ -2422,6 +2715,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function clearDiagnostics() {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     try { localStorage.removeItem(DIAGNOSTICS_KEY); } catch (_) {}
     return true;
   }
@@ -2472,6 +2766,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   loadLocalSave();
+  if(FREE_LIFE&&freeGate?.alive===false)return;
 
   // =========================================================
   // 2. STUDIO-MASTERED AUDIO ENGINE + INDEXEDDB FREE AUDIO LOADER
@@ -2500,13 +2795,16 @@ return Object.freeze({TAG,serve,mount})
     }
 
     openAudioDB() {
+      if(!audioIDBAllowed())return;
       try {
         const req = indexedDB.open(AUDIO_DB_NAME, 1);
         req.onupgradeneeded = () => {
+          if(!audioIDBAllowed()||!trackAudioIDB(req.transaction)){try{req.transaction?.abort()}catch{}return;}
           const db = req.result;
           if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE);
         };
         req.onsuccess = () => {
+          if(!audioIDBAllowed()){req.result.close();return;}
           this.db = req.result;
           this.loadSavedCustomAudioMeta();
         };
@@ -2514,18 +2812,20 @@ return Object.freeze({TAG,serve,mount})
     }
 
     loadSavedCustomAudioMeta() {
-      if (!this.db) return;
+      if (!this.db||!audioIDBAllowed()) return;
       try {
         const tx = this.db.transaction(AUDIO_STORE, 'readonly');
+        if(!trackAudioIDB(tx))return;
         const store = tx.objectStore(AUDIO_STORE);
         ['rushBgm', 'bonusBgm', 'sakibareSe', 'jackpotSe'].forEach(slot => {
           const r = store.get(slot);
           r.onsuccess = () => {
+            if (!audioIDBAllowed())return;
             if (r.result && r.result.name) {
               this.customNames[slot] = r.result.name;
               if (this.ctx && r.result.data) {
                 this.ctx.decodeAudioData(r.result.data.slice(0)).then(buf => {
-                  this.customBuffers[slot] = buf;
+                  if(audioIDBAllowed())this.customBuffers[slot] = buf;
                 }).catch(() => {});
               }
             }
@@ -2535,26 +2835,45 @@ return Object.freeze({TAG,serve,mount})
     }
 
     async saveCustomAudio(slot, file) {
+      const active=()=>!FREE_LIFE||freeActionAllowed();
+      if(!active())throw Error('再読み込みしてから設定してください');
       this.init();
       const arrBuf = await file.arrayBuffer();
+      if(!active())throw Error('再読み込みしてから設定してください');
       const decoded = await this.ctx.decodeAudioData(arrBuf.slice(0));
-      this.customBuffers[slot] = decoded;
-      this.customNames[slot] = file.name;
-      if (this.db) {
+      if(!active())throw Error('再読み込みしてから設定してください');
+      if(!FREE_LIFE){this.customBuffers[slot]=decoded;this.customNames[slot]=file.name;}
+      if (this.db&&audioIDBAllowed()) {
         const tx = this.db.transaction(AUDIO_STORE, 'readwrite');
-        tx.objectStore(AUDIO_STORE).put({ name: file.name, data: arrBuf }, slot);
+        if(!trackAudioIDB(tx)||!audioIDBAllowed()){try{tx.abort()}catch{}throw Error('再読み込みしてから設定してください');}
+        if(FREE_LIFE){
+          // Wait the actual terminal event; error or abort() alone is not a
+          // confirmed durable operation. Tracking remains with the lease.
+          const result=waitAudioTxn(tx);
+          try{tx.objectStore(AUDIO_STORE).put({name:file.name,data:arrBuf},slot)}catch(_){try{tx.abort()}catch{}}
+          if(!await result||!active()||!audioIDBAllowed())throw stopAudioSave();
+        }else tx.objectStore(AUDIO_STORE).put({ name: file.name, data: arrBuf }, slot);
       }
+      if(!active())throw Error('再読み込みしてから設定してください');
+      if(FREE_LIFE){this.customBuffers[slot]=decoded;this.customNames[slot]=file.name;}
       return file.name;
     }
 
-    clearCustomAudio(slot) {
-      delete this.customBuffers[slot];
-      delete this.customNames[slot];
-      if (this.db) {
-        const tx = this.db.transaction(AUDIO_STORE, 'readwrite');
-        tx.objectStore(AUDIO_STORE).delete(slot);
+    async clearCustomAudio(slot) {
+      if(FREE_LIFE&&!freeActionAllowed())return false;
+      if(!FREE_LIFE){delete this.customBuffers[slot];delete this.customNames[slot];}
+      if(this.db&&audioIDBAllowed()){
+        const tx=this.db.transaction(AUDIO_STORE,'readwrite');
+        if(!trackAudioIDB(tx)||!audioIDBAllowed()){try{tx.abort()}catch{}return false;}
+        if(FREE_LIFE){
+          const result=waitAudioTxn(tx);
+          try{tx.objectStore(AUDIO_STORE).delete(slot)}catch(_){try{tx.abort()}catch{}}
+          if(!await result||!freeActionAllowed()||!audioIDBAllowed())throw stopAudioSave();
+        }else tx.objectStore(AUDIO_STORE).delete(slot);
       }
-      this.stopCustomBgm();
+      if(FREE_LIFE&&!freeActionAllowed())return false;
+      if(FREE_LIFE){delete this.customBuffers[slot];delete this.customNames[slot];}
+      this.stopCustomBgm();return true;
     }
 
     playCustomSlot(slot, loop = false, vol = 0.65) {
@@ -3336,6 +3655,7 @@ return Object.freeze({TAG,serve,mount})
   function addZoomPunch(amount = 0.045) { game.zoomPunch = Math.min(0.11, Math.max(game.zoomPunch, amount)); }
 
   function shiftPsyche(sanityDelta, addictionDelta) {
+    if(!freeActionAllowed())return;
     saveData.sanity = Math.max(0, Math.min(100, saveData.sanity + sanityDelta));
     saveData.addiction = Math.max(0, Math.min(100, saveData.addiction + addictionDelta));
   }
@@ -3512,7 +3832,7 @@ return Object.freeze({TAG,serve,mount})
   let cabinetEjected = false;
   const cabinetEffectTimers = new Set();
   function delayCabinetEffect(callback, ms) {
-    const timer = setTimeout(() => { cabinetEffectTimers.delete(timer); callback(); }, ms);
+    const timer = setTimeout(() => { cabinetEffectTimers.delete(timer); if(freeActionAllowed())callback(); }, ms);
     cabinetEffectTimers.add(timer);
   }
 
@@ -3655,6 +3975,7 @@ return Object.freeze({TAG,serve,mount})
   function markEffectSeen(id) { saveData.seenEffects[id] = (saveData.seenEffects[id] || 0) + 1; }
 
   function unlockEnding(endId, headline, narrative, boxStyle = '', allowContinue = true) {
+    if(!freeActionAllowed())return;
     if (FREE_LIFE) {
       saveData.unlockedEndings[endId] = Date.now();
       persistSave(false);
@@ -3764,6 +4085,7 @@ return Object.freeze({TAG,serve,mount})
   // 5. DAY CYCLE, NIGHTLY SETTLEMENT, PAWNSHOP, DAY LABOR, NUMA!
   // =========================================================
   function openNightSettlement(reason = 'manual') {
+    if(!freeActionAllowed())return;
     stopAllAuto();
     closeDrawer();
     sfx.setBgm('none');
@@ -3975,6 +4297,7 @@ return Object.freeze({TAG,serve,mount})
     const escBtn = box.querySelector('#numaEscapeBtn');
 
     function drawNuma() {
+      if(!freeActionAllowed())return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = nCvs.clientWidth || 340;
       const h = 300;
@@ -4061,6 +4384,7 @@ return Object.freeze({TAG,serve,mount})
     }
 
     function launchTier(tNum) {
+      if(!freeActionAllowed())return;
       tier = tNum;
       ballAng = Math.random() * Math.PI * 2;
       ballRad = 104;
@@ -4072,6 +4396,7 @@ return Object.freeze({TAG,serve,mount})
     }
 
     function resolveChroonTier() {
+      if(!freeActionAllowed())return;
       // Dramatic, fair-but-tense odds: Tier1 48%, Tier2 42%, Tier3 32% (~6.5% per ball -> ~81% chance across 25 balls if you dare keep going, real nail-biter!)
       const passProb = tier === 1 ? 0.48 : tier === 2 ? 0.42 : 0.32;
       const passed = Math.random() < passProb;
@@ -4224,6 +4549,7 @@ return Object.freeze({TAG,serve,mount})
   }
 
   function executeBallLoan() {
+    if(!freeActionAllowed())return;
     saveData.sandCreditYen -= 500;
     saveData.balls += 125;
     saveData.netBallDelta -= 125;
@@ -9548,6 +9874,7 @@ function makeRaikoDisplayRouter(definition) {
   function tick(now) {
     const rawDt = Math.min(0.035, (now - lastTime) / 1000);
     lastTime = now;
+    if(!freeActionAllowed()){requestAnimationFrame(tick);return;}
     // Keep the shared autosave alive, but do not advance or paint a confiscated cabinet.
     if (cabinetEjected) {
       if (sfx.seated) cabinetEjected = false;
@@ -10398,11 +10725,11 @@ function makeRaikoDisplayRouter(definition) {
         row.querySelector('[data-act="test"]').addEventListener('click', () => { sfx.init(); sl.test(); });
         row.querySelector('[data-act="load"]').addEventListener('click', () => fi.click());
         const clr = row.querySelector('[data-act="clear"]');
-        if (clr) clr.addEventListener('click', () => { sfx.clearCustomAudio(sl.key); renderDrawerTab('custom'); });
+        if (clr) clr.addEventListener('click', async () => {try{if(await sfx.clearCustomAudio(sl.key)&&freeActionAllowed())renderDrawerTab('custom');}catch(_){if(!saveNeedsReload())alert('音源設定を保存できませんでした');}});
         fi.addEventListener('change', async (e) => {
           const f = e.target.files && e.target.files[0]; if (!f) return;
-          try { await sfx.saveCustomAudio(sl.key, f); renderDrawerTab('custom'); sl.test(); }
-          catch (_) { alert('デコード失敗(.mp3/.wavをお試しください)'); }
+          try { await sfx.saveCustomAudio(sl.key, f); if(freeActionAllowed()){renderDrawerTab('custom');sl.test();} }
+          catch (_) { if(!saveNeedsReload())alert('音源を読み込めませんでした(.mp3/.wavをお試しください)'); }
         });
         audioCard.appendChild(row);
       });
@@ -10658,14 +10985,23 @@ function makeRaikoDisplayRouter(definition) {
     if (document.visibilityState === 'hidden') { cancelPachiStory(); persistSave(false); }
   });
 
+  freeGate?.bindOnStop?.(()=>{
+    // Detach any previously retained game-object reference from the protected
+    // live aggregate, stop autonomous cabinet callbacks/audio, and keep the
+    // actual saved head authoritative until the player reloads.
+    saveData=JSON.parse(JSON.stringify(saveData));
+    try{stopShooting();stopAllAuto();sfx.stopPachinkoFoley?.();sfx.stopCabinetSamples();sfx.setBgm('none');for(const timer of cabinetEffectTimers)clearTimeout(timer);cabinetEffectTimers.clear();}catch(_){}
+  });
 
   window.__JUN_CORE = {
     buildPegs, isRaikoSisterNumber, raikoSwitchBlocker,
     mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked && (freeGate?.initializing ? freeGate.canQuoteHousing() : canSaveAgainstShared()),
-    getSave: () => saveData,
-    setSave: (s) => { if(hasIntegratedFinance(saveData)||hasIntegratedFinance(s))return false;if(freeGate?.strict)return persistFreeReplacement(saveData,s);saveData = s; ledgerBaseline = Number(s?.walletYen); },
-    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive,finance:!!(freeGate?.canTrade||freeGate?.canOfferFinance)} : {exclusive:false,finance:false},
+    canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
+    saveNeedsReload,
+    canUseSharedStorage:()=>!FREE_LIFE||(canSaveAgainstShared()&&!freeGate?.offline),
+    getSave: () => FREE_LIFE&&(saveNeedsReload()||strictPendingReceipt?.phase==='observe')?JSON.parse(JSON.stringify(saveData)):saveData,
+    setSave: (s) => { if(FREE_LIFE&&!canSaveAgainstShared())return false;if(hasIntegratedFinance(saveData)||hasIntegratedFinance(s))return false;if(freeGate?.strict)return persistFreeReplacement(saveData,s);saveData = s; ledgerBaseline = Number(s?.walletYen); },
+    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive&&freeActionAllowed(),finance:!!(freeGate?.canTrade||freeGate?.canOfferFinance)} : {exclusive:false,finance:false},
     persist: (showToastFlag = false) => persistSave(showToastFlag),
     persistHousingReplacement,
     persistFreeEconomicReplacement: (expected,next,scope)=>{if(!freeGate?.strict||(scope&&!financialLifecycleAllowed(scope)))return false;if(scope==='confiscate'&&hasIntegratedFinance(expected)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...expected,cashLedger:stagedCashLedger(expected)},next,scope).next;}catch(_){return false;}}return persistFreeReplacement(expected,next,()=>true,'in-place');},
@@ -10681,11 +11017,11 @@ function makeRaikoDisplayRouter(definition) {
     clearDiagnostics: () => clearDiagnostics(),
     syncAll: () => syncAllUI(),
     getTotalDebt: () => getTotalDebt(),
-    shiftPsyche: (sanD, addD) => shiftPsyche(sanD, addD),
+    shiftPsyche: (sanD, addD) => freeActionAllowed()&&shiftPsyche(sanD, addD),
     openDrawer: (tab) => openDrawer(tab),
     closeDrawer: () => closeDrawer(),
-    openNuma: () => openNumaMiniGame(),
-    doBankruptcy: () => doBankruptcy(),
+    openNuma: () => freeActionAllowed()&&openNumaMiniGame(),
+    doBankruptcy: () => freeActionAllowed()&&doBankruptcy(),
     resetKeepMeta: (setup) => {
       if(!financialLifecycleAllowed('reset'))return false;
       if (futureSaveBlocked || !canSaveAgainstShared()) return false;
@@ -10700,16 +11036,18 @@ function makeRaikoDisplayRouter(definition) {
       syncAllUI();
       return true;
     },
-    unlockEnding: (id, head, text, cls, cont) => unlockEnding(id, head, text, cls, cont),
+    unlockEnding: (id, head, text, cls, cont) => freeActionAllowed()&&unlockEnding(id, head, text, cls, cont),
     getBaseEndings: () => ENDINGS,
     resizeCanvas: () => resizeCanvas(),
     stopAllAuto: () => stopAllAuto(),
     activateMagnet: (sec = 8) => {
+      if(!freeActionAllowed())return false;
       game.magnetTimer = sec;
       spawnShockwave(HESO.x, HESO.y, '#38bdf8', 140, 6);
       sfx.sakibare();
     },
     triggerDaipan: () => {
+      if(!freeActionAllowed())return false;
       game.shake = Math.max(game.shake || 0, 22);
       for (const b of balls) {
         if (!b.inLane) {
@@ -10722,10 +11060,12 @@ function makeRaikoDisplayRouter(definition) {
       sfx.gimmickDrop();
     },
     setCurrentSpinCount: (n) => {
+      if(!freeActionAllowed())return false;
       saveData.currentSpinCount = Math.max(0, Math.round(n || 0));
       syncAllUI();
     },
     confiscateAllAssets: () => {
+      if(!freeActionAllowed())return false;
       if(!financialLifecycleAllowed('confiscate'))return false;
       if(freeGate?.strict){let next={...saveData,walletYen:0,sandCreditYen:0,balls:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0}};if(hasIntegratedFinance(saveData)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...saveData,cashLedger:stagedCashLedger(saveData)},next,'confiscate').next;}catch(_){return false;}}if(!persistFreeReplacement(saveData,next,()=>true,'in-place'))return false;ejectPachinkoCabinet();syncAllUI();return true;}
       ejectPachinkoCabinet();
@@ -10743,6 +11083,7 @@ function makeRaikoDisplayRouter(definition) {
   syncAllUI();
   requestAnimationFrame(tick);
 })();
+if(__junFreeGate&&__junFreeGate.alive===false)return;
 
 /* =========================================================
    DAIKU NO JUNGEN (大工の順源 〜極源炎舞〜) CHARACTER & SCENARIO ENGINE
@@ -21460,7 +21801,7 @@ function makeRaikoDisplayRouter(definition) {
       ? '時間割を確認して講義に2回出席し、課題に合格すると2単位。50単位で卒業を申請できます。自由生活の除籍期限はありません。'
       : legacyGuide;
     let seen = {};
-    try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
+    if(core.canUseSharedStorage?.()!==false)try { seen = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}'); } catch (_) {}
     const first = !seen[id];
     slot.innerHTML = `<details class="soft-guide" ${first ? 'open' : ''} data-guide="${id}">
       <summary>${head}${first ? '<span class="soft-guide-new">はじめての方へ</span>' : ''}</summary>
@@ -21468,7 +21809,7 @@ function makeRaikoDisplayRouter(definition) {
     </details>`;
     const det = slot.querySelector('details');
     det.addEventListener('toggle', () => {
-      if (!det.open) {
+      if (!det.open&&core.canUseSharedStorage?.()!==false) {
         try {
           const s2 = JSON.parse(localStorage.getItem('jun_guide_seen') || '{}');
           s2[id] = 1; localStorage.setItem('jun_guide_seen', JSON.stringify(s2));
@@ -37163,6 +37504,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
   const BEST = 'om.harborPin.best.v1';
   let best = 0;
   function readBest() {
+    if(window.__JUN_CORE?.canUseSharedStorage?.()===false)return;
     try {
       const n = Number(localStorage.getItem(BEST));
       if (Number.isSafeInteger(n) && n > best) best = n;
@@ -37272,7 +37614,7 @@ ul{padding-inline-start:1.4em;margin:4px 0}
       readBest();
       if(game.state.score>best){
         best=game.state.score;
-        try{localStorage.setItem(BEST,String(best))}catch{}
+        if(window.__JUN_CORE?.canUseSharedStorage?.()!==false)try{localStorage.setItem(BEST,String(best))}catch{}
       }
     }
     function paint(){
@@ -45249,7 +45591,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         return {ok:true,property:deal.offer,wallet:next.walletYen,charged:deal.debit,refund:deal.refund};
       }
     } catch (_) {}
-    return reject('保存できないか状況が変わったため、契約は成立しませんでした。');
+    return reject(core.saveNeedsReload?.()?'契約結果を確認できません。再読み込みして住まいと財布を確認してください。':'保存できないか状況が変わったため、契約は成立しませんでした。');
 
   }
 
@@ -47967,7 +48309,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
         if(!active)return;
         if(sold){
           pick=0;refresh();setStatus(q.product.name+'を売却しました。'+yen(q.price)+'を受け取りました。');
-        }else setStatus('保存できませんでした。家具と財布は変更していません。');
+        }else setStatus(player()?.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして家具と財布を確認してください。':'保存できませんでした。家具と財布は変更していません。');
         paint('#furn-tab-used');return;
       }
       if(q.price>s.walletYen||d.items.length>=MAX_ITEMS||d.serial>=99999998){
@@ -47988,7 +48330,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
       if(!active)return;
       if(bought){
         refresh();setStatus(q.product.name+'を収納に入れました。配置画面から取り出せます。');cue('家具を購入しました');
-      }else setStatus('保存できませんでした。家具と財布は変更していません。');
+      }else setStatus(player()?.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして家具と財布を確認してください。':'保存できませんでした。家具と財布は変更していません。');
       paint('#furn-tab-layout');
     }
     function quote(product,slot=null,sell=false,uid=0){
@@ -55098,7 +55440,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     } finally {
       sodaInFlight=false;
     }
-    return reject('保存できなかったため、操作は取り消されました。');
+    return reject(core.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして持ち物と財布を確認してください。':'保存できなかったため、操作は取り消されました。');
   }
   async function settleCrossing(core,s,open) {
     const amount=fare(s),old=core?.getSave();
@@ -55120,7 +55462,7 @@ try{for(let step=0;step<512&&elapsed<dt-1e-12;step++){
     try{
       if(await core.persistHousingReplacement(old,next,open))return {ok:true,amount,old,walletYen};
     }catch(_){}
-    return {ok:false,reason:'保存できなかったため、運賃は引かれていません。'};
+    return {ok:false,reason:core.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして運賃と到着先を確認してください。':'保存できなかったため、運賃は引かれていません。'};
   }
   function createTrip(takeBike,arrival) {
     let kenkichi=arrival==='kenkichi'||arrival==='tsuchido';

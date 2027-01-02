@@ -5,7 +5,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
-const verifySaveCrossTab = require('./save-cross-tab.cjs');
+const verifySaveExclusiveOwner = require('./save-exclusive-owner.cjs');
 
 const root = path.resolve(__dirname, '..');
 const html = fs.readFileSync(path.join(root, 'index.html'));
@@ -31,7 +31,7 @@ const server = http.createServer((req, res) => {
       server.listen(4173, '127.0.0.1', resolve);
     });
     browser = await chromium.launch({ headless: true, executablePath: process.env.PLAYWRIGHT_CHROME || undefined });
-    await verifySaveCrossTab(browser);
+    await verifySaveExclusiveOwner(browser);
     const page = await browser.newPage({ viewport: { width: 1365, height: 900 } });
     page.on('pageerror', error => pageErrors.push(error.message));
 

@@ -1,3 +1,4 @@
+const waitForSaveCore=require('./save-admission-ready.cjs');
 /* Run after node src/build.js. Offline role-enrollment and calendar entry.
  * Optional: CAMPUS_HTML, CAMPUS_WIDTH, CAMPUS_SHOTS.
  */
@@ -37,12 +38,12 @@ const story={version:5,day:29,walletYen:123456,junDebt:650000,
   p.on('pageerror',e=>errors.push(e.message));
   const loc=id=>p.locator('#'+id);
   const click=id=>loc(id).click();
-  const state=()=>p.evaluate(()=>{
+  const state=async()=>{await waitForSaveCore(p);return p.evaluate(()=>{
     const c=__JUN_CORE,s=c.getSave();
     return {mode:c.mode,wallet:s.walletYen,day:s.day,slot:s.rpg.timeSlot,hp:s.rpg.hp,
       credits:s.rpg.credits,career:s.rpg.career,lifeSavings:s.lifeSavings,
       campus:s.rpg.campus,storyEnding:Boolean(s.unlockedEndings.end_expelled)};
-  });
+  })};
   const capture=async name=>{if(shots)await p.screenshot({path:path.join(shots,name+'-'+width+'.png')});};
   const close=async()=>{
     if(await p.locator('#rpgSubView.open').count()){

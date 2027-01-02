@@ -183,7 +183,7 @@
         return {ok:true,property:deal.offer,wallet:next.walletYen,charged:deal.debit,refund:deal.refund};
       }
     } catch (_) {}
-    return reject('保存できないか状況が変わったため、契約は成立しませんでした。');
+    return reject(core.saveNeedsReload?.()?'契約結果を確認できません。再読み込みして住まいと財布を確認してください。':'保存できないか状況が変わったため、契約は成立しませんでした。');
 
   }
 

@@ -1,4 +1,5 @@
 'use strict';
+const waitForSaveCore=require('./save-admission-ready.cjs');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
@@ -118,7 +119,17 @@ async function browserChecks(){
     const normalize=raw=>{
       try {
         const value=JSON.parse(raw);
-        if(value&&typeof value==='object')delete value.lastSavedAt;
+        if(value?.version===6&&value.format==='junsei:linked-free:previous-v5:1'){
+          // Keep the exact guarded envelope shape. Normalize only the prior
+          // V5 root stamp just as the ordinary head root stamp is normalized.
+          if(Object.keys(value).sort().join(',')!=='format,previousFreeV5,version')return raw;
+          if(value.previousFreeV5===null)return value;
+          if(typeof value.previousFreeV5!=='string')return raw;
+          const prior=JSON.parse(value.previousFreeV5);
+          if(prior?.version!==5||!Number.isSafeInteger(prior.lastSavedAt)||prior.lastSavedAt<=0)return raw;
+          delete prior.lastSavedAt;
+          value.previousFreeV5=JSON.stringify(prior);
+        }else if(value&&typeof value==='object')delete value.lastSavedAt;
         return value;
       }catch(_){return raw;}
     };
@@ -168,8 +179,14 @@ async function browserChecks(){
       if(!p)return false;
       return [localStorage,sessionStorage].every(storage=>{
         const latest=JSON.parse(storage.getItem(p)||'null');
-        const backup=JSON.parse(storage.getItem(p+'::backup')||'null');
-        if(!latest?.rpg?.prologueSeen||!backup?.rpg?.prologueSeen)return false;
+        const outer=JSON.parse(storage.getItem(p+'::backup')||'null');
+        if(!latest?.rpg?.prologueSeen||!outer)return false;
+        let backup=outer;
+        if([1,2].includes(latest.freeSaveHeadVersion)){
+          if(outer.version!==6||outer.format!=='junsei:linked-free:previous-v5:1'||Object.keys(outer).sort().join(',')!=='format,previousFreeV5,version'||typeof outer.previousFreeV5!=='string')return false;
+          backup=JSON.parse(outer.previousFreeV5);
+        }else if(outer.version!==5)return false;
+        if(backup?.version!==5||!backup.rpg?.prologueSeen||!Number.isSafeInteger(backup.lastSavedAt)||backup.lastSavedAt<=0||backup.lastSavedAt>=latest.lastSavedAt)return false;
         delete latest.lastSavedAt;delete backup.lastSavedAt;
         return JSON.stringify(latest)===JSON.stringify(backup);
       });
@@ -180,15 +197,17 @@ async function browserChecks(){
     while(Date.now()<deadline){
       const live=await fullSave(p);
       const key=Object.keys(live.local).find(key=>key.endsWith('::free_life_v1'));
-      const want=JSON.stringify(live.local[key]);
-      if(key&&[live.idb[key],live.idb[key+'::backup'],live.profiles?.free?.latest,live.profiles?.free?.backup]
-        .every(row=>row?.rpg?.prologueSeen&&JSON.stringify(row)===want))return live;
+      const want=JSON.stringify(live.local[key]),prior=JSON.stringify(live.local[key+'::backup']);
+      if(key&&live.local[key]?.rpg?.prologueSeen&&live.local[key+'::backup']&&
+        [live.session[key],live.idb[key],live.profiles?.free?.latest].every(row=>row?.rpg?.prologueSeen&&JSON.stringify(row)===want)&&
+        [live.session[key+'::backup'],live.idb[key+'::backup'],live.profiles?.free?.backup].every(row=>row&&JSON.stringify(row)===prior))return live;
       await p.waitForTimeout(100);
     }
     assert.fail('ordinary IndexedDB and window.name should both mirror the settled Free save');
   }
   async function town(p,touch){
     if(!integrated)return;
+    await waitForSaveCore(p);
     if(await p.locator('#titleScreen').isVisible()){
       const loaded=await locate(p,'titleContinueBtn').isVisible();
       await hit(p,loaded?'titleContinueBtn':'titleNewGameBtn',touch);

@@ -471,10 +471,12 @@ const bridgeSnippet = `
   window.__JUN_CORE = {
     buildPegs, isRaikoSisterNumber, raikoSwitchBlocker,
     mode: PLAY_MODE,
-    canReplaceSave: () => !futureSaveBlocked && (freeGate?.initializing ? freeGate.canQuoteHousing() : canSaveAgainstShared()),
-    getSave: () => saveData,
-    setSave: (s) => { if(hasIntegratedFinance(saveData)||hasIntegratedFinance(s))return false;if(freeGate?.strict)return persistFreeReplacement(saveData,s);saveData = s; ledgerBaseline = Number(s?.walletYen); },
-    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive,finance:!!(freeGate?.canTrade||freeGate?.canOfferFinance)} : {exclusive:false,finance:false},
+    canReplaceSave: () => !futureSaveBlocked && canSaveAgainstShared(),
+    saveNeedsReload,
+    canUseSharedStorage:()=>!FREE_LIFE||(canSaveAgainstShared()&&!freeGate?.offline),
+    getSave: () => FREE_LIFE&&(saveNeedsReload()||strictPendingReceipt?.phase==='observe')?JSON.parse(JSON.stringify(saveData)):saveData,
+    setSave: (s) => { if(FREE_LIFE&&!canSaveAgainstShared())return false;if(hasIntegratedFinance(saveData)||hasIntegratedFinance(s))return false;if(freeGate?.strict)return persistFreeReplacement(saveData,s);saveData = s; ledgerBaseline = Number(s?.walletYen); },
+    getFreeWriterCapability: () => FREE_LIFE ? {exclusive:!!freeGate?.strict,writable:!!freeGate?.strict&&freeGate.alive&&freeActionAllowed(),finance:!!(freeGate?.canTrade||freeGate?.canOfferFinance)} : {exclusive:false,finance:false},
     persist: (showToastFlag = false) => persistSave(showToastFlag),
     persistHousingReplacement,
     persistFreeEconomicReplacement: (expected,next,scope)=>{if(!freeGate?.strict||(scope&&!financialLifecycleAllowed(scope)))return false;if(scope==='confiscate'&&hasIntegratedFinance(expected)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...expected,cashLedger:stagedCashLedger(expected)},next,scope).next;}catch(_){return false;}}return persistFreeReplacement(expected,next,()=>true,'in-place');},
@@ -490,11 +492,11 @@ const bridgeSnippet = `
     clearDiagnostics: () => clearDiagnostics(),
     syncAll: () => syncAllUI(),
     getTotalDebt: () => getTotalDebt(),
-    shiftPsyche: (sanD, addD) => shiftPsyche(sanD, addD),
+    shiftPsyche: (sanD, addD) => freeActionAllowed()&&shiftPsyche(sanD, addD),
     openDrawer: (tab) => openDrawer(tab),
     closeDrawer: () => closeDrawer(),
-    openNuma: () => openNumaMiniGame(),
-    doBankruptcy: () => doBankruptcy(),
+    openNuma: () => freeActionAllowed()&&openNumaMiniGame(),
+    doBankruptcy: () => freeActionAllowed()&&doBankruptcy(),
     resetKeepMeta: (setup) => {
       if(!financialLifecycleAllowed('reset'))return false;
       if (futureSaveBlocked || !canSaveAgainstShared()) return false;
@@ -509,16 +511,18 @@ const bridgeSnippet = `
       syncAllUI();
       return true;
     },
-    unlockEnding: (id, head, text, cls, cont) => unlockEnding(id, head, text, cls, cont),
+    unlockEnding: (id, head, text, cls, cont) => freeActionAllowed()&&unlockEnding(id, head, text, cls, cont),
     getBaseEndings: () => ENDINGS,
     resizeCanvas: () => resizeCanvas(),
     stopAllAuto: () => stopAllAuto(),
     activateMagnet: (sec = 8) => {
+      if(!freeActionAllowed())return false;
       game.magnetTimer = sec;
       spawnShockwave(HESO.x, HESO.y, '#38bdf8', 140, 6);
       sfx.sakibare();
     },
     triggerDaipan: () => {
+      if(!freeActionAllowed())return false;
       game.shake = Math.max(game.shake || 0, 22);
       for (const b of balls) {
         if (!b.inLane) {
@@ -531,10 +535,12 @@ const bridgeSnippet = `
       sfx.gimmickDrop();
     },
     setCurrentSpinCount: (n) => {
+      if(!freeActionAllowed())return false;
       saveData.currentSpinCount = Math.max(0, Math.round(n || 0));
       syncAllUI();
     },
     confiscateAllAssets: () => {
+      if(!freeActionAllowed())return false;
       if(!financialLifecycleAllowed('confiscate'))return false;
       if(freeGate?.strict){let next={...saveData,walletYen:0,sandCreditYen:0,balls:0,heldPrizes:{gold5000:0,silver1000:0,bronze200:0}};if(hasIntegratedFinance(saveData)){try{next=JunTradeV5Host.stageLifecycle(JunTrade,{...saveData,cashLedger:stagedCashLedger(saveData)},next,'confiscate').next;}catch(_){return false;}}if(!persistFreeReplacement(saveData,next,()=>true,'in-place'))return false;ejectPachinkoCabinet();syncAllUI();return true;}
       ejectPachinkoCabinet();
@@ -551,7 +557,7 @@ const bridgeSnippet = `
 
 html = html.replace(
   "  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();",
-  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${setouchiCardLoader}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${craneTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${campusStudyJs}\n\n${campusPhotoClubJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
+  () => `${bridgeSnippet}\n  resizeCanvas();\n  syncAllUI();\n  requestAnimationFrame(tick);\n})();\nif(__junFreeGate&&__junFreeGate.alive===false)return;\n\n${gensanJs}\n\n${avatarJs}\n\n${portAvatarJs}\n\n${portSoundJs}\n\n${audioV2Js}\n\n${engine3dJs}\n\n${bikeJs}\n\n${setouchiCardLoader}\n\n${townClockJs}\n\n${rpgHubJs}\n\n${gambleJs}\n\n${shioganeTrialJs}\n\n${scratchJs}\n\n${craneTrialJs}\n\n${centerJs}\n\n${lifeJs}\n\n${lifeCalendarJs ? lifeCalendarJs + "\n\n" : ""}${kitchenJs ? kitchenJs + "\n\n" : ""}${lettersJs ? lettersJs + "\n\n" : ""}${portDaysJs}\n\n${fireworksJs}\n\n${housingJs}\n\n${careerJs}\n\n${campusJs}\n\n${campusStudyJs}\n\n${campusPhotoClubJs}\n\n${furnitureJs}\n\n${mapJs}\n\n${apartmentJs}\n\n${marketJs}\n\n${fishingJs}${cabinetShowJs ? "\n\n" + cabinetShowJs : ""}\n\nwindow.__JUN_RPG.initHub();\n\n${portUiJs}`
 );
 
 html = html.replace('/*CABINET_AUDIO*/{}', () => JSON.stringify(cabinetAudio));

@@ -249,30 +249,69 @@ async function cooking(browser){
   }finally{await w.context.close();}
 }
 
+// R3c: observe all actual save mirrors using native reads, then arm the old
+// fault and invoke its real duplicate-click listener in the same task. No
+// synthetic storage events, nor time-based substitution for the paid result.
+async function observeBlockedHousing({profile,arm}){
+  const back=profile+'::backup',lock='junsei.free.save.v1:'+profile,ls=window.localStorage,ss=window.sessionStorage;
+  const st=Storage.prototype,nativeSet=st.setItem,nativeGet=st.getItem,store=IDBObjectStore.prototype,nativePut=store.put,nativeGetIDB=store.get;
+  const factory=window.indexedDB,nativeOpen=IDBFactory.prototype.open,nativeTx=IDBDatabase.prototype.transaction;
+  const body=raw=>{const x=typeof raw==='string'?JSON.parse(raw):JSON.parse(JSON.stringify(raw));delete x.lastSavedAt;return JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)};
+  const idb=()=>new Promise((yes,no)=>{
+    const q=nativeOpen.call(factory,'JunchanAutoSaveDB',1);
+    q.onupgradeneeded=()=>{q.transaction.abort();no(Error('existing save database missing'))};q.onerror=q.onblocked=()=>no(Error('native save database unavailable'));
+    q.onsuccess=()=>{const db=q.result,t=nativeTx.call(db,'saves','readonly'),s=t.objectStore('saves'),h=nativeGetIDB.call(s,profile),b=nativeGetIDB.call(s,back);
+      t.oncomplete=e=>{db.close();if(!e.isTrusted)no(Error('native IDB completion required'));else yes([h.result??null,b.result??null])};t.onabort=t.onerror=()=>{db.close();no(Error('native read failed'))}};
+  });
+  const snap=async()=>{
+    const held=(await navigator.locks.query()).held.filter(x=>x.name===lock),d=await idb(),name=window.name,pre='__JUN_PROFILES_V1__:';
+    const n=name.startsWith(pre)?JSON.parse(name.slice(pre.length)).free:null;
+    const heads=[nativeGet.call(ls,profile),nativeGet.call(ss,profile),n?.latest??null,d[0]],backs=[nativeGet.call(ls,back),nativeGet.call(ss,back),n?.backup??null,d[1]];
+    const c=window.__JUN_CORE,live=JSON.parse(JSON.stringify(c.getSave()));
+    return {heads,backs,name,story:nativeGet.call(ls,'junchan_gamble_rpg_v7'),live,held,documentStart:performance.timeOrigin,navigationType:performance.getEntriesByType('navigation')[0]?.type,needsReload:c.saveNeedsReload(),writable:c.canReplaceSave()};
+  };
+  const same=xs=>typeof xs[0]==='string'&&xs.every(x=>x===xs[0]);
+  const deadline=performance.now()+10000;let before;
+  // Wait only for legitimate shared mirror readiness; payment fault and its
+  // first receipt/no-receipt observation remain immediate after actual click.
+  while(performance.now()<deadline){before=await snap();if(same(before.heads)&&same(before.backs)&&body(before.live)===body(before.heads[0])&&before.held.length===1&&before.held[0].mode==='exclusive')break;await new Promise(r=>setTimeout(r,80))}
+  if(!before||!same(before.heads)||!same(before.backs)||body(before.live)!==body(before.heads[0])||before.held.length!==1||before.held[0].mode!=='exclusive'||before.needsReload||!before.writable)throw Error('authoritative 8-mirror baseline or native owner unavailable');
+  if(!arm)return before;
+  const trace=[],rawName=before.name;
+  st.setItem=function(k,v){if(String(k).startsWith(profile)){trace.push({op:'storage-fault',side:this===ls?'local':this===ss?'session':'other',key:String(k),raw:v});throw Error('test: active host storage blocked')}return nativeSet.call(this,k,v)};
+  store.put=function(v,k){if(String(k).startsWith(profile)){trace.push({op:'idb-fault',key:String(k),raw:v});throw Error('test: active host IndexedDB blocked')}return nativePut.call(this,v,k)};
+  Object.defineProperty(window,'name',{configurable:true,get:()=>rawName,set:v=>{trace.push({op:'name-fault',raw:v});throw Error('test: tab fallback blocked')}});
+  window.__homeBlockedProbe={observe:snap,trace};
+  const el=document.getElementById('housingCommitBtn');if(!el||el.disabled)throw Error('Unexpected disabled housingCommitBtn');el.click();el.click();
+  return before;
+}
 async function blockedHousing(browser){
   const w=await world(browser);
   try{
     await w.openHousing();await w.hit('housingPreview-harbor-studio');await w.hit('housingReviewBtn');
     const before=await w.state();
-    await w.p.evaluate(profile=>{
-      // Only this ephemeral document's test profile is write-protected.
-      const old=Storage.prototype.setItem,put=IDBObjectStore.prototype.put,original=window.name;
-      Storage.prototype.setItem=function(k,v){
-        if (String(k).startsWith(profile))throw new Error('test: active host storage blocked');
-        return old.call(this,k,v);
-      };
-      IDBObjectStore.prototype.put=function(v,k){
-        if (String(k).startsWith(profile))throw new Error('test: active host IndexedDB blocked');
-        return put.call(this,v,k);
-      };
-      Object.defineProperty(window,'name',{configurable:true,get:()=>original,
-        set:()=>{throw new Error('test: tab fallback blocked')}});
-    },freeKey);
-    await w.doubleConfirm('housingCommitBtn');
-    await w.p.waitForFunction(()=>/保存できない|成立しません/.test(document.getElementById('housingStatus')?.textContent||''));
+    const raw=await w.p.evaluate(observeBlockedHousing,{profile:freeKey,arm:true});
+    const gate=w.p.locator('#junFreeSaveBlocked');await gate.waitFor({state:'visible'});
+    assert.equal(await gate.locator('h2').textContent(),'バックアップの確定結果を再読み込みしてください');
+    await w.p.waitForFunction(()=>document.getElementById('housingStatus')?.textContent==='契約結果を確認できません。再読み込みして住まいと財布を確認してください。');
+    assert.equal(await w.p.getByText('入居完了',{exact:true}).count(),0);assert.equal(await w.p.locator('#housingHomeBtn').count(),0);
+    const stopped=await w.p.evaluate(async()=>({raw:await window.__homeBlockedProbe.observe(),trace:window.__homeBlockedProbe.trace.slice()}));
     assert.deepEqual(await w.state(),before,'provisional quote cannot debit or move when all durable storage is blocked');
+    assert.deepEqual(stopped.raw.heads,raw.heads);assert.deepEqual(stopped.raw.backs,raw.backs);assert.deepEqual(stopped.raw.live,raw.live);assert.equal(stopped.raw.name,raw.name);assert.equal(stopped.raw.story,raw.story);
+    assert.equal(stopped.raw.needsReload,true);assert.equal(stopped.raw.writable,false);
+    assert.deepEqual(stopped.raw.held,raw.held,'faulted native owner is frozen and holds its lease until pagehide');
+    assert.equal(stopped.trace.length,1,'one injected shared backup attempt; no private/IDB/head attempt or second charge');
+    assert.equal(stopped.trace[0].op,'storage-fault');assert.equal(stopped.trace[0].side,'local');assert.equal(stopped.trace[0].key,freeKey+'::backup');
+    const proof=JSON.parse(stopped.trace[0].raw);assert.equal(proof.version,6);assert.equal(proof.format,'junsei:linked-free:previous-v5:1');assert.equal(proof.previousFreeV5,raw.heads[0]);
+    // Real visible reload button: old lease must be gone, new document owns
+    // exactly one lease and recovers the full committed save (root stamp only).
+    await gate.getByRole('button',{name:'再読み込み',exact:true}).click();await w.ready();
+    const restored=await w.p.evaluate(observeBlockedHousing,{profile:freeKey,arm:false});
+    assert.equal(restored.held.length,1);assert.notEqual(restored.held[0].clientId,raw.held[0].clientId);assert.equal(restored.needsReload,false);assert.equal(restored.writable,true);assert.notEqual(restored.documentStart,raw.documentStart);assert.equal(restored.navigationType,'reload');
+    const norm=v=>{const x=JSON.parse(JSON.stringify(v));delete x.lastSavedAt;return JSON.stringify(x,(_k,y)=>y&&typeof y==='object'&&!Array.isArray(y)?Object.fromEntries(Object.keys(y).sort().map(k=>[k,y[k]])):y)};
+    assert.equal(norm(restored.live),norm(raw.live));assert.equal(restored.story,raw.story);
     assert.deepEqual(w.errors,[]);
-    console.log('HOUSE_STORAGE_BLOCKED_OK',width);
+    console.log('HOUSE_STORAGE_BLOCKED_OK',width,JSON.stringify({actualBackupFault:stopped.trace.length,rawEightUnchanged:true,oldOwnerStopped:true,reloadedNewOwner:true,receipt:false,cash:before.cash}));
   }finally{await w.context.close();}
 }
 
@@ -336,6 +375,38 @@ async function story(browser,file=html){
 async function furniture(browser){
   const w=await world(browser);
   const {p,hit,sel,show,state,openHome,openHousing,closeSub,doubleConfirm,shot}=w;
+  // Each actual furniture mutation adopts its body before the bounded R3c
+  // receipt. Keep every original state/action assertion, but require that
+  // mutation's own visible success and exact authoritative state before the
+  // next input. Read-only observations; no action replay or fixed delay.
+  const confirmFurnitureReceipt=async(label,success,expected)=>{
+    const previous=await p.evaluate(k=>{
+      window.__furnitureBoundaryObservation=()=>{
+        const c=__JUN_CORE;return {at:performance.now(),busy:document.querySelector('.furn-ui')?.getAttribute('aria-busy'),status:document.getElementById('furn-status')?.textContent,writable:c.canReplaceSave(),needsReload:c.saveNeedsReload(),raw:localStorage.getItem(k),live:JSON.parse(JSON.stringify(c.getSave()))};
+      };
+      return window.__furnitureBoundaryObservation();
+    },freeKey);
+    const body=v=>{const x=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete x.lastSavedAt;return x};
+    assert.equal(previous.needsReload,false,label);assert.ok(typeof previous.raw==='string');
+    assert.ok(previous.busy==='true'||previous.busy==='false');
+    if(previous.busy==='true'){assert.equal(previous.status,'保存を確認しています…',label);assert.equal(previous.writable,false,label)}
+    else {assert.equal(previous.status,success,label);assert.equal(previous.writable,true,label)}
+    const stamp=JSON.parse(previous.raw).lastSavedAt;assert.ok(Number.isSafeInteger(stamp)&&stamp>0);assert.equal(previous.live.lastSavedAt,stamp);
+    assert.deepEqual(body(previous.raw),body(previous.live),label+' authoritative body');
+    assert.equal(previous.live.walletYen,expected.cash);assert.equal(previous.live.day,expected.day);assert.equal(previous.live.rpg.timeSlot,expected.slot);assert.deepEqual(previous.live.rpg.furnishingV1.items,expected.furniture);
+    const ready=await p.waitForFunction(({raw,success,cash,items,day,slot})=>{
+      const x=window.__furnitureBoundaryObservation();
+      if(x.needsReload||x.busy!=='false'||x.status!==success||!x.writable||typeof x.raw!=='string')return false;
+      const norm=v=>{const y=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete y.lastSavedAt;return JSON.stringify(y,(_k,z)=>z&&typeof z==='object'&&!Array.isArray(z)?Object.fromEntries(Object.keys(z).sort().map(k=>[k,z[k]])):z)};
+      const h=JSON.parse(x.raw),prior=JSON.parse(raw);
+      if(norm(x.raw)!==norm(raw)||norm(x.live)!==norm(raw)||!Number.isSafeInteger(h.lastSavedAt)||h.lastSavedAt<prior.lastSavedAt||h.lastSavedAt!==x.live.lastSavedAt||h.walletYen!==cash||h.day!==day||h.rpg.timeSlot!==slot||JSON.stringify(h.rpg.furnishingV1.items)!==JSON.stringify(items))return false;
+      return x;
+    },{raw:previous.raw,success,cash:expected.cash,items:expected.furniture,day:expected.day,slot:expected.slot},{timeout:16000});
+    const confirmed=await ready.jsonValue();await ready.dispose();
+    assert.equal(confirmed.status,success,label);assert.equal(confirmed.busy,'false');assert.equal(confirmed.writable,true);assert.equal(confirmed.needsReload,false);assert.ok(confirmed.at>=previous.at);
+    assert.deepEqual(body(confirmed.raw),body(previous.raw));assert.deepEqual(body(confirmed.live),body(previous.live));assert.deepEqual(await state(),expected,label+' actual confirmed state');
+    console.log('FURNITURE_RECEIPT_BOUNDARY',JSON.stringify({label,before:{at:previous.at,busy:previous.busy,status:previous.status,writable:previous.writable,raw:previous.raw},confirmed:{at:confirmed.at,busy:confirmed.busy,status:confirmed.status,writable:confirmed.writable,raw:confirmed.raw},elapsedMs:confirmed.at-previous.at,pendingObserved:previous.busy==='true',exactRawUnchanged:previous.raw===confirmed.raw}));
+  };
   const find=uid=>sel('[data-furn-item="'+uid+'"]');
   const choose=async uid=>{await hit('[data-furn-item="'+uid+'"]')};
   const placeAt=async(x,z)=>{
@@ -383,6 +454,7 @@ async function furniture(browser){
     await p.waitForFunction(()=>__JUN_CORE.getSave().rpg.furnishingV1?.items.length===1);
     const one=await state();
     assert.equal(one.cash,before.cash-meta.price);
+    await confirmFurnitureReceipt('purchase-1',meta.name+'を収納に入れました。配置画面から取り出せます。',one);
     await inspectProduct();await doubleConfirm('furn-confirm');
     await p.waitForFunction(()=>__JUN_CORE.getSave().rpg.furnishingV1?.items.length===2);
     const two=await state();
@@ -390,6 +462,7 @@ async function furniture(browser){
     assert.notEqual(a,b,'separate explicit purchases each get exactly one unique item');
     assert.equal(two.cash,before.cash-2*meta.price);
     assert.equal(two.day,before.day);assert.equal(two.slot,before.slot);
+    await confirmFurnitureReceipt('purchase-2',meta.name+'を収納に入れました。配置画面から取り出せます。',two);
     await hit('furn-tab-layout');await choose(a);await hit('furn-edit');
     assert.equal(await sel('furn-place').isEnabled(),true,'a small rug can fit in the starter room');
     const door=await p.evaluate(()=>{
@@ -407,6 +480,7 @@ async function furniture(browser){
     assert.ok(at,'confirmed placement records a position');
     assert.equal(at.roomId,'original');
     assert.deepEqual(snap.furniture.map(x=>x.uid),[a,b]);
+    await confirmFurnitureReceipt('first-placement','配置を保存しました。',snap);
     await choose(b);await hit('furn-edit');
     await placeAt(at.x,at.z);
     assert.equal(await sel('furn-place').isDisabled(),true,'cannot overlap another item');
@@ -416,7 +490,44 @@ async function furniture(browser){
     assert.notDeepEqual(snap.furniture[1].where,snap.furniture[0].where);
     assert.equal(await p.evaluate(()=>__JUN_FURNITURE.scene(__JUN_CORE.getSave()).length),2);
     await shot('two-furnishings-placed');
+    // A placement is adopted before R3c's bounded authoritative-readback
+    // receipt finishes. The player cannot issue another action while this
+    // receipt is pending. Observe the actual UI/guard and the exact shared
+    // raw without writing or trying the slot early; then require the real
+    // confirmed same-placement receipt before the original first slot call.
+    await p.evaluate(k=>{
+      window.__furnitureReceiptObservation=()=>{
+        const c=__JUN_CORE,raw=localStorage.getItem(k),live=JSON.parse(JSON.stringify(c.getSave()));
+        return {at:performance.now(),busy:document.querySelector('.furn-ui')?.getAttribute('aria-busy'),status:document.getElementById('furn-status')?.textContent,writable:c.canReplaceSave(),needsReload:c.saveNeedsReload(),raw,live};
+      };
+    },freeKey);
+    const receiptBefore=await p.evaluate(()=>window.__furnitureReceiptObservation());
+    assert.equal(receiptBefore.needsReload,false);assert.ok(typeof receiptBefore.raw==='string');
+    assert.ok(receiptBefore.busy==='true'||receiptBefore.busy==='false');
+    if(receiptBefore.busy==='true'){assert.equal(receiptBefore.status,'保存を確認しています…');assert.equal(receiptBefore.writable,false)}
+    else {assert.equal(receiptBefore.status,'配置を保存しました。');assert.equal(receiptBefore.writable,true)}
+    const bodyWithoutStamp=v=>{const x=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete x.lastSavedAt;return x};
+    assert.deepEqual(bodyWithoutStamp(receiptBefore.raw),bodyWithoutStamp(receiptBefore.live));
+    const beforeStamp=JSON.parse(receiptBefore.raw).lastSavedAt;assert.ok(Number.isSafeInteger(beforeStamp)&&beforeStamp>0);assert.equal(receiptBefore.live.lastSavedAt,beforeStamp);
+    assert.equal(receiptBefore.live.walletYen,snap.cash);assert.deepEqual(receiptBefore.live.rpg.furnishingV1.items,snap.furniture);
+    const confirmed=await p.waitForFunction(({expected,cash,items})=>{
+      const x=window.__furnitureReceiptObservation();
+      if(x.needsReload||x.busy!=='false'||x.status!=='配置を保存しました。'||!x.writable||typeof x.raw!=='string')return false;
+      const norm=v=>{const y=typeof v==='string'?JSON.parse(v):JSON.parse(JSON.stringify(v));delete y.lastSavedAt;return JSON.stringify(y,(_k,z)=>z&&typeof z==='object'&&!Array.isArray(z)?Object.fromEntries(Object.keys(z).sort().map(k=>[k,z[k]])):z)};
+      const h=JSON.parse(x.raw),initial=JSON.parse(expected);
+      // An ordinary heartbeat may update only the root stamp; every other
+      // field must be exactly the already-observed authoritative body.
+      if(norm(x.raw)!==norm(expected)||norm(x.live)!==norm(expected)||!Number.isSafeInteger(h.lastSavedAt)||h.lastSavedAt<initial.lastSavedAt||h.lastSavedAt!==x.live.lastSavedAt||h.walletYen!==cash||JSON.stringify(h.rpg.furnishingV1.items)!==JSON.stringify(items))return false;
+      return x;
+    },{expected:receiptBefore.raw,cash:snap.cash,items:snap.furniture},{timeout:16000});
+    const receiptAfter=await confirmed.jsonValue();await confirmed.dispose();
+    assert.equal(receiptAfter.status,'配置を保存しました。');assert.equal(receiptAfter.busy,'false');assert.equal(receiptAfter.writable,true);assert.equal(receiptAfter.needsReload,false);assert.ok(receiptAfter.at>=receiptBefore.at);
+    assert.deepEqual(bodyWithoutStamp(receiptAfter.raw),bodyWithoutStamp(receiptBefore.raw));assert.deepEqual(bodyWithoutStamp(receiptAfter.live),bodyWithoutStamp(receiptBefore.live));
+    assert.deepEqual(await state(),snap,'same two placements and account after actual confirmed receipt');
+    console.log('FURNITURE_RECEIPT_PRE_SLOT',JSON.stringify({before:{at:receiptBefore.at,busy:receiptBefore.busy,status:receiptBefore.status,writable:receiptBefore.writable,raw:receiptBefore.raw},confirmed:{at:receiptAfter.at,busy:receiptAfter.busy,status:receiptAfter.status,writable:receiptAfter.writable,raw:receiptAfter.raw},elapsedMs:receiptAfter.at-receiptBefore.at,pendingObserved:receiptBefore.busy==='true',exactRawUnchanged:receiptBefore.raw===receiptAfter.raw}));
     assert.ok(await p.evaluate(()=>__JUN_CORE.saveToSlot(3)));
+    const slot3=await p.evaluate(()=>JSON.parse(localStorage.getItem('junsei_manual_save_slots_v1::free_life')).slots[2].data);
+    assert.equal(slot3.gameMode,'free');assert.equal(slot3.walletYen,snap.cash);assert.deepEqual(slot3.rpg.furnishingV1.items,snap.furniture);
     await choose(a);await hit('furn-edit');
     // Try an actual rotate operation. If the changed footprint would
     // intersect anything, the reason remains visible instead of saving it.
@@ -424,16 +535,20 @@ async function furniture(browser){
     if(await sel('furn-place').isEnabled()){
       await hit('furn-place');
       assert.notDeepEqual((await state()).furniture[0].where,at);
+      await confirmFurnitureReceipt('rotate-placement','配置を保存しました。',await state());
       await hit('furn-restore');assert.deepEqual((await state()).furniture[0].where,at);
+      await confirmFurnitureReceipt('restore-placement','配置を保存しました。',await state());
     }else await hit('furn-discard');
     await hit('furn-store');
     assert.equal((await state()).furniture[0].where,null);
+    await confirmFurnitureReceipt('storage','収納しました。空きがあれば元の位置に戻せます。',await state());
     await move('harbor-studio');await find(a).waitFor();
     await choose(a);await hit('furn-edit');await hit('furn-place');
     const moved=await state();
     assert.equal(moved.furniture.find(x=>x.uid===a).where.roomId,'harbor-studio');
     assert.equal(moved.furniture.find(x=>x.uid===b).where.roomId,'original');
     assert.deepEqual(await p.evaluate(()=>__JUN_FURNITURE.scene(__JUN_CORE.getSave()).map(x=>x.uid)),[a]);
+    await confirmFurnitureReceipt('after-move-placement','配置を保存しました。',moved);
     await move('original');
     assert.deepEqual(await p.evaluate(()=>__JUN_FURNITURE.scene(__JUN_CORE.getSave()).map(x=>x.uid)),[b]);
     await closeSub();

@@ -429,7 +429,7 @@
         if(!active)return;
         if(sold){
           pick=0;refresh();setStatus(q.product.name+'を売却しました。'+yen(q.price)+'を受け取りました。');
-        }else setStatus('保存できませんでした。家具と財布は変更していません。');
+        }else setStatus(player()?.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして家具と財布を確認してください。':'保存できませんでした。家具と財布は変更していません。');
         paint('#furn-tab-used');return;
       }
       if(q.price>s.walletYen||d.items.length>=MAX_ITEMS||d.serial>=99999998){
@@ -450,7 +450,7 @@
       if(!active)return;
       if(bought){
         refresh();setStatus(q.product.name+'を収納に入れました。配置画面から取り出せます。');cue('家具を購入しました');
-      }else setStatus('保存できませんでした。家具と財布は変更していません。');
+      }else setStatus(player()?.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして家具と財布を確認してください。':'保存できませんでした。家具と財布は変更していません。');
       paint('#furn-tab-layout');
     }
     function quote(product,slot=null,sell=false,uid=0){
