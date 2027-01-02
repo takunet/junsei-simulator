@@ -1,0 +1,47 @@
+{
+  "oldTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "nextTree": "7df9de69c46c552182c3198c1940e36b751938ba",
+  "deleteOnFutureDiagnosticOnly": [
+    "assets/jun-web/runtime-4b181346cf521f21ab8c.js"
+  ],
+  "newOrChangedPaths": {
+    "assets/jun-web/runtime-ab2792fbe9e279c62ed0.js": {
+      "mode": "100644",
+      "blob": "7b3e517c76c45f1824bc95633e7ccb5215d4cd03",
+      "sha256": "ab2792fbe9e279c62ed0f434f828dbdff2cf71d0ff9e4538e481004c9efb0732",
+      "bytes": 8204776
+    },
+    "index.html": {
+      "mode": "100644",
+      "blob": "fa66702daab823825dd71ed0f1e716430fa19e69",
+      "sha256": "8bafa4e45d8822011215eaf1233faaef962462478c4c5a1e1f60ef6c5c736181",
+      "bytes": 2811072
+    },
+    "junsei-simulator.html": {
+      "mode": "100644",
+      "blob": "fa66702daab823825dd71ed0f1e716430fa19e69",
+      "sha256": "8bafa4e45d8822011215eaf1233faaef962462478c4c5a1e1f60ef6c5c736181",
+      "bytes": 2811072
+    },
+    "service-worker.js": {
+      "mode": "100644",
+      "blob": "aa01260f8818b480c614f7333f50882a26cd9ee9",
+      "sha256": "b4f30bbb214545c5784139c985d7ae277468e52b38490ca27ac3659325a3ce51",
+      "bytes": 5077
+    },
+    "src/game_gambling.js": {
+      "mode": "100644",
+      "blob": "ddf7b49eaf562eab8cf687be4e45ea716a550857",
+      "sha256": "7b09fa8259d40fc746b2e1dca44b3dcb651bc0723f86ed7e7eaefa567d5966c5",
+      "bytes": 369072
+    },
+    "web-manifest.json": {
+      "mode": "100644",
+      "blob": "a8506fea6a09fc24d8ca9e5e21acf84bb7de360a",
+      "sha256": "0bd751666fe6ace8b61c5c6ab62d8247e4384c8ac32e296dab78d6e942ffe511",
+      "bytes": 11148
+    }
+  },
+  "sourceExactlyOne": true,
+  "nextR2Mixed": false
+}

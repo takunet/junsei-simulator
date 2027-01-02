@@ -770,17 +770,23 @@
     const length = (symbols.length + 5) * pitch;
     const film = surface(100, length);
     const stock = film.createLinearGradient(0, 0, 100, 0);
-    [[0,'#b2af9b'],[.06,'#e4d7b9'],[.16,'#f8f2db'],[.62,'#fffaed'],[.9,'#f2e4ca'],[1,'#bcb8a6']]
+    // Back-lit pearl polyester: neutral translucent stock, a denser edge
+    // and a pale specular shoulder. Cache this substrate with the print.
+    [[0,'#9da9ae'],[.035,'#bbc7c8'],[.075,'#e5edec'],[.14,'#fbfcf7'],
+      [.23,'#e9efee'],[.42,'#fbfff9'],[.66,'#fcfdf8'],[.88,'#edf2ee'],[.965,'#d0dadd'],[1,'#aab3b6']]
       .forEach(([t,col])=>stock.addColorStop(t,col));
     film.fillStyle = stock; film.fillRect(0, 0, 100, length);
     for (const x of [3,6,94,97]) {
-      film.fillStyle = x===3||x===97 ? '#78694b66' : '#ffe6ae91';
+      film.fillStyle = x===3||x===97 ? '#657b8580' : '#fffdf9b3';
       film.fillRect(x,0,.51,length);
     }
-    // Photogravure marks sit below the artwork and move with the polyester.
-    for(let y=0;y<length;y+=1.47){
-      film.fillStyle=y%2.94<1.47?'#5c574016':'#fffff552';
-      film.fillRect(4,y,92,.18);
+    // Fine print grain, not conspicuous paper ruled lines. Break the
+    // low-contrast dashes deterministically so no gambling RNG is called.
+    for(let row=0,y=0;y<length;row++,y+=1.47){
+      film.fillStyle=row%2?'#526c7412':'#ffffff32';
+      const gap=4+(row*17)%23;
+      film.fillRect(4,y,gap,.12);
+      film.fillRect(4+gap+3,y,89-gap,.12);
     }
     for (let row = 0; row < symbols.length + 5; row++) {
       film.save(); film.translate(0, row * pitch);

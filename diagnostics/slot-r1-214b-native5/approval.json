@@ -1,0 +1,327 @@
+{
+  "binderVersion": "SLOT-R1-214B-NATIVE5-v1",
+  "base": "214b5829a455bee6fe786fda422f807f45c08986",
+  "oldTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "newTree": "7df9de69c46c552182c3198c1940e36b751938ba",
+  "rootActualGO": true,
+  "independentActivationGO": true,
+  "actualClean4EvidenceVerified": true,
+  "releaseApproved": false,
+  "diagnosticOnly": true,
+  "strictLocalVerifierRequired": true,
+  "authorizedRunAttempt": 1,
+  "scope": [
+    "native320",
+    "native390",
+    "native667",
+    "native1365",
+    "fixed"
+  ],
+  "pins": {
+    "bind.json": {
+      "sha256": "7ff42a4110e8c859b503b77afa9e9ad42c64304a134e1bf4ff9fb0d46a709f3b",
+      "bytes": 3259
+    },
+    "exact_common.py": {
+      "sha256": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4",
+      "bytes": 4784
+    },
+    "proof.json": {
+      "sha256": "b188da325e7eeac4e984f49ada20992a713a030d340fa1c2c20c40780f16812b",
+      "bytes": 1716
+    },
+    "raw-reconstruction-pins.json": {
+      "sha256": "29d0ce4d997a23050fae6019f60fa782270ad5e838218082c7c86a6765d06e08",
+      "bytes": 848
+    },
+    "seal-scope.py": {
+      "sha256": "63e6168734817613aac1b3cd8548e1cdf3d089754801db7745d5f47ba070bc10",
+      "bytes": 1258
+    },
+    "seal.template.json": {
+      "sha256": "d998d1e326ab65f69bc26f56577aa74893e434922ec3fe797509826561c23050",
+      "bytes": 312
+    },
+    "workflow-disabled.yml": {
+      "sha256": "0a43d9f1436441aac2280dda5550df56ece63f1b69271b710b9ace57d594512a",
+      "bytes": 1286
+    },
+    "admission.py": {
+      "sha256": "4f4e67161bb5349e082ed08fe3692d1124594964b550fc312011ceab9f4f72c3",
+      "bytes": 1119
+    },
+    "static-proof.json": {
+      "sha256": "bc363cce5768c1709089f2f952a0a8fa0cb45b36bb8485885bb40e9dbf822cb5",
+      "bytes": 1848
+    },
+    "admission-contract.json": {
+      "sha256": "8ba29d869ff3eea3a1fc1b3c2453f776cb6aa10dbd711cde8c4b14c9bd7eae4e",
+      "bytes": 5204
+    },
+    "ACTIVATION-NOT-APPROVED.md": {
+      "sha256": "8ed9208d4f48b13f90012c5e57f570f7abb8bf768e85fcf2dc4abc5b0bae4f83",
+      "bytes": 1933
+    },
+    "manifest.json": {
+      "sha256": "36baac2c41e9065419cedf10f0e79ca83e55018962193eb1c90992669f20f437",
+      "bytes": 2202
+    },
+    "test-negative.py": {
+      "sha256": "7e02c195d6aff8e4954bfcd928f916fe13b4044771f452836e5010d3bc7c9252",
+      "bytes": 6461
+    },
+    "fresh-main.json": {
+      "sha256": "624e760ad6451c472b4ea77b026082b03e9903e4f0b08dc66ea386b7eaa9b2c7",
+      "bytes": 257
+    },
+    "admission_active.py": {
+      "sha256": "14944e8634e6de23fcff2bd7599ad242b750baae4c6250981dab346606bd6617",
+      "bytes": 4979
+    },
+    "product-change-map.json": {
+      "sha256": "9b29d625b8ff96fb251b975ccce01f676830649951587b57e2c34f288f9d9e7d",
+      "bytes": 1654
+    },
+    "fresh-main-receipt.json": {
+      "sha256": "11b1f908e5068fc9934c48b8c0454aca0fa344509153f56a05e7aa31f94bc020",
+      "bytes": 196
+    },
+    "collect-scopes.py": {
+      "sha256": "da67337a15581ad24aa1c65e1e184cce61847434460a56470bd57fb37668e8bb",
+      "bytes": 5041
+    },
+    "workflow-template.yml": {
+      "sha256": "d6abfdc6d2ff5873e7332b8e61a6370e3284861a01afc6981503b3dc5fff8ff7",
+      "bytes": 5184
+    },
+    "static-reconstruction.json": {
+      "sha256": "2073c1a1b95e95015595d9c7c2cefd096fe0618f5446704e7ed68e2e2ca14179",
+      "bytes": 1720
+    },
+    "prepare-layout.py": {
+      "sha256": "dba6302373193087b31482f741d87d6c39aa1400c6c3c56b8188c05cf9cf1c61",
+      "bytes": 3460
+    },
+    "verify-raw.py": {
+      "sha256": "931eacf2024286dd95d7ca983bd9fdb37b20c77a4db67b25ea2c59f4ab87afda",
+      "bytes": 13746
+    },
+    "film-anchor.json": {
+      "sha256": "e75fa96ea21d78e901d9febca06fb5b0283d58115ad65b09768883c535af1325",
+      "bytes": 1563
+    },
+    "ACTIVATION-DIAGNOSTIC-ONLY.md": {
+      "sha256": "c35446b7e1bb96e488eaa9a1e0b22311073057474d045497c0f625110681b582",
+      "bytes": 1563
+    },
+    "old-off-unique5/service-worker.js": {
+      "sha256": "82e7265ce6faf39ee58f9776da32bef082e714fc0a43cd2c8d4fe890bef7670a",
+      "bytes": 5077
+    },
+    "old-off-unique5/junsei-simulator.html": {
+      "sha256": "4b79485fe0ec73d820fb656782596a1d93bbc28202a184623860406cf4fa7b3a",
+      "bytes": 2811072
+    },
+    "old-off-unique5/index.html": {
+      "sha256": "4b79485fe0ec73d820fb656782596a1d93bbc28202a184623860406cf4fa7b3a",
+      "bytes": 2811072
+    },
+    "old-off-unique5/web-manifest.json": {
+      "sha256": "439f1c8310f6d610bc3f8ed4feea28cf08076d05cec2ff0dfa7eae2cb332b407",
+      "bytes": 11148
+    },
+    "next-off-unique5/service-worker.js": {
+      "sha256": "b0d00954adeb37c58e632e841c5fc66b5d7dc374c86747b0d0ea0488de4f904d",
+      "bytes": 5077
+    },
+    "next-off-unique5/junsei-simulator.html": {
+      "sha256": "d7012ecba531952fbb01cb20fb16f4053c602c9d5e82ab23bab464da72215002",
+      "bytes": 2811072
+    },
+    "next-off-unique5/index.html": {
+      "sha256": "d7012ecba531952fbb01cb20fb16f4053c602c9d5e82ab23bab464da72215002",
+      "bytes": 2811072
+    },
+    "next-off-unique5/web-manifest.json": {
+      "sha256": "e166bc460d73a50bc2ff71abc1e1c6feaf7787f1365685429c29e448e07eea4c",
+      "bytes": 11148
+    },
+    "maps/next-on.json": {
+      "sha256": "7687404d30691c1f91f5500980013c491859d91582bad4e59cf676056834e0c1",
+      "bytes": 336567
+    },
+    "maps/next-off.json": {
+      "sha256": "34c75ff2368df471e7e0d809d9020d842315fd95a6059c2fa0f417354ae9ae51",
+      "bytes": 336568
+    },
+    "maps/old-off.json": {
+      "sha256": "63fd1fa7dea1e00c4cf9cccc329b731730958a177b11352f4b37a01c2c995b68",
+      "bytes": 336685
+    },
+    "maps/old-on.json": {
+      "sha256": "242acc9aba705e2d9ef7fb6075ef9b07617b71bc1855d3ab2e0e9a70be781c1f",
+      "bytes": 336683
+    },
+    "old-legacy3/service-worker.js": {
+      "sha256": "3385a9365cfb78877ba29dc9107c1b0b354dac1c56262cf4e7210ad21fbb601a",
+      "bytes": 5077
+    },
+    "old-legacy3/web-manifest.json": {
+      "sha256": "76aabcd8bde2e7756bdfc700a32df610d6a995524f1b1a4dfa4fd5e2d27e7b27",
+      "bytes": 11148
+    },
+    "qa/slot-stop-probe-hooks.cjs": {
+      "sha256": "f95b84b3bb45feec6b5b7afa2cb5a7af61b72a64bc1998d17962d90e1471e5ea",
+      "bytes": 3103
+    },
+    "qa/fixed.cjs": {
+      "sha256": "5720d3b782fabb4889be994e55de29f4a794651f364bcabc4b7c6e385a1d595a",
+      "bytes": 2480
+    },
+    "qa/run.cjs": {
+      "sha256": "6049e7d8978ce38acd34febe4cec2968e5f8c9dd25f0dbea1ac382b3091a8a78",
+      "bytes": 8737
+    },
+    "qa/case.cjs": {
+      "sha256": "73a9fb5d87a89fa4762f7c888d1d2663541d9d1d027300179c010c4fefe3c424",
+      "bytes": 9776
+    },
+    "qa/v5.cjs": {
+      "sha256": "8c02c0b3104ed1cf39aa9403bff10f2664ba406675688c5e80e054da7586a8a9",
+      "bytes": 7280
+    },
+    "qa/remote-run.cjs": {
+      "sha256": "2430f428eecbd41dc8cba8afbd3dbe11482db9aa26cbea3df925d90133354b61",
+      "bytes": 9251
+    },
+    "qa/natural.cjs": {
+      "sha256": "812977e4ade145872040437eca5823ec66683132d4a6059c09aba78031176867",
+      "bytes": 27061
+    },
+    "qa/card-legacy-fixture.json": {
+      "sha256": "84fbb29d447bac3c11c2b8371c5f8fd1d4398ca45f38997f93772dcb85823596",
+      "bytes": 1794
+    },
+    "qa/settlement.cjs": {
+      "sha256": "dfcd913a7fa6c1af17ff2adf89e94ebcdb44f16bf85e33da33ebe3171c846701",
+      "bytes": 10590
+    },
+    "qa/fast10.cjs": {
+      "sha256": "5cf25f3f55249bd2185ccc0ca73b72919e6d678886edf2199032648253b6663c",
+      "bytes": 5745
+    },
+    "original-evidence/raster-result-s2.json": {
+      "sha256": "cffe1a1ea5ae31c80ee79e9777d96a5730d7116775ee2dc055cad3a28aeaad77",
+      "bytes": 12950
+    },
+    "original-evidence/v2r1-independent-STOP.json": {
+      "sha256": "a4323ad9becdbef5d389d2198a5aeb70a02b0de1f67ab1f2ec82277b99c2c554",
+      "bytes": 463
+    },
+    "original-evidence/v0-independent-STOP.json": {
+      "sha256": "695514d5e8552c7a7f2029653e3158948a69747cb50775d6d80003e14b462198",
+      "bytes": 669
+    },
+    "original-evidence/qa-first-NG.txt": {
+      "sha256": "46daa2f477d1c97d48c2d657ee47c77fba7457d6f1d75ece316bb4797a14b017",
+      "bytes": 390
+    },
+    "original-evidence/slot-recovery-proof-final.json": {
+      "sha256": "f528b63bfab4ddafefbd3fa225f410d7a4806139f21a8a4c1384a438746d3ab1",
+      "bytes": 5347
+    },
+    "original-evidence/v3-disabled-approval.json": {
+      "sha256": "2f064c52a61c4d56a46adb16ff9557ad5ee5e533cf53c6d3aab147a64363e710",
+      "bytes": 154
+    },
+    "original-evidence/state-parity-result.json": {
+      "sha256": "8b489003737fee16cdb446e29b39012a5b5680d7f77ee399051f3238635e10fe",
+      "bytes": 1784
+    },
+    "original-evidence/future-release-gate-plan.json": {
+      "sha256": "6106aadaf7f8d81d3c29aeebb8a2d3c77df9ef65e180dadf78e85345d87419c3",
+      "bytes": 2520
+    },
+    "original-evidence/raster-result-s3-fixed.json": {
+      "sha256": "bd13a281a4d426e5197577ebbc90b2358f3c1c63a51d2efef359ecf99c782188",
+      "bytes": 6083
+    },
+    "old-off-unique5/assets/jun-web/runtime-7f0f609a628606179117.js": {
+      "sha256": "7f0f609a628606179117327f166b3303f17b2dae5646db9958bb6dc80fe3fb26",
+      "bytes": 7644208
+    },
+    "next-off-unique5/assets/jun-web/runtime-113e660545726da9b55d.js": {
+      "sha256": "113e660545726da9b55daeaa383e75866e76e37693ccaaa991e9de8c29651b4b",
+      "bytes": 7644580
+    },
+    "old-legacy3/assets/jun-web/runtime-f7b19f214f257ad38d37.js": {
+      "sha256": "f7b19f214f257ad38d37f7c2222aa5b8662e327331efcc4b384ddb952422dfb6",
+      "bytes": 8202637
+    }
+  },
+  "diagnosticExtraPaths": [
+    ".github/workflows/diagnostic-slot-r1-214b-native5.yml",
+    "diagnostics/slot-r1-214b-native5/approval.json",
+    "diagnostics/slot-r1-214b-native5/ACTIVATION-DIAGNOSTIC-ONLY.md",
+    "diagnostics/slot-r1-214b-native5/ACTIVATION-NOT-APPROVED.md",
+    "diagnostics/slot-r1-214b-native5/admission-contract.json",
+    "diagnostics/slot-r1-214b-native5/admission.py",
+    "diagnostics/slot-r1-214b-native5/admission_active.py",
+    "diagnostics/slot-r1-214b-native5/bind.json",
+    "diagnostics/slot-r1-214b-native5/collect-scopes.py",
+    "diagnostics/slot-r1-214b-native5/exact_common.py",
+    "diagnostics/slot-r1-214b-native5/film-anchor.json",
+    "diagnostics/slot-r1-214b-native5/fresh-main-receipt.json",
+    "diagnostics/slot-r1-214b-native5/fresh-main.json",
+    "diagnostics/slot-r1-214b-native5/manifest.json",
+    "diagnostics/slot-r1-214b-native5/maps/next-off.json",
+    "diagnostics/slot-r1-214b-native5/maps/next-on.json",
+    "diagnostics/slot-r1-214b-native5/maps/old-off.json",
+    "diagnostics/slot-r1-214b-native5/maps/old-on.json",
+    "diagnostics/slot-r1-214b-native5/next-off-unique5/assets/jun-web/runtime-113e660545726da9b55d.js",
+    "diagnostics/slot-r1-214b-native5/next-off-unique5/index.html",
+    "diagnostics/slot-r1-214b-native5/next-off-unique5/junsei-simulator.html",
+    "diagnostics/slot-r1-214b-native5/next-off-unique5/service-worker.js",
+    "diagnostics/slot-r1-214b-native5/next-off-unique5/web-manifest.json",
+    "diagnostics/slot-r1-214b-native5/old-legacy3/assets/jun-web/runtime-f7b19f214f257ad38d37.js",
+    "diagnostics/slot-r1-214b-native5/old-legacy3/service-worker.js",
+    "diagnostics/slot-r1-214b-native5/old-legacy3/web-manifest.json",
+    "diagnostics/slot-r1-214b-native5/old-off-unique5/assets/jun-web/runtime-7f0f609a628606179117.js",
+    "diagnostics/slot-r1-214b-native5/old-off-unique5/index.html",
+    "diagnostics/slot-r1-214b-native5/old-off-unique5/junsei-simulator.html",
+    "diagnostics/slot-r1-214b-native5/old-off-unique5/service-worker.js",
+    "diagnostics/slot-r1-214b-native5/old-off-unique5/web-manifest.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/future-release-gate-plan.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/qa-first-NG.txt",
+    "diagnostics/slot-r1-214b-native5/original-evidence/raster-result-s2.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/raster-result-s3-fixed.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/slot-recovery-proof-final.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/state-parity-result.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/v0-independent-STOP.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/v2r1-independent-STOP.json",
+    "diagnostics/slot-r1-214b-native5/original-evidence/v3-disabled-approval.json",
+    "diagnostics/slot-r1-214b-native5/prepare-layout.py",
+    "diagnostics/slot-r1-214b-native5/product-change-map.json",
+    "diagnostics/slot-r1-214b-native5/proof.json",
+    "diagnostics/slot-r1-214b-native5/qa/card-legacy-fixture.json",
+    "diagnostics/slot-r1-214b-native5/qa/case.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/fast10.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/fixed.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/natural.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/remote-run.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/run.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/settlement.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/slot-stop-probe-hooks.cjs",
+    "diagnostics/slot-r1-214b-native5/qa/v5.cjs",
+    "diagnostics/slot-r1-214b-native5/raw-reconstruction-pins.json",
+    "diagnostics/slot-r1-214b-native5/seal-scope.py",
+    "diagnostics/slot-r1-214b-native5/seal.template.json",
+    "diagnostics/slot-r1-214b-native5/static-proof.json",
+    "diagnostics/slot-r1-214b-native5/static-reconstruction.json",
+    "diagnostics/slot-r1-214b-native5/test-negative.py",
+    "diagnostics/slot-r1-214b-native5/verify-raw.py",
+    "diagnostics/slot-r1-214b-native5/workflow-disabled.yml",
+    "diagnostics/slot-r1-214b-native5/workflow-template.yml"
+  ],
+  "normalizedWorkflowSHA": "d6abfdc6d2ff5873e7332b8e61a6370e3284861a01afc6981503b3dc5fff8ff7"
+}

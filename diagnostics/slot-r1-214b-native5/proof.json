@@ -1,0 +1,53 @@
+{
+  "status": "V3_STATIC_NEGATIVE_REVIEW_READY_DISABLED_NO_ACTUAL_GO",
+  "JSTstart": "2027-01-02T21:12+09:00",
+  "JSTend": "2027-01-02T21:12:50.190707+09:00",
+  "v0ActualSTOPPreserved": true,
+  "v2r1ActualSTOPOriginalSHA": "c01d24d71c3cc9063123176a0fc77f8f9326d75ddd80a46d6eca2312000ee2c6",
+  "fourActualMapBytesUnchanged": true,
+  "qaRawCaptureBytesUnchanged": true,
+  "negative": {
+    "status": "NEGATIVE_SYNTHETIC_CONTRADICTIONS_REJECTED",
+    "cases": [
+      "whole_body_nonwallet_change",
+      "independent_reload_wrong_sanity",
+      "full_mirror_body_mismatch",
+      "inert_card_raw_mismatch",
+      "story_idb_raw_mismatch",
+      "duplicate_width_scope",
+      "prior_stop_label_changes",
+      "frame_trace_disagrees",
+      "fast10_second_readout_changes",
+      "fast10_invalid_symbol",
+      "artifact_sha_mismatch",
+      "artifact_scope_missing_lanes",
+      "fixed_png_wrong_dimensions",
+      "fixed_png_wrong_hash",
+      "fixed_missing_png_not_pass",
+      "town_post_end_wallet_contradiction",
+      "town_post_end_clock_contradiction",
+      "town_transition_repeats_spin",
+      "town_transition_duplicate_profit",
+      "ledger_purchase_prefix_rewritten",
+      "ledger_running_balance_wrong",
+      "ledger_final_balance_wrong",
+      "other_slot_changed",
+      "other_pachinko_changed"
+    ],
+    "count": 24,
+    "syntheticOnly": true,
+    "actualBrowser": false,
+    "visualPass": false
+  },
+  "staticAdmission": {
+    "status": "PASS_STATIC_ONLY_ALL_PINS_DISABLED",
+    "pins": 34,
+    "native": false,
+    "actualApproved": false
+  },
+  "activationRejectedBeforeBrowser": true,
+  "actualBrowserExecuted": false,
+  "git": false,
+  "publication": false,
+  "sourceGameChange": false
+}
