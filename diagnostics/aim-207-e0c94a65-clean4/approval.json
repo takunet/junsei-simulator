@@ -1,0 +1,222 @@
+{
+  "version": "AIM-207-E0C94A65-CLEAN4-V1",
+  "main": "e0c94a65bb6ebafdc64db61f2ee6c6102585b194",
+  "mainTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+  "sourceOnlyTree": "86889758953393987e3192d5703a2d14d56e0d0c",
+  "rootActualGO": true,
+  "independentActivationGO": true,
+  "releaseApproved": false,
+  "nativeApproved": false,
+  "buildOnly": true,
+  "clean4FreshAllRequired": true,
+  "priorBothActiveNGFrozen": true,
+  "attempt": 1,
+  "scope": [
+    "old-on",
+    "old-off",
+    "next-on",
+    "next-off"
+  ],
+  "diagnosticExtraPaths": [
+    ".github/workflows/diagnostic-aim-207-e0c94a65-clean4.yml",
+    "diagnostics/aim-207-e0c94a65-clean4/approval.json",
+    "diagnostics/aim-207-e0c94a65-clean4/admission.py",
+    "diagnostics/aim-207-e0c94a65-clean4/build_clean.py",
+    "diagnostics/aim-207-e0c94a65-clean4/exact_common.py",
+    "diagnostics/aim-207-e0c94a65-clean4/fresh-source-proof.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-off-formal.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-off-input.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-off-root.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-off-web.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-on-formal.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-on-input.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-on-root.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/next-on-web.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-off-formal.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-off-input.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-off-root.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-off-web.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-on-formal.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-on-input.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-on-root.json",
+    "diagnostics/aim-207-e0c94a65-clean4/maps/old-on-web.json",
+    "diagnostics/aim-207-e0c94a65-clean4/projection-off.json",
+    "diagnostics/aim-207-e0c94a65-clean4/projection-on.json",
+    "diagnostics/aim-207-e0c94a65-clean4/proof.json",
+    "diagnostics/aim-207-e0c94a65-clean4/seal_scope.py",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/aim-junchan-authority.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/aim-junchan-core.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/aim-junchan-foley.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/aim-junchan-motion.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/aim-junchan-ui.css",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/aim-junchan-ui.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/aim-junchan-view.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/build.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/free-save-gate.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/game_gambling.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/pachinko_base.html",
+    "diagnostics/aim-207-e0c94a65-clean4/source-after/src/rpg_hub.js",
+    "diagnostics/aim-207-e0c94a65-clean4/source-anchors.json",
+    "diagnostics/aim-207-e0c94a65-clean4/verify_raw.py",
+    "diagnostics/aim-207-e0c94a65-clean4/workflow-template.yml"
+  ],
+  "pins": {
+    "admission.py": {
+      "bytes": 8857,
+      "sha256": "be274f2c140a7e91add10afd76b232cdfe403c855ab4b51503543c2785fbfdfe"
+    },
+    "build_clean.py": {
+      "bytes": 6215,
+      "sha256": "8e9f8872f2adde8b7e7d1786a3ea88fba1cdf7896cbd8b1fd38f4322b25912f4"
+    },
+    "exact_common.py": {
+      "bytes": 4784,
+      "sha256": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4"
+    },
+    "fresh-source-proof.json": {
+      "bytes": 12930,
+      "sha256": "b601255a421206489f878ec1a096739f7f4835ee56939d2c6cbb3c142556d380"
+    },
+    "maps/next-off-formal.json": {
+      "bytes": 99261,
+      "sha256": "46a834c20afcdf1000a31dfc0457452396d56a2649ae784c85eb229a248aeea3"
+    },
+    "maps/next-off-input.json": {
+      "bytes": 99261,
+      "sha256": "7d7e9a290cf7bf79bc7b7aa39acc48eefc6fedb54518d233dcdd553c0c0b90d8"
+    },
+    "maps/next-off-root.json": {
+      "bytes": 99263,
+      "sha256": "1f63a29a36ac658c9b05930c94c0a4b2f673918d6b08d7e8bf80bdf7bdd74648"
+    },
+    "maps/next-off-web.json": {
+      "bytes": 10819,
+      "sha256": "76955c37f1e8da0aa7773db05f4e3529a9b3c49e41ebd90cd0b473eedf9fe0a9"
+    },
+    "maps/next-on-formal.json": {
+      "bytes": 99261,
+      "sha256": "c150863ae15f3de5f39b95df2c0228778c0c1f9e21b4528bdd00679a4e49e48c"
+    },
+    "maps/next-on-input.json": {
+      "bytes": 99261,
+      "sha256": "7d7e9a290cf7bf79bc7b7aa39acc48eefc6fedb54518d233dcdd553c0c0b90d8"
+    },
+    "maps/next-on-root.json": {
+      "bytes": 99263,
+      "sha256": "756fbe4b2be8437dbe62568c04faa67fc9ee7150c2c8a1352b2d470207140c2b"
+    },
+    "maps/next-on-web.json": {
+      "bytes": 10819,
+      "sha256": "69ffd875b80303c0a6cc3a01e985797f39ac4717e493d940e94da49c21db6efb"
+    },
+    "maps/old-off-formal.json": {
+      "bytes": 97754,
+      "sha256": "b92d9122982614952ed3011431f91af5af8b6de32c0d9eec72df7877b36341fb"
+    },
+    "maps/old-off-input.json": {
+      "bytes": 97754,
+      "sha256": "d9bd75c9a9d27a9b9d2b38c69ec3a70551a9bd3ecdcf25e583602371ec5673db"
+    },
+    "maps/old-off-root.json": {
+      "bytes": 97756,
+      "sha256": "be1698907ca9df4eac08268d62e472bb87e08336ffede0926418fbaa3061967e"
+    },
+    "maps/old-off-web.json": {
+      "bytes": 10819,
+      "sha256": "51a4e81d330ae524ce8d069e5b2a914dc3ff56b32096529aba37ac93b6343480"
+    },
+    "maps/old-on-formal.json": {
+      "bytes": 97754,
+      "sha256": "d9bd75c9a9d27a9b9d2b38c69ec3a70551a9bd3ecdcf25e583602371ec5673db"
+    },
+    "maps/old-on-input.json": {
+      "bytes": 97754,
+      "sha256": "d9bd75c9a9d27a9b9d2b38c69ec3a70551a9bd3ecdcf25e583602371ec5673db"
+    },
+    "maps/old-on-root.json": {
+      "bytes": 97756,
+      "sha256": "05d0d2a09b08e0aa7f1342217dcedd6ceac63151b0910312a82159d4aa60fe61"
+    },
+    "maps/old-on-web.json": {
+      "bytes": 10819,
+      "sha256": "ae9ca3d5848b186e016ebf95949c9ee86c0d92621c07ee1e965e08cfbb307e78"
+    },
+    "projection-off.json": {
+      "bytes": 15564,
+      "sha256": "806aa6fac4d9595c1fff7d064d63877c1997a42d2305103b18a34b87afcd0200"
+    },
+    "projection-on.json": {
+      "bytes": 15553,
+      "sha256": "8b1f93eb80b208b11c65af40455a04d64f35a9a4fc0fb9e057bcf2df1d4ff90b"
+    },
+    "proof.json": {
+      "bytes": 6320,
+      "sha256": "d4ad254f7aeca3e12ab4318c2c36d00ca13cf6ff2caf18e3f08b3ea816f5af74"
+    },
+    "seal_scope.py": {
+      "bytes": 943,
+      "sha256": "0be1ac19d82a008bbfde82ee5737472749987eed22e005f2427a31f828ab35c9"
+    },
+    "source-after/src/aim-junchan-authority.js": {
+      "bytes": 12642,
+      "sha256": "4c0a7e3e569b40307b6678b3cd5cc257e6455eb50ea41efb4edd015a5ebf8b53"
+    },
+    "source-after/src/aim-junchan-core.js": {
+      "bytes": 21393,
+      "sha256": "03b062a4014512d1ad4a674d985e4b11c9dbcf4eedc5990b1c83020692799145"
+    },
+    "source-after/src/aim-junchan-foley.js": {
+      "bytes": 4175,
+      "sha256": "912cd222bc08bcbc268bd1fcd0ae7d050226e9a270939bc474c5eb5ce027e1b7"
+    },
+    "source-after/src/aim-junchan-motion.js": {
+      "bytes": 1830,
+      "sha256": "bae2106a7b07ffc9d39284bcfe80202e99433e20cbc51ffd3c49e038ecc3efe2"
+    },
+    "source-after/src/aim-junchan-ui.css": {
+      "bytes": 1517,
+      "sha256": "f7b1cb4044bfcd499ffd5ded50ef1f3dc179b9199e2c5267bbb8e08503e08f82"
+    },
+    "source-after/src/aim-junchan-ui.js": {
+      "bytes": 12329,
+      "sha256": "2da7ea30a1f203ffebaf7faa7bdc99cb4f50ccb667ee4d531d3e47853002c81c"
+    },
+    "source-after/src/aim-junchan-view.js": {
+      "bytes": 14724,
+      "sha256": "1add0adc8ec663aedd64df28852a6282cca4566901ee5e8f040a4472f79f5bb1"
+    },
+    "source-after/src/build.js": {
+      "bytes": 45560,
+      "sha256": "b3c881aebc49b1425ce9c315929259c8996b4737b6f5f42f6b1718e13b3583fc"
+    },
+    "source-after/src/free-save-gate.js": {
+      "bytes": 32502,
+      "sha256": "eaf3f19380a1027bad3b870a2d5c7f595096aef296d2bdb03517f7e99eb06518"
+    },
+    "source-after/src/game_gambling.js": {
+      "bytes": 372528,
+      "sha256": "8be5144c0b26d3b3aa577659e11289e981fd9ea5f42b3d1b8a04346fee06ebc5"
+    },
+    "source-after/src/pachinko_base.html": {
+      "bytes": 582062,
+      "sha256": "9dc4c4fa216396cfa384986ba74d84447ef91f8622b4bdcd3d6028205f093af9"
+    },
+    "source-after/src/rpg_hub.js": {
+      "bytes": 192591,
+      "sha256": "3a52d90b26ecdc1da28d0935b953c319caddab3b103892884434fe9d1c1a0155"
+    },
+    "source-anchors.json": {
+      "bytes": 96979,
+      "sha256": "1350ec74c0e5b1618a040750bcba791c73e90863c23720701824085ed12a3a88"
+    },
+    "verify_raw.py": {
+      "bytes": 5880,
+      "sha256": "b93d9b90cd973a63d314ab0edb486506fd35aed1ce38b4bdf86c09c2d450f53f"
+    },
+    "workflow-template.yml": {
+      "bytes": 4246,
+      "sha256": "c480a89eed3920ce4359cfc3f5fee3c0901cdb107b7028b53d448ac27cd4559f"
+    }
+  },
+  "normalizedWorkflowSHA": "c480a89eed3920ce4359cfc3f5fee3c0901cdb107b7028b53d448ac27cd4559f"
+}

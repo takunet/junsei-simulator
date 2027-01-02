@@ -1,0 +1,395 @@
+{
+  "mode": "off",
+  "oldActualSourceBuildProof": "8dc143f357ac8a8c1f52f2eb050f51eea1cfa835",
+  "oldActualRawArchiveSHA256": "6fb7ed71c431aa97e0e8bd27cf57725dcc5a6ddae4c21ff159d4584202043af2",
+  "standaloneInverseAndSourceExact": true,
+  "webInlineRoundTripExact": true,
+  "runtimeOps": [
+    {
+      "name": "src/free-save-gate.js:1",
+      "oldSHA256": "15e51d2b5d3549f74e9eb025ae6948f8b6f79adcea5baf595ce1ef5e4731b223",
+      "newSHA256": "dc48c836f656d6a2b6cbce81f9d199a12a0f3aa49d8348fc8dfa2daf664af45f",
+      "oldBytes": 463,
+      "newBytes": 479
+    },
+    {
+      "name": "src/free-save-gate.js:2",
+      "oldSHA256": "f8702812b932e5ea7caaa46cdc30b8b35d8efc2e99a15b4f621398296d62b9e1",
+      "newSHA256": "7fdf5521c108a57cd3d8c5b18b8b7b011a333da0f6017fcab6e11f3eb7f55d4f",
+      "oldBytes": 957,
+      "newBytes": 1571
+    },
+    {
+      "name": "src/free-save-gate.js:3",
+      "oldSHA256": "097cadbf6b946d66f5bd383025c9a9bfc8e39a311db5559e3feb0e398ca98163",
+      "newSHA256": "b39b38a6008bd4513ae1aed471ad618603275eb7d529c2e5bfb3936bc5608311",
+      "oldBytes": 1085,
+      "newBytes": 1100
+    },
+    {
+      "name": "src/free-save-gate.js:4",
+      "oldSHA256": "9e0b1db476ab2e00f5f84a2ed86ec146396ee4cd0bfcbd91fb6bb8c0aee11039",
+      "newSHA256": "9a1c66e7d44fe6482e20d3b84739b4cb0aa066383ff688ba6e38a91d640f9f62",
+      "oldBytes": 1720,
+      "newBytes": 1900
+    },
+    {
+      "name": "src/free-save-gate.js:5",
+      "oldSHA256": "a851fe972c4a2aee50843517df5c539dbb754dd2e782d1fb97912d1adc9bac8a",
+      "newSHA256": "69372940baeb458a70339cbcb3f3970c59aad2cdba1fe56364a76a84ee7e96eb",
+      "oldBytes": 1369,
+      "newBytes": 1389
+    },
+    {
+      "name": "src/free-save-gate.js:6",
+      "oldSHA256": "86709a112b33e128acc1ddbc86860e8a5d9b8d052da6e8aeef5aead0ea3b2928",
+      "newSHA256": "55b801ea31f6b782d0ee5a274493e46da8df918bd26d44cf9931c59b3b06a616",
+      "oldBytes": 1510,
+      "newBytes": 1780
+    },
+    {
+      "name": "src/pachinko_base.html:1",
+      "oldSHA256": "1828530d9dccf2f48fbe8d9eaab695b6df9efc43f58c14d3d03e4c4e7df4fcba",
+      "newSHA256": "82833d1a7d2adbc82850f10f588b45eb2e57e430c9104e8105735b7d8945c9ac",
+      "oldBytes": 348,
+      "newBytes": 505
+    },
+    {
+      "name": "src/pachinko_base.html:2",
+      "oldSHA256": "6e9ec4b282268c4112ebeb302f13ce607879326f7af0557dfa87ac24b9e4ba54",
+      "newSHA256": "bdcbb5f65faab5d02becb54d2c5a11242b963f00622890dd2a6ee79dc5e0ef65",
+      "oldBytes": 391,
+      "newBytes": 376
+    },
+    {
+      "name": "src/pachinko_base.html:3",
+      "oldSHA256": "35a0387687eb9a437383a3fc73308e4f524cd86766e6f6b9055e3cf8dc1a7503",
+      "newSHA256": "b465318c3ffa6b328efeb8b893a211bc8938e322154d48ef5c32453f861b8158",
+      "oldBytes": 480,
+      "newBytes": 463
+    },
+    {
+      "name": "src/pachinko_base.html:4",
+      "oldSHA256": "b24545442396d7f6288f2a5c960092f23eaa4a0090f4cc9cc8713d92262f99d5",
+      "newSHA256": "ff8d779bc010656fc8373ec588f7e83c08449bdb47b1b4f41fa5203867cb41ac",
+      "oldBytes": 534,
+      "newBytes": 536
+    },
+    {
+      "name": "src/pachinko_base.html:5",
+      "oldSHA256": "ecd9fbfb9e3e92a8d9f426a4cc6f3b8981e9bad63165b04f1eb05a25fdb09ec9",
+      "newSHA256": "d2b635f8ff55bf8e59bf43a711c36b6ad87a785291cf4cfefb96c4136ba834ee",
+      "oldBytes": 426,
+      "newBytes": 493
+    },
+    {
+      "name": "src/pachinko_base.html:6",
+      "oldSHA256": "78c00157d23c3c59098b93a0e012e915b70910ba2e21dfb990622c0827000af8",
+      "newSHA256": "b370d5693503bc3925368152df988bf58961da5222981c87b4d2db9add9547bb",
+      "oldBytes": 3610,
+      "newBytes": 9304
+    },
+    {
+      "name": "src/pachinko_base.html:7",
+      "oldSHA256": "24a8bfac6946e1e5bcf7bd02d76ee7a8e538eb8c0125cef4f49f2f2f9f146440",
+      "newSHA256": "93981ebeec54d5317ac0b32df9edf2029a12440c3a0113b47330b4ded8f01ed5",
+      "oldBytes": 203,
+      "newBytes": 242
+    },
+    {
+      "name": "src/pachinko_base.html:8",
+      "oldSHA256": "75126897fbba7b4b716eab964a270afb19c676063a5b668555588008896295ca",
+      "newSHA256": "6bda628ddf65b4ca0a3ba43a44a468ed3c84de906347d6741276ed61b39c7a70",
+      "oldBytes": 375,
+      "newBytes": 387
+    },
+    {
+      "name": "src/pachinko_base.html:9",
+      "oldSHA256": "1cf9a0fa94402f4984814ad9d459ccc2ec0f911a2edcc3494f577a73a5098aa5",
+      "newSHA256": "d69f09704893eb7607971cce8dc1e66b02d3006411985a4ba462d17fe45ae295",
+      "oldBytes": 304,
+      "newBytes": 353
+    },
+    {
+      "name": "src/pachinko_base.html:10",
+      "oldSHA256": "c270a03adb5c6ffd96568210c42e71088e8de8726555acd19605d0ab553c9c53",
+      "newSHA256": "f99eb330148cbfbddb3a4d82a88a9fdb0189916920a4905a335e0ddc43c99154",
+      "oldBytes": 1328,
+      "newBytes": 1447
+    },
+    {
+      "name": "src/pachinko_base.html:11",
+      "oldSHA256": "8c6f52d15bdb98f8b09330bed1d45fd358dfff9a49fae336bf77ca6a36fe20bd",
+      "newSHA256": "95626c4a548339cda5739babb7404c3e6129fe5474890727eda5500d4c43e9c2",
+      "oldBytes": 178,
+      "newBytes": 205
+    },
+    {
+      "name": "src/pachinko_base.html:12",
+      "oldSHA256": "c677d55568180693393d12ded2404d5f21cff330c1139f036e91af911dedd622",
+      "newSHA256": "32592ff6f4c106a0385cde8068c07e2b6016026079f0be2691152f7e1fb20dba",
+      "oldBytes": 484,
+      "newBytes": 511
+    },
+    {
+      "name": "src/rpg_hub.js:1",
+      "oldSHA256": "249b4b375154fc15b9cf756041de30f940e8e0c2ae2e5647cdb8fb670fc23115",
+      "newSHA256": "35e068d0c4b7a37211dc20990650e3b18176af0fef0ae30bc5dd84186cada1d0",
+      "oldBytes": 483,
+      "newBytes": 559
+    },
+    {
+      "name": "src/rpg_hub.js:2",
+      "oldSHA256": "a8825abefb0234fcc69ba6721de4f2cf53e587f98bf74d89aa643c671c5fa4b1",
+      "newSHA256": "6b02ff965813defe821e81907650cda49e91b9b840c9d9832e92106727b447a9",
+      "oldBytes": 824,
+      "newBytes": 920
+    },
+    {
+      "name": "src/rpg_hub.js:3",
+      "oldSHA256": "11fb66a571748d4e6532eb3f8eae69773a47e00839b15cf62f71c0fd42cc7ac3",
+      "newSHA256": "247c282b86a2e46105fc6ca5001a552db9e01c27dd8ebdbd1326655a1784c887",
+      "oldBytes": 505,
+      "newBytes": 598
+    },
+    {
+      "name": "src/rpg_hub.js:4",
+      "oldSHA256": "f5844741f6d66fdf9241a1b820544b71043ab9d2ecfa0955a9e4a6f63c35936f",
+      "newSHA256": "366611cd38baa38c855a3433510c7c0359c4e8989c8f6e5dc59b34b81869e534",
+      "oldBytes": 276,
+      "newBytes": 448
+    },
+    {
+      "name": "src/game_gambling.js:1",
+      "oldSHA256": "0c5a5e7bba68e0d12376e2eccf6cad3f83509d8969403ab332d7811ab09a08d6",
+      "newSHA256": "ea8f6b2f6935befe705ce34b1f3d33335420d3d0cb16ade8ca149cf1e6ed0558",
+      "oldBytes": 761,
+      "newBytes": 1070
+    },
+    {
+      "name": "src/game_gambling.js:2",
+      "oldSHA256": "10bfb9ae9c960979760d677377b08964fbfed693e256f3971fade2ca00ffc0cf",
+      "newSHA256": "0324320c0d7dce38bf42b0af297fc9dc3bbf54bdede92c01539ab932b2aee7a9",
+      "oldBytes": 468,
+      "newBytes": 485
+    },
+    {
+      "name": "src/game_gambling.js:3",
+      "oldSHA256": "98aca3074bb3181dada3ea4d5ccee88ba9c70dc1869d6b6640086befee5ed3db",
+      "newSHA256": "9b40c04f6f15f99ee742b873bf1ce636fdc215b75e5f9156774b771674838a14",
+      "oldBytes": 614,
+      "newBytes": 628
+    },
+    {
+      "name": "src/game_gambling.js:4",
+      "oldSHA256": "e3f794b02cc84aaf3187038060f91415b3bb3c981580902c5daa626c02f50157",
+      "newSHA256": "c317fd1191dc432daaf5ab45bac9c5e1524e8c5f29f3422179aea65f961c8305",
+      "oldBytes": 1387,
+      "newBytes": 1520
+    },
+    {
+      "name": "src/game_gambling.js:5",
+      "oldSHA256": "d140394dca24644a60cf90acc8dfb54585e0623d3d85abd2d39753a7854f280a",
+      "newSHA256": "347dd6f595bfaec6aa0639a240edf327855825c8629b2aeeb8b12ebaeb595e84",
+      "oldBytes": 222,
+      "newBytes": 236
+    },
+    {
+      "name": "src/game_gambling.js:6",
+      "oldSHA256": "f115c3e8e020ff417215cc9579b35263ba4b86f43e19eff4fbecd31490c655ca",
+      "newSHA256": "9f5a33b77cece9ce4187ffdd2f3a85a1d9d464cb1853dd3f4a43e551a82681e8",
+      "oldBytes": 408,
+      "newBytes": 3359
+    },
+    {
+      "name": "src/game_gambling.js:7",
+      "oldSHA256": "739029ba1c618b38b66541752b5b4aae5f3b9d0d79c5a1079efdd333f6ae797d",
+      "newSHA256": "9f6e283cdc4c806f2dd25ddca6b06c15b794547a133f4fc8ce587a2956ef2255",
+      "oldBytes": 126,
+      "newBytes": 144
+    },
+    {
+      "name": "build.js:bridge",
+      "oldSHA256": "d05073c05c9870ce78bcf6d2598944633df2ee2777a589492bf166c6413138a3",
+      "newSHA256": "97c66c20bd851d8405565c819ebefd4feccc48ad24c07e88cf3232ca69ae7186",
+      "oldBytes": 5092,
+      "newBytes": 5456
+    },
+    {
+      "name": "build.js:configure-normal",
+      "oldSHA256": "90d9286ff020270f4513e558ad3f754a7550489a239d0723d491d553c7d00e3c",
+      "newSHA256": "bc51d6c5b81de82fec5c3fa12925385b5df7e8a8452091c24339fe6e09282cbc",
+      "oldBytes": 140,
+      "newBytes": 253
+    },
+    {
+      "name": "build.js:authority-prefix",
+      "oldSHA256": "a2e4a6dd951321d12f6d00582f83b49a59ab463f70e4e5467e8771c1806b388f",
+      "newSHA256": "1de807206df634666ce89c4041c7fb8e8503d230d4f8d18478f42c9458f94863",
+      "oldBytes": 203341,
+      "newBytes": 237378
+    },
+    {
+      "name": "build.js:visual-modules",
+      "oldSHA256": "aee675247d946d5fd17921cb08c533da44faebb9beff2c38feb28bdad52db287",
+      "newSHA256": "f68b5faa9042057992c2d651d82b27b110628a7b57d426c18f6ed8f37722e9bd",
+      "oldBytes": 258,
+      "newBytes": 33321
+    }
+  ],
+  "cssOp": {
+    "oldSHA256": "1e3f8d46fa0232310fd6979611219e52f87ebd7dd4b2d3a76d75c75ac66775b7",
+    "newSHA256": "f63c0e3f62ac2f8be4e4582924e893bb1cad70e674264919cf94f5f80de8c63e"
+  },
+  "embeddedResourceBytesUnchanged": {
+    "bank": {
+      "bytes": 20578320,
+      "sha256": "d7b99a599ce55b8a48adfda72d952483e10074472afc25d9b5bcde630cc47335"
+    },
+    "strong": {
+      "bytes": 3322113,
+      "sha256": "1ec5765063ef574ba2fd00d70f724a05001ebca7df53db3df1922cb415bd93a0"
+    },
+    "low": {
+      "bytes": 5216575,
+      "sha256": "e1a3194c6f96f256f78405a48a1a4c074beff6364b96bd706a72ac7d19f7bbd5"
+    },
+    "voice": {
+      "bytes": 426853,
+      "sha256": "f5af9f5f60ff6cd76094ae870540ec0066c9282538483c3c981ea523721fa7f9"
+    },
+    "cardEmbedded": {
+      "bytes": 2637648,
+      "sha256": "592d4115007b42c80da140edf862d9a08d940c90a55b8e48d5d747db9d4fc451"
+    }
+  },
+  "sharedWeb41": [
+    "assets/jun-web/audio-M01-5b9212097501e74dc9f4.js",
+    "assets/jun-web/audio-M03-4f1774d21701eaf01f4d.js",
+    "assets/jun-web/audio-M04-eda86947ad71f257e731.js",
+    "assets/jun-web/audio-M07-360bde681e416ae187a9.js",
+    "assets/jun-web/audio-M08-61d2e23582dea4804285.js",
+    "assets/jun-web/audio-M09-70352ec131860fdf9383.js",
+    "assets/jun-web/audio-M10-840cb351140962bf9183.js",
+    "assets/jun-web/audio-M19-945fea931c548b33b6da.js",
+    "assets/jun-web/audio-M20-ae6daa6c4d4410f79736.js",
+    "assets/jun-web/audio-M21-f2b01142f326b0b9fdc0.js",
+    "assets/jun-web/audio-M25-1a3990458c09e88c3a34.js",
+    "assets/jun-web/audio-M29-0c43bba925f8dfa28397.js",
+    "assets/jun-web/audio-M30-5205cc41764d0abe2bcf.js",
+    "assets/jun-web/audio-M31-3e2c2ffb3eb0a214302c.js",
+    "assets/jun-web/audio-M32-6996da404273c9d708d7.js",
+    "assets/jun-web/audio-M33-d2cb2455c45550396d60.js",
+    "assets/jun-web/audio-M40-a1cb314b0d7b40aef9eb.js",
+    "assets/jun-web/audio-M41-75739e8044394d502f5b.js",
+    "assets/jun-web/audio-M42-384cc42aab64d0b33c41.js",
+    "assets/jun-web/audio-M43-71228ba65afe31d4cd19.js",
+    "assets/jun-web/audio-M44-0dcef73cae08d5cbc247.js",
+    "assets/jun-web/audio-M45-ef70587c54a6fc43da66.js",
+    "assets/jun-web/audio-M46-66bbfbfb80334feb83df.js",
+    "assets/jun-web/audio-S100-c198e744a73453738d4e.js",
+    "assets/jun-web/audio-S57-662e8c2482ec54d88cfd.js",
+    "assets/jun-web/audio-S61-8c4a364118a50c1991a9.js",
+    "assets/jun-web/audio-S76-392f7b40e0ed13610c6f.js",
+    "assets/jun-web/audio-clink2-ee2b533bf9b101d84482.js",
+    "assets/jun-web/audio-smart-pocket-bell-73061f2a2fbf570bfb1b.js",
+    "assets/jun-web/cardpack-000-6c69a0af543f33010796.bin",
+    "assets/jun-web/cardpack-001-af5dfb85ccaf46e15e83.bin",
+    "assets/jun-web/data-init-1bf08e027547549feabd.js",
+    "assets/jun-web/offline-register-eed7a4b95be9dcf86adc.js",
+    "assets/jun-web/raiko-low-238af240cff929cc1b19.js",
+    "assets/jun-web/raiko-strong-d1f40b946ea19041da61.js",
+    "assets/jun-web/raiko-voice-9a219f0bd38219bdaa3c.js",
+    "icon-192.png",
+    "icon-512.png",
+    "manifest.webmanifest",
+    "og-card.png",
+    "sound-check.html"
+  ],
+  "formalUnion18": [
+    "assets/jun-web/runtime-1901bc65f92d9e013f6e.js",
+    "assets/jun-web/runtime-3e1930df721a636726e1.js",
+    "index.html",
+    "junsei-simulator.html",
+    "service-worker.js",
+    "src/aim-junchan-authority.js",
+    "src/aim-junchan-core.js",
+    "src/aim-junchan-foley.js",
+    "src/aim-junchan-motion.js",
+    "src/aim-junchan-ui.css",
+    "src/aim-junchan-ui.js",
+    "src/aim-junchan-view.js",
+    "src/build.js",
+    "src/free-save-gate.js",
+    "src/game_gambling.js",
+    "src/pachinko_base.html",
+    "src/rpg_hub.js",
+    "web-manifest.json"
+  ],
+  "forecasts": [
+    {
+      "scope": "old-off",
+      "expectedInputTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+      "expectedRootTree": "74a4aa0016fcaf39c8891449bda59e850b310a49",
+      "expectedFormalTree": "8dc143f357ac8a8c1f52f2eb050f51eea1cfa835",
+      "rootLeaves": 438,
+      "formalLeaves": 438,
+      "runtimePath": "assets/jun-web/runtime-1901bc65f92d9e013f6e.js",
+      "runtimeBytes": 7666932,
+      "runtimeSHA256": "1901bc65f92d9e013f6e4fa16803c7a4bddc6c0b1fc0257795f76c897761765e",
+      "standaloneBytes": 42649529,
+      "standaloneSHA256": "6a159aadf09810f87f3b5133d8d2bf105e868cd312f2074ef7901d0f06a32d90",
+      "web46": 46,
+      "maps": {
+        "root": {
+          "path": "old-off-root.json",
+          "sha256": "be1698907ca9df4eac08268d62e472bb87e08336ffede0926418fbaa3061967e"
+        },
+        "web": {
+          "path": "old-off-web.json",
+          "sha256": "51a4e81d330ae524ce8d069e5b2a914dc3ff56b32096529aba37ac93b6343480"
+        },
+        "formal": {
+          "path": "old-off-formal.json",
+          "sha256": "b92d9122982614952ed3011431f91af5af8b6de32c0d9eec72df7877b36341fb"
+        },
+        "input": {
+          "path": "old-off-input.json",
+          "sha256": "d9bd75c9a9d27a9b9d2b38c69ec3a70551a9bd3ecdcf25e583602371ec5673db"
+        }
+      }
+    },
+    {
+      "scope": "next-off",
+      "expectedInputTree": "86889758953393987e3192d5703a2d14d56e0d0c",
+      "expectedRootTree": "363314cd4740b6df04f558b4b3e67f3d8d6f2b90",
+      "expectedFormalTree": "985106af84c4361f3cd724cf0692188463ee871e",
+      "rootLeaves": 445,
+      "formalLeaves": 445,
+      "runtimePath": "assets/jun-web/runtime-3e1930df721a636726e1.js",
+      "runtimeBytes": 7745678,
+      "runtimeSHA256": "3e1930df721a636726e19f89252d4125ada76b973a7813fffc96a70b624267c4",
+      "standaloneBytes": 42729793,
+      "standaloneSHA256": "a2dc6294ca4520bd2a494c75d6d8a465835230e8b82ce20b53f28d315f104347",
+      "web46": 46,
+      "maps": {
+        "root": {
+          "path": "next-off-root.json",
+          "sha256": "1f63a29a36ac658c9b05930c94c0a4b2f673918d6b08d7e8bf80bdf7bdd74648"
+        },
+        "web": {
+          "path": "next-off-web.json",
+          "sha256": "76955c37f1e8da0aa7773db05f4e3529a9b3c49e41ebd90cd0b473eedf9fe0a9"
+        },
+        "formal": {
+          "path": "next-off-formal.json",
+          "sha256": "46a834c20afcdf1000a31dfc0457452396d56a2649ae784c85eb229a248aeea3"
+        },
+        "input": {
+          "path": "next-off-input.json",
+          "sha256": "7d7e9a290cf7bf79bc7b7aa39acc48eefc6fedb54518d233dcdd553c0c0b90d8"
+        }
+      }
+    }
+  ]
+}

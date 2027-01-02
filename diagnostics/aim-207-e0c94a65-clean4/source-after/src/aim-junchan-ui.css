@@ -1,0 +1,17 @@
+.ims-root{width:min(100%,430px);margin:auto;color:#dde5e7;font-family:"Noto Sans JP",system-ui,sans-serif;padding:0;box-sizing:border-box}
+.ims-stage{position:relative;width:100%;outline:0;aspect-ratio:390/678;touch-action:manipulation}
+.ims-stage canvas{display:block;width:100%;height:100%;border-radius:14px}
+.ims-hardware{position:absolute;display:block;background:transparent;border:0;margin:0;padding:0;border-radius:18%;touch-action:none;cursor:pointer;min-height:44px;min-width:44px}
+.ims-hardware:focus-visible{outline:2px solid #9fe4ec;outline-offset:2px}
+.ims-hardware:active:not(:disabled){background:#e8c89b14}
+.ims-hardware:disabled{cursor:default}
+.ims-panel{background:#172332;border:1px solid #526573;padding:9px;border-radius:10px;display:flex;flex-wrap:wrap;gap:7px;box-shadow:0 8px 18px #0004}
+.ims-panel button,.ims-panel input{min-height:44px;border:1px solid #647786;border-radius:8px;padding:5px 8px;color:#f0e7d4;background:#263d4a;font-size:13px;box-sizing:border-box}
+.ims-panel button{flex:1;cursor:pointer}.ims-panel button:disabled{opacity:.45;cursor:default}
+.ims-panel input{width:44%;flex:none}.ims-caption,.ims-note{margin:0;width:100%;font-size:12px}.ims-note{color:#a9b9c5;font-size:10px;margin-top:2px}
+
+@media(min-width:900px){
+ .ims-root{width:min(100%,770px);display:grid;grid-template-columns:minmax(390px,430px) minmax(210px,320px);gap:16px;align-items:start}
+ .ims-panel{position:sticky;top:12px;padding:12px;gap:10px}
+ .ims-panel button,.ims-panel input{min-height:48px}
+}
