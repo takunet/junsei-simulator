@@ -1,0 +1,93 @@
+name: Isolated cross-tab storage diagnosis R2s (NONMERGE)
+'on':
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r2s-cross-save-d3271a10-base']
+permissions:
+  contents: read
+concurrency:
+  group: r2s-cross-save-d3271a10-nonmerge
+  cancel-in-progress: false
+jobs:
+  diagnostic:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/r2s-cross-save-d3271a10-check' && github.event.pull_request.base.sha == 'd3271a102e5af299964fca2a31aa93a22f686788' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CROSS_SAVE_BASE_COMMIT: 'd3271a102e5af299964fca2a31aa93a22f686788'
+      CROSS_SAVE_DIAG_GO: 'd3271a102e5af299964fca2a31aa93a22f686788'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 'd3271a102e5af299964fca2a31aa93a22f686788'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: diagnostic
+          sparse-checkout: diagnostics/r2s-cross-save
+          persist-credentials: false
+      - name: Admission and fresh exact official main
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/r2s-cross-save/admission.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/r2s-cross-save/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/r2s-cross-save/fresh-main.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/r2s-cross-save/fresh-main.py --verify
+      - uses: actions/checkout@v7
+        with:
+          ref: '10059c493de57c91f4e2fc8b56431f9ce53053de'
+          path: prior
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct both exact products, verify 436 per commit and Web46 each
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/r2s-cross-save/prepare.py
+      - name: Existing pinned browser and original line35 check
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          node diagnostics/r2s-cross-save/compare.cjs --static-check "$RUNNER_TEMP/cross-save-products/new/scripts/save-cross-tab.cjs"
+      - id: actual
+        name: Fresh guard, original natural test and observation balanced 12 lanes
+        continue-on-error: true
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/r2s-cross-save/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/r2s-cross-save/fresh-main.py --verify
+          timeout --signal=TERM --kill-after=10s 18m node diagnostics/r2s-cross-save/compare.cjs --actual-run "$RUNNER_TEMP/cross-save-products" "$RUNNER_TEMP/cross-save-raw"
+      - name: Retain original failure outcome and check official ref
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/r2s-cross-save/fresh-main.py --verify
+          test -f "$RUNNER_TEMP/cross-save-raw/summary.json"
+          python3 diagnostic/diagnostics/r2s-cross-save/pack.py
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: r2s-cross-save-diagnostic-original
+          path: |
+            ${{runner.temp}}/r2s-cross-save-packed.zip
+            ${{runner.temp}}/cross-save-products/reconstruction.json
+            ${{runner.temp}}/cross-save-raw/summary.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: r2s-cross-save-diagnostic-fallback-json
+          path: ${{runner.temp}}/cross-save-raw
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Original assertion verdict, no conversion to pass
+        if: always() && !cancelled()
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: test "$ACTUAL" = success
