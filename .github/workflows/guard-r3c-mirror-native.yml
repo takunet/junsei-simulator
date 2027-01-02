@@ -1,0 +1,198 @@
+name: R3c mirror fix native 33 housing14 and fault (NONMERGE)
+'on':
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/guard-r3c-mirror-native-214b5829-base']
+permissions:
+  contents: read
+concurrency:
+  group: guard-r3c-mirror-native-214b5829-nonmerge
+  cancel-in-progress: false
+env:
+  GUARD_R3C_NATIVE_GO: '214b5829a455bee6fe786fda422f807f45c08986:9657769d525cbad263f246ea7254c3ccd95018c1'
+  GUARD_R3C_MIXED_GO: '214b5829a455bee6fe786fda422f807f45c08986:9657769d525cbad263f246ea7254c3ccd95018c1'
+jobs:
+  native:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/guard-r3c-mirror-native-214b5829-check' && github.event.pull_request.base.sha == '214b5829a455bee6fe786fda422f807f45c08986' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [native28, mixed5, fault]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 48
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '214b5829a455bee6fe786fda422f807f45c08986'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          sparse-checkout: |
+            diagnostics/guard-r3c-mirror-native
+            .github/workflows/guard-r3c-mirror-native.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact frozen diagnostic and official main/formal admission
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          d=diagnostic/diagnostics/guard-r3c-mirror-native
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --verify "$SUITE" | tee "$RUNNER_TEMP/admission-native.json"
+      - name: Exact prior product and mirror actual product reconstruction (no source upgrade)
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-native/native28/prepare.py
+      - name: Existing pinned Playwright and original static assertions
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          d=diagnostics/guard-r3c-mirror-native
+          node "$d/native28/run.cjs" --self-check "$RUNNER_TEMP/guard-r3c-products/new-on/scripts/save-cross-tab.cjs"
+          node "$d/native28/verify-native.cjs" --self-check
+          node "$d/mixed5/run.cjs" --self-check "$RUNNER_TEMP/guard-r3c-products/new-on/scripts/save-cross-tab.cjs"
+          node "$d/mixed5/verify-native.cjs" --self-check
+          node "$d/fault/run.cjs" --self-check
+          node "$d/fault/verify-raw.cjs" --self-check
+      - name: Native actual suite once (old negatives remain explicit)
+        id: actual
+        continue-on-error: true
+        working-directory: diagnostic
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          d=diagnostics/guard-r3c-mirror-native
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --verify "$SUITE"
+          case "$SUITE" in
+            native28)
+              timeout --signal=TERM --kill-after=15s 40m node "$d/native28/run.cjs" --actual "$RUNNER_TEMP/guard-r3c-products" "${{github.workspace}}/base" "$RUNNER_TEMP/guard-r3c-native-raw";;
+            mixed5)
+              timeout --signal=TERM --kill-after=15s 40m node "$d/mixed5/run.cjs" --actual "$RUNNER_TEMP/guard-r3c-products" "${{github.workspace}}/base" "$RUNNER_TEMP/guard-r3c-mixed-raw";;
+            fault)
+              timeout --signal=TERM --kill-after=15s 40m node "$d/fault/run.cjs" --actual "$RUNNER_TEMP/guard-r3c-products" "$RUNNER_TEMP/guard-r3c-mirror-fault-raw";;
+            *) exit 1;;
+          esac
+      - name: Preserve actual raw verdict and verify original observations
+        if: always() && !cancelled()
+        env:
+          SUITE: ${{ matrix.suite }}
+        run: |
+          set -euo pipefail
+          d=diagnostic/diagnostics/guard-r3c-mirror-native
+          case "$SUITE" in
+            native28) r="$RUNNER_TEMP/guard-r3c-native-raw"; v="$d/native28/verify-native.cjs"; p="$d/native28/pack.py";;
+            mixed5) r="$RUNNER_TEMP/guard-r3c-mixed-raw"; v="$d/mixed5/verify-native.cjs"; p="$d/mixed5/pack.py";;
+            fault) r="$RUNNER_TEMP/guard-r3c-mirror-fault-raw"; v="$d/fault/verify-raw.cjs"; p="$d/fault/pack.py";;
+            *) exit 1;;
+          esac
+          test -d "$r"
+          fresh=0; check=0
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --verify "$SUITE" > "$r/post-main-formal.txt" 2>&1 || fresh=$?
+          cat "$r/post-main-formal.txt"
+          test -f "$r/summary.json"
+          node "$v" "$r" > "$r/raw-independent-verifier.json" || check=$?
+          PYTHONDONTWRITEBYTECODE=1 python3 "$p"
+          test "$check" = 0 && test "$fresh" = 0
+      - name: Preserve original packed raw
+        if: always() && !cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guard-r3c-mirror-native-${{matrix.suite}}-original
+          path: |
+            ${{runner.temp}}/guard-r3c-native-packed.zip
+            ${{runner.temp}}/guard-r3c-mixed-packed.zip
+            ${{runner.temp}}/guard-r3c-mirror-fault-packed.zip
+            ${{runner.temp}}/guard-r3c-products/bound.json
+            ${{runner.temp}}/admission-native.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: guard-r3c-mirror-native-${{matrix.suite}}-fallback
+          path: |
+            ${{runner.temp}}/guard-r3c-native-raw
+            ${{runner.temp}}/guard-r3c-mixed-raw
+            ${{runner.temp}}/guard-r3c-mirror-fault-raw
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve original actual result without retry or success conversion
+        if: always() && !cancelled()
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: test "$ACTUAL" = success
+  housing-complete:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/guard-r3c-mirror-native-214b5829-check' && github.event.pull_request.base.sha == '214b5829a455bee6fe786fda422f807f45c08986' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      HOUSING_FULL_GO: '214b5829a455bee6fe786fda422f807f45c08986:92a3db8b3a4603b0587394788b2709f6d6466d71:4487983b81b122e3789371be405ff7910467c96c'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '92a3db8b3a4603b0587394788b2709f6d6466d71'
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          sparse-checkout: |
+            diagnostics/guard-r3c-mirror-native
+            .github/workflows/guard-r3c-mirror-native.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact original and candidate admission before any execution
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/housing-full-raw"
+          d=diagnostic/diagnostics/guard-r3c-mirror-native
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/admission.py" --verify housing | tee "$RUNNER_TEMP/housing-full-raw/central-admission.json"
+          PYTHONDONTWRITEBYTECODE=1 python3 "$d/housing14/admission.py" --verify | tee "$RUNNER_TEMP/housing-full-raw/admission.stdout.log"
+      - name: Original build, contracts and pre-housing comparison fixture
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-native/housing14/run_all.py --prepare-approved
+      - name: Original standard playwright dependency
+        working-directory: product
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright 2>&1 | tee "$RUNNER_TEMP/housing-full-raw/npm-install.log"
+      - name: Original standard Chromium setup
+        working-directory: product
+        run: |
+          set -euo pipefail
+          npx playwright install --with-deps chromium 2>&1 | tee "$RUNNER_TEMP/housing-full-raw/chromium-install.log"
+      - name: All original commands and independently isolated full housing suite
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-native/housing14/run_all.py --run-approved
+      - name: Fresh official main and formal after actual
+        if: always()
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 -c 'import sys;from pathlib import Path;sys.path.insert(0,"diagnostic/diagnostics/guard-r3c-mirror-native");from admission import fresh;fresh(Path("product"));print("official main/formal unchanged")' | tee "$RUNNER_TEMP/housing-full-raw/post-main-formal.txt"
+      - name: Seal all original output even if a prerequisite failed
+        if: always()
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-native/housing14/run_all.py --seal-existing
+      - name: Independently verify original captured result (failure retained)
+        if: always()
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-native/housing14/verify_raw.py "$RUNNER_TEMP/housing-full-raw"
+      - name: Preserve all original diagnostic output including failures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guard-r3c-mirror-native-housing14-original
+          path: ${{ runner.temp }}/housing-full-raw
+          if-no-files-found: error
+          retention-days: 7

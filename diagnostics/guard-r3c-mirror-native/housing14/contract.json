@@ -1,0 +1,196 @@
+{
+  "main": "214b5829a455bee6fe786fda422f807f45c08986",
+  "mainTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "formalHead": "92a3db8b3a4603b0587394788b2709f6d6466d71",
+  "formalTree": "22d1fff4b2bda3dda5d71592f3a5d9424505783f",
+  "candidateTree": "4487983b81b122e3789371be405ff7910467c96c",
+  "recordedR3cStandaloneSHA256": "9427bec5ee9ec94b8a8834dd7fafe3a25e607ccb5328b84487c791489ecab98e",
+  "standaloneBytes": 43209353,
+  "baselineCommit": "ed444602700bb32f5c87280f0d0bcc90b08a0880",
+  "baselineIndexBlob": "4e7e9983527539a537c4c7e8c23d315672a7a2b1",
+  "baseRef": "diagnostic/guard-r3c-mirror-native-214b5829-base",
+  "headRef": "diagnostic/guard-r3c-mirror-native-214b5829-check",
+  "originalPrerequisites": [
+    [
+      "node",
+      "src/build.js"
+    ],
+    [
+      "node",
+      "scripts/home-life-contracts.cjs"
+    ],
+    [
+      "git",
+      "fetch",
+      "--no-tags",
+      "--depth=1",
+      "origin",
+      "ed444602700bb32f5c87280f0d0bcc90b08a0880"
+    ],
+    [
+      "git",
+      "show",
+      "FETCH_HEAD:index.html"
+    ],
+    [
+      "git",
+      "hash-object",
+      "$RUNNER_TEMP/pre-housing.html"
+    ],
+    [
+      "npm",
+      "install",
+      "--no-save",
+      "--no-package-lock",
+      "playwright"
+    ],
+    [
+      "npx",
+      "playwright",
+      "install",
+      "--with-deps",
+      "chromium"
+    ]
+  ],
+  "cases": [
+    {
+      "id": "housing-isolated",
+      "argv": [
+        "node",
+        "scripts/home-life-entry.cjs"
+      ],
+      "env": {
+        "HOME_CASES": "housing"
+      },
+      "signals": [
+        "HOME_OFFERS_ENTRY_OK 360"
+      ]
+    },
+    {
+      "id": "storage-isolated",
+      "argv": [
+        "node",
+        "scripts/home-life-entry.cjs"
+      ],
+      "env": {
+        "HOME_CASES": "storage"
+      },
+      "signals": [
+        "HOUSE_STORAGE_BLOCKED_OK 360"
+      ]
+    },
+    {
+      "id": "furniture-isolated",
+      "argv": [
+        "node",
+        "scripts/home-life-entry.cjs"
+      ],
+      "env": {
+        "HOME_CASES": "furniture"
+      },
+      "signals": [
+        "FURNISHING_ENTRY_OK 360",
+        "FURNITURE_RECEIPT_PRE_SLOT",
+        "FURNITURE_RECEIPT_BOUNDARY"
+      ]
+    },
+    {
+      "id": "recipes-isolated",
+      "argv": [
+        "node",
+        "scripts/home-life-entry.cjs"
+      ],
+      "env": {
+        "HOME_CASES": "recipes"
+      },
+      "signals": [
+        "COOKBOOK_ENTRY_OK 360",
+        "EXPIRED_RECIPE_BLOCKED_OK 360"
+      ]
+    },
+    {
+      "id": "story-isolated",
+      "argv": [
+        "node",
+        "scripts/home-life-entry.cjs"
+      ],
+      "env": {
+        "HOME_CASES": "story",
+        "HOME_BASELINE": "$RUNNER_TEMP/pre-housing.html"
+      },
+      "signals": [
+        "STORY_HOME_COMPAT_OK 360"
+      ]
+    },
+    {
+      "id": "combined-original",
+      "argv": [
+        "node",
+        "scripts/home-life-entry.cjs"
+      ],
+      "env": {
+        "HOME_BASELINE": "$RUNNER_TEMP/pre-housing.html",
+        "HOME_CASES": "housing,furniture,recipes,storage,story"
+      },
+      "signals": [
+        "HOME_OFFERS_ENTRY_OK 360",
+        "HOUSE_STORAGE_BLOCKED_OK 360",
+        "FURNISHING_ENTRY_OK 360",
+        "FURNITURE_RECEIPT_PRE_SLOT",
+        "FURNITURE_RECEIPT_BOUNDARY",
+        "COOKBOOK_ENTRY_OK 360",
+        "EXPIRED_RECIPE_BLOCKED_OK 360",
+        "STORY_HOME_COMPAT_OK 360"
+      ]
+    },
+    {
+      "id": "webgl-original",
+      "argv": [
+        "node",
+        "scripts/home-life-entry.cjs"
+      ],
+      "env": {
+        "HOME_CASES": "housing",
+        "HOME_WEBGL": "1",
+        "HOME_CHECK_ANCHOR": "1",
+        "HOME_WIDTH": "390"
+      },
+      "signals": [
+        "HOME_OFFERS_ENTRY_OK 390"
+      ]
+    },
+    {
+      "id": "housing-entry-original",
+      "argv": [
+        "node",
+        "scripts/onomichi-housing-entry.cjs"
+      ],
+      "env": {},
+      "signals": [
+        "HOUSING_ENTRY_OK",
+        "HOUSING_STORAGE_OK local",
+        "HOUSING_STORAGE_OK session",
+        "HOUSING_STORAGE_OK idb",
+        "HOUSING_STORAGE_OK all",
+        "HOUSING_STORAGE_OK drift",
+        "HOUSING_STORAGE_OK future",
+        "HOUSING_STORAGE_OK story",
+        "HOUSING_STORAGE_OK offline-private",
+        "HOUSING_STORAGE_OK offline-idb"
+      ]
+    },
+    {
+      "id": "kitchen-original",
+      "argv": [
+        "node",
+        "scripts/onomichi-kitchen-smoke.cjs"
+      ],
+      "env": {},
+      "signals": [
+        "KITCHEN_RAMEN_OK",
+        "KITCHEN_FISH_OK"
+      ]
+    }
+  ],
+  "actualFormalTree": "fd96c4a2de6d4ef65903b716c8367a0b3fa8cd04"
+}
