@@ -1,0 +1,13 @@
+{
+  "scope": "previously approved original M2 R3 mobile-667 route only, all that route assertions unchanged; not full10 rerun",
+  "originalRunnerSHA": "2674bccdc1c6b706da89758163d9d198a1d31e9f134cca68637a8663a664e58e",
+  "originalVerifierSHA": "262c8cc19e2c0359831b49cbc02a21877cf594e98c3cbcde1d4fc6a8b155e4dd",
+  "newRunnerSHA": "9008246f308b93a040df671f8dd042353750f48f6a520ee815f53ffe4527fadb",
+  "newVerifierSHA": "624565516ef97510016abebc9f351c4a92eb9710c37c58dc7113b18cb9e1e7bc",
+  "exactInverse": true,
+  "selected": [
+    "mobile-667"
+  ],
+  "required5Gestures": true,
+  "oldR3Native10Retained": true
+}
