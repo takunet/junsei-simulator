@@ -1,0 +1,137 @@
+{
+  "version": "R1-5468980C-CLEAN4-V1",
+  "main": "5468980c61c90644bd49199e1187ecce1850e228",
+  "mainTree": "fd96c4a2de6d4ef65903b716c8367a0b3fa8cd04",
+  "sourceOnlyTree": "a725f4bb2653c044bcbfb419db88851a47939060",
+  "rootActualGO": true,
+  "independentActivationGO": true,
+  "releaseApproved": false,
+  "buildOnly": true,
+  "clean4FreshAllRequired": true,
+  "prior432NGFrozen": true,
+  "native433PriorBaseOnly": true,
+  "attempt": 1,
+  "scope": [
+    "old-on",
+    "old-off",
+    "next-on",
+    "next-off"
+  ],
+  "diagnosticExtraPaths": [
+    ".github/workflows/diagnostic-slot-r1-5468980c-clean4.yml",
+    "diagnostics/slot-r1-5468980c-clean4/approval.json",
+    "diagnostics/slot-r1-5468980c-clean4/admission.py",
+    "diagnostics/slot-r1-5468980c-clean4/build_clean.py",
+    "diagnostics/slot-r1-5468980c-clean4/exact_common.py",
+    "diagnostics/slot-r1-5468980c-clean4/film-anchor.json",
+    "diagnostics/slot-r1-5468980c-clean4/fresh-source-only-map438.json",
+    "diagnostics/slot-r1-5468980c-clean4/off-next-formal.json",
+    "diagnostics/slot-r1-5468980c-clean4/off-next-root.json",
+    "diagnostics/slot-r1-5468980c-clean4/off-next-web.json",
+    "diagnostics/slot-r1-5468980c-clean4/off-old-formal.json",
+    "diagnostics/slot-r1-5468980c-clean4/off-old-root.json",
+    "diagnostics/slot-r1-5468980c-clean4/off-old-web.json",
+    "diagnostics/slot-r1-5468980c-clean4/on-next-formal.json",
+    "diagnostics/slot-r1-5468980c-clean4/on-next-root.json",
+    "diagnostics/slot-r1-5468980c-clean4/on-next-web.json",
+    "diagnostics/slot-r1-5468980c-clean4/on-old-formal.json",
+    "diagnostics/slot-r1-5468980c-clean4/on-old-root.json",
+    "diagnostics/slot-r1-5468980c-clean4/on-old-web.json",
+    "diagnostics/slot-r1-5468980c-clean4/proof.json",
+    "diagnostics/slot-r1-5468980c-clean4/seal_scope.py",
+    "diagnostics/slot-r1-5468980c-clean4/source-after.js",
+    "diagnostics/slot-r1-5468980c-clean4/verify_raw.py",
+    "diagnostics/slot-r1-5468980c-clean4/workflow-template.yml"
+  ],
+  "pins": {
+    "admission.py": {
+      "bytes": 7722,
+      "sha256": "8d50d49297789b27994d060a77b2cbb00059ad0889b28c8200a6782073c4a6f0"
+    },
+    "build_clean.py": {
+      "bytes": 6234,
+      "sha256": "35c02852736318e4ca9d421096264bb88c4944d17f8b2395c93b416d679a7f75"
+    },
+    "exact_common.py": {
+      "bytes": 4784,
+      "sha256": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4"
+    },
+    "film-anchor.json": {
+      "bytes": 1563,
+      "sha256": "e75fa96ea21d78e901d9febca06fb5b0283d58115ad65b09768883c535af1325"
+    },
+    "fresh-source-only-map438.json": {
+      "bytes": 97754,
+      "sha256": "abb9740bf9e1bd4d6b6c752658e05851a3152f6c796c923364958d1988bc2135"
+    },
+    "off-next-formal.json": {
+      "bytes": 97754,
+      "sha256": "a3d9ad303d2c9911da2f0e2bf5dc7595535a73c881ff83fce62ea16713413040"
+    },
+    "off-next-root.json": {
+      "bytes": 97756,
+      "sha256": "835d24946410f580e740df9d642b7a0176f0717fb2954026beca39e47d8d6e29"
+    },
+    "off-next-web.json": {
+      "bytes": 10819,
+      "sha256": "54e8126d2776d12120ab9f42e77658e12187dd6b10e48f3bfd2fe7b7e544b525"
+    },
+    "off-old-formal.json": {
+      "bytes": 97754,
+      "sha256": "6dbfe91a18e20d4378099590ec9cbae0efcc70a36a8905415f6a279a0832ecd3"
+    },
+    "off-old-root.json": {
+      "bytes": 97756,
+      "sha256": "1bd34b35e6efd66718ae4e4aa0854303bbb6c99f10a161b90bd08f15fac1c6e4"
+    },
+    "off-old-web.json": {
+      "bytes": 10819,
+      "sha256": "84e88ece169088d48b49cb9f898bc00a7862d6d82d0d663494c28f2dcd2b3f3a"
+    },
+    "on-next-formal.json": {
+      "bytes": 97754,
+      "sha256": "b1b8c93a1c64258e97bd9e7752e5b016bb74f5efcabdd54d996365abdb47e9de"
+    },
+    "on-next-root.json": {
+      "bytes": 97756,
+      "sha256": "1ef29a6b02fa6ee11ce1c3229154120c3fa92d7aa06d33417ce495e6fcbf21b9"
+    },
+    "on-next-web.json": {
+      "bytes": 10819,
+      "sha256": "b8a0e8c4e391a9ef79992c59295e38888cd036910782ff9c115e06fa916e915b"
+    },
+    "on-old-formal.json": {
+      "bytes": 97754,
+      "sha256": "502ad2c910acc3090ae18067e852217d0ba03277c88bd68cfa0f80e91bd48cfe"
+    },
+    "on-old-root.json": {
+      "bytes": 97756,
+      "sha256": "428387234f617ad992e90f0e5f09286cfc0d20f6d0f253a0cd3008d81e955bf8"
+    },
+    "on-old-web.json": {
+      "bytes": 10819,
+      "sha256": "eaa53d43b501998cfc3426a2bb2cc3b397c1ff4d7741c9969d0c60297f9dba8a"
+    },
+    "proof.json": {
+      "bytes": 5507,
+      "sha256": "0cceca541faba310840ce668e2cfaccd72b20a9bea16797ce59b7756d0216b87"
+    },
+    "seal_scope.py": {
+      "bytes": 943,
+      "sha256": "0be1ac19d82a008bbfde82ee5737472749987eed22e005f2427a31f828ab35c9"
+    },
+    "source-after.js": {
+      "bytes": 369072,
+      "sha256": "7b09fa8259d40fc746b2e1dca44b3dcb651bc0723f86ed7e7eaefa567d5966c5"
+    },
+    "verify_raw.py": {
+      "bytes": 5890,
+      "sha256": "477f8986f7af024eb3be1b0e85a9bc793ea8c2afb6fc9038b544e533d8c990d1"
+    },
+    "workflow-template.yml": {
+      "bytes": 4258,
+      "sha256": "e700fc52376909b8e6679100524a98fb20b6ee720a5aaea6885d48ace14e532a"
+    }
+  },
+  "normalizedWorkflowSHA": "e700fc52376909b8e6679100524a98fb20b6ee720a5aaea6885d48ace14e532a"
+}
