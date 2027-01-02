@@ -1,0 +1,129 @@
+{
+  "approved": true,
+  "approvedActualLayoutArtifact": 18403904242,
+  "approvedActualLayoutArtifactSHA256": "48a21c4684b592639e56d575acd7d85ba89a1d81893f68fcce6816867a941ec5",
+  "approvedActualLayoutAttempt": 1,
+  "approvedActualLayoutHead": "8ace41ef67faf3f4f949a60d74b78bfe0512e508",
+  "approvedActualLayoutJob": 164579609581,
+  "approvedActualLayoutReceiptSHA256": "d813b6d3f7eeed739a7c95f4cf45827ab61b4936429e62502169a58025a1709e",
+  "approvedActualLayoutRun": 53147705255,
+  "approvedCandidateSHA256": "c027d200b7ef90dc1f951c7bb128a7945973db33e306ac03951bd7bfe2f973aa",
+  "cacheIndependentGO": true,
+  "cachePolicy": "same-verified-sdk-initial-cache-copy-per-variant",
+  "configurationIndependentGO": true,
+  "emConfigAssignments": {
+    "BINARYEN_ROOT": "@SDK@",
+    "EMSCRIPTEN_ROOT": "@SDK@/emscripten",
+    "LLVM_ROOT": "@SDK@/bin",
+    "NODE_JS": "@NODE@",
+    "PYTHON": "@PYTHON@"
+  },
+  "executionScope": "oldb-clean2",
+  "expectedActualInstalledLockPaths": 134,
+  "expectedActualNodeManifestSHA256": "3653a16a16a7866a95efd932a9b415c8cc9575ba59f093f3373d7646a0ed480a",
+  "expectedActualSDKExecHashes": {
+    "/home/runner/work/_temp/r70s-build/extracted/node-root/node-v24.19.0-linux-x64/bin/node": "bc17c508ffeed0ec622934f9b7fa72f8e78da65350e63c3eceb56fa688aa5e12",
+    "/home/runner/work/_temp/r70s-build/extracted/sdk-root/install/bin/wasm-dis": "27b7036b8de716199648853df06848c638b54649a1a70fe80927a9279280b541",
+    "/home/runner/work/_temp/r70s-build/extracted/sdk-root/install/emscripten/cmake/Modules/Platform/Emscripten.cmake": "3f6dde5de7ef1fe83cba9fa168f33578d8f2a12ea5ea13beb696de2a0328e569",
+    "/home/runner/work/_temp/r70s-build/extracted/sdk-root/install/emscripten/em++": "33857101ce8e022ca9c427422154a11c21f03e03439ab2baa1690cbbcc829343",
+    "/home/runner/work/_temp/r70s-build/extracted/sdk-root/install/emscripten/emcc": "33857101ce8e022ca9c427422154a11c21f03e03439ab2baa1690cbbcc829343",
+    "/home/runner/work/_temp/r70s-build/extracted/sdk-root/install/emscripten/tools/webidl_binder.py": "825dbd30caf117acf6807417ff10f3caf06f82e4a1d5202e149bb26ccb3a41ea",
+    "/home/runner/work/_temp/r70s-build/npm-closure/node_modules/webidl-dts-gen/dist/cli.js": "5eba3880e6bea303df29afa9f06531ca105ad8cf0256c590864ad84a6248c78c"
+  },
+  "expectedActualSdkCacheMemberCount": 2175,
+  "expectedActualSdkCacheSHA256": "0675f997a0d01935a32317835214009ccc92740ef07ef583f58e39375e5a438a",
+  "expectedActualSdkManifestSHA256": "ab00153aa8a8ad93b3c5a20d37b1c31e0d9ca75a25b3c9ea714d5c5f79d0999e",
+  "expectedHostClosureSHA256": "184f89069d64b9acae86d7ebf1f23c3d07e821a40f7e98270eb5e4072df3e406",
+  "expectedNormalizedLiteralTextSHA256": "93a344cde7b86a9a7069927a3a19085cde218a6226fb43b802698f7671d3f756",
+  "expectedResolvedLiteralTextSHA256": "31d03e0d3fbdda02ce5f6e31de55cacb2c60ce04b214d9bde703d7326eafadcb",
+  "layoutIndependentGO": true,
+  "nodeExec": "bin/node",
+  "nodePrefix": "node-v24.19.0-linux-x64",
+  "pinnedLayoutMembers": {
+    "cacheCanonicalManifestSHA256": "0675f997a0d01935a32317835214009ccc92740ef07ef583f58e39375e5a438a",
+    "cacheMemberCount": 2175,
+    "install": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/bin": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/bin/clang": {
+      "kind": "symlink",
+      "link": "clang-24",
+      "mode": 511,
+      "resolved": "install/bin/clang-24"
+    },
+    "install/bin/clang-24": {
+      "bytes": 147656928,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "34e40f7033074b19c6c9ea5f4571097d948b4bb33e5a4c3a51fc6b73815baa1e"
+    },
+    "install/bin/wasm-dis": {
+      "bytes": 15850136,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "27b7036b8de716199648853df06848c638b54649a1a70fe80927a9279280b541"
+    },
+    "install/bin/wasm-opt": {
+      "bytes": 17345248,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "36dbedfdbea6141751e0263825231f715fe293fa5ee6ae6b8747bab13e3b2230"
+    },
+    "install/emscripten": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/emscripten/cache": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/emscripten/cache/sysroot": {
+      "kind": "dir",
+      "mode": 493
+    },
+    "install/emscripten/cmake/Modules/Platform/Emscripten.cmake": {
+      "bytes": 22179,
+      "kind": "file",
+      "mode": 420,
+      "sha256": "3f6dde5de7ef1fe83cba9fa168f33578d8f2a12ea5ea13beb696de2a0328e569"
+    },
+    "install/emscripten/em++": {
+      "bytes": 1029,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "33857101ce8e022ca9c427422154a11c21f03e03439ab2baa1690cbbcc829343"
+    },
+    "install/emscripten/emcc": {
+      "bytes": 1029,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "33857101ce8e022ca9c427422154a11c21f03e03439ab2baa1690cbbcc829343"
+    },
+    "install/emscripten/tools/webidl_binder.py": {
+      "bytes": 31789,
+      "kind": "file",
+      "mode": 420,
+      "sha256": "825dbd30caf117acf6807417ff10f3caf06f82e4a1d5202e149bb26ccb3a41ea"
+    },
+    "node-v24.19.0-linux-x64/bin/node": {
+      "bytes": 125989464,
+      "kind": "file",
+      "mode": 493,
+      "sha256": "bc17c508ffeed0ec622934f9b7fa72f8e78da65350e63c3eceb56fa688aa5e12"
+    }
+  },
+  "product": false,
+  "scope": "R70-S controlled build-pair only. Static proposed future exact layout approval, actual formal admission and root build GO still absent; not product",
+  "sdkBinder": "emscripten/tools/webidl_binder.py",
+  "sdkCMakeToolchain": "emscripten/cmake/Modules/Platform/Emscripten.cmake",
+  "sdkCacheRel": "emscripten/cache",
+  "sdkEmcc": "emscripten/emcc",
+  "sdkEmpp": "emscripten/em++",
+  "sdkPrefix": "install",
+  "sdkWasmDis": "bin/wasm-dis"
+}
