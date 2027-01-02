@@ -1,0 +1,353 @@
+{
+  "status": "LOCAL_NATIVE_CANVAS_FIXED_AND_STATE_PARITY_NOT_BROWSER",
+  "sourceBefore": "f04f7ee672370c106f3300683e319eb2cca83b6d2af4803bc27e038486d4b332",
+  "sourceAfter": "7b09fa8259d40fc746b2e1dca44b3dcb651bc0723f86ed7e7eaefa567d5966c5",
+  "cases": [
+    {
+      "tag": "stopped-0",
+      "scale": 2,
+      "changedPixels": 58430,
+      "totalPixels": 166320,
+      "changedPercent": 35.13107263107263,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.9771103896103894,
+      "warmBiasOld": 36.159375,
+      "warmBiasNew": 14.721875,
+      "substrateLightOld": 212.28386895833273,
+      "substrateLightNew": 221.74081062499928,
+      "labels": "リール左から 赤7、ベル、スイカ。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "stopped-0-s2-old.png",
+        "bytes": 153180,
+        "sha256": "51b905b7b9d544d16a162ce66eac90578aa25337c7754a04ba8e3606e705ce09"
+      },
+      "next": {
+        "file": "stopped-0-s2-next.png",
+        "bytes": 149621,
+        "sha256": "4da6acc90e0a96689b439a8f7329744123974f54f02fc2d7d0ec60c66f779e81"
+      }
+    },
+    {
+      "tag": "stopped-1",
+      "scale": 2,
+      "changedPixels": 56419,
+      "totalPixels": 166320,
+      "changedPercent": 33.92195767195767,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.9144781144781144,
+      "warmBiasOld": 35.973958333333336,
+      "warmBiasNew": 13.564583333333333,
+      "substrateLightOld": 218.485242708333,
+      "substrateLightNew": 228.32354791666543,
+      "labels": "リール左から ベル、スイカ、チェリー。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "stopped-2",
+      "scale": 2,
+      "changedPixels": 56527,
+      "totalPixels": 166320,
+      "changedPercent": 33.986892736892734,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.9002745711079045,
+      "warmBiasOld": 35.97604166666667,
+      "warmBiasNew": 13.536979166666667,
+      "substrateLightOld": 218.62706562499955,
+      "substrateLightNew": 228.47756843749883,
+      "labels": "リール左から スイカ、チェリー、ブドウ。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "stopped-3",
+      "scale": 2,
+      "changedPixels": 58737,
+      "totalPixels": 166320,
+      "changedPercent": 35.31565656565657,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.9983385441718773,
+      "warmBiasOld": 43.12083333333333,
+      "warmBiasNew": 21.553645833333334,
+      "substrateLightOld": 219.33336833333345,
+      "substrateLightNew": 228.77979927083248,
+      "labels": "リール左から チェリー、ブドウ、王冠。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "stopped-3-s2-old.png",
+        "bytes": 167393,
+        "sha256": "7b04cbe3516b72da142af48218276ed9ae08231e423e5640ad84f37af925e298"
+      },
+      "next": {
+        "file": "stopped-3-s2-next.png",
+        "bytes": 163147,
+        "sha256": "e03966bc6856a486915a8d1b890f83d5fb57b97c3d2eafd9d8b4361b5bb0fbab"
+      }
+    },
+    {
+      "tag": "stopped-4",
+      "scale": 2,
+      "changedPixels": 60004,
+      "totalPixels": 166320,
+      "changedPercent": 36.07744107744107,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 3.039143418310085,
+      "warmBiasOld": 43.208333333333336,
+      "warmBiasNew": 22.088020833333335,
+      "substrateLightOld": 215.69865583333316,
+      "substrateLightNew": 224.98972656249865,
+      "labels": "リール左から ブドウ、王冠、木槌。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "stopped-5",
+      "scale": 2,
+      "changedPixels": 61338,
+      "totalPixels": 166320,
+      "changedPercent": 36.87950937950938,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 3.0838443963443964,
+      "warmBiasOld": 43.422916666666666,
+      "warmBiasNew": 23.365625,
+      "substrateLightOld": 209.02208124999936,
+      "substrateLightNew": 217.8911027083325,
+      "labels": "リール左から 王冠、木槌、赤7。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "stopped-6",
+      "scale": 2,
+      "changedPixels": 60204,
+      "totalPixels": 166320,
+      "changedPercent": 36.19769119769119,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 3.0680675805675808,
+      "warmBiasOld": 35.961979166666666,
+      "warmBiasNew": 13.869791666666666,
+      "substrateLightOld": 216.64849677083328,
+      "substrateLightNew": 226.37536187499873,
+      "labels": "リール左から 木槌、赤7、ベル。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "stopped-6-s2-old.png",
+        "bytes": 153377,
+        "sha256": "c7822ad3e611268c196e7d8c8e559c7699c24244d6a95a55fc2baf456e2b2a44"
+      },
+      "next": {
+        "file": "stopped-6-s2-next.png",
+        "bytes": 148163,
+        "sha256": "120c0056941e0072566d19cc9d7c2b1d7a72020314e3272f552f17f03e9bec5e"
+      }
+    },
+    {
+      "tag": "full-spin",
+      "scale": 2,
+      "changedPixels": 93837,
+      "totalPixels": 166320,
+      "changedPercent": 56.41955266955267,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 3.153373015873016,
+      "warmBiasOld": 42.255208333333336,
+      "warmBiasNew": 18.994791666666668,
+      "substrateLightOld": 212.44858312499946,
+      "substrateLightNew": 222.73218770833373,
+      "labels": "リール左から 回転中、回転中、回転中。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "full-spin-s2-old.png",
+        "bytes": 163057,
+        "sha256": "031ddad18be4222c806b2bcd1ba4a0a4c26f0be441658b4c9d815e9d3c31e6bf"
+      },
+      "next": {
+        "file": "full-spin-s2-next.png",
+        "bytes": 163221,
+        "sha256": "aa9c3bae7885df44dd369e1e70ddd74a8fa8ec7195f97a7007b56d36a877ad36"
+      }
+    },
+    {
+      "tag": "brake-0-3",
+      "scale": 2,
+      "changedPixels": 92209,
+      "totalPixels": 166320,
+      "changedPercent": 55.4407166907167,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.545767195767196,
+      "warmBiasOld": 29.965104166666666,
+      "warmBiasNew": 11.463020833333333,
+      "substrateLightOld": 168.525863645833,
+      "substrateLightNew": 176.76556489583214,
+      "labels": "リール左から 制動中、回転中、回転中。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "brake-0-3-s2-old.png",
+        "bytes": 152088,
+        "sha256": "f91ded9f7ba30de88604df4acfcd67092dbb6fce1575e3331126653dcb2bb6df"
+      },
+      "next": {
+        "file": "brake-0-3-s2-next.png",
+        "bytes": 152967,
+        "sha256": "1c635dedacfaccb55341c31919fde81ac0c6a7e315351937752d4cab9b67c7a2"
+      }
+    },
+    {
+      "tag": "brake-0-24",
+      "scale": 2,
+      "changedPixels": 80659,
+      "totalPixels": 166320,
+      "changedPercent": 48.49627224627225,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.7855579605579606,
+      "warmBiasOld": 34.2265625,
+      "warmBiasNew": 11.347916666666666,
+      "substrateLightOld": 209.2535463541669,
+      "substrateLightNew": 219.42876124999967,
+      "labels": "リール左から スイカ、回転中、回転中。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "brake-1-3",
+      "scale": 2,
+      "changedPixels": 76244,
+      "totalPixels": 166320,
+      "changedPercent": 45.84175084175084,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 1.9374098124098125,
+      "warmBiasOld": 27.478645833333335,
+      "warmBiasNew": 11.450520833333334,
+      "substrateLightOld": 154.39854010416678,
+      "substrateLightNew": 161.56800989583445,
+      "labels": "リール左から スイカ、制動中、回転中。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "brake-1-3-s2-old.png",
+        "bytes": 145596,
+        "sha256": "cc733d52f24faae3b5876f6b39fe1168f546064fde0738ff22458fbf508c0dfa"
+      },
+      "next": {
+        "file": "brake-1-3-s2-next.png",
+        "bytes": 145837,
+        "sha256": "7d1bc929ebc68243be75c702db04d994141a848abe4f1aac87c14aabc3f7fba9"
+      }
+    },
+    {
+      "tag": "brake-1-24",
+      "scale": 2,
+      "changedPixels": 66885,
+      "totalPixels": 166320,
+      "changedPercent": 40.214646464646464,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.2539983164983166,
+      "warmBiasOld": 41.377604166666664,
+      "warmBiasNew": 22.2359375,
+      "substrateLightOld": 194.81565197916652,
+      "substrateLightNew": 203.34874447916707,
+      "labels": "リール左から スイカ、王冠、回転中。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "brake-2-3",
+      "scale": 2,
+      "changedPixels": 65917,
+      "totalPixels": 166320,
+      "changedPercent": 39.63263588263588,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 1.6430956389289724,
+      "warmBiasOld": 34.153645833333336,
+      "warmBiasNew": 19.398958333333333,
+      "substrateLightOld": 157.34995093750052,
+      "substrateLightNew": 163.8582360416669,
+      "labels": "リール左から スイカ、王冠、制動中。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "brake-2-3-s2-old.png",
+        "bytes": 143740,
+        "sha256": "8da876aed980f15af715363769226a6ac336fac093a333fdd6901c2e10dcb72c"
+      },
+      "next": {
+        "file": "brake-2-3-s2-next.png",
+        "bytes": 142150,
+        "sha256": "1101cedcb4d5726ac73b77b19a594e6eae9a31299bf2ac7001b021848d4193cd"
+      }
+    },
+    {
+      "tag": "brake-2-24",
+      "scale": 2,
+      "changedPixels": 55840,
+      "totalPixels": 166320,
+      "changedPercent": 33.573833573833575,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.000781625781626,
+      "warmBiasOld": 40.87708333333333,
+      "warmBiasNew": 21.834375,
+      "substrateLightOld": 200.01107791666644,
+      "substrateLightNew": 208.45968479166635,
+      "labels": "リール左から スイカ、王冠、ベル。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "cue-red",
+      "scale": 2,
+      "changedPixels": 55754,
+      "totalPixels": 166320,
+      "changedPercent": 33.52212602212602,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 2.0004369087702423,
+      "warmBiasOld": 40.87708333333333,
+      "warmBiasNew": 21.834375,
+      "substrateLightOld": 200.01107791666644,
+      "substrateLightNew": 208.45968479166635,
+      "labels": "リール左から スイカ、王冠、ベル。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "cue-gold",
+      "scale": 2,
+      "changedPixels": 55310,
+      "totalPixels": 166320,
+      "changedPercent": 33.25517075517075,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 1.9979537437870771,
+      "warmBiasOld": 40.87708333333333,
+      "warmBiasNew": 21.834375,
+      "substrateLightOld": 200.01107791666644,
+      "substrateLightNew": 208.45968479166635,
+      "labels": "リール左から スイカ、王冠、ベル。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "cue-gold-s2-old.png",
+        "bytes": 143974,
+        "sha256": "f41edc414493495f7c4de7814e65c989a02aeaf66953c9a161db13abec169a78"
+      },
+      "next": {
+        "file": "cue-gold-s2-next.png",
+        "bytes": 142654,
+        "sha256": "3f5f3c7b1fecc93ff824641307a6f59ea3128fcbb3747d8991dc3148fcf9b2f0"
+      }
+    },
+    {
+      "tag": "cue-crest",
+      "scale": 2,
+      "changedPixels": 54871,
+      "totalPixels": 166320,
+      "changedPercent": 32.99122174122174,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 1.9927729677729678,
+      "warmBiasOld": 40.87708333333333,
+      "warmBiasNew": 21.834375,
+      "substrateLightOld": 200.01107791666644,
+      "substrateLightNew": 208.45968479166635,
+      "labels": "リール左から スイカ、王冠、ベル。回転中はタップで左から順に停止。"
+    },
+    {
+      "tag": "quiet-entire-spin",
+      "scale": 2,
+      "changedPixels": 0,
+      "totalPixels": 166320,
+      "changedPercent": 0,
+      "outerChanged": 0,
+      "meanAbsoluteRGBChange": 0,
+      "warmBiasOld": 22.988020833333334,
+      "warmBiasNew": 22.988020833333334,
+      "substrateLightOld": 224.86095156250036,
+      "substrateLightNew": 224.86095156250036,
+      "labels": "リール左から 回転中、回転中、回転中。回転中はタップで左から順に停止。",
+      "old": {
+        "file": "quiet-entire-spin-s2-old.png",
+        "bytes": 44445,
+        "sha256": "36f6b7adf6e68a82b371a3a0453b49e7924cd16c461269663c1b94a0d8514b85"
+      },
+      "next": {
+        "file": "quiet-entire-spin-s2-next.png",
+        "bytes": 44445,
+        "sha256": "36f6b7adf6e68a82b371a3a0453b49e7924cd16c461269663c1b94a0d8514b85"
+      }
+    }
+  ],
+  "stateFrames": 97,
+  "allOuterFrameExact": true,
+  "allReelLabelsExact": true,
+  "allBrakeAndProjectionExact": true
+}

@@ -1,0 +1,106 @@
+# FUTURE DIAGNOSTIC TEMPLATE — no activation/publication by default.
+name: Slot R1 isolated native 5 raw producer
+on:
+  pull_request:
+    types: [opened]
+    branches: ["diagnostic/slot-r1-214b-native5-base"]
+permissions:
+  contents: read
+concurrency:
+  group: slot-r1-214b-native5-isolated
+  cancel-in-progress: false
+jobs:
+  actual:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/slot-r1-214b-native5' && github.run_attempt == 1
+    strategy:
+      fail-fast: false
+      max-parallel: 5
+      matrix:
+        scope: [native320, native390, native667, native1365, fixed]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      SLOT_BASE: 214b5829a455bee6fe786fda422f807f45c08986
+      SLOT_R1_SCOPE: ${{ matrix.scope }}
+      APPROVAL_SHA: "__SLOT_APPROVAL_SHA__"
+      ROOT_GATE: "__SLOT_ROOT_GATE__"
+      BASE_DIR: ${{ github.workspace }}/base
+      NEXT_DIR: ${{ github.workspace }}/diagnostic
+      BIND_DIR: ${{ github.workspace }}/diagnostic/diagnostics/slot-r1-214b-native5
+    steps:
+      - name: Stop before checkout on stale official ref or no actual approval
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW_DIR="$RUNNER_TEMP/slot-r1-raw"
+          LAYOUT_DIR="$RUNNER_TEMP/slot-r1-layout"
+          mkdir -p "$RAW_DIR"
+          printf 'RAW_DIR=%s\nLAYOUT_DIR=%s\n' "$RAW_DIR" "$LAYOUT_DIR" >> "$GITHUB_ENV"
+          test "$ROOT_GATE" = true
+          [[ "$APPROVAL_SHA" =~ ^[0-9a-f]{64}$ ]]
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "${{ github.event.pull_request.base.sha }}" = "$SLOT_BASE"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$SLOT_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Read-only exact admission and reconstruction of all four actual products
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 "$BIND_DIR/admission_active.py" --active-check "$SLOT_R1_SCOPE" "$BASE_DIR" "$NEXT_DIR" > "$RAW_DIR/admission.log" 2>&1
+          python3 "$BIND_DIR/prepare-layout.py" --active-layout "$SLOT_R1_SCOPE" "$BASE_DIR" "$NEXT_DIR" "$LAYOUT_DIR" "$RAW_DIR" > "$RAW_DIR/layout.log" 2>&1
+      - name: Authorized browser dependency only
+        working-directory: diagnostic
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+      - name: Fresh admission and bounded isolated native scope
+        shell: bash
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          python3 "$BIND_DIR/admission_active.py" --active-check "$SLOT_R1_SCOPE" "$BASE_DIR" "$NEXT_DIR" >> "$RAW_DIR/admission.log" 2>&1
+          BIND_SHA="$(sha256sum "$BIND_DIR/bind.json" | cut -d' ' -f1)"
+          export SLOT_R1_NATIVE_GO="$SLOT_BASE:$BIND_SHA:native"
+          set +e
+          timeout --signal=TERM --kill-after=5s 11m node "$BIND_DIR/qa/remote-run.cjs" --approved-native "$RAW_DIR/qa-config.json" > "$RAW_DIR/driver.log" 2>&1
+          code=$?
+          live="$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)"
+          mismatch=false
+          if [[ "$live" != "$SLOT_BASE" ]]; then mismatch=true; fi
+          rc=$code
+          if [[ "$mismatch" == true ]]; then rc=2; fi
+          diag_tree="$(git -C "$NEXT_DIR" rev-parse 'HEAD^{tree}')"
+          printf '{"scope":"%s","base":"%s","diagnosticTree":"%s","exitCode":%s,"nativeDriverExit":%s,"postMainMismatch":%s,"rawVerifierStatus":"PENDING_NOT_PASS","releaseApproved":false}\n' "$SLOT_R1_SCOPE" "$SLOT_BASE" "$diag_tree" "$rc" "$code" "$mismatch" > "$RAW_DIR/driver-exit.json"
+          exit "$rc"
+      - name: Always seal original raw including STOP
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW_DIR="${RAW_DIR:-$RUNNER_TEMP/slot-r1-raw}"
+          mkdir -p "$RAW_DIR"
+          if [[ ! -e "$RAW_DIR/driver-exit.json" ]]; then
+            printf '{"scope":"%s","base":"%s","exitCode":2,"reason":"setup or driver terminal record absent; outcome unverified","releaseApproved":false}\n' "$SLOT_R1_SCOPE" "$SLOT_BASE" > "$RAW_DIR/driver-exit.json"
+          fi
+          if [[ -f "$BIND_DIR/seal-scope.py" ]]; then python3 "$BIND_DIR/seal-scope.py" "$RAW_DIR" "$SLOT_R1_SCOPE"; else exit 2; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: slot-r1-native5-${{ matrix.scope }}-original-raw
+          path: ${{ runner.temp }}/slot-r1-raw/
+          if-no-files-found: error

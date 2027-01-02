@@ -1,0 +1,45 @@
+{
+  "modeProofs": {
+    "old-on": {
+      "actualProductTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+      "root436Exact": true,
+      "web46SRIExact": true,
+      "standaloneInverseSHA": "a1ba63d6f82cce24f71512901d1e6b70b18c3a8fc87a4bc9a588f171bc001ef4",
+      "runtimeSHA": "4b181346cf521f21ab8cb63783d811057bc090e5833688dbf2cea7dd50319d93",
+      "shared41Exact": true
+    },
+    "old-off": {
+      "actualProductTree": "a3103af161bf0a84a0248e4f6e1d0c07f34b092b",
+      "root436Exact": true,
+      "web46SRIExact": true,
+      "standaloneInverseSHA": "3cef2ec302fb5aee167e94cfa18695f21a6da38a07cfc9a1621bbc88c433b68c",
+      "runtimeSHA": "7f0f609a628606179117327f166b3303f17b2dae5646db9958bb6dc80fe3fb26",
+      "shared41Exact": true
+    },
+    "next-on": {
+      "actualProductTree": "7df9de69c46c552182c3198c1940e36b751938ba",
+      "root436Exact": true,
+      "web46SRIExact": true,
+      "standaloneInverseSHA": "72286f1a6e4c5a591bb2c833c6cd144f7434f84e1bf3e327a61be0bf53855d3f",
+      "runtimeSHA": "ab2792fbe9e279c62ed0f434f828dbdff2cf71d0ff9e4538e481004c9efb0732",
+      "shared41Exact": true
+    },
+    "next-off": {
+      "actualProductTree": "9e09fb97523f6b295b4d04095c3fb60870285cce",
+      "root436Exact": true,
+      "web46SRIExact": true,
+      "standaloneInverseSHA": "7e01ca4c77d493c0d4c5366fac7e13e7579bb917fd9c93edbdff419b4e44d679",
+      "runtimeSHA": "113e660545726da9b55daeaa383e75866e76e37693ccaaa991e9de8c29651b4b",
+      "shared41Exact": true
+    }
+  },
+  "actualBrowser": false,
+  "sourceBuild": false,
+  "gitOperation": false,
+  "oldLegacyRoot3": [
+    "assets/jun-web/runtime-f7b19f214f257ad38d37.js",
+    "service-worker.js",
+    "web-manifest.json"
+  ],
+  "offUnique5Each": true
+}

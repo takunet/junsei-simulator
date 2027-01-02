@@ -1,0 +1,23 @@
+{
+  "next-on": {
+    "library": "libfile_fde3_f-4cb0e9223690819195044281ff102c51_c874afd2ba6c8191900a30be4f182e21",
+    "sha256": "69e6ae35e394de926414a6822a4bde8b11164fbb36ac6564a1d57984acc0073f",
+    "bytes": 38979513
+  },
+  "next-off": {
+    "library": "libfile_fde3_f-fa47c4ada83881918333888d391ffb25_c874afd2ba6c8191900a30be4f182e21",
+    "sha256": "24708e647e90c1301da3c57ed722560806a14161669553b5311a08399b0d428a",
+    "bytes": 38598815
+  },
+  "old-on": {
+    "localRetained": "R11-new-on-actual-1805",
+    "sha256": "5c5219fbbf01dc07e9440d7b763346ebfa76f3448bb5b5e733161afcc9387186"
+  },
+  "old-off": {
+    "localRetained": "R11-new-off-actual-1809",
+    "sha256": "630af6e1a20f521f75a0f5d46985173b35e200d3422054aa4a21ccf60b709fea"
+  },
+  "actualOld2ReuseApproved": true,
+  "activeMaterializationPending": true,
+  "noExternalMusic": true
+}

@@ -1,0 +1,56 @@
+"""Future R1 nonmerge admission. Disabled by default. Git read-only calls are
+only CLI after explicit separately approved hash/root flags, never static test."""
+from pathlib import Path
+import hashlib,json,sys,re,subprocess,os
+from exact_common import tree,meta
+D=Path(__file__).resolve().parent
+MAIN='214b5829a455bee6fe786fda422f807f45c08986'
+OLD='7fd9168a2bd9bef29e769016bc5126ac4e4a9938';NEW='7df9de69c46c552182c3198c1940e36b751938ba'
+REPO='takunet/junsei-simulator';BASE='diagnostic/slot-r1-214b-native5-base';HEAD='diagnostic/slot-r1-214b-native5'
+BINDER='diagnostics/slot-r1-214b-native5';WF='.github/workflows/diagnostic-slot-r1-214b-native5.yml'
+SCOPES=['native320','native390','native667','native1365','fixed']
+H=lambda x:hashlib.sha256(x).hexdigest();J=lambda p:json.loads(p.read_bytes())
+def hexv(x,n):return isinstance(x,str)and re.fullmatch('[0-9a-f]{'+str(n)+'}',x) is not None
+def normalize(data,pin,enabled):
+ for a,b in [(('APPROVAL_SHA: "'+pin+'"').encode(),b'APPROVAL_SHA: "__SLOT_APPROVAL_SHA__"'),(('ROOT_GATE: "'+('true'if enabled else'false')+'"').encode(),b'ROOT_GATE: "__SLOT_ROOT_GATE__"')]:
+  assert data.count(a)==1 and b not in data;data=data.replace(a,b)
+ return data
+def verify_pins(ap,root=D):
+ assert ap['binderVersion']=='SLOT-R1-214B-NATIVE5-v1' and ap['base']==MAIN and ap['oldTree']==OLD and ap['newTree']==NEW
+ extra=ap['diagnosticExtraPaths'];assert len(extra)==len(set(extra))
+ assert set(extra)=={WF,BINDER+'/approval.json'}|{BINDER+'/'+n for n in ap['pins']}
+ for n,v in ap['pins'].items():
+  p=root/n;assert p.is_file()and not p.is_symlink() and p.resolve().is_relative_to(root.resolve()) and len(p.read_bytes())==v['bytes'] and H(p.read_bytes())==v['sha256'] and meta(p)['mode']=='100644',n
+ assert H((root/'workflow-template.yml').read_bytes())==ap['normalizedWorkflowSHA']
+def validate(ap,event,env,scope,pin,root_gate,actual_bytes):
+ assert hexv(pin,64) and H(actual_bytes)==pin and json.loads(actual_bytes)==ap
+ assert root_gate=='true' and env['GITHUB_RUN_ATTEMPT']=='1' and env['GITHUB_EVENT_NAME']=='pull_request' and env['GITHUB_BASE_REF']==BASE and env['GITHUB_HEAD_REF']==HEAD
+ assert ap['rootActualGO'] is True and ap['independentActivationGO'] is True and ap['actualClean4EvidenceVerified'] is True and ap['releaseApproved'] is False and ap['diagnosticOnly'] is True and ap['strictLocalVerifierRequired'] is True
+ assert ap['scope']==SCOPES and ap['authorizedRunAttempt']==1 and scope in SCOPES and ap['base']==MAIN and ap['oldTree']==OLD and ap['newTree']==NEW
+ p=event['pull_request'];assert event['action']=='opened' and p['draft'] is True and event['repository']['full_name']==REPO and p['head']['repo']['full_name']==p['base']['repo']['full_name']==REPO
+ assert p['base']['ref']==BASE and p['head']['ref']==HEAD and p['base']['sha']==MAIN and hexv(p['head']['sha'],40)
+def git(root,args):return subprocess.run(['git',*args],cwd=root,check=True,capture_output=True,text=True).stdout
+def live_main():
+ r=subprocess.run(['git','ls-remote','--exit-code','https://github.com/'+REPO+'.git','refs/heads/main'],check=True,capture_output=True,text=True);assert r.stdout.split()==[MAIN,'refs/heads/main'],'official main changed; stop and rebind'
+def verify_workspace(ap,event,pin,base,diag):
+ assert git(base,['rev-parse','HEAD','HEAD^{tree}']).splitlines()==[MAIN,OLD] and git(diag,['rev-parse','HEAD']).strip()==event['pull_request']['head']['sha']
+ root=diag/BINDER;verify_pins(ap,root);assert H((root/'approval.json').read_bytes())==pin
+ old=J(root/'maps/old-on.json')['actualProductMap'];new=J(root/'maps/next-on.json')['actualProductMap'];assert len(old)==len(new)==436 and tree(old)==OLD and tree(new)==NEW
+ extra=set(ap['diagnosticExtraPaths'])
+ for d,m,x in [(base,old,set()),(diag,new,extra)]:
+  assert set(git(d,['ls-files']).splitlines())==set(m)|x
+  for n,v in m.items():p=d/n;assert p.is_file()and not p.is_symlink()and meta(p)==v,n
+ staged={**new,**{n:meta(diag/n)for n in extra}}
+ assert tree(staged)==git(diag,['rev-parse','HEAD^{tree}']).strip()
+ assert normalize((diag/WF).read_bytes(),pin,True)==(root/'workflow-template.yml').read_bytes()
+ return tree(staged)
+def admit(scope,pin,base,diag):
+ p=D/'approval.json';raw=p.read_bytes();ap=json.loads(raw);event=J(Path(os.environ['GITHUB_EVENT_PATH']))
+ validate(ap,event,os.environ,scope,pin,os.environ['ROOT_GATE'],raw);verify_pins(ap);live_main()
+ return ap,verify_workspace(ap,event,pin,base,diag)
+if __name__=='__main__':
+ if sys.argv[1:]==['--static-check']:
+  a=J(D/'approval.json');verify_pins(a);assert a['rootActualGO'] is False and a['independentActivationGO'] is False and a['releaseApproved'] is False
+  print(json.dumps({'pins':len(a['pins']),'staticOnly':True,'actualApproved':False}));sys.exit(0)
+ assert len(sys.argv)==5 and sys.argv[1]=='--active-check'
+ ap,t=admit(sys.argv[2],os.environ['APPROVAL_SHA'],Path(sys.argv[3]),Path(sys.argv[4]));print(json.dumps({'scope':sys.argv[2],'officialMain':MAIN,'diagnosticTree':t,'diagnosticOnly':True}))
