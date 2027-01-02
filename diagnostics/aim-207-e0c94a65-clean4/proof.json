@@ -1,0 +1,151 @@
+{
+  "status": "EXACT_STATIC_GENERATED_MAP_FORECAST_NOT_ACTUAL",
+  "main": "e0c94a65bb6ebafdc64db61f2ee6c6102585b194",
+  "officialTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+  "sourceOnlyTree": "86889758953393987e3192d5703a2d14d56e0d0c",
+  "sourceLeaves": 445,
+  "scopeCount": 4,
+  "actualBuild": false,
+  "actualBrowser": false,
+  "releaseApproved": false,
+  "proofs": {
+    "on": {
+      "sha256": "8b1f93eb80b208b11c65af40455a04d64f35a9a4fc0fb9e057bcf2df1d4ff90b",
+      "scopes": [
+        {
+          "scope": "old-on",
+          "expectedInputTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+          "expectedRootTree": "5dfcf156536a294875a3260143a23e853be60cad",
+          "expectedFormalTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+          "rootLeaves": 438,
+          "formalLeaves": 438,
+          "runtimePath": "assets/jun-web/runtime-cd5a74bc62b6715d29eb.js",
+          "runtimeBytes": 8227128,
+          "runtimeSHA256": "cd5a74bc62b6715d29eb73c4961456b279ce74e17f06436ee1c0ac02f513a68d",
+          "standaloneBytes": 43209725,
+          "standaloneSHA256": "de7c6f10006f707ef10081b55bf4ca0a46a1900f5dd5225fa4767575bf485bc4",
+          "web46": 46,
+          "maps": {
+            "root": {
+              "path": "old-on-root.json",
+              "sha256": "05d0d2a09b08e0aa7f1342217dcedd6ceac63151b0910312a82159d4aa60fe61"
+            },
+            "web": {
+              "path": "old-on-web.json",
+              "sha256": "ae9ca3d5848b186e016ebf95949c9ee86c0d92621c07ee1e965e08cfbb307e78"
+            },
+            "formal": {
+              "path": "old-on-formal.json",
+              "sha256": "d9bd75c9a9d27a9b9d2b38c69ec3a70551a9bd3ecdcf25e583602371ec5673db"
+            },
+            "input": {
+              "path": "old-on-input.json",
+              "sha256": "d9bd75c9a9d27a9b9d2b38c69ec3a70551a9bd3ecdcf25e583602371ec5673db"
+            }
+          }
+        },
+        {
+          "scope": "next-on",
+          "expectedInputTree": "86889758953393987e3192d5703a2d14d56e0d0c",
+          "expectedRootTree": "f06a08a0e2f2e97f0741b0c6e4dbce3729168736",
+          "expectedFormalTree": "6b36783b5d76150e4dfb2db6fc6cdcce7cbbc9df",
+          "rootLeaves": 445,
+          "formalLeaves": 445,
+          "runtimePath": "assets/jun-web/runtime-2d9ca83e615178555867.js",
+          "runtimeBytes": 8305874,
+          "runtimeSHA256": "2d9ca83e6151785558673aaea253eceaf93409990fcd3a1b9e22079845e387d9",
+          "standaloneBytes": 43289989,
+          "standaloneSHA256": "ab9ffba099cef676351d21e2c8f649069da721acf8e2886a20c172926b93603f",
+          "web46": 46,
+          "maps": {
+            "root": {
+              "path": "next-on-root.json",
+              "sha256": "756fbe4b2be8437dbe62568c04faa67fc9ee7150c2c8a1352b2d470207140c2b"
+            },
+            "web": {
+              "path": "next-on-web.json",
+              "sha256": "69ffd875b80303c0a6cc3a01e985797f39ac4717e493d940e94da49c21db6efb"
+            },
+            "formal": {
+              "path": "next-on-formal.json",
+              "sha256": "c150863ae15f3de5f39b95df2c0228778c0c1f9e21b4528bdd00679a4e49e48c"
+            },
+            "input": {
+              "path": "next-on-input.json",
+              "sha256": "7d7e9a290cf7bf79bc7b7aa39acc48eefc6fedb54518d233dcdd553c0c0b90d8"
+            }
+          }
+        }
+      ]
+    },
+    "off": {
+      "sha256": "806aa6fac4d9595c1fff7d064d63877c1997a42d2305103b18a34b87afcd0200",
+      "scopes": [
+        {
+          "scope": "old-off",
+          "expectedInputTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+          "expectedRootTree": "74a4aa0016fcaf39c8891449bda59e850b310a49",
+          "expectedFormalTree": "8dc143f357ac8a8c1f52f2eb050f51eea1cfa835",
+          "rootLeaves": 438,
+          "formalLeaves": 438,
+          "runtimePath": "assets/jun-web/runtime-1901bc65f92d9e013f6e.js",
+          "runtimeBytes": 7666932,
+          "runtimeSHA256": "1901bc65f92d9e013f6e4fa16803c7a4bddc6c0b1fc0257795f76c897761765e",
+          "standaloneBytes": 42649529,
+          "standaloneSHA256": "6a159aadf09810f87f3b5133d8d2bf105e868cd312f2074ef7901d0f06a32d90",
+          "web46": 46,
+          "maps": {
+            "root": {
+              "path": "old-off-root.json",
+              "sha256": "be1698907ca9df4eac08268d62e472bb87e08336ffede0926418fbaa3061967e"
+            },
+            "web": {
+              "path": "old-off-web.json",
+              "sha256": "51a4e81d330ae524ce8d069e5b2a914dc3ff56b32096529aba37ac93b6343480"
+            },
+            "formal": {
+              "path": "old-off-formal.json",
+              "sha256": "b92d9122982614952ed3011431f91af5af8b6de32c0d9eec72df7877b36341fb"
+            },
+            "input": {
+              "path": "old-off-input.json",
+              "sha256": "d9bd75c9a9d27a9b9d2b38c69ec3a70551a9bd3ecdcf25e583602371ec5673db"
+            }
+          }
+        },
+        {
+          "scope": "next-off",
+          "expectedInputTree": "86889758953393987e3192d5703a2d14d56e0d0c",
+          "expectedRootTree": "363314cd4740b6df04f558b4b3e67f3d8d6f2b90",
+          "expectedFormalTree": "985106af84c4361f3cd724cf0692188463ee871e",
+          "rootLeaves": 445,
+          "formalLeaves": 445,
+          "runtimePath": "assets/jun-web/runtime-3e1930df721a636726e1.js",
+          "runtimeBytes": 7745678,
+          "runtimeSHA256": "3e1930df721a636726e19f89252d4125ada76b973a7813fffc96a70b624267c4",
+          "standaloneBytes": 42729793,
+          "standaloneSHA256": "a2dc6294ca4520bd2a494c75d6d8a465835230e8b82ce20b53f28d315f104347",
+          "web46": 46,
+          "maps": {
+            "root": {
+              "path": "next-off-root.json",
+              "sha256": "1f63a29a36ac658c9b05930c94c0a4b2f673918d6b08d7e8bf80bdf7bdd74648"
+            },
+            "web": {
+              "path": "next-off-web.json",
+              "sha256": "76955c37f1e8da0aa7773db05f4e3529a9b3c49e41ebd90cd0b473eedf9fe0a9"
+            },
+            "formal": {
+              "path": "next-off-formal.json",
+              "sha256": "46a834c20afcdf1000a31dfc0457452396d56a2649ae784c85eb229a248aeea3"
+            },
+            "input": {
+              "path": "next-off-input.json",
+              "sha256": "7d7e9a290cf7bf79bc7b7aa39acc48eefc6fedb54518d233dcdd553c0c0b90d8"
+            }
+          }
+        }
+      ]
+    }
+  }
+}

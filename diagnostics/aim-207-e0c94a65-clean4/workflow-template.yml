@@ -1,0 +1,91 @@
+name: Aim 207 postSlot exact four clean builds (NONMERGE)
+on:
+  pull_request:
+    types: [opened]
+    branches: ["diagnostic/aim-207-e0c94a65-clean4-base"]
+permissions:
+  contents: read
+concurrency:
+  group: aim-207-e0c94a65-clean4-isolated
+  cancel-in-progress: false
+jobs:
+  clean:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/aim-207-e0c94a65-clean4-check' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        scope: [old-on, old-off, next-on, next-off]
+    env:
+      AIM_BASE: e0c94a65bb6ebafdc64db61f2ee6c6102585b194
+      AIM_SCOPE: ${{ matrix.scope }}
+      APPROVAL_SHA: "__APPROVAL_SHA__"
+      ROOT_GATE: "__ROOT_GATE__"
+      PRODUCT_DIR: ${{ github.workspace }}/product
+      DIAG_DIR: ${{ github.workspace }}/diagnostic
+      BIND_DIR: ${{ github.workspace }}/diagnostic/diagnostics/aim-207-e0c94a65-clean4
+    steps:
+      - name: Stop before checkout without exact approval and fresh official main
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW_DIR="$RUNNER_TEMP/aim-207-clean4-raw"
+          WEB_DIR="$RUNNER_TEMP/aim-207-clean4-web"
+          mkdir -p "$RAW_DIR"
+          printf 'RAW_DIR=%s\nWEB_DIR=%s\n' "$RAW_DIR" "$WEB_DIR" >> "$GITHUB_ENV"
+          test "$ROOT_GATE" = true
+          [[ "$APPROVAL_SHA" =~ ^[0-9a-f]{64}$ ]]
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "${{ github.event.pull_request.base.sha }}" = "$AIM_BASE"
+          test "$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)" = "$AIM_BASE"
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: product
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Exact fresh official clean build and source-only candidate scope
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PYTHONDONTWRITEBYTECODE=1
+          set +e
+          python3 "$BIND_DIR/build_clean.py" --approved-build "$AIM_SCOPE" "$PRODUCT_DIR" "$DIAG_DIR" "$RAW_DIR" "$WEB_DIR" > "$RAW_DIR/driver.log" 2>&1
+          code=$?
+          if [[ "$code" == 0 ]]; then
+            python3 "$BIND_DIR/verify_raw.py" --scope-local "$AIM_SCOPE" "$RAW_DIR" "$WEB_DIR" > "$RAW_DIR/raw-verifier.log" 2>&1
+            code=$?
+          fi
+          live="$(git ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main | cut -f1)"
+          mismatch=false
+          if [[ "$live" != "$AIM_BASE" ]]; then mismatch=true; code=2; fi
+          diag_tree="$(git -C "$DIAG_DIR" rev-parse 'HEAD^{tree}')"
+          printf '{"scope":"%s","main":"%s","diagnosticTree":"%s","exitCode":%s,"postMainMismatch":%s,"rawIndependentReview":"PENDING_NOT_PASS","releaseApproved":false}\n' "$AIM_SCOPE" "$AIM_BASE" "$diag_tree" "$code" "$mismatch" > "$RAW_DIR/driver-exit.json"
+          exit "$code"
+      - name: Always preserve original scope including STOP
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW_DIR="${RAW_DIR:-$RUNNER_TEMP/aim-207-clean4-raw}"
+          mkdir -p "$RAW_DIR"
+          if [[ ! -e "$RAW_DIR/driver-exit.json" ]]; then
+            printf '{"scope":"%s","main":"%s","exitCode":2,"reason":"setup or driver receipt absent; STOP","releaseApproved":false}\n' "$AIM_SCOPE" "$AIM_BASE" > "$RAW_DIR/driver-exit.json"
+          fi
+          if [[ -f "$BIND_DIR/seal_scope.py" ]]; then PYTHONDONTWRITEBYTECODE=1 python3 "$BIND_DIR/seal_scope.py" "$RAW_DIR" "$AIM_SCOPE"; else exit 2; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: aim-207-e0c94a65-clean4-${{ matrix.scope }}-original-raw
+          path: ${{ runner.temp }}/aim-207-clean4-raw/
+          if-no-files-found: error

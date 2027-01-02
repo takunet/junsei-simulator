@@ -1,0 +1,334 @@
+{
+  "stage": "FRESH_OFFICIAL_SOURCE_STATIC_REBIND_NOT_ACTUAL",
+  "actualBuild": false,
+  "actualBrowser": false,
+  "releaseApproved": false,
+  "baseTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+  "baseLeaves": 438,
+  "sourceOnlyTree": "86889758953393987e3192d5703a2d14d56e0d0c",
+  "sourceOnlyLeaves": 445,
+  "oldPinTree": "07edbcc44764150815afeec1fed3aadd9cb17367",
+  "changes": [
+    {
+      "path": "src/aim-junchan-authority.js",
+      "baseBlob": null,
+      "nextBlob": "ea03bfc78ef3b2fe47eb73171ab826eb6237563c",
+      "sourceSHA256": "4c0a7e3e569b40307b6678b3cd5cc257e6455eb50ea41efb4edd015a5ebf8b53",
+      "deltaBytes": 12642,
+      "hunks": [],
+      "inverseExact": true
+    },
+    {
+      "path": "src/aim-junchan-core.js",
+      "baseBlob": null,
+      "nextBlob": "aa15c8bcc32743bf17485b5c683ee5dbe69e6189",
+      "sourceSHA256": "03b062a4014512d1ad4a674d985e4b11c9dbcf4eedc5990b1c83020692799145",
+      "deltaBytes": 21393,
+      "hunks": [],
+      "inverseExact": true
+    },
+    {
+      "path": "src/aim-junchan-foley.js",
+      "baseBlob": null,
+      "nextBlob": "af778b27f4b0a2dceca9b31c7328c8151ae31a5e",
+      "sourceSHA256": "912cd222bc08bcbc268bd1fcd0ae7d050226e9a270939bc474c5eb5ce027e1b7",
+      "deltaBytes": 4175,
+      "hunks": [],
+      "inverseExact": true
+    },
+    {
+      "path": "src/aim-junchan-motion.js",
+      "baseBlob": null,
+      "nextBlob": "c22562eae54547076f7cf1dab2de8edf82531acb",
+      "sourceSHA256": "bae2106a7b07ffc9d39284bcfe80202e99433e20cbc51ffd3c49e038ecc3efe2",
+      "deltaBytes": 1830,
+      "hunks": [],
+      "inverseExact": true
+    },
+    {
+      "path": "src/aim-junchan-ui.css",
+      "baseBlob": null,
+      "nextBlob": "d5ab58bc12e4ce90abbafafb8ff261ff80119f22",
+      "sourceSHA256": "f7b1cb4044bfcd499ffd5ded50ef1f3dc179b9199e2c5267bbb8e08503e08f82",
+      "deltaBytes": 1517,
+      "hunks": [],
+      "inverseExact": true
+    },
+    {
+      "path": "src/aim-junchan-ui.js",
+      "baseBlob": null,
+      "nextBlob": "74c95598f3ee9a1b30f6cf5c9a903c6e4cb2401f",
+      "sourceSHA256": "2da7ea30a1f203ffebaf7faa7bdc99cb4f50ccb667ee4d531d3e47853002c81c",
+      "deltaBytes": 12329,
+      "hunks": [],
+      "inverseExact": true
+    },
+    {
+      "path": "src/aim-junchan-view.js",
+      "baseBlob": null,
+      "nextBlob": "36d3668f25741f219a02a31c9bdfb6082470ad7e",
+      "sourceSHA256": "1add0adc8ec663aedd64df28852a6282cca4566901ee5e8f040a4472f79f5bb1",
+      "deltaBytes": 14724,
+      "hunks": [],
+      "inverseExact": true
+    },
+    {
+      "path": "src/build.js",
+      "baseBlob": "07d711dbff4c1d99d9edcbfd0ad0c443e0ad7588",
+      "nextBlob": "a751566d02fc6c55c632315ed6f44a91d9320857",
+      "sourceSHA256": "b3c881aebc49b1425ce9c315929259c8996b4737b6f5f42f6b1718e13b3583fc",
+      "deltaBytes": 1003,
+      "hunks": [
+        {
+          "oldSHA": "4ef67b7f935018db5639852b029d77e2d9f300fc4dd0e893939a090cdb62850d",
+          "newSHA": "7ac831aac957c1f465797d58db2d18f249d15f8900c9e858fd8bcef6b9771902",
+          "oldBytes": 576,
+          "newBytes": 839
+        },
+        {
+          "oldSHA": "c982e2f3958c70c592c02dd3cb8a8b7f78693474870577a0f4e539635e74e48e",
+          "newSHA": "5657e27d665d2ef6447391d2cb5cacf7058c3afcc4d55f6dd56666977ebf4639",
+          "oldBytes": 532,
+          "newBytes": 550
+        },
+        {
+          "oldSHA": "b1ea66ee6aba265c94c3a16fcb1918e65d58aa7b11ac3ff6c4eeb71ec65fd05d",
+          "newSHA": "ed7ee1e1c4360fb8bdee25b2692a90c1c1871d7ee850235fd6b4d428f5bf9604",
+          "oldBytes": 1592,
+          "newBytes": 1956
+        },
+        {
+          "oldSHA": "f618d444baee03278eea7779ff05fd7418bec38fa2bbd3aa211d51981b1e85a6",
+          "newSHA": "a61a8661e1837fbf6f2e8e0ea66a2c4d2676b9bff04973a02a8ee61d68e0d385",
+          "oldBytes": 1031,
+          "newBytes": 1055
+        },
+        {
+          "oldSHA": "55bbaa3b58d0b55e6d7e8722f60534c23eb3adaefe2573b26b7d6d4e364f0fcd",
+          "newSHA": "de3073d4dca9b01e2e93e4d134af0a5d4038038c137378400666a377a27aa4fa",
+          "oldBytes": 955,
+          "newBytes": 1289
+        }
+      ],
+      "inverseExact": true
+    },
+    {
+      "path": "src/free-save-gate.js",
+      "baseBlob": "fd6e3edabf3caf40b37802c459d407c8c71ef762",
+      "nextBlob": "c6c9bf0061721fb11c82272b9181a2fb5c857cb3",
+      "sourceSHA256": "eaf3f19380a1027bad3b870a2d5c7f595096aef296d2bdb03517f7e99eb06518",
+      "deltaBytes": 1115,
+      "hunks": [
+        {
+          "oldSHA": "15e51d2b5d3549f74e9eb025ae6948f8b6f79adcea5baf595ce1ef5e4731b223",
+          "newSHA": "dc48c836f656d6a2b6cbce81f9d199a12a0f3aa49d8348fc8dfa2daf664af45f",
+          "oldBytes": 463,
+          "newBytes": 479
+        },
+        {
+          "oldSHA": "f8702812b932e5ea7caaa46cdc30b8b35d8efc2e99a15b4f621398296d62b9e1",
+          "newSHA": "7fdf5521c108a57cd3d8c5b18b8b7b011a333da0f6017fcab6e11f3eb7f55d4f",
+          "oldBytes": 957,
+          "newBytes": 1571
+        },
+        {
+          "oldSHA": "097cadbf6b946d66f5bd383025c9a9bfc8e39a311db5559e3feb0e398ca98163",
+          "newSHA": "b39b38a6008bd4513ae1aed471ad618603275eb7d529c2e5bfb3936bc5608311",
+          "oldBytes": 1085,
+          "newBytes": 1100
+        },
+        {
+          "oldSHA": "9e0b1db476ab2e00f5f84a2ed86ec146396ee4cd0bfcbd91fb6bb8c0aee11039",
+          "newSHA": "9a1c66e7d44fe6482e20d3b84739b4cb0aa066383ff688ba6e38a91d640f9f62",
+          "oldBytes": 1720,
+          "newBytes": 1900
+        },
+        {
+          "oldSHA": "a851fe972c4a2aee50843517df5c539dbb754dd2e782d1fb97912d1adc9bac8a",
+          "newSHA": "69372940baeb458a70339cbcb3f3970c59aad2cdba1fe56364a76a84ee7e96eb",
+          "oldBytes": 1369,
+          "newBytes": 1389
+        },
+        {
+          "oldSHA": "86709a112b33e128acc1ddbc86860e8a5d9b8d052da6e8aeef5aead0ea3b2928",
+          "newSHA": "55b801ea31f6b782d0ee5a274493e46da8df918bd26d44cf9931c59b3b06a616",
+          "oldBytes": 1510,
+          "newBytes": 1780
+        }
+      ],
+      "inverseExact": true
+    },
+    {
+      "path": "src/game_gambling.js",
+      "baseBlob": "ddf7b49eaf562eab8cf687be4e45ea716a550857",
+      "nextBlob": "811f9083d00e9205933ef9cf57c68277a655e79d",
+      "sourceSHA256": "8be5144c0b26d3b3aa577659e11289e981fd9ea5f42b3d1b8a04346fee06ebc5",
+      "deltaBytes": 3456,
+      "hunks": [
+        {
+          "oldSHA": "0c5a5e7bba68e0d12376e2eccf6cad3f83509d8969403ab332d7811ab09a08d6",
+          "newSHA": "ea8f6b2f6935befe705ce34b1f3d33335420d3d0cb16ade8ca149cf1e6ed0558",
+          "oldBytes": 761,
+          "newBytes": 1070
+        },
+        {
+          "oldSHA": "10bfb9ae9c960979760d677377b08964fbfed693e256f3971fade2ca00ffc0cf",
+          "newSHA": "0324320c0d7dce38bf42b0af297fc9dc3bbf54bdede92c01539ab932b2aee7a9",
+          "oldBytes": 468,
+          "newBytes": 485
+        },
+        {
+          "oldSHA": "98aca3074bb3181dada3ea4d5ccee88ba9c70dc1869d6b6640086befee5ed3db",
+          "newSHA": "9b40c04f6f15f99ee742b873bf1ce636fdc215b75e5f9156774b771674838a14",
+          "oldBytes": 614,
+          "newBytes": 628
+        },
+        {
+          "oldSHA": "e3f794b02cc84aaf3187038060f91415b3bb3c981580902c5daa626c02f50157",
+          "newSHA": "c317fd1191dc432daaf5ab45bac9c5e1524e8c5f29f3422179aea65f961c8305",
+          "oldBytes": 1387,
+          "newBytes": 1520
+        },
+        {
+          "oldSHA": "d140394dca24644a60cf90acc8dfb54585e0623d3d85abd2d39753a7854f280a",
+          "newSHA": "347dd6f595bfaec6aa0639a240edf327855825c8629b2aeeb8b12ebaeb595e84",
+          "oldBytes": 222,
+          "newBytes": 236
+        },
+        {
+          "oldSHA": "f115c3e8e020ff417215cc9579b35263ba4b86f43e19eff4fbecd31490c655ca",
+          "newSHA": "9f5a33b77cece9ce4187ffdd2f3a85a1d9d464cb1853dd3f4a43e551a82681e8",
+          "oldBytes": 408,
+          "newBytes": 3359
+        },
+        {
+          "oldSHA": "739029ba1c618b38b66541752b5b4aae5f3b9d0d79c5a1079efdd333f6ae797d",
+          "newSHA": "9f6e283cdc4c806f2dd25ddca6b06c15b794547a133f4fc8ce587a2956ef2255",
+          "oldBytes": 126,
+          "newBytes": 144
+        }
+      ],
+      "inverseExact": true
+    },
+    {
+      "path": "src/pachinko_base.html",
+      "baseBlob": "b7411a940a02a6f9c26bbed33535eee0fb0bdc1c",
+      "nextBlob": "b4e7adb8db5dbdc5829d4e80e2067ace5df200dd",
+      "sourceSHA256": "9dc4c4fa216396cfa384986ba74d84447ef91f8622b4bdcd3d6028205f093af9",
+      "deltaBytes": 6161,
+      "hunks": [
+        {
+          "oldSHA": "1828530d9dccf2f48fbe8d9eaab695b6df9efc43f58c14d3d03e4c4e7df4fcba",
+          "newSHA": "82833d1a7d2adbc82850f10f588b45eb2e57e430c9104e8105735b7d8945c9ac",
+          "oldBytes": 348,
+          "newBytes": 505
+        },
+        {
+          "oldSHA": "6e9ec4b282268c4112ebeb302f13ce607879326f7af0557dfa87ac24b9e4ba54",
+          "newSHA": "bdcbb5f65faab5d02becb54d2c5a11242b963f00622890dd2a6ee79dc5e0ef65",
+          "oldBytes": 391,
+          "newBytes": 376
+        },
+        {
+          "oldSHA": "35a0387687eb9a437383a3fc73308e4f524cd86766e6f6b9055e3cf8dc1a7503",
+          "newSHA": "b465318c3ffa6b328efeb8b893a211bc8938e322154d48ef5c32453f861b8158",
+          "oldBytes": 480,
+          "newBytes": 463
+        },
+        {
+          "oldSHA": "b24545442396d7f6288f2a5c960092f23eaa4a0090f4cc9cc8713d92262f99d5",
+          "newSHA": "ff8d779bc010656fc8373ec588f7e83c08449bdb47b1b4f41fa5203867cb41ac",
+          "oldBytes": 534,
+          "newBytes": 536
+        },
+        {
+          "oldSHA": "ecd9fbfb9e3e92a8d9f426a4cc6f3b8981e9bad63165b04f1eb05a25fdb09ec9",
+          "newSHA": "d2b635f8ff55bf8e59bf43a711c36b6ad87a785291cf4cfefb96c4136ba834ee",
+          "oldBytes": 426,
+          "newBytes": 493
+        },
+        {
+          "oldSHA": "78c00157d23c3c59098b93a0e012e915b70910ba2e21dfb990622c0827000af8",
+          "newSHA": "b370d5693503bc3925368152df988bf58961da5222981c87b4d2db9add9547bb",
+          "oldBytes": 3610,
+          "newBytes": 9304
+        },
+        {
+          "oldSHA": "24a8bfac6946e1e5bcf7bd02d76ee7a8e538eb8c0125cef4f49f2f2f9f146440",
+          "newSHA": "93981ebeec54d5317ac0b32df9edf2029a12440c3a0113b47330b4ded8f01ed5",
+          "oldBytes": 203,
+          "newBytes": 242
+        },
+        {
+          "oldSHA": "75126897fbba7b4b716eab964a270afb19c676063a5b668555588008896295ca",
+          "newSHA": "6bda628ddf65b4ca0a3ba43a44a468ed3c84de906347d6741276ed61b39c7a70",
+          "oldBytes": 375,
+          "newBytes": 387
+        },
+        {
+          "oldSHA": "1cf9a0fa94402f4984814ad9d459ccc2ec0f911a2edcc3494f577a73a5098aa5",
+          "newSHA": "d69f09704893eb7607971cce8dc1e66b02d3006411985a4ba462d17fe45ae295",
+          "oldBytes": 304,
+          "newBytes": 353
+        },
+        {
+          "oldSHA": "c270a03adb5c6ffd96568210c42e71088e8de8726555acd19605d0ab553c9c53",
+          "newSHA": "f99eb330148cbfbddb3a4d82a88a9fdb0189916920a4905a335e0ddc43c99154",
+          "oldBytes": 1328,
+          "newBytes": 1447
+        },
+        {
+          "oldSHA": "8c6f52d15bdb98f8b09330bed1d45fd358dfff9a49fae336bf77ca6a36fe20bd",
+          "newSHA": "95626c4a548339cda5739babb7404c3e6129fe5474890727eda5500d4c43e9c2",
+          "oldBytes": 178,
+          "newBytes": 205
+        },
+        {
+          "oldSHA": "0bda2eaa3555f2c1ed29e746968c40367275b6647bf104f452f10badbec8b537",
+          "newSHA": "348bb53b2bc2b67bc81b6ffbd6d345f951374977ab90c361991c74c5d59dda1e",
+          "oldBytes": 502,
+          "newBytes": 529
+        }
+      ],
+      "inverseExact": true
+    },
+    {
+      "path": "src/rpg_hub.js",
+      "baseBlob": "421861bfc7a7653726f3f1e25d23ebecd265827b",
+      "nextBlob": "c0493a1e0b97b057451ec1dc73bc2dd0b8fdf08a",
+      "sourceSHA256": "3a52d90b26ecdc1da28d0935b953c319caddab3b103892884434fe9d1c1a0155",
+      "deltaBytes": 437,
+      "hunks": [
+        {
+          "oldSHA": "249b4b375154fc15b9cf756041de30f940e8e0c2ae2e5647cdb8fb670fc23115",
+          "newSHA": "35e068d0c4b7a37211dc20990650e3b18176af0fef0ae30bc5dd84186cada1d0",
+          "oldBytes": 483,
+          "newBytes": 559
+        },
+        {
+          "oldSHA": "a8825abefb0234fcc69ba6721de4f2cf53e587f98bf74d89aa643c671c5fa4b1",
+          "newSHA": "6b02ff965813defe821e81907650cda49e91b9b840c9d9832e92106727b447a9",
+          "oldBytes": 824,
+          "newBytes": 920
+        },
+        {
+          "oldSHA": "11fb66a571748d4e6532eb3f8eae69773a47e00839b15cf62f71c0fd42cc7ac3",
+          "newSHA": "247c282b86a2e46105fc6ca5001a552db9e01c27dd8ebdbd1326655a1784c887",
+          "oldBytes": 505,
+          "newBytes": 598
+        },
+        {
+          "oldSHA": "f5844741f6d66fdf9241a1b820544b71043ab9d2ecfa0955a9e4a6f63c35936f",
+          "newSHA": "366611cd38baa38c855a3433510c7c0359c4e8989c8f6e5dc59b34b81869e534",
+          "oldBytes": 276,
+          "newBytes": 448
+        }
+      ],
+      "inverseExact": true
+    }
+  ],
+  "unchanged": 433,
+  "main": "e0c94a65bb6ebafdc64db61f2ee6c6102585b194",
+  "freshOfficialRefTree": "e529d054ffb3c1f0bc7aa35321c96b38f9c53906",
+  "all438ActualProductBlobAndSizeEqual": true
+}
