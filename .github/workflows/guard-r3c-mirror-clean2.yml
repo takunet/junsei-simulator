@@ -1,0 +1,85 @@
+name: Guard R3c optional mirror two clean builds only
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/guard-r3c-mirror-clean2-214b5829-base']
+permissions:
+  contents: read
+concurrency:
+  group: guard-r3c-mirror-clean2-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+jobs:
+  clean-two:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/guard-r3c-mirror-clean2-214b5829-check' && github.event.pull_request.base.sha == '214b5829a455bee6fe786fda422f807f45c08986' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    env:
+      MIRROR_CLEAN2_GO: '214b5829a455bee6fe786fda422f807f45c08986:92a3db8b3a4603b0587394788b2709f6d6466d71:fd96c4a2de6d4ef65903b716c8367a0b3fa8cd04:4e3f1e089a1d2350698ab9b73c10145223511f45'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: '214b5829a455bee6fe786fda422f807f45c08986'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: '92a3db8b3a4603b0587394788b2709f6d6466d71'
+          path: product-on
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: '92a3db8b3a4603b0587394788b2709f6d6466d71'
+          path: product-off
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diagnostic
+          sparse-checkout: |
+            diagnostics/guard-r3c-mirror-clean2
+            .github/workflows/guard-r3c-mirror-clean2.yml
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Verify exact original trees, dedicated event and fresh official refs
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mirror-clean2-raw"
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-clean2/admission.py --verify | tee "$RUNNER_TEMP/mirror-clean2-raw/admission.stdout.log"
+      - name: Sequential independent actual builds ON then OFF, build-only
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-clean2/build_clean.py --run-approved
+      - name: Independently verify actual clean build receipts and payloads
+        if: always()
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r3c-mirror-clean2/verify_raw.py "$RUNNER_TEMP/mirror-clean2-raw"
+      - name: Preserve original ON raw evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guard-r3c-mirror-clean-on-original
+          path: ${{ runner.temp }}/mirror-clean2-raw/on
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve original OFF raw evidence
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guard-r3c-mirror-clean-off-original
+          path: ${{ runner.temp }}/mirror-clean2-raw/off
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve original mode summary and admission receipt
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: guard-r3c-mirror-clean2-original-summary
+          path: |
+            ${{ runner.temp }}/mirror-clean2-raw/*.json
+            ${{ runner.temp }}/mirror-clean2-raw/*.log
+          if-no-files-found: error
+          retention-days: 7
