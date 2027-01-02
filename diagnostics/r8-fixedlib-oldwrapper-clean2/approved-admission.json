@@ -1,0 +1,261 @@
+{
+  "acquisitionGO": true,
+  "action": "opened",
+  "addedPayload": {
+    ".github/workflows/diagnostic-r8-fixedlib-oldwrapper-clean2.yml": {
+      "bytes": 8006,
+      "gitBlobSHA1": "29388ea276f72abb496d30097f07a0031808d555",
+      "mode": "100644",
+      "sha256": "ca03d9e16914e177570f58eccc6e7255afa66446d49cd94daa6dff0fff0c9acb"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/admission-gate.py": {
+      "bytes": 6000,
+      "gitBlobSHA1": "8a8c9e4744f112fe8e31a1a4b0a029c5e994ee3d",
+      "mode": "100644",
+      "sha256": "146439ee018be5a83bf91f188465cd86c6b576d6b31a1542a7f86b6222991ac6"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/approved-sdk-layout.json": {
+      "bytes": 5649,
+      "gitBlobSHA1": "a4ec566dcadc82df88f4418d8fab02720f4f0043",
+      "mode": "100644",
+      "sha256": "e11be3f60b0bbd3445a819041affe3492685b439360146d8e483d893e5463ed5"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/fixedlib-input-pins.json": {
+      "bytes": 1879,
+      "gitBlobSHA1": "79c03f3dfa47151af42fc82782ff4600c0027ba5",
+      "mode": "100644",
+      "sha256": "1ee6e7a3f2e230bc8463949df42a09704324eb0b34b2f4fa4a7614027676a65d"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/actual-404-layout-receipt-original.json": {
+      "bytes": 3362,
+      "gitBlobSHA1": "6c062700663bfd4963cbf6ab7154b57f62b7a326",
+      "mode": "100644",
+      "sha256": "d813b6d3f7eeed739a7c95f4cf45827ab61b4936429e62502169a58025a1709e"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/canonical-ordinal-selection-pure.json": {
+      "bytes": 10610,
+      "gitBlobSHA1": "bc6d54ac47cc684da8d9f87a25264131b1b2be72",
+      "mode": "100644",
+      "sha256": "4f6a0eab44de05e78ec68b89d9ee8d5bfd6f2df0b18b43d09649c0894c3be898"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/composite-build-input-expectations-UNAPPROVED.json": {
+      "bytes": 376142,
+      "gitBlobSHA1": "09355b66027394d9d758cf72829e7516d0edcdb8",
+      "mode": "100644",
+      "sha256": "0b29396e2bab801a858389d9ba3ca1fdaa24ea643c0e883db2c84782f325f012"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/exact-three-canonical-manifests.json": {
+      "bytes": 33017,
+      "gitBlobSHA1": "7347a51577ad02a1635f69cab33cb9a5492b34a7",
+      "mode": "100644",
+      "sha256": "de39f2705350c6fa440d8a806955f074268fcdb50fe27b8bf8bad92f0f722222"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/frozen-424-raw-members.json": {
+      "bytes": 258647,
+      "gitBlobSHA1": "731d40604cef76ddfd9199c6eaf8788eed61b827",
+      "mode": "100644",
+      "sha256": "6bed29e0b96379ad300e134b035b8bbb912804f2eadc1189848d31465b33b9e1"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/npm-closure.json": {
+      "bytes": 102644,
+      "gitBlobSHA1": "56e689b035ccefca9904a3f98459e972b7ecdf3c",
+      "mode": "100644",
+      "sha256": "5ff2bf81016ee30b9fcecfce07ed1257d980413e452562656eba344e8cc5b9ad"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/npm-inventory-pins.json": {
+      "bytes": 1864,
+      "gitBlobSHA1": "4a814bf77ec1168cb9473de0a1709a426343fdea",
+      "mode": "100644",
+      "sha256": "266ebad3d8d1b90cb09c48d2df03952c3e1c3829b524bfe68e63a2537a8e8553"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/official-package-lock.json": {
+      "bytes": 52868,
+      "gitBlobSHA1": "232b36c303451ebcf69ac6fd52d61bd240c77527",
+      "mode": "100644",
+      "sha256": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/official-provenance-proof.json": {
+      "bytes": 14101,
+      "gitBlobSHA1": "9ed7f09733d6cc51447db2e224bcc819eb4c1135",
+      "mode": "100644",
+      "sha256": "9a5da8e930a25fa3f80ef7a20b41fd0343041f222a9601ee48d159a5cdccc339"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/official-source-sha-map.json": {
+      "bytes": 361761,
+      "gitBlobSHA1": "4afbcf978f4dc9d3f8c9303bc42e30ca8e114a9f",
+      "mode": "100644",
+      "sha256": "bdc3f2a944ee5e767c543318cdc7aa4664f57939fb843ea51f06446b6c7644ac"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/old-wrapper-six-lines.json": {
+      "bytes": 2239,
+      "gitBlobSHA1": "addc4c232dfacce3157b30f4c34331a54e8be84d",
+      "mode": "100644",
+      "sha256": "afcf4c053e321bb660596f435d3706f2b75d4dbb9d9eb0227d6cf752ab1cd5af"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/original-424-NG.json": {
+      "bytes": 1034,
+      "gitBlobSHA1": "316d120df0a1a46fa644c0ed8b6c5a2dbf15f0f8",
+      "mode": "100644",
+      "sha256": "7df6d4ae6e4160b9324d1339ac45e8e0d3b2b9051b938e26c854b8ae8fe5e049"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/locks/sdk-layout-unapproved-candidate.json": {
+      "bytes": 3177,
+      "gitBlobSHA1": "b186ae59f5ac3e99407b029749f609c8c5e216e8",
+      "mode": "100644",
+      "sha256": "c027d200b7ef90dc1f951c7bb128a7945973db33e306ac03951bd7bfe2f973aa"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/oldb-original-pins.json": {
+      "bytes": 6221,
+      "gitBlobSHA1": "e4cc1b5b0aecb553a87001d3264a7a045f65e20f",
+      "mode": "100644",
+      "sha256": "05bce4f8af2d6697d600ddb2692d90a70d8094f7b1ef21b144817453f3742531"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/pins.json": {
+      "bytes": 3616,
+      "gitBlobSHA1": "eb5b0acdf29fe39b600c42f7631d5ab38f362b5c",
+      "mode": "100644",
+      "sha256": "71019a0f06c9fa2e832745248b463397346659c6c12aef9202fc2bbb56d36f1a"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/acquire-fixedlib.py": {
+      "bytes": 6749,
+      "gitBlobSHA1": "9d7e8e409baf26bcd24a8741537f32641862b837",
+      "mode": "100644",
+      "sha256": "b0689f87d4ba8b06f3cc8e8725f4a4e1fcba770f3491efdcec4fc099b6e2ad29"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/acquire.py": {
+      "bytes": 14959,
+      "gitBlobSHA1": "f76da4a709fd146d69b08a73868313e79110752f",
+      "mode": "100644",
+      "sha256": "c86f27153a6db31938e7447908fa3d6de4cbfbad6fe7fcd92e5c09722c3f6d9c"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/build-inner.sh": {
+      "bytes": 5395,
+      "gitBlobSHA1": "669ee762c70c2d37d050f1bdb083f2a227e60bae",
+      "mode": "100644",
+      "sha256": "34767141c445daa698c21361184a285c9052e8acdefafd453072ca29dde51236"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/compare-old-wrapper-clean2.py": {
+      "bytes": 6144,
+      "gitBlobSHA1": "dfb4729d15e8801efffc9da826b1b20692e01598",
+      "mode": "100644",
+      "sha256": "01f0383784558fa84bf5fec3cc0bab7e55231a0c7ab91e42dadb39f37dcb1d2b"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/compare_argv.py": {
+      "bytes": 14401,
+      "gitBlobSHA1": "2c8b94c1b953fec90f344948d4b024c0da80e468",
+      "mode": "100644",
+      "sha256": "887e86bfa9e980c814fcb9518ea7dadc60c8df5b3d1ba201127b4e8f4c9be6dd"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/frozen_archive.py": {
+      "bytes": 7422,
+      "gitBlobSHA1": "382021ec50dafef616a975cbb6021d8f5f15a343",
+      "mode": "100644",
+      "sha256": "0d47f41f74c6b3956d5810d6f7ca0e5a2d0fc41439834b6553372d19cc0bf5e0"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/inspect_wasm.py": {
+      "bytes": 6888,
+      "gitBlobSHA1": "d59c33a3a01f0ce38246a487b724e9f6e3cc003d",
+      "mode": "100644",
+      "sha256": "1f29cdc5130d219856a3701e4d70c8c9946987f29bc9ddd6b3f3bbd4216805fa"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/isolated-build.sh": {
+      "bytes": 1087,
+      "gitBlobSHA1": "d7b5973ad0ad2c7e9078235d7c46ba70ebe45beb",
+      "mode": "100644",
+      "sha256": "f86707b000478a4b09bc17087ee91baa4907920800d650a85fcd83e10ea6f5ac"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/namespace-entry.sh": {
+      "bytes": 1390,
+      "gitBlobSHA1": "fc67e00fdd1b336f9152b3112323f364f9a171ca",
+      "mode": "100644",
+      "sha256": "39c80084acec896651da7d55af0c68ad02c47802525391f8e1bc345ec9c0a7d6"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/npmraw.py": {
+      "bytes": 10126,
+      "gitBlobSHA1": "67a113e0295bb1f52271b2c98e6225435649b2e6",
+      "mode": "100644",
+      "sha256": "afadf532577468c08ce572e027b57914a5c5053335d36907d8ab8aa51ad32d4d"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/phase2_contract.py": {
+      "bytes": 8877,
+      "gitBlobSHA1": "aaed7a902a7c3615cc6b8c6c0841556a7f135a8d",
+      "mode": "100644",
+      "sha256": "a9083732480d93d4082c9781fec369e522560c909dd1c59c68228af20e1dd304"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/prepare_offline.py": {
+      "bytes": 14725,
+      "gitBlobSHA1": "b6cb9bd9c68747a5e2818856d3acce5925791360",
+      "mode": "100644",
+      "sha256": "20991d23e31a226b82339d4f002e733d812e1d12bb360ba3b9ab6d7aa1ae843b"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/retained-arm-rotation.py": {
+      "bytes": 3818,
+      "gitBlobSHA1": "b11368386767ed79b4584d0e560e890a2a586668",
+      "mode": "100644",
+      "sha256": "99489ad0374e88e4aa9678d8219a9cedc612cc0e985b9b649e6f29a6e5dfe49c"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/safe_unpack.py": {
+      "bytes": 7366,
+      "gitBlobSHA1": "6eb9f12a0132d5b06f023336b552d09d02b6f36f",
+      "mode": "100644",
+      "sha256": "5d4bbe9709c97c4c66f8cc3bb1dbeee52b3588fb25a85c74a78a950db374e554"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/strict_r2_snapshot.py": {
+      "bytes": 10268,
+      "gitBlobSHA1": "27f0ec7840493b38e6cc9d536ccc89c719089c3c",
+      "mode": "100644",
+      "sha256": "aad3569bce5ccfc6597ac5a971c2256034ab91b89bcf2369b5c527bb72512d9f"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/strict_three_exact.py": {
+      "bytes": 26746,
+      "gitBlobSHA1": "5edef9f84a57b655030855f0144d07f3eda313af",
+      "mode": "100644",
+      "sha256": "0d3530d693000ca38d82ab1ea52d556c487302b55827bacd5bb6dfe96b8562b2"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/verify_source_cache.py": {
+      "bytes": 2154,
+      "gitBlobSHA1": "95fc08abfcfef34c4cfcd1fffbbc72ac68809adc",
+      "mode": "100644",
+      "sha256": "3172a143c9aaa0c3babe66d1f15936a326a119ea035712717b2bfe4efd19590f"
+    },
+    "diagnostics/r8-fixedlib-oldwrapper-clean2/scripts/wrapper-only.py": {
+      "bytes": 11637,
+      "gitBlobSHA1": "d2500a02f6572aef4f28160578d708ab59a16b86",
+      "mode": "100644",
+      "sha256": "143f8a0c07ebecc6d16a084d78b5fabbfa9018d032c6e8aac8488ff18696d82f"
+    }
+  },
+  "approvedActualLayoutReceiptSHA256": "d813b6d3f7eeed739a7c95f4cf45827ab61b4936429e62502169a58025a1709e",
+  "approvedCompositeSHA256": "0b29396e2bab801a858389d9ba3ca1fdaa24ea643c0e883db2c84782f325f012",
+  "approvedHostCMake": "/usr/local/bin/cmake",
+  "approvedHostClosureSHA256": "184f89069d64b9acae86d7ebf1f23c3d07e821a40f7e98270eb5e4072df3e406",
+  "approvedHostPython": "/usr/bin/python3.12",
+  "approvedLayoutCandidateSHA256": "c027d200b7ef90dc1f951c7bb128a7945973db33e306ac03951bd7bfe2f973aa",
+  "approvedNpmRawSHA256": "afadf532577468c08ce572e027b57914a5c5053335d36907d8ab8aa51ad32d4d",
+  "approvedRawPinsSHA256": "266ebad3d8d1b90cb09c48d2df03952c3e1c3829b524bfe68e63a2537a8e8553",
+  "approvedSDKLayoutSHA256": "e11be3f60b0bbd3445a819041affe3492685b439360146d8e483d893e5463ed5",
+  "approvedStrictPolicySHA256": "0d3530d693000ca38d82ab1ea52d556c487302b55827bacd5bb6dfe96b8562b2",
+  "authorizationScope": "r8-fixedlib-oldwrapper-clean2-input-and-isolated-v1",
+  "baseRef": "diagnostic/r8-fixedlib-oldwrapper-clean2-base",
+  "compositeApproval": true,
+  "downloadedExecutablesApproved": true,
+  "event": "pull_request",
+  "executionScope": "fixedlib-oldwrapper-clean2",
+  "fixedLibAcquisitionGO": true,
+  "fixedLibInputPinsSHA256": "1ee6e7a3f2e230bc8463949df42a09704324eb0b34b2f4fa4a7614027676a65d",
+  "frozenRawManifestSHA256": "6bed29e0b96379ad300e134b035b8bbb912804f2eadc1189848d31465b33b9e1",
+  "headRef": "diagnostic/r8-fixedlib-oldwrapper-clean2",
+  "independentGO": true,
+  "isolatedGO": true,
+  "job": "fixedlib_oldwrapper_clean2",
+  "officialBound": true,
+  "officialLeafCount": 436,
+  "officialMain": "214b5829a455bee6fe786fda422f807f45c08986",
+  "officialTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "oldWrapperSixLinesSHA256": "afcf4c053e321bb660596f435d3706f2b75d4dbb9d9eb0227d6cf752ab1cd5af",
+  "phase": "phase2-r8-fixedlib-oldwrapper-clean2",
+  "product": false,
+  "repository": "takunet/junsei-simulator",
+  "scope": "R8 fixed native archive old-wrapper-only clean2, static unbound; preserve original #424 PCH NG; no new wrapper",
+  "singleWorkflowPath": ".github/workflows/diagnostic-r8-fixedlib-oldwrapper-clean2.yml"
+}
