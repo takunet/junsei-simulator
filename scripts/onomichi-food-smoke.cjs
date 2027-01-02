@@ -22,7 +22,7 @@ async function open(browser,initial,width=320){
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(base))external.push(r.url())});
   page.setDefaultTimeout(10000);
-  const get=async()=>{await waitForSaveCore(page);return page.evaluate(()=>{
+  const get=async()=>{await waitForSaveCore(page);return page.evaluate(()=>{const c=__JUN_CORE,s=c.getSave();
     return {mode:c.mode,day:s.day,cash:s.walletYen,slot:s.rpg.timeSlot,hp:s.rpg.hp,
       basket:s.rpg.onomichi?.basket??[],stock:s.rpg.portDays?.stock??[],food:s.rpg.portDays?.food??null};})};
   const L=id=>page.locator('#'+id);

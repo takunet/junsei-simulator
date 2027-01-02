@@ -249,30 +249,69 @@ async function cooking(browser){
   }finally{await w.context.close();}
 }
 
+// R3c: observe all actual save mirrors using native reads, then arm the old
+// fault and invoke its real duplicate-click listener in the same task. No
+// synthetic storage events, nor time-based substitution for the paid result.
+async function observeBlockedHousing({profile,arm}){
+  const back=profile+'::backup',lock='junsei.free.save.v1:'+profile,ls=window.localStorage,ss=window.sessionStorage;
+  const st=Storage.prototype,nativeSet=st.setItem,nativeGet=st.getItem,store=IDBObjectStore.prototype,nativePut=store.put,nativeGetIDB=store.get;
+  const factory=window.indexedDB,nativeOpen=IDBFactory.prototype.open,nativeTx=IDBDatabase.prototype.transaction;
+  const body=raw=>{const x=typeof raw==='string'?JSON.parse(raw):JSON.parse(JSON.stringify(raw));delete x.lastSavedAt;return JSON.stringify(x,(_k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v)};
+  const idb=()=>new Promise((yes,no)=>{
+    const q=nativeOpen.call(factory,'JunchanAutoSaveDB',1);
+    q.onupgradeneeded=()=>{q.transaction.abort();no(Error('existing save database missing'))};q.onerror=q.onblocked=()=>no(Error('native save database unavailable'));
+    q.onsuccess=()=>{const db=q.result,t=nativeTx.call(db,'saves','readonly'),s=t.objectStore('saves'),h=nativeGetIDB.call(s,profile),b=nativeGetIDB.call(s,back);
+      t.oncomplete=e=>{db.close();if(!e.isTrusted)no(Error('native IDB completion required'));else yes([h.result??null,b.result??null])};t.onabort=t.onerror=()=>{db.close();no(Error('native read failed'))}};
+  });
+  const snap=async()=>{
+    const held=(await navigator.locks.query()).held.filter(x=>x.name===lock),d=await idb(),name=window.name,pre='__JUN_PROFILES_V1__:';
+    const n=name.startsWith(pre)?JSON.parse(name.slice(pre.length)).free:null;
+    const heads=[nativeGet.call(ls,profile),nativeGet.call(ss,profile),n?.latest??null,d[0]],backs=[nativeGet.call(ls,back),nativeGet.call(ss,back),n?.backup??null,d[1]];
+    const c=window.__JUN_CORE,live=JSON.parse(JSON.stringify(c.getSave()));
+    return {heads,backs,name,story:nativeGet.call(ls,'junchan_gamble_rpg_v7'),live,held,documentStart:performance.timeOrigin,navigationType:performance.getEntriesByType('navigation')[0]?.type,needsReload:c.saveNeedsReload(),writable:c.canReplaceSave()};
+  };
+  const same=xs=>typeof xs[0]==='string'&&xs.every(x=>x===xs[0]);
+  const deadline=performance.now()+10000;let before;
+  // Wait only for legitimate shared mirror readiness; payment fault and its
+  // first receipt/no-receipt observation remain immediate after actual click.
+  while(performance.now()<deadline){before=await snap();if(same(before.heads)&&same(before.backs)&&body(before.live)===body(before.heads[0])&&before.held.length===1&&before.held[0].mode==='exclusive')break;await new Promise(r=>setTimeout(r,80))}
+  if(!before||!same(before.heads)||!same(before.backs)||body(before.live)!==body(before.heads[0])||before.held.length!==1||before.held[0].mode!=='exclusive'||before.needsReload||!before.writable)throw Error('authoritative 8-mirror baseline or native owner unavailable');
+  if(!arm)return before;
+  const trace=[],rawName=before.name;
+  st.setItem=function(k,v){if(String(k).startsWith(profile)){trace.push({op:'storage-fault',side:this===ls?'local':this===ss?'session':'other',key:String(k),raw:v});throw Error('test: active host storage blocked')}return nativeSet.call(this,k,v)};
+  store.put=function(v,k){if(String(k).startsWith(profile)){trace.push({op:'idb-fault',key:String(k),raw:v});throw Error('test: active host IndexedDB blocked')}return nativePut.call(this,v,k)};
+  Object.defineProperty(window,'name',{configurable:true,get:()=>rawName,set:v=>{trace.push({op:'name-fault',raw:v});throw Error('test: tab fallback blocked')}});
+  window.__homeBlockedProbe={observe:snap,trace};
+  const el=document.getElementById('housingCommitBtn');if(!el||el.disabled)throw Error('Unexpected disabled housingCommitBtn');el.click();el.click();
+  return before;
+}
 async function blockedHousing(browser){
   const w=await world(browser);
   try{
     await w.openHousing();await w.hit('housingPreview-harbor-studio');await w.hit('housingReviewBtn');
     const before=await w.state();
-    await w.p.evaluate(profile=>{
-      // Only this ephemeral document's test profile is write-protected.
-      const old=Storage.prototype.setItem,put=IDBObjectStore.prototype.put,original=window.name;
-      Storage.prototype.setItem=function(k,v){
-        if (String(k).startsWith(profile))throw new Error('test: active host storage blocked');
-        return old.call(this,k,v);
-      };
-      IDBObjectStore.prototype.put=function(v,k){
-        if (String(k).startsWith(profile))throw new Error('test: active host IndexedDB blocked');
-        return put.call(this,v,k);
-      };
-      Object.defineProperty(window,'name',{configurable:true,get:()=>original,
-        set:()=>{throw new Error('test: tab fallback blocked')}});
-    },freeKey);
-    await w.doubleConfirm('housingCommitBtn');
-    await w.p.waitForFunction(()=>/保存できない|成立しません/.test(document.getElementById('housingStatus')?.textContent||''));
+    const raw=await w.p.evaluate(observeBlockedHousing,{profile:freeKey,arm:true});
+    const gate=w.p.locator('#junFreeSaveBlocked');await gate.waitFor({state:'visible'});
+    assert.equal(await gate.locator('h2').textContent(),'バックアップの確定結果を再読み込みしてください');
+    await w.p.waitForFunction(()=>document.getElementById('housingStatus')?.textContent==='契約結果を確認できません。再読み込みして住まいと財布を確認してください。');
+    assert.equal(await w.p.getByText('入居完了',{exact:true}).count(),0);assert.equal(await w.p.locator('#housingHomeBtn').count(),0);
+    const stopped=await w.p.evaluate(async()=>({raw:await window.__homeBlockedProbe.observe(),trace:window.__homeBlockedProbe.trace.slice()}));
     assert.deepEqual(await w.state(),before,'provisional quote cannot debit or move when all durable storage is blocked');
+    assert.deepEqual(stopped.raw.heads,raw.heads);assert.deepEqual(stopped.raw.backs,raw.backs);assert.deepEqual(stopped.raw.live,raw.live);assert.equal(stopped.raw.name,raw.name);assert.equal(stopped.raw.story,raw.story);
+    assert.equal(stopped.raw.needsReload,true);assert.equal(stopped.raw.writable,false);
+    assert.deepEqual(stopped.raw.held,raw.held,'faulted native owner is frozen and holds its lease until pagehide');
+    assert.equal(stopped.trace.length,1,'one injected shared backup attempt; no private/IDB/head attempt or second charge');
+    assert.equal(stopped.trace[0].op,'storage-fault');assert.equal(stopped.trace[0].side,'local');assert.equal(stopped.trace[0].key,freeKey+'::backup');
+    const proof=JSON.parse(stopped.trace[0].raw);assert.equal(proof.version,6);assert.equal(proof.format,'junsei:linked-free:previous-v5:1');assert.equal(proof.previousFreeV5,raw.heads[0]);
+    // Real visible reload button: old lease must be gone, new document owns
+    // exactly one lease and recovers the full committed save (root stamp only).
+    await gate.getByRole('button',{name:'再読み込み',exact:true}).click();await w.ready();
+    const restored=await w.p.evaluate(observeBlockedHousing,{profile:freeKey,arm:false});
+    assert.equal(restored.held.length,1);assert.notEqual(restored.held[0].clientId,raw.held[0].clientId);assert.equal(restored.needsReload,false);assert.equal(restored.writable,true);assert.notEqual(restored.documentStart,raw.documentStart);assert.equal(restored.navigationType,'reload');
+    const norm=v=>{const x=JSON.parse(JSON.stringify(v));delete x.lastSavedAt;return JSON.stringify(x,(_k,y)=>y&&typeof y==='object'&&!Array.isArray(y)?Object.fromEntries(Object.keys(y).sort().map(k=>[k,y[k]])):y)};
+    assert.equal(norm(restored.live),norm(raw.live));assert.equal(restored.story,raw.story);
     assert.deepEqual(w.errors,[]);
-    console.log('HOUSE_STORAGE_BLOCKED_OK',width);
+    console.log('HOUSE_STORAGE_BLOCKED_OK',width,JSON.stringify({actualBackupFault:stopped.trace.length,rawEightUnchanged:true,oldOwnerStopped:true,reloadedNewOwner:true,receipt:false,cash:before.cash}));
   }finally{await w.context.close();}
 }
 
