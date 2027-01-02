@@ -1,0 +1,221 @@
+{
+  "acquisitionGO": true,
+  "action": "opened",
+  "addedPayload": {
+    ".github/workflows/diagnostic-r8-oldb-clean2.yml": {
+      "bytes": 5975,
+      "gitBlobSHA1": "f0b71695783fc19c6a37d9fa100df3f1230967db",
+      "mode": "100644",
+      "sha256": "ce7cad696dee01fd35a26bdc15bf164de41bc6c47e57ff5074c87b021f0a5538"
+    },
+    "diagnostics/r8-oldb-clean2/admission-gate.py": {
+      "bytes": 5763,
+      "gitBlobSHA1": "d57837b5eafc1f96c668c8d322d6cd29055ba10b",
+      "mode": "100644",
+      "sha256": "43a8d315e803af50be3e96df2b47b79d89cf73c3a1f366bc22adb4332dee0848"
+    },
+    "diagnostics/r8-oldb-clean2/approved-sdk-layout.json": {
+      "bytes": 5634,
+      "gitBlobSHA1": "02c65665b0073a764cc9df4763380c3af7ad8eff",
+      "mode": "100644",
+      "sha256": "27dcbb62db57a9f2e481e973fece4d48f3b2204303adbb04a9cf6a23faf9e10a"
+    },
+    "diagnostics/r8-oldb-clean2/locks/actual-404-layout-receipt-original.json": {
+      "bytes": 3362,
+      "gitBlobSHA1": "6c062700663bfd4963cbf6ab7154b57f62b7a326",
+      "mode": "100644",
+      "sha256": "d813b6d3f7eeed739a7c95f4cf45827ab61b4936429e62502169a58025a1709e"
+    },
+    "diagnostics/r8-oldb-clean2/locks/canonical-ordinal-selection-pure.json": {
+      "bytes": 10610,
+      "gitBlobSHA1": "bc6d54ac47cc684da8d9f87a25264131b1b2be72",
+      "mode": "100644",
+      "sha256": "4f6a0eab44de05e78ec68b89d9ee8d5bfd6f2df0b18b43d09649c0894c3be898"
+    },
+    "diagnostics/r8-oldb-clean2/locks/composite-build-input-expectations-UNAPPROVED.json": {
+      "bytes": 376142,
+      "gitBlobSHA1": "09355b66027394d9d758cf72829e7516d0edcdb8",
+      "mode": "100644",
+      "sha256": "0b29396e2bab801a858389d9ba3ca1fdaa24ea643c0e883db2c84782f325f012"
+    },
+    "diagnostics/r8-oldb-clean2/locks/exact-three-canonical-manifests.json": {
+      "bytes": 33017,
+      "gitBlobSHA1": "7347a51577ad02a1635f69cab33cb9a5492b34a7",
+      "mode": "100644",
+      "sha256": "de39f2705350c6fa440d8a806955f074268fcdb50fe27b8bf8bad92f0f722222"
+    },
+    "diagnostics/r8-oldb-clean2/locks/npm-closure.json": {
+      "bytes": 102644,
+      "gitBlobSHA1": "56e689b035ccefca9904a3f98459e972b7ecdf3c",
+      "mode": "100644",
+      "sha256": "5ff2bf81016ee30b9fcecfce07ed1257d980413e452562656eba344e8cc5b9ad"
+    },
+    "diagnostics/r8-oldb-clean2/locks/npm-inventory-pins.json": {
+      "bytes": 1864,
+      "gitBlobSHA1": "4a814bf77ec1168cb9473de0a1709a426343fdea",
+      "mode": "100644",
+      "sha256": "266ebad3d8d1b90cb09c48d2df03952c3e1c3829b524bfe68e63a2537a8e8553"
+    },
+    "diagnostics/r8-oldb-clean2/locks/official-package-lock.json": {
+      "bytes": 52868,
+      "gitBlobSHA1": "232b36c303451ebcf69ac6fd52d61bd240c77527",
+      "mode": "100644",
+      "sha256": "0f528e88633b371f44f2c6e2f81b1da4ef6661af2566e642470533c331418a90"
+    },
+    "diagnostics/r8-oldb-clean2/locks/official-provenance-proof.json": {
+      "bytes": 14101,
+      "gitBlobSHA1": "9ed7f09733d6cc51447db2e224bcc819eb4c1135",
+      "mode": "100644",
+      "sha256": "9a5da8e930a25fa3f80ef7a20b41fd0343041f222a9601ee48d159a5cdccc339"
+    },
+    "diagnostics/r8-oldb-clean2/locks/official-source-sha-map.json": {
+      "bytes": 361761,
+      "gitBlobSHA1": "4afbcf978f4dc9d3f8c9303bc42e30ca8e114a9f",
+      "mode": "100644",
+      "sha256": "bdc3f2a944ee5e767c543318cdc7aa4664f57939fb843ea51f06446b6c7644ac"
+    },
+    "diagnostics/r8-oldb-clean2/locks/sdk-layout-unapproved-candidate.json": {
+      "bytes": 3177,
+      "gitBlobSHA1": "b186ae59f5ac3e99407b029749f609c8c5e216e8",
+      "mode": "100644",
+      "sha256": "c027d200b7ef90dc1f951c7bb128a7945973db33e306ac03951bd7bfe2f973aa"
+    },
+    "diagnostics/r8-oldb-clean2/oldb-original-pins.json": {
+      "bytes": 6221,
+      "gitBlobSHA1": "e4cc1b5b0aecb553a87001d3264a7a045f65e20f",
+      "mode": "100644",
+      "sha256": "05bce4f8af2d6697d600ddb2692d90a70d8094f7b1ef21b144817453f3742531"
+    },
+    "diagnostics/r8-oldb-clean2/pins.json": {
+      "bytes": 3616,
+      "gitBlobSHA1": "eb5b0acdf29fe39b600c42f7631d5ab38f362b5c",
+      "mode": "100644",
+      "sha256": "71019a0f06c9fa2e832745248b463397346659c6c12aef9202fc2bbb56d36f1a"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/acquire.py": {
+      "bytes": 14944,
+      "gitBlobSHA1": "5602318647363f93c8e75af3595cc75adfa1624b",
+      "mode": "100644",
+      "sha256": "c57016a9fd6966400ad89db2b11ab16b19ef782b0a5021c8ead892d565807bf0"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/build-inner.sh": {
+      "bytes": 8287,
+      "gitBlobSHA1": "40d4dd3b60a6750cfbaa904ff8e6bcf5e16b0a6b",
+      "mode": "100644",
+      "sha256": "c251ffddf9d3f06c8f6bc5b24cfe2732a0bb022702dc5a6955f62cdf58627663"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/capture-oldb-evidence.py": {
+      "bytes": 9032,
+      "gitBlobSHA1": "12c4757551e2af30005854c2b57e68ba96865dd7",
+      "mode": "100644",
+      "sha256": "fc113f0bf14520f9ad6d6d8a2435b5cdb057bb3309aec2f1dd8bbd13f3c76308"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/compare-oldb-clean2.py": {
+      "bytes": 3556,
+      "gitBlobSHA1": "6e366a12eb9e5f206af627db5159a6d4f4bb7378",
+      "mode": "100644",
+      "sha256": "667fc3a1c0ea41c0bd8a4cb037c72c48ed7662bac6591cc76730e09372823641"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/compare_argv.py": {
+      "bytes": 14401,
+      "gitBlobSHA1": "2c8b94c1b953fec90f344948d4b024c0da80e468",
+      "mode": "100644",
+      "sha256": "887e86bfa9e980c814fcb9518ea7dadc60c8df5b3d1ba201127b4e8f4c9be6dd"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/inspect_wasm.py": {
+      "bytes": 6888,
+      "gitBlobSHA1": "d59c33a3a01f0ce38246a487b724e9f6e3cc003d",
+      "mode": "100644",
+      "sha256": "1f29cdc5130d219856a3701e4d70c8c9946987f29bc9ddd6b3f3bbd4216805fa"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/isolated-build.sh": {
+      "bytes": 978,
+      "gitBlobSHA1": "2e2d4dd747a645952dc05e9912c2abe8cea5034c",
+      "mode": "100644",
+      "sha256": "be60c7043c4e8b8b57b16b1ea8629299a2be324bdf494c96fc1c516f19e7fb27"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/namespace-entry.sh": {
+      "bytes": 1277,
+      "gitBlobSHA1": "d93c9b1c5fe061d8132c4c75176153bb1a22227b",
+      "mode": "100644",
+      "sha256": "9c64eec2151ffa6fcc989b80e40da212240c2ed4f4ae649d5741e5ad08210beb"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/npmraw.py": {
+      "bytes": 10126,
+      "gitBlobSHA1": "67a113e0295bb1f52271b2c98e6225435649b2e6",
+      "mode": "100644",
+      "sha256": "afadf532577468c08ce572e027b57914a5c5053335d36907d8ab8aa51ad32d4d"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/phase2_contract.py": {
+      "bytes": 8403,
+      "gitBlobSHA1": "7b8982d74435d308c97b913fa3274119262fc3d4",
+      "mode": "100644",
+      "sha256": "69836a638a667a10e949f489025d2437091348556582f8a9b5ed53f22bedf979"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/prepare_offline.py": {
+      "bytes": 14650,
+      "gitBlobSHA1": "62755de3603f34e27bdb07702e870860f29c6ddf",
+      "mode": "100644",
+      "sha256": "f2b2018bc1983463544efb9d75bce1cdb0312d742442ea9782d91fe3b02426ec"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/retained-arm-rotation.py": {
+      "bytes": 3568,
+      "gitBlobSHA1": "a51bbfd86297f869cf22cacab9d01b3b97d13f9f",
+      "mode": "100644",
+      "sha256": "1bb0d41e10efa689ca0769792f784c5f2a1a7bb12786313be6f6071809a176e3"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/safe_unpack.py": {
+      "bytes": 7366,
+      "gitBlobSHA1": "6eb9f12a0132d5b06f023336b552d09d02b6f36f",
+      "mode": "100644",
+      "sha256": "5d4bbe9709c97c4c66f8cc3bb1dbeee52b3588fb25a85c74a78a950db374e554"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/strict_r2_snapshot.py": {
+      "bytes": 10268,
+      "gitBlobSHA1": "27f0ec7840493b38e6cc9d536ccc89c719089c3c",
+      "mode": "100644",
+      "sha256": "aad3569bce5ccfc6597ac5a971c2256034ab91b89bcf2369b5c527bb72512d9f"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/strict_three_exact.py": {
+      "bytes": 26746,
+      "gitBlobSHA1": "5edef9f84a57b655030855f0144d07f3eda313af",
+      "mode": "100644",
+      "sha256": "0d3530d693000ca38d82ab1ea52d556c487302b55827bacd5bb6dfe96b8562b2"
+    },
+    "diagnostics/r8-oldb-clean2/scripts/verify_source_cache.py": {
+      "bytes": 2154,
+      "gitBlobSHA1": "95fc08abfcfef34c4cfcd1fffbbc72ac68809adc",
+      "mode": "100644",
+      "sha256": "3172a143c9aaa0c3babe66d1f15936a326a119ea035712717b2bfe4efd19590f"
+    }
+  },
+  "approvedActualLayoutReceiptSHA256": "d813b6d3f7eeed739a7c95f4cf45827ab61b4936429e62502169a58025a1709e",
+  "approvedCompositeSHA256": "0b29396e2bab801a858389d9ba3ca1fdaa24ea643c0e883db2c84782f325f012",
+  "approvedHostCMake": "/usr/local/bin/cmake",
+  "approvedHostClosureSHA256": "184f89069d64b9acae86d7ebf1f23c3d07e821a40f7e98270eb5e4072df3e406",
+  "approvedHostPython": "/usr/bin/python3.12",
+  "approvedLayoutCandidateSHA256": "c027d200b7ef90dc1f951c7bb128a7945973db33e306ac03951bd7bfe2f973aa",
+  "approvedNpmRawSHA256": "afadf532577468c08ce572e027b57914a5c5053335d36907d8ab8aa51ad32d4d",
+  "approvedRawPinsSHA256": "266ebad3d8d1b90cb09c48d2df03952c3e1c3829b524bfe68e63a2537a8e8553",
+  "approvedSDKLayoutSHA256": "27dcbb62db57a9f2e481e973fece4d48f3b2204303adbb04a9cf6a23faf9e10a",
+  "approvedStrictPolicySHA256": "0d3530d693000ca38d82ab1ea52d556c487302b55827bacd5bb6dfe96b8562b2",
+  "authorizationScope": "r8-oldb-clean2-input-and-isolated-v1",
+  "baseRef": "diagnostic/r8-oldb-clean2-base",
+  "compositeApproval": true,
+  "downloadedExecutablesApproved": true,
+  "event": "pull_request",
+  "executionScope": "oldb-clean2",
+  "headRef": "diagnostic/r8-oldb-clean2",
+  "independentGO": true,
+  "isolatedGO": true,
+  "job": "oldb_clean2",
+  "officialBound": true,
+  "officialLeafCount": 436,
+  "officialMain": "214b5829a455bee6fe786fda422f807f45c08986",
+  "officialTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "phase": "phase2-r8-oldb-clean2",
+  "product": false,
+  "repository": "takunet/junsei-simulator",
+  "scope": "R8 oldB clean2 static UNBOUND; separate current exact audit and root actual approval required",
+  "singleWorkflowPath": ".github/workflows/diagnostic-r8-oldb-clean2.yml"
+}

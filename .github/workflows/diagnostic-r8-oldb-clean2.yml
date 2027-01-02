@@ -1,0 +1,90 @@
+name: R8 old B exact clean2 (build-only, nonmerge, UNBOUND until new approval)
+on:
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/r8-oldb-clean2-base']
+permissions:
+  contents: read
+concurrency:
+  group: diagnostic-r8-oldb-clean2
+  cancel-in-progress: false
+jobs:
+  oldb_clean2:
+    if: github.repository == 'takunet/junsei-simulator' && github.event_name == 'pull_request' && github.event.action == 'opened' && github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == 'takunet/junsei-simulator' && github.event.pull_request.base.repo.full_name == 'takunet/junsei-simulator' && github.event.pull_request.head.ref == 'diagnostic/r8-oldb-clean2' && github.event.pull_request.base.ref == 'diagnostic/r8-oldb-clean2-base'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      R70S_EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+      R8_BOUND_RELEASE: 'r8-oldb-clean2-input-and-isolated-v1'
+      R8_EXPECTED_MAIN: '214b5829a455bee6fe786fda422f807f45c08986'
+    steps:
+      - name: Exact fresh current official main before checkout
+        env:
+          R8_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = takunet/junsei-simulator
+          test "$GITHUB_EVENT_NAME" = pull_request
+          test "$GITHUB_JOB" = oldb_clean2
+          test "$GITHUB_RUN_ATTEMPT" = 1
+          test "$R8_BOUND_RELEASE" = r8-oldb-clean2-input-and-isolated-v1
+          test "$RUNNER_TEMP" = /home/runner/work/_temp
+          [[ "$R8_EXPECTED_MAIN" =~ ^[0-9a-f]{40}$ ]]
+          test "$R8_EVENT_BASE" = "$R8_EXPECTED_MAIN"
+          clean_home="$(mktemp -d "$RUNNER_TEMP/r8-oldb-fresh-main-XXXXXX")"
+          actual="$(cd "$clean_home" && env -i PATH=/usr/bin:/bin HOME="$clean_home" LC_ALL=C GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_SYSTEM=/dev/null GIT_TERMINAL_PROMPT=0 /usr/bin/git -c credential.helper= -c http.extraHeader= -c http.followRedirects=false ls-remote --exit-code https://github.com/takunet/junsei-simulator.git refs/heads/main)"
+          test "$actual" = "$R8_EXPECTED_MAIN"$'\trefs/heads/main'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: takunet/junsei-simulator
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: diag
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: takunet/junsei-simulator
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - name: New independent exact input admission
+        env:
+          R70S_REMOTE_GO: root-approved-r8-oldb-clean2-input-v1
+        run: python3 -B diag/diagnostics/r8-oldb-clean2/admission-gate.py --phase phase2-r8-oldb-clean2 --stage pre-acquisition --head "$GITHUB_WORKSPACE/diag" --base "$GITHUB_WORKSPACE/base"
+      - name: Verify all exact135 official objects and host closure before downloaded execution
+        env:
+          R70S_REMOTE_GO: root-approved-r8-oldb-clean2-input-v1
+        run: python3 -B diag/diagnostics/r8-oldb-clean2/scripts/acquire.py --out "$RUNNER_TEMP/r70s-input" --admission diag/diagnostics/r8-oldb-clean2/approved-admission.json
+      - name: Preserve immutable input receipt and manifests
+        run: python3 -B diag/diagnostics/r8-oldb-clean2/scripts/retained-arm-rotation.py --stage snapshot-acquisition
+      - name: New independent exact isolated first B admission
+        env:
+          R70S_REMOTE_GO: root-approved-r8-oldb-clean2-isolated-v1
+        run: python3 -B diag/diagnostics/r8-oldb-clean2/admission-gate.py --phase phase2-r8-oldb-clean2 --stage pre-isolated --head "$GITHUB_WORKSPACE/diag" --base "$GITHUB_WORKSPACE/base"
+      - name: Isolated clean original B1 only
+        env:
+          R70S_REMOTE_GO: root-approved-r8-oldb-clean2-isolated-v1
+        run: bash diag/diagnostics/r8-oldb-clean2/scripts/isolated-build.sh "$RUNNER_TEMP/r70s-input" "$RUNNER_TEMP/r70s-build" diag/diagnostics/r8-oldb-clean2/approved-admission.json
+      - name: Retain complete B1 and prepare same absolute clean paths without deletion
+        run: python3 -B diag/diagnostics/r8-oldb-clean2/scripts/retained-arm-rotation.py --stage rotate-after-one
+      - name: Repeat new independent exact isolated second B admission and fresh main
+        env:
+          R70S_REMOTE_GO: root-approved-r8-oldb-clean2-isolated-v1
+        run: python3 -B diag/diagnostics/r8-oldb-clean2/admission-gate.py --phase phase2-r8-oldb-clean2 --stage pre-isolated --head "$GITHUB_WORKSPACE/diag" --base "$GITHUB_WORKSPACE/base"
+      - name: Isolated clean original B2 only, same absolute paths
+        env:
+          R70S_REMOTE_GO: root-approved-r8-oldb-clean2-isolated-v1
+        run: bash diag/diagnostics/r8-oldb-clean2/scripts/isolated-build.sh "$RUNNER_TEMP/r70s-input" "$RUNNER_TEMP/r70s-build" diag/diagnostics/r8-oldb-clean2/approved-admission.json
+      - name: Exact source and all actual original B output plus native object PCH archive cross-match
+        run: python3 -B diag/diagnostics/r8-oldb-clean2/scripts/compare-oldb-clean2.py --one "$RUNNER_TEMP/r70s-input/control-oldB1" --two "$RUNNER_TEMP/r70s-input/control" --pins diag/diagnostics/r8-oldb-clean2/oldb-original-pins.json --out "$RUNNER_TEMP/r70s-input/oldB-clean2-result.json"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always()
+        with:
+          name: r8-oldb-original-clean2-build-only-evidence
+          path: |
+            ${{ runner.temp }}/r70s-input/control/**
+            ${{ runner.temp }}/r70s-input/control-oldB1/**
+            ${{ runner.temp }}/r70s-input/control-acquisition-original-manifest.json
+            ${{ runner.temp }}/r70s-input/oldB-clean2-result.json
+          if-no-files-found: warn
+          retention-days: 7
