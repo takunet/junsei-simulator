@@ -1,0 +1,87 @@
+{
+  "status": "OPTIONAL_MIRROR_STATIC_SOURCE_AND_PRODUCT_PROJECTION_NOT_BUILT_NOT_BROWSER",
+  "actualEarlier431": "13_of_14_STRICT_PASS_ORIGINAL_NG",
+  "actual431RootCauseEvidence": "housing-entry-original pageerror Fixture blocked IDB tx; exact invocation stack unobserved",
+  "onlyProductSourceLeaf": {
+    "path": "src/free-save-gate.js",
+    "before": {
+      "mode": "100644",
+      "blob": "e94e636ded8204c37e3fa2ec4c75a051caea4ac4",
+      "sha256": "79c7ecaea42799a15d8e269be9e99aa323ca7674bb9150d919e8428985a9c9bb",
+      "bytes": 30808
+    },
+    "after": {
+      "mode": "100644",
+      "blob": "fd6e3edabf3caf40b37802c459d407c8c71ef762",
+      "sha256": "0797ad59f19abf84947d7870987fff2966b8f65582153f033f3462d21b6cb94b",
+      "bytes": 31387
+    },
+    "beforeBlockBytes": 1223,
+    "afterBlockBytes": 1802,
+    "forwardInverseExact": true
+  },
+  "existing74PureModelPass": 74,
+  "newPureAsyncModelCases": 18,
+  "oldReproducedUncaughtFault": true,
+  "new16Pass": true,
+  "prior74WholeSemanticExactNotClaimed": true,
+  "boundedOptionalTimingOrders4Pass": true,
+  "modes": {
+    "on": {
+      "oldActualProductTree": "0e97e892d2319e31c762a740b5d0a44ec634e720",
+      "oldFormalTestCandidateTree": "5628ebebc7fc0737e450447d63ce73a62a683d62",
+      "sourceOnlyProductTree": "145d0f98fabe0dc26c48bc744b41434de4f36c62",
+      "sourceOnlyFormalTree": "4487983b81b122e3789371be405ff7910467c96c",
+      "projectedProductTree": "9657769d525cbad263f246ea7254c3ccd95018c1",
+      "projectedFormalTree": "fd96c4a2de6d4ef65903b716c8367a0b3fa8cd04",
+      "runtimeBytes": 8226756,
+      "runtimeSHA256": "85ffa0321acb66dd08fbd5e1300ca9cfe73049fa6a646f285eb60c651bf3b36f",
+      "runtimePath": "assets/jun-web/runtime-85ffa0321acb66dd08fb.js",
+      "spare8MiB": 161852,
+      "standaloneBytes": 43209353,
+      "standaloneSHA256": "9427bec5ee9ec94b8a8834dd7fafe3a25e607ccb5328b84487c791489ecab98e",
+      "unionPriorProduct7": [
+        "assets/jun-web/runtime-2421106a8f867e896325.js",
+        "assets/jun-web/runtime-85ffa0321acb66dd08fb.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "src/free-save-gate.js",
+        "web-manifest.json"
+      ],
+      "originalR3cOtherSources435Same": true,
+      "generatedWeb46InverseExact": true,
+      "commonWeb41ByteExact": true,
+      "actualBuild": false,
+      "actualBrowser": false
+    },
+    "off": {
+      "oldActualProductTree": "35f2a3b0069999d6b59ddab9c4de43dcbcc6e9fe",
+      "oldFormalTestCandidateTree": "1e563e1954b4f475ad7a521b0dcfc72a25fceab2",
+      "sourceOnlyProductTree": "de82fd4e377485893e6466d55730d0561e62fa72",
+      "sourceOnlyFormalTree": "06301a68ed6755f0eb128ede3712557e3eb26a6e",
+      "projectedProductTree": "929e1e94011b2bafbc3dc4ddcf9e5f89ec90acce",
+      "projectedFormalTree": "4e3f1e089a1d2350698ab9b73c10145223511f45",
+      "runtimeBytes": 7666560,
+      "runtimeSHA256": "13ec4539b4028c731a6b8e154826ac0cb363cbbf60a22df89539efad85a16974",
+      "runtimePath": "assets/jun-web/runtime-13ec4539b4028c731a6b.js",
+      "spare8MiB": 722048,
+      "standaloneBytes": 42649157,
+      "standaloneSHA256": "1fc44f27984b15ef666ab6065f2beb141bdd44a9afe23110416d7d6d92a31559",
+      "unionPriorProduct7": [
+        "assets/jun-web/runtime-13ec4539b4028c731a6b.js",
+        "assets/jun-web/runtime-676dc69c651912232d67.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "src/free-save-gate.js",
+        "web-manifest.json"
+      ],
+      "originalR3cOtherSources435Same": true,
+      "generatedWeb46InverseExact": true,
+      "commonWeb41ByteExact": true,
+      "actualBuild": false,
+      "actualBrowser": false
+    }
+  }
+}

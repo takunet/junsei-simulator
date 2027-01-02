@@ -1,0 +1,110 @@
+{
+  ".github/workflows/guard-r3c-mirror-clean2.yml": {
+    "blob": "9e0f1b7c073259daae428ca05acac0f5294f4cb8",
+    "bytes": 3696,
+    "mode": "100644",
+    "sha256": "74b8cc85440fde1ddeb9cec5bfde2b949aad996d298ee19971ae59557cfe9b44"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/PRODUCT-STATIC-NOT-APPROVED.json": {
+    "blob": "ddf3c0693ff4e82faa843a69ccbcc6ea12d4d723",
+    "bytes": 3689,
+    "mode": "100644",
+    "sha256": "b4d939ff8d7fe1629270fe664e96f61aa80ff83b1b1ef88f428c0d2bc71a2f35"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/admission.py": {
+    "blob": "371a90ea386e54893b64d77c03eae3b042a05ee1",
+    "bytes": 5234,
+    "mode": "100644",
+    "sha256": "713a2f2af9d95cb501084efa082277a90da318f5fa409e86ffb42b8faca3eaf9"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/build_clean.py": {
+    "blob": "06837951fb92d4dea8aad990b203fa45c4b87e6b",
+    "bytes": 8793,
+    "mode": "100644",
+    "sha256": "d41a802c781c9bb38d17f46cfed74cd24731db3825a3cad8ee47fa30694f6061"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/contract.json": {
+    "blob": "a0fa8f361774f385978bee2152bb1f7fb6ad48b6",
+    "bytes": 3972,
+    "mode": "100644",
+    "sha256": "7df275e8c7ec28d4a9187d1e0511d395012b927f42f872779be1c1517047c071"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/exact_common.py": {
+    "blob": "e11887e8ba6b8f671e256b0a8a066bfc910f59a9",
+    "bytes": 4784,
+    "mode": "100644",
+    "sha256": "7899701ae957fe931fb111702f6de0d6639f48ef371be01de27993c74a73b6a4"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/formal-before-map438.json": {
+    "blob": "49420d65e9f15a3c8f586f4af8471522d63454ee",
+    "bytes": 97754,
+    "mode": "100644",
+    "sha256": "42d0afe38ae58ab7d40b4bd8c4dbd1eaf8cd4478438e4907dbcc0de11e8d8582"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/home-life-entry.cjs": {
+    "blob": "2b201edb1da49f9c91fba09fe57fa28a2aebd1c5",
+    "bytes": 39805,
+    "mode": "100644",
+    "sha256": "68bd73e6e44ec4989e41fa94d93bf305c546600c8029eaadca6a0ea4f412ffa5"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/new-free-save-gate.js": {
+    "blob": "fd6e3edabf3caf40b37802c459d407c8c71ef762",
+    "bytes": 31387,
+    "mode": "100644",
+    "sha256": "0797ad59f19abf84947d7870987fff2966b8f65582153f033f3462d21b6cb94b"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/new-off-map.json": {
+    "blob": "ca4950afef8bb2f98612b6e05a47ad106471b3e8",
+    "bytes": 97307,
+    "mode": "100644",
+    "sha256": "d277f4ca17bfa4c86d774481892ef391af30e3b506c769bc9d78d0b57e3a7668"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/new-on-map.json": {
+    "blob": "7b9271c8b30025e9295e633df0fca55af54586dc",
+    "bytes": 97307,
+    "mode": "100644",
+    "sha256": "b052c443d609ee1e172edd990775c4196879b30f56a86bfbf9f9bc9dd36feb6a"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/old-free-save-gate.js": {
+    "blob": "e94e636ded8204c37e3fa2ec4c75a051caea4ac4",
+    "bytes": 30808,
+    "mode": "100644",
+    "sha256": "79c7ecaea42799a15d8e269be9e99aa323ca7674bb9150d919e8428985a9c9bb"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/old-on-map.json": {
+    "blob": "7dea5ab36279973bfa0cf3fa750da93dc848a2aa",
+    "bytes": 97307,
+    "mode": "100644",
+    "sha256": "7ab63e70002b3c3ff18ef8fa2932d031d3da12fe77ed9983e63f6174b7fac9f2"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/projected-formal-off.json": {
+    "blob": "0ba29700456cba25847f882d52b91e5484295a53",
+    "bytes": 97754,
+    "mode": "100644",
+    "sha256": "a4d780e4350d733e890ba46abd137c76d6267c7ae9e80938a2ed997f97b74e99"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/projected-formal-on.json": {
+    "blob": "39d264a9bbc48ac04f3d3e64bce25f99649f0c49",
+    "bytes": 97754,
+    "mode": "100644",
+    "sha256": "951bfd63e40be595839fb3d751cbe8313e99243195638530988d5bed710ca628"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/projected-product-off.json": {
+    "blob": "2715dc74cd6f16d6f8b036eedba21ce3ade10647",
+    "bytes": 97307,
+    "mode": "100644",
+    "sha256": "82d261232eac1df1caadc0faab532e319760204aa123641342ef451a8cf933e9"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/projected-product-on.json": {
+    "blob": "41541ca64c9ee73e903db2543c2d6f9c56f8a201",
+    "bytes": 97307,
+    "mode": "100644",
+    "sha256": "230257441bb19b356b9842ae72c421a9c19c3e82c65f786e8f766384eb19de4e"
+  },
+  "diagnostics/guard-r3c-mirror-clean2/verify_raw.py": {
+    "blob": "599a9c48f3972bbc713b75f697d3a420631eac12",
+    "bytes": 6824,
+    "mode": "100644",
+    "sha256": "d5a1ddc1aa70f812caff3d0acef7df33cd618babbdb0a4b81a4a65752a32a301"
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "main": "214b5829a455bee6fe786fda422f807f45c08986",
+  "mainTree": "7fd9168a2bd9bef29e769016bc5126ac4e4a9938",
+  "formalHead": "92a3db8b3a4603b0587394788b2709f6d6466d71",
+  "formalTree": "22d1fff4b2bda3dda5d71592f3a5d9424505783f",
+  "formalBranch": "save-guard-r3c-formal-214b5829",
+  "baseRef": "diagnostic/guard-r3c-mirror-clean2-214b5829-base",
+  "headRef": "diagnostic/guard-r3c-mirror-clean2-214b5829-check",
+  "oldModePins": {
+    "on": {
+      "tree": "0e97e892d2319e31c762a740b5d0a44ec634e720",
+      "runtimeSHA": "2421106a8f867e896325b40e2cde96931782ae4c2e23d969da5f3978bdd0ebfe",
+      "standaloneSHA": "36a6c8fd2fc0550f20e805f75dab19d000000076719bcd23f192a6b2a8da48a4"
+    },
+    "off": {
+      "tree": "35f2a3b0069999d6b59ddab9c4de43dcbcc6e9fe",
+      "runtimeSHA": "676dc69c651912232d67e62ca8addecf31e37c15f1e4677267fb33565e842a7f",
+      "standaloneSHA": "700b2a55c74d62758b56243aab2f0d6c158bdb3ef175eda80b2c5cc0a2677375"
+    }
+  },
+  "projected": {
+    "on": {
+      "oldActualProductTree": "0e97e892d2319e31c762a740b5d0a44ec634e720",
+      "oldFormalTestCandidateTree": "5628ebebc7fc0737e450447d63ce73a62a683d62",
+      "sourceOnlyProductTree": "145d0f98fabe0dc26c48bc744b41434de4f36c62",
+      "sourceOnlyFormalTree": "4487983b81b122e3789371be405ff7910467c96c",
+      "projectedProductTree": "9657769d525cbad263f246ea7254c3ccd95018c1",
+      "projectedFormalTree": "fd96c4a2de6d4ef65903b716c8367a0b3fa8cd04",
+      "runtimeBytes": 8226756,
+      "runtimeSHA256": "85ffa0321acb66dd08fbd5e1300ca9cfe73049fa6a646f285eb60c651bf3b36f",
+      "runtimePath": "assets/jun-web/runtime-85ffa0321acb66dd08fb.js",
+      "spare8MiB": 161852,
+      "standaloneBytes": 43209353,
+      "standaloneSHA256": "9427bec5ee9ec94b8a8834dd7fafe3a25e607ccb5328b84487c791489ecab98e",
+      "unionPriorProduct7": [
+        "assets/jun-web/runtime-2421106a8f867e896325.js",
+        "assets/jun-web/runtime-85ffa0321acb66dd08fb.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "src/free-save-gate.js",
+        "web-manifest.json"
+      ],
+      "originalR3cOtherSources435Same": true,
+      "generatedWeb46InverseExact": true,
+      "commonWeb41ByteExact": true,
+      "actualBuild": false,
+      "actualBrowser": false
+    },
+    "off": {
+      "oldActualProductTree": "35f2a3b0069999d6b59ddab9c4de43dcbcc6e9fe",
+      "oldFormalTestCandidateTree": "1e563e1954b4f475ad7a521b0dcfc72a25fceab2",
+      "sourceOnlyProductTree": "de82fd4e377485893e6466d55730d0561e62fa72",
+      "sourceOnlyFormalTree": "06301a68ed6755f0eb128ede3712557e3eb26a6e",
+      "projectedProductTree": "929e1e94011b2bafbc3dc4ddcf9e5f89ec90acce",
+      "projectedFormalTree": "4e3f1e089a1d2350698ab9b73c10145223511f45",
+      "runtimeBytes": 7666560,
+      "runtimeSHA256": "13ec4539b4028c731a6b8e154826ac0cb363cbbf60a22df89539efad85a16974",
+      "runtimePath": "assets/jun-web/runtime-13ec4539b4028c731a6b.js",
+      "spare8MiB": 722048,
+      "standaloneBytes": 42649157,
+      "standaloneSHA256": "1fc44f27984b15ef666ab6065f2beb141bdd44a9afe23110416d7d6d92a31559",
+      "unionPriorProduct7": [
+        "assets/jun-web/runtime-13ec4539b4028c731a6b.js",
+        "assets/jun-web/runtime-676dc69c651912232d67.js",
+        "index.html",
+        "junsei-simulator.html",
+        "service-worker.js",
+        "src/free-save-gate.js",
+        "web-manifest.json"
+      ],
+      "originalR3cOtherSources435Same": true,
+      "generatedWeb46InverseExact": true,
+      "commonWeb41ByteExact": true,
+      "actualBuild": false,
+      "actualBrowser": false
+    }
+  },
+  "actualBuildOnly": true,
+  "commands": {
+    "sourceChecks": [
+      "src/free-save-gate.js",
+      "scripts/home-life-entry.cjs"
+    ],
+    "pureChecks": [
+      "scripts/verify.js",
+      "scripts/raiko-asset-catalog.cjs",
+      "scripts/smart-ball-physical.cjs",
+      "docs/setouchi-legends/ledger.test.cjs",
+      "scripts/harbor-pinball-core.cjs"
+    ]
+  },
+  "noBrowserNoSaveNoMerge": true
+}
