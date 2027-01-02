@@ -52,7 +52,7 @@
     } finally {
       sodaInFlight=false;
     }
-    return reject('保存できなかったため、操作は取り消されました。');
+    return reject(core.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして持ち物と財布を確認してください。':'保存できなかったため、操作は取り消されました。');
   }
   async function settleCrossing(core,s,open) {
     const amount=fare(s),old=core?.getSave();
@@ -74,7 +74,7 @@
     try{
       if(await core.persistHousingReplacement(old,next,open))return {ok:true,amount,old,walletYen};
     }catch(_){}
-    return {ok:false,reason:'保存できなかったため、運賃は引かれていません。'};
+    return {ok:false,reason:core.saveNeedsReload?.()?'保存結果を確認できません。再読み込みして運賃と到着先を確認してください。':'保存できなかったため、運賃は引かれていません。'};
   }
   function createTrip(takeBike,arrival) {
     let kenkichi=arrival==='kenkichi'||arrival==='tsuchido';

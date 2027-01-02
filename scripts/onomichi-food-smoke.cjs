@@ -1,3 +1,4 @@
+const waitForSaveCore=require('./save-admission-ready.cjs');
 // Offline Chromium smoke for the public home → food store → kitchen paths.
 // Build the game first. FOOD_HTML may point to a pinned integration build;
 // FOOD_CASE=new|legacy isolates a case. Optional FOOD_SHOTS saves player views.
@@ -21,9 +22,9 @@ async function open(browser,initial,width=320){
   page.on('pageerror',e=>errors.push(e.message));
   page.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().startsWith(base))external.push(r.url())});
   page.setDefaultTimeout(10000);
-  const get=()=>page.evaluate(()=>{const c=__JUN_CORE,s=c.getSave();
+  const get=async()=>{await waitForSaveCore(page);return page.evaluate(()=>{
     return {mode:c.mode,day:s.day,cash:s.walletYen,slot:s.rpg.timeSlot,hp:s.rpg.hp,
-      basket:s.rpg.onomichi?.basket??[],stock:s.rpg.portDays?.stock??[],food:s.rpg.portDays?.food??null};});
+      basket:s.rpg.onomichi?.basket??[],stock:s.rpg.portDays?.stock??[],food:s.rpg.portDays?.food??null};})};
   const L=id=>page.locator('#'+id);
   const tap=async id=>await L(id).tap();
   const fit=async()=>assert.ok(await page.locator('#subViewBody').evaluate(el=>el.scrollWidth<=el.clientWidth+2));

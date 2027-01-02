@@ -1485,6 +1485,8 @@
   const IDB_NAME = 'JunchanAutoSaveDB';
   const IDB_STORE = 'saves';
   let idbPromise = null;
+  let offlineIDBKnown=freeGate?.idbShared?{...freeGate.idbSnapshot}:null;
+  const offlineIDBJobs=new Set();let offlineIDBWriteTail=Promise.resolve();
   let futureSaveBlocked = false;
   let hasLoadedSave = false;
   let saveRecoveryMessage = '';
@@ -1494,6 +1496,7 @@
   const SAVE_TAB_CONFLICT = '別のタブで保存が進みました。このタブの変更は保存されません。再読み込みで最新に戻ります。';
 
   function readSharedSave() {
+    if(FREE_LIFE&&freeGate?.offline)return undefined;
     try { return localStorage.getItem(ACTIVE_SAVE_KEY); }
     catch (_) { return undefined; }
   }
@@ -1542,8 +1545,8 @@
 
   // The shared local head is a compare-before-write guard, not a cross-process CAS.
   // Ignore heartbeat-only timestamps, but never adopt another tab's changed state as our parent.
-  function canSaveAgainstShared() {
-    if (saveTabConflict || freeGate?.switching) return false;
+  function canSaveAgainstShared(receipt=null) {
+    if (saveTabConflict || freeGate?.switching || (strictPendingReceipt&&strictPendingReceipt!==receipt)) return false;
     if (freeGate && !freeGate.canWrite()) { noteSaveTabConflict(); return false; }
     if (freeGate?.strict) return true;
     const current = readSharedSave();
@@ -1614,7 +1617,7 @@
     if(!financeHost)financeHost=JunTradeV5Host.create(JunTrade,{
       read:()=>saveData,
       prepare:s=>({...s,cashLedger:stagedCashLedger(s)}),
-      capability:()=>({exclusive:!!freeGate?.strict,writable:!!freeGate?.alive&&!futureSaveBlocked,finance:!!freeGate?.canTrade}),
+      capability:()=>({exclusive:!!freeGate?.strict,writable:!!freeGate?.alive&&!futureSaveBlocked&&!strictPendingReceipt&&!saveTabConflict,finance:!!freeGate?.canTrade}),
       seed:()=>{const x=new Uint32Array(4);crypto.getRandomValues(x);return {seed:x[0]||1,run:Array.from(x.slice(1),n=>n.toString(16).padStart(8,'0')).join('')}},
       clock:()=>Date.now(),
       block:why=>{futureSaveBlocked=true;freeGate.stop(why)},
@@ -1758,16 +1761,18 @@
   }
 
   function openAutoSaveDB() {
+    if(FREE_LIFE&&freeGate?.offline&&(!freeGate.canWrite()||freeGate.privateOnly))return Promise.resolve(null);
     if (idbPromise) return idbPromise;
     idbPromise = new Promise((resolve) => {
       try {
         if (!window.indexedDB) { resolve(null); return; }
         const req = indexedDB.open(IDB_NAME, 1);
         req.onupgradeneeded = () => {
+          if(freeGate?.offline&&(!freeGate.canWrite()||!freeGate.trackIDB(req.transaction))){try{req.transaction?.abort()}catch{}return;}
           const db = req.result;
           if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
         };
-        req.onsuccess = () => resolve(req.result);
+        req.onsuccess = () => {if(freeGate?.offline&&!freeGate.canWrite()){req.result.close();idbPromise=null;resolve(null);}else resolve(req.result);};
         req.onerror = () => { idbPromise = null; resolve(null); };
         req.onblocked = () => { idbPromise = null; resolve(null); };
       } catch (_) { idbPromise = null; resolve(null); }
@@ -1776,25 +1781,57 @@
   }
 
   function writeIDB(jsonStr, acceptedAt) {
+    if(freeGate?.privateOnly){freeGate.canWrite();return;}
     if (freeGate?.strict) return;
-    openAutoSaveDB().then((db) => {
-      if (!db || !canSaveAgainstShared()) return;
-      try {
-        const tx = db.transaction(IDB_STORE, 'readwrite');
-        const store = tx.objectStore(IDB_STORE);
-        const req = store.get(ACTIVE_SAVE_KEY);
-        req.onsuccess = () => {
-          const previous = req.result;
-          if (!canSaveAgainstShared() || rawFutureSave(previous) || ((freeWriter?.inspect(previous,previous!==undefined).kind==='protected'||freeWriter?.inspect(previous,previous!==undefined).marked)) || stopStaleWrite(previous, acceptedAt)) return;
-          const backup = store.get(ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
-          backup.onsuccess = () => {
-            if (!canSaveAgainstShared() || rawFutureSave(backup.result) || ((freeWriter?.inspect(backup.result,backup.result!==undefined).kind==='protected'||freeWriter?.inspect(backup.result,backup.result!==undefined).marked))) return;
-            if (isValidStoredSave(previous)) store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
-            store.put(jsonStr, ACTIVE_SAVE_KEY);
-          };
+    const shared=freeGate?.idbShared===true;
+    const execute=()=>openAutoSaveDB().then((db) => {
+      if(!db){if(shared&&freeGate.alive)freeGate.stop('共有IDBの確定結果を再読み込みしてください');return;}
+      if(!canSaveAgainstShared())return;
+      return new Promise(resolve=>{
+        let tx,staged=null,finished=false,errorSeen=false;
+        const stop=()=>{if(shared&&freeGate.alive)freeGate.stop('共有IDBの確定結果を再読み込みしてください');};
+        const finish=status=>{
+          if(finished)return;finished=true;if(timer!==null)clearTimeout(timer);
+          if(status==='complete'&&!errorSeen&&staged&&shared)offlineIDBKnown=staged;
+          if(shared&&(errorSeen||status!=='complete'))stop();resolve();
         };
-      } catch (_) {}
-    });
+        const timer=shared?setTimeout(()=>{try{tx?.abort()}catch{}finish('timeout')},3000):null;
+        const drift=()=>{stop();try{tx.abort()}catch{}};
+        try {
+          tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.oncomplete=()=>finish('complete');tx.onabort=()=>finish('abort');
+          tx.onerror=()=>{if(shared){errorSeen=true;try{tx.abort()}catch{}}else finish('error');};
+          if(freeGate?.offline&&!freeGate.trackIDB(tx)){if(!shared)finish('blocked');return;}
+          const store = tx.objectStore(IDB_STORE);
+          const req = store.get(ACTIVE_SAVE_KEY);
+          req.onsuccess = () => {
+            const previous = req.result;
+            if(!canSaveAgainstShared())return;
+            if(shared&&(!offlineIDBKnown||(previous??null)!==offlineIDBKnown.head)){drift();return;}
+            if (rawFutureSave(previous) || ((freeWriter?.inspect(previous,previous!==undefined).kind==='protected'||freeWriter?.inspect(previous,previous!==undefined).marked)))return;
+            const backup = store.get(ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+            backup.onsuccess = () => {
+              if(!canSaveAgainstShared())return;
+              const priorBackup=backup.result??null;
+              // A timestamp is not a predecessor. Both exact committed raw
+              // values must still be the admitted/last terminal pair.
+              if(shared&&(!offlineIDBKnown||(previous??null)!==offlineIDBKnown.head||priorBackup!==offlineIDBKnown.backup)){drift();return;}
+              if(stopStaleWrite(previous,acceptedAt)||rawFutureSave(backup.result)||((freeWriter?.inspect(backup.result,backup.result!==undefined).kind==='protected'||freeWriter?.inspect(backup.result,backup.result!==undefined).marked)))return;
+              try {
+                if(isValidStoredSave(previous))store.put(previous, ACTIVE_SAVE_KEY + SAVE_BACKUP_SUFFIX);
+                store.put(jsonStr, ACTIVE_SAVE_KEY);
+                staged={head:jsonStr,backup:isValidStoredSave(previous)?previous:priorBackup};
+              }catch(_){errorSeen=true;try{tx.abort()}catch{}if(!shared)finish('error');}
+            };
+          };
+        }catch(_){errorSeen=true;try{tx?.abort()}catch{}if(!shared||!tx)finish('error');}
+      });
+    }).catch(()=>{if(shared&&freeGate.alive)freeGate.stop('共有IDBの確定結果を再読み込みしてください');});
+    // Preserve synchronous private-save Boolean; serialize only the shared
+    // offline mirror jobs so a new predecessor is installed after terminal
+    // completion, never after an error or a requested abort.
+    const job=shared?offlineIDBWriteTail.then(execute):execute();
+    if(shared){offlineIDBWriteTail=job;offlineIDBJobs.add(job);job.finally(()=>offlineIDBJobs.delete(job));}
   }
 
   const WINDOW_PROFILES_PREFIX = '__JUN_PROFILES_V1__:';
@@ -1826,8 +1863,10 @@
       candidates.push({ raw, source, key, backup });
     };
     for (const key of SAVE_KEYS) {
-      try { add(localStorage.getItem(key), 'localStorage', key, false); } catch (_) { storageAvailable = false; }
-      try { add(localStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'localStorage', key, true); } catch (_) { storageAvailable = false; }
+      if(!FREE_LIFE||!freeGate?.offline){
+        try { add(localStorage.getItem(key), 'localStorage', key, false); } catch (_) { storageAvailable = false; }
+        try { add(localStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'localStorage', key, true); } catch (_) { storageAvailable = false; }
+      }
       try { add(sessionStorage.getItem(key), 'sessionStorage', key, false); } catch (_) {}
       try { add(sessionStorage.getItem(key + SAVE_BACKUP_SUFFIX), 'sessionStorage', key, true); } catch (_) {}
     }
@@ -1838,6 +1877,7 @@
   }
 
   function hydrateFromIDB() {
+    if(freeGate?.offline){freeGate.canWrite();return;}
     if (freeGate?.strict) return;
     openAutoSaveDB().then(async (db) => {
       if (!db) return;
@@ -1873,6 +1913,16 @@
 
   function loadLocalSave() {
     observedSharedSave = readSharedSave();
+    freeGate?.bindBeforeLeave?.(()=>persistSave(false));
+    if(freeGate?.offline){
+      // Recovery was completely admitted under the lease (or genuinely
+      // private-only). Never stamp a stale private candidate before reading
+      // a newer IndexedDB head, nor hydrate again after exposing the UI.
+      if(freeGate.initialRaw!==null&&!mergeSaveData(parseStoredSave(freeGate.initialRaw))){
+        futureSaveBlocked=true;freeGate.stop('保存候補の画面反映を確認できません。再読み込みしてください');
+      }
+      return;
+    }
     if(freeGate?.bindEmptyView){
       // Nothing in synchronous storage. Show the real new-game screen now,
       // but accept an IDB-only recovery before the gate admits any write.
@@ -1883,7 +1933,12 @@
       return;
     }
     if (freeGate?.strict) {
-      if (freeGate.initialRaw!==null && !mergeSaveData(parseStoredSave(freeGate.initialRaw))) { futureSaveBlocked=true;freeGate.stop('共有保存を検証できません');return; }
+      if (freeGate.initialRaw!==null) {
+        if(!mergeSaveData(parseStoredSave(freeGate.initialRaw))){futureSaveBlocked=true;freeGate.stop('共有保存を検証できません');return;}
+        // Admission already owns the exclusive profile lease. Migrate via the
+        // original normalizer and writer before any interactive bridge is exposed.
+        if(![1,2].includes(saveData.freeSaveHeadVersion)&&!persistSave(false)){futureSaveBlocked=true;freeGate.stop('共有保存の確定結果を再読み込みしてください');return;}
+      }
       return;
     }
     const candidates = collectSaveCandidates();
@@ -1943,6 +1998,33 @@
   // saves keep their existing path; only an outstanding IDB-only commit
   // holds off autosaves until its success or rollback.
   let housingSaveInFlight = false;
+  let strictPendingReceipt=null,receiptSerial=0;
+  const saveNeedsReload=()=>!!(FREE_LIFE&&(futureSaveBlocked||saveTabConflict||freeGate?.alive===false));
+  const freeActionAllowed=()=>!FREE_LIFE||(!strictPendingReceipt&&!saveNeedsReload());
+  const audioIDBAllowed=()=>!FREE_LIFE||(freeActionAllowed()&&!freeGate?.privateOnly&&!!freeGate?.canWrite());
+  const trackAudioIDB=tx=>{
+    if(!FREE_LIFE)return true;
+    if(!audioIDBAllowed()||!freeGate?.trackIDB?.(tx)){try{tx?.abort()}catch{}return false;}
+    return true;
+  };
+  const waitAudioTxn=tx=>new Promise(resolve=>{
+    let done=false,error=false;
+    const finish=ok=>{if(done)return;done=true;clearTimeout(timer);resolve(ok)};
+    const timer=setTimeout(()=>{try{tx.abort()}catch{}finish(false)},3000);
+    tx.addEventListener('complete',()=>finish(!error),{once:true});
+    tx.addEventListener('abort',()=>finish(false),{once:true});
+    tx.addEventListener('error',()=>{error=true;try{tx.abort()}catch{}},{once:true});
+  });
+  const stopAudioSave=()=>{if(FREE_LIFE&&freeGate?.alive)freeGate.stop('音源の保存結果を再読み込みしてください');return Error('音源の保存結果を確認できません。再読み込みしてください')};
+
+  // Block ordinary input during the bounded confirmation phase; the read-only
+  // takeover/error overlay has its own controls and must remain operable.
+  for(const type of ['keydown','keyup','pointerdown','pointerup','click','input','change'])window.addEventListener(type,e=>{
+    if(strictPendingReceipt&&!document.getElementById('junFreeSaveBlocked')?.contains(e.target)){
+      e.preventDefault();e.stopImmediatePropagation();
+    }
+  },{capture:true});
+
   const housingMatch = (expected,verify) => {
     try { return FREE_LIFE && !futureSaveBlocked && saveData===expected && verify(); }
     catch (_) { return false; }
@@ -1959,8 +2041,8 @@
     if (Number.isFinite(ledgerBaseline)&&ledgerBaseline!==s.walletYen) rows.push({day:s.day,delta:s.walletYen-ledgerBaseline,balance:s.walletYen});
     return rows.slice(-24);
   }
-  function commitFreeAggregate(next,adopt,writeMode=null) {
-    if (!freeGate?.strict||!canSaveAgainstShared()||futureSaveBlocked) return false;
+  function commitFreeAggregate(next,adopt,writeMode=null,receipt=null) {
+    if (!freeGate?.strict||!canSaveAgainstShared(receipt)||futureSaveBlocked) return false;
     let committed=false;
     try {
       const stamp=Math.max(Date.now(),latestAcceptedSaveAt+1,rawSaveStamp(freeGate.head)+1);
@@ -1976,13 +2058,13 @@
   function smartRecord(s=saveData){return SmartPhysical?.record(s)||null;}
   function smartPhysicalStatus(){const d=smartRecord(),balance=saveData.rpg?.medals;return {available:FREE_LIFE&&!!SmartPhysical&&(!!freeGate?.canPhysical||!!freeGate?.canOfferPhysical),active:d?.active?SmartPhysical.clone(d.active):null,last:d?.last?SmartPhysical.clone(d.last):null,balance:Number.isSafeInteger(balance)&&balance>=0?balance:0};}
   function adoptSmart(staged){const prior=saveData.rpg;if(prior&&staged.rpg){Object.assign(prior,staged.rpg);staged.rpg=prior;}Object.assign(saveData,staged);}
-  function smartOp(op){if(!op?.ok)return null;if(op.duplicate)return op.receipt||true;const n={...op.next,freeSaveHeadVersion:2};if(!commitFreeAggregate(n,adoptSmart))return null;return op.receipt||true;}
+  function smartOp(op){if(!canSaveAgainstShared()||!op?.ok)return null;if(op.duplicate)return op.receipt||true;const n={...op.next,freeSaveHeadVersion:2};if(!commitFreeAggregate(n,adoptSmart))return null;return op.receipt||true;}
   const smartBody=()=>({...saveData,freeSaveHeadVersion:1});
   function smartBeginStrict(){if(!freeGate?.canPhysical||!canSaveAgainstShared()||futureSaveBlocked)return null;const d=smartRecord();if(d?.active)return smartPhysicalStatus();if(!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20)return null;if(!persistSave(false))return null;const profile=d?.profile||Array.from(crypto.getRandomValues(new Uint8Array(12)),x=>x.toString(16).padStart(2,'0')).join('');if(!smartOp(SmartPhysical.authority.begin(smartBody(),profile)))return null;return smartPhysicalStatus();}
-  async function startSmartPhysical(stillHere=()=>true){if(!FREE_LIFE||!SmartPhysical||!stillHere())return null;if(freeGate?.initializing&&!(await freeGate.whenReady()))return null;if(!stillHere()||futureSaveBlocked)return null;if(smartRecord()?.active)return smartPhysicalStatus();if(freeGate?.strict)return smartBeginStrict();if(!freeGate?.canOfferPhysical||!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20||!persistSave(false))return null;const root=saveData,raw=JSON.stringify(root);try{return await freeGate.promotePhysical(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活を再確認してください');if(!commitFreeAggregate({...root,cashLedger:stagedCashLedger(root)},adoptSmart))throw Error('共有保存を確定できません');const active=smartBeginStrict();if(!active?.active)throw Error('遊技開始を確認できません');return active;});}catch(_){return null;}}
+  async function startSmartPhysical(stillHere=()=>true){if(!FREE_LIFE||!SmartPhysical||!stillHere()||!freeActionAllowed())return null;if(freeGate?.initializing&&!(await freeGate.whenReady()))return null;if(!stillHere()||futureSaveBlocked)return null;if(smartRecord()?.active)return smartPhysicalStatus();if(freeGate?.strict)return smartBeginStrict();if(!freeGate?.canOfferPhysical||!Number.isSafeInteger(saveData.rpg?.medals)||saveData.rpg.medals<20||!persistSave(false))return null;const root=saveData,raw=JSON.stringify(root);try{return await freeGate.promotePhysical(()=>{if(!stillHere()||saveData!==root||JSON.stringify(root)!==raw)throw Error('元の自由生活を再確認してください');if(!commitFreeAggregate({...root,cashLedger:stagedCashLedger(root)},adoptSmart))throw Error('共有保存を確定できません');const active=smartBeginStrict();if(!active?.active)throw Error('遊技開始を確認できません');return active;});}catch(_){return null;}}
   function checkpointSmartPhysical(id,cp){if(!FREE_LIFE||!freeGate?.canPhysical||!smartRecord()?.active)return false;try{return !!smartOp(SmartPhysical.authority.checkpoint(smartBody(),id,cp));}catch(_){return false;}}
   function settleSmartPhysical(id){if(!FREE_LIFE||!freeGate?.canPhysical)return null;try{return smartOp(SmartPhysical.authority.settle(smartBody(),id))||null;}catch(_){return null;}}
-  function persistFreeReplacement(expected,next,verify=()=>true,mode='replace') {
+  function persistFreeReplacement(expected,next,verify=()=>true,mode='replace',receipt=null) {
     if (!next||next.gameMode!=='free'||!housingMatch(expected,verify)) return false;
     let writeMode=null;if(mode==='restore'||mode==='reset'){if(smartRecord(expected)||smartRecord(next)){if(!next.rpg||typeof next.rpg.medals!=='number'){window.__JUN_RPG?.ensureRpgState(next);if(!next.rpg)next.rpg={};if(typeof next.rpg.medals!=='number')next.rpg.medals=100;}}const p=SmartPhysical?.planRestore(expected,next,true);if(!p?.ok)return false;next=p.next;writeMode=p.mode;}
     if (mode==='housing'||mode==='in-place') {
@@ -1997,11 +2079,34 @@
         Object.assign(prior,desired);staged.rpg=prior;
       }
       Object.assign(expected,staged);
-    }else {saveData=staged;financeHost?.invalidate();}},writeMode);
+    }else {saveData=staged;financeHost?.invalidate();}},writeMode,receipt);
   }
   async function persistHousingReplacement(expected,next,verify) {
     if(freeGate?.initializing&&!(await freeGate.whenReady()))return false;
-    if (freeGate?.strict) return persistFreeReplacement(expected,next,verify,'housing');
+    if (freeGate?.strict) {
+      if(strictPendingReceipt||!canSaveAgainstShared()||!housingMatch(expected,verify))return false;
+      const receipt={id:++receiptSerial,phase:'commit'};
+      strictPendingReceipt=receipt;
+      let committed=false;
+      try{
+        if(!persistFreeReplacement(expected,next,verify,'housing',receipt))return false;
+        committed=true;receipt.phase='observe';
+        const raw=freeGate.head,backup=freeGate.backup,revision=freeGate.revision;
+        const exact=()=>strictPendingReceipt===receipt&&freeGate.receiptCurrent(raw,backup,revision)&&JSON.stringify(saveData)===raw;
+        if(!exact())throw Error('receipt-head');
+        // A synchronous Storage read may lag a different browser process.
+        // Recheck in separate finite tasks; any observed conflict stops the
+        // gate even if an external writer later restores its old value.
+        await new Promise(resolve=>setTimeout(resolve,0));
+        if(!exact())throw Error('receipt-turn');
+        await new Promise(resolve=>setTimeout(resolve,50));
+        if(!exact())throw Error('receipt-confirm');
+        return true;
+      }catch(_){
+        if(committed){futureSaveBlocked=true;freeGate.stop('共有保存の確定結果を再読み込みしてください');}
+        return false;
+      }finally{if(strictPendingReceipt===receipt)strictPendingReceipt=null;}
+    }
     if (housingSaveInFlight || !canSaveAgainstShared() || !next || next.gameMode!=='free' || !housingMatch(expected,verify)) return false;
     function snapshot(s,stamp) {
       const raw=JSON.stringify({...storedWalletView(s),version:SAVE_SCHEMA_VERSION,lastSavedAt:stamp});
@@ -2022,13 +2127,14 @@
       ledgerBaseline=Number(saveData.walletYen);
       latestAcceptedSaveAt=stamp;
     };
-    const walletStable=()=>{
-      if (!canSaveAgainstShared() || !housingMatch(expected,verify)) return false;
+    const walletStable=(receipt=null)=>{
+      if (!canSaveAgainstShared(receipt) || !housingMatch(expected,verify)) return false;
       try { return JSON.stringify(saveData)===before; }
       catch (_) { return false; }
     };
     const putSync=[];
     for (const [get,shared] of [[()=>localStorage,true],[()=>sessionStorage,false]]) {
+      if(shared&&freeGate?.offline)continue;
       try {
         const store=get(), previous=store.getItem(ACTIVE_SAVE_KEY);
         if (rawFutureSave(previous) || rawFutureSave(store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)) || [previous,store.getItem(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX)].some(x=>(freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked))) return false;
@@ -2051,12 +2157,69 @@
         return window.name===value;
       });
     } catch (_) {}
+    if(freeGate?.idbShared){
+      // An admitted shared IDB is authoritative for this asynchronous payment;
+      // never debit private mirrors before its real transaction is confirmed.
+      if(!walletStable()||strictPendingReceipt)return false;
+      const receipt={id:++receiptSerial,phase:'commit'};
+      strictPendingReceipt=receipt;housingSaveInFlight=true;
+      const uncertain=()=>{freeGate.stop('共有保存の確定結果を再読み込みしてください');return false};
+      const bounded=p=>new Promise(resolve=>{
+        let settled=false;const timer=setTimeout(()=>{settled=true;resolve(false)},3000);
+        p.then(v=>{if(!settled){settled=true;clearTimeout(timer);resolve(v)}},()=>{if(!settled){settled=true;clearTimeout(timer);resolve(false)}});
+      });
+      try{
+        // Join already scheduled ordinary mirror writes without changing their
+        // synchronous Boolean callers. No competing app write can start now.
+        if(!await bounded(Promise.allSettled([...offlineIDBJobs]).then(()=>true))||!walletStable(receipt))return uncertain();
+        const db=await bounded(openAutoSaveDB());if(!db||!walletStable(receipt)||!offlineIDBKnown)return uncertain();
+        const run=(mode,stage)=>new Promise(resolve=>{
+          let tx,value=null,finished=false,errorSeen=false;
+          const finish=status=>{if(finished)return;finished=true;clearTimeout(timer);resolve({status,value})};
+          const timer=setTimeout(()=>{finish('timeout');try{tx?.abort()}catch{}},3000);
+          try{
+            if(!walletStable(receipt)){finish('blocked');return}
+            tx=db.transaction(IDB_STORE,mode);
+            tx.oncomplete=()=>finish(errorSeen?'error-completed':'complete');tx.onabort=()=>finish('abort');tx.onerror=()=>{errorSeen=true;try{tx.abort()}catch{}};
+            if(!freeGate.trackIDB(tx))return;
+            const store=tx.objectStore(IDB_STORE),h=store.get(ACTIVE_SAVE_KEY),b=store.get(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+            let reads=0;
+            h.onsuccess=b.onsuccess=()=>{
+              if(++reads!==2)return;
+              try{if(!walletStable(receipt)){tx.abort();return}
+                value=stage(h.result??null,b.result??null,store);
+                if(value===null)tx.abort();
+              }catch(_){errorSeen=true;try{tx.abort()}catch{}}
+            };
+          }catch(_){errorSeen=true;try{tx?.abort()}catch{}if(!tx)finish('error')}
+        });
+        const expectedPair={...offlineIDBKnown},protectedRaw=x=>rawFutureSave(x)||freeWriter?.inspect(x).kind==='protected'||freeWriter?.inspect(x).marked;
+        const written=await run('readwrite',(head,backup,store)=>{
+          if(head!==expectedPair.head||backup!==expectedPair.backup||protectedRaw(head)||protectedRaw(backup)||stopStaleWrite(head,acceptedAt))return null;
+          const rotated=isValidStoredSave(head)?head:backup;
+          if(isValidStoredSave(head))store.put(head,ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
+          store.put(raw,ACTIVE_SAVE_KEY);
+          return {head:raw,backup:rotated};
+        });
+        if(written.status!=='complete'||!written.value)return uncertain();
+        const check=()=>run('readonly',(head,backup)=>head===written.value.head&&backup===written.value.backup?true:null);
+        const first=await check();if(first.status!=='complete'||first.value!==true||!walletStable(receipt))return uncertain();
+        offlineIDBKnown=written.value;
+        // Only after confirmed shared commit may private mirrors record it.
+        for(const put of putSync)try{put()}catch(_){}
+        const final=await check();if(final.status!=='complete'||final.value!==true||!walletStable(receipt))return uncertain();
+        adopt();if(snapshot(saveData,stamp)!==raw)return uncertain();storageAvailable=true;return true;
+      }catch(_){return uncertain();}
+      finally{housingSaveInFlight=false;if(strictPendingReceipt===receipt)strictPendingReceipt=null;}
+    }
+
     if (!walletStable()) return false;
     let stored=false;
     for (const put of putSync) {
       try { if(put()) stored=true; } catch (_) {}
     }
     if (stored) {
+      if(freeGate?.offline&&!freeGate.canWrite())return false;
       adopt();
       // A backup must never overwrite a newer-format save.
       writeIDB(raw,acceptedAt);
@@ -2064,6 +2227,9 @@
       return true;
     }
 
+    // The admitted Free lease-held IDB route was already handled above.
+    // A private-only/structurally absent IDB cannot fall through to the old transaction.
+    if(freeGate?.offline){freeGate.canWrite();return false;}
     const db=await openAutoSaveDB();
     if (!db || housingSaveInFlight || !walletStable()) return false;
     housingSaveInFlight=true;
@@ -2072,6 +2238,7 @@
         let tx;
         try {
           tx=db.transaction(IDB_STORE,'readwrite');
+          if(freeGate?.offline&&!freeGate.trackIDB(tx)){resolve(false);return;}
           const store=tx.objectStore(IDB_STORE);
           const req=store.get(ACTIVE_SAVE_KEY);
           const backup=store.get(ACTIVE_SAVE_KEY+SAVE_BACKUP_SUFFIX);
@@ -2099,6 +2266,7 @@
         return true;
       }
 
+      if(freeGate?.offline){freeGate.stop('保存結果を確認できません。再読み込みしてください');return false;}
       // Wallet/date or the form changed during the durable transaction.
       // Keep the live state and repair our record only if it still matches
       // the provisional replacement; don't overwrite a separate save.
@@ -2119,7 +2287,7 @@
   }
 
   function persistSave(showIndicator = false) {
-    if (housingSaveInFlight || !canSaveAgainstShared()) return false;
+    if (housingSaveInFlight || strictPendingReceipt || !canSaveAgainstShared()) return false;
     if (futureSaveBlocked) {
       if (showIndicator) {
         const warning = document.getElementById('saveToast');
@@ -2149,7 +2317,7 @@
     } catch (_) { return false; }
 
     let ok = false;
-    try {
+    if(!FREE_LIFE||!freeGate?.offline)try {
       rotateStorageBackup(localStorage, ACTIVE_SAVE_KEY);
       localStorage.setItem(ACTIVE_SAVE_KEY, jsonStr);
       observeSharedWrite(jsonStr);
@@ -2168,13 +2336,15 @@
       window.name = WINDOW_PROFILES_PREFIX + JSON.stringify(profiles);
       ok = true;
     } catch (_) {}
+    if(freeGate?.offline&&!freeGate.canWrite())return false;
     writeIDB(jsonStr, acceptedAt);
+    if(freeGate?.offline&&!freeGate.canWrite())return false;
     if (ok) latestAcceptedSaveAt = saveData.lastSavedAt;
     storageAvailable = ok;
     if (showIndicator) {
       const el = document.getElementById('saveToast');
       if (el) {
-        el.textContent = ok ? '💾 セーブしました' : '⚠ 保存先を利用できません';
+        el.textContent = ok ? (freeGate?.idbShared?'💾 このタブに保存（共有反映を確認中）':'💾 セーブしました') : '⚠ 保存先を利用できません';
         el.classList.add('show');
         clearTimeout(toastTimer);
         toastTimer = setTimeout(() => el.classList.remove('show'), 1500);
@@ -2213,6 +2383,7 @@
   }
 
   function readSaveSlots() {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return {version:1,slots:[null,null,null]};}
     let raw = null;
     try { raw = localStorage.getItem(SAVE_SLOTS_KEY); } catch (_) {}
     let parsed = parseSaveSlots(raw);
@@ -2223,6 +2394,7 @@
   }
 
   function writeSaveSlots(container) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     if (FREE_LIFE && freeWriter && (!canSaveAgainstShared()||!freeWriter.slotsAllowed(window,SAVE_SLOTS_KEY,!!freeGate?.strict))) return false;
     try {
       const raw = JSON.stringify({...container,slots:container.slots.map(e=>e&&({...e,data:storedWalletView(e.data)}))});
@@ -2247,6 +2419,7 @@
   }
 
   function saveToSlot(slotId) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     if(!financialLifecycleAllowed('save-slot'))return false;
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3 || futureSaveBlocked) return false;
@@ -2284,6 +2457,7 @@
   }
 
   function loadFromSlot(slotId) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
     const entry = readSaveSlots().slots[index];
@@ -2302,6 +2476,7 @@
   }
 
   function deleteSaveSlot(slotId) {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     if(smartRecord()?.active)return false;
     const index = Number(slotId) - 1;
     if (!Number.isInteger(index) || index < 0 || index >= 3) return false;
@@ -2312,6 +2487,7 @@
   }
 
   function readDiagnostics() {
+    if(FREE_LIFE&&freeGate?.offline)return [];
     try {
       const raw = localStorage.getItem(DIAGNOSTICS_KEY);
       const parsed = raw ? JSON.parse(raw) : [];
@@ -2320,6 +2496,7 @@
   }
 
   function recordDiagnostic(kind, message, details = {}) {
+    if(FREE_LIFE&&freeGate?.offline)return;
     try {
       const text = String(message == null ? 'Unknown error' : message).slice(0, 500);
       const items = readDiagnostics();
@@ -2344,6 +2521,7 @@
   }
 
   function clearDiagnostics() {
+    if(FREE_LIFE&&freeGate?.offline){freeGate.canWrite();return false;}
     try { localStorage.removeItem(DIAGNOSTICS_KEY); } catch (_) {}
     return true;
   }
@@ -2394,6 +2572,7 @@
   }
 
   loadLocalSave();
+  if(FREE_LIFE&&freeGate?.alive===false)return;
 
   // =========================================================
   // 2. STUDIO-MASTERED AUDIO ENGINE + INDEXEDDB FREE AUDIO LOADER
@@ -2422,13 +2601,16 @@
     }
 
     openAudioDB() {
+      if(!audioIDBAllowed())return;
       try {
         const req = indexedDB.open(AUDIO_DB_NAME, 1);
         req.onupgradeneeded = () => {
+          if(!audioIDBAllowed()||!trackAudioIDB(req.transaction)){try{req.transaction?.abort()}catch{}return;}
           const db = req.result;
           if (!db.objectStoreNames.contains(AUDIO_STORE)) db.createObjectStore(AUDIO_STORE);
         };
         req.onsuccess = () => {
+          if(!audioIDBAllowed()){req.result.close();return;}
           this.db = req.result;
           this.loadSavedCustomAudioMeta();
         };
@@ -2436,18 +2618,20 @@
     }
 
     loadSavedCustomAudioMeta() {
-      if (!this.db) return;
+      if (!this.db||!audioIDBAllowed()) return;
       try {
         const tx = this.db.transaction(AUDIO_STORE, 'readonly');
+        if(!trackAudioIDB(tx))return;
         const store = tx.objectStore(AUDIO_STORE);
         ['rushBgm', 'bonusBgm', 'sakibareSe', 'jackpotSe'].forEach(slot => {
           const r = store.get(slot);
           r.onsuccess = () => {
+            if (!audioIDBAllowed())return;
             if (r.result && r.result.name) {
               this.customNames[slot] = r.result.name;
               if (this.ctx && r.result.data) {
                 this.ctx.decodeAudioData(r.result.data.slice(0)).then(buf => {
-                  this.customBuffers[slot] = buf;
+                  if(audioIDBAllowed())this.customBuffers[slot] = buf;
                 }).catch(() => {});
               }
             }
@@ -2457,26 +2641,45 @@
     }
 
     async saveCustomAudio(slot, file) {
+      const active=()=>!FREE_LIFE||freeActionAllowed();
+      if(!active())throw Error('再読み込みしてから設定してください');
       this.init();
       const arrBuf = await file.arrayBuffer();
+      if(!active())throw Error('再読み込みしてから設定してください');
       const decoded = await this.ctx.decodeAudioData(arrBuf.slice(0));
-      this.customBuffers[slot] = decoded;
-      this.customNames[slot] = file.name;
-      if (this.db) {
+      if(!active())throw Error('再読み込みしてから設定してください');
+      if(!FREE_LIFE){this.customBuffers[slot]=decoded;this.customNames[slot]=file.name;}
+      if (this.db&&audioIDBAllowed()) {
         const tx = this.db.transaction(AUDIO_STORE, 'readwrite');
-        tx.objectStore(AUDIO_STORE).put({ name: file.name, data: arrBuf }, slot);
+        if(!trackAudioIDB(tx)||!audioIDBAllowed()){try{tx.abort()}catch{}throw Error('再読み込みしてから設定してください');}
+        if(FREE_LIFE){
+          // Wait the actual terminal event; error or abort() alone is not a
+          // confirmed durable operation. Tracking remains with the lease.
+          const result=waitAudioTxn(tx);
+          try{tx.objectStore(AUDIO_STORE).put({name:file.name,data:arrBuf},slot)}catch(_){try{tx.abort()}catch{}}
+          if(!await result||!active()||!audioIDBAllowed())throw stopAudioSave();
+        }else tx.objectStore(AUDIO_STORE).put({ name: file.name, data: arrBuf }, slot);
       }
+      if(!active())throw Error('再読み込みしてから設定してください');
+      if(FREE_LIFE){this.customBuffers[slot]=decoded;this.customNames[slot]=file.name;}
       return file.name;
     }
 
-    clearCustomAudio(slot) {
-      delete this.customBuffers[slot];
-      delete this.customNames[slot];
-      if (this.db) {
-        const tx = this.db.transaction(AUDIO_STORE, 'readwrite');
-        tx.objectStore(AUDIO_STORE).delete(slot);
+    async clearCustomAudio(slot) {
+      if(FREE_LIFE&&!freeActionAllowed())return false;
+      if(!FREE_LIFE){delete this.customBuffers[slot];delete this.customNames[slot];}
+      if(this.db&&audioIDBAllowed()){
+        const tx=this.db.transaction(AUDIO_STORE,'readwrite');
+        if(!trackAudioIDB(tx)||!audioIDBAllowed()){try{tx.abort()}catch{}return false;}
+        if(FREE_LIFE){
+          const result=waitAudioTxn(tx);
+          try{tx.objectStore(AUDIO_STORE).delete(slot)}catch(_){try{tx.abort()}catch{}}
+          if(!await result||!freeActionAllowed()||!audioIDBAllowed())throw stopAudioSave();
+        }else tx.objectStore(AUDIO_STORE).delete(slot);
       }
-      this.stopCustomBgm();
+      if(FREE_LIFE&&!freeActionAllowed())return false;
+      if(FREE_LIFE){delete this.customBuffers[slot];delete this.customNames[slot];}
+      this.stopCustomBgm();return true;
     }
 
     playCustomSlot(slot, loop = false, vol = 0.65) {
@@ -3258,6 +3461,7 @@
   function addZoomPunch(amount = 0.045) { game.zoomPunch = Math.min(0.11, Math.max(game.zoomPunch, amount)); }
 
   function shiftPsyche(sanityDelta, addictionDelta) {
+    if(!freeActionAllowed())return;
     saveData.sanity = Math.max(0, Math.min(100, saveData.sanity + sanityDelta));
     saveData.addiction = Math.max(0, Math.min(100, saveData.addiction + addictionDelta));
   }
@@ -3434,7 +3638,7 @@
   let cabinetEjected = false;
   const cabinetEffectTimers = new Set();
   function delayCabinetEffect(callback, ms) {
-    const timer = setTimeout(() => { cabinetEffectTimers.delete(timer); callback(); }, ms);
+    const timer = setTimeout(() => { cabinetEffectTimers.delete(timer); if(freeActionAllowed())callback(); }, ms);
     cabinetEffectTimers.add(timer);
   }
 
@@ -3577,6 +3781,7 @@
   function markEffectSeen(id) { saveData.seenEffects[id] = (saveData.seenEffects[id] || 0) + 1; }
 
   function unlockEnding(endId, headline, narrative, boxStyle = '', allowContinue = true) {
+    if(!freeActionAllowed())return;
     if (FREE_LIFE) {
       saveData.unlockedEndings[endId] = Date.now();
       persistSave(false);
@@ -3685,6 +3890,7 @@
   // 5. DAY CYCLE, NIGHTLY SETTLEMENT, PAWNSHOP, DAY LABOR, NUMA!
   // =========================================================
   function openNightSettlement(reason = 'manual') {
+    if(!freeActionAllowed())return;
     stopAllAuto();
     closeDrawer();
     sfx.setBgm('none');
@@ -3896,6 +4102,7 @@
     const escBtn = box.querySelector('#numaEscapeBtn');
 
     function drawNuma() {
+      if(!freeActionAllowed())return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const w = nCvs.clientWidth || 340;
       const h = 300;
@@ -3982,6 +4189,7 @@
     }
 
     function launchTier(tNum) {
+      if(!freeActionAllowed())return;
       tier = tNum;
       ballAng = Math.random() * Math.PI * 2;
       ballRad = 104;
@@ -3993,6 +4201,7 @@
     }
 
     function resolveChroonTier() {
+      if(!freeActionAllowed())return;
       // Dramatic, fair-but-tense odds: Tier1 48%, Tier2 42%, Tier3 32% (~6.5% per ball -> ~81% chance across 25 balls if you dare keep going, real nail-biter!)
       const passProb = tier === 1 ? 0.48 : tier === 2 ? 0.42 : 0.32;
       const passed = Math.random() < passProb;
@@ -4145,6 +4354,7 @@
   }
 
   function executeBallLoan() {
+    if(!freeActionAllowed())return;
     saveData.sandCreditYen -= 500;
     saveData.balls += 125;
     saveData.netBallDelta -= 125;
@@ -9469,6 +9679,7 @@ function makeRaikoDisplayRouter(definition) {
   function tick(now) {
     const rawDt = Math.min(0.035, (now - lastTime) / 1000);
     lastTime = now;
+    if(!freeActionAllowed()){requestAnimationFrame(tick);return;}
     // Keep the shared autosave alive, but do not advance or paint a confiscated cabinet.
     if (cabinetEjected) {
       if (sfx.seated) cabinetEjected = false;
@@ -10318,11 +10529,11 @@ function makeRaikoDisplayRouter(definition) {
         row.querySelector('[data-act="test"]').addEventListener('click', () => { sfx.init(); sl.test(); });
         row.querySelector('[data-act="load"]').addEventListener('click', () => fi.click());
         const clr = row.querySelector('[data-act="clear"]');
-        if (clr) clr.addEventListener('click', () => { sfx.clearCustomAudio(sl.key); renderDrawerTab('custom'); });
+        if (clr) clr.addEventListener('click', async () => {try{if(await sfx.clearCustomAudio(sl.key)&&freeActionAllowed())renderDrawerTab('custom');}catch(_){if(!saveNeedsReload())alert('音源設定を保存できませんでした');}});
         fi.addEventListener('change', async (e) => {
           const f = e.target.files && e.target.files[0]; if (!f) return;
-          try { await sfx.saveCustomAudio(sl.key, f); renderDrawerTab('custom'); sl.test(); }
-          catch (_) { alert('デコード失敗(.mp3/.wavをお試しください)'); }
+          try { await sfx.saveCustomAudio(sl.key, f); if(freeActionAllowed()){renderDrawerTab('custom');sl.test();} }
+          catch (_) { if(!saveNeedsReload())alert('音源を読み込めませんでした(.mp3/.wavをお試しください)'); }
         });
         audioCard.appendChild(row);
       });
@@ -10578,6 +10789,13 @@ function makeRaikoDisplayRouter(definition) {
     if (document.visibilityState === 'hidden') { cancelPachiStory(); persistSave(false); }
   });
 
+  freeGate?.bindOnStop?.(()=>{
+    // Detach any previously retained game-object reference from the protected
+    // live aggregate, stop autonomous cabinet callbacks/audio, and keep the
+    // actual saved head authoritative until the player reloads.
+    saveData=JSON.parse(JSON.stringify(saveData));
+    try{stopShooting();stopAllAuto();sfx.stopPachinkoFoley?.();sfx.stopCabinetSamples();sfx.setBgm('none');for(const timer of cabinetEffectTimers)clearTimeout(timer);cabinetEffectTimers.clear();}catch(_){}
+  });
   resizeCanvas();
   syncAllUI();
   requestAnimationFrame(tick);

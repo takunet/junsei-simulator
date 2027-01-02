@@ -1,3 +1,4 @@
+const waitForSaveCore=require('./save-admission-ready.cjs');
 // Actual actions only: let the UI create, rent and persist both modes.
 // HOME_MORNING_HTML, HOME_MORNING_BEFORE, HOME_MORNING_SHOTS and HOME_MORNING_CASE are optional.
 const assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path');
@@ -52,6 +53,7 @@ if(shots)fs.mkdirSync(shots,{recursive:true});
   };
   try {
    await p.goto(origin+(mode==='free'?'?mode=free':''),{waitUntil:'domcontentloaded'});
+   await waitForSaveCore(p);
    if(mode==='free')await q('lifeStartCash').selectOption('100000');
    await hit('titleNewGameBtn');await hit('wakeUpStartBtn');await home('坂の上の自宅');
    if(mode==='free'&&scenario==='home'){

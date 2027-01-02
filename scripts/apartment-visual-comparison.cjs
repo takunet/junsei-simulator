@@ -1,4 +1,5 @@
 'use strict';
+const waitForSaveCore=require('./save-admission-ready.cjs');
 // Private visual capture harness. No browser installation, live website, or game source edits.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
@@ -100,6 +101,7 @@ async function run(browser,built,profileName,place,dir) {
     };
     const ferryPhase=value=>visible('.ferry-local[data-still="1"][data-phase="'+value+'"]');
     await p.goto(target,{waitUntil:'domcontentloaded'});
+    await waitForSaveCore(p);
     await visible('#titleScreen:not(.hidden)');
     await p.evaluate(()=>document.fonts?.ready);
     if(place==='title') {

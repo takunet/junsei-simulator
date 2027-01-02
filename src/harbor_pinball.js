@@ -4,6 +4,7 @@
   const BEST = 'om.harborPin.best.v1';
   let best = 0;
   function readBest() {
+    if(window.__JUN_CORE?.canUseSharedStorage?.()===false)return;
     try {
       const n = Number(localStorage.getItem(BEST));
       if (Number.isSafeInteger(n) && n > best) best = n;
@@ -113,7 +114,7 @@
       readBest();
       if(game.state.score>best){
         best=game.state.score;
-        try{localStorage.setItem(BEST,String(best))}catch{}
+        if(window.__JUN_CORE?.canUseSharedStorage?.()!==false)try{localStorage.setItem(BEST,String(best))}catch{}
       }
     }
     function paint(){

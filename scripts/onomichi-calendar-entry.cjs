@@ -1,3 +1,4 @@
+const waitForSaveCore=require('./save-admission-ready.cjs');
 /* Node + Playwright, after node src/build.js.
  * Optional: CAL_HTML=<built HTML> CAL_SHOTS=<directory> CAL_WIDTHS=320,360,1200.
  * Exercise the real phone and home controls with fresh isolated old-format saves.
@@ -30,10 +31,10 @@ const route='http://localhost/';
   await page.route(/^http:\/\/localhost\//,r=>r.fulfill({path:html,contentType:'text/html; charset=utf-8'}));
   const loc=id=>page.locator('#'+id);
   const tap=id=>loc(id).click();
-  const save=()=>page.evaluate(()=>{
+  const save=async()=>{await waitForSaveCore(page);return page.evaluate(()=>{
     const core=__JUN_CORE,s=core.getSave();return {day:s.day,mode:core.mode,wallet:s.walletYen,savings:s.lifeSavings,
       slot:s.rpg.timeSlot,weather:__JUN_PORT.calendar(s.day),diary:s.rpg.diary};
-  });
+  })};
   const waitClose=()=>page.locator('#rpgSubView.open').waitFor({state:'detached'});
   const close=async()=>{await tap('subViewBackBtn');await waitClose()};
   await page.goto(route+'?mode=free');

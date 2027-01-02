@@ -2,6 +2,7 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const {chromium} = require('playwright');
+const waitForSaveCore=require('./save-admission-ready.cjs');
 const html = path.resolve(__dirname,'../index.html');
 const base = 'http://localhost/';
 const storyKey = 'junchan_gamble_rpg_v7';
@@ -12,24 +13,32 @@ async function make(browser,{fallback=false}={}){
   await context.route(/^http:\/\/localhost\//,r=>new URL(r.request().url()).pathname==='/'
     ? r.fulfill({path:html,contentType:'text/html; charset=utf-8'})
     : r.abort());
-  if(fallback) await context.addInitScript(()=>{
-    const s=Storage.prototype;
-    for(const key of ['getItem','setItem','removeItem']){
-      const orig=s[key];
-      s[key]=function(k,...args){
-        if(String(k).includes('gamble_rpg')||String(k).includes('debt_hell_v4'))throw new Error('Save storage restricted');
-        return orig.call(this,k,...args);
-      };
-    }
+  // The old fallback fixture denied only save keys, leaving other shared
+  // localStorage keys writable. R3c intentionally rejects that partial
+  // environment. A genuinely private window.name fallback remains supported.
+  if(fallback) await context.addInitScript(({kind,slotKey,freeKey})=>{
+    if(location.origin!=='http://localhost')return;
+    const s=Storage.prototype,local=window.localStorage,originalGet=s.getItem,originalSet=s.setItem,originalRemove=s.removeItem;
+    const free=new URLSearchParams(location.search).get('mode')==='free';
+    const slotRaw=JSON.stringify({version:1,slots:[null,null,null]});
+    if(kind==='partial'&&free)originalSet.call(local,slotKey,slotRaw);
+    const probe=window.__fallbackProbe={kind,free,localWrites:0,slotRaw,nativeLocalGet:k=>originalGet.call(local,k),nativeLocks:!!navigator.locks?.request};
+    s.getItem=function(k,...args){if((free&&kind==='private'&&this===local)||String(k).includes('gamble_rpg')||String(k).includes('debt_hell_v4'))throw Error('Save storage restricted');return originalGet.call(this,k,...args)};
+    s.setItem=function(k,v,...args){if(this===local&&free)probe.localWrites++;if((free&&kind==='private'&&this===local)||String(k).includes('gamble_rpg')||String(k).includes('debt_hell_v4'))throw Error('Save storage restricted');return originalSet.call(this,k,v,...args)};
+    s.removeItem=function(k,...args){if(this===local&&free)probe.localWrites++;if((free&&kind==='private'&&this===local)||String(k).includes('gamble_rpg')||String(k).includes('debt_hell_v4'))throw Error('Save storage restricted');return originalRemove.call(this,k,...args)};
     Object.defineProperty(window,'indexedDB',{get:()=>undefined,configurable:true});
-  });
+    if(free&&kind==='private'){
+      Object.defineProperty(window,'localStorage',{get(){throw new DOMException('all shared storage denied','SecurityError')},configurable:true});
+      Object.defineProperty(navigator,'locks',{value:undefined,configurable:true});
+    }
+  },{kind:fallback,slotKey:'junsei_manual_save_slots_v1::free_life',freeKey});
   const page=await context.newPage();page.setDefaultTimeout(30000);
   const errors=[]; page.on('pageerror',e=>errors.push(e.message));
-  return {page,context,errors, get:()=>page.evaluate(()=>{
+  return {page,context,errors, get:async()=>{await waitForSaveCore(page);return page.evaluate(()=>{
     const c=window.__JUN_CORE,s=c.getSave();
     return {mode:c.mode,day:s.day,wallet:s.walletYen,life:s.gameMode??null,debt:c.getTotalDebt(),career:s.rpg.career,
       storyDeadline:!!document.querySelector('#rpgEventModal.open #dlBankruptBtn')};
-  })};
+  })}};
 }
 (async()=>{
  const browser=await chromium.launch();
@@ -85,10 +94,11 @@ async function make(browser,{fallback=false}={}){
    assert.deepEqual(a.errors,[]);
    await a.context.close();
 
-   const b=await make(browser,{fallback:true}),q=b.page;
+   const b=await make(browser,{fallback:'private'}),q=b.page;
    await q.goto(base);
    await q.evaluate(()=>{const c=__JUN_CORE;c.getSave().walletYen=78400;c.persist(false)});
-   await q.tap('#modeFreeLink');await q.waitForURL('**/?mode=free');
+   await q.tap('#modeFreeLink');await q.waitForURL('**/?mode=free');await waitForSaveCore(q);
+   assert.match(await q.locator('#junFreeOfflineSave').textContent(),/このタブ内のみ/);
    await q.evaluate(()=>{const c=__JUN_CORE;c.getSave().walletYen=64020;c.persist(false)});
    await q.tap('#modeStoryLink');await q.waitForURL(u=>!u.searchParams.has('mode'));
    assert.equal((await b.get()).wallet,78400,'fallback does not cross the profiles');
@@ -99,8 +109,22 @@ async function make(browser,{fallback=false}={}){
    });
    const recovered=await b.get();assert.equal(recovered.day,85);assert.equal(recovered.wallet,10000);assert.equal(recovered.debt,0);assert.equal(await q.evaluate(()=>__JUN_CORE.getSave().lifeSavings),0);
    assert.equal((await q.locator('#storyModal.open').count()),0,'free-life recovery does not force an ending');
+   assert.equal(await q.evaluate(()=>__JUN_CORE.saveToSlot(1)),false,'private-only manual shared slot denied');
+   assert.equal(await q.evaluate(()=>__JUN_CORE.loadFromSlot(1)),false);
+   const privateProof=await q.evaluate(()=>({writes:window.__fallbackProbe.localWrites,db:typeof window.indexedDB,locks:typeof navigator.locks,shared:window.__fallbackProbe.nativeLocalGet('junchan_gamble_rpg_v7::free_life_v1'),slot:window.__fallbackProbe.nativeLocalGet('junsei_manual_save_slots_v1::free_life')}));
+   assert.deepEqual(privateProof,{writes:0,db:'undefined',locks:'undefined',shared:null,slot:null},'genuinely private-only Free cannot mutate shared records');
    assert.deepEqual(b.errors,[]);
    await b.context.close();
-   console.log('FREE_LIFE_OK: independent old/new profiles, different cash/career, day 71, mode-safe import, slots, window-name fallback, recovery');
+
+   // The exact formerly partially-denied scope is still tested, but the new
+   // safety contract blocks it rather than declaring a private save successful.
+   const partial=await make(browser,{fallback:'partial'}),r=partial.page;
+   await r.goto(base+'?mode=free');await r.locator('#junFreeSaveBlocked').waitFor();
+   const protectedBefore=await r.evaluate(()=>({core:typeof window.__JUN_CORE,writes:window.__fallbackProbe.localWrites,free:window.__fallbackProbe.nativeLocalGet('junchan_gamble_rpg_v7::free_life_v1'),slot:window.__fallbackProbe.nativeLocalGet('junsei_manual_save_slots_v1::free_life'),seed:window.__fallbackProbe.slotRaw,nativeLocks:window.__fallbackProbe.nativeLocks}));
+   assert.deepEqual(protectedBefore,{core:'undefined',writes:0,free:null,slot:protectedBefore.seed,seed:protectedBefore.seed,nativeLocks:true});
+   assert.equal(protectedBefore.seed,JSON.stringify({version:1,slots:[null,null,null]}));
+   await r.waitForTimeout(2700);assert.equal(await r.evaluate(()=>window.__fallbackProbe.localWrites),0);assert.equal(await r.evaluate(()=>window.__fallbackProbe.nativeLocalGet('junchan_gamble_rpg_v7::free_life_v1')),null);assert.equal(await r.locator('#ferrySodaReceipt').count()===0||!(await r.locator('#ferrySodaReceipt').isVisible()),true);
+   assert.deepEqual(partial.errors,[]);await partial.context.close();
+   console.log('FREE_LIFE_OK: independent old/new profiles, different cash/career, day 71, mode-safe import, slots, genuine private window-name fallback/recovery, partial storage protection');
  } finally { await browser.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1});

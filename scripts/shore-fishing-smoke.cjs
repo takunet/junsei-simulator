@@ -1,3 +1,4 @@
+const waitForSaveCore=require('./save-admission-ready.cjs');
 // Offline production-control fishing regression. Build the single-file game first.
 // SHORE_HTML selects a pinned artifact; SHORE_SHOTS saves player-view PNGs.
 // Only the standard browser clock, renderer probe and ordinary random source are
@@ -64,12 +65,12 @@ async function fixture(browser, { width=390, fallback=false, storage=null }={}) 
     p.on('pageerror',e=>errors.push(e.message));
     p.on('request',r=>{if(/^https?:/.test(r.url()) && !r.url().startsWith(origin)) external.push(r.url());});
     const frames=(count,ms)=>p.evaluate(([n,t])=>window.__shoreTestClock.frames(n,t),[count,ms??1000/30]);
-    const state=()=>p.evaluate(()=>{
+    const state=async()=>{await waitForSaveCore(p);return p.evaluate(()=>{
       const c=window.__JUN_CORE,s=c.getSave(), life=s.rpg.onomichi;
       return {version:s.version,mode:c.mode,day:s.day,slot:s.rpg.timeSlot,cash:s.walletYen,
         debt:c.getTotalDebt(), hp:s.rpg.hp,sanity:s.sanity,
         fish:{basket:life?.basket??[],album:life?.album??[],visits:life?.visits??0,fed:life?.fed??null}};
-    });
+    })};
     const pick = id => p.locator('#'+id);
     // Focus+key or real touchscreen coordinates instead of dispatchEvent/click()
     // to keep native control handlers meaningful under the paused RAF.

@@ -1,3 +1,4 @@
+const waitForSaveCore=require('./save-admission-ready.cjs');
 // Build first. This offline smoke drives the actual buttons, not cooking hooks.
 // KITCHEN_HTML can pin a build; KITCHEN_CASE=ramen|fish isolates a flow.
 const assert=require('node:assert/strict');
@@ -29,11 +30,11 @@ async function session(browser,width,fixture){
  p.setDefaultTimeout(14000);
  const q=id=>p.locator('#'+id);
  const click=id=>width<520?q(id).tap():q(id).click();
- const read=()=>p.evaluate(()=>{
+ const read=async()=>{await waitForSaveCore(p);return p.evaluate(()=>{
    const {mode,getSave}=__JUN_CORE,s=getSave(),r=s.rpg;
    return {mode,day:s.day,slot:r.timeSlot,cash:s.walletYen,hp:r.hp,basket:r.onomichi?.basket||[],
      stock:r.portDays?.stock||[],lots:r.portDays?.food?.lots||[],kitchen:r.portKitchen||null,cooked:r.portDays?.cooked||0};
- });
+ })};
  const home=async()=>{await click('navWarpBtn');await click('locHome');await q('port-kitchen').waitFor()};
  const fit=async()=>assert.equal(await p.locator('#subViewBody').evaluate(x=>x.scrollWidth<=x.clientWidth+2),true,'no horizontal modal overflow');
  const kitchen=async(kind,id)=>{await click('port-kitchen'); await click('port-cbook-'+kind); await click('port-recipe-'+id); await fit()};

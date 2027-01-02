@@ -1,3 +1,4 @@
+const waitForSaveCore=require('./save-admission-ready.cjs');
 // End-to-end day using only player-facing taps. No saves, clocks, money or RNG injected.
 const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const html=process.env.ROUTINE_HTML||path.resolve(__dirname,'../index.html');
@@ -17,8 +18,13 @@ if(shots)fs.mkdirSync(shots,{recursive:true});
  const buy=async()=>{for(const id of [0,1]){await tap('port-buy-'+id);await tap('port-confirm');}};
  const checkpoint=async()=>{if(await p.locator('#rpgEventModal.open button').count()===1)await p.locator('#rpgEventModal.open button').tap();};
  try{
+  // Establish a genuinely empty profile before admission can legitimately
+  // create its initial guarded save. Then verify the actual fresh Core.
+  assert.deepEqual(await ctx.storageState(),{cookies:[],origins:[]});
   await p.goto('http://localhost/junsei-simulator/?mode=free',{waitUntil:'domcontentloaded'});
-  assert.deepEqual(await p.evaluate(()=>[localStorage.length,sessionStorage.length]),[0,0]);
+  await waitForSaveCore(p);
+  const fresh=await p.evaluate(()=>{const s=__JUN_CORE.getSave();return {mode:__JUN_CORE.mode,day:s.day,wallet:s.walletYen,career:s.rpg.career,story:localStorage.getItem('junchan_gamble_rpg_v7'),slot:localStorage.getItem('junsei_manual_save_slots_v1::free_life')}});
+  assert.deepEqual(fresh,{mode:'free',day:1,wallet:30000,career:'student',story:null,slot:null});
   await q('lifeStartCareer').selectOption('freeter');await tap('titleNewGameBtn');await tap('wakeUpStartBtn');
   await tap('homeCookingQuickBtn');await tap('port-store');await buy();await tap('port-kitchen');await tap('port-cook-0');
   const morning=await get();assert.equal(morning.slot,0);assert.equal(morning.wallet,29790);assert.equal(morning.meals,1);assert.equal(morning.bits,1);await shot('breakfast');
