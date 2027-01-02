@@ -1,0 +1,92 @@
+name: Isolated guard R2 real controlled storage validation (NONMERGE)
+'on':
+  pull_request:
+    types: [opened]
+    branches: ['diagnostic/guard-r2-native22b-d3271a10-base']
+permissions:
+  contents: read
+concurrency:
+  group: guard-r2-native22b-d3271a10-nonmerge
+  cancel-in-progress: false
+jobs:
+  native:
+    if: github.event.pull_request.draft == true && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.head.ref == 'diagnostic/guard-r2-native22b-d3271a10-check' && github.event.pull_request.base.sha == 'd3271a102e5af299964fca2a31aa93a22f686788' && github.run_attempt == 1
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      GUARD_R2_BASE_COMMIT: 'd3271a102e5af299964fca2a31aa93a22f686788'
+      GUARD_R2_NATIVE_GO: 'd3271a102e5af299964fca2a31aa93a22f686788:852f61bae18a3b407b85892fe4f8ab8c2d75da21'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: 'd3271a102e5af299964fca2a31aa93a22f686788'
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{github.event.pull_request.head.sha}}
+          path: diagnostic
+          sparse-checkout: diagnostics/guard-r2-native
+          persist-credentials: false
+      - name: Exact event/ref and fresh official main
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r2-native/admission.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r2-native/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r2-native/fresh-main.py --self-test
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r2-native/fresh-main.py --verify
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Reconstruct exact 4 products matching sealed prior local clean builds
+        run: PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r2-native/prepare.py
+      - name: Existing pinned Playwright and static original-line self-check
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          npm install --no-save --no-package-lock playwright@1.62.1
+          npx --no-install playwright install --with-deps --only-shell chromium
+          node diagnostics/guard-r2-native/run.cjs --self-check "$RUNNER_TEMP/guard-r2-products/new-on/scripts/save-cross-tab.cjs"
+          node diagnostics/guard-r2-native/verify-reload.cjs --self-check
+      - id: actual
+        name: Fresh main then actual original/fault/interleave/recovery/strict browser lanes
+        continue-on-error: true
+        working-directory: diagnostic
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/guard-r2-native/admission.py --verify
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostics/guard-r2-native/fresh-main.py --verify
+          timeout --signal=TERM --kill-after=15s 24m node diagnostics/guard-r2-native/run.cjs --actual "$RUNNER_TEMP/guard-r2-products" "${{github.workspace}}/base" "$RUNNER_TEMP/guard-r2-native-raw"
+      - name: Retain raw verdict and exact post-main
+        if: always() && !cancelled()
+        run: |
+          set -euo pipefail
+          PYTHONDONTWRITEBYTECODE=1 python3 diagnostic/diagnostics/guard-r2-native/fresh-main.py --verify
+          test -f "$RUNNER_TEMP/guard-r2-native-raw/summary.json"
+          check=0
+          node diagnostic/diagnostics/guard-r2-native/verify-reload.cjs "$RUNNER_TEMP/guard-r2-native-raw" > "$RUNNER_TEMP/guard-r2-native-raw/reload-independent-verifier.json" || check=$?
+          python3 diagnostic/diagnostics/guard-r2-native/pack.py
+          test "$check" = 0
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: guard-r2-native-original
+          path: |
+            ${{runner.temp}}/guard-r2-native-packed.zip
+            ${{runner.temp}}/guard-r2-products/bound.json
+            ${{runner.temp}}/guard-r2-native-raw/summary.json
+          if-no-files-found: warn
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        if: always() && !cancelled()
+        with:
+          name: guard-r2-native-fallback-json
+          path: ${{runner.temp}}/guard-r2-native-raw
+          if-no-files-found: warn
+          retention-days: 7
+      - name: Preserve original actual verdict, no pass conversion
+        if: always() && !cancelled()
+        env:
+          ACTUAL: ${{steps.actual.outcome}}
+        run: test "$ACTUAL" = success
